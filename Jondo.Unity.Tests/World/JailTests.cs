@@ -177,9 +177,12 @@ namespace Jondo.Unity.Tests.World
             Assert.Contains(visitor.Session.State.CellId, layout.Corridor);
             Assert.False(Jail.IsJailed(visitorId));
 
-            using (SessionContext.Push(visitor.Session))
-                Assert.NotEqual(-1, await TeleportHandler.ToMapAsync(visitor.ToClient, astrub, 300));
+            var caller = GameSession.SinSocket();
+            caller.State.MapId = Jail.MapId;
+            using (SessionContext.Push(caller))
+                Assert.NotEqual(-1, await TeleportHandler.ToMapAsync(visitor.Session, astrub, 300));
             Assert.Equal(astrub, visitor.Session.State.MapId);
+            Assert.Equal(Jail.MapId, caller.MapId);
         }
     }
 }

@@ -853,7 +853,7 @@ namespace Jondo.Unity.Server.Managers
                     _cameFrom[session.CharacterId] = (SessionContext.State.MapId, SessionContext.State.CellId);
                 }
                 if (session.Stream == null) return;
-                await TeleportHandler.ToMapAsync(session.Stream, mapId);
+                await TeleportHandler.ToMapAsync(session, mapId);
             }
         }
 
@@ -865,7 +865,7 @@ namespace Jondo.Unity.Server.Managers
             if (session == null) return;
             using (SessionContext.Push(session))
             {
-                await TeleportHandler.ToMapAsync(session.Stream, where.MapId, where.CellId);
+                await TeleportHandler.ToMapAsync(session, where.MapId, where.CellId);
             }
         }
 

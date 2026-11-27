@@ -48,9 +48,10 @@ namespace Jondo.Unity.Server.Handlers
         /// Where a travel to an anomaly leaves the character in session, and noted as his: its place's
         /// entry and arrival cell (-1 when not measured), or the measured landing when there is no place.
         /// </summary>
-        public static (long Map, int Cell) Travel(int subAreaId)
+        internal static void RecordArrival(long characterId, int subAreaId) => _travelledTo[characterId] = subAreaId;
+
+        internal static (long Map, int Cell) Arrival(int subAreaId)
         {
-            _travelledTo[SessionContext.State.CharacterId] = subAreaId;
             var place = AnomalyPlaces.Of(subAreaId);
             if (place == null || MapManager.GetMapInfo(place.Entry) == null) return (Anomalies.ArrivalMap, -1);
             return (place.Entry, place.Arrival > 0 ? place.Arrival : -1);
@@ -183,7 +184,7 @@ namespace Jondo.Unity.Server.Handlers
                 ConnectionProtocol.BuildElementInUse(element.Id, skillId, me)));
             var zaap = Interactives.ZaapElements(target.MapId);
             int cell = zaap.Count > 0 ? FightHandler.CellBeside(target.MapId, zaap[0].Cell) : TeleportHandler.MapCentre;
-            int landed = await TeleportHandler.ToMapAsync(stream, target.MapId, cell);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, target.MapId, cell);
             if (landed >= 0)
                 Console.WriteLine($"[Anomalies] {SessionContext.State.CharacterName} leaves {place?.Name} for the " +
                                   $"anomaly «{target.Name}»'s zaap, map {target.MapId}.");

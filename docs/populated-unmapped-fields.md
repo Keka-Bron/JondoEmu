@@ -83,6 +83,14 @@ welcome/selection acceptance remains to be checked.
 
 ## 1. Populated but unused in the inspected client flow
 
+### Interactive use ended: `InteractiveUseEndedEvent` / `iwi`, tag 3
+
+The default-profile `BuildInteractiveUseEnded` and `BuildGatherFinished` writers used
+to put the finished skill ID (for example, **114** for a passage) in int32 tag **3**
+(`frru`). The client does not use this field. All use-ended sends now use the typed event:
+the default event carries only `ElementId` (tag **1**), and the beta event has no
+mapped payload fields. `InteractiveUsedEvent`, which starts the use, still carries `SkillId`.
+
 ### Fight entry: `UpdateLifePointsEvent` / `kuq`, tags 1–4
 
 **Live client observation (11-08-2026 build):** During fight preparation, Frida

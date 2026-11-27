@@ -1,10 +1,10 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -67,17 +67,16 @@ namespace Jondo.Unity.Server.Handlers
         /// hip: the zaap window's «Guardar», the position saved at the zaap whose window is open,
         /// «Posición guardada.» and the list again with it as the saved one (SavedPositions).
         /// </summary>
-        public static async Task SaveAsync(NetworkStream stream)
+        public static async Task SaveAsync(GameSession session)
         {
-            var state = SessionContext.State;
-            long here = state.OpenZaapMapId != 0 ? state.OpenZaapMapId : state.MapId;
-            if (Interactives.ZaapElements(here).Count == 0) return;
+            using var context = SessionContext.Push(session);
+            var state = session.State;
+            long here = state.MapId;
+            if (state.TravelWindow is not { Teleporter: 0 } window || window.Find(0, here) == null) return;
 
             Managers.SavedPositions.Save(state.CharacterId, here);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(Managers.SavedPositions.SavedMessage)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hjj, ConnectionProtocol.BuildZaapList(here, Destinations(here))));
+            await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, SavedPositions.SavedMessage, []));
+            await TravelWindow.ShowAsync(session, 0, here, Destinations(here));
             Console.WriteLine($"[Zaap] {state.CharacterName} saves his position at map {here}.");
         }
 
@@ -85,30 +84,24 @@ namespace Jondo.Unity.Server.Handlers
         /// The client has clicked the zaap. He is answered that the element is in use and sent the list of
         /// destinations.
         /// </summary>
-        public static async Task OpenAsync(NetworkStream stream, Interactives.Element zaap, int skillId)
+        public static async Task OpenAsync(GameSession session, Interactives.Element zaap, int skillId)
         {
-            long here = Jondo.Unity.Server.Network.SessionContext.State.MapId;
-
-            SessionContext.State.OpenZaapMapId = here;
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    zaap.Id, skillId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)));
+            using var scope = SessionContext.Push(session);
+            long here = session.MapId;
+            await session.SendAsync(InteractiveUseMessages.Started(session, zaap.Id, skillId));
 
             // From a VESTIGE one does not go to the world's zaaps: only to anomalies. Measured -- the
             // hjj answering the Cuna de Alma vestige carries two entries and both are anomalies,
             // while a normal zaap's carries forty-eight --. It makes sense: a vestige is not a zaap,
             // it is where an anomaly surfaces.
             bool vestige = Interactives.IsVestige(here, zaap);
-            var session = SessionContext.Current;
             if (!vestige && ZaapDiscoveries.Discover(session.CharacterId, here))
                 await EntryEnvironmentMessages.Live.SendKnownAsync(session);
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 
             // f2 is the character's saved zaap, the same wherever the window is opened (eight captures).
-            long saved = FightHandler.SavePointOf(SessionContext.State.CharacterId).Map;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hjj, ConnectionProtocol.BuildZaapList(saved, destinations)));
+            long saved = FightHandler.SavePointOf(session.CharacterId).Map;
+            await TravelWindow.ShowAsync(session, 0, saved == 0 ? null : saved, destinations, zaap, skillId);
 
             Console.WriteLine($"[{(vestige ? "Vestige" : "Zaap")}] Opened on map {here}: " +
                               $"{destinations.Count} destinations.");
@@ -118,42 +111,31 @@ namespace Jondo.Unity.Server.Handlers
         /// The close button. The client sends an empty kla and waits: the window does not close until the
         /// server answers.
         /// </summary>
-        public static async Task CloseAsync(NetworkStream stream)
+        public static Task CloseAsync(GameSession session)
         {
-            SessionContext.State.OpenZaapMapId = 0;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Kld, ConnectionProtocol.BuildDialogClosed()));
+            session.State.TravelWindow = null;
+            return session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogTeleporter));
         }
 
         /// <summary>The client has chosen a destination. He is charged and taken.</summary>
-        public static async Task TravelAsync(NetworkStream stream, byte[] payload)
+        public static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
         {
-            byte[]? hjc = ConnectionProtocol.ReadPayload(payload, Op.Hjc);
-            if (hjc == null) return;
+#if !JONDO_PROTOCOL_3_8_1_2
+            using var context = SessionContext.Push(session);
+            int kind = (int)request.DestinationType;
+            long chosen = request.MapId;
+            if (chosen <= 0 || session.State.TravelWindow is not { } window || window.Find(kind, chosen) is not { } offer) return;
+            long from = window.Map;
             // Before any kamas are paid for the trip.
-            if (await Managers.Jail.KeepsInAsync(stream)) return;
-            if (await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
-
-            // f2 says which tab the choice comes from, and what f3 means depends on it: for the
-            // zaap and the zaapi it is the MAP being gone to; for the anomaly it is ITS SUBAREA,
-            // which is what identifies it. Measured: hjc { f2: 4, f3: 609 } answered with a jru to
-            // 196085762, which is no map of subarea 609.
-            long chosen = 0;
-            int kind = 0;
-            foreach (var field in ProtoMessage.Parse(hjc).Fields)
+            if (Jail.HoldNotice(session) is { } hold)
             {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 2) kind = (int)field.VarIntValue;
-                else if (field.FieldNumber == 3) chosen = field.VarIntValue;
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [hold]));
+                return;
             }
-            if (chosen <= 0) return;
-
-            long from = SessionContext.State.OpenZaapMapId != 0
-                ? SessionContext.State.OpenZaapMapId
-                : Jondo.Unity.Server.Network.SessionContext.State.MapId;
+            if (await ConquestHandler.HoldsInAsync(session.Stream, ConquestHandler.NoTeleportInAWar)) return;
 
             long target;
-            long cost;
+            long cost = offer.Cost;
             string what;
             int anomalyArrival = -1;
 
@@ -169,8 +151,7 @@ namespace Jondo.Unity.Server.Handlers
                 // It is charged by where the vestige is, not by where one ends up: in the capture the
                 // six anomaly costs are identical to those of the normal zaap to that same map. One
                 // ends up at the entry of the place the anomaly opens on (AnomalyHandler).
-                (target, anomalyArrival) = AnomalyHandler.Travel(anomaly.SubAreaId);
-                cost = anomaly.MapId == from ? 0 : CostBetween(from, anomaly.MapId);
+                (target, anomalyArrival) = AnomalyHandler.Arrival(anomaly.SubAreaId);
                 what = $"anomaly «{anomaly.Name}» (subarea {anomaly.SubAreaId})";
             }
             else if (kind == PrismProtocol.DestinationKind)
@@ -182,7 +163,6 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
                 target = chosen;
-                cost = CostBetween(from, target);
                 what = $"prism on map {target}";
             }
             else if (kind == Zaapis.Kind)
@@ -191,17 +171,7 @@ namespace Jondo.Unity.Server.Handlers
                 // so a waypoint cannot be required here. Requiring it was the bug that made zaapi
                 // travel go nowhere.
                 target = chosen;
-                if (Transports.On(from) is { } kart && Transports.StopAt(kart.Network, target) != null)
-                {
-                    // A kart's stop: along its network, at its fare (Transports).
-                    cost = target == kart.Stop.MapId ? 0 : kart.Network.Cost;
-                    what = $"«{kart.Network.Name}» to map {target}";
-                }
-                else
-                {
-                    cost = Zaapis.Cost;
-                    what = $"zaapi to map {target}";
-                }
+                what = $"zaapi or transport to map {target}";
             }
             else
             {
@@ -213,7 +183,6 @@ namespace Jondo.Unity.Server.Handlers
                     Console.WriteLine($"[Zaap] Destination {target} is unavailable to {SessionContext.State.CharacterId}.");
                     return;
                 }
-                cost = CostBetween(from, target);
                 what = $"zaap {waypoint.Id}";
             }
 
@@ -237,10 +206,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            long mapaQueDeja = Jondo.Unity.Server.Network.SessionContext.State.MapId;
-            var previousMap = SessionContext.Current.Map;
-            Jondo.Unity.Server.Network.SessionContext.State.Kamas -= cost;
-            Jondo.Unity.Server.Network.SessionContext.State.MapId = target;
+            onMapChange();
+            if (kind == Anomalies.Kind) AnomalyHandler.RecordArrival(session.CharacterId, (int)chosen);
+            var previousMap = session.Map;
+            session.State.Kamas -= cost;
+            session.State.MapId = target;
 
             // One arrives beside the zaap -- or the zaapi -- one travels to, in front of it, as the
             // captures land: the nearest walkable cell by row and column put the traveller to its
@@ -266,33 +236,29 @@ namespace Jondo.Unity.Server.Handlers
 
             // The same order as the capture: first the character is taken off the map he leaves,
             // then he is told to load the new one, and the kamas at the end.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.BuildActorLeft(Jondo.Unity.Server.Network.SessionContext.State.CharacterId));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.BuildLoadMap(target));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.BuildMapClock());
-            await EntryEnvironmentMessages.SendDiscoveredAsync(SessionContext.Current, target);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(Jondo.Unity.Server.Network.SessionContext.State.Kamas)));
+            await session.SendAsync(new Game.MapChangeOrientationEvent(session.CharacterId, Game.Direction.East));
+            await session.SendAsync(new Game.MapCurrentEvent(target));
+            await session.SendAsync(ServerTimeMessages.Snapshot());
+            await EntryEnvironmentMessages.SendDiscoveredAsync(session, target);
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
 
             // And close his window, which does not close by itself. In the capture the kld goes out
             // here, between the kamas and the new map's jss.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Kld, ConnectionProtocol.BuildDialogClosed()));
-
-            SessionContext.State.OpenZaapMapId = 0;
+            await CloseAsync(session);
             Console.WriteLine($"[Zaap] Travel to {target} ({what}), cell " +
-                              $"{Jondo.Unity.Server.Network.SessionContext.State.CellId}, {cost} kamas. Waiting for the jrh.");
+                               $"{Jondo.Unity.Server.Network.SessionContext.State.CellId}, {cost} kamas. Waiting for the jrh.");
+#else
+            await Task.CompletedTask;
+#endif
         }
 
         /// <summary>
         /// Active, discovered zaaps that have a usable departure element.
         /// The current zaap is included at zero cost.
         /// </summary>
-        private static List<ConnectionProtocol.ZaapDestination> Destinations(long from)
+        private static List<TravelOption> Destinations(long from)
         {
-            var salida = new List<ConnectionProtocol.ZaapDestination>();
+            var salida = new List<TravelOption>();
             var known = ZaapDiscoveries.KnownMaps(SessionContext.State.CharacterId).ToHashSet();
             int level = SessionContext.State.CharacterLevel;
             foreach (var waypoint in Interactives.Waypoints)
@@ -302,7 +268,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (waypoint.MapId != from && !known.Contains(waypoint.MapId)) continue;
                 if (waypoint.MapId != from && ClosedToLevel(waypoint.SubAreaId, level)) continue;
 
-                salida.Add(new ConnectionProtocol.ZaapDestination(
+                salida.Add(new TravelOption(
                     waypoint.MapId,
                     waypoint.SubAreaId,
                     Interactives.LevelOfSubArea(waypoint.SubAreaId),
@@ -325,22 +291,21 @@ namespace Jondo.Unity.Server.Handlers
         /// It is charged by where the vestige is, not by where one ends up: in the capture the six anomaly
         /// costs are identical to those of the normal zaap to that same map.
         /// </summary>
-        private static List<ConnectionProtocol.ZaapDestination> AnomalyDestinations(long from)
+        private static List<TravelOption> AnomalyDestinations(long from)
         {
-            var salida = new List<ConnectionProtocol.ZaapDestination>();
+            var salida = new List<TravelOption>();
             if (MapManager.GetMapInfo(Anomalies.ArrivalMap) == null) return salida;
 
             foreach (var anomaly in Anomalies.All)
             {
                 if (MapManager.GetMapInfo(anomaly.MapId) == null) continue;
-                salida.Add(new ConnectionProtocol.ZaapDestination(
+                salida.Add(new TravelOption(
                     anomaly.MapId,
                     anomaly.SubAreaId,
                     anomaly.Level,
                     anomaly.MapId == from ? 0 : CostBetween(from, anomaly.MapId),
                     Anomalies.Kind,
-                    Anomalies.MinutesLeft(anomaly.SubAreaId),
-                    Anomalies.Duration));
+                    Anomalies.MinutesLeft(anomaly.SubAreaId)));
             }
             return salida;
         }
@@ -351,18 +316,10 @@ namespace Jondo.Unity.Server.Handlers
         /// arriving on a map and while its autopilot plans a route, as the "feria del troll" and
         /// "autopilotaje" captures show (165153537 at 50, then without a price once there).
         /// </summary>
-        public static Task TellCostAsync(NetworkStream stream, byte[] payload)
-        {
-            byte[]? hir = ConnectionProtocol.ReadPayload(payload, "hir");
-            if (hir == null) return Task.CompletedTask;
-            long map = 0;
-            foreach (var field in ProtoMessage.Parse(hir).Fields)
-                if (field.FieldNumber == 2 && field.WireType == 0) map = field.VarIntValue;
-            if (map <= 0) return Task.CompletedTask;
-            long cost = CostBetween(Jondo.Unity.Server.Network.SessionContext.State.MapId, map);
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push("him", Pb.New().Var(1, map).VarIfNotZero(2, cost).Build()));
-        }
+#if !JONDO_PROTOCOL_3_8_1_2
+        public static Task TellCostAsync(GameSession session, long map) => map <= 0 ? Task.CompletedTask :
+            session.SendAsync(new Game.ZaapPriceEvent(map, checked((int)CostBetween(session.MapId, map))));
+#endif
 
         /// <summary>
         /// The element one lands beside: the zaapi one travelled to when it is a zaapi, even on a map

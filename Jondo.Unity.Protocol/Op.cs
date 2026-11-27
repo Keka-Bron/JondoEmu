@@ -809,9 +809,6 @@ public static class Op
     /// </summary>
     public const string Iwm = "iwm";
 
-    /// <summary>It has just been harvested: { f1: element, f3: skill }.</summary>
-    public const string Iwi = "iwi";
-
     /// <summary>What was gathered in this pass: { f1: item, f2: quantity }.</summary>
     public const string Itn = "itn";
 

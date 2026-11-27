@@ -334,7 +334,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             var s = player.State;
-            int landed = await TeleportHandler.ToMapAsync(stream, s.MapId, s.CellId);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, s.MapId, s.CellId);
             if (landed < 0)
             {
                 await NotifyAsync(stream, T("teleport.load_failed", s.MapId, 0, 0), channel, 0);
@@ -365,7 +365,7 @@ namespace Jondo.Unity.Server.Handlers
             int landed = -1;
             bool ran = await RunAsAsync(player, async s =>
             {
-                landed = await TeleportHandler.ToMapAsync(s.Stream!, map, cell);
+                landed = await TeleportHandler.ToMapAsync(s, map, cell);
                 if (landed >= 0)
                     await NotifyAsync(s.Stream!, T("summon.notice", staff), channel, 0);
             });

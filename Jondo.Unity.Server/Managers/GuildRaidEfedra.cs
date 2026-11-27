@@ -228,20 +228,16 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool Usable(long characterId, long mapId, int elementId) => Offers(characterId, mapId, elementId);
 
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>A piece or a decoy clicked: green where the piece stands right, red otherwise -- no life lost.</summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var work = raid == null ? null : WorkOf(Raids.Of(raid.RaidId));
             var board = work == null ? null : BoardAt(Raids.Of(raid.RaidId), mapId, elementId);
             if (board == null || raid.Get(LaidVariable) == 0) return false;
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
             if (board.Decoys.TryGetValue(elementId, out int decoy))
             {

@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -253,21 +252,17 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool Solved(RaidInstance raid) => raid != null && raid.GoalAt(Goal) >= Boats;
 
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>A boat revealed or a ball clicked by a raid member. False when it is none of the raid's.</summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var work = raid == null ? null : WorkOf(Raids.Of(raid.RaidId));
             int boat = work == null ? -1 : BoatAt(raid, mapId, elementId);
             int board = work == null ? -1 : BoardAt(Raids.Of(raid.RaidId), mapId, elementId);
             if (boat < 0 && board < 0) return false;
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
             if (boat >= 0) await RevealAsync(raid, work, boat);
             else await AimAsync(raid, work, board, work.Boards[board].Balls[elementId]);
             return true;

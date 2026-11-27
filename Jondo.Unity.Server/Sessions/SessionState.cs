@@ -25,7 +25,11 @@ namespace Jondo.Unity.Server
         internal IReadOnlyList<Jondo.Unity.Protocol.Game.ChatChannel>? ActiveChatChannels { get; set; }
 
         // Positioning
-        public long MapId { get; set; }
+        public long MapId
+        {
+            get;
+            set { if (field != value) TravelWindow = null; field = value; }
+        }
         public int CellId { get; set; }
         public int Orientation { get; set; } = 1;
 
@@ -224,7 +228,7 @@ namespace Jondo.Unity.Server
 
         // Session-local UI/dialog state. These used to be static fields in handlers.
         /// <summary>The map of the zaap open right now, to charge from the right place.</summary>
-        public long OpenZaapMapId { get; set; }
+        internal Network.TravelWindow? TravelWindow { get; set; }
 
         /// <summary>
         /// Which door the house one is in was entered through, to leave through that same one.

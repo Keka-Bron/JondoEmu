@@ -9135,6 +9135,7 @@
     "hjc": {
       "name": "TeleportRequest",
       "fields": {
+        "fmej": "DestinationType",
         "fmek": "MapId"
       },
       "kind": "request"
@@ -9144,6 +9145,7 @@
       "fields": {
         "fmeu": "Level",
         "fmev": "Cost",
+        "fmew": "Type",
         "fmex": "MapId",
         "fmey": "SubareaId"
       },
@@ -9171,7 +9173,8 @@
       "name": "TeleportDestinationsEvent",
       "fields": {
         "fmfi": "SpawnMapId",
-        "fmfk": "Destinations"
+        "fmfk": "Destinations",
+        "fmfl": "Type"
       },
       "kind": "event"
     },
@@ -10439,6 +10442,17 @@
     }
   },
   "enums": {
+    "hik": {
+      "name": "TeleporterType",
+      "values": {
+        "ecdn": "Zaap",
+        "ecdo": "Subway",
+        "ecdp": "Prism",
+        "ecdq": "HavenBag",
+        "ecdr": "Anomaly",
+        "ecds": "Unknown5"
+      }
+    },
     "ldu": {
       "name": "FightMarkType",
       "values": {

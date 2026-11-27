@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
@@ -178,11 +177,10 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool MayPass(long mapId, int elementId) => !IsGateElement(mapId, elementId) || IsOpen(mapId);
 
-        public static Task TellShutAsync(NetworkStream stream, long mapId = 0)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                    Handlers.CommandTexts.Get(SessionContext.State.Language,
-                        On(mapId) is { Lever: not 0 } ? "gate.lever" : "gate.shut"))));
+        public static Task TellShutAsync(GameSession session, long mapId)
+            => session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText,
+                [Handlers.CommandTexts.Get(session.State.Language, On(mapId) is { Lever: not 0 } ? "gate.lever" : "gate.shut")]));
 
         /// <summary>
         /// A gate's lever pulled: it opens if the others on the map stand on its plates in its
@@ -190,7 +188,7 @@ namespace Jondo.Unity.Server.Managers
         /// on a plate (INFERRED: «un personnage actionne le levier» is one more than those on the
         /// slabs). False when that element is no gate's lever.
         /// </summary>
-        public static async Task<bool> PulledAsync(NetworkStream stream, long mapId, int elementId, long pullerId)
+        public static async Task<bool> PulledAsync(GameSession puller, long mapId, int elementId)
         {
             if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
             if (IsOpen(mapId)) return true;
@@ -198,7 +196,7 @@ namespace Jondo.Unity.Server.Managers
             var held = new Dictionary<int, string>();
             foreach (var session in SessionRegistry.OnMap(mapId))
             {
-                if (session.State.CharacterId == pullerId || session.State.IsInFight) continue;
+                if (session.State.CharacterId == puller.CharacterId || session.State.IsInFight) continue;
                 int at = session.State.CellId;
                 if (!gate.Plates.Contains(at) || held.ContainsKey(at)) continue;
                 bool counts;
@@ -210,7 +208,7 @@ namespace Jondo.Unity.Server.Managers
             if (!Reproduces(gate, held.Keys))
             {
                 Console.WriteLine($"[PlateGates] The lever of {mapId} gives nothing: plates held {string.Join(", ", held.Keys.OrderBy(c => c))}.");
-                await TellShutAsync(stream, mapId);
+                await TellShutAsync(puller, mapId);
                 return true;
             }
             await OpenAsync(gate, $"its lever, with {string.Join(", ", held.Values)} on its plates");
@@ -296,7 +294,7 @@ namespace Jondo.Unity.Server.Managers
                         if (session.State.MapId != gate.MapId || !gate.Inside.Contains(session.State.CellId)) continue;
                         if (gate.Stays.Length > 0 && PlayerCriteria.Met(gate.Stays, gate.MapId)) continue;
                         Console.WriteLine($"[PlateGates] {session.State.CharacterName} is put back outside the gate of {gate.MapId}.");
-                        await Handlers.TeleportHandler.ToMapAsync(session.Stream, gate.MapId, gate.Outside);
+                        await Handlers.TeleportHandler.ToMapAsync(session, gate.MapId, gate.Outside);
                     }
                 }
             }

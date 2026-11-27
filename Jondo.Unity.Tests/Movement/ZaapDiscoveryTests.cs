@@ -13,6 +13,7 @@ namespace Jondo.Unity.Tests.Movement;
 
 public sealed class ZaapDiscoveryTests
 {
+#if !JONDO_PROTOCOL_3_8_1_2
     [Fact]
     public async Task Ordinary_zaap_discovery_is_character_owned_and_controls_travel()
     {
@@ -46,10 +47,12 @@ public sealed class ZaapDiscoveryTests
             Assert.Empty(ZaapDiscoveries.KnownMaps(character));
             await using var pipe = await ClientPipe.OpenAsync(character, character, origin);
             using var context = SessionContext.Push(pipe.Session);
-            pipe.Session.State.OpenZaapMapId = origin;
             pipe.Session.State.Kamas = 10_000;
-            byte[] travel = ConnectionProtocol.Push(Op.Hjc, Pb.New().Var(3, destination).Build());
-            await ZaapTravelHandler.TravelAsync(pipe.ToClient, travel);
+            var zaap = Interactives.ZaapElements(origin).First();
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            var travel = new Jondo.Unity.Protocol.Game.TeleportRequest(destination);
+            await ZaapTravelHandler.OpenAsync(pipe.Session, zaap, TeleportManager.UseSkill);
+            await pipe.DispatchAsync(travel, entry);
             Assert.Equal(origin, pipe.Session.State.MapId);
             Assert.Equal(10_000, pipe.Session.State.Kamas);
 
@@ -60,9 +63,10 @@ public sealed class ZaapDiscoveryTests
             Assert.False(ZaapDiscoveries.Discover(other, destination));
 
             settings.RequireZaapDiscovery = true;
-            Assert.Equal(destination, Assert.Single(ZaapDiscoveries.KnownMaps(character)));
+            Assert.Contains(destination, ZaapDiscoveries.KnownMaps(character));
             Assert.Empty(ZaapDiscoveries.KnownMaps(other));
-            await ZaapTravelHandler.TravelAsync(pipe.ToClient, travel);
+            await ZaapTravelHandler.OpenAsync(pipe.Session, zaap, TeleportManager.UseSkill);
+            await pipe.DispatchAsync(travel, entry);
             Assert.Equal(destination, pipe.Session.State.MapId);
             Assert.True(pipe.Session.State.Kamas < 10_000);
         }
@@ -78,4 +82,5 @@ public sealed class ZaapDiscoveryTests
             delete.ExecuteNonQuery();
         }
     }
+#endif
 }

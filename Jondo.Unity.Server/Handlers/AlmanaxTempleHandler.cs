@@ -22,7 +22,7 @@ namespace Jondo.Unity.Server.Handlers
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
                     element.Id, skillId, SessionContext.State.CharacterId)));
-            await TeleportHandler.ReleaseAsync(stream, element.Id, skillId, element.Cell, type);
+            await InteractiveUseMessages.ReleaseAsync(SessionContext.Current, element.Id, skillId, element.Cell, type);
             await GoAsync(stream, from, to);
         }
 
@@ -36,7 +36,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task GoAsync(NetworkStream stream, long from, (long Map, int Cell) to)
         {
-            int landed = await TeleportHandler.ToMapAsync(stream, to.Map, to.Cell);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, to.Map, to.Cell);
             if (landed >= 0)
                 Console.WriteLine($"[Almanax] {SessionContext.State.CharacterName}: temple {from} -> {to.Map}, cell {landed}.");
         }

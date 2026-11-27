@@ -68,7 +68,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(saved.Quantity, Equipment.ByUid(saved.Uid)!.Quantity);
                 Assert.Equal(saved.Quantity, pipe.Session.State.GetInventoryItem(saved.Uid)!.Quantity);
 
-                await pipe.Next(Op.Iwi);
+                Assert.Equal(InteractiveUseMessages.Ended(resource.ElementId), await pipe.NextEvent<InteractiveUseEndedEvent>());
                 if (stored == 0)
                     await pipe.Next(Op.Iua);
                 else

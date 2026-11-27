@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -357,19 +356,15 @@ namespace Jondo.Unity.Server.Managers
         public static bool Usable(long characterId, long mapId, int elementId)
             => Usable(GuildRaidManager.RaidOf(characterId), mapId, elementId);
 
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>A square or a button of a board worked by a raid member. False when it is none of the raid's.</summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var board = raid == null ? null : BoardAt(Raids.Of(raid.RaidId), mapId, elementId);
             if (board == null) return false;
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
             if (Validated(raid, board.Index)) return true;
 
             if (board.Button.Id == elementId) await ValidateAsync(raid, board);

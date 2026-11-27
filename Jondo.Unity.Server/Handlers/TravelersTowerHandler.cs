@@ -116,7 +116,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             Console.WriteLine($"[Tower] {state.CharacterName} goes to the {room.Name}.");
-            await TeleportHandler.ToMapAsync(stream, room.MapId, room.Cell);
+            await TeleportHandler.ToMapAsync(SessionContext.Current, room.MapId, room.Cell);
         }
 
         // ─── The dimensional portal ─────────────────────────────────────────
@@ -156,7 +156,7 @@ namespace Jondo.Unity.Server.Handlers
             if (open == null || !Alterations.Has(state.CharacterId, open.Alteration)) return;
             await InUseAsync(state.MapId, interactive.Element.Id, action.SkillId, state.CharacterId);
             Console.WriteLine($"[Tower] {state.CharacterName} goes through the portal to {open.Name}.");
-            await TeleportHandler.ToMapAsync(stream, open.EntryMap, open.EntryCell);
+            await TeleportHandler.ToMapAsync(SessionContext.Current, open.EntryMap, open.EntryCell);
         }
 
         /// <summary>A dimension's portal back: «Salir de la dimensión» to the tower, «Permanecer» nothing.</summary>
@@ -166,7 +166,7 @@ namespace Jondo.Unity.Server.Handlers
             var state = SessionContext.State;
             await InUseAsync(state.MapId, interactive.Element.Id, action.SkillId, state.CharacterId);
             Console.WriteLine($"[Tower] {state.CharacterName} leaves the dimension.");
-            await TeleportHandler.ToMapAsync(stream, TravelersTower.PortalRoom, TravelersTower.BackCell);
+            await TeleportHandler.ToMapAsync(SessionContext.Current, TravelersTower.PortalRoom, TravelersTower.BackCell);
         }
 
         /// <summary>The portal room loaded: the portal as it stands, its staging at its end (the capture's «hpm 100, 100, 4»).</summary>

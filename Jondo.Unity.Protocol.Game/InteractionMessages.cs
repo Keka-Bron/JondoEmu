@@ -109,12 +109,13 @@ public sealed record MapTeleportOnSameEvent(long PlayerId, int CellId) : GameEve
 public sealed record PrismTeleportationRequest() : GameRequest;
 public sealed record StatedElementUpdatedEvent(StatedElement? StatedElement) : GameEvent;
 public sealed record StatedMapUpdateEvent(IReadOnlyList<StatedElement> StatedElements) : GameEvent;
+public enum TeleporterType { Zaap, Subway, Prism, HavenBag, Anomaly, Unknown5 }
 #if JONDO_PROTOCOL_3_8_1_2
 public sealed record TeleportDestination(
-    int Level, long MapId, int SubareaId, TeleportDestinationCase ComplementaryInformationCase);
+    int Level, long MapId, int SubareaId, TeleportDestinationCase ComplementaryInformationCase, TeleporterType Type);
 #else
 public sealed record TeleportDestination(
-    int Level, int Cost, long MapId, int SubareaId, TeleportDestinationCase ComplementaryInformationCase);
+    int Level, int Cost, long MapId, int SubareaId, TeleportDestinationCase ComplementaryInformationCase, TeleporterType Type);
 #endif
 [JsonDerivedType(typeof(TeleportDestinationCaseNone), "None")]
 [JsonDerivedType(typeof(TeleportDestinationCaseAnomaly), "Anomaly")]
@@ -123,8 +124,8 @@ public sealed record TeleportDestinationCaseNone() : TeleportDestinationCase;
 public sealed record TeleportDestinationCaseAnomaly(TeleportDestinationAnomaly Value) : TeleportDestinationCase;
 public sealed record TeleportDestinationAnomaly(long RemainingTime, int BonusPercentage);
 public sealed record TeleportDestinationsEvent(
-    long? SpawnMapId, IReadOnlyList<TeleportDestination> Destinations) : GameEvent;
-public sealed record TeleportRequest(long MapId) : GameRequest;
+    long? SpawnMapId, IReadOnlyList<TeleportDestination> Destinations, TeleporterType Type) : GameEvent;
+public sealed record TeleportRequest(long MapId, TeleporterType DestinationType = TeleporterType.Zaap) : GameRequest;
 #if !JONDO_PROTOCOL_3_8_1_2
 public sealed record ZaapPriceEvent(long MapId, int Price) : GameEvent;
 #endif

@@ -87,7 +87,7 @@ internal static class MapInteractiveMessages
 
     internal static StatedElement Placement(Interactives.Element element, int state) => new(element.Id, element.Cell, state, true);
 
-    private static (InteractiveElement Element, StatedElement? State) Registered(RegisteredInteractive interactive, long viewerAccountId)
+    internal static (InteractiveElement Element, StatedElement? State) Registered(RegisteredInteractive interactive, long viewerAccountId)
     {
         bool gathering = Resources.Is(interactive.MapId, interactive.Element.Id);
         var resourceState = gathering ? Resources.StateOf(interactive.MapId, interactive.Element.Id) : ResourceState.Full;

@@ -226,10 +226,6 @@ namespace Jondo.Unity.Server.Network
                 }
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
-                else if (payloadStr.Contains("type.ankama.com/hir"))
-                {
-                    await ZaapTravelHandler.TellCostAsync(stream, payload);
-                }
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
                 // to be the character list request of an earlier protocol; in 3.6 it is «ignore».
                 else if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
@@ -275,7 +271,6 @@ namespace Jondo.Unity.Server.Network
                         await BankHandler.TransferAsync(stream, payload, transfer);
                 }
                 // The zaap window's «Guardar»: the position saved at that zaap.
-                else if (payloadStr == Op.Uri("hip")) await ZaapTravelHandler.SaveAsync(stream);
                 // The guidebook's suggestions: the cards asked for, and a card locked.
                 else if (payloadStr == Op.Uri("hmo")) await ActivitySuggestionHandler.SuggestAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hmp")) await ActivitySuggestionHandler.LockAsync(stream, payload);
@@ -617,7 +612,7 @@ namespace Jondo.Unity.Server.Network
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iez)))
                     await Handlers.PrismHandler.AttackAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ifd)))
-                    await Handlers.PrismHandler.TeleportListAsync(stream);
+                    await Handlers.PrismHandler.TeleportListAsync(session);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iey)))
                     await Handlers.PrismHandler.CrystalWindowAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Med)))
@@ -1362,13 +1357,7 @@ namespace Jondo.Unity.Server.Network
                     // A document -- a book, a notice -- closes with the empty kld of the book
                     // capture. Last but the zaap: a book left open must not take another window's X.
                     else if (await ReadingItemHandler.CloseAsync(stream)) { }
-                    else await ZaapTravelHandler.CloseAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Hjc)))
-                {
-                    // He has chosen a destination in the zaap list.
-                    entryService.OnMapChange();
-                    await ZaapTravelHandler.TravelAsync(stream, payload);
+                    else await ZaapTravelHandler.CloseAsync(session);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hmt)))
                 {
@@ -1595,9 +1584,27 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, action)) await NpcHandler.InteractAsync(session, action);
                     break;
                 case Game.InteractiveUseRequest use:
-                    // Clicks are typed on both profiles, but the action handlers still emit August replies.
-                    if (GameEntryDispatch.IsAllowed(session, use) && UsesLegacyRouting)
-                        await InteractiveActionHandler.UseAsync(session, use);
+                    if (GameEntryDispatch.IsAllowed(session, use))
+                    {
+                        long source = session.MapId;
+                        await InteractiveActionHandler.UseAsync(session, use, travelOnly: !UsesLegacyRouting);
+                        if (session.MapId != source) entryService.OnMapChange();
+                    }
+                    break;
+                case Game.TeleportRequest travel:
+                    if (GameEntryDispatch.IsAllowed(session, travel) && UsesLegacyRouting)
+                        await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
+                    break;
+                case Game.ZaapRespawnSaveRequest save:
+                    if (GameEntryDispatch.IsAllowed(session, save) && UsesLegacyRouting) await ZaapTravelHandler.SaveAsync(session);
+                    break;
+#if !JONDO_PROTOCOL_3_8_1_2
+                case Game.ZaapPriceRequest price:
+                    if (GameEntryDispatch.IsAllowed(session, price)) await ZaapTravelHandler.TellCostAsync(session, price.MapId);
+                    break;
+#endif
+                case Game.DialogLeaveRequest leave when session.State.TravelWindow != null:
+                    if (GameEntryDispatch.IsAllowed(session, leave)) await ZaapTravelHandler.CloseAsync(session);
                     break;
                 case Game.NpcDialogReplyRequest reply:
                     if (GameEntryDispatch.IsAllowed(session, reply)) await NpcHandler.ReplyAsync(session, reply);

@@ -1487,7 +1487,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (sentence == 0)
                 {
                     await CloseAsync(session);
-                    if (then is { } where) await TeleportHandler.ToMapAsync(stream, where.Map, where.Cell);
+                    if (then is { } where) await TeleportHandler.ToMapAsync(session, where.Map, where.Cell);
                     return;
                 }
                 SessionContext.State.OpenDialogueMessage = sentence;
@@ -1591,7 +1591,7 @@ namespace Jondo.Unity.Server.Handlers
                         await GiveFromReplyAsync(stream, exitChoice);
                 }
                 await CloseAsync(session);
-                await TeleportHandler.ToMapAsync(stream, dungeonExit);
+                await TeleportHandler.ToMapAsync(session, dungeonExit);
                 return;
             }
 
@@ -1925,7 +1925,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 await CloseAsync(session);
-                await TeleportHandler.ToMapAsync(stream, passage.DestinationMapId, passage.DestinationCellId);
+                    await TeleportHandler.ToMapAsync(session, passage.DestinationMapId, passage.DestinationCellId);
                 return;
             }
 

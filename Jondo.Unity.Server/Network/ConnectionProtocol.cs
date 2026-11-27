@@ -335,10 +335,6 @@ namespace Jondo.Unity.Server.Network
                 .Var(5, characterId)
                 .Build();
 
-        /// <summary>The gesture is over (iwi): { f1: element, f3: skill }.</summary>
-        public static byte[] BuildGatherFinished(int elementId, int skillId)
-            => Pb.New().Var(1, elementId).Var(3, skillId).Build();
-
         /// <summary>What was gathered in this pass (itn): { f1: item, f2: quantity }.</summary>
         public static byte[] BuildGathered(int itemId, int quantity)
             => Pb.New().Var(1, itemId).Var(2, quantity).Build();
@@ -468,17 +464,6 @@ namespace Jondo.Unity.Server.Network
                 .Var(4, skillId)
                 .Var(5, who)
                 .Build();
-
-        /// <summary>
-        /// An interactive has finished being used (iwi). Same shape as the end of gathering: f1 is
-        /// the element and f3 the skill.
-        ///
-        /// A teleport is instant, but it has to be released all the same BEFORE the jru: otherwise, the
-        /// client can be left with the element marked as busy in its cache and on coming back
-        /// to the map its graphic no longer appears.
-        /// </summary>
-        public static byte[] BuildInteractiveUseEnded(int elementId, int skillId)
-            => Pb.New().Var(1, elementId).Var(3, skillId).Build();
 
         /// <summary>A destination of the zaap list.</summary>
         public readonly struct ZaapDestination

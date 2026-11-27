@@ -175,7 +175,7 @@ namespace Jondo.Unity.Server.Handlers
                     var journey = itemEffects.FirstOrDefault(e => e.EffectId is TravelItemHandler.MapReferenceEffect
                                                                       or TravelItemHandler.OtherMapReferenceEffect);
                     if (journey != null && Managers.TravelData.TryMapReference(journey.Value, out long toMap, out int toCell))
-                        await TeleportHandler.ToMapAsync(stream, toMap, toCell);
+                        await TeleportHandler.ToMapAsync(session, toMap, toCell);
 
                     // And the fight it opens (905: the monster in its second number, its grade in the
                     // first): the «Muestra de mejunje» of «El remedio milagroso» (15140) brings out

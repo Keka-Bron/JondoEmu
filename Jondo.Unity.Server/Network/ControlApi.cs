@@ -334,7 +334,7 @@ namespace Jondo.Unity.Server.Network
                     {
                         int targetCell = (int)Math.Clamp(update.Cell ?? TeleportHandler.MapCentre,
                                                          0, int.MaxValue);
-                        landed = TeleportHandler.ToMapAsync(sesion.Stream, update.MapId.Value,
+                        landed = TeleportHandler.ToMapAsync(sesion, update.MapId.Value,
                                                            targetCell).GetAwaiter().GetResult();
                     }
 

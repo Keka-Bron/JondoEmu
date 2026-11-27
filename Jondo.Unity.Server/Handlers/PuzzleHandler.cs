@@ -60,7 +60,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Puzzle] {where}: locked for {said.LockFor} s after {said.Uses} use(s).");
             Console.WriteLine($"[Puzzle] {where}: messages [{string.Join(",", said.Messages)}], marks +[{string.Join(",", said.Mark)}] " +
                               $"-[{string.Join(",", said.Unmark)}]{(said.ToMap != 0 ? $", to {said.ToMap} cell {said.ToCell}" : "")}.");
-            if (said.ToMap != 0) await TeleportHandler.ToMapAsync(stream, said.ToMap, said.ToCell);
+            if (said.ToMap != 0) await TeleportHandler.ToMapAsync(SessionContext.Current, said.ToMap, said.ToCell);
         }
 
         /// <summary>
@@ -88,7 +88,7 @@ namespace Jondo.Unity.Server.Handlers
             if (FloorRiddles.Right(answer, step, digit))
             {
                 Console.WriteLine($"[Puzzle] Tile {cellId} of {mapId}: {digit}, step {step + 1} of {answer.Length}.");
-                await TeleportHandler.ToMapAsync(stream, mapId, riddle.Steps[step].ToCell);
+                await TeleportHandler.ToMapAsync(SessionContext.Current, mapId, riddle.Steps[step].ToCell);
             }
             else
             {

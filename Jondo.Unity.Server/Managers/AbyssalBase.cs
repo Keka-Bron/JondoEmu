@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -256,11 +255,12 @@ namespace Jondo.Unity.Server.Managers
         /// A lever pulled: a battery spent, its light lit, and the door open when that was the last
         /// of its lights. Without a battery nothing moves and the client's own words say why.
         /// </summary>
-        public static async Task PullAsync(NetworkStream stream, long mapId, int elementId, int skillId)
+        public static async Task PullAsync(GameSession session, long mapId, int elementId, int skillId)
         {
-            var state = SessionContext.State;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
+            using var context = SessionContext.Push(session);
+            var state = session.State;
+            var stream = session.Stream;
+            await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
             var lever = LeverOf(mapId, elementId);
             if (lever?.Light == null) return;
@@ -345,9 +345,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>A passage refused for its shut door: the client hears why.</summary>
-        public static Task TellShutAsync(NetworkStream stream)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                   ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                       Handlers.CommandTexts.Get(SessionContext.State.Language, "abyss.door.shut"))));
+        public static Task TellShutAsync(GameSession session)
+            => session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText,
+                [Handlers.CommandTexts.Get(session.State.Language, "abyss.door.shut")]));
     }
 }

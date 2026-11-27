@@ -203,8 +203,20 @@ type -1 and skill 184.
 It requires an authenticated, in-world character. The default profile passes the skill instance
 UID, element ID and optional specific instance ID (the chosen house copy) to
 `InteractiveActionHandler.UseAsync`. Simulated players and the control API use the same request.
-The `3.8.1.2` build consumes the request without acting until the outbound interaction flows
-support that profile. Refused clicks do not fall back to raw routing.
+The `3.8.1.2` build runs direct passages and named ways whose entire click is supported.
+Clicks that also belong to a quest, dream, document or other higher-priority interaction,
+and travel with party followers, stay gated there. Refused clicks do not fall back to raw routing.
+
+A passage sends `InteractiveUsedEvent`, `InteractiveUseEndedEvent`, the source placement and
+the viewer's enabled skills **before** telling the traveller to load the destination map. Named
+ways release the element for the other viewers who saw its use, too. Opening a travel menu
+finishes the source use on the spot, so cancelling or leaving by another route cannot strand it.
+
+On the default profile a zaap, zaapi or kart opens a `TeleportDestinationsEvent`. The source
+window and each destination's tab are independent. `TeleportRequest` must select a destination
+from the current session's open list; the anomaly tab selects by subarea, the others by map.
+Closing the list or leaving the map invalidates the offer. Beta travel menus remain disabled:
+its reviewed bindings expose the window kind and destination tab, but not the fare.
 
 The dispatcher obtains the map from `SessionContext.State.MapId`, then asks:
 

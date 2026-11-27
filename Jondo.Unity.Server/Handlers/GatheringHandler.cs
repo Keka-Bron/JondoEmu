@@ -192,9 +192,7 @@ namespace Jondo.Unity.Server.Handlers
                         Managers.Almanax.Where.AtWork(resource.JobId, skillId));
                 long characterId = SessionContext.State.CharacterId;
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildGatherFinished(
-                        resource.ElementId, skillId)));
+                await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
 
                 if (deposit)
                 {

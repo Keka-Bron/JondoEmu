@@ -157,8 +157,8 @@ namespace Jondo.Unity.Server.Handlers
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
                     element.Id, skillId, SessionContext.State.CharacterId)));
-            await TeleportHandler.ReleaseAsync(stream, element.Id, skillId, element.Cell, type);
-            int landed = await TeleportHandler.ToMapAsync(stream, where.Map, where.Cell);
+            await InteractiveUseMessages.ReleaseAsync(SessionContext.Current, element.Id, skillId, element.Cell, type);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, where.Map, where.Cell);
             if (landed >= 0)
                 Console.WriteLine($"[Gargandias] {SessionContext.State.CharacterName}: {map} -> {where.Map}, cell {landed}.");
         }

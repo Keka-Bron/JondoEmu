@@ -502,7 +502,7 @@ namespace Jondo.Unity.Server.Handlers
                 using (SessionContext.Push(session))
                 {
                     if (!dungeon.Rooms.Contains(session.State.MapId) || session.State.IsInFight) return;
-                    await TeleportHandler.ToMapAsync(session.Stream, from.MapId, from.CellId);
+                    await TeleportHandler.ToMapAsync(session, from.MapId, from.CellId);
                 }
             }
             catch (Exception ex)

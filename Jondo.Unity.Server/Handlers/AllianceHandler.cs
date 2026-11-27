@@ -105,8 +105,8 @@ namespace Jondo.Unity.Server.Handlers
             if (elementId == TempleDoor)
             {
                 var door = Interactives.ElementsOf(TempleMap).FirstOrDefault(e => e.Id == TempleDoor);
-                await TeleportHandler.ReleaseAsync(stream, elementId, skillId, door.Cell, Interactives.TypeOfGfx(door.Gfx));
-                await TeleportHandler.ToMapAsync(stream, InnerRoom, InnerRoomArrival);
+                await InteractiveUseMessages.ReleaseAsync(SessionContext.Current, elementId, skillId, door.Cell, Interactives.TypeOfGfx(door.Gfx));
+                await TeleportHandler.ToMapAsync(SessionContext.Current, InnerRoom, InnerRoomArrival);
                 Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} enters the Temple of Alliances' room.");
                 return;
             }

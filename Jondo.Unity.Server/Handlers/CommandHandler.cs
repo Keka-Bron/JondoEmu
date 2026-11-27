@@ -777,7 +777,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (byId)
             {
-                int landed = await TeleportHandler.ToMapAsync(stream, mapId);
+                int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId);
                 if (landed < 0)
                 {
                     await NotifyAsync(stream, T("teleport.load_failed", mapId, info!.PosX, info.PosY), channel, accountId);
@@ -796,7 +796,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(stream, match.Map.MapId);
+            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, match.Map.MapId);
             if (cell < 0)
             {
                 await NotifyAsync(stream, T("teleport.load_failed", match.Map.MapId, x, y),
@@ -853,7 +853,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(stream, relative.Map.MapId);
+            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, relative.Map.MapId);
             if (cell < 0)
             {
                 await NotifyAsync(stream, T("relative.load_failed", relative.Map.MapId),
@@ -891,7 +891,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            int cell = await TeleportHandler.ToMapAsync(stream, mapId);
+            int cell = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId);
             if (cell < 0)
             {
                 await NotifyAsync(stream, T("shop.map_missing", mapId), channel, accountId);

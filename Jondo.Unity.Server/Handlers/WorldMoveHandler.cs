@@ -201,7 +201,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
 
             int landed = await TeleportHandler.ToMapAsync(
-                stream, route.DestinationMapId, route.DestinationCellId);
+                session, route.DestinationMapId, route.DestinationCellId);
             if (landed >= 0)
             {
                 Console.WriteLine($"[Teleport] Cell {cellId}, element {route.ElementId}: " +

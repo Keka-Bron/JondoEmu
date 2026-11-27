@@ -259,9 +259,8 @@ namespace Jondo.Unity.Server.Network
             if (FightHandler.FightOf(session.State.CharacterId) != null) return Mal(409, "in a fight");
             int landed = -1;
             int cell = cuerpo.Contains("\"cell\"") ? (int)Numero(cuerpo, "cell") : -1;
-            var lines = RunInSession(session, async stream => landed = cell >= 0
-                ? await TeleportHandler.ToMapAsync(stream, map, cell)
-                : await TeleportHandler.ToMapAsync(stream, map));
+            var lines = RunInSession(session, async _ => landed = await TeleportHandler.ToMapAsync(session, map,
+                cell >= 0 ? cell : TeleportHandler.MapCentre));
             return Bien(new { map = session.State.MapId, cell = session.State.CellId, landed, lines = lines.Where(l => l.Contains("[Quest")).ToList() });
         }
 

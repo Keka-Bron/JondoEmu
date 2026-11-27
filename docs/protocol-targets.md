@@ -65,6 +65,11 @@ has profile-specific values; its `UnknownN` names describe slots in the selected
 wire profile. These bindings are available to the codec and diagnostics; requests
 without typed handlers still follow the existing profile routing policy.
 
+Both Game profiles bind `TeleportRequest.DestinationType`, `TeleportDestination.Type`
+and `TeleportDestinationsEvent.Type` to `TeleporterType`. The window type and each
+destination's tab are independent. Neither profile sends the finished skill in
+`InteractiveUseEndedEvent`; see [the omission policy](populated-unmapped-fields.md#interactive-use-ended-interactiveuseendedevent--iwi-tag-3).
+
 The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
 to wire value `4`. The default profile has no corresponding enum member. The beta
 Connection character breed remains raw-only pending a reviewed integer value table.

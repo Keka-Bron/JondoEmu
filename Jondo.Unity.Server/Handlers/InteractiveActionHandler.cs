@@ -11,7 +11,7 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
-        public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
+        public static async Task UseAsync(GameSession session, InteractiveUseRequest request, bool travelOnly = false)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -25,11 +25,24 @@ namespace Jondo.Unity.Server.Handlers
             // Inside a dream, the doors are interactives that do not exist on the roleplay map,
             // so they are tried FIRST: the usual registry would not know what to do with them and
             // would leave them as «unknown use».
-            if (await DreamHandler.TryDoorAsync(session, elementId)) return;
+            if (travelOnly && Dreams.IsDreamMap(session.MapId)) return;
+            if (!travelOnly && await DreamHandler.TryDoorAsync(session, elementId)) return;
 
             long mapId = SessionContext.State.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
                                                              out var interactive, out var action);
+            if (travelOnly)
+            {
+                // Do not bypass a content action that normally takes priority over the passage.
+                if (!resolved || action.Kind is not (InteractiveActionKind.Teleport or InteractiveActionKind.Way)) return;
+                // Moving a followed leader still sends a legacy position update to the followers.
+                if (Parties.FollowersOf(session.CharacterId).Count != 0) return;
+                int id = interactive.Element.Id;
+                if (Readables.Of(mapId, id) != null || InteractiveMessages.Of(mapId, id) != null ||
+                    Quests.Bindings.At(mapId, id).Any() || Quests.Bindings.PropAt(mapId, id).Any() ||
+                    NpcFights.ForElement(mapId, id, session.State.ElementsUsed.Contains) != null ||
+                    AlmanaxOfferingHandler.AltarOn(mapId) == id || interactive.Element.Gfx == Phantoms.PhoenixGfx) return;
+            }
             // A contradictory selection is not a click on the registered element. Refuse it
             // before remembering the click or firing a staging. Content-only elements still run.
             if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId)))
@@ -98,7 +111,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     await Managers.Quests.OnReadAsync(session, mapId);
                     // The temple's statue beside the book now offers the way back to Astrub.
-                    await InteractiveWaysHandler.RefreshAsync(stream, mapId);
+                    await InteractiveWaysHandler.RefreshAsync(session, mapId);
                 }
                 return;
             }
@@ -118,7 +131,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId))
             {
                 // A statue prayed at no longer offers «Rezar».
-                if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(stream, mapId);
+                if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(session, mapId);
                 // A way the quest asked to take still takes the character: the mine's cart ticks
                 // «get in the cart» and then rides down, as any other use of it does.
                 // So does a named way: the statue's «Hacia el territorio de los dioses» (48) is what
@@ -127,9 +140,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (resolved)
                 {
                     if (action.Kind == InteractiveActionKind.Teleport)
-                        await TeleportHandler.UseAsync(stream, interactive.Element.Id, action.SkillId);
+                        await TeleportHandler.UseAsync(session, interactive.Element.Id, action.SkillId);
                     else if (action.Kind == InteractiveActionKind.Way)
-                        await InteractiveWaysHandler.UseAsync(stream, interactive, action);
+                        await InteractiveWaysHandler.UseAsync(session, interactive, action);
                 }
                 return;
             }
@@ -152,7 +165,7 @@ namespace Jondo.Unity.Server.Handlers
                     ConnectionProtocol.BuildElementInUse(elementId, said.Skill, SessionContext.State.CharacterId)));
                 // The lever of a plate gate (gates.json "lever"): it opens the door only while the others
                 // stand on the slabs in the room's shape, and says so when they do not.
-                if (await Managers.PlateGates.PulledAsync(stream, mapId, elementId, SessionContext.State.CharacterId))
+                if (await Managers.PlateGates.PulledAsync(session, mapId, elementId))
                 {
                     Console.WriteLine($"[PlateGates] Lever {elementId} on {mapId} pulled.");
                     return;
@@ -187,7 +200,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} says {said.Message}.");
-                if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(stream, said.ToMap, said.ToCell);
+                if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
                 return;
             }
 
@@ -201,7 +214,7 @@ namespace Jondo.Unity.Server.Handlers
             switch (action.Kind)
             {
                 case InteractiveActionKind.Zaap:
-                    await ZaapTravelHandler.OpenAsync(stream, interactive.Element, action.SkillId);
+                    await ZaapTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.Chest:
                     await ChestHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
@@ -221,7 +234,7 @@ namespace Jondo.Unity.Server.Handlers
                                       "leads to no exit of the current room.");
                     break;
                 case InteractiveActionKind.Zaapi:
-                    await ZaapiTravelHandler.OpenAsync(stream, interactive.Element, action.SkillId);
+                    await ZaapiTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.AnomalyExit:
                     await AnomalyHandler.ExitAsync(stream, interactive.Element, action.SkillId);
@@ -236,7 +249,7 @@ namespace Jondo.Unity.Server.Handlers
                     await AlmanaxTempleHandler.UseAsync(stream, interactive.Element, interactive.Type, action.SkillId);
                     break;
                 case InteractiveActionKind.Transport:
-                    await TransportTravelHandler.OpenAsync(stream, interactive.Element, action.SkillId);
+                    await TransportTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.Bin:
                     await BinHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
@@ -254,7 +267,7 @@ namespace Jondo.Unity.Server.Handlers
                     await HouseHandler.LeaveAsync(stream, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Teleport:
-                    await TeleportHandler.UseAsync(stream, interactive.Element.Id, action.SkillId);
+                    await TeleportHandler.UseAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Gather:
                     await GatheringHandler.GatherAsync(session, interactive.Element.Id, action.SkillId);
@@ -272,8 +285,7 @@ namespace Jondo.Unity.Server.Handlers
                     await MarketplaceHandler.OpenAsync(interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidLantern:
-                    await GuildRaidLuminarium.PressAsync(stream, GameState.CharacterId, mapId,
-                                                         interactive.Element.Id, action.SkillId);
+                    await GuildRaidLuminarium.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.PaddockGate:
                     await BreedingHandler.UseGateAsync(stream, interactive.Element.Id, action.SkillId);
@@ -288,32 +300,27 @@ namespace Jondo.Unity.Server.Handlers
                     // Dealt with before the quests (TimeExplosivesHandler.TryAsync).
                     break;
                 case InteractiveActionKind.AbyssLever:
-                    await AbyssalBase.PullAsync(stream, mapId, interactive.Element.Id, action.SkillId);
+                    await AbyssalBase.PullAsync(session, mapId, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidStatue:
-                    await GuildRaidExecrabe.PressAsync(stream, GameState.CharacterId, mapId,
-                                                       interactive.Element.Id, action.SkillId);
+                    await GuildRaidExecrabe.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidManuscript:
                     await GuildRaidSanctuary.TearAsync(stream, GameState.CharacterId, mapId, interactive.Element.Id);
                     break;
                 case InteractiveActionKind.RaidFlower:
-                    await GuildRaidMonochrome.PressAsync(stream, GameState.CharacterId, mapId,
-                                                         interactive.Element.Id, action.SkillId);
+                    await GuildRaidMonochrome.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidGardenSquare:
                 case InteractiveActionKind.RaidGardenButton:
-                    await GuildRaidEnclave.PressAsync(stream, GameState.CharacterId, mapId,
-                                                      interactive.Element.Id, action.SkillId);
+                    await GuildRaidEnclave.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidPaperBoat:
                 case InteractiveActionKind.RaidCannonBall:
-                    await GuildRaidBelladona.PressAsync(stream, GameState.CharacterId, mapId,
-                                                        interactive.Element.Id, action.SkillId);
+                    await GuildRaidBelladona.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidChessPiece:
-                    await GuildRaidEfedra.PressAsync(stream, GameState.CharacterId, mapId,
-                                                     interactive.Element.Id, action.SkillId);
+                    await GuildRaidEfedra.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.TowerRoom:
                     await TravelersTowerHandler.UseRoomAsync(stream, interactive, action);
@@ -337,7 +344,7 @@ namespace Jondo.Unity.Server.Handlers
                     await TreasureHuntHandler.OpenPlanningTableAsync(stream, interactive, action);
                     break;
                 case InteractiveActionKind.Way:
-                    await InteractiveWaysHandler.UseAsync(stream, interactive, action);
+                    await InteractiveWaysHandler.UseAsync(session, interactive, action);
                     break;
                 default:
                     throw new InvalidOperationException($"Unhandled interactive action: {action.Kind}.");

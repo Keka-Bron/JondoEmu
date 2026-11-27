@@ -9031,7 +9031,8 @@
       "name": "TeleportDestinationsEvent",
       "fields": {
         "fovc": "Destinations",
-        "fovd": "SpawnMapId"
+        "fovd": "SpawnMapId",
+        "fovf": "Type"
       },
       "kind": "event"
     },
@@ -9043,6 +9044,7 @@
     "hkh": {
       "name": "TeleportRequest",
       "fields": {
+        "fowk": "DestinationType",
         "fowl": "MapId"
       },
       "kind": "request"
@@ -9050,6 +9052,7 @@
     "hkl": {
       "name": "TeleportDestination",
       "fields": {
+        "fowv": "Type",
         "foww": "MapId",
         "fowx": "SubareaId",
         "fowy": "Level"
@@ -10336,6 +10339,17 @@
     }
   },
   "enums": {
+    "ldt": {
+      "name": "TeleporterType",
+      "values": {
+        "fagk": "Zaap",
+        "fagl": "Subway",
+        "fagm": "Prism",
+        "fagn": "HavenBag",
+        "fago": "Anomaly",
+        "fagp": "Unknown5"
+      }
+    },
     "lpt": {
       "name": "FightMarkType",
       "values": {

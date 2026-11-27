@@ -211,26 +211,24 @@ namespace Jondo.Unity.Server.Handlers
         /// The prism's «Teleport» (ifd, empty): the alliance's other prisms as a teleporter's list
         /// (hjj), charged as the zaap charges. Only from a prism of one's own alliance.
         /// </summary>
-        public static async Task TeleportListAsync(NetworkStream stream)
+        public static async Task TeleportListAsync(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var here = PrismStore.OnMap(me.MapId);
             var alliance = AllianceStore.AllianceOf(me.CharacterId);
             if (here == null || alliance == null || here.AllianceId != alliance.Id) return;
 
-            me.OpenZaapMapId = me.MapId;
-            var destinations = new List<ConnectionProtocol.ZaapDestination>();
+            var destinations = new List<TravelOption>();
             foreach (var prism in PrismStore.OfAlliance(alliance.Id))
             {
                 // A crystal on it: «la teletransportación a ese prisma se vuelve imposible» (1149314).
                 if (MapManager.GetMapInfo(prism.MapId) == null || (prism.HasActiveCrystal && prism.MapId != me.MapId)) continue;
-                destinations.Add(new ConnectionProtocol.ZaapDestination(
+                destinations.Add(new TravelOption(
                     prism.MapId, prism.SubAreaId, Interactives.LevelOfSubArea(prism.SubAreaId),
                     prism.MapId == me.MapId ? 0 : ZaapTravelHandler.CostBetween(me.MapId, prism.MapId),
                     PrismProtocol.DestinationKind));
             }
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Hjj, ConnectionProtocol.BuildZaapList(
-                0, destinations, PrismProtocol.Teleporter)));
+            await TravelWindow.ShowAsync(session, PrismProtocol.Teleporter, null, destinations);
         }
 
         /// <summary>Whether a teleport chosen from a prism's list goes to one of the alliance's prisms.</summary>

@@ -152,7 +152,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task GoAsync(NetworkStream stream, long itemUid, long mapId, int cellId)
         {
             long from = SessionContext.State.MapId;
-            int landed = await TeleportHandler.ToMapAsync(stream, mapId, cellId);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId, cellId);
             if (landed < 0) return;
             await ItemUseHandler.SpendOneAsync(SessionContext.Current, itemUid);
             Console.WriteLine($"[Travel] {SessionContext.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
