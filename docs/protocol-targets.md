@@ -56,6 +56,19 @@ with unresolved meanings raw-only. Run the November test gate above: the build
 compiles the schemas and checks the bindings against the descriptors and stable
 types. No external mapping checkout is needed.
 
+The interaction binding refresh used the manifest-verified `reports/mapping.json`
+exports from Remap builds `11-08-2026` and `18-11-2026`. It adds 190 Game
+messages to the default profile, 188 to beta, and nine enums to each. The two Zaap
+pricing messages are default-only. In beta, `TeleportDestination` has no mapped
+cost and `InteractiveUseEndedEvent` has no mapped payload fields. `ExchangeType`
+has profile-specific values; its `UnknownN` names describe slots in the selected
+wire profile. These bindings are available to the codec and diagnostics; requests
+without typed handlers still follow the existing profile routing policy.
+
+The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
+to wire value `4`. The default profile has no corresponding enum member. The beta
+Connection character breed remains raw-only pending a reviewed integer value table.
+
 `Jondo.Unity.Protocol.Game.Wire/Storage/shortcut.proto` and `shortcut.json` are
 a frozen pair for reading existing shortcut saves. Do not retarget them when
 changing a wire profile. The default target reads the original August wire type;

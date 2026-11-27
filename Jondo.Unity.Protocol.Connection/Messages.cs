@@ -94,6 +94,12 @@ public enum IdentificationErrorReason
     Locked, CredentialsReset, WrongCredentials, EmailUnvalidated, AnonymousIpForbidden,
     NicknameRegistration, Unauthorized, Unknown12, Unknown13, Unknown14
 }
-public enum SelectServerErrorReason { Refused, SubscriberOnly, SingleAccountVerifiedOnly, Maintenance }
+public enum SelectServerErrorReason
+{
+    Refused, SubscriberOnly, SingleAccountVerifiedOnly, Maintenance,
+#if JONDO_PROTOCOL_3_8_1_2
+    ServerNotAllowed,
+#endif
+}
 public enum FriendListErrorReason { Unknown, Flooding }
 public enum AcquaintanceErrorReason { Unknown, NoResult, Flood, InvalidAccount }
