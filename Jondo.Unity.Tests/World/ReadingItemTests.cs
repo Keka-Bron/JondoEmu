@@ -51,15 +51,15 @@ namespace Jondo.Unity.Tests.World
             await using var wire = await Wire.Open(7601);
             using (SessionContext.Push(wire.Session))
             {
-                await ReadingItemHandler.OpenAsync(wire.Session.Stream!, 217);
+                await ReadingItemHandler.OpenAsync(wire.Session, 217);
                 var opened = await wire.Drain();
                 Assert.Equal("10d901", Convert.ToHexString(Assert.Single(opened, f => f.Op == Op.Kkt).Payload).ToLowerInvariant());
 
-                Assert.True(await ReadingItemHandler.CloseAsync(wire.Session.Stream!));
+                Assert.True(await ReadingItemHandler.CloseAsync(wire.Session));
                 var closed = await wire.Drain();
                 Assert.Empty(Assert.Single(closed, f => f.Op == Op.Kld).Payload ?? Array.Empty<byte>());
 
-                Assert.False(await ReadingItemHandler.CloseAsync(wire.Session.Stream!));
+                Assert.False(await ReadingItemHandler.CloseAsync(wire.Session));
             }
         }
     }

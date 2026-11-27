@@ -28,7 +28,19 @@ namespace Jondo.Unity.Server
         public long MapId
         {
             get;
-            set { if (field != value) TravelWindow = null; field = value; }
+            set
+            {
+                if (field != value) LeaveMap();
+                field = value;
+            }
+        }
+        // A delayed close only owns the exact opening that scheduled it.
+        internal Dictionary<int, object> TimedDoors { get; } = new();
+        internal void LeaveMap()
+        {
+            TravelWindow = null;
+            CloseDocument();
+            TimedDoors.Clear();
         }
         public int CellId { get; set; }
         public int Orientation { get; set; } = 1;
@@ -280,6 +292,14 @@ namespace Jondo.Unity.Server
         /// is its own, answered with the empty kld of «abrir libro el escudo de feca y leerlo».
         /// </summary>
         public bool DocumentOpen { get; set; }
+        internal (int Element, int Accept)? NoticeOffer { get; set; }
+
+        internal void CloseDocument()
+        {
+            DocumentOpen = false;
+            DocumentItemTemplate = 0;
+            NoticeOffer = null;
+        }
         public int DocumentItemTemplate { get; set; }
 
         /// <summary>

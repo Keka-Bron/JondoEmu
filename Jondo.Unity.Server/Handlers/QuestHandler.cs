@@ -106,19 +106,15 @@ namespace Jondo.Unity.Server.Handlers
         /// <see cref="Quests.StartAsync"/>, under the same conditions as from an NPC. Only with a
         /// document open: the button exists nowhere else.
         /// </remarks>
-        public static async Task StartFromDocumentAsync(GameSession session, byte[] payload)
+        public static async Task StartFromDocumentAsync(GameSession session, Protocol.Game.QuestStartRequest request)
         {
             using var context = SessionContext.Push(session);
-            byte[]? ido = ConnectionProtocol.ReadPayload(payload, "ido");
-            if (ido == null || !SessionContext.State.DocumentOpen) return;
-
-            int questId = Field(ido, 1);
-            if (questId == 0) return;
+            int questId = request.QuestId;
+            if (!session.State.DocumentOpen || questId <= 0) return;
 
             if (Quests.Log?.Active(questId) == true)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, AlreadyStarted)));
+                await session.SendAsync(new Protocol.Game.TextInformationEvent(Protocol.Game.TextInformationType.TextInformationError, AlreadyStarted, []));
                 return;
             }
 

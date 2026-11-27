@@ -1,9 +1,8 @@
 using Jondo.Unity.ServerMods;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -53,7 +52,7 @@ namespace Jondo.Unity.Server.Handlers
             if (document == 0) return false;
             if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
 
-            await OpenAsync(stream, document, item.Template);
+            await OpenAsync(session, document, item.Template);
 
             // And the objective it validates, when the quest is in hand: reading the recipe.
             foreach (var effect in effects.Where(e => e.EffectId == ObjectiveEffect && e.Value != 0))
@@ -89,24 +88,55 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A document opened (kkt { f2 }), its close button awaited.</summary>
-        internal static async Task OpenAsync(NetworkStream stream, int document, int itemTemplate = 0)
+        internal static Task OpenAsync(GameSession session, int document, int itemTemplate = 0)
         {
-            SessionContext.State.DocumentOpen = true;
-            SessionContext.State.DocumentItemTemplate = itemTemplate;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Kkt, Pb.New().Var(2, document).Build()));
+            session.State.CloseDocument();
+            session.State.DocumentOpen = true;
+            session.State.DocumentItemTemplate = itemTemplate;
+            return session.SendAsync(new DocumentReadingBeginEvent(document));
+        }
+
+        internal static async Task ReadElementAsync(GameSession session, int element, Readables.Readable notice)
+        {
+            long map = session.MapId;
+            if (!notice.Asks && session.State.ElementsUsed.Add(element)) DatabaseManager.RememberElement(session.CharacterId, element);
+            await MapStagings.PlayAsync(session, MapStagings.OfElement(map, element));
+            await session.SendAsync(InteractiveUseMessages.Started(session, element, Readables.Skill));
+            if (!notice.Asks)
+            {
+                await OpenAsync(session, notice.DocumentFor(session.CharacterId));
+                await Quests.OnReadAsync(session, map);
+                await InteractiveWaysHandler.RefreshAsync(session, map);
+                return;
+            }
+            session.State.CloseDocument();
+            session.State.NoticeOffer = (element, notice.Accept);
+            await session.SendAsync(new DocumentReadingBeginEvent(notice.DocumentFor(session.CharacterId)));
+            List<VisibleReply> replies = [new(notice.Accept, [])];
+            if (notice.Decline != 0) replies.Add(new(notice.Decline, []));
+            await session.SendAsync(new NpcDialogQuestionEvent(notice.Question, replies, []));
+        }
+
+        internal static async Task<bool> ReplyToNoticeAsync(GameSession session, int reply)
+        {
+            if (session.State.NoticeOffer is not { } offer) return false;
+            if (reply == offer.Accept && session.State.ElementsUsed.Add(offer.Element))
+                DatabaseManager.RememberElement(session.CharacterId, offer.Element);
+            // A wrong reply cannot choose an NPC action behind the notice.
+            await CloseAsync(session);
+            return true;
         }
 
         /// <summary>
         /// The close button (kla) while a document is open: the empty kld. False when no document is
         /// open, so the kla goes on to whatever else is.
         /// </summary>
-        public static async Task<bool> CloseAsync(NetworkStream stream)
+        public static async Task<bool> CloseAsync(GameSession session)
         {
-            if (!SessionContext.State.DocumentOpen) return false;
-            SessionContext.State.DocumentOpen = false;
-            SessionContext.State.DocumentItemTemplate = 0;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kld));
+            bool question = session.State.NoticeOffer.HasValue;
+            if (!question && !session.State.DocumentOpen) return false;
+            session.State.CloseDocument();
+            await session.SendAsync(new DialogLeaveEvent(question ? DialogType.DialogDialog : DialogType.DialogBook));
             return true;
         }
     }

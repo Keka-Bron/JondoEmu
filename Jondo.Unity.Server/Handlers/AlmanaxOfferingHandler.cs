@@ -271,15 +271,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The altar used: «Reza ante el altar de …» said, when the offering has been made. True when
         /// it was the altar, whatever came of it.
         /// </summary>
-        public static async Task<bool> OnAltarUsedAsync(NetworkStream stream, long mapId, int elementId)
+        public static async Task<bool> OnAltarUsedAsync(GameSession session, long mapId, int elementId)
         {
+            using var scope = SessionContext.Push(session);
             int altar = AltarOn(mapId);
             if (altar == 0 || elementId != altar) return false;
 
             var today = Current();
             if (today?.Prayer == null || !MayPray()) return true;
 
-            await QuestEngine.TickAsync(SessionContext.Current, today.Quest, today.Prayer.Id);
+            await QuestEngine.TickAsync(session, today.Quest, today.Prayer.Id);
             Console.WriteLine($"[Almanax] {Me} prays at the altar of map {mapId}.");
             return true;
         }

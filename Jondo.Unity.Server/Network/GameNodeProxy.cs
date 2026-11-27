@@ -255,8 +255,6 @@ namespace Jondo.Unity.Server.Network
                 // A quest no longer followed.
                 else if (payloadStr == Op.Uri("idv")) QuestHandler.Unfollow(payload);
                 else if (payloadStr == Op.Uri("iek")) QuestHandler.Reorder(payload);
-                // A document's «start the quest» button.
-                else if (payloadStr == Op.Uri("ido")) await QuestHandler.StartFromDocumentAsync(session, payload);
                 // The «Cours du marché» window, an item's price history.
                 else if (payloadStr == Op.Uri(Op.Itj)) await MarketplaceHandler.PriceHistoryAsync(stream, payload);
                 // The transfer buttons: everything, what is already there, a selection -- onto a
@@ -1356,7 +1354,7 @@ namespace Jondo.Unity.Server.Network
                     else if (await TaxCollectorHandler.CloseTalkAsync(stream)) { }
                     // A document -- a book, a notice -- closes with the empty kld of the book
                     // capture. Last but the zaap: a book left open must not take another window's X.
-                    else if (await ReadingItemHandler.CloseAsync(stream)) { }
+                    else if (await ReadingItemHandler.CloseAsync(session)) { }
                     else await ZaapTravelHandler.CloseAsync(session);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hmt)))
@@ -1587,7 +1585,7 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, use))
                     {
                         long source = session.MapId;
-                        await InteractiveActionHandler.UseAsync(session, use, travelOnly: !UsesLegacyRouting);
+                        await InteractiveActionHandler.UseAsync(session, use, typedOnly: !UsesLegacyRouting);
                         if (session.MapId != source) entryService.OnMapChange();
                     }
                     break;
@@ -1608,6 +1606,12 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.NpcDialogReplyRequest reply:
                     if (GameEntryDispatch.IsAllowed(session, reply)) await NpcHandler.ReplyAsync(session, reply);
+                    break;
+                case Game.DialogLeaveRequest leave when session.State.NoticeOffer.HasValue || session.State.DocumentOpen:
+                    if (GameEntryDispatch.IsAllowed(session, leave)) await ReadingItemHandler.CloseAsync(session);
+                    break;
+                case Game.QuestStartRequest start:
+                    if (GameEntryDispatch.IsAllowed(session, start) && UsesLegacyRouting) await QuestHandler.StartFromDocumentAsync(session, start);
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);

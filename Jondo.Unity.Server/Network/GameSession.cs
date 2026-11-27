@@ -163,7 +163,7 @@ namespace Jondo.Unity.Server.Network
 
         public void LeaveWorld()
         {
-            State.TravelWindow = null;
+            State.LeaveMap();
             IsInWorld = false;
         }
     }

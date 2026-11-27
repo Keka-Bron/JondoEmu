@@ -203,9 +203,21 @@ type -1 and skill 184.
 It requires an authenticated, in-world character. The default profile passes the skill instance
 UID, element ID and optional specific instance ID (the chosen house copy) to
 `InteractiveActionHandler.UseAsync`. Simulated players and the control API use the same request.
-The `3.8.1.2` build runs direct passages and named ways whose entire click is supported.
-Clicks that also belong to a quest, dream, document or other higher-priority interaction,
-and travel with party followers, stay gated there. Refused clicks do not fall back to raw routing.
+The `3.8.1.2` build runs direct passages, named ways, documents, messages and puzzle levers
+whose entire click is supported. Quest-bound clicks, guarded fights, item or emote awards and
+travel with party followers stay gated there. Refused clicks do not fall back to raw routing.
+
+For a guarded document, the encounter takes the click **before** the server remembers the
+element or opens the book. Once the guard is beaten, a plain document sends `InteractiveUsedEvent`
+then `DocumentReadingBeginEvent`, advances any reading objective and refreshes the local ways.
+A notice that asks a question sends `NpcDialogQuestionEvent` after the document. Only accepting
+the offer on the reader's session records the element; declining, closing or leaving the map
+discards it. A plain book closes with `DialogBook`; a notice question closes with `DialogDialog`.
+On the default profile a quest link in an open plain document uses `QuestStartRequest`.
+
+Quest objectives are checked before a speaking element or lever. Puzzle messages, state changes
+and walkable/blocked cells go to the clicker. A timed door closes only for the same opening on
+the same visit; an old timer cannot close a newly opened door or follow the player to another map.
 
 A passage sends `InteractiveUsedEvent`, `InteractiveUseEndedEvent`, the source placement and
 the viewer's enabled skills **before** telling the traveller to load the destination map. Named

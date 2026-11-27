@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -30,8 +29,9 @@ namespace Jondo.Unity.Server.Handlers
         /// waves, quest rules), and, when the fight did start and chains to another, the next one
         /// set aside for when this one is won. Whether a fight started.
         /// </summary>
-        public static async Task<bool> StartAsync(NetworkStream stream, NpcFights.Fight fight, long mapId)
+        public static async Task<bool> StartAsync(GameSession session, NpcFights.Fight fight, long mapId)
         {
+            using var scope = SessionContext.Push(session);
             IReadOnlyList<(int Monster, int Grade)> AtHisLevel(IReadOnlyList<(int Monster, int Grade)> members) => fight.ByLevel
                 ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
                 : members;
@@ -53,7 +53,7 @@ namespace Jondo.Unity.Server.Handlers
             // And what the quest adds to it: the Yokai Nana lent, Kuatinbe's Pandasiman.
             if (!fight.Rules.IsEmpty) FightHandler.RulesInNextFight(characterId, fight.Rules);
             long before = SessionContext.State.FightId;
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId,
+            await FightHandler.InitiateFightFromMobCollision(session.Stream, group, mapId,
                 arenaMapId: fight.ArenaMapId, allies: MobSpawnManager.ComposeMembers(AtHisLevel(fight.Allies)),
                 alliesMustLive: fight.AlliesMustLive,
                 winMapId: fight.WinMapId, winCellId: fight.WinCellId, winMarks: fight.Marks,
@@ -78,13 +78,14 @@ namespace Jondo.Unity.Server.Handlers
         /// An element of the map used: the fight it starts for this character (a row with
         /// «element», its criterion met and its chain not yet behind him). Whether it started one.
         /// </summary>
-        public static async Task<bool> TryElementAsync(NetworkStream stream, long mapId, int elementId)
+        public static async Task<bool> TryElementAsync(GameSession session, long mapId, int elementId)
         {
+            using var scope = SessionContext.Push(session);
             var used = SessionContext.State.ElementsUsed;
             var fight = NpcFights.ForElement(mapId, elementId, used.Contains);
             if (fight == null) return false;
             Console.WriteLine($"[ScriptedFight] Element {elementId} of {mapId} starts its fight for {SessionContext.State.CharacterName}.");
-            return await StartAsync(stream, fight, mapId);
+            return await StartAsync(session, fight, mapId);
         }
 
         /// <summary>
@@ -103,15 +104,17 @@ namespace Jondo.Unity.Server.Handlers
         /// is the map it was to be fought on; anywhere else, the chain is left. With no chain
         /// waiting, the ambush of the map's «enter» row, when one waits for him there.
         /// </summary>
-        public static async Task OnMapLoadedAsync(NetworkStream stream, long characterId, long mapId)
+        public static async Task OnMapLoadedAsync(GameSession session)
         {
+            using var scope = SessionContext.Push(session);
+            long characterId = session.CharacterId, mapId = session.MapId;
             if (_pending.TryGetValue(characterId, out var pending))
             {
                 if (!pending.Ready) return;
                 _pending.TryRemove(characterId, out _);
                 if (pending.MapId != mapId) return;
                 Console.WriteLine($"[ScriptedFight] The next fight of the chain starts on {mapId}.");
-                await StartAsync(stream, pending.Next, mapId);
+                await StartAsync(session, pending.Next, mapId);
                 return;
             }
 
@@ -120,7 +123,7 @@ namespace Jondo.Unity.Server.Handlers
             var ambush = NpcFights.ForEntry(mapId, state.ElementsUsed.Contains);
             if (ambush == null) return;
             Console.WriteLine($"[ScriptedFight] {state.CharacterName} is ambushed coming onto {mapId}.");
-            await StartAsync(stream, ambush, mapId);
+            await StartAsync(session, ambush, mapId);
         }
 
         /// <summary>Whether a chained fight waits for this character, ready or not; for the tests.</summary>

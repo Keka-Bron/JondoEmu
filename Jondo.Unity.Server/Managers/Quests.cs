@@ -744,9 +744,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var (needed, count) in binding.Requires)
             {
                 if (Equipment.HowMany(needed) >= count) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.MissingItem, []));
                 return false;
             }
             bool gave = false;
@@ -757,17 +755,14 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (Equipment.HowMany(item) >= count) continue;
                 if (!await QuestFollowers.GiveAsync(stream, item, 1)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemGained, "1", item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, item));
                 gave = true;
             }
             // What the place says when it gives: each of the goblin's four hiding places has its own line.
             int says = binding.ElementSays.TryGetValue((mapId, elementId), out int line) ? line : binding.Says;
             if (gave && says != 0)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(0, says)));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, says, []));
             }
             return gave;
         }
@@ -1020,9 +1015,7 @@ namespace Jondo.Unity.Server.Managers
                     // A hello says nothing about it: valet Doz greeted before the livery is sewn is not
                     // a tap pressed without the lemonade.
                     if (binding.Kind != QuestBindingKind.Talk && binding.Kind != QuestBindingKind.Enter)
-                        await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                            ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                                InfoMessages.Warning, InfoMessages.MissingItem)));
+                        await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.MissingItem, []));
                     return false;
                 }
                 foreach (var (item, count) in binding.Worn)
@@ -1031,9 +1024,7 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} asks for {item} worn and it is not.");
                     // Silent on a hello or on arriving, as for what is carried.
                     if (binding.Kind != QuestBindingKind.Talk && binding.Kind != QuestBindingKind.Enter)
-                        await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                            ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                                InfoMessages.Warning, InfoMessages.MissingItem)));
+                        await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.MissingItem, []));
                     return false;
                 }
                 return true;
@@ -1053,10 +1044,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var (item, count) in binding.Gives)
                 {
                     if (Equipment.HowMany(item) > 0 || !await QuestFollowers.GiveAsync(stream, item, count)) continue;
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
-                            item.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
 
                 // A quest that ends as it starts: the straw parasol of the castaways' island hands
@@ -1110,8 +1098,7 @@ namespace Jondo.Unity.Server.Managers
             int says = binding.SaysFor(Equipment.HowMany);
             if (says != 0)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(0, says)));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, says, []));
             }
 
             // What it puts in the bag, before the tick: the item is the reason the objective is
@@ -1136,10 +1123,7 @@ namespace Jondo.Unity.Server.Managers
                     if (Equipment.HowMany(item) > 0) continue;
                     if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
                     gave = true;
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
-                            item.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
                 // Or that takes what it asks for in exchange: the brazier of «L'union sacrée» burns the
                 // three graogarm scales and the fire it stirs is what the spirit's offering asks for.
@@ -1173,10 +1157,7 @@ namespace Jondo.Unity.Server.Managers
                 if (await QuestFollowers.GiveAsync(stream, item, count))
                 {
                     // «Has conseguido 1 '...'», after each one, as the capture has it (lqn 21).
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
-                            item.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                     continue;
                 }
 
@@ -1448,8 +1429,15 @@ namespace Jondo.Unity.Server.Managers
         public static async Task OnReadAsync(GameSession session, long mapId)
         {
             using var context = SessionContext.Push(session);
+            // Read beside him by the companions who followed him from one to the next.
+            foreach (var binding in ReadObjectivesReady()) await CloseSharedAsync(session, binding);
+        }
+
+        // Also used to preflight a typed-only click before it records the prospective element.
+        internal static IEnumerable<QuestBinding> ReadObjectivesReady(int prospectiveElement = 0)
+        {
             var log = Log;
-            if (log == null || _book == null) return;
+            if (log == null || _book == null) yield break;
             var used = SessionContext.State.ElementsUsed;
             foreach (var run in new List<QuestRun>(log.Doing()))
             {
@@ -1460,14 +1448,7 @@ namespace Jondo.Unity.Server.Managers
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Read || binding.Elements.Count == 0) continue;
                     if (run.Done.Contains(objective.Id)) continue;
-                    bool all = true;
-                    foreach (var (_, element) in binding.Elements)
-                    {
-                        if (!used.Contains(element)) { all = false; break; }
-                    }
-                    // Read beside him by the companions who followed him from one to the next: they have
-                    // no client to open the statues with, and stayed behind at each.
-                    if (all) await CloseSharedAsync(session, binding);
+                    if (binding.Elements.All(e => used.Contains(e.ElementId) || e.ElementId == prospectiveElement)) yield return binding;
                 }
             }
         }
@@ -1701,10 +1682,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var (item, count) in binding.Requires)
             {
                 if (!await QuestFollowers.TakeAsync(stream, item, count)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemLost, count.ToString(CultureInfo.InvariantCulture),
-                        item.ToString(CultureInfo.InvariantCulture))));
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, count, item));
             }
         }
 

@@ -35,8 +35,6 @@ namespace Jondo.Unity.Tests.Quests
             try { command.ExecuteNonQuery(); } catch (SqliteException) { }
         }
 
-        private static byte[] Ido(int quest) => ConnectionProtocol.Push("ido", Pb.New().Var(1, quest).Build());
-
         [Fact]
         public async Task A_poster_starts_its_quest_once()
         {
@@ -52,11 +50,13 @@ namespace Jondo.Unity.Tests.Quests
                     QuestEngine.LoadFrom(Character);
 
                     // No document open: the button does not exist, nothing starts.
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    var start = new Jondo.Unity.Protocol.Game.QuestStartRequest(Poster);
+                    await pipe.DispatchAsync(start, entry);
                     Assert.False(QuestEngine.Log!.Active(Poster));
 
                     pipe.Session.State.DocumentOpen = true;
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
+                    await pipe.DispatchAsync(start, entry);
                     // «Nueva misión» (lqn 54) goes before every ief of the tutorial capture.
                     await pipe.Next(Op.Lqn);
                     var started = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(
@@ -66,7 +66,7 @@ namespace Jondo.Unity.Tests.Quests
                     await pipe.Next(Op.Idu);
 
                     // Again: «No puedes empezar una misión ya empezada», as the capture answers.
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
+                    await pipe.DispatchAsync(start, entry);
                     while (true)
                     {
                         var (opcode, body) = await pipe.NextAny();
@@ -83,8 +83,8 @@ namespace Jondo.Unity.Tests.Quests
                     await QuestEngine.SendJournalAsync(pipe.Session, box: true);
                     await pipe.Next(Op.Idr);
                     var iel = ProtoMessage.Parse(await pipe.Next(Op.Iel)).Fields;
-                    var entry = ProtoMessage.Parse(Assert.Single(iel).BytesValue);
-                    Assert.Equal(Poster, entry.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
+                    var followed = ProtoMessage.Parse(Assert.Single(iel).BytesValue);
+                    Assert.Equal(Poster, followed.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
 
                     QuestHandler.Unfollow(ConnectionProtocol.Push("idv", Pb.New().Var(1, Poster).Var(2, -1).Build()));
                     Assert.DoesNotContain(Poster, FollowedQuests.Of(Character));

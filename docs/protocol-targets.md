@@ -70,6 +70,12 @@ and `TeleportDestinationsEvent.Type` to `TeleporterType`. The window type and ea
 destination's tab are independent. Neither profile sends the finished skill in
 `InteractiveUseEndedEvent`; see [the omission policy](populated-unmapped-fields.md#interactive-use-ended-interactiveuseendedevent--iwi-tag-3).
 
+Both targets support plain document open/close, notice questions and replies, and puzzle
+text, placement and obstacle updates. The beta gate exercises these through its own codec.
+Quest starts from document links, quest settlement (including the default-only `ieb`
+objective notification), scripted fight clicks and inventory-dependent puzzles are still
+gated on beta. See [interactive dispatch](interactives.md#5-using-an-element-iwo).
+
 The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
 to wire value `4`. The default profile has no corresponding enum member. The beta
 Connection character breed remains raw-only pending a reviewed integer value table.

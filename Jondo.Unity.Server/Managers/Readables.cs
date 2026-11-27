@@ -181,21 +181,6 @@ namespace Jondo.Unity.Server.Managers
             return _porElemento.TryGetValue((0, elementId), out lectura) ? lectura : null;
         }
 
-        /// <summary>The reading whose accept reply is this one, or null.</summary>
-        /// <remarks>
-        /// It is needed to handle the ioy: the reply arrives on its own, without saying which element
-        /// it came from, and it is the only way of knowing that an offer has just been accepted.
-        /// </remarks>
-        public static (long Map, int Element, Readable Lectura)? ByAcceptReply(long reply)
-        {
-            Ensure();
-            foreach (var ((map, element), lectura) in _porElemento)
-            {
-                if (lectura.Accept != 0 && lectura.Accept == reply) return (map, element, lectura);
-            }
-            return null;
-        }
-
         /// <summary>The elements of this map that open a document.</summary>
         /// <remarks>
         /// The actor list needs it: without declaring them there the client does not draw them as

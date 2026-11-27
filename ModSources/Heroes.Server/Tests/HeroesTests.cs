@@ -118,7 +118,7 @@ namespace Jondo.Unity.Tests.World
                     QuestEngine.LoadFrom(master);
                     pipe.Session.State.DocumentOpen = true;
                     await QuestHandler.StartFromDocumentAsync(pipe.Session,
-                        ConnectionProtocol.Push("ido", Pb.New().Var(1, posterQuest).Build()));
+                        new Jondo.Unity.Protocol.Game.QuestStartRequest(posterQuest));
 
                     Assert.True(QuestEngine.Log!.Active(posterQuest));
                     Assert.True(eligible.Quests!.Active(posterQuest));

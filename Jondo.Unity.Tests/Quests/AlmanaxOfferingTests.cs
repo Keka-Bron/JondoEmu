@@ -116,7 +116,7 @@ namespace Jondo.Unity.Tests.Quests
                         Assert.Equal(Room, AlmanaxTemple.RoomOf(Almanax.Clock()));
                         Assert.Equal(Altar, Offering.AltarOn(Room));
                         Assert.True(Offering.MayPray());
-                        Assert.True(await Offering.OnAltarUsedAsync(pipe.ToClient, Room, (int)Altar));
+                        Assert.True(await Offering.OnAltarUsedAsync(pipe.Session, Room, (int)Altar));
                     }
                     else
                     {

@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Globalization;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -31,28 +29,24 @@ namespace Jondo.Unity.Server.Handlers
         /// only while none is carried («Has conseguido») unless the case stacks, its marks, its use
         /// counted against <paramref name="key"/>, and the move last.
         /// </summary>
-        public static async Task PlayAsync(NetworkStream stream, PuzzleCase said, string where, string key = "")
+        public static async Task PlayAsync(GameSession session, PuzzleCase said, string where, string key = "")
         {
+            using var scope = SessionContext.Push(session);
             long character = SessionContext.State.CharacterId;
             var now = DateTimeOffset.Now;
             foreach (int message in said.Messages)
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, message, Array.Empty<string>())));
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, message, []));
             foreach (var (item, count) in said.Takes)
             {
                 int taken = said.TakeNow(Equipment.HowMany(item), count);
-                if (taken <= 0 || !await Equipment.TakeAsync(stream, item, taken)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemLost,
-                        taken.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+                if (taken <= 0 || !await Equipment.TakeAsync(session.Stream, item, taken)) continue;
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, taken, item));
             }
             foreach (var (item, count) in said.Gives)
             {
                 int given = said.GiveNow(Equipment.HowMany(item), count);
-                if (given <= 0 || !await Equipment.GiveAsync(stream, item, given)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained,
-                        given.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+                if (given <= 0 || !await Equipment.GiveAsync(session.Stream, item, given)) continue;
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, given, item));
             }
             foreach (string mark in said.Unmark) PuzzleMarks.Clear(character, mark);
             foreach (string mark in said.Mark) PuzzleMarks.Set(character, mark, said.For, now);
@@ -60,22 +54,23 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Puzzle] {where}: locked for {said.LockFor} s after {said.Uses} use(s).");
             Console.WriteLine($"[Puzzle] {where}: messages [{string.Join(",", said.Messages)}], marks +[{string.Join(",", said.Mark)}] " +
                               $"-[{string.Join(",", said.Unmark)}]{(said.ToMap != 0 ? $", to {said.ToMap} cell {said.ToCell}" : "")}.");
-            if (said.ToMap != 0) await TeleportHandler.ToMapAsync(SessionContext.Current, said.ToMap, said.ToCell);
+            if (said.ToMap != 0) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
         }
 
         /// <summary>
         /// A cell stopped on: a spot's case, or a riddle tile -- the next island on the right digit,
         /// the riddle's wrong case on any other. True when the cell was one of them.
         /// </summary>
-        public static async Task<bool> SteppedAsync(NetworkStream stream, long mapId, int cellId)
+        public static async Task<bool> SteppedAsync(GameSession session, long mapId, int cellId)
         {
+            using var scope = SessionContext.Push(session);
             var spot = FloorRiddles.SpotOf(mapId, cellId);
             if (spot != null)
             {
                 string key = $"{mapId}@{cellId}";
                 var said = Pick(spot.Cases, key);
                 if (said == null) return false;
-                await PlayAsync(stream, said, $"cell {cellId} of {mapId}", key);
+                await PlayAsync(session, said, $"cell {cellId} of {mapId}", key);
                 return true;
             }
 
@@ -88,16 +83,14 @@ namespace Jondo.Unity.Server.Handlers
             if (FloorRiddles.Right(answer, step, digit))
             {
                 Console.WriteLine($"[Puzzle] Tile {cellId} of {mapId}: {digit}, step {step + 1} of {answer.Length}.");
-                await TeleportHandler.ToMapAsync(SessionContext.Current, mapId, riddle.Steps[step].ToCell);
+                await TeleportHandler.ToMapAsync(session, mapId, riddle.Steps[step].ToCell);
             }
             else
             {
-                await PlayAsync(stream, riddle.Wrong, $"tile {cellId} of {mapId} ({digit}, wrong at step {step + 1})");
+                await PlayAsync(session, riddle.Wrong, $"tile {cellId} of {mapId} ({digit}, wrong at step {step + 1})");
             }
             return true;
         }
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

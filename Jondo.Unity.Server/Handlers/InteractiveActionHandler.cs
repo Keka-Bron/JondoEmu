@@ -1,9 +1,7 @@
 ﻿using System;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
@@ -11,7 +9,7 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
-        public static async Task UseAsync(GameSession session, InteractiveUseRequest request, bool travelOnly = false)
+        public static async Task UseAsync(GameSession session, InteractiveUseRequest request, bool typedOnly = false)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -25,96 +23,63 @@ namespace Jondo.Unity.Server.Handlers
             // Inside a dream, the doors are interactives that do not exist on the roleplay map,
             // so they are tried FIRST: the usual registry would not know what to do with them and
             // would leave them as «unknown use».
-            if (travelOnly && Dreams.IsDreamMap(session.MapId)) return;
-            if (!travelOnly && await DreamHandler.TryDoorAsync(session, elementId)) return;
+            if (typedOnly && Dreams.IsDreamMap(session.MapId)) return;
+            if (!typedOnly && await DreamHandler.TryDoorAsync(session, elementId)) return;
 
             long mapId = SessionContext.State.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
                                                              out var interactive, out var action);
-            if (travelOnly)
-            {
-                // Do not bypass a content action that normally takes priority over the passage.
-                if (!resolved || action.Kind is not (InteractiveActionKind.Teleport or InteractiveActionKind.Way)) return;
-                // Moving a followed leader still sends a legacy position update to the followers.
-                if (Parties.FollowersOf(session.CharacterId).Count != 0) return;
-                int id = interactive.Element.Id;
-                if (Readables.Of(mapId, id) != null || InteractiveMessages.Of(mapId, id) != null ||
-                    Quests.Bindings.At(mapId, id).Any() || Quests.Bindings.PropAt(mapId, id).Any() ||
-                    NpcFights.ForElement(mapId, id, session.State.ElementsUsed.Contains) != null ||
-                    AlmanaxOfferingHandler.AltarOn(mapId) == id || interactive.Element.Gfx == Phantoms.PhoenixGfx) return;
-            }
+            if (resolved) elementId = interactive.Element.Id;
             // A contradictory selection is not a click on the registered element. Refuse it
             // before remembering the click or firing a staging. Content-only elements still run.
-            if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId)))
+            if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId) ||
+                Interactives.ByElementId(mapId, elementId).Id == 0 ||
+                (skillInstanceId != 0 && skillInstanceId != Interactives.SkillInstanceOf(elementId))))
             {
                 Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
                 return;
             }
 
             var lectura = Readables.Of(mapId, elementId);
+            var said = InteractiveMessages.Of(mapId, elementId);
+            var guard = lectura != null || typedOnly ? NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) : null;
+            if (typedOnly)
+            {
+                // Quest settlement, inventory changes and followed travel can still call legacy writers.
+                // Refuse the whole click before recording it, even if it also offers a plain passage.
+                if (guard != null || Quests.Bindings.At(mapId, elementId).Any() || Quests.Bindings.PropAt(mapId, elementId).Any() ||
+                    AlmanaxOfferingHandler.AltarOn(mapId) == elementId || Interactives.ByElementId(mapId, elementId).Gfx == Phantoms.PhoenixGfx) return;
+                if (lectura != null)
+                {
+                    if (!lectura.Asks && Quests.ReadObjectivesReady(elementId).Any()) return;
+                }
+                else if (said != null)
+                {
+                    if (said.Gives.Length != 0 || said.Emote != 0 || said.Cases.Any(c => c.Gives.Length != 0 || c.Takes.Length != 0)) return;
+                    if ((said.ToMap != 0 || said.Cases.Any(c => c.ToMap != 0)) && Parties.FollowersOf(session.CharacterId).Count != 0) return;
+                }
+                else if (!resolved || action.Kind is not (InteractiveActionKind.Teleport or InteractiveActionKind.Way) ||
+                         Parties.FollowersOf(session.CharacterId).Count != 0) return;
+            }
+            session.State.CloseDocument();
 
             // A document guarded by a written fight: the first click on Gisgul's book sets the Bwork
             // bibliophile on the reader (1914), and only after the win does the book read.
-            if (lectura != null && await ScriptedFightHandler.TryElementAsync(stream, mapId, elementId)) return;
-
-            // It is noted before deciding what it does, and on purpose: there are conversations
-            // that depend on having read something, and if this went after the dispatch an element
-            // that ends up in «unknown use» -- like the tavern's notice, which is neither a zaap nor
-            // a resource nor an objective -- would never leave a trace.
-            //
-            // UNLESS the reading asks something. Then the note waits for it to be accepted: a notice
-            // with an accept button where looking at it were enough to have accepted it would turn
-            // the button into decoration.
-            bool apuntaAhora = lectura == null || !lectura.Asks;
-            if (apuntaAhora && elementId != 0 && SessionContext.State.ElementsUsed.Add(elementId))
+            if (lectura != null && guard != null)
             {
-                DatabaseManager.RememberElement(GameState.CharacterId, elementId);
+                await ScriptedFightHandler.StartAsync(session, guard, mapId);
+                return; // Even an unavailable encounter must not unlock its book.
             }
 
-            // The staging the element plays when used (MapStagings): the tutorial's resources.
-            if (elementId != 0) await Managers.MapStagings.PlayAsync(session, Managers.MapStagings.OfElement(mapId, elementId));
-
-            // Is it something to be read? It goes before quests because a notice is not an
-            // objective: the tavern's job offer does not appear in any step of the quest it opens,
-            // and it still has to be shown.
             if (lectura != null)
             {
-                // In use by whoever reads it, then the document: iwn and kkt, the order of every
-                // reading in the captures.
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                    ConnectionProtocol.BuildElementInUse(elementId, Readables.Skill, SessionContext.State.CharacterId)));
-
-                // A plain document awaits its close button; one that asks closes as the question does.
-                if (lectura.Asks)
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Kkt, Pb.New().Var(2, lectura.DocumentFor(SessionContext.State.CharacterId)).Build()));
-                else
-                    await ReadingItemHandler.OpenAsync(stream, lectura.DocumentFor(SessionContext.State.CharacterId));
-
-                // And after it, if it asks, the question. After the document because first one reads
-                // and then decides, which is the order a person does it in.
-                if (lectura.Asks)
-                {
-                    var respuestas = new System.Collections.Generic.List<long> { lectura.Accept };
-                    if (lectura.Decline != 0) respuestas.Add(lectura.Decline);
-
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ios,
-                            ConnectionProtocol.BuildNpcQuestion(lectura.Question, respuestas)));
-                }
-
-                Console.WriteLine($"[Readables] Document {lectura.DocumentFor(SessionContext.State.CharacterId)} of element " +
-                                  $"{elementId} is read{(lectura.Asks ? ", with a question" : "")}.");
-
-                // And a quest that asked to read it (the Dofusarium's statues, the temple's book).
-                if (!lectura.Asks)
-                {
-                    await Managers.Quests.OnReadAsync(session, mapId);
-                    // The temple's statue beside the book now offers the way back to Astrub.
-                    await InteractiveWaysHandler.RefreshAsync(session, mapId);
-                }
+                await ReadingItemHandler.ReadElementAsync(session, elementId, lectura);
                 return;
             }
+
+            // Record scenery clicks too: later dialogue and quest props depend on them.
+            if (session.State.ElementsUsed.Add(elementId)) DatabaseManager.RememberElement(session.CharacterId, elementId);
+            await Managers.MapStagings.PlayAsync(session, Managers.MapStagings.OfElement(mapId, elementId));
 
             // Is it something a quest asks to click? It is looked at BEFORE the registry, because a
             // stele is neither a zaap nor a resource: it is not in the registry and its only reason
@@ -122,7 +87,7 @@ namespace Jondo.Unity.Server.Handlers
             // 541424-541429 and after each one the client asking «ieo {1629}» --, and what nobody did:
             // until now a click like that fell into the «unknown use» branch.
             // A phoenix: a soul rises, and only then does the quest that asked for it hear of it.
-            if (await PhantomHandler.TryPhoenixAsync(stream, mapId, elementId)) return;
+            if (await PhantomHandler.TryPhoenixAsync(session, mapId, elementId)) return;
 
             // The time explosives' workshop and places: before the quests, whose objectives they
             // tick only once the right explosive goes off.
@@ -150,19 +115,17 @@ namespace Jondo.Unity.Server.Handlers
             // An element that starts a written fight (npc_fights.json «element»): the Xelorium's
             // old chest ambushes whoever opens it. After the quests, whose objective may be the very
             // click that comes once the fights are won.
-            if (await ScriptedFightHandler.TryElementAsync(stream, mapId, elementId)) return;
+            if (await ScriptedFightHandler.TryElementAsync(session, mapId, elementId)) return;
 
             // The day's room's altar: the offering's prayer.
-            if (await AlmanaxOfferingHandler.OnAltarUsedAsync(stream, mapId, elementId)) return;
+            if (await AlmanaxOfferingHandler.OnAltarUsedAsync(session, mapId, elementId)) return;
 
             // Something that only speaks (InteractiveMessages): a tombstone's epitaph, a statue, the
             // hourglass that sends you back out. After the quests, which take the element first when
             // it is one of their objectives; as the official server does it: in use, then the message.
-            var said = InteractiveMessages.Of(mapId, elementId);
             if (said != null)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                    ConnectionProtocol.BuildElementInUse(elementId, said.Skill, SessionContext.State.CharacterId)));
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, said.Skill));
                 // The lever of a plate gate (gates.json "lever"): it opens the door only while the others
                 // stand on the slabs in the room's shape, and says so when they do not.
                 if (await Managers.PlateGates.PulledAsync(session, mapId, elementId))
@@ -177,25 +140,22 @@ namespace Jondo.Unity.Server.Handlers
                 var answer = said.Cases.Length > 0 ? PuzzleHandler.Pick(said.Cases, puzzleKey) : null;
                 if (answer != null)
                 {
-                    await PuzzleHandler.PlayAsync(stream, answer, $"element {elementId} of {mapId}", puzzleKey);
+                    await PuzzleHandler.PlayAsync(session, answer, $"element {elementId} of {mapId}", puzzleKey);
                     return;
                 }
                 if (said.Message != 0)
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, said.Message,
-                            InteractiveMessages.Fill(said, SessionContext.State.CharacterName, DateTimeOffset.Now))));
+                    await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationMessage, said.Message,
+                        InteractiveMessages.Fill(said, session.State.CharacterName, DateTimeOffset.Now)));
                 // What it hands over (the urn of Kanniball Village's exit and its spell scroll), once
                 // its criterion holds; refused as a passage's criterion is otherwise.
-                if (said.Gives.Length > 0) await HandOutAsync(stream, mapId, elementId, said);
+                if (said.Gives.Length > 0) await HandOutAsync(session, mapId, elementId, said);
                 // A lever of an ordered row opens and sends only when the row is complete.
                 bool complete = InteractiveMessages.Pull(SessionContext.State.CharacterId, mapId, said);
                 if (said.Opens != 0 && complete)
                 {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwf,
-                        ConnectionProtocol.BuildElementState(said.OpensCell, said.Opens, said.OpensState)));
+                    await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, said.OpensState, false)));
                     if (said.Frees.Length + said.Blocks.Length > 0)
-                        await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                            ConnectionProtocol.Push(Op.Jqx, Obstacles(said.Frees, said.Blocks)));
+                        await session.SendAsync(Obstacles(said.Frees, said.Blocks));
                     if (said.ClosesAfter > 0) _ = ShutLaterAsync(session, mapId, said);
                 }
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
@@ -355,12 +315,11 @@ namespace Jondo.Unity.Server.Handlers
         /// .Gives): each one he carries none of, with «Has conseguido» after it (lqn 21), as a quest
         /// element's hand-out. A criterion not met is answered as an item's or a passage's is.
         /// </summary>
-        private static async Task HandOutAsync(NetworkStream stream, long mapId, int elementId, InteractiveMessages.Said said)
+        private static async Task HandOutAsync(GameSession session, long mapId, int elementId, InteractiveMessages.Said said)
         {
             if (said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ItemCriteria.RefusalOf(said.Criterion))));
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, ItemCriteria.RefusalOf(said.Criterion), []));
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId}: «{said.Criterion}» not met.");
                 return;
             }
@@ -369,23 +328,16 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // a roleplay buff goes on as the official server put it on (Sufokia's 538581: iqx «Desarranjo
                 // Sufokiano» 31477, lof 21, kjm), anything else in the bag
-                if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained,
-                        count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        item.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                if (!await QuestFollowers.GiveAsync(session.Stream, item, count)) continue;
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} gives {count}x{item}.");
             }
         }
 
         /// <summary>jrg { f1: state, f2: cell } per cell, walkable being zero and left out (PlateGates).</summary>
-        private static byte[] Obstacles(int[] walkable, int[] blocked)
-        {
-            var list = Pb.New();
-            foreach (int cell in walkable) list.Msg(1, Pb.New().Var(2, cell));
-            foreach (int cell in blocked) list.Msg(1, Pb.New().Var(1, 1).Var(2, cell));
-            return list.Build();
-        }
+        private static MapObstacleUpdateEvent Obstacles(int[] walkable, int[] blocked) => new([
+            ..walkable.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)),
+            ..blocked.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleClosed))]);
 
         /// <summary>
         /// The opened element shuts again after its seconds (InteractiveMessages.Said.ClosesAfter): its
@@ -397,11 +349,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             try
             {
+                var opening = new object();
+                session.State.TimedDoors[said.Opens] = opening;
                 await Task.Delay(TimeSpan.FromSeconds(said.ClosesAfter));
-                if (session.State.MapId != mapId) return;
-                await session.SendAsync(ConnectionProtocol.Push(Op.Iwf,
-                    ConnectionProtocol.BuildElementState(said.OpensCell, said.Opens, 0)));
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jqx, Obstacles(said.Blocks, said.Frees)));
+                using var turn = await session.EnterTurnAsync();
+                if (session.MapId != mapId || session.State.TimedDoors.GetValueOrDefault(said.Opens) != opening) return;
+                session.State.TimedDoors.Remove(said.Opens);
+                await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, 0, false)));
+                await session.SendAsync(Obstacles(said.Blocks, said.Frees));
             }
             catch (Exception ex)
             {

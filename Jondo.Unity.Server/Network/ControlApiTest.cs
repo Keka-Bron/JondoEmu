@@ -631,7 +631,8 @@ namespace Jondo.Unity.Server.Network
                         // keyboard does not reach a harness client in the background.
                         else if (op == Op.Kee) await TradeHandler.KamasAsync(stream, frame);
                         // A document's «start the quest» button (a wanted poster's), with the document open.
-                        else if (op == "ido") await QuestHandler.StartFromDocumentAsync(session, frame);
+                        else if (op == "ido" && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.QuestStartRequest start)
+                            await QuestHandler.StartFromDocumentAsync(session, start);
                         // The alliance editor's founding, without walking to the Temple's door.
                         else if (op == Op.Mdk) await AllianceHandler.CreateAsync(stream, frame);
                         else throw new InvalidOperationException($"op {op} is not one the harness sends");

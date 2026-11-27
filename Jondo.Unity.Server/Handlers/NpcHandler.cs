@@ -97,6 +97,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task InteractAsync(GameSession session, Game.NpcGenericActionRequest request)
         {
             using var context = SessionContext.Push(session);
+            session.State.CloseDocument();
             var stream = session.Stream;
             if (await MarketplaceHandler.ModeAsync(session, request)) return;
             var (action, mapId, contextualId) = request;
@@ -1385,6 +1386,8 @@ namespace Jondo.Unity.Server.Handlers
             var stream = session.Stream;
             long reply = request.ReplyId;
 
+            if (await ReadingItemHandler.ReplyToNoticeAsync(session, request.ReplyId)) return;
+
             if (await DungeonHandler.TryResumeAsync(stream, reply)) return;
             if (await DungeonHandler.TryCallPartyAsync(stream, reply)) return;
 
@@ -1436,7 +1439,7 @@ namespace Jondo.Unity.Server.Handlers
                 await CloseAsync(session);
                 // The fight itself, started as every written fight is: at his level when the row
                 // says so, with its incarnation, waves and quest rules, and what it chains to.
-                await ScriptedFightHandler.StartAsync(stream, npcFight, SessionContext.State.MapId);
+                await ScriptedFightHandler.StartAsync(session, npcFight, session.MapId);
                 return;
             }
 
@@ -1613,22 +1616,6 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora != null && !SeLeOfrece(elegidaAhora))
             {
                 Console.WriteLine($"[NPC] Reply {reply} is not offered on line {frase!.Message} to this character; ignored.");
-                await CloseAsync(stream);
-                return;
-            }
-
-            // Is it the answer that accepts an offer that was read? Then there is no NPC involved:
-            // the question was asked by a notice, and accepting it is what records having read it. It
-            // is checked here because the ioy arrives loose, without saying where it came from.
-            var oferta = Readables.ByAcceptReply(reply);
-            if (oferta != null)
-            {
-                if (SessionContext.State.ElementsUsed.Add(oferta.Value.Element))
-                {
-                    DatabaseManager.RememberElement(GameState.CharacterId, oferta.Value.Element);
-                }
-
-                Console.WriteLine($"[Readables] Offer of element {oferta.Value.Element} accepted.");
                 await CloseAsync(stream);
                 return;
             }

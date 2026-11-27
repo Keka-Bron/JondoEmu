@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Concurrent;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
@@ -53,8 +52,9 @@ namespace Jondo.Unity.Server.Handlers
         /// A phoenix used: false when the element is none. The living get nothing from it; a soul
         /// is alive again (kup 0, his own look), and what a quest asks of that phoenix follows.
         /// </summary>
-        public static async Task<bool> TryPhoenixAsync(NetworkStream stream, long mapId, int elementId)
+        public static async Task<bool> TryPhoenixAsync(GameSession session, long mapId, int elementId)
         {
+            using var scope = SessionContext.Push(session);
             var element = Interactives.ByElementId(mapId, elementId);
             if (element.Gfx != Phantoms.PhoenixGfx) return false;
 
@@ -65,11 +65,11 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
             _told.TryRemove(me, out _);
-            await SessionContext.Current.SendAsync(new CharacterLifeStatusEvent(CharacterLifeStatus.AliveAndKicking, 0));
-            await LookChangedAsync(SessionContext.Current);
+            await session.SendAsync(new CharacterLifeStatusEvent(CharacterLifeStatus.AliveAndKicking, 0));
+            await LookChangedAsync(session);
             Console.WriteLine($"[Phantoms] {SessionContext.State.CharacterName} rises at the phoenix of map {mapId}.");
 
-            await Managers.Quests.OnInteractiveUsedAsync(SessionContext.Current, mapId, elementId);
+            await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId);
             return true;
         }
 
