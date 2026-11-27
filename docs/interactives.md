@@ -199,18 +199,12 @@ type -1 and skill 184.
 
 ## 5. Using an element: `iwo`
 
-All client interactive-use requests enter through the `type.ankama.com/iwo` branch in
-`Network/GameNodeProxy.cs`. That branch now calls only
-`Handlers/InteractiveActionHandler.UseAsync`.
-
-The relevant request fields are:
-
-```text
-iwo {
-    f1: skill instance id
-    f2: element id
-}
-```
+`GameNodeProxy.DispatchTypedAsync` receives `InteractiveUseRequest` from the active Game codec.
+It requires an authenticated, in-world character. The default profile passes the skill instance
+UID, element ID and optional specific instance ID (the chosen house copy) to
+`InteractiveActionHandler.UseAsync`. Simulated players and the control API use the same request.
+The `3.8.1.2` build consumes the request without acting until the outbound interaction flows
+support that profile. Refused clicks do not fall back to raw routing.
 
 The dispatcher obtains the map from `SessionContext.State.MapId`, then asks:
 
@@ -237,7 +231,7 @@ The validation matters. Looking only at the last clicked element, or looking up 
 its map, can execute the wrong action. Looking only at the skill id cannot distinguish two elements
 that offer the same operation.
 
-Identifiers outside the signed 32-bit range are rejected before registry lookup.
+The typed identifiers are signed 32-bit integers; negative values are rejected before gameplay.
 
 ---
 

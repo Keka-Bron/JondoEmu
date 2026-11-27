@@ -700,6 +700,9 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Interactives] {_byElement.Count} elements registered.");
         }
 
+        internal static bool HasActionsAt(long mapId, int elementId)
+            => _byElement.TryGetValue((mapId, elementId), out var element) && element.Actions.Count > 0;
+
         public static IReadOnlyList<RegisteredInteractive> OnMap(long mapId)
             => _byMap.TryGetValue(mapId, out var entries)
                 ? entries

@@ -384,7 +384,7 @@ namespace Jondo.Unity.Server.Network
                 var mark = (fight.RoundNumber, fight.CurrentTurnIndex, current);
                 var driver = current == null ? null : HandsOnFor(session, current);
                 WaitTillItBegins(fight, current);
-                if (driver != null && fight.CurrentFighter == current) RunFightRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
+                if (driver != null && fight.CurrentFighter == current) RunTypedRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
                 var until = DateTime.UtcNow.AddSeconds(90);
                 while (DateTime.UtcNow < until && fight.State == FightState.Ongoing
                        && (fight.RoundNumber, fight.CurrentTurnIndex, fight.CurrentFighter) == mark)
@@ -561,7 +561,7 @@ namespace Jondo.Unity.Server.Network
             Op.Jwh, Op.Jwn, "jxy",
         };
 
-        private static List<string> RunFightRequest(GameSession session, Jondo.Unity.Protocol.Game.GameRequest request)
+        private static List<string> RunTypedRequest(GameSession session, Jondo.Unity.Protocol.Game.GameRequest request)
             => RunInSession(session, _ => GameNodeProxy.DispatchTypedAsync(session, new(request, -1),
                 new GameEntryService(session, new GameEntryBackend())));
 
@@ -1115,7 +1115,7 @@ namespace Jondo.Unity.Server.Network
             try
             {
                 WaitTillItBegins(fight, me);
-                lines = RunFightRequest(session, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
+                lines = RunTypedRequest(session, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
                 var until = DateTime.UtcNow.AddSeconds(150);
                 var handedOn = new HashSet<(int, int)>();
                 while (DateTime.UtcNow < until)
@@ -1151,7 +1151,7 @@ namespace Jondo.Unity.Server.Network
                         // ghost's tomb, on its timer) has handed it on already, and the pass
                         // would end the next one's.
                         if (fight.CurrentFighter == current && current.IsAlive)
-                            lines.AddRange(RunFightRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false)));
+                            lines.AddRange(RunTypedRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false)));
                     }
                 }
             }
@@ -1192,7 +1192,7 @@ namespace Jondo.Unity.Server.Network
             int grade = FightHandler.CastingGradeOf(me, spell);
             var aimedAt = fight.Todos.FirstOrDefault(f => f.IsAlive && f.CellId == cell);
             var snapshot = Managers.FightInvariants.Snapshot(fight, me, spell);
-            var lines = RunFightRequest(driver, new Jondo.Unity.Protocol.Game.GameActionFightCastRequest(cell, spell));
+            var lines = RunTypedRequest(driver, new Jondo.Unity.Protocol.Game.GameActionFightCastRequest(cell, spell));
             // The rules every fight keeps, after this cast: a corpse left standing, a life over its
             // maximum, an unmovable one moved, an invulnerable one hurt...
             var invariants = Managers.FightInvariants.Check(fight, withTime: true)

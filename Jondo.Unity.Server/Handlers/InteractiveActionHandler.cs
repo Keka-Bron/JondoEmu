@@ -4,33 +4,22 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
-        public static async Task UseAsync(GameSession session, byte[] payload)
+        public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
-            byte[]? iwo = ConnectionProtocol.ReadPayload(payload, Op.Iwo);
-            if (iwo == null) return;
-
-            int skillInstanceId = 0;
-            int elementId = 0;
-            int houseInstance = 0;
-            foreach (var field in ProtoMessage.Parse(iwo).Fields)
+            var (skillInstanceId, elementId, specificInstanceId) = request;
+            if (skillInstanceId < 0 || elementId < 0 || specificInstanceId is < 0)
             {
-                if (field.WireType != 0) continue;
-                if (field.VarIntValue < 0 || field.VarIntValue > int.MaxValue)
-                {
-                    Console.WriteLine("[Interactives] iwo request with an out-of-range identifier.");
-                    return;
-                }
-                if (field.FieldNumber == 1) skillInstanceId = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2) elementId = (int)field.VarIntValue;
-                else if (field.FieldNumber == 3) houseInstance = (int)field.VarIntValue;
+                Console.WriteLine("[Interactives] Use request with a negative identifier.");
+                return;
             }
 
             // Inside a dream, the doors are interactives that do not exist on the roleplay map,
@@ -39,6 +28,15 @@ namespace Jondo.Unity.Server.Handlers
             if (await DreamHandler.TryDoorAsync(session, elementId)) return;
 
             long mapId = SessionContext.State.MapId;
+            bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
+                                                             out var interactive, out var action);
+            // A contradictory selection is not a click on the registered element. Refuse it
+            // before remembering the click or firing a staging. Content-only elements still run.
+            if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId)))
+            {
+                Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
+                return;
+            }
 
             var lectura = Readables.Of(mapId, elementId);
 
@@ -126,12 +124,12 @@ namespace Jondo.Unity.Server.Handlers
                 // So does a named way: the statue's «Hacia el territorio de los dioses» (48) is what
                 // «La colère des dieux» asks to take, and it leads to the gods' territory
                 // (content/interactives/ways.json); a way that leads nowhere, «Rezar», stays put.
-                if (InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId, out var way, out var ride))
+                if (resolved)
                 {
-                    if (ride.Kind == InteractiveActionKind.Teleport)
-                        await TeleportHandler.UseAsync(stream, way.Element.Id, ride.SkillId);
-                    else if (ride.Kind == InteractiveActionKind.Way)
-                        await InteractiveWaysHandler.UseAsync(stream, way, ride);
+                    if (action.Kind == InteractiveActionKind.Teleport)
+                        await TeleportHandler.UseAsync(stream, interactive.Element.Id, action.SkillId);
+                    else if (action.Kind == InteractiveActionKind.Way)
+                        await InteractiveWaysHandler.UseAsync(stream, interactive, action);
                 }
                 return;
             }
@@ -193,8 +191,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (!InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
-                                                   out var interactive, out var action))
+            if (!resolved)
             {
                 Console.WriteLine($"[Interactives] Unknown use: map {mapId}, element " +
                                   $"{elementId}, instance {skillInstanceId}.");
@@ -245,7 +242,7 @@ namespace Jondo.Unity.Server.Handlers
                     await BinHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.HouseDoor:
-                    await HouseHandler.UseDoorAsync(stream, interactive, action, houseInstance);
+                    await HouseHandler.UseDoorAsync(stream, interactive, action, specificInstanceId ?? 0);
                     break;
                 case InteractiveActionKind.HouseChest:
                     await HouseHandler.UseChestAsync(stream, interactive, action);

@@ -967,12 +967,6 @@ namespace Jondo.Unity.Server.Network
                     await DreamHandler.AnswerInvitationAsync(session, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
                     await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (payloadStr.Contains(Op.Uri(Op.Iwo)))
-                {
-                    // All the elements go through the same registry; it decides which action is
-                    // behind without mixing data between maps or between sockets.
-                    await InteractiveActionHandler.UseAsync(session, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Izv)))
                 {
                     // A house's plaque, asked for by the sale window.
@@ -1599,6 +1593,11 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.NpcGenericActionRequest action:
                     if (GameEntryDispatch.IsAllowed(session, action)) await NpcHandler.InteractAsync(session, action);
+                    break;
+                case Game.InteractiveUseRequest use:
+                    // Clicks are typed on both profiles, but the action handlers still emit August replies.
+                    if (GameEntryDispatch.IsAllowed(session, use) && UsesLegacyRouting)
+                        await InteractiveActionHandler.UseAsync(session, use);
                     break;
                 case Game.NpcDialogReplyRequest reply:
                     if (GameEntryDispatch.IsAllowed(session, reply)) await NpcHandler.ReplyAsync(session, reply);

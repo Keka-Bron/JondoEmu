@@ -228,6 +228,37 @@ public sealed class HouseListFlowTests : IDisposable
         Assert.Empty(codec.Frames);
     }
 
+#if !JONDO_PROTOCOL_3_8_1_2
+    [Fact]
+    public async Task Typed_click_uses_the_advertised_door_skill_and_selected_copy()
+    {
+        Insert(1, Account, 0, 0, 0, "1234");
+        Insert(2, Account, 0, 0, 0, "5678");
+        InteractiveRegistry.Initialize();
+        await using var pipe = await ClientPipe.OpenAsync(Account + 1, Character, Street);
+        var session = pipe.Session;
+        using var context = SessionContext.Push(session);
+        var door = Assert.Single(MapInteractiveMessages.Snapshot(Street, session.AccountId).Elements, e => e.ElementId == Door);
+        int skill = Assert.Single(door.EnabledSkills, s => s.SkillId == Houses.EnterSkill).SkillInstanceUid;
+        var entry = new GameEntryService(session, new GameEntryBackend());
+        async Task Click(int instanceUid, int elementId, int? copy) => Assert.Equal(GameEntryResult.Handled,
+            await GameNodeProxy.DispatchTypedAsync(session, new(new InteractiveUseRequest(instanceUid, elementId, copy), -1), entry));
+
+        await Click(int.MaxValue, Door, 2);
+        Assert.Null(session.State.HouseDialog);
+        Assert.DoesNotContain(Door, session.State.ElementsUsed);
+
+        // A revisited door: no persistent click history needed for this fixture character.
+        session.State.ElementsUsed.Add(Door);
+        await Click(skill, Door, null);
+        Assert.Equal(Houses.FirstInstance, session.State.HouseDialog!.Instance);
+        await Click(skill, 0, 2); // The skill instance alone identifies this door on the street.
+        Assert.Equal(HouseHandler.DialogKind.EnterCode, session.State.HouseDialog!.Kind);
+        Assert.Equal((Street, Door, 2), (session.State.HouseDialog.DoorMapId, session.State.HouseDialog.DoorElementId,
+            session.State.HouseDialog.Instance));
+    }
+#endif
+
     private static void Insert(int instance, long account, long guild, int rights, long price, string code)
     {
         using var db = Open();
