@@ -3,6 +3,7 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -38,11 +39,9 @@ namespace Jondo.Unity.Server.Managers
             var state = SessionContext.State;
             state.Kamas += kamas;
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(state.Kamas)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Info, InfoMessages.KamasGained, kamas.ToString())));
+            await SessionContext.Current.SendAsync(new Game.KamasUpdateEvent(state.Kamas));
+            await SessionContext.Current.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                InfoMessages.KamasGained, [kamas.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
             return true;
         }
 
@@ -75,16 +74,14 @@ namespace Jondo.Unity.Server.Managers
                 state.CharacterLevel = newLevel;
                 up = true;
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Kua, ConnectionProtocol.BuildLevelUp(newLevel)));
+                await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
 
                 // And what the new level opens, in the book and on the bar.
                 await Handlers.SpellHandler.SendSpellsAndBarAsync(session);
             }
 
             await CharacteristicsMessages.Live.SendAsync(session);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Kuf, BuildExperienceGained(experience)));
+            await session.SendAsync(new Game.CharacterExperienceGainEvent(experience));
             return up;
         }
 

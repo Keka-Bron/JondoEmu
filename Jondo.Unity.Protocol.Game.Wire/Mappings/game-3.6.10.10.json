@@ -9559,7 +9559,22 @@
     },
     "isz": {
       "name": "JobLevelUpEvent",
-      "fields": {},
+      "fields": { "frde": "Job", "frdg": "NewLevel" },
+      "kind": "event"
+    },
+    "ieb": {
+      "name": "QuestObjectiveValidatedEvent",
+      "fields": { "foxz": "QuestId", "foya": "ObjectiveId" },
+      "kind": "event"
+    },
+    "ikv": {
+      "name": "PartyLeaderPositionEvent",
+      "fields": { "fpwh": "Coordinates", "fpwi": "CellId" },
+      "kind": "event"
+    },
+    "imk": {
+      "name": "PartyFollowLeaderEnabledEvent",
+      "fields": { "fqcv": "Enabled" },
       "kind": "event"
     },
     "itc": {
@@ -10255,7 +10270,7 @@
     },
     "kfj": {
       "name": "JobCrafterDirectoryOpenEvent",
-      "fields": {},
+      "fields": { "fxfp": "Jobs" },
       "kind": "event"
     },
     "kfp": {

@@ -345,10 +345,6 @@ namespace Jondo.Unity.Server.Network
                 ? Pb.New().Var(2, 2).Build()
                 : Pb.New().Msg(1, Pb.New().Msg(1, RunningRaidBlock(board, raid, variables))).Build();
 
-        /// <summary>The running raid's state changed (hzg): f1 the state, f3 the raid's uuid.</summary>
-        public static byte[] BuildRunningStateUpdated(RaidInstance raid, IReadOnlyDictionary<int, int> variables)
-            => Pb.New().Msg(1, RunningStateBlock(raid, variables)).Str(3, raid.Uuid).Build();
-
         /// <summary>A participant's state changed (hwo): f1 his key, f2 the raid's uuid, f3 his state.</summary>
         public static byte[] BuildRunningParticipantState(string uuid, long characterId, RunningState state)
             => Pb.New().Str(1, KeyOf(characterId)).Str(2, uuid).Var(3, (int)state).Build();

@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -137,17 +138,15 @@ namespace Jondo.Unity.Server.Handlers
 
             if (skillId == Workshops.BookSkill)
             {
-                await ArtisanHandler.OpenBookAsync(
-                    session.Stream ?? throw new InvalidOperationException("The artisan book requires a connected session."), elementId, skillId);
+                await ArtisanHandler.OpenBookAsync(session, elementId, skillId);
                 return;
             }
 
             if (skillId == Breaking.Skill)
             {
                 SessionContext.State.Workshop = new Bench { ElementId = elementId, SkillId = skillId, Breaker = true };
-                await SendAsync(session, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    elementId, skillId, SessionContext.State.CharacterId));
-                await SendAsync(session, Op.Kbv, Array.Empty<byte>());
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+                await session.SendAsync(new Game.ExchangeDecraftStartedEvent());
                 Console.WriteLine($"[Workshop] Element {elementId} opened to break items.");
                 return;
             }
@@ -168,15 +167,13 @@ namespace Jondo.Unity.Server.Handlers
             // A conversation still up is over first. Natacha Manka's «Ahora, utiliza mi material» has
             // no reply, and her workshop is clicked with the bubble still open: the client then shut
             // the bubble for the bench with a kla, and the kla shut the bench it was not meant for.
-            if (NpcHandler.IsDialogueOpen && session.Stream is { } open) await NpcHandler.CloseAsync(open);
+            if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
 
             SessionContext.State.Workshop = new Bench { ElementId = elementId, SkillId = skillId, Magus = skill.IsForgemagus, Wraps = wraps };
 
-            await SendAsync(session, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                elementId, skillId, SessionContext.State.CharacterId));
-            await InventoryMessages.FromCatalogue.SendAsync(session);
-            await SendAsync(session, Op.Hlm, Array.Empty<byte>());
-            await SendAsync(session, Op.Kgq, WorkshopProtocol.BuildOpened(skillId));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+            await InventoryAsync(session);
+            await session.SendAsync(new Game.ExchangeCraftStartedEvent(skillId));
 
             Console.WriteLine($"[Workshop] Element {elementId} opened with skill {skillId} " +
                               (skill.IsForgemagus ? "(magus table)." : wraps ? "(gift wrapping)." : $"({RecipeManager.ForSkill(skillId).Count} recipes)."));
@@ -188,12 +185,11 @@ namespace Jondo.Unity.Server.Handlers
             var bench = SessionContext.State.Workshop;
             SessionContext.State.Workshop = null;
             SessionContext.State.DirectoryJob = 0;
-            await SendAsync(session, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            await session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             if (bench?.Recycle != null) await RecycleHandler.ClosingAsync(
                 session.Stream ?? throw new InvalidOperationException("Recycling requires a connected session."), bench);
             if (bench?.Breaker == true || bench?.Book == true || bench?.Recycle != null) return;   // the grinder's close, the book's and the recycling's is the khd alone
-            await InventoryMessages.FromCatalogue.SendAsync(session);
-            await SendAsync(session, Op.Hlm, Array.Empty<byte>());
+            await InventoryAsync(session);
 
             // «Fabricar #2 #1 y cerrar la interfaz»: the tutorial's ring (9662, 19254), validated
             // in the capture once the bench is closed.
@@ -216,7 +212,9 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task InventoryAsync(GameSession session)
         {
             await InventoryMessages.FromCatalogue.SendAsync(session);
-            await SendAsync(session, Op.Hlm, Array.Empty<byte>());
+#if !JONDO_PROTOCOL_3_8_1_2
+            await session.SendAsync(new Game.TagStoragesRefreshEvent([]));
+#endif
         }
 
         // ─── The craft bench ────────────────────────────────────────────────────────────────
@@ -973,8 +971,7 @@ namespace Jondo.Unity.Server.Handlers
             bool up = session.State.AddJobExperience(jobId, amount, out long total, out int level);
             DatabaseManager.SaveJobExperience(session.CharacterId, jobId, total);
             if (up) await SendLevelUpAsync(session, jobId, level);
-            await SendAsync(session, Op.Irq, ConnectionProtocol.BuildJobExperience(
-                jobId, JobExperience.Next(level), level, JobExperience.Floor(level), total));
+            await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(jobId, JobExperience.Next(level), level, JobExperience.Floor(level), total)]));
             if (up) await Managers.Achievements.AfterJobLevelAsync(session);
         }
 
@@ -982,7 +979,7 @@ namespace Jondo.Unity.Server.Handlers
         public static Task SendLevelUpAsync(GameSession session, int jobId, int level)
         {
             var description = ProfessionMessages.Description(jobId, level, SkillManager.ForJob(jobId));
-            return SendAsync(session, Op.Isz, WorkshopProtocol.BuildJobLevelUp(level, description));
+            return session.SendAsync(new Game.JobLevelUpEvent(description, level));
         }
 
         /// <summary>

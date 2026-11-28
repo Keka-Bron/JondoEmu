@@ -76,12 +76,8 @@ namespace Jondo.Unity.Server.Network
         /// and after a map change the cell he lands on: 538 on 120063490 in frame 103. A cell 0
         /// goes out without f4, which is what proto3 does with a zero; no capture shows one.
         /// </remarks>
-        public static byte[] BuildLeaderPosition(long leaderId, long mapId, MapInfo? map, int cellId)
-            => ConnectionProtocol.Push(Op.Ikv, Pb.New()
-                .Var(1, leaderId)
-                .Msg(3, MapPosition(mapId, map))
-                .VarIfNotZero(4, cellId)
-                .Build());
+        public static Jondo.Unity.Protocol.Game.PartyLeaderPositionEvent BuildLeaderPosition(long mapId, MapInfo? map, int cellId)
+            => new(new(mapId, map?.PosX ?? 0, map?.SubAreaId ?? 0, map?.PosY ?? 0), cellId);
 
         /// <summary>
         /// A map and its place on the world map: { f1: map, f2: x, f4: subarea, f5: y }. Shared
@@ -103,10 +99,7 @@ namespace Jondo.Unity.Server.Network
         /// Following switched on or off (imk). Off travels with no payload at all -- proto3
         /// dropping a false -- and on as 0801.
         /// </summary>
-        public static byte[] BuildFollowSwitch(bool on)
-            => on
-                ? ConnectionProtocol.Push(Op.Imk, Pb.New().Var(1, 1).Build())
-                : ConnectionProtocol.Push(Op.Imk);
+        public static Jondo.Unity.Protocol.Game.PartyFollowLeaderEnabledEvent BuildFollowSwitch(bool on) => new(on);
 
         /// <summary>The answer to imh (iln): empty, carrying back the request id.</summary>
         public static byte[] BuildFollowAnswer(long requestId)

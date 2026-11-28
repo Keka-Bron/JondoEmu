@@ -14,10 +14,14 @@ protocol. `GameCodec.JondoVersion` reports the compiled profile. The beta build 
 `host-artifacts` by default and suffixes its project directories with
 `.protocol-3.8.1.2`, so it can share an `--artifacts-path` with the default build.
 
-The November profile covers Jondo's mapped semantic messages. Legacy packet
-builders, raw routing and captures still describe the default client. The beta
-server skips requests without a typed handler rather than routing their aliases
-to default-client handlers. The
+**Outbound porting rule:** Run the same gameplay handler and send its output on both targets.
+Use the selected codec when a message is mapped; otherwise let the existing writer send its
+packet on beta as well. An unported writer or incomplete field mapping is not a reason to
+disable an interaction. Gate only the specific message or field for a confirmed protocol change,
+such as beta's client-side zaap pricing.
+
+Incoming aliases identify different requests between builds. The beta server skips requests
+without a typed handler rather than routing their aliases to default-client handlers. The
 November profile has no binding for the tag-storage and configuration events,
 so the typed entry sequence omits them. Character breed remains raw-only. The
 sub-entity binding point category is projected as an integer wire value;
@@ -70,11 +74,8 @@ and `TeleportDestinationsEvent.Type` to `TeleporterType`. The window type and ea
 destination's tab are independent. Neither profile sends the finished skill in
 `InteractiveUseEndedEvent`; see [the omission policy](populated-unmapped-fields.md#interactive-use-ended-interactiveuseendedevent--iwi-tag-3).
 
-Both targets support plain document open/close, notice questions and replies, and puzzle
-text, placement and obstacle updates. The beta gate exercises these through its own codec.
-Quest starts from document links, quest settlement (including the default-only `ieb`
-objective notification), scripted fight clicks and inventory-dependent puzzles are still
-gated on beta. See [interactive dispatch](interactives.md#5-using-an-element-iwo).
+Both targets support document open/close, quest links, guarded books, notice questions
+and replies, and puzzle text, placement and obstacle updates. See [interactive dispatch](interactives.md#5-using-an-element-iwo).
 
 The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
 to wire value `4`. The default profile has no corresponding enum member. The beta
@@ -85,3 +86,39 @@ a frozen pair for reading existing shortcut saves. Do not retarget them when
 changing a wire profile. The default target reads the original August wire type;
 the November target generates its legacy reader from this pair. Both must decode
 the same historical bytes until those saves have been migrated.
+
+### Profession interactions
+
+Both profiles run the same harvest and settlement path, including level-up, gather objectives,
+protector encounters and raid salt. The gatherer receives inventory and profession events;
+the salt pool's raid state update goes only to that raid's participants and watchers.
+
+Both profiles open, refresh and close craft and smithmagic stations, and distinguish the
+grinder's fusion and breaking skills. The artisans' book opens with the jobs for its map.
+Beta omits the unbound storage-tags refresh.
+
+### Interaction bindings and remaining producers
+
+| Event | Default | Beta | Fields used by the producer |
+|---|---|---|---|
+| JobLevelUpEvent | `isz` | `itj` | Job description and new level |
+| JobCrafterDirectoryOpenEvent | `kfj` | `ity` | Job IDs |
+| QuestObjectiveValidatedEvent | `ieb` | `ifb` | Quest ID and objective ID (distinct from an objective progress update) |
+| PartyLeaderPositionEvent | `ikv` | `imz` | Extended map coordinates and cell; leader ID deliberately omitted |
+| PartyFollowLeaderEnabledEvent | `imk` | `ima` | Enabled; zaap travel switches followers off before departure |
+
+Beta zaap pricing is client-side: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's
+wire `Cost` are default-only by design. Both profiles validate the selection against the
+session's open offer and debit its server-side fare. These are not missing beta mappings.
+
+Remaining producer work is distinct from those bindings:
+
+- `ArtisanHandler.ListAsync` still constructs default `isf` directory entries (artisan identity,
+  location and job details); the reviewed `JobCrafterDirectoryEntry` has no bound fields.
+- Workshop ingredient moves and recipe/decrafter execution still use `WorkshopHandler`'s raw
+  exchange paths. Opening the selected activity does not enable those requests on beta.
+- Quest prop and inventory puzzle clicks can call `Equipment.TakeAsync` (`ium` deletion and
+  `iua` remainder) or `BonusItemHandler.PlaceAsync` (`iua` slot item). These are unmigrated
+  producers, not missing bindings for `ObjectDeletedEvent` or `ObjectAddedEvent`.
+- Dream doors, fountains, property, storage and special-service clicks use the same dispatcher
+  on both profiles. Remaining raw output from these handlers is sent as-is on beta.

@@ -207,7 +207,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (rank)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Hod, BuildRank(Alignments.Rank())));
+                await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.AlignmentRankUpdateEvent(Alignments.Rank()));
                 Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName}'s rank is {Alignments.Rank()}.");
             }
         }

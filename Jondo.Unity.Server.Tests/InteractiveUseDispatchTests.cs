@@ -12,9 +12,7 @@ public sealed class InteractiveUseDispatchTests
     [InlineData(true, -1, 123, null)]
     [InlineData(true, 14, -1, null)]
     [InlineData(true, 14, 123, -1)]
-#if JONDO_PROTOCOL_3_8_1_2
-    [InlineData(true, 14, 123, 1)] // Outbound action flows are not yet beta-compatible.
-#endif
+    [InlineData(true, 14, 123, 1)] // A copy ID cannot make an unknown element usable.
     public async Task Refused_clicks_are_consumed_before_gameplay(bool inWorld, int skill, int element, int? copy)
     {
         var codec = new GameCodec();

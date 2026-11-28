@@ -100,9 +100,7 @@ namespace Jondo.Unity.Server.Handlers
             // does not open the window that arrives after it. It gives no error; simply nothing
             // happens, which is what was seen when pressing it. The f4 of that iwn is 184, the same
             // skill already announced in the f11.
-            await session.SendAsync(
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    Dreams.ElementoDelPozo, Dreams.HabilidadDelPozo, yo)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, Dreams.ElementoDelPozo, Dreams.HabilidadDelPozo));
 
             await session.SendAsync(
                 ConnectionProtocol.Push(Op.Iyj, DreamProtocol.BuildDreamMap(sueno)));
@@ -292,9 +290,7 @@ namespace Jondo.Unity.Server.Handlers
                 // It is the same order as the well's, and skipping it has the same price: the
                 // client keeps the door as busy and nothing of what comes after happens.
                 // Without a single error.
-                await session.SendAsync(
-                    ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                        elementId, Dreams.HabilidadDelPozo, session.CharacterId)));
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, Dreams.HabilidadDelPozo));
 
                 await EntrarEnSalaAsync(session, sueno, actual.Salidas[cual]);
                 return true;
@@ -798,11 +794,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         private static async Task ShopAsync(GameSession session, Dreams.Sueno sueno, int elementId)
         {
-            await session.SendAsync(
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    elementId, Dreams.FountainSkill, session.CharacterId)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, Dreams.FountainSkill));
             await session.SendAsync(StateOf(sueno));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Ixm));
+            await session.SendAsync(new Game.InfiniteDreamShopOpenEvent());
             Console.WriteLine($"[Dreams] The fountain of room {sueno.Actual}: " +
                               $"{sueno.SalaActual?.Offers?.Count ?? 0} offer(s), {sueno.DreamPoints} dream points.");
         }

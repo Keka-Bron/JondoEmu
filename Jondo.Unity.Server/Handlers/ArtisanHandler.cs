@@ -173,14 +173,13 @@ namespace Jondo.Unity.Server.Handlers
         // ─── The book and the list ──────────────────────────────────────────────────────────
 
         /// <summary>The book of a workshop: its window, with the workshop's jobs.</summary>
-        public static async Task OpenBookAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task OpenBookAsync(GameSession session, int elementId, int skillId)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             var jobs = Workshops.BookJobsOn(state.MapId);
             state.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Book = true };
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, state.CharacterId)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kfj, BuildBook(jobs)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+            await session.SendAsync(new JobCrafterDirectoryOpenEvent(jobs));
             Console.WriteLine($"[Artisans] Book {elementId} opened: jobs {string.Join(", ", jobs)}.");
         }
 

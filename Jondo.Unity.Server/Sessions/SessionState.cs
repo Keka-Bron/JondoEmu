@@ -8,7 +8,15 @@ namespace Jondo.Unity.Server
     public sealed class SessionState
     {
         // Player Identity
-        public long CharacterId { get; set; }
+        public long CharacterId
+        {
+            get;
+            set
+            {
+                if (field != value) CancelHarvest();
+                field = value;
+            }
+        }
         public string CharacterName { get; set; } = "";
         public int CharacterLevel { get; set; } = 1;
         public int Breed { get; set; }
@@ -36,8 +44,15 @@ namespace Jondo.Unity.Server
         }
         // A delayed close only owns the exact opening that scheduled it.
         internal Dictionary<int, object> TimedDoors { get; } = new();
+        internal Managers.Resources.Harvest? Harvest { get; set; }
+        internal void CancelHarvest()
+        {
+            if (Harvest is { } harvest) Managers.Resources.Release(harvest);
+            Harvest = null;
+        }
         internal void LeaveMap()
         {
+            CancelHarvest();
             TravelWindow = null;
             CloseDocument();
             TimedDoors.Clear();

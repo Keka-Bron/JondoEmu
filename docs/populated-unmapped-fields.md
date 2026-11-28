@@ -225,6 +225,18 @@ no compatibility path is introduced for them. Other rows retain historical produ
 and native findings for their feature scopes. Builder labels such as `Arena` and
 `Level` do not independently prove protocol semantics.
 
+### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
+
+**Population:** On Game `3.6.10.10`, the former `PartyFollowProtocol.BuildLeaderPosition`
+writer sent the leader’s character ID in int64 tag **1** (`fpwf`). The default-build
+captures retained in [`PartyFollowTests`](../Jondo.Unity.Tests/Network/PartyFollowTests.cs) include it.
+
+**Finding and decision:** Remap’s `code.identify_decoys` on `jondo-11-08-2026` classified
+property **195170** (backing field **265998**) as **indeterminate**: it found no client-use
+witness, and native caller coverage was incomplete. Leave tag 1 unmapped and omit it from
+semantic sends; the reviewed fields are coordinates (tag 3) and cell ID (tag 4). This is not
+a confirmed decoy, and the classification does not extend to `3.8.1.2`.
+
 ### Fight placement: announcement and join summary
 
 **Code evidence:** Before the participant placement board was migrated, its

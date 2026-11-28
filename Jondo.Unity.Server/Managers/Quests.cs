@@ -1433,8 +1433,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (var binding in ReadObjectivesReady()) await CloseSharedAsync(session, binding);
         }
 
-        // Also used to preflight a typed-only click before it records the prospective element.
-        internal static IEnumerable<QuestBinding> ReadObjectivesReady(int prospectiveElement = 0)
+        private static IEnumerable<QuestBinding> ReadObjectivesReady()
         {
             var log = Log;
             if (log == null || _book == null) yield break;
@@ -1448,7 +1447,7 @@ namespace Jondo.Unity.Server.Managers
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Read || binding.Elements.Count == 0) continue;
                     if (run.Done.Contains(objective.Id)) continue;
-                    if (binding.Elements.All(e => used.Contains(e.ElementId) || e.ElementId == prospectiveElement)) yield return binding;
+                    if (binding.Elements.All(e => used.Contains(e.ElementId))) yield return binding;
                 }
             }
         }
@@ -1737,7 +1736,7 @@ namespace Jondo.Unity.Server.Managers
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Gather || binding.ItemId != itemId) continue;
                     if (binding.MapId != 0 && binding.MapId != mapId) continue;
-                    if (await CloseAsync(session, binding)) left--;
+                    if (!run.Done.Contains(objective.Id) && await CloseAsync(session, binding)) left--;
                 }
             }
         }
@@ -2062,7 +2061,7 @@ namespace Jondo.Unity.Server.Managers
             await RedrawQuestElementsAsync(session, questId);
 
             // A treasure quest of Dhain's: the box beside him offers its hunt.
-            await Handlers.TreasureHuntHandler.OnQuestStartedAsync(stream, questId);
+            await Handlers.TreasureHuntHandler.OnQuestStartedAsync(session, questId);
 
             Console.WriteLine($"[Quests] Quest {questId} starts, at step {run.StepId}.");
             return true;
@@ -2632,10 +2631,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var (item, count) in binding.Gives)
                 {
                     if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
-                            item.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 }
             }
         }
@@ -2661,9 +2657,7 @@ namespace Jondo.Unity.Server.Managers
                 // An objective done with more of the step to go: lqn 55 and ieb, as the tutorial's
                 // 2511 and 1629 go, objective by objective.
                 await TellAsync(session, QuestUpdatedMessage, questId);
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ieb,
-                        QuestProtocol.BuildObjectiveValidated(questId, move.TickedObjective)));
+                await session.SendAsync(new Game.QuestObjectiveValidatedEvent(questId, move.TickedObjective));
             }
 
             // A step that leaves the quest under way pays before the next step goes out; the quest's
@@ -2796,10 +2790,7 @@ namespace Jondo.Unity.Server.Managers
                     }
 
                     // «Has conseguido 5 'Cenizas eternas'», as for what a conversation hands over.
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                            InfoMessages.ItemGained, Math.Max(1, count).ToString(CultureInfo.InvariantCulture),
-                            item.ToString(CultureInfo.InvariantCulture))));
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, Math.Max(1, count), item));
                 }
             }
 

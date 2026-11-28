@@ -13564,10 +13564,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                     InfoMessages.FreeText, [avisoDelSueno]));
             // And the dream's result window, with its code to copy.
-#if !JONDO_PROTOCOL_3_8_1_2
-            // The dream result's seed, route, bonuses and owner are used but not mapped.
             if (resultadoDelSueno != null) await session.SendAsync(resultadoDelSueno);
-#endif
 
             await session.SendAsync(new Game.ContextDestroyEvent());
             await session.SendAsync(new Game.ContextCreationEvent(Game.GameContext.RolePlay));

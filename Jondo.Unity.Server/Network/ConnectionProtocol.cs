@@ -319,27 +319,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
-        /// The gathering gesture (iwn): { f2: element, f3: tenths, f4: skill, f5: who }.
-        ///
-        /// CAREFUL, it is not the same iwn as that of using a zaap or a workshop. That one carries f1 = 1 and does not
-        /// carry a duration; this one is the other way round: without f1 and with f3. Measured in the four profession
-        /// captures, and f3 is 30 in all four —three seconds— with the real time between this
-        /// message and the end one measuring 2,996, 2,999, 3,037 and 3,064 milliseconds.
-        /// </summary>
-        public static byte[] BuildGatherStarted(int elementId, int tenths, int skillId,
-                                                long characterId)
-            => Pb.New()
-                .Var(2, elementId)
-                .Var(3, tenths)
-                .Var(4, skillId)
-                .Var(5, characterId)
-                .Build();
-
-        /// <summary>What was gathered in this pass (itn): { f1: item, f2: quantity }.</summary>
-        public static byte[] BuildGathered(int itemId, int quantity)
-            => Pb.New().Var(1, itemId).Var(2, quantity).Build();
-
-        /// <summary>
         /// A profession's experience (irq): { f1 { f1: profession, f2: next level, f3: level,
         /// f4: level floor, f5: accumulated } }.
         ///

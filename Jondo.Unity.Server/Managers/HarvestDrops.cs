@@ -1,11 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Managers
@@ -87,17 +85,15 @@ namespace Jondo.Unity.Server.Managers
         /// A resource has been gathered on a map: what its rows give to whoever meets them, each
         /// item with the chat's line, as a purchase's (lqn 21).
         /// </summary>
-        public static async Task OnGatheredAsync(NetworkStream stream, int resource, long mapId)
+        public static async Task OnGatheredAsync(GameSession session, int resource, long mapId)
         {
+            using var context = SessionContext.Push(session);
             foreach (var drop in All)
             {
                 if (drop.Resource != resource) continue;
                 if (drop.Criterion.Length > 0 && !PlayerCriteria.Met(drop.Criterion, mapId)) continue;
-                if (!await Equipment.GiveAsync(stream, drop.Item, drop.Count)) continue;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        InfoMessages.ItemGained, drop.Count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        drop.Item.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                if (!await Equipment.GiveAsync(session, drop.Item, drop.Count)) continue;
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, drop.Count, drop.Item));
                 Console.WriteLine($"[Jobs] Gathering {resource} on {mapId} also gives {drop.Count}x{drop.Item}.");
             }
         }

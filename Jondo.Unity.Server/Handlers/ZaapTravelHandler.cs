@@ -120,7 +120,6 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The client has chosen a destination. He is charged and taken.</summary>
         public static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
         {
-#if !JONDO_PROTOCOL_3_8_1_2
             using var context = SessionContext.Push(session);
             int kind = (int)request.DestinationType;
             long chosen = request.MapId;
@@ -247,9 +246,6 @@ namespace Jondo.Unity.Server.Handlers
             await CloseAsync(session);
             Console.WriteLine($"[Zaap] Travel to {target} ({what}), cell " +
                                $"{Jondo.Unity.Server.Network.SessionContext.State.CellId}, {cost} kamas. Waiting for the jrh.");
-#else
-            await Task.CompletedTask;
-#endif
         }
 
         /// <summary>

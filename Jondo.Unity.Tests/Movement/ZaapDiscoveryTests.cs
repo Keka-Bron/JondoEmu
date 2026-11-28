@@ -13,7 +13,6 @@ namespace Jondo.Unity.Tests.Movement;
 
 public sealed class ZaapDiscoveryTests
 {
-#if !JONDO_PROTOCOL_3_8_1_2
     [Fact]
     public async Task Ordinary_zaap_discovery_is_character_owned_and_controls_travel()
     {
@@ -21,6 +20,8 @@ public sealed class ZaapDiscoveryTests
         Assert.True(new ServerSettings().RequireZaapDiscovery);
         MapManager.Initialize();
         Interactives.Initialize();
+
+        InteractiveRegistry.Initialize();
 
         using var database = new SqliteConnection(DatabaseManager.WorldConnectionString);
         database.Open();
@@ -51,7 +52,12 @@ public sealed class ZaapDiscoveryTests
             var zaap = Interactives.ZaapElements(origin).First();
             var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
             var travel = new Jondo.Unity.Protocol.Game.TeleportRequest(destination);
-            await ZaapTravelHandler.OpenAsync(pipe.Session, zaap, TeleportManager.UseSkill);
+            var station = Assert.Single(InteractiveRegistry.OnMap(origin), i => i.Element.Id == zaap.Id);
+            var skill = Assert.Single(station.Actions, a => a.Kind == InteractiveActionKind.Zaap);
+            var click = new Jondo.Unity.Protocol.Game.InteractiveUseRequest(skill.SkillInstanceId, zaap.Id, null);
+            pipe.Session.State.ElementsUsed.Add(zaap.Id);
+            await pipe.DispatchAsync(click, entry);
+            Assert.NotNull(pipe.Session.State.TravelWindow);
             await pipe.DispatchAsync(travel, entry);
             Assert.Equal(origin, pipe.Session.State.MapId);
             Assert.Equal(10_000, pipe.Session.State.Kamas);
@@ -65,10 +71,17 @@ public sealed class ZaapDiscoveryTests
             settings.RequireZaapDiscovery = true;
             Assert.Contains(destination, ZaapDiscoveries.KnownMaps(character));
             Assert.Empty(ZaapDiscoveries.KnownMaps(other));
-            await ZaapTravelHandler.OpenAsync(pipe.Session, zaap, TeleportManager.UseSkill);
+            await pipe.DispatchAsync(travel, entry); // discovered since the original offer, still not offered
+            Assert.Equal(origin, pipe.Session.MapId);
+            Assert.Equal(10_000, pipe.Session.State.Kamas);
+            await pipe.DispatchAsync(click, entry);
             await pipe.DispatchAsync(travel, entry);
             Assert.Equal(destination, pipe.Session.State.MapId);
-            Assert.True(pipe.Session.State.Kamas < 10_000);
+            long balance = 10_000 - ZaapTravelHandler.CostBetween(origin, destination);
+            Assert.InRange(balance, 0, 9_999);
+            Assert.Equal(balance, pipe.Session.State.Kamas);
+            await pipe.DispatchAsync(travel, entry); // consumed offer
+            Assert.Equal(balance, pipe.Session.State.Kamas);
         }
         finally
         {
@@ -82,5 +95,4 @@ public sealed class ZaapDiscoveryTests
             delete.ExecuteNonQuery();
         }
     }
-#endif
 }

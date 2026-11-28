@@ -1,10 +1,8 @@
 ﻿using System;
-using System.Net.Sockets;
-using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -92,12 +90,11 @@ namespace Jondo.Unity.Server.Handlers
         /// sent from a separate task that first checks he is still where he was. The network thread is
         /// not blocked: blocking it would leave the player unable even to walk.
         /// </summary>
-        public static async Task GatherAsync(GameSession session, int elementId, int skillId)
+        public static async Task GatherAsync(GameSession session, int elementId, int skillId, int instance)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            long mapId = SessionContext.State.MapId;
-            if (!Resources.TryGet(mapId, elementId, out var resource))
+            long mapId = session.MapId;
+            if (!Resources.TryGet(mapId, elementId, out var resource) || resource.SkillId != skillId)
             {
                 Console.WriteLine($"[Jobs] Unknown resource: map {mapId}, element {elementId}.");
                 return;
@@ -111,9 +108,7 @@ namespace Jondo.Unity.Server.Handlers
             int jobLevel = SessionContext.State.JobLevel(resource.JobId);
             if (jobLevel < resource.LevelMin)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.JobLevelTooLow)));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, InfoMessages.JobLevelTooLow, []));
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId} level {jobLevel} does not reach " +
                                   $"{resource.LevelMin}; element {elementId} is not gathered. " +
@@ -121,64 +116,55 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (!Resources.TryHold(mapId, elementId))
+            if (session.State.Harvest != null || Resources.TryHold(resource, session.CharacterId) is not { } harvest)
             {
                 Console.WriteLine($"[Jobs] Resource {elementId} on map {mapId} is not available.");
                 return;
             }
 
-            int instance = Interactives.SkillInstanceOf(elementId);
-            long characterId = SessionContext.State.CharacterId;
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwf, ConnectionProtocol.BuildElementState(
-                    resource.Cell, elementId, (int)ResourceState.Busy)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwm, ConnectionProtocol.BuildElementRedeclared(
-                    instance, skillId, elementId, resource.Type, usable: false)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildGatherStarted(
-                    elementId, Resources.GatherTenths, skillId, characterId)));
-
-            _ = Task.Run(() => FinishAsync(session, resource, skillId, instance, jobLevel));
+            session.State.Harvest = harvest;
+            try
+            {
+                await ShowStateAsync(session, resource, instance, ResourceState.Busy);
+                await session.SendAsync(new Game.InteractiveUsedEvent(false, elementId, Resources.GatherTenths, skillId, harvest.CharacterId));
+                _ = FinishAsync(session, harvest, instance, jobLevel);
+            }
+            catch
+            {
+                session.State.CancelHarvest();
+                throw;
+            }
         }
 
-        /// <summary>The resource spent, and drawn depleted with its skill switched off.</summary>
-        private static async Task DepletedAsync(NetworkStream stream, Resources.Resource resource, int skillId, int instance)
-        {
-            Resources.Spend(resource.MapId, resource.ElementId);
+        private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
+            Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.PerGather,
+                Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwf, ConnectionProtocol.BuildElementState(
-                    resource.Cell, resource.ElementId, (int)ResourceState.Depleted)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwm, ConnectionProtocol.BuildElementRedeclared(
-                    instance, skillId, resource.ElementId, resource.Type, usable: false)));
+        private static async Task ShowStateAsync(GameSession session, Resources.Resource r, int instance, ResourceState state)
+        {
+            bool usable = state == ResourceState.Full && session.State.JobLevel(r.JobId) >= r.LevelMin;
+            await session.SendAsync(new Game.StatedElementUpdatedEvent(new(r.ElementId, r.Cell, (int)state, false)));
+            await session.SendAsync(new Game.InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(r.ElementId,
+                r.Type, [new(r.SkillId, instance, null)], usable, usable ? 0 : null)));
         }
 
         /// <summary>The second batch, three seconds later.</summary>
-        private static async Task FinishAsync(GameSession session,
-                                              Resources.Resource resource, int skillId,
-                                              int instance, int jobLevel)
+        private static async Task FinishAsync(GameSession session, Resources.Harvest harvest, int instance, int jobLevel)
         {
-            var stream = session.Stream;
+            var resource = harvest.Resource;
+            int skillId = resource.SkillId;
+            await Task.Delay(Resources.GatherTenths * 100);
+            using var context = SessionContext.Push(session);
+            using var turn = await session.EnterTurnAsync();
+            if (session.State.Harvest != harvest) return;
             try
             {
-                await Task.Delay(Resources.GatherTenths * 100);
-
-                using var _ = SessionContext.Push(session);
-
-                // The session's turn: the player may be moving things in his bag right now.
-                using var turn = await session.EnterTurnAsync();
-
-                // If he has left the map, the resource is released and he is given nothing: the client
-                // no longer has that element on screen and he would get messages from a place where he
-                // is not.
-                if (SessionContext.State.MapId != resource.MapId)
+                if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !session.IsInWorld) return;
+                long awardXp = ExperienceFor(resource);
+                if (session.State.JobLevel(resource.JobId) < resource.LevelMin)
                 {
-                    Resources.Release(resource.MapId, resource.ElementId);
-                    Console.WriteLine($"[Jobs] The player left map {resource.MapId}; " +
-                                      "gathering cancelled.");
+                    await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
+                    await ShowStateAsync(session, resource, instance, ResourceState.Full);
                     return;
                 }
 
@@ -193,14 +179,16 @@ namespace Jondo.Unity.Server.Handlers
                 long characterId = SessionContext.State.CharacterId;
 
                 await session.SendAsync(InteractiveUseMessages.Ended(resource.ElementId));
+                // Commit ownership before crediting anything. A failed notification must never
+                // make an already credited resource harvestable again.
+                if (!Resources.Spend(harvest)) return;
 
                 if (deposit)
                 {
                     GuildRaidSaltDeposits.IntoThePool(characterId, cuantos);
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Itn, ConnectionProtocol.BuildGathered(resource.ItemId, cuantos)));
+                    await session.SendAsync(new Game.ObtainedItemEvent(resource.ItemId, cuantos));
                     await GuildRaidHandler.TellRunningStateAsync(characterId);
-                    await DepletedAsync(stream, resource, skillId, instance);
+                    await ShowStateAsync(session, resource, instance, ResourceState.Depleted);
                     Console.WriteLine($"[Raids] {characterId} gathers {cuantos} salt into the raid's pool, map {resource.MapId}.");
                     return;
                 }
@@ -218,36 +206,22 @@ namespace Jondo.Unity.Server.Handlers
 
                 if (pilaNueva)
                 {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3,
-                            new HavenBagStore.StoredItem
-                            {
-                                Uid = item.Uid,
-                                Gid = resource.ItemId,
-                                Quantity = item.Quantity,
-                            })));
+                    await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                        InventoryMessages.FromCatalogue.InventoryItem(session.State.EquipmentItems[item.Uid])));
                 }
                 else
                 {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(
-                            item.Uid, item.Quantity)));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                        new(checked((int)item.Uid), item.Quantity)));
                 }
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iun, ConnectionProtocol.BuildPods(
-                        ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
-
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Itn, ConnectionProtocol.BuildGathered(
-                        resource.ItemId, cuantos)));
+                await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)),
+                    checked((int)ConnectionProtocol.Capacity(session.State))));
+                await session.SendAsync(new Game.ObtainedItemEvent(resource.ItemId, cuantos));
 
                 bool subeNivel = SessionContext.State.AddJobExperience(
                     resource.JobId,
-                    ServerSettings.WithBonus(
-                        Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.PerGather,
-                            Managers.Almanax.Where.AtWork(resource.JobId, skillId)),
-                        ServerSettings.Current.JobExperienceBonusPercent),
+                    awardXp,
                     out long total, out int nivel);
                 DatabaseManager.SaveJobExperience(characterId, resource.JobId, total);
 
@@ -255,25 +229,23 @@ namespace Jondo.Unity.Server.Handlers
                 // level 2 sends it: isz, then irq.
                 if (subeNivel) await WorkshopHandler.SendLevelUpAsync(session, resource.JobId, nivel);
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Irq, ConnectionProtocol.BuildJobExperience(
-                        resource.JobId, JobExperience.Next(nivel), nivel,
-                        JobExperience.Floor(nivel), total)));
+                await session.SendAsync(new Game.JobExperiencesUpdateEvent([new(resource.JobId, JobExperience.Next(nivel),
+                    nivel, JobExperience.Floor(nivel), total)]));
 
                 // The job achievements: "Alcanzar el nivel 10 en 1 oficio" and its kind.
                 if (subeNivel) await Managers.Achievements.AfterJobLevelAsync(session);
 
-                await DepletedAsync(stream, resource, skillId, instance);
+                await ShowStateAsync(session, resource, instance, ResourceState.Depleted);
 
                 // What a quest makes the gathering give besides (HarvestDrops): the contaminated
                 // samples of «Crisis sanitaria».
-                await Managers.HarvestDrops.OnGatheredAsync(stream, resource.ItemId, resource.MapId);
+                await Managers.HarvestDrops.OnGatheredAsync(session, resource.ItemId, resource.MapId);
 
                 // A quest that asked for this gathering here (the tutorial's jobs room).
                 await Managers.Quests.OnGatheredAsync(session, resource.ItemId, resource.MapId);
 
                 // And maybe the resource's protector, which attacks there and then (ResourceProtectors).
-                await ResourceProtectors.MayComeOutAsync(stream, resource.ItemId, nivel);
+                await ResourceProtectors.MayComeOutAsync(session.Stream, resource.ItemId, nivel);
 
                 Console.WriteLine($"[Jobs] Job {resource.JobId}: {cuantos} of {resource.ItemId}, " +
                                   $"+{JobExperience.PerGather} exp, level {nivel}" +
@@ -281,9 +253,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             catch (Exception ex)
             {
-                Resources.Release(resource.MapId, resource.ElementId);
                 Console.WriteLine($"[Jobs] Gathering was cut short: {ex.Message}");
             }
+            finally { session.State.CancelHarvest(); }
         }
     }
 }

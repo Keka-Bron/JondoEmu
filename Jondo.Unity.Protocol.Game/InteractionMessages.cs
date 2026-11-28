@@ -302,10 +302,13 @@ public sealed record JobCrafterDirectoryEntryRemoveEvent(long PlayerId) : GameEv
 public sealed record JobCrafterDirectoryEntryUpdateEvent(JobCrafterDirectoryEntry? Entry) : GameEvent;
 public sealed record JobCrafterDirectoryListEvent(IReadOnlyList<JobCrafterDirectoryEntry> Entries) : GameEvent;
 public sealed record JobCrafterDirectoryListRequest(int JobId) : GameRequest;
-public sealed record JobCrafterDirectoryOpenEvent() : GameEvent;
+public sealed record JobCrafterDirectoryOpenEvent(IReadOnlyList<int> Jobs) : GameEvent;
 public sealed record JobCrafterDirectorySettingsRequest() : GameRequest;
 public sealed record JobExperienceOtherPlayerUpdateEvent(long PlayerId) : GameEvent;
-public sealed record JobLevelUpEvent() : GameEvent;
+public sealed record JobLevelUpEvent(JobDescription? Job, int NewLevel) : GameEvent;
+public sealed record PartyLeaderPositionEvent(MapExtendedCoordinates? Coordinates, int CellId) : GameEvent;
+public sealed record PartyFollowLeaderEnabledEvent(bool Enabled) : GameEvent;
+public sealed record QuestObjectiveValidatedEvent(int QuestId, int ObjectiveId) : GameEvent;
 public sealed record MultiTabStorageEvent(IReadOnlyList<StorageTab> Tabs) : GameEvent;
 public sealed record ObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects) : GameEvent;
 public sealed record ObjectsQuantityEvent(IReadOnlyList<ObjectUidWithQuantity> Objects) : GameEvent;

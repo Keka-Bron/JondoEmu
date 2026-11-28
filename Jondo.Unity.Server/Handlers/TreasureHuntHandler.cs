@@ -78,16 +78,6 @@ namespace Jondo.Unity.Server.Handlers
                 .ToList();
         }
 
-        /// <summary>The box as its viewer sees it (iwm): f3 { f1 1, f4 each skill, f5, f6 }.</summary>
-        public static byte[] BuildBox(RegisteredInteractive interactive)
-        {
-            var declaration = Pb.New().Var(1, 1);
-            foreach (var action in VisibleActions(interactive) ?? interactive.Actions)
-                declaration.Msg(4, Pb.New().Var(1, action.SkillInstanceId).Var(2, action.SkillId).VarIfNotZero(3, action.SkillNameId));
-            declaration.Var(5, interactive.Element.Id).Var(6, interactive.Type);
-            return Pb.New().Msg(3, declaration).Build();
-        }
-
         /// <summary>
         /// Before Dhain speaks: his treasure quests finished on an earlier hunting day are taken out of
         /// the log, so that he offers them again -- «Une seule chasse classique par jour», from 7:00.
@@ -107,12 +97,12 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>One of Dhain's quests taken, in his room: the box offers it at once.</summary>
-        public static async Task OnQuestStartedAsync(NetworkStream stream, int questId)
+        public static async Task OnQuestStartedAsync(GameSession session, int questId)
         {
-            if (stream == null || TreasureQuests.OfQuest(questId) == null) return;
-            if (SessionContext.State.MapId != TreasureQuests.Room) return;
+            if (session.MapId != TreasureQuests.Room || TreasureQuests.OfQuest(questId) == null) return;
             var box = InteractiveRegistry.OnMap(TreasureQuests.Room).FirstOrDefault(i => i.Element.Id == TreasureQuests.Box);
-            if (box != null) await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwm, BuildBox(box)));
+            if (box != null) await session.SendAsync(new Jondo.Unity.Protocol.Game.InteractiveElementUpdatedEvent(
+                MapInteractiveMessages.Registered(box, session.AccountId).Element));
         }
 
         /// <summary>

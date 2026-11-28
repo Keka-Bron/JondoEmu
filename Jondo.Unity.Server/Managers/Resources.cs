@@ -1,6 +1,5 @@
 ﻿using Jondo.Unity.Launcher;
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
@@ -112,10 +111,19 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<(long, int), Resource> _byElement = new();
 
         /// <summary>When each depleted resource is full again. No entry = full.</summary>
-        private static readonly ConcurrentDictionary<(long, int), DateTime> _spent = new();
+        private static readonly object HarvestGate = new();
+        private static readonly Dictionary<(long, int), DateTime> _spent = new();
 
         /// <summary>The ones someone is harvesting right now.</summary>
-        private static readonly ConcurrentDictionary<(long, int), bool> _busy = new();
+        private static readonly Dictionary<(long, int), Harvest> _busy = new();
+
+        // Identity matters: an old timer cannot spend or release a later reservation.
+        internal sealed class Harvest(Resource resource, long characterId)
+        {
+            internal Resource Resource { get; } = resource;
+            internal long CharacterId { get; } = characterId;
+            internal (long, int) Key => (Resource.MapId, Resource.ElementId);
+        }
 
         public static int Count => _byElement.Count;
 
@@ -125,8 +133,7 @@ namespace Jondo.Unity.Server.Managers
             _byElementKind.Clear();
             _byMap.Clear();
             _byElement.Clear();
-            _spent.Clear();
-            _busy.Clear();
+            lock (HarvestGate) { _spent.Clear(); _busy.Clear(); }
 
             string path = Paths.Resolve("recursos_3.6.10.10.json");
             if (!File.Exists(path))
@@ -338,48 +345,57 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static ResourceState StateOf(long mapId, int elementId)
         {
-            var clave = (mapId, elementId);
+            lock (HarvestGate) return StateLocked((mapId, elementId));
+        }
+
+        private static ResourceState StateLocked((long, int) clave)
+        {
             if (_busy.ContainsKey(clave)) return ResourceState.Busy;
             if (!_spent.TryGetValue(clave, out var cuando)) return ResourceState.Full;
             if (DateTime.UtcNow >= cuando)
             {
-                _spent.TryRemove(clave, out _);
+                _spent.Remove(clave);
                 return ResourceState.Full;
             }
             return ResourceState.Depleted;
         }
 
-        /// <summary>Takes the resource to harvest it. Returns false if another got there first.</summary>
-        public static bool TryHold(long mapId, int elementId)
+        /// <summary>Takes the resource to harvest it. Returns null if another got there first.</summary>
+        internal static Harvest? TryHold(Resource resource, long characterId)
         {
-            if (StateOf(mapId, elementId) != ResourceState.Full) return false;
-            return _busy.TryAdd((mapId, elementId), true);
+            lock (HarvestGate)
+            {
+                var key = (resource.MapId, resource.ElementId);
+                return StateLocked(key) == ResourceState.Full ? _busy[key] = new(resource, characterId) : null;
+            }
         }
 
         /// <summary>It has been harvested: it stays depleted until it regrows.</summary>
-        public static void Spend(long mapId, int elementId)
+        internal static bool Spend(Harvest harvest)
         {
-            var clave = (mapId, elementId);
+            var resource = harvest.Resource;
             // A salt deposit has its own time, five to ten minutes (the guides).
-            var regrowth = _byElement.TryGetValue(clave, out var resource) && GuildRaidSaltDeposits.IsDeposit(resource)
+            var regrowth = GuildRaidSaltDeposits.IsDeposit(resource)
                 ? GuildRaidSaltDeposits.Regrowth(Random.Shared)
                 : Regrowth;
 
             // Today's Almanax may make it come back sooner: «La velocidad de aparición de madera de
             // todo tipo aumenta en un 100%» (type 8), here, for its job or its skill.
-            if (resource != null)
+            int subarea = MapManager.GetMapInfo(resource.MapId)?.SubAreaId ?? 0;
+            var where = Almanax.Where.AtWork(resource.JobId, resource.SkillId) with
             {
-                int subarea = MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
-                var where = Almanax.Where.AtWork(resource.JobId, resource.SkillId) with
-                {
-                    Subarea = subarea,
-                    Area = subarea > 0 ? Interactives.AreaOfSubArea(subarea) : -1,
-                };
-                int faster = Almanax.BonusPercent(Almanax.BonusType.ResourceRespawn, where);
-                if (faster > 0) regrowth = TimeSpan.FromTicks(regrowth.Ticks * 100 / (100 + faster));
+                Subarea = subarea,
+                Area = subarea > 0 ? Interactives.AreaOfSubArea(subarea) : -1,
+            };
+            int faster = Almanax.BonusPercent(Almanax.BonusType.ResourceRespawn, where);
+            if (faster > 0) regrowth = TimeSpan.FromTicks(regrowth.Ticks * 100 / (100 + faster));
+            lock (HarvestGate)
+            {
+                if (_busy.GetValueOrDefault(harvest.Key) != harvest) return false;
+                _spent[harvest.Key] = DateTime.UtcNow + regrowth;
+                _busy.Remove(harvest.Key);
+                return true;
             }
-            _spent[clave] = DateTime.UtcNow + regrowth;
-            _busy.TryRemove(clave, out _);
         }
 
         /// <summary>
@@ -398,7 +414,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>It has been let go without harvesting —the player left, or something failed—.</summary>
-        public static void Release(long mapId, int elementId)
-            => _busy.TryRemove((mapId, elementId), out _);
+        internal static void Release(Harvest harvest)
+        {
+            lock (HarvestGate)
+                if (_busy.GetValueOrDefault(harvest.Key) == harvest) _busy.Remove(harvest.Key);
+        }
     }
 }

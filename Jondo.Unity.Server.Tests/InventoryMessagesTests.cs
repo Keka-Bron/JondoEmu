@@ -145,8 +145,13 @@ public sealed class InventoryMessagesTests
         else await WorkshopHandler.InventoryAsync(target.Session);
 
         var names = target.Frames.Select(frame => frame.Content.GetType().Name).ToArray();
+#if JONDO_PROTOCOL_3_8_1_2
+        Assert.Equal(close ? [nameof(ExchangeLeaveEvent), nameof(InventoryContentEvent)]
+            : new[] { nameof(InventoryContentEvent) }, names);
+#else
         Assert.Equal(close ? [nameof(ExchangeLeaveEvent), nameof(InventoryContentEvent), nameof(TagStoragesRefreshEvent)]
             : new[] { nameof(InventoryContentEvent), nameof(TagStoragesRefreshEvent) }, names);
+#endif
         var inventory = Assert.Single(target.Frames.Select(frame => frame.Content).OfType<InventoryContentEvent>());
         Assert.Equal(123, inventory.Kamas);
         Assert.Equal(71_001, Assert.Single(inventory.Objects).Item.Uid);
@@ -154,7 +159,7 @@ public sealed class InventoryMessagesTests
         Assert.NotNull(wrong.Session.State.Workshop);
         Assert.Empty(wrong.Frames);
         Assert.Same(wrong.Session, SessionContext.Actual);
-        Assert.Equal(1, target.Codec.Encodes);
+        Assert.Equal(names.Length, target.Codec.Encodes);
         Assert.Equal(0, target.Codec.Decodes);
     }
 

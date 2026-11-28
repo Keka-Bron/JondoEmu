@@ -200,12 +200,12 @@ type -1 and skill 184.
 ## 5. Using an element: `iwo`
 
 `GameNodeProxy.DispatchTypedAsync` receives `InteractiveUseRequest` from the active Game codec.
-It requires an authenticated, in-world character. The default profile passes the skill instance
+It requires an authenticated, in-world character. Both profiles pass the skill instance
 UID, element ID and optional specific instance ID (the chosen house copy) to
 `InteractiveActionHandler.UseAsync`. Simulated players and the control API use the same request.
-The `3.8.1.2` build runs direct passages, named ways, documents, messages and puzzle levers
-whose entire click is supported. Quest-bound clicks, guarded fights, item or emote awards and
-travel with party followers stay gated there. Refused clicks do not fall back to raw routing.
+Both builds run passages, paid travel, documents (including guarded books), ordinary
+gathering, profession level-ups and workshop opens. Remaining legacy writers are
+listed under [interaction coverage](protocol-targets.md#interaction-bindings-and-remaining-producers).
 
 For a guarded document, the encounter takes the click **before** the server remembers the
 element or opens the book. Once the guard is beaten, a plain document sends `InteractiveUsedEvent`
@@ -213,7 +213,7 @@ then `DocumentReadingBeginEvent`, advances any reading objective and refreshes t
 A notice that asks a question sends `NpcDialogQuestionEvent` after the document. Only accepting
 the offer on the reader's session records the element; declining, closing or leaving the map
 discards it. A plain book closes with `DialogBook`; a notice question closes with `DialogDialog`.
-On the default profile a quest link in an open plain document uses `QuestStartRequest`.
+A quest link in an open plain document uses `QuestStartRequest`.
 
 Quest objectives are checked before a speaking element or lever. Puzzle messages, state changes
 and walkable/blocked cells go to the clicker. A timed door closes only for the same opening on
@@ -224,11 +224,11 @@ the viewer's enabled skills **before** telling the traveller to load the destina
 ways release the element for the other viewers who saw its use, too. Opening a travel menu
 finishes the source use on the spot, so cancelling or leaving by another route cannot strand it.
 
-On the default profile a zaap, zaapi or kart opens a `TeleportDestinationsEvent`. The source
+A zaap, zaapi or kart opens a `TeleportDestinationsEvent`. The source
 window and each destination's tab are independent. `TeleportRequest` must select a destination
 from the current session's open list; the anomaly tab selects by subarea, the others by map.
-Closing the list or leaving the map invalidates the offer. Beta travel menus remain disabled:
-its reviewed bindings expose the window kind and destination tab, but not the fare.
+Closing the list or leaving the map invalidates the offer. Beta computes the displayed price
+locally; both servers check the offer and funds and charge the stored fare once.
 
 The dispatcher obtains the map from `SessionContext.State.MapId`, then asks:
 
@@ -424,8 +424,15 @@ RecipeManager.TryGetByResult(resultItemId)
 RecipeManager.ForSkill(skillId)
 ```
 
-`GatheringHandler.TryResolve` validates that a skill exists, belongs to a known job and actually
-produces a gathered resource. `CraftHandler.TryResolve` resolves a workshop skill and its recipe
+Gathering resolves the advertised skill instance on the current map, checks the resource's
+skill and job level, and reserves the node for one session. Leaving the map or world releases
+the reservation immediately. The three-second timer cannot award a cancelled harvest or
+release the next player's reservation, even if the first player returns to the same map.
+The gatherer sees the busy state and disabled skill, then a stationary `InteractiveUsedEvent`
+with duration 30 tenths. Completion sends use-ended **before** inventory, weight, quantity
+gathered and job XP; the exhausted node is then redeclared with its skill disabled.
+
+`CraftHandler.TryResolve` resolves a workshop skill and its recipe
 list; `TryResolveRecipe` additionally prevents a client from asking one workshop skill to execute
 a recipe owned by another.
 
@@ -451,6 +458,12 @@ reads the table and `InteractiveRegistry` declares every element with one of tho
 577 stations. The type is the measured one, or the one most often measured for the same skill.
 
 ### 10.2 The cycle
+
+Each bench belongs to its session. At the same grinder (e.g. element 520562 on map 54530069),
+one player can select 121 and receive `ExchangeCraftStartedEvent(121)` for rune fusion while
+another selects 181 and receives `ExchangeDecraftStartedEvent` for breaking items. An omitted
+skill instance on a multi-skill station opens neither. The sequence below is the default profile;
+see [beta profession coverage](protocol-targets.md#profession-interactions) for the other target.
 
 ```text
 open    C iwo                       S iwn { f1: 1, element, skill, who }, ivx (kamas in f1), hlm {}, kgq { skill }

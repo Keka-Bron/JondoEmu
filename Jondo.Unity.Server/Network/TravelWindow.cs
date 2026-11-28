@@ -15,8 +15,11 @@ internal sealed record TravelWindow(long Map, int Teleporter, IReadOnlyList<Trav
     internal static async Task ShowAsync(GameSession session, int teleporter, long? saved,
         IReadOnlyList<TravelOption> destinations, Interactives.Element? source = null, int skill = 0)
     {
+        var entries = destinations.Select(d => new TeleportDestination(d.Level,
 #if !JONDO_PROTOCOL_3_8_1_2
-        var entries = destinations.Select(d => new TeleportDestination(d.Level, checked((int)d.Cost), d.MapId, d.SubAreaId,
+            checked((int)d.Cost), // Beta computes the display price locally. The offer still owns the debit.
+#endif
+            d.MapId, d.SubAreaId,
             d.MinutesLeft is int remaining ? new TeleportDestinationCaseAnomaly(new(remaining, Handlers.AnomalyHandler.AnomalyZoneBonus)) : new TeleportDestinationCaseNone(),
             (TeleporterType)d.Kind)).ToArray();
         session.State.TravelWindow = new(session.MapId, teleporter, destinations);
@@ -25,9 +28,5 @@ internal sealed record TravelWindow(long Map, int Teleporter, IReadOnlyList<Trav
         // even if the player later cancels or leaves by a different route.
         if (source is { } element)
             await InteractiveUseMessages.ReleaseAsync(session, element.Id, skill, element.Cell, Interactives.TypeOfGfx(element.Gfx));
-#else
-        // Destination kinds are mapped, but fares are not. Dispatch keeps these windows closed.
-        await Task.CompletedTask;
-#endif
     }
 }

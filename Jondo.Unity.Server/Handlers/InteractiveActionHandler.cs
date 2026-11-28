@@ -9,7 +9,7 @@ namespace Jondo.Unity.Server.Handlers
     /// <summary>Single door for the <c>iwo</c> requests the client sends.</summary>
     public static class InteractiveActionHandler
     {
-        public static async Task UseAsync(GameSession session, InteractiveUseRequest request, bool typedOnly = false)
+        public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -23,8 +23,7 @@ namespace Jondo.Unity.Server.Handlers
             // Inside a dream, the doors are interactives that do not exist on the roleplay map,
             // so they are tried FIRST: the usual registry would not know what to do with them and
             // would leave them as «unknown use».
-            if (typedOnly && Dreams.IsDreamMap(session.MapId)) return;
-            if (!typedOnly && await DreamHandler.TryDoorAsync(session, elementId)) return;
+            if (await DreamHandler.TryDoorAsync(session, elementId)) return;
 
             long mapId = SessionContext.State.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
@@ -42,30 +41,11 @@ namespace Jondo.Unity.Server.Handlers
 
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
-            var guard = lectura != null || typedOnly ? NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) : null;
-            if (typedOnly)
-            {
-                // Quest settlement, inventory changes and followed travel can still call legacy writers.
-                // Refuse the whole click before recording it, even if it also offers a plain passage.
-                if (guard != null || Quests.Bindings.At(mapId, elementId).Any() || Quests.Bindings.PropAt(mapId, elementId).Any() ||
-                    AlmanaxOfferingHandler.AltarOn(mapId) == elementId || Interactives.ByElementId(mapId, elementId).Gfx == Phantoms.PhoenixGfx) return;
-                if (lectura != null)
-                {
-                    if (!lectura.Asks && Quests.ReadObjectivesReady(elementId).Any()) return;
-                }
-                else if (said != null)
-                {
-                    if (said.Gives.Length != 0 || said.Emote != 0 || said.Cases.Any(c => c.Gives.Length != 0 || c.Takes.Length != 0)) return;
-                    if ((said.ToMap != 0 || said.Cases.Any(c => c.ToMap != 0)) && Parties.FollowersOf(session.CharacterId).Count != 0) return;
-                }
-                else if (!resolved || action.Kind is not (InteractiveActionKind.Teleport or InteractiveActionKind.Way) ||
-                         Parties.FollowersOf(session.CharacterId).Count != 0) return;
-            }
             session.State.CloseDocument();
 
             // A document guarded by a written fight: the first click on Gisgul's book sets the Bwork
             // bibliophile on the reader (1914), and only after the win does the book read.
-            if (lectura != null && guard != null)
+            if (lectura != null && NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) is { } guard)
             {
                 await ScriptedFightHandler.StartAsync(session, guard, mapId);
                 return; // Even an unavailable encounter must not unlock its book.
@@ -230,7 +210,7 @@ namespace Jondo.Unity.Server.Handlers
                     await TeleportHandler.UseAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Gather:
-                    await GatheringHandler.GatherAsync(session, interactive.Element.Id, action.SkillId);
+                    await GatheringHandler.GatherAsync(session, interactive.Element.Id, action.SkillId, action.SkillInstanceId);
                     break;
                 case InteractiveActionKind.Workshop:
                     await WorkshopHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);

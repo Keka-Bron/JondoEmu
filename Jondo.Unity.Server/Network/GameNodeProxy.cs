@@ -1585,16 +1585,16 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, use))
                     {
                         long source = session.MapId;
-                        await InteractiveActionHandler.UseAsync(session, use, typedOnly: !UsesLegacyRouting);
+                        await InteractiveActionHandler.UseAsync(session, use);
                         if (session.MapId != source) entryService.OnMapChange();
                     }
                     break;
                 case Game.TeleportRequest travel:
-                    if (GameEntryDispatch.IsAllowed(session, travel) && UsesLegacyRouting)
+                    if (GameEntryDispatch.IsAllowed(session, travel))
                         await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
                     break;
                 case Game.ZaapRespawnSaveRequest save:
-                    if (GameEntryDispatch.IsAllowed(session, save) && UsesLegacyRouting) await ZaapTravelHandler.SaveAsync(session);
+                    if (GameEntryDispatch.IsAllowed(session, save)) await ZaapTravelHandler.SaveAsync(session);
                     break;
 #if !JONDO_PROTOCOL_3_8_1_2
                 case Game.ZaapPriceRequest price:
@@ -1611,7 +1611,14 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, leave)) await ReadingItemHandler.CloseAsync(session);
                     break;
                 case Game.QuestStartRequest start:
-                    if (GameEntryDispatch.IsAllowed(session, start) && UsesLegacyRouting) await QuestHandler.StartFromDocumentAsync(session, start);
+                    if (GameEntryDispatch.IsAllowed(session, start)) await QuestHandler.StartFromDocumentAsync(session, start);
+                    break;
+                case Game.InventorySourceSelectionRequest { Context: Game.InventorySourceContext.Craft } inventory when session.State.Workshop != null:
+                    if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
+                    break;
+                // Default closes exchanges through its shared precedence chain (trade, commission, bench, ...).
+                case Game.DialogLeaveRequest leave when !UsesLegacyRouting && session.State.Workshop != null:
+                    if (GameEntryDispatch.IsAllowed(session, leave)) await WorkshopHandler.CloseAsync(session);
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);
