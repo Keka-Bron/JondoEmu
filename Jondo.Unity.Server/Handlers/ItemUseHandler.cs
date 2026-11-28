@@ -126,6 +126,13 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var objectiveEffects = itemEffects
                 .Where(e => e.EffectId == ReadingItemHandler.ObjectiveEffect && e.Value != 0).ToList();
+
+            // One that also sets an alteration does both there, the alteration first: the flux switch
+            // of Dofzzbz's laboratory (31559) opens the thermoprobe (HA=782) on every use, its
+            // objective long ticked.
+            if (objectiveEffects.Count > 0 && BonusItemHandler.GivesAlterations(itemEffects, item.Template)
+                && await BonusItemHandler.TryUseAsync(stream, item)) return;
+
             if (objectiveEffects.Count > 0)
             {
                 // Its own condition first: Nistracolamus' holy waters of «Eterno descanso» call
