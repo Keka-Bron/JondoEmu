@@ -83,7 +83,19 @@ namespace Jondo.Unity.Server.Handlers
             => effects.Any(e => e.EffectId is GainAlteration or LoseAlteration)
                && effects.All(e => e.EffectId is GainAlteration or LoseAlteration || Markers.Contains(e.EffectId)
                                    || (e.EffectId == Alterations.FightSpell && effects.Any(g => g.EffectId == GainAlteration))
-                                   || GivesBack(e, own));
+                                   || GivesBack(e, own) || AlongsideAlteration(e));
+
+        /// <summary>
+        /// What a quest item that sets an alteration may carry beside it: the objective it validates
+        /// (effect 30), a number of the client's own (<see cref="Shown"/>) and a map staging (2192). The
+        /// flux switch of Dofzzbz's laboratory (31559) sets its alteration, validates the objective
+        /// after the one its criterion asks for, gives itself back and shakes the map.
+        /// </summary>
+        private static bool AlongsideAlteration(DatabaseManager.ItemEffectData effect)
+            => effect.EffectId is ItemUseHandler.QuestObjectiveEffect or Staging || Shown.Contains(effect.EffectId);
+
+        /// <summary>A map staging (2192): only something for the eye, which the client plays in fights.</summary>
+        private const int Staging = 2192;
 
         /// <summary>
         /// Whether using the item leaves it where it was: one «Gana x1» of the item itself. The idols are
@@ -173,6 +185,11 @@ namespace Jondo.Unity.Server.Handlers
             if (!kept && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid, weigh: false)) return true;
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
             await ItemUseHandler.WeighAsync(stream);
+
+            // And the objective it validates, with the alteration already in place for it.
+            var objectives = effects.Where(e => e.EffectId == ItemUseHandler.QuestObjectiveEffect && e.Value > 0)
+                                    .Select(e => (int)e.Value).ToList();
+            if (objectives.Count > 0) await ItemUseHandler.TickQuestObjectivesAsync(SessionContext.Current, objectives);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: alteration(s) " +
                               string.Join(", ", gains) + (losses.Count > 0 ? $", lost {string.Join(", ", losses)}" : "") + ".");

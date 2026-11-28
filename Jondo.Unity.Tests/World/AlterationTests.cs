@@ -446,6 +446,22 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// The flux switch of Dofzzbz's laboratory (31559): the objective it validates (30, 19303), a
+        /// «Gana x1» of itself, a client number (630), its alteration (782) and a map staging (2192).
+        /// It sets the alteration and stays; an item that only validates an objective is no such item.
+        /// </summary>
+        [Fact]
+        public void A_switch_that_also_validates_an_objective_sets_its_alteration()
+        {
+            var flux = new[] { Effect(30, 0, 0, 19303), Effect(209, 0, 1, 31559), Effect(630, 0, 0, 1679),
+                               Effect(2892, 782), Effect(2192, 20, 100) };
+            Assert.True(BonusItemHandler.GivesAlterations(flux, 31559));
+            Assert.True(BonusItemHandler.KeepsItself(flux, 31559));
+
+            Assert.False(BonusItemHandler.GivesAlterations(new[] { Effect(30, 0, 0, 19303), Effect(2192, 20, 100) }, 31559));
+        }
+
+        /// <summary>
         /// The Founoroshi of «La bendición de Viti» (10045, [6249, 1, 0, 238]) counts under the idol's
         /// alteration and not without it; a plain type 6 asks for none.
         /// </summary>
