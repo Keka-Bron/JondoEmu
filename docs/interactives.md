@@ -291,6 +291,11 @@ checks the chosen copy again: owning one copy does not authorize selling or lock
 The door and copy stay with the session inside the building, including in other rooms, and
 determine the chest's storage key. A keypad or storage window expires when the session leaves.
 
+The bulk transfer buttons move carried stacks, never worn items. Guild chest permissions and
+tab item types are checked for each stack. Other viewers of that storage see its item updates;
+the actor alone gets bag and weight updates. At the bank, other open counters on the same account
+get one content refresh after the batch. Leaving the map closes the bank even if the player returns.
+
 The anomaly clock answers its reader. The treasure planning table shows the click to the map
 but sends its list only to the hunter. The tower mechanism changes the portal for the room:
 each viewer gets the skills their own alterations allow. Its delayed release goes to that room

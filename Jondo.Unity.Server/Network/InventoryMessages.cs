@@ -23,6 +23,6 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
         => new(Equipment.Bag, false, new(item.Gid, Equipment.ParseEffects(item.Effects)
             .Select(effects.Effect).OfType<ObjectEffect>().ToArray(), Math.Max(1, item.Quantity), checked((int)item.Uid), []));
 
-    internal StorageInventoryContentEvent Storage(IEnumerable<HavenBagStore.StoredItem> items)
-        => new(items.Where(i => !InvisibleItems.Conceal(i.Gid, i.Uid)).Select(StoredItem).ToArray(), 0);
+    internal StorageInventoryContentEvent Storage(IEnumerable<HavenBagStore.StoredItem> items, long kamas = 0)
+        => new(items.Where(i => !InvisibleItems.Conceal(i.Gid, i.Uid)).Select(StoredItem).ToArray(), kamas);
 }

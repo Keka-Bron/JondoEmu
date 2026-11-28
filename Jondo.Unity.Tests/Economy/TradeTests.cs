@@ -5,6 +5,7 @@ using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 using Effect = Jondo.Unity.Server.Managers.Equipment.ItemEffect;
 
 namespace Jondo.Unity.Tests.Economy
@@ -300,7 +301,7 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 // No trade open: not the trade's.
-                Assert.False(await TransferAs(asker, "kez", Pb.New().Build()));
+                Assert.False(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
 
                 await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
                     Pb.New().Var(2, asked.CharacterId).Build())));
@@ -309,20 +310,20 @@ namespace Jondo.Unity.Tests.Economy
                 var table = trade.OfferOf(asker.CharacterId);
 
                 // A selection: the whole stack, or how many is asked.
-                Assert.True(await TransferAs(asker, "kdd", Pb.New().Packed(1, new List<long> { 11, 13 }).Packed(2, new List<long> { 0, 3 }).Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferListFromInventoryRequest([11, 13]), [0, 3]));
                 Assert.Equal(new[] { (11L, 4), (13L, 3) }, table);
 
                 // Those of a kind already laid: the other 6902 joins, whole.
-                Assert.True(await TransferAs(asker, "kgx", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferExistingFromInventoryRequest(), []));
                 Assert.Contains((12L, 2), table);
                 Assert.Equal(3, table.Count);
 
                 // Everything: the 6903 goes whole.
-                Assert.True(await TransferAs(asker, "kez", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
                 Assert.Contains((13L, 7), table);
 
                 // Everything back.
-                Assert.True(await TransferAs(asker, "kcg", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllToInventoryRequest(), []));
                 Assert.Empty(table);
             }
             finally
@@ -330,12 +331,6 @@ namespace Jondo.Unity.Tests.Economy
                 SessionRegistry.Unregister(asker);
                 SessionRegistry.Unregister(asked);
             }
-        }
-
-        private static async Task<bool> TransferAs(GameSession session, string op, byte[] body)
-        {
-            using (SessionContext.Push(session))
-                return await TradeHandler.TransferAsync(null!, ConnectionProtocol.Push(op, body), op);
         }
 
         private static async Task<bool> CloseAs(GameSession session)

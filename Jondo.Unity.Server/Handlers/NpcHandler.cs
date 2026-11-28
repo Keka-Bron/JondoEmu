@@ -1563,7 +1563,7 @@ namespace Jondo.Unity.Server.Handlers
             if (banker != null && reply == banker.Consult)
             {
                 CerrarConversacion();
-                await BankHandler.OpenAsync(stream);
+                await BankHandler.OpenAsync(session);
                 return;
             }
 

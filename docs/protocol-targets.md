@@ -110,8 +110,13 @@ Some click replies still need their legacy writer to carry gameplay data absent 
 model: the house interior map ID, the lottery prize UID, the paddock opened by its gate, and the
 recycling shares. The public bin's window also uses the fallback on beta, which has no reviewed
 `Trashbin` exchange type. Its contents and item updates use the session codec on both targets.
-Opening a service does not port every transaction in its window: bulk transfers, marketplace
-listing and purchase operations, breeding operations and founding confirmations retain legacy paths.
+Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
+in either direction) through the requesting session. An accepted trade has first choice of the
+buttons it supports, then an open chest or bin, then the account bank. The default selected
+deposit keeps its historical optional per-stack counts (`kdd` field 2, packed or unpacked);
+only the UIDs are mapped, so beta transfers whole selected stacks. Trade readiness still uses
+its raw notification to identify the player. Bank kamas moves, guild chest tab-to-tab moves,
+marketplace listings and purchases, breeding operations and founding confirmations retain legacy paths.
 
 The dream well now sends `InfiniteDreamHubEvent` with the owner's saved band, or an empty hub for
 a new player. Tower room moves and portal stagings, anomaly clocks, hunt windows, raid enigma

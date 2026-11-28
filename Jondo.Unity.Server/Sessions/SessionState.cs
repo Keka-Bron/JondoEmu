@@ -56,6 +56,7 @@ namespace Jondo.Unity.Server
             TravelWindow = null;
             HouseDialog = null;
             Storage = null;
+            BankMapId = 0;
             IsChestOpen = false;
             Marketplace = null;
             CloseDocument();

@@ -122,7 +122,7 @@ namespace Jondo.Unity.Server.Handlers
         /// was not open, and nothing moved. Each stack moves as a kcr would move it, the guild
         /// chest's rights asked for each. False when no storage is open.
         /// </summary>
-        public static async Task<bool> TransferAsync(GameSession session, byte[] payload, string op)
+        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request, IReadOnlyList<long> quantities)
         {
             using var context = SessionContext.Push(session); // Equipment and guild logs.
             var window = CurrentFor(session);
@@ -130,56 +130,7 @@ namespace Jondo.Unity.Server.Handlers
             if (window == null && !havenBag) return false;
             var place = window?.Place ?? StorageStacks.HavenBag(session.CharacterId);
 
-            var bag = Equipment.All.Where(i => i.Position == Equipment.Bag).ToList();
-            var stored = StorageStacks.ItemsOf(place);
-            List<(long Uid, int Quantity)> moves;
-            switch (op)
-            {
-                case "kez":
-                    moves = bag.Select(i => (i.Uid, i.Quantity)).ToList();
-                    break;
-                case "kgx":
-                {
-                    var there = stored.Select(i => i.Gid).ToHashSet();
-                    moves = bag.Where(i => there.Contains(i.Template)).Select(i => (i.Uid, i.Quantity)).ToList();
-                    break;
-                }
-                case "kcg":
-                    moves = stored.Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                case "kck":
-                {
-                    var inBag = bag.Select(i => i.Template).ToHashSet();
-                    moves = stored.Where(i => inBag.Contains(i.Gid)).Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                }
-                case "kdd":
-                {
-                    byte[]? kdd = ConnectionProtocol.ReadPayload(payload, "kdd");
-                    if (kdd == null) return true;
-                    var fields = ProtoMessage.Parse(kdd).Fields;
-                    var uids = BankHandler.PackedOrSingle(fields, 1);
-                    var quantities = BankHandler.PackedOrSingle(fields, 2);
-                    var byUid = bag.ToDictionary(i => i.Uid);
-                    moves = new List<(long, int)>();
-                    for (int k = 0; k < uids.Count; k++)
-                    {
-                        if (!byUid.TryGetValue(uids[k], out var item)) continue;
-                        moves.Add((item.Uid, k < quantities.Count && quantities[k] > 0 ? (int)Math.Min(quantities[k], item.Quantity) : item.Quantity));
-                    }
-                    break;
-                }
-                case "kcz":
-                {
-                    byte[]? kcz = ConnectionProtocol.ReadPayload(payload, "kcz");
-                    if (kcz == null) return true;
-                    var uids = BankHandler.PackedOrSingle(ProtoMessage.Parse(kcz).Fields, 2).ToHashSet();
-                    moves = stored.Where(i => uids.Contains(i.Uid)).Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                }
-                default:
-                    return false;
-            }
+            var moves = StorageTransfers.Plan(session, request, () => StorageStacks.ItemsOf(place), quantities);
 
             int moved = 0;
             foreach (var (uid, quantity) in moves)
@@ -191,7 +142,7 @@ namespace Jondo.Unity.Server.Handlers
                 moved++;
                 if (logged != null) GuildChestHandler.LogMove(window!, quantity, uid, logged.Value);
             }
-            Console.WriteLine($"[Storage] {SessionContext.State.CharacterName}: {op}, {moved} of {moves.Count} stack(s) moved in {place}.");
+            Console.WriteLine($"[Storage] {session.State.CharacterName}: {moved} of {moves.Count} stack(s) moved in {place}.");
             return true;
         }
 
@@ -248,7 +199,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(left);
                 if (goneFirst) await session.SendAsync(arrived);
 
-                await TellOthersAsync(place, arrived);
+                await TellOthersAsync(session, place, arrived);
             }
             else
             {
@@ -274,7 +225,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(left);
                 if (goneFirst) await session.SendAsync(arrived);
 
-                await TellOthersAsync(place, left);
+                await TellOthersAsync(session, place, left);
             }
 
             await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)),
@@ -283,11 +234,11 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The storage's side of a move, to everybody else who has that storage open.</summary>
-        private static async Task TellOthersAsync(StorageStacks.Place place, Game.GameEvent update)
+        private static async Task TellOthersAsync(GameSession actor, StorageStacks.Place place, Game.GameEvent update)
         {
             foreach (var session in SessionRegistry.InWorld())
             {
-                if (session.Id == SessionContext.Current.Id) continue;
+                if (session.Id == actor.Id) continue;
                 var window = session.State.Storage;
                 if (window == null || window.MapId != session.State.MapId || window.Place.Key != place.Key) continue;
 
