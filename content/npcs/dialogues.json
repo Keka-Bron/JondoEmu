@@ -49614,6 +49614,7 @@
       "map": 207618048,
       "opening": 41058,
       "openings": [
+        { "criterion": "Qf=2197&Qf!2179&Qa!2179&PL>139", "message": 42671 },
         { "quest": 2197, "objective": 16574, "pending": 16575, "message": 41408 }
       ],
       "lines": [
@@ -49689,9 +49690,21 @@
           "choices": [
             { "reply": 53918 }
           ]
+        },
+        {
+          "message": 42671,
+          "choices": [
+            { "reply": 55571, "next": 42673 }
+          ]
+        },
+        {
+          "message": 42673,
+          "choices": [
+            { "reply": 55569, "startsQuest": 2179, "params": [[34, 2179]], "passage": 559802 }
+          ]
         }
       ],
-      "why": "Orukam, the black dragon, in the Ether in «En la encrucijada de los mundos» (2150): silent with rage (41058) until Imagiro has spoken (mark -2150005); then «Saludar al dragón con prudencia.» (53473): «No eres más que un mortal» (41053, either 53472 or 53471); the Two who were One (41054); the dofus, the bond between the dragon and Pandala (41055); «¿Cómo se puede encontrar el dofus?» (53469): the Hand of the Goddess (41056); the claws of the elements (41057); «Disponerte a plantearle una última pregunta.» (53467) does 16385 and he throws the character out, to the Pandassembly hall (passage 559801). Dofus pour les noobs («À la croisée des mondes»): «La conversation se finie brutalement, le dragon vous expulse». «Sudando tinta» (2197, 16575): the ink dofus shown (53924 -> 41408), the egg restored (41409), «Tengo absoluta certeza» (53921) and what awaits the guardian of the domakuro (41411..41413). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts. The objective hands the ink dofus over itself, so the reply no longer takes it."
+      "why": "Orukam, the black dragon, in the Ether in «En la encrucijada de los mundos» (2150): silent with rage (41058) until Imagiro has spoken (mark -2150005); then «Saludar al dragón con prudencia.» (53473): «No eres más que un mortal» (41053, either 53472 or 53471); the Two who were One (41054); the dofus, the bond between the dragon and Pandala (41055); «¿Cómo se puede encontrar el dofus?» (53469): the Hand of the Goddess (41056); the claws of the elements (41057); «Disponerte a plantearle una última pregunta.» (53467) does 16385 and he throws the character out, to the Pandassembly hall (passage 559801). Dofus pour les noobs («À la croisée des mondes»): «La conversation se finie brutalement, le dragon vous expulse». «Sudando tinta» (2197, 16575): the ink dofus shown (53924 -> 41408), the egg restored (41409), «Tengo absoluta certeza» (53921) and what awaits the guardian of the domakuro (41411..41413). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts. The objective hands the ink dofus over itself, so the reply no longer takes it. «Maldita desaparición» (2179): once 2197 is finished (level 140) Orukam opens with 42671, «Notar que falta Imagiro» (55571) leads to 42673 and «Ir a ver a Imagiro» (55569) starts the quest and sends the character out of the Ether to Imagiro. Dofus pour les noobs («Maudite disparition»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
   {
       "npc": 5584,
@@ -86036,7 +86049,8 @@
         {
           "message": 57911,
           "choices": [
-            { "reply": 79161, "next": 57912, "criterion": "Qa=2523&Qo>19316&Qo<19317" }
+            { "reply": 79161, "next": 57912, "criterion": "Qa=2523&Qo>19316&Qo<19317" },
+            { "reply": 79166, "next": 57914, "criterion": "Qa=2516&Qo>19325&Qo<19326" }
           ]
         },
         {
@@ -86048,9 +86062,21 @@
         {
           "message": 57913,
           "choices": []
+        },
+        {
+          "message": 57914,
+          "choices": [
+            { "reply": 79167, "next": 57915 }
+          ]
+        },
+        {
+          "message": 57915,
+          "choices": [
+            { "reply": 79168, "startsQuest": 2517, "params": [[34, 2517]] }
+          ]
         }
       ],
-      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641) closes «El Cielo sobre nosotros»-line quest 2516: the player reports the idol destroyed (79166), she says the travellers are warned and order is restored a little (57914), and asks what Osamodas expects next (79167) (57915, the first message of 2517) (Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the last reply of her briefing (79168, «Ir al puesto avanzado a ver a la viajera») starts «Presa de las verdades» (2517), whose first objective is the traveller Marletta Cataloghini at the outpost (Dofus pour les noobs, «Presa de las verdades»). Wiring INFERRED from the client's message order."
     },
     {
       "npc": 7731,
@@ -97662,6 +97688,241 @@
         }
       ],
       "why": "Oktaugur sufokeño (7675): explains the symbol of the Stasivivientes sect and gives the coral branch (57950-57957); the last reply (79217) sends the player to the corporal and closes 19318 (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Oktaugur sufokeño (7675): explains the symbol of the Stasivivientes sect and gives the coral branch (57950-57957); the last reply (79217) sends the player to the corporal and closes 19318 (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7707,
+      "map": 235799557,
+      "opening": 58388,
+      "lines": [
+        {
+          "message": 58388,
+          "choices": [
+            { "reply": 79864, "next": 58392 }
+          ]
+        },
+        {
+          "message": 58392,
+          "choices": [
+            { "reply": 79866, "next": 58393 }
+          ]
+        },
+        {
+          "message": 58393,
+          "choices": [
+            { "reply": 79865, "next": 58389, "quest": 2523, "completes": 19320, "params": [[30, 19320]], "teleport": 235146498 }
+          ]
+        },
+        {
+          "message": 58389,
+          "choices": []
+        }
+      ],
+      "why": "Stasified kabombz (7707): the player watches (79864) the dazed kabombz (58392), tries to speak to it (79866) and then goes with the group outside (79865), which closes 19320 and leads to [5,10] (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Stasified kabombz (7707): the player watches (79864) the dazed kabombz (58392), tries to speak to it (79866) and then goes with the group outside (79865), which closes 19320 and leads to [5,10] (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7708,
+      "map": 235146498,
+      "opening": 58404,
+      "lines": [
+        {
+          "message": 58404,
+          "choices": [
+            { "reply": 79877, "next": 58405 }
+          ]
+        },
+        {
+          "message": 58405,
+          "choices": [
+            { "reply": 79879, "teleport": 234620676 }
+          ]
+        }
+      ],
+      "why": "Stasified kabombz (7708), first stop at [5,10]: the player chases (79877) and takes the same road (79879) to [7,10] (2523 19321, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Stasified kabombz (7708), first stop at [5,10]: the player chases (79877) and takes the same road (79879) to [7,10] (2523 19321, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7709,
+      "map": 234620676,
+      "opening": 58413,
+      "lines": [
+        {
+          "message": 58413,
+          "choices": [
+            { "reply": 79889, "next": 58414 }
+          ]
+        },
+        {
+          "message": 58414,
+          "choices": [
+            { "reply": 79891, "teleport": 234621187 }
+          ]
+        }
+      ],
+      "why": "Stasified kabombz (7709), second stop at [7,10]: the player chases (79889) and takes the same road (79891) to the lake [8,11] (2523 19321, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Stasified kabombz (7709), second stop at [7,10]: the player chases (79889) and takes the same road (79891) to the lake [8,11] (2523 19321, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7710,
+      "map": 234621187,
+      "opening": 58422,
+      "lines": [
+        {
+          "message": 58422,
+          "choices": [
+            { "reply": 79909, "next": 58430 }
+          ]
+        },
+        {
+          "message": 58430,
+          "choices": [
+            { "reply": 79907, "quest": 2523 },
+            { "reply": 79912 }
+          ]
+        }
+      ],
+      "why": "Stasified kabombz (7710), third stop at the lake [8,11]: the player sees the kabombz leap (79909), which closes 19321, and then tries to stop them (79907), starting the wave fight (2523 19322, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Stasified kabombz (7710), third stop at the lake [8,11]: the player sees the kabombz leap (79909), which closes 19321, and then tries to stop them (79907), starting the wave fight (2523 19322, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7706,
+      "map": 234623754,
+      "opening": 58433,
+      "lines": [
+        {
+          "message": 58433,
+          "choices": [
+            { "reply": 79916, "next": 58434 }
+          ]
+        },
+        {
+          "message": 58434,
+          "choices": [
+            { "reply": 79915, "next": 58435 },
+            { "reply": 79914 }
+          ]
+        },
+        {
+          "message": 58435,
+          "choices": [
+            { "reply": 79917, "quest": 2523 }
+          ]
+        }
+      ],
+      "why": "Technomagic idol (7706): the player sees the insects turn into stasili (79916), feels the coral's protection (79915) and tears the idol down (79917), starting the fight (2523 19324, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Technomagic idol (7706): the player sees the insects turn into stasili (79916), feels the coral's protection (79915) and tears the idol down (79917), starting the fight (2523 19324, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5597,
+      "map": 207619080,
+      "opening": 41406,
+      "lines": [
+        {
+          "message": 41406,
+          "choices": [
+            { "reply": 56964, "quest": 2179, "beforeObjective": 16804 }
+          ]
+        }
+      ],
+      "why": "Imagiro in front of the statue (16804) of «Maldita desaparición». Dofus pour les noobs («Maudite disparition»): 41406 and «Estoy en condiciones de reunir a los dos dragones.» (56964, the other copy 56962 is left unused). Bound as a reply to 16804.  INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5569,
+      "map": 209454084,
+      "opening": 42678,
+      "lines": [
+        {
+          "message": 42678,
+          "choices": [
+            { "reply": 55581, "next": 42679, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805 }
+          ]
+        },
+        {
+          "message": 42679,
+          "choices": [
+            { "reply": 55580, "next": 42680, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805 }
+          ]
+        },
+        {
+          "message": 42680,
+          "choices": [
+            { "reply": 55579, "next": 42681, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805 }
+          ]
+        },
+        {
+          "message": 42681,
+          "choices": [
+            { "reply": 55578, "next": 42682, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805 }
+          ]
+        },
+        {
+          "message": 42682,
+          "choices": [
+            { "reply": 55583, "next": 42683, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805 }
+          ]
+        },
+        {
+          "message": 42683,
+          "choices": [
+            { "reply": 55582, "quest": 2179, "afterObjective": 16804, "beforeObjective": 16805, "completes": 16805, "params": [[30, 16805]] }
+          ]
+        }
+      ],
+      "why": "Zoyo (Ronald) in the Lenald house [22,-28] (16805): the maze talk, 42678..42683. Dofus pour les noobs («Maudite disparition») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5837,
+      "map": 209458178,
+      "opening": 42599,
+      "lines": [
+        {
+          "message": 42599,
+          "choices": [
+            { "reply": 55591, "next": 42684, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 },
+            { "reply": 55611, "next": 42702, "quest": 2179, "afterObjective": 16812, "beforeObjective": 16813, "completes": 16813, "params": [[30, 16813]] },
+            { "reply": 55615, "next": 42707, "quest": 2179, "afterObjective": 16813, "beforeObjective": 16814, "completesAll": [16814, 16815, 16816, 16817], "params": [[30, 16817]], "takesAll": [23569, 23570, 23571, 23572] }
+          ]
+        },
+        {
+          "message": 42684,
+          "choices": [
+            { "reply": 55590, "next": 42685, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 }
+          ]
+        },
+        {
+          "message": 42685,
+          "choices": [
+            { "reply": 55587, "next": 42686, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806, "takes": 7384, "takesCount": 4, "teaches": 17295 },
+            { "reply": 55588, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 }
+          ]
+        },
+        {
+          "message": 42686,
+          "choices": [
+            { "reply": 55586, "next": 42687, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 }
+          ]
+        },
+        {
+          "message": 42687,
+          "choices": [
+            { "reply": 55585, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 }
+          ]
+        },
+        {
+          "message": 42702,
+          "choices": [
+            { "reply": 55610, "next": 42703, "quest": 2179 }
+          ]
+        },
+        {
+          "message": 42703,
+          "choices": [
+            { "reply": 55609 }
+          ]
+        },
+        {
+          "message": 42707,
+          "choices": [
+            { "reply": 55614 }
+          ]
+        }
+      ],
+      "why": "Danaba Retzul, leader of the spirit-assassins [36,-40]. Dofus pour les noobs («Maudite disparition»): the lesson of the Lantern (42684, 42685 takes four Ghost-samurai fabrics 7384 and teaches 17295, 42686, 42687), the finds shown (55611, 42702, 42703 «go and hunt ghosts») and the ectoplasms handed over (55615, 42707). Her lines for other quests are not part of this tree. INFERRED: reply-to-line pairing follows the message order of the client texts."
     }
   ]
 }

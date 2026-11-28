@@ -12792,6 +12792,65 @@
    "kind": "reply",
    "replies": [79161],
    "why": "«Muestra el símbolo religioso a la sacerdotisa de Osamodas»: closes when the player shows it (79161) (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19321,
+   "quest": 2523,
+   "kind": "reply",
+   "replies": [79909],
+   "why": "«Sigue a los kabombz influenciados por la máquina»: closes when the player watches them leap into the lake at the third stop (79909) (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19322,
+   "quest": 2523,
+   "kind": "beat",
+   "monster": 8142,
+   "map": 234621187,
+   "why": "«Dispersa a los kabombz aglutinados cerca del lago»: closes when the stasified kabombz wave fight is won (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19323,
+   "quest": 2523,
+   "kind": "click",
+   "elements": [{"map": 234621187, "element": 539047}],
+   "afterObjectives": [19322],
+   "why": "«Sumérgete en el lago»: closes on clicking the lake's diving spot (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19324,
+   "quest": 2523,
+   "kind": "beat",
+   "monster": 8146,
+   "map": 234623754,
+   "why": "«Destruye el ídolo tecnomágico de la secta»: closes when the idol fight is won (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 16804,
+   "quest": 2179,
+   "kind": "reply",
+   "replies": [56964],
+   "why": "«Habla con Imagiro delante de la estatua»: his 56964. Dofus pour les noobs («Maudite disparition»)"
+  },
+  {
+   "objective": 19313,
+   "quest": 2516,
+   "kind": "objectives",
+   "afterObjectives": [19324],
+   "why": "«Descubre más cosas sobre los constructores de la máquina»: runs alongside the follow-up quest «Insectarismo» (2523) and closes with its last objective, 19324 (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19325,
+   "quest": 2516,
+   "kind": "objectives",
+   "afterObjectives": [19324],
+   "why": "«Desbarata los planes de la secta en la dimensión»: the sect's plan is undone when the idol is destroyed, 2523's last objective, 19324 (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19326,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79166],
+   "why": "«Habla con la sacerdotisa de Osamodas»: closes with the player's report «He destruido el ídolo de la secta que perjudicaba a los insectos» (79166) (Dofus pour les noobs, «Insectarismo»)."
   }
   ]
 }

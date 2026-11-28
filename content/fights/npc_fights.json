@@ -2596,6 +2596,8 @@
       "why": "The same fight by the other reply (54049). Dofus pour les noobs («Sang d'encre»)" },
     { "npc": 7674, "map": 235799552, "reply": 79849,
       "monsters": [ { "monster": 8068, "grade": 0 } ],
-      "why": "«Comprendre que vous gaspillez votre salive et dégainer votre arme» (79849): the fight against the technomage under pressure (8068), a group fight (2523, Dofus pour les noobs, «Insectarismo»)." }
+      "why": "«Comprendre que vous gaspillez votre salive et dégainer votre arme» (79849): the fight against the technomage under pressure (8068), a group fight (2523, Dofus pour les noobs, «Insectarismo»)." },
+    {"npc": 7710, "map": 234621187, "reply": 79907, "solo": false, "monsters": [{"monster": 8142, "grade": 0}, {"monster": 8143, "grade": 0}, {"monster": 8144, "grade": 0}], "waves": [{"turns": 2, "monsters": [{"monster": 8142, "grade": 0}, {"monster": 8143, "grade": 0}, {"monster": 8145, "grade": 0}]}, {"turns": 3, "monsters": [{"monster": 8142, "grade": 0}, {"monster": 8143, "grade": 0}, {"monster": 8144, "grade": 0}, {"monster": 8145, "grade": 0}]}], "why": "«Dispersa a los kabombz aglutinados cerca del lago» (2523 19322): the stasified kabombz in three waves (Dofus pour les noobs, «Insectarismo»: 3 monsters, 3 more after 2 turns, 4 after 3 more). Which of the four stasified kabombz (8142-8145) form each wave is INFERRED: the guide gives only the counts."},
+    {"npc": 7706, "map": 234623754, "reply": 79917, "solo": false, "monsters": [{"monster": 8146, "grade": 0}], "why": "«Destruye el ídolo tecnomágico de la secta» (2523 19324): the Ídolo tecnomágico (8146) (Dofus pour les noobs, «Insectarismo»)."}
   ]
 }

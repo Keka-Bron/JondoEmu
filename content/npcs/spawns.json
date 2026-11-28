@@ -5295,14 +5295,6 @@
       "why": "Imagiro, the white dragon, in the Ether after the Pandasahi or Pandaporo of 2150 (16512) until Orukam has spoken (16385): «Commencez par parler à Imagiro le dragon blanc» (Dofus pour les noobs, «À la croisée des mondes»). INFERRED cell, where the light flame stood."
     },
     {
-      "map": 207618048,
-      "npc": 5598,
-      "cell": 359,
-      "orientation": 3,
-      "criterion": "(Qa=2150&Qo>16512&Qo<16385)|(Qa=2197&Qo>16574)",
-      "why": "Orukam, the black dragon, in the Ether after the Pandasahi or Pandaporo of 2150 (16512) until he has spoken (16385): «Parlez ensuite à Orukam, le dragon noir» (Dofus pour les noobs, «À la croisée des mondes»). And in «Sudando tinta» (2197) once Pandawelo's drink has taken the character back to the Ether (16574), for the ink dofus (16575): «Une fois dans l'Éther à la croisée des mondes parlez au dragon noir Orukam pour lui montrer que vous avez récupéré son Dofus» (Dofus pour les noobs, «Sang d'encre»). INFERRED cell, where the dark flame stood."
-    },
-    {
       "map": 207624194,
       "npc": 5560,
       "cell": 300,
@@ -10889,6 +10881,70 @@
       "orientation": 1,
       "criterion": "Qa=2523&Qo<19316&(PO=31583|PO=31981|PO=31982)",
       "why": "The technomage under pressure (7674) arrives in the probe once the player wears a Bzzulky eidolon from the eidolonic veil (2523, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells of the map."
+    },
+    {
+      "map": 235799557,
+      "npc": 7707,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo>19319&Qo<19321",
+      "why": "Stasified kabombz (7707) in the Reserva Tupida nest [21,26], where 2523 objective 19320 sends the player (Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells of the map."
+    },
+    {
+      "map": 235146498,
+      "npc": 7708,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo>19320&Qo<19322",
+      "why": "Stasified kabombz (7708), first stop of the follow, [5,10] (2523 19321, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234620676,
+      "npc": 7709,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo>19320&Qo<19322",
+      "why": "Stasified kabombz (7709), second stop of the follow, [7,10] (2523 19321, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234621187,
+      "npc": 7710,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo>19320&Qo<19323",
+      "why": "Stasified kabombz (7710), third stop of the follow, at the lake [8,11] (2523 19321/19322, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234623754,
+      "npc": 7706,
+      "cell": 331,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo>19323&Qo<19325",
+      "why": "Technomagic idol (7706) at the bottom of the lake [8,11] (2523 19324, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells."
+    },
+    {
+      "npc": 5597,
+      "map": 207619080,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2179&Qo<16805",
+      "why": "Imagiro in front of the statue (16804), «Maldita desaparición». INFERRED cell, walkable. Dofus pour les noobs («Maudite disparition»)"
+    },
+    {
+      "npc": 5569,
+      "map": 209454084,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2179&Qo>16804&Qo<16806",
+      "why": "Zoyo in the Lenald house [22,-28] (16805). INFERRED cell, walkable. Dofus pour les noobs («Maudite disparition»)"
+    },
+    {
+      "npc": 5598,
+      "map": 207618048,
+      "cell": 359,
+      "orientation": 3,
+      "criterion": "((Qa=2150&Qo>16512&Qo<16385)|(Qa=2197&Qo>16574))|(Qf=2197&Qf!2179&Qa!2179&PL>139)",
+      "why": "Orukam, the black dragon, in the Ether after the Pandasahi or Pandaporo of 2150 (16512) until he has spoken (16385): «Parlez ensuite à Orukam, le dragon noir» (Dofus pour les noobs, «À la croisée des mondes»). And in «Sudando tinta» (2197) once Pandawelo's drink has taken the character back to the Ether (16574), for the ink dofus (16575): «Une fois dans l'Éther à la croisée des mondes parlez au dragon noir Orukam pour lui montrer que vous avez récupéré son Dofus» (Dofus pour les noobs, «Sang d'encre»). INFERRED cell, where the dark flame stood. And after «Sudando tinta» (2197) until «Maldita desaparición» (2179) is taken: «Notar que falta Imagiro» (Dofus pour les noobs, «Maudite disparition»: Orukam, then the receptacle [21,-33])."
     }
   ]
 }
