@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -106,7 +108,8 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_messages_go_as_the_capture_has_them()
         {
-            Assert.Equal("0884f8a980a919108a04", Hex(TravelersTowerHandler.BuildPutBack(870000000004, 522)));
+            var codec = new GameCodec();
+            Assert.Equal("0884f8a980a919108a04", Hex(ConnectionProtocol.ReadPayload(codec.Encode(new(new MapTeleportOnSameEvent(870000000004, 522))), "jse")));
             Assert.Equal("0864106418" + "04", Hex(GuildRaidStagings.BuildPlay(4, GuildRaidStagings.AtEnd)));
 
             Interactives.Initialize();
@@ -122,7 +125,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(new[] { 359, 349, 347, 346 }, declared.Select(a => a.SkillNameId));
 
             // Closed: the capture's «1a09 0801 28a8f420 30e801» -- no skill.
-            var closed = ProtoMessage.Parse(ProtoMessage.Parse(TravelersTowerHandler.BuildElementFor(portal, 1)).Fields.Single().BytesValue);
+            var closed = ProtoMessage.Parse(ProtoMessage.Parse(ConnectionProtocol.ReadPayload(codec.Encode(new(TravelersTowerHandler.ElementFor(portal, 1))), "iwm")).Fields.Single().BytesValue);
             Assert.Equal(new[] { 1, 5, 6 }, closed.Fields.Select(f => f.FieldNumber));
             Assert.Equal(TravelersTower.Portal, closed.Fields[1].VarIntValue);
             Assert.Equal(232, closed.Fields[2].VarIntValue);

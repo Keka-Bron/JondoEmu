@@ -286,27 +286,24 @@ namespace Jondo.Unity.Server.Managers
         /// A page torn from the manuscript: the raid member gets the page of the zone he is in,
         /// unless he holds it already. False when this is no manuscript of a raid he is in.
         /// </summary>
-        public static async Task<bool> TearAsync(NetworkStream stream, long characterId, long mapId, int elementId)
+        public static async Task<bool> TearAsync(GameSession session, int elementId)
         {
+            long characterId = session.CharacterId, mapId = session.MapId;
             var raid = GuildRaidManager.RaidOf(characterId);
             var kind = raid == null ? null : Raids.Of(raid.RaidId);
             var manuscript = Manuscripts(kind).Where(m => m.MapId == mapId && m.Element.Id == elementId).ToList();
             if (manuscript.Count == 0) return false;
 
             int page = manuscript[0].Page;
+            using var context = SessionContext.Push(session);
             if (Equipment.HowMany(page) > 0)
             {
-                if (stream != null)
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Lqn,
-                            ConnectionProtocol.BuildNotice(Handlers.CommandTexts.Get("raid.page.had"))));
+                await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "raid.page.had")));
                 return true;
             }
             // The page, and «Has conseguido 1 '$item'», as any item gained.
-            if (stream != null && await Equipment.GiveAsync(stream, page, 1))
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Jondo.Unity.Protocol.Op.Lqn,
-                        ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", page.ToString())));
+            if (await Equipment.GiveAsync(session, page, 1))
+                await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, 1, page));
             Program.LogDebug($"[Raids] {characterId} tears page {page} from the manuscript on map {mapId}.");
             return true;
         }

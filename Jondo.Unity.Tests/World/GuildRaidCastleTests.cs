@@ -239,7 +239,10 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal((InteractiveActionKind.RaidManuscript, GuildRaidSanctuary.ManuscriptSkill, GuildRaidSanctuary.TearPageName),
                          (tear.Kind, tear.SkillId, tear.SkillNameId));
 
-            Assert.False(await GuildRaidSanctuary.TearAsync(null, 987654, 238296331, 541142));
+            var outsider = Server.Network.GameSession.SinSocket();
+            outsider.State.CharacterId = 987654;
+            outsider.State.MapId = 238296331;
+            Assert.False(await GuildRaidSanctuary.TearAsync(outsider, 541142));
         }
     }
 }

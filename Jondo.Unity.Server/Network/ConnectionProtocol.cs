@@ -292,33 +292,6 @@ namespace Jondo.Unity.Server.Network
         // ─── Gathering ──────────────────────────────────────────────────────────
 
         /// <summary>
-        /// A resource's state (iwf): { f1 { f2: cell, f3: element, f4: state } }.
-        ///
-        /// Zero is full and the real server does not send the field; 1 depleted and 2 in use. They are the
-        /// same field numbers as the jss's f15, without its f1.
-        /// </summary>
-        public static byte[] BuildElementState(int cell, int elementId, int state)
-            => Pb.New().Msg(1, Pb.New()
-                .Var(2, cell)
-                .Var(3, elementId)
-                .VarIfNotZero(4, state)).Build();
-
-        /// <summary>
-        /// Declares a resource again (iwm) so that its skill can no longer be used, or
-        /// can again: { f3 { the same shape as the jss's f11 } }.
-        ///
-        /// It is the message that switches off the freshly reaped wheat without having to resend the whole map.
-        /// </summary>
-        public static byte[] BuildElementRedeclared(int skillInstanceId, int skillId,
-                                                    int elementId, int type, bool usable, int skillNameId = 0)
-        {
-            var declaration = Pb.New().Var(1, 1);
-            if (usable) declaration.Var(2, 0);
-            declaration.Msg(usable ? 4 : 3, Pb.New().Var(1, skillInstanceId).Var(2, skillId).VarIfNotZero(3, skillNameId));
-            return Pb.New().Msg(3, declaration.Var(5, elementId).Var(6, type)).Build();
-        }
-
-        /// <summary>
         /// A profession's experience (irq): { f1 { f1: profession, f2: next level, f3: level,
         /// f4: level floor, f5: accumulated } }.
         ///
@@ -421,28 +394,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         // ─── World: zaaps ───────────────────────────────────────────────────────
-
-        /// <summary>
-        /// "That element is in use" (iwn), the immediate answer to the click on a zaap.
-        ///
-        ///   f1: 1, f2: THE ELEMENT, f4: the skill, f5: who uses it
-        ///
-        /// f2 is the element, not the skill instance identifier. It is seen by crossing
-        /// the iwn with the iwo that causes it in the same capture:
-        ///
-        ///   iwo  f1: 14110  f2: 538795
-        ///   iwn  f1: 1      f2: 538795   f4: 114
-        ///
-        /// The client sends both numbers and the server returns the second. Sending it the
-        /// first leaves the client marking as busy an element that does not exist.
-        /// </summary>
-        public static byte[] BuildElementInUse(int elementId, int skillId, long who)
-            => Pb.New()
-                .Var(1, 1)
-                .Var(2, elementId)
-                .Var(4, skillId)
-                .Var(5, who)
-                .Build();
 
         /// <summary>A destination of the zaap list.</summary>
         public readonly struct ZaapDestination

@@ -184,7 +184,7 @@ namespace Jondo.Unity.Server.Managers
                 long map = session.State.MapId;
                 if (FloorOf(raid, map) != floor) continue;
                 int id = GuildRaidStagings.IdOf(map, nameFor(map));
-                if (id != GuildRaidStagings.None) await session.SendAsync(ConnectionProtocol.Push(Op.Hpm, GuildRaidStagings.BuildPlay(id, GuildRaidStagings.FromStart)));
+                if (id != GuildRaidStagings.None) await session.SendAsync(GuildRaidStagings.PlayEvent(id));
             }
         }
 

@@ -65,7 +65,7 @@ namespace Jondo.Unity.Tests.World
 
         /// <summary>No dream going: the well sends nothing to continue, as the long capture's zero bytes.</summary>
         [Fact]
-        public void With_no_dream_the_well_offers_none() => Assert.Empty(DreamProtocol.BuildDreamMap(null));
+        public void With_no_dream_the_well_offers_none() => Assert.Empty(CaptureBody.Of("iyj", DreamProtocol.Hub(null)));
 
         /// <summary>
         /// The well's header is the saved dream, against the "continuar" capture's: 10 dream
@@ -82,7 +82,7 @@ namespace Jondo.Unity.Tests.World
             named.Tormentas = 0;
             named.Actual = 2;
 
-            byte[] iyj = DreamProtocol.BuildDreamMap(named);
+            byte[] iyj = CaptureBody.Of("iyj", DreamProtocol.Hub(named));
             var header = ProtoMessage.Parse(iyj).Fields.Single(f => f.FieldNumber == 1).BytesValue;
             string hex = Convert.ToHexString(header).ToLowerInvariant();
             Assert.StartsWith("100a1a0c4865726f2d4578616d706c653a090a052014589c16100140c80168077001780182010132", hex);

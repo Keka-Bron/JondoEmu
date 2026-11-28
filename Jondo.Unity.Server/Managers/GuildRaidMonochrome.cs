@@ -290,8 +290,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var session = SessionRegistry.FindByCharacter(member);
                     if (session == null || session.State.MapId != mapId) continue;
-                    await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                        Handlers.CommandTexts.Get(session.State.Language, "raid.goal.met", (object)goal.Name))));
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "raid.goal.met", (object)goal.Name)));
                 }
             }
             Console.WriteLine($"[Raid] {raid.Uuid}: the Obra monocromática is solved, colour {colour}.");

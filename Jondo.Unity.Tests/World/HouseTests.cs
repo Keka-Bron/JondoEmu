@@ -156,7 +156,7 @@ namespace Jondo.Unity.Tests.World
 
             // The chest's iwn on "Poner el cerrojo", "poner cerrojo al cofre", frame 3.
             Assert.Equal(Hex("080110edf11f20692881f092cbdd08"),
-                         ConnectionProtocol.BuildElementInUse(522477, Houses.ChestLockSkill, 300000000001));
+                         CaptureBody.Started(522477, Houses.ChestLockSkill, 300000000001));
         }
 
         [Theory]
@@ -655,7 +655,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(new[] { 84, 100, 98, 97 }, HouseHandler.VisibleActions(interactive, ownerAccount).Select(x => x.SkillId));
 
                     await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.SellSkill), Houses.FirstInstance);
-                    Assert.Equal(ConnectionProtocol.BuildElementInUse(DoorElement, 98, owner), await a.Next(Op.Iwn));
+                    Assert.Equal(CaptureBody.Started(DoorElement, 98, owner), await a.Next(Op.Iwn));
                     Assert.Equal(HouseProtocol.BuildSaleWindow(false, houseId, Houses.FirstInstance, 2_500_000), await a.Next(Op.Khr));
 
                     Assert.True(await HouseHandler.InfoAsync(a.Session, new(Houses.FirstInstance, houseId), 0));

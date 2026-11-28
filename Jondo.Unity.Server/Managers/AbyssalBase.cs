@@ -257,25 +257,19 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task PullAsync(GameSession session, long mapId, int elementId, int skillId)
         {
-            using var context = SessionContext.Push(session);
             var state = session.State;
-            var stream = session.Stream;
             await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
             var lever = LeverOf(mapId, elementId);
             if (lever?.Light == null) return;
 
-            if (!await Equipment.TakeAsync(stream, Battery, 1))
+            if (!await Equipment.TakeAsync(session, Battery, 1))
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                        Handlers.CommandTexts.Get(state.Language, "abyss.lever.battery"))));
+                await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(state.Language, "abyss.lever.battery")));
                 return;
             }
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemLost, "1", Battery.ToString())));
-            await SessionRegistry.BroadcastToMapAsync(mapId, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, state.CharacterId)));
+            await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, 1, Battery));
+            await session.Map.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
             var light = lever.Light;
             var door = light.Door;
@@ -308,8 +302,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static Task ShowAsync(long mapId, Interactives.Element element, int value)
-            => SessionRegistry.BroadcastToMapAsync(mapId, ConnectionProtocol.Push(Op.Iwf,
-                   ConnectionProtocol.BuildElementState(element.Cell, element.Id, value)));
+            => SessionRegistry.BroadcastToMapAsync(mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(new(element.Id, element.Cell, value, false)));
 
         private static async Task PutOutLaterAsync(Light light, TimeSpan after)
         {

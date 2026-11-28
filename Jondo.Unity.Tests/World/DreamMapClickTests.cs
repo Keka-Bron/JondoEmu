@@ -26,6 +26,23 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public async Task Well_opens_the_owners_saved_dream_after_acknowledging_the_selected_skill()
+        {
+            var dream = Started();
+            InteractiveRegistry.Initialize();
+            var well = InteractiveRegistry.OnMap(Dreams.MapaDelPozo).Single(i => i.Element.Id == Dreams.ElementoDelPozo);
+            var skill = well.Actions.Single(a => a.SkillId == Dreams.SegundaHabilidadDelPozo);
+            await using var pipe = await ClientPipe.OpenAsync(dream.CharacterId, dream.CharacterId, Dreams.MapaDelPozo);
+            pipe.Session.State.ElementsUsed.Add(well.Element.Id);
+            await pipe.DispatchAsync(new InteractiveUseRequest(skill.SkillInstanceId, well.Element.Id, null), new(pipe.Session, new GameEntryBackend()));
+            Assert.Equal(new InteractiveUsedEvent(true, well.Element.Id, 0, skill.SkillId, dream.CharacterId), await pipe.NextEvent<InteractiveUsedEvent>());
+            var saved = (await pipe.NextEvent<InfiniteDreamHubEvent>()).SavedDream!;
+            Assert.Equal(dream.Nombre, saved.OwnerName);
+            Assert.Equal(dream.Actual.ToString(), saved.CurrentRoomId);
+            Assert.Single(saved.Maps);
+        }
+
+        [Fact]
         public async Task Dream_door_click_enters_the_selected_room()
         {
             MapManager.Initialize();
@@ -36,6 +53,9 @@ namespace Jondo.Unity.Tests.World
             var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
             try
             {
+                await pipe.DispatchAsync(new InteractiveUseRequest(Interactives.SkillInstanceOf(door) + 1, door, null), entry);
+                Assert.Equal(entrance.Id, dream.Actual);
+                Assert.DoesNotContain(door, pipe.Session.State.ElementsUsed);
                 await pipe.DispatchAsync(new InteractiveUseRequest(Interactives.SkillInstanceOf(door), door, null), entry);
                 Assert.Equal(entrance.Salidas[0], dream.Actual);
                 Assert.Equal(dream.SalaActual!.MapaDeLaSala, pipe.Session.MapId);

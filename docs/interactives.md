@@ -230,7 +230,7 @@ from the current session's open list; the anomaly tab selects by subarea, the ot
 Closing the list or leaving the map invalidates the offer. Beta computes the displayed price
 locally; both servers check the offer and funds and charge the stored fare once.
 
-The dispatcher obtains the map from `SessionContext.State.MapId`, then asks:
+The dispatcher obtains the map from `session.MapId`, then asks:
 
 ```csharp
 InteractiveRegistry.TryResolveUse(
@@ -290,6 +290,13 @@ A street door advertises the union of skills on the visible copies. On click, `H
 checks the chosen copy again: owning one copy does not authorize selling or locking another.
 The door and copy stay with the session inside the building, including in other rooms, and
 determine the chest's storage key. A keypad or storage window expires when the session leaves.
+
+The anomaly clock answers its reader. The treasure planning table shows the click to the map
+but sends its list only to the hunter. The tower mechanism changes the portal for the room:
+each viewer gets the skills their own alterations allow. Its delayed release goes to that room
+even if the opener has left. Raid lanterns end the use for the clicker and update changed fish
+for the raid on that floor. Plate-gate obstacles and placements update the gate's map; a
+configured opening announcement (such as the Kralamoure's) goes to players across the world.
 
 The old routing checks inside `ZaapTravelHandler` were removed. A zaap handler no longer needs to
 ask whether the click was secretly a chest or a lottery machine; that decision belongs to the

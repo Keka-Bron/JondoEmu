@@ -185,7 +185,7 @@ namespace Jondo.Unity.Server.Handlers
             // A puzzle's cell: the lockpick under the vent, a riddle's numbered tiles.
             if (await PuzzleHandler.SteppedAsync(session, mapId, cellId))
                 return;
-            if (await AlmanaxTempleHandler.WalkAsync(stream, mapId, cellId))
+            if (await AlmanaxTempleHandler.WalkAsync(session, mapId, cellId))
                 return;
             if (!Managers.TeleportManager.TryGetCellTrigger(mapId, cellId, out var found))
                 return;

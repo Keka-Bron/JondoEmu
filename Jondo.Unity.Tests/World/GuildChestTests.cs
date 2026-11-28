@@ -139,7 +139,7 @@ namespace Jondo.Unity.Tests.World
 
                     // Frames 26-32.
                     await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
-                    Assert.Equal(ConnectionProtocol.BuildElementInUse(Chest, 184, leader), await pipe.Next(Op.Iwn));
+                    Assert.Equal(CaptureBody.Started(Chest, 184, leader), await pipe.Next(Op.Iwn));
                     Assert.Equal(StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(GuildId)), await pipe.Next(Op.Ivl));
                     Assert.Equal(Hex("081610011864"), await pipe.Next(Op.Kbk));
                     Assert.Empty(await pipe.Next(Op.Iwb));

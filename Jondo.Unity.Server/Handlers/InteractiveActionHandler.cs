@@ -12,7 +12,6 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task UseAsync(GameSession session, InteractiveUseRequest request)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
             var (skillInstanceId, elementId, specificInstanceId) = request;
             if (skillInstanceId < 0 || elementId < 0 || specificInstanceId is < 0)
             {
@@ -20,15 +19,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            // Inside a dream, the doors are interactives that do not exist on the roleplay map,
-            // so they are tried FIRST: the usual registry would not know what to do with them and
-            // would leave them as «unknown use».
-            if (await DreamHandler.TryDoorAsync(session, elementId)) return;
-
-            long mapId = SessionContext.State.MapId;
+            long mapId = session.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
                                                              out var interactive, out var action);
             if (resolved) elementId = interactive.Element.Id;
+            // A door's destination belongs to the dream, not the roleplay map. Resolve an
+            // omitted element ID first, but let the active room consume the click before scenery.
+            if ((!resolved || action.Kind == InteractiveActionKind.DreamDoor) &&
+                await DreamHandler.TryDoorAsync(session, elementId, skillInstanceId)) return;
             // A contradictory selection is not a click on the registered element. Refuse it
             // before remembering the click or firing a staging. Content-only elements still run.
             if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId) ||
@@ -163,7 +161,7 @@ namespace Jondo.Unity.Server.Handlers
                     await LotteryHandler.DrawAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Dream:
-                    await DreamHandler.ShowAsync(session);
+                    await DreamHandler.ShowAsync(session, action.SkillId);
                     break;
                 case InteractiveActionKind.DreamDoor:
                     // TryDoorAsync has already been tried further up, before the normal dispatch. If
@@ -177,16 +175,16 @@ namespace Jondo.Unity.Server.Handlers
                     await ZaapiTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.AnomalyExit:
-                    await AnomalyHandler.ExitAsync(stream, interactive.Element, action.SkillId);
+                    await AnomalyHandler.ExitAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.AnomalyClock:
-                    await AnomalyHandler.ClockAsync(stream, interactive.Element, action.SkillId);
+                    await AnomalyHandler.ClockAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.GargandiasWay:
-                    await GargandiasHandler.UseAsync(stream, interactive.Element, interactive.Type, action.SkillId);
+                    await GargandiasHandler.UseAsync(session, interactive.Element, interactive.Type, action.SkillId);
                     break;
                 case InteractiveActionKind.AlmanaxWay:
-                    await AlmanaxTempleHandler.UseAsync(stream, interactive.Element, interactive.Type, action.SkillId);
+                    await AlmanaxTempleHandler.UseAsync(session, interactive.Element, interactive.Type, action.SkillId);
                     break;
                 case InteractiveActionKind.Transport:
                     await TransportTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
@@ -246,7 +244,7 @@ namespace Jondo.Unity.Server.Handlers
                     await GuildRaidExecrabe.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidManuscript:
-                    await GuildRaidSanctuary.TearAsync(stream, GameState.CharacterId, mapId, interactive.Element.Id);
+                    await GuildRaidSanctuary.TearAsync(session, interactive.Element.Id);
                     break;
                 case InteractiveActionKind.RaidFlower:
                     await GuildRaidMonochrome.PressAsync(session, interactive.Element.Id, action.SkillId);
@@ -263,25 +261,25 @@ namespace Jondo.Unity.Server.Handlers
                     await GuildRaidEfedra.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.TowerRoom:
-                    await TravelersTowerHandler.UseRoomAsync(stream, interactive, action);
+                    await TravelersTowerHandler.UseRoomAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.TowerCreator:
-                    await TravelersTowerHandler.UseCreatorAsync(stream, interactive, action);
+                    await TravelersTowerHandler.UseCreatorAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.TowerPortal:
-                    await TravelersTowerHandler.UsePortalAsync(stream, interactive, action);
+                    await TravelersTowerHandler.UsePortalAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.DimensionExit:
-                    await TravelersTowerHandler.UseWayBackAsync(stream, interactive, action);
+                    await TravelersTowerHandler.UseWayBackAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.FissureModel:
-                    await TreasureHuntHandler.LocateFissureAsync(stream, interactive, action);
+                    await TreasureHuntHandler.LocateFissureAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.TreasureBox:
-                    await TreasureHuntHandler.UseBoxAsync(stream, interactive, action);
+                    await TreasureHuntHandler.UseBoxAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.PlanningTable:
-                    await TreasureHuntHandler.OpenPlanningTableAsync(stream, interactive, action);
+                    await TreasureHuntHandler.OpenPlanningTableAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.Way:
                     await InteractiveWaysHandler.UseAsync(session, interactive, action);

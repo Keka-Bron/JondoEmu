@@ -70,6 +70,17 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
+        /// <summary>Consume the traveller's access alteration before opening its grate.</summary>
+        public static async Task<bool> LoseAsync(GameSession session, int alteration)
+        {
+            var gone = Alterations.Lose(session.CharacterId, alteration);
+            if (gone == null) return false;
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.AlterationRemovedEvent(AlterationMessages.FromCatalogue.Entry(gone, DateTime.UtcNow)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage,
+                InfoMessages.AlterationLost, [gone.Id.ToString()]));
+            return true;
+        }
+
         /// <summary>Alterations taken from a character by someone else's doing: the raid's fragments when it closes.</summary>
         public static async Task LoseForAsync(long characterId, IEnumerable<int> alterations)
         {

@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
@@ -109,17 +110,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The box used: the hunt of the quest its name stands for, when that quest is in hand and no
         /// other hunt of the kind is under way -- «solo se puede buscar un cofre cada vez».
         /// </summary>
-        public static async Task UseBoxAsync(NetworkStream stream, RegisteredInteractive interactive, InteractiveAction action)
+        public static async Task UseBoxAsync(GameSession session, RegisteredInteractive interactive, InteractiveAction action)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             var kind = TreasureQuests.OfName(action.SkillNameId);
             if (kind == null) return;
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(interactive.Element.Id, action.SkillId, state.CharacterId)));
+            await session.Map.SendAsync(InteractiveUseMessages.Started(session, interactive.Element.Id, action.SkillId));
 
             int answer = TreasureHunts.RequestOk;
             var now = DateTimeOffset.UtcNow;
-            if (Quests.Log?.Active(kind.Quest) != true) answer = TreasureHunts.NoQuestFound;
+            if (state.Quests?.Active(kind.Quest) != true) answer = TreasureHunts.NoQuestFound;
             else if (TreasureHunts.Get(state.CharacterId, TreasureHunts.Classic) != null) answer = TreasureHunts.AlreadyHaveQuest;
             else if (TreasureQuests.HuntedOn(state.CharacterId, kind.Quest) == TreasureQuests.DayOf(now)) answer = TreasureHunts.LimitExceeded;
 
@@ -136,15 +136,14 @@ namespace Jondo.Unity.Server.Handlers
                 if (hunt == null) answer = TreasureHunts.NoQuestFound;
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hhk,
-                TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Classic, answer)));
+            await session.SendAsync(new Game.TreasureHuntAnswerEvent((Game.TreasureHuntAnswerResult)answer));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);
             TreasureQuests.MarkHunted(state.CharacterId, kind.Quest, TreasureQuests.DayOf(now));
             Console.WriteLine($"[Hunts] {state.CharacterName} draws a map from the Anutrof box ({kind.Name}): " +
                               $"{hunt.Stages} stages from {hunt.StartMap}.");
-            await SendHuntAsync(stream, hunt);
+            await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         /// <summary>
@@ -166,14 +165,13 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A model's «Localizar una fisura»: its dimension's legendary hunt.</summary>
-        public static async Task LocateFissureAsync(NetworkStream stream, RegisteredInteractive interactive, InteractiveAction action)
+        public static async Task LocateFissureAsync(GameSession session, RegisteredInteractive interactive, InteractiveAction action)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             var dimension = TravelersTower.ModelOf(interactive.Element.Id);
             if (dimension == null) return;
 
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(interactive.Element.Id, action.SkillId, state.CharacterId)));
+            await session.Map.SendAsync(InteractiveUseMessages.Started(session, interactive.Element.Id, action.SkillId));
 
             int answer = Answer(dimension, state.CharacterId, state.CharacterLevel, Alterations.Has, TreasureHunts.Get);
             TreasureHunts.Hunt? hunt = null;
@@ -184,13 +182,14 @@ namespace Jondo.Unity.Server.Handlers
                 if (hunt == null) answer = TreasureHunts.NoQuestFound;
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hhk,
+            // The reviewed answer lacks the hunt type. Legendary (2) cannot be omitted.
+            await session.SendAsync(ConnectionProtocol.Push(Op.Hhk,
                 TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, answer)));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);
             Console.WriteLine($"[Hunts] {state.CharacterName} sets out to find {dimension.Name}'s fissure from {hunt.StartMap}.");
-            await SendHuntAsync(stream, hunt);
+            await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         // ─── The Malle aux trésors' legendary hunts ─────────────────────────
@@ -231,12 +230,10 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The planning table used: its window, with the hunts it offers (hhg).</summary>
-        public static async Task OpenPlanningTableAsync(NetworkStream stream, RegisteredInteractive interactive, InteractiveAction action)
+        public static async Task OpenPlanningTableAsync(GameSession session, RegisteredInteractive interactive, InteractiveAction action)
         {
-            var state = SessionContext.State;
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(interactive.Element.Id, action.SkillId, state.CharacterId)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hhg, TreasureHuntProtocol.BuildLegendaryHunts(PlanningTableHunts())));
+            await session.Map.SendAsync(InteractiveUseMessages.Started(session, interactive.Element.Id, action.SkillId));
+            await session.SendAsync(new Game.TreasureHuntLegendaryEvent(PlanningTableHunts()));
         }
 
         /// <summary>A legendary hunt asked for (hhn): its map spent, and the hunt under way.</summary>

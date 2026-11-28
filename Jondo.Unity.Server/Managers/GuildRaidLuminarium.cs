@@ -153,28 +153,17 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (lit[i] == before[i]) continue;
                 var fish = board.Value.Fish[i];
-                await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Iwf,
-                    ConnectionProtocol.BuildElementState(fish.Cell, fish.Id, lit[i] ? Lit : Out)));
+                await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(
+                    new(fish.Id, fish.Cell, lit[i] ? Lit : Out, false)));
             }
 
             if (lit.All(l => l) && opener != null)
             {
                 await GuildRaidManager.AdvanceGoalAsync(raid, opener.Id, Math.Max(1, opener.Value));
-                await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildNotice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name))));
+                await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, InfoMessages.Notice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name)));
                 Console.WriteLine($"[Raid] {raid.Uuid}: the Luminarium is lit; floor {board.Value.Floor + 1} opens.");
             }
             return true;
-        }
-
-        /// <summary>A frame to the raid's members standing on a map.</summary>
-        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, byte[] frame)
-        {
-            foreach (long member in raid.Members.ToList())
-            {
-                var session = SessionRegistry.FindByCharacter(member);
-                if (session != null && session.State.MapId == mapId) await session.SendAsync(frame);
-            }
         }
 
         /// <summary>A finished raid's board goes.</summary>

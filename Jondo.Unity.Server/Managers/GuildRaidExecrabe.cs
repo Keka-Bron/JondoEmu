@@ -209,12 +209,11 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
-        private static Func<string, byte[]> Notice(string key, object argument = null)
-            => language => ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                   argument == null ? Handlers.CommandTexts.Get(language, key) : Handlers.CommandTexts.Get(language, key, argument)));
+        private static Func<string, Jondo.Unity.Protocol.Game.TextInformationEvent> Notice(string key, object argument = null)
+            => language => InfoMessages.Notice(argument == null ? Handlers.CommandTexts.Get(language, key) : Handlers.CommandTexts.Get(language, key, argument));
 
         /// <summary>A notice to the raid's members standing on a map, each in his language.</summary>
-        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, Func<string, byte[]> frame)
+        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, Func<string, Jondo.Unity.Protocol.Game.TextInformationEvent> frame)
         {
             foreach (long member in raid.Members.ToList())
             {

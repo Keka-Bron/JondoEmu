@@ -8,6 +8,7 @@ using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
 
@@ -226,7 +227,8 @@ namespace Jondo.Unity.Server.Managers
         public static byte[] BuildPlay(int id, int progression)
             => Pb.New().VarIfNotZero(1, progression).Var(2, FullIntensity).Var(3, id).Build();
 
-        internal static Jondo.Unity.Protocol.Game.StagingEvent StandingEvent(int id) => new(AtEnd, FullIntensity, id);
+        internal static StagingEvent StandingEvent(int id) => new(AtEnd, FullIntensity, id);
+        internal static StagingEvent PlayEvent(int id) => new(FromStart, FullIntensity, id);
 
         /// <summary>
         /// A staging played from its start to the raid's members on a map, and kept standing
@@ -237,7 +239,7 @@ namespace Jondo.Unity.Server.Managers
             int id = IdOf(mapId, name);
             if (raid == null || id == None) return;
             if (keep) Keep(raid, mapId, id);
-            await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Hpm, BuildPlay(id, FromStart)));
+            await TellRaidOnMapAsync(raid, mapId, PlayEvent(id));
         }
 
         /// <summary>
@@ -264,7 +266,7 @@ namespace Jondo.Unity.Server.Managers
                 var session = SessionRegistry.FindByCharacter(member);
                 if (session == null || session.State.IsInFight) continue;
                 int id = IdOf(session.State.MapId, LifeLost);
-                if (id != None) await session.SendAsync(ConnectionProtocol.Push(Op.Hpm, BuildPlay(id, FromStart)));
+                if (id != None) await session.SendAsync(PlayEvent(id));
             }
         }
 
@@ -277,18 +279,18 @@ namespace Jondo.Unity.Server.Managers
             var interactive = InteractiveRegistry.OnMap(mapId).FirstOrDefault(i => i.Element.Id == elementId);
             var action = interactive?.Actions.FirstOrDefault(a => a.Kind == kind);
             if (action == null) return;
-            await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Iwm,
-                ConnectionProtocol.BuildElementRedeclared(action.SkillInstanceId, action.SkillId, elementId,
-                                                          interactive.Type, usable, action.SkillNameId)));
+            await TellRaidOnMapAsync(raid, mapId, new InteractiveElementUpdatedEvent(MapInteractiveMessages.Declaration(
+                elementId, interactive.Type, [new(action.SkillId, action.SkillInstanceId, action.SkillNameId == 0 ? null : action.SkillNameId)],
+                usable, usable ? 0 : null)));
         }
 
         /// <summary>A frame to the raid's members standing on a map, out of a fight.</summary>
-        public static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, byte[] frame)
+        internal static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, GameEvent message)
         {
             foreach (long member in raid.Members.ToList())
             {
                 var session = SessionRegistry.FindByCharacter(member);
-                if (session != null && session.State.MapId == mapId && !session.State.IsInFight) await session.SendAsync(frame);
+                if (session != null && session.MapId == mapId && !session.State.IsInFight) await session.SendAsync(message);
             }
         }
     }

@@ -113,6 +113,13 @@ recycling shares. The public bin's window also uses the fallback on beta, which 
 Opening a service does not port every transaction in its window: bulk transfers, marketplace
 listing and purchase operations, breeding operations and founding confirmations retain legacy paths.
 
+The dream well now sends `InfiniteDreamHubEvent` with the owner's saved band, or an empty hub for
+a new player. Tower room moves and portal stagings, anomaly clocks, hunt windows, raid enigma
+updates and shared gates use mapped events on both targets. One click reply still needs a raw
+writer: the legendary fissure model's answer includes the hunt type (`hhk` field 1), while
+`TreasureHuntAnswerEvent` binds only the result. The subsequent hunt snapshot is typed. Opening
+the planning table does not migrate the separate requests to start, flag, dig or abandon a hunt.
+
 | Event | Default | Beta | Fields used by the producer |
 |---|---|---|---|
 | JobLevelUpEvent | `isz` | `itj` | Job description and new level |

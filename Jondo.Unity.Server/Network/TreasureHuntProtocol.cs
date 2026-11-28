@@ -88,9 +88,6 @@ namespace Jondo.Unity.Server.Network
         /// <summary>A dig (hgj) or a give-up (hgn): the type.</summary>
         public static int ReadType(byte[] body) => (int)Field(body, 1);
 
-        /// <summary>The legendary hunts a planning table offers (hhg).</summary>
-        public static byte[] BuildLegendaryHunts(IEnumerable<int> ids) => Pb.New().Packed(1, ids.Select(id => (long)id)).Build();
-
         /// <summary>The legendary hunt asked for (hhn): its id.</summary>
         public static int ReadLegendaryAsked(byte[] hhn) => (int)Field(hhn, 2);
     }

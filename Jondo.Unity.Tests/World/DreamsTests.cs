@@ -212,7 +212,7 @@ namespace Jondo.Unity.Tests.World
             // It is not a whim: in the capture they travel as «0», «1», «2». Sending them as a number
             // leaves the client without a map and without a single error.
             var s = Uno();
-            byte[] iyj = DreamProtocol.BuildDreamMap(s);
+            byte[] iyj = CaptureBody.Of("iyj", DreamProtocol.Hub(s));
             string crudo = System.Text.Encoding.ASCII.GetString(iyj);
 
             foreach (var sala in s.Salas)

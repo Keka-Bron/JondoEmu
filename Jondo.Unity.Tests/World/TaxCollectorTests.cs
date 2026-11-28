@@ -657,7 +657,7 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await Economy.ClientPipe.OpenAsync(990000030, 990000031, TaxCollectorHandler.TopsMap);
                 using (SessionContext.Push(pipe.Session))
                     await TaxCollectorHandler.ShowTopsAsync(pipe.Session, TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill);
-                Assert.Equal(ConnectionProtocol.BuildElementInUse(TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill, 990000031),
+                Assert.Equal(CaptureBody.Started(TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill, 990000031),
                              await pipe.Next(Op.Iwn));
                 var (_, blocks) = Fields(await pipe.Next(Op.Hks));
                 string[] world = blocks[1].Select(b => Fields(b).Blocks[12][0]).Select(System.Text.Encoding.UTF8.GetString).ToArray();

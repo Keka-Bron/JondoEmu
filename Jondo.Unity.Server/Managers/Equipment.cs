@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Managers
@@ -982,12 +983,23 @@ namespace Jondo.Unity.Server.Managers
         /// that is only reduced is sent again with its new quantity. Getting that backwards leaves
         /// a phantom in the bag until the next relog.
         /// </remarks>
-        public static async Task<bool> TakeAsync(NetworkStream stream, int template, int count)
+        public static Task<bool> TakeAsync(NetworkStream stream, int template, int count)
+            => TakeAsync(SessionContext.Current, template, count,
+                uid => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid))),
+                rest => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Handlers.ChestHandler.ArrivesInBag,
+                    ConnectionProtocol.BuildItemArrived(Handlers.ChestHandler.FieldOf(Handlers.ChestHandler.ArrivesInBag), rest))));
+
+        public static Task<bool> TakeAsync(GameSession session, int template, int count)
+            => TakeAsync(session, template, count, uid => session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid))),
+                rest => session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(rest))));
+
+        private static async Task<bool> TakeAsync(GameSession session, int template, int count, Func<long, Task> removed, Func<HavenBagStore.StoredItem, Task> reduced)
         {
+            using var context = SessionContext.Push(session);
             if (count <= 0) return true;
             if (HowMany(template) < count) return false;
 
-            long characterId = SessionContext.State.CharacterId;
+            long characterId = session.CharacterId;
             int left = count;
 
             // A copy, because the loop removes from the dictionary it would otherwise be walking.
@@ -1006,19 +1018,12 @@ namespace Jondo.Unity.Server.Managers
 
                 if (whole)
                 {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                    await removed(item.Uid);
                     continue;
                 }
 
                 var rest = HavenBagStore.FromInventory(characterId, item.Uid);
-                if (rest != null)
-                {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Handlers.ChestHandler.ArrivesInBag,
-                            ConnectionProtocol.BuildItemArrived(
-                                Handlers.ChestHandler.FieldOf(Handlers.ChestHandler.ArrivesInBag), rest)));
-                }
+                if (rest != null) await reduced(rest);
             }
 
             return left == 0;

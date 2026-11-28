@@ -42,6 +42,8 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class InfoMessages
     {
+        internal static TextInformationEvent Notice(string text) => new(TextInformationType.TextInformationMessage, FreeText, [text]);
+
         internal static TextInformationEvent ItemChange(int message, int quantity, int item) =>
             new(TextInformationType.TextInformationMessage, message,
                 [quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture)]);

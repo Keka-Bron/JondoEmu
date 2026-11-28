@@ -98,7 +98,7 @@ namespace Jondo.Unity.Tests.World
         public void El_pozo_se_suelta_antes_de_ensenar_la_ventana()
         {
             // The capture's iwn, field by field: «080110e0f72020b8012881f092cbdd08».
-            byte[] iwn = Jondo.Unity.Server.Network.ConnectionProtocol.BuildElementInUse(
+            byte[] iwn = CaptureBody.Started(
                 Dreams.ElementoDelPozo, Dreams.HabilidadDelPozo, 0x1c8e00280a2);
 
             string hexa = System.Convert.ToHexString(iwn).ToLowerInvariant();
@@ -110,7 +110,7 @@ namespace Jondo.Unity.Tests.World
         {
             // The iwn of door 539511 in the Dream III capture carries f4 = 184, the same as
             // the well's. A single skill for the whole Astral Plane.
-            byte[] iwn = Jondo.Unity.Server.Network.ConnectionProtocol.BuildElementInUse(
+            byte[] iwn = CaptureBody.Started(
                 539511, Dreams.HabilidadDelPozo, 0x1c8e00280a2);
 
             Assert.StartsWith("080110f7f62020b801",

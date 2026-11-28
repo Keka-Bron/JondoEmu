@@ -287,7 +287,7 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Frames 11-13: iwn, kci 17, the content -- empty.
                     await BinHandler.OpenAsync(first.Session, element, Bins.UseSkill);
-                    Assert.Equal(ConnectionProtocol.BuildElementInUse(element, Bins.UseSkill, thrower), await first.Next(Op.Iwn));
+                    Assert.Equal(CaptureBody.Started(element, Bins.UseSkill, thrower), await first.Next(Op.Iwn));
                     Assert.Equal(Hex("08641811"), await first.Next(Op.Kci));
                     Assert.Empty(await first.Next(Op.Iwb));
 

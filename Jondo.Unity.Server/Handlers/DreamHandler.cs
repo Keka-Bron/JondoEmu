@@ -80,7 +80,7 @@ namespace Jondo.Unity.Server.Handlers
         // ═══════════════════════════════════════════════════════════════════
 
         /// <summary>Shows the dream's map. It is what answers using the well.</summary>
-        public static async Task ShowAsync(GameSession session)
+        public static async Task ShowAsync(GameSession session, int skillId)
         {
             var yo = session.CharacterId;
 
@@ -100,10 +100,9 @@ namespace Jondo.Unity.Server.Handlers
             // does not open the window that arrives after it. It gives no error; simply nothing
             // happens, which is what was seen when pressing it. The f4 of that iwn is 184, the same
             // skill already announced in the f11.
-            await session.SendAsync(InteractiveUseMessages.Started(session, Dreams.ElementoDelPozo, Dreams.HabilidadDelPozo));
+            await session.SendAsync(InteractiveUseMessages.Started(session, Dreams.ElementoDelPozo, skillId));
 
-            await session.SendAsync(
-                ConnectionProtocol.Push(Op.Iyj, DreamProtocol.BuildDreamMap(sueno)));
+            await session.SendAsync(DreamProtocol.Hub(sueno));
 
             Console.WriteLine(sueno == null
                 ? $"[Dreams] Well of {yo}: no dream to continue."
@@ -240,16 +239,17 @@ namespace Jondo.Unity.Server.Handlers
         /// inside a dream the doors are interactives that do not exist on the roleplay map, so the
         /// normal path would not know what to do with them.
         /// </remarks>
-        public static async Task<bool> TryDoorAsync(GameSession session, int elementId)
+        public static async Task<bool> TryDoorAsync(GameSession session, int elementId, int skillInstanceId)
         {
             // A dream's doors and fountain are on its own maps: out in the world, a dream left
             // to be continued has nothing to say about what the player clicks.
-            if (!Dreams.IsDreamMap(session.MapId)) return false;
+            if (!Dreams.IsDreamMap(session.MapId) || HostOf(session.CharacterId) != 0) return false;
             var sueno = Dreams.De(session.CharacterId);
             if (sueno == null) return false;
 
             var actual = sueno.SalaActual;
-            if (actual == null) return false;
+            if (actual == null || actual.MapaDeLaSala != session.MapId || elementId == 0 ||
+                (skillInstanceId != 0 && skillInstanceId != Interactives.SkillInstanceOf(elementId))) return false;
 
             // The Fontaine onirique of a fountain room: the shop, not a way out.
             if (actual.EsFuente && elementId == Dreams.FountainOf(actual))
@@ -1415,7 +1415,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (long guest in GuestsOf(owner.CharacterId))
             {
                 var session = SessionRegistry.FindByCharacter(guest);
-                if (session?.Stream == null || session.State.IsInFight) continue;
+                if (session == null || session.State.IsInFight) continue;
                 await JoinRoomAsync(session, owner);
             }
         }
@@ -1444,7 +1444,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (long guest in GuestsOf(owner))
             {
                 var session = SessionRegistry.FindByCharacter(guest);
-                if (session?.Stream == null || session.State.IsInFight) { _guests.TryRemove(guest, out _); continue; }
+                if (session == null || session.State.IsInFight) { _guests.TryRemove(guest, out _); continue; }
                 await GuestOutAsync(session);
             }
         }
@@ -1459,7 +1459,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var session = SessionRegistry.FindByCharacter(guest);
                 _guests.TryRemove(guest, out _);
-                if (session?.Stream == null) continue;
+                if (session == null) continue;
                 if (session.State.IsInFight) { _dreamOver[guest] = true; continue; }
                 await GuestOutAsync(session);
             }
