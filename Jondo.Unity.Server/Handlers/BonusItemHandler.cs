@@ -130,6 +130,24 @@ namespace Jondo.Unity.Server.Handlers
             return given;
         }
 
+        /// <summary>
+        /// What a box draws when it draws into the bonus slots, or null for any other item: the
+        /// eidolonic veils of Dofzzbz (31584) open into one of the three Bzzulky eidolons, roleplay
+        /// buffs that change the look, and get the rider off as the look-changing potions do. Such a
+        /// draw goes where a given eidolon goes, with the item's criterion checked first.
+        /// </summary>
+        internal static List<(int Template, int Quantity)>? DrawnToSlots(IReadOnlyList<DatabaseManager.ItemEffectData> effects,
+                                                                       int own, Random? dice = null)
+        {
+            if (!effects.Any(e => e.EffectId == LootBoxes.OpensIntoEffect)) return null;
+            if (!effects.All(e => e.EffectId is LootBoxes.OpensIntoEffect or Dismounts || Markers.Contains(e.EffectId)
+                                  || Shown.Contains(e.EffectId)))
+                return null;
+            if (LootBoxes.BoxOf(own) is not { } box) return null;
+            if (!box.Group.Items.Any(i => BonusSlots.IsSlotType(DatabaseManager.GetItemTemplateType(i.ItemId)))) return null;
+            return LootBoxes.Open(box.Group, box.Draws, dice ?? Random.Shared);
+        }
+
         /// <summary>Such an item used: false when the item is no such thing, or one this server does not place.</summary>
         public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
         {
@@ -137,7 +155,7 @@ namespace Jondo.Unity.Server.Handlers
             if (GivesAlterations(effects, item.Template))
                 return await SetAlterationsAsync(stream, item, effects, KeepsItself(effects, item.Template));
 
-            var given = GivenItems(effects, item.Template);
+            var given = GivenItems(effects, item.Template) ?? DrawnToSlots(effects, item.Template);
             if (given == null || given.Count == 0) return false;
             foreach (var (template, _) in given)
             {

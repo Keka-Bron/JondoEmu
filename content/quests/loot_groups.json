@@ -7,7 +7,11 @@
     "",
     "The six Lotapes of «Reír a base de palos» (13521-13526) open into groups 16 to 21: «Chaque",
     "Rabmarac s'ouvre en double cliquant dessus et fait apparaître une blague. Il existe 8 types de",
-    "blagues différentes pour chaque type de Rabmarac» (Dofus pour les noobs). Equal weights: INFERRED."
+    "blagues différentes pour chaque type de Rabmarac» (Dofus pour les noobs). Equal weights: INFERRED.",
+    "",
+    "The fortachobz eidolonic veil of Dofzzbz (31584) opens into group 436, which the client's file",
+    "lacks: one of the three Bzzulky eidolons (31583 Birth, 31981 Hunt, 31982 Rest), the roleplay",
+    "buffs its criterion (PO!31583&PO!31981&PO!31982) names. Equal weights: INFERRED."
   ],
   "groups": [
     {
@@ -1314,6 +1318,30 @@
         }
       ],
       "why": "Cofre de Totankama (15399), the legendary hunt's chest: «A la fin du combat, vous obtenez un Coffre de Totankama qui en l'ouvrant vous révélera le Masque Maudit de Totankama et quelques roses des sables en bonus» (Dofus pour les noobs). The client's file has the other legendary chests (42 Lonyon, 43 Tortacia, 44 Dremoan, 48 Ali Grothor): each its hunt's item and sebuscalines (13052). INFERRED: 540 of them, the number of the other level 130 hunt's chest (Ali Grothor, 48)."
+    },
+    {
+      "id": 436,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 31583,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 31981,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 31982,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ]
     }
   ]
 }

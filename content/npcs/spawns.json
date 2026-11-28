@@ -5303,14 +5303,6 @@
       "why": "Orukam, the black dragon, in the Ether after the Pandasahi or Pandaporo of 2150 (16512) until he has spoken (16385): «Parlez ensuite à Orukam, le dragon noir» (Dofus pour les noobs, «À la croisée des mondes»). And in «Sudando tinta» (2197) once Pandawelo's drink has taken the character back to the Ether (16574), for the ink dofus (16575): «Une fois dans l'Éther à la croisée des mondes parlez au dragon noir Orukam pour lui montrer que vous avez récupéré son Dofus» (Dofus pour les noobs, «Sang d'encre»). INFERRED cell, where the dark flame stood."
     },
     {
-      "map": 207624192,
-      "npc": 5570,
-      "cell": 257,
-      "orientation": 3,
-      "criterion": "Qa=2150&Qo>16383&Qo<16512",
-      "why": "Pandawelo manifested in the Pandassembly hall once the Daimia has called him (2150's 16383, her «Seguir las instrucciones de la Daimia», 53430, brings him in) until the drink (16512): «Placez-vous sur le tapis devant l'estrade pour voir Le Grandapan faire son apparition» (Dofus pour les noobs, «À la croisée des mondes»). INFERRED cell: the estrade's walkable edge behind the mat (270)."
-    },
-    {
       "map": 207624194,
       "npc": 5560,
       "cell": 300,
@@ -10714,6 +10706,189 @@
       "orientation": 1,
       "criterion": "Qa=2184&Qo>16704&Qo<16775",
       "why": "Colossal mazaishi at Tierradala [25,-25] once the pottery is broken (Sankwa 2184); cell INFERRED (DPLN lists none), moved off arrival cell 282 so the character does not land on him."
+    },
+    {
+      "npc": 5626,
+      "map": 209192199,
+      "cell": 360,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16487",
+      "why": "Yokaikido on the summit once the offering is made (16487). INFERRED cell, walkable, beside the Spirit; DPLN."
+    },
+    {
+      "npc": 5626,
+      "map": 209192195,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16496&Qo<16506",
+      "why": "Yokaikido waves to the player at the tower after Ten Rowa (16496) until 16506. INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5627,
+      "map": 209192199,
+      "cell": 346,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16499&Qo<16503",
+      "why": "Jobin on the summit, brought to the Spirit (16501..16503). INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5628,
+      "map": 209192199,
+      "cell": 347,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16499&Qo<16503",
+      "why": "Ten Rowa on the summit, brought to the Spirit (16501..16503). INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5637,
+      "map": 209190912,
+      "cell": 262,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16491&Qo<16492",
+      "why": "The first Pandissidan bomb setters [19,-32] (16492). INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5637,
+      "map": 209191169,
+      "cell": 275,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16492&Qo<16493",
+      "why": "The second Pandissidan bomb setters [19,-33] (16493). INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5632,
+      "map": 207884290,
+      "cell": 299,
+      "orientation": 1,
+      "why": "Hanshi in the room after the Dojo del Viento's boss (207884290, objective map of 16508); he also offers the way out. INFERRED cell, walkable; DPLN."
+    },
+    {
+      "npc": 5631,
+      "map": 207884290,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16507",
+      "why": "Shihan beside Hanshi once the boss is beaten (16507). INFERRED cell; DPLN."
+    },
+    {
+      "npc": 5628,
+      "map": 207884290,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=2155&Qo>16507",
+      "why": "Ten Rowa brought into the dojo once the boss is beaten (16507). INFERRED cell; DPLN."
+    },
+    {
+      "map": 236979200,
+      "npc": 7669,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=2522&Qo>19308&Qo<19310",
+      "why": "Fortachobz grande (7669) of the post-boss chamber (map 236979200), where 2522 objective 19309 sends the player (2522, Dofus pour les noobs, «Têtes de ponte»). Cell from the client's quest data."
+    },
+    {
+      "map": 236980224,
+      "npc": 7671,
+      "cell": 354,
+      "orientation": 3,
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "why": "Queen Mzkzronabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
+    },
+    {
+      "map": 236980224,
+      "npc": 7672,
+      "cell": 368,
+      "orientation": 3,
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "why": "Queen Zzzzmabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
+    },
+    {
+      "map": 236980224,
+      "npc": 7673,
+      "cell": 382,
+      "orientation": 3,
+      "criterion": "(Qa=2522&Qo>19309&Qo<19310)|(Qa=2516&Qo>19305&Qo<19306)",
+      "why": "Queen Alzkzabz in the queens' chamber, present for 2522 objective 19310 and for 2516 objective 19306 (client quest data, Dofus pour les noobs, «Têtes de ponte»). Cell chosen on the walkable cells of the map."
+    },
+    {
+      "map": 235799552,
+      "npc": 7668,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2516&Qo>19339&Qo<19311",
+      "why": "The humming machine (Máquina zumbante) inside the thermoprobe, on the cell of the machine element 539076; it stays until the Krosmoglob blast neutralises it (19311) (2516, Dofus pour les noobs, «Le vol des bourdons»)."
+    },
+    {
+      "map": 235799552,
+      "npc": 7698,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "HA=762&Qa=2516&Qo>19306&Qo<19313",
+      "why": "The corporal's Krosmoglob appears in the probe once the player has used his sign (item 31560 gives the alteration 762) and stays through the blast and the examination of the debris (2516, Dofus pour les noobs, «Le vol des bourdons»). Cell from the client's derived placement."
+    },
+    {
+      "map": 235799552,
+      "npc": 7703,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2516&Qo>19311&Qo<19313",
+      "why": "The machine reduced to ashes stands on the machine's own cell (element 539076) once the blast has destroyed it (2516, Dofus pour les noobs, «Le vol des bourdons»)."
+    },
+    {
+      "npc": 5691,
+      "map": 209190912,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2197&Qo<16567",
+      "why": "The Aerdalian merchant [19,-32] who sells the offering (16566): «Parlez à la Marchande aerdalienne en [19,-32]». INFERRED cell, walkable; Dofus pour les noobs («Sang d'encre»)"
+    },
+    {
+      "npc": 5692,
+      "map": 209191170,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2197&Qo>16568&Qo<16569",
+      "why": "A Pandikaze assassin of the ambush at [19,-34] (16569): «Soudain vous etes pris en embuscade par un groupe d'Assassin Pandikaze». INFERRED cell; Dofus pour les noobs («Sang d'encre»)"
+    },
+    {
+      "npc": 5690,
+      "map": 209191170,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2197&Qo>16569&Qo<16570",
+      "why": "Ikunochi after the ambush [19,-34] until she is thanked (16570); the derived placement stood there for everyone. Dofus pour les noobs («Sang d'encre»)"
+    },
+    {
+      "npc": 5698,
+      "map": 209192709,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=2197&Qo>16570&Qo<16572",
+      "why": "The Pandisidente guardian at the entrance of the camp [22,-37] (16571). INFERRED cell, walkable; Dofus pour les noobs («Sang d'encre»)"
+    },
+    {
+      "npc": 5693,
+      "map": 209192710,
+      "cell": 346,
+      "orientation": 1,
+      "criterion": "Qa=2197&Qo>16571&Qo<16572",
+      "why": "The master Pandora in his residence [22,-38] (16572). INFERRED cell, walkable; Dofus pour les noobs («Sang d'encre»)"
+    },
+    {
+      "npc": 5570,
+      "map": 207624192,
+      "cell": 257,
+      "orientation": 3,
+      "criterion": "(Qa=2150&Qo>16383&Qo<16512)|(Qa=2197&Qo>16573&Qo<16574)",
+      "why": "Pandawelo manifested in the Pandassembly hall once the Daimia has called him (2150's 16383, her «Seguir las instrucciones de la Daimia», 53430, brings him in) until the drink (16512): «Placez-vous sur le tapis devant l'estrade pour voir Le Grandapan faire son apparition» (Dofus pour les noobs, «À la croisée des mondes»). INFERRED cell: the estrade's walkable edge behind the mat (270). And in «Sudando tinta» (2197) once the Daimia has heard of the ink dofus (16573) until the drink (16574): «Placez-vous sur le tapis devant l'estrade afin de faire apparaitre le Grandapan»."
+    },
+    {
+      "map": 235799552,
+      "npc": 7674,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2523&Qo<19316&(PO=31583|PO=31981|PO=31982)",
+      "why": "The technomage under pressure (7674) arrives in the probe once the player wears a Bzzulky eidolon from the eidolonic veil (2523, Dofus pour les noobs, «Insectarismo»). Cell chosen on the walkable cells of the map."
     }
   ]
 }

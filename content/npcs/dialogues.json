@@ -49503,7 +49503,8 @@
       "opening": 40970,
       "openings": [
         { "quest": 2150, "pending": 16384, "message": 40974 },
-        { "quest": 2150, "objective": 16384, "pending": 16512, "message": 40976 }
+        { "quest": 2150, "objective": 16384, "pending": 16512, "message": 40976 },
+        { "quest": 2197, "objective": 16573, "pending": 16574, "message": 40976 }
       ],
       "lines": [
         {
@@ -49530,11 +49531,13 @@
           "choices": [
             { "reply": 53352, "quest": 2150, "afterObjective": 16384, "beforeObjective": 16512, "holds": 23179, "takes": 23179, "passage": 557002, "completes": 16512, "params": [[30, 16512]] },
             { "reply": 53353, "quest": 2150, "afterObjective": 16384, "beforeObjective": 16512, "holds": 23180, "takes": 23180, "passage": 557002, "completes": 16512, "params": [[30, 16512]] },
+            { "reply": 53352, "quest": 2197, "afterObjective": 16573, "beforeObjective": 16574, "holds": 23179, "takes": 23179, "passage": 557002, "completes": 16574, "params": [[30, 16574]] },
+            { "reply": 53353, "quest": 2197, "afterObjective": 16573, "beforeObjective": 16574, "holds": 23180, "takes": 23180, "passage": 557002, "completes": 16574, "params": [[30, 16574]] },
             { "reply": 53351 }
           ]
         }
       ],
-      "why": "Pandawelo manifested in the Pandassembly hall in «En la encrucijada de los mundos» (2150). «OoOm... Por fin estás aquí» (40974); «Inclinarte delante del guía espiritual de los pandawas.» (53356) does 16384; the ink of destiny (40975, either reply 53355 or 53354) and «antes bebe un poco de leche fermentada… Pandasahi o Pandaporo» (40976, also his greeting until the drink): «Beber una jarra de Pandasahi.» (53352) or «… de Pandaporo.» (53353), offered with the jar carried (23179, 23180), takes it, does 16512 and leads into the Ether (passage 557002); «Ir a por la bebida necesaria.» (53351) goes to buy one at the tavern. His own greeting otherwise is 40970 with «Dejarlo que se beba las palabras de la diosa y marcharte.» (53347). 53357 and 53358 repeat the two drinks and are left out. Dofus pour les noobs («À la croisée des mondes»): «vous devrez boire du Pandazahi ou du Pandaporo (achat taverne en [20,-29]) aux choix … afin de pouvoir entendre la voix de la Déesse»."
+      "why": "Pandawelo manifested in the Pandassembly hall in «En la encrucijada de los mundos» (2150). «OoOm... Por fin estás aquí» (40974); «Inclinarte delante del guía espiritual de los pandawas.» (53356) does 16384; the ink of destiny (40975, either reply 53355 or 53354) and «antes bebe un poco de leche fermentada… Pandasahi o Pandaporo» (40976, also his greeting until the drink): «Beber una jarra de Pandasahi.» (53352) or «… de Pandaporo.» (53353), offered with the jar carried (23179, 23180), takes it, does 16512 and leads into the Ether (passage 557002); «Ir a por la bebida necesaria.» (53351) goes to buy one at the tavern. His own greeting otherwise is 40970 with «Dejarlo que se beba las palabras de la diosa y marcharte.» (53347). 53357 and 53358 repeat the two drinks and are left out. Dofus pour les noobs («À la croisée des mondes»): «vous devrez boire du Pandazahi ou du Pandaporo (achat taverne en [20,-29]) aux choix … afin de pouvoir entendre la voix de la Déesse». Also «Sudando tinta» (2197, 16574): the same drink and the same way into the Ether. Dofus pour les noobs («Sang d'encre»)"
     },
   {
       "npc": 5633,
@@ -49610,6 +49613,9 @@
       "npc": 5598,
       "map": 207618048,
       "opening": 41058,
+      "openings": [
+        { "quest": 2197, "objective": 16574, "pending": 16575, "message": 41408 }
+      ],
       "lines": [
         {
           "message": 41058,
@@ -49647,9 +49653,45 @@
           "choices": [
             { "reply": 53467, "quest": 2150, "beforeObjective": 16385, "passage": 559801, "completes": 16385, "params": [[30, 16385]] }
           ]
+        },
+        {
+          "message": 41408,
+          "choices": [
+            { "reply": 53924, "next": 41409, "quest": 2197, "afterObjective": 16574, "beforeObjective": 16575, "holds": 23240, "completes": 16575, "params": [[30, 16575]] }
+          ]
+        },
+        {
+          "message": 41409,
+          "choices": [
+            { "reply": 53923, "next": 41410 }
+          ]
+        },
+        {
+          "message": 41410,
+          "choices": [
+            { "reply": 53921, "next": 41411 }
+          ]
+        },
+        {
+          "message": 41411,
+          "choices": [
+            { "reply": 53920, "next": 41412 }
+          ]
+        },
+        {
+          "message": 41412,
+          "choices": [
+            { "reply": 53919, "next": 41413 }
+          ]
+        },
+        {
+          "message": 41413,
+          "choices": [
+            { "reply": 53918 }
+          ]
         }
       ],
-      "why": "Orukam, the black dragon, in the Ether in «En la encrucijada de los mundos» (2150): silent with rage (41058) until Imagiro has spoken (mark -2150005); then «Saludar al dragón con prudencia.» (53473): «No eres más que un mortal» (41053, either 53472 or 53471); the Two who were One (41054); the dofus, the bond between the dragon and Pandala (41055); «¿Cómo se puede encontrar el dofus?» (53469): the Hand of the Goddess (41056); the claws of the elements (41057); «Disponerte a plantearle una última pregunta.» (53467) does 16385 and he throws the character out, to the Pandassembly hall (passage 559801). Dofus pour les noobs («À la croisée des mondes»): «La conversation se finie brutalement, le dragon vous expulse»."
+      "why": "Orukam, the black dragon, in the Ether in «En la encrucijada de los mundos» (2150): silent with rage (41058) until Imagiro has spoken (mark -2150005); then «Saludar al dragón con prudencia.» (53473): «No eres más que un mortal» (41053, either 53472 or 53471); the Two who were One (41054); the dofus, the bond between the dragon and Pandala (41055); «¿Cómo se puede encontrar el dofus?» (53469): the Hand of the Goddess (41056); the claws of the elements (41057); «Disponerte a plantearle una última pregunta.» (53467) does 16385 and he throws the character out, to the Pandassembly hall (passage 559801). Dofus pour les noobs («À la croisée des mondes»): «La conversation se finie brutalement, le dragon vous expulse». «Sudando tinta» (2197, 16575): the ink dofus shown (53924 -> 41408), the egg restored (41409), «Tengo absoluta certeza» (53921) and what awaits the guardian of the domakuro (41411..41413). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts. The objective hands the ink dofus over itself, so the reply no longer takes it."
     },
   {
       "npc": 5584,
@@ -49699,7 +49741,11 @@
             { "reply": 53886, "next": 41383, "beforeQuest": 2153, "criterion": "Qf=2152&PL>109" },
             { "reply": 53892, "next": 41387, "quest": 2153, "afterObjective": 16429, "beforeObjective": 16430 },
             { "reply": 53898, "next": 41392, "beforeQuest": 2154, "criterion": "Qf=2153&PL>119" },
-            { "reply": 53361, "next": 40979, "quest": 2154, "afterObjective": 16562, "beforeObjective": 16563 }
+            { "reply": 53361, "next": 40979, "quest": 2154, "afterObjective": 16562, "beforeObjective": 16563 },
+            { "reply": 52868, "next": 40587, "beforeQuest": 2155, "criterion": "Qf=2154&PL>119" },
+            { "reply": 53908, "next": 41397, "quest": 2155, "afterObjective": 16503, "beforeObjective": 16504, "completes": 16504, "params": [[30, 16504]] },
+            { "reply": 53912, "next": 41401, "beforeQuest": 2197, "criterion": "Qf=2155&PL>119" },
+            { "reply": 53915, "next": 41404, "quest": 2197, "afterObjective": 16572, "beforeObjective": 16573, "completes": 16573, "params": [[30, 16573]] }
           ]
         },
         {
@@ -50117,11 +50163,38 @@
         {
           "message": 40980,
           "choices": [
-            { "reply": 53359 }
+            { "reply": 53359 },
+            { "reply": 52868, "next": 40587, "beforeQuest": 2155, "criterion": "Qf=2154&PL>119" }
           ]
+        },
+        {
+          "message": 40587,
+          "choices": [
+            { "reply": 52871, "startsQuest": 2155, "params": [[34, 2155]] }
+          ]
+        },
+        {
+          "message": 41397,
+          "choices": [
+            { "reply": 53907, "next": 41401 }
+          ]
+        },
+        {
+          "message": 41401,
+          "choices": [
+            { "reply": 53906, "next": 41400, "startsQuest": 2197, "params": [[34, 2197]] }
+          ]
+        },
+        {
+          "message": 41400,
+          "choices": []
+        },
+        {
+          "message": 41404,
+          "choices": []
         }
       ],
-      "why": "Daimia Hikomi in the audience room (207624194) in «En la encrucijada de los mundos» (2150). Her greeting (40581); «Inclinarte ante la Daimia.» (53440), once the Pandarin has let the character in (16379): «¿Por qué estás aquí?» (41025); the shaman's advice (53439, 41026); «Deseo encarecidamente hablar con Pandawelo.» (53438): he lives on the astral plane (41027) and in the sacred precinct (41028); she will bring the meeting about (41029, «Así es.», 53435); first the test of the Pandasiman (41030, 53434); Master Kuatinbe in the dojo (41031); «Darle las gracias e inclinarte antes de despedirte.» (53433) does 16380. Back from the Ether: «Tratar de resumir lo acontecido en la encrucijada de los mundos.» (53444): «¿La cumplirás…?» (41032); «Cumpliré la misión de principio a fin.» (53442) does 16386 and ends the quest, then the old spirits to find (41033, «La verdad es que no sé por dónde empezar.», 53441, where 2151 «Sous le bois de sa colère» follows); «Voy a pensármelo.» (53443) leaves it for later. Dofus pour les noobs («À la croisée des mondes»): «Enfin parlez à la Daimya Hikomi et inclinez-vous devant elle « S'incliner devant la Daimya »» and «« Répondre que vous accomplirez cette quête jusqu'au bout »». «Claro como el aguardiente» (2170, Dofus pour les noobs («Les habitudes ont l'eau-de-vie dure»)): «Darle la botella de shake a la daimia explicándole la situación.» (55301) hands over the exceptional shake (16734) -> 42465, 55300 -> 42466, 55299 -> 42467, 55298 leaves; after the raid «Explicar los eventos más recientes.» (55310) -> 42470 ... 42475 and «Prepararte para volver a Akwadala.» (55304) is 16740, with her decree (23055). Chain order INFERRED from the descending ids. «Más leña al fuego» (2151): at the end of 2150 «La verdad es que no sé por dónde empezar.» (53441, to whoever may take 2151) and, from her greeting, «Todo listo por mi parte para ir en busca de la primera garra elemental.» (53711) lead to the same talk: explore Plantala (41234/41240, «Cuéntame más.» 53704/53710), bamboo (41235/41241, «¿Qué es lo que os preocupa?» 53703/53709), the attacks and the ranger lost to the spirit (41236/41242, «Seguir escuchando.» 53702/53708), the shortage (41237/41243, «¿A qué se debe la ira del Espíritu?» 53701/53707), speak to the spirit (41238/41244); «Aceptar esta misión que te permitirá ver al Espíritu del Bosque.» (53700/53706) starts 2151 and its step line «Ve a ver a Kykori al taller de leñadores.» (41239/41245, «Seguiré tu sugerencia.» 53699/53705). With the register (23414) after the fight (16400): «Contarle lo que has averiguado de la sobreexplotación del bambú y enseñarle el registro de Kykori.» (53717): consternation (41246), «Tú intentaste arreglarlo enviando a la guardabosques.» (53716), 41247, «Puede que la ira del protector del bosque se acabe calmando con el tiempo.» (53715), soften the guardian (41248), «Ver al pandawa salir de la sala.» (53714), a blessed shoot for Kodámade (41249), «Me parece una buena iniciativa.» (53713), you will give it (41250), «Agradecerle su ayuda y esperar al sirviente.» (53712) takes the register, calls the servant (5674) and does 16401. With the claw (16408): «Kodámade ha aceptado el brote de bambú sagrado.» (53843), her prayer (41344), «Mostrarle la garra del bosque con cierto orgullo.» (53842), how was it (41345), «Tuve que hacer un pacto con el espíritu.» (53841) does 16409 and ends the quest, «Siempre hay un coste» (41346), «¿Cuál es el siguiente viaje?» (53840), Tierradala (41347), «¿Qué sabes de la región?» (53839) closes until «En nombre del Arte» (2152) is written. Dofus pour les noobs («Sous le bois de sa colère»): «La quête se lance à la suite de la précédente … auprès de Daimya Hikomi», «montrez ce registre à la Daimya Hikomi» and «La quête se termine mais en continuant votre conversation avec la Daimya, vous obtenez la prochaine quête». INFERRED: the register is taken. «Au nom de l'Art» (2152): 52867 -> 40585 -> 52866 -> 40586 -> 52865 'Mostrarle la garra de la roca' closes 16456 (Dofus pour les noobs («Au nom de l'Art»)). The offer of 2152 runs through 40782, the line its step declares, which says the same words as 41350. INFERRED: reply-to-line pairing follows the message order of the client texts. «La jetée des enfants perdus» (2153): Daimia Hikomi starts it after 2152 (53891..53887, or 53886..53882 from the opening) and closes 16430 (53892..53893, then 53897). INFERRED: the reply pairing follows message order. Dofus pour les noobs («La jetée des enfants perdus») «El festival del farol» (2154): Daimia Hikomi starts it from 2153's farewell (53898 on 41391, or from the opening) through 40861..40864 (53901, 53902, 53900, 53899) and closes 16563 with 53361 (40979), 53360 (40980) and 53359. Dofus pour les noobs («Le festival de la lanterne»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Daimia Hikomi in the audience room (207624194) in «En la encrucijada de los mundos» (2150). Her greeting (40581); «Inclinarte ante la Daimia.» (53440), once the Pandarin has let the character in (16379): «¿Por qué estás aquí?» (41025); the shaman's advice (53439, 41026); «Deseo encarecidamente hablar con Pandawelo.» (53438): he lives on the astral plane (41027) and in the sacred precinct (41028); she will bring the meeting about (41029, «Así es.», 53435); first the test of the Pandasiman (41030, 53434); Master Kuatinbe in the dojo (41031); «Darle las gracias e inclinarte antes de despedirte.» (53433) does 16380. Back from the Ether: «Tratar de resumir lo acontecido en la encrucijada de los mundos.» (53444): «¿La cumplirás…?» (41032); «Cumpliré la misión de principio a fin.» (53442) does 16386 and ends the quest, then the old spirits to find (41033, «La verdad es que no sé por dónde empezar.», 53441, where 2151 «Sous le bois de sa colère» follows); «Voy a pensármelo.» (53443) leaves it for later. Dofus pour les noobs («À la croisée des mondes»): «Enfin parlez à la Daimya Hikomi et inclinez-vous devant elle « S'incliner devant la Daimya »» and «« Répondre que vous accomplirez cette quête jusqu'au bout »». «Claro como el aguardiente» (2170, Dofus pour les noobs («Les habitudes ont l'eau-de-vie dure»)): «Darle la botella de shake a la daimia explicándole la situación.» (55301) hands over the exceptional shake (16734) -> 42465, 55300 -> 42466, 55299 -> 42467, 55298 leaves; after the raid «Explicar los eventos más recientes.» (55310) -> 42470 ... 42475 and «Prepararte para volver a Akwadala.» (55304) is 16740, with her decree (23055). Chain order INFERRED from the descending ids. «Más leña al fuego» (2151): at the end of 2150 «La verdad es que no sé por dónde empezar.» (53441, to whoever may take 2151) and, from her greeting, «Todo listo por mi parte para ir en busca de la primera garra elemental.» (53711) lead to the same talk: explore Plantala (41234/41240, «Cuéntame más.» 53704/53710), bamboo (41235/41241, «¿Qué es lo que os preocupa?» 53703/53709), the attacks and the ranger lost to the spirit (41236/41242, «Seguir escuchando.» 53702/53708), the shortage (41237/41243, «¿A qué se debe la ira del Espíritu?» 53701/53707), speak to the spirit (41238/41244); «Aceptar esta misión que te permitirá ver al Espíritu del Bosque.» (53700/53706) starts 2151 and its step line «Ve a ver a Kykori al taller de leñadores.» (41239/41245, «Seguiré tu sugerencia.» 53699/53705). With the register (23414) after the fight (16400): «Contarle lo que has averiguado de la sobreexplotación del bambú y enseñarle el registro de Kykori.» (53717): consternation (41246), «Tú intentaste arreglarlo enviando a la guardabosques.» (53716), 41247, «Puede que la ira del protector del bosque se acabe calmando con el tiempo.» (53715), soften the guardian (41248), «Ver al pandawa salir de la sala.» (53714), a blessed shoot for Kodámade (41249), «Me parece una buena iniciativa.» (53713), you will give it (41250), «Agradecerle su ayuda y esperar al sirviente.» (53712) takes the register, calls the servant (5674) and does 16401. With the claw (16408): «Kodámade ha aceptado el brote de bambú sagrado.» (53843), her prayer (41344), «Mostrarle la garra del bosque con cierto orgullo.» (53842), how was it (41345), «Tuve que hacer un pacto con el espíritu.» (53841) does 16409 and ends the quest, «Siempre hay un coste» (41346), «¿Cuál es el siguiente viaje?» (53840), Tierradala (41347), «¿Qué sabes de la región?» (53839) closes until «En nombre del Arte» (2152) is written. Dofus pour les noobs («Sous le bois de sa colère»): «La quête se lance à la suite de la précédente … auprès de Daimya Hikomi», «montrez ce registre à la Daimya Hikomi» and «La quête se termine mais en continuant votre conversation avec la Daimya, vous obtenez la prochaine quête». INFERRED: the register is taken. «Au nom de l'Art» (2152): 52867 -> 40585 -> 52866 -> 40586 -> 52865 'Mostrarle la garra de la roca' closes 16456 (Dofus pour les noobs («Au nom de l'Art»)). The offer of 2152 runs through 40782, the line its step declares, which says the same words as 41350. INFERRED: reply-to-line pairing follows the message order of the client texts. «La jetée des enfants perdus» (2153): Daimia Hikomi starts it after 2152 (53891..53887, or 53886..53882 from the opening) and closes 16430 (53892..53893, then 53897). INFERRED: the reply pairing follows message order. Dofus pour les noobs («La jetée des enfants perdus») «El festival del farol» (2154): Daimia Hikomi starts it from 2153's farewell (53898 on 41391, or from the opening) through 40861..40864 (53901, 53902, 53900, 53899) and closes 16563 with 53361 (40979), 53360 (40980) and 53359. Dofus pour les noobs («Le festival de la lanterne»). INFERRED: reply-to-line pairing follows the message order of the client texts. «El equilibrio de fuerzas» (2155): the question about the Wind Spirit (52868, from the opening or the farewell of 2154) leads to 40587 and «Me gustaría conocerlo» (52871) starts it; «Enseñarle la garra...» (53908) closes 16504 and leads to 41397. Dofus pour les noobs («L'équilibre des forces»). INFERRED: reply-to-line pairing follows the message order of the client texts. Dofus pour les noobs («Sang d'encre»): after 2155 (41397 -> 53907 -> 41401, 53906 starts «Sudando tinta» on its step line 41400; 53912 offers it again from the menu), and the ink dofus reported (53915 -> 41404, 16573). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
   {
       "npc": 5600,
@@ -85441,6 +85514,7 @@
       "map": 234752517,
       "opening": 57975,
       "openings": [
+        { "criterion": "Qa=2523&Qo>19318&Qo<19319", "message": 57995 },
         { "criterion": "Qa=2516&Qo>19301&Qo<19302", "message": 57991 },
         { "criterion": "Qa=2520&Qo>19295&Qo<19296", "message": 57958 },
         { "criterion": "Qa=2520&Qo>19294&Qo<19295", "message": 57968 },
@@ -85667,9 +85741,27 @@
           "choices": [
             { "reply": 79264, "gives": 31559, "completes": 19302, "params": [[30, 19302]], "quest": 2516 }
           ]
+        },
+        {
+          "message": 57995,
+          "choices": [
+            { "reply": 79271, "next": 57996 }
+          ]
+        },
+        {
+          "message": 57996,
+          "choices": [
+            { "reply": 79270, "next": 57997 }
+          ]
+        },
+        {
+          "message": 57997,
+          "choices": [
+            { "reply": 79269 }
+          ]
         }
       ],
-      "why": "Cabo Goblasto (7659), Osavane outpost: «Un problema de envergadura» / «Un problème de taille» (2520, Dofus pour les noobs, «Un problème de taille»). The client's lines in their order: he listens to the Krosmoglob (57975 to 57977), 57970 greets; the reducer (57971 to 57974, 79240 hands the quest and the reducer 31493); «Prueba el reductor delante de Goblasto» (19285) closes on 79229 once the look 31495 is on; 79246 once it is gone asks what failed (57978 to 57986) and 79247/79253 «Recoger el material» hands the telekametro (31498) and closes 19286; the deliveries (79257 closes the four captures and asks the four alterations: «Donnez lui les captures des Kabombz»; 79262 closes 19294 and takes the telekametro), the failed machine (57989, 57966 to 57968) and the end (57958 to 57965, 19296). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cabo Goblasto (7659), Osavane outpost: «Un problema de envergadura» / «Un problème de taille» (2520, Dofus pour les noobs, «Un problème de taille»). The client's lines in their order: he listens to the Krosmoglob (57975 to 57977), 57970 greets; the reducer (57971 to 57974, 79240 hands the quest and the reducer 31493); «Prueba el reductor delante de Goblasto» (19285) closes on 79229 once the look 31495 is on; 79246 once it is gone asks what failed (57978 to 57986) and 79247/79253 «Recoger el material» hands the telekametro (31498) and closes 19286; the deliveries (79257 closes the four captures and asks the four alterations: «Donnez lui les captures des Kabombz»; 79262 closes 19294 and takes the telekametro), the failed machine (57989, 57966 to 57968) and the end (57958 to 57965, 19296). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fix: the 79246 gate as quest/afterObjective/beforeObjective fields plus the look gone (PO!31495). Fix: isolate the 79246 gate (quest, afterObjective, beforeObjective only; the look-gone check dropped to find why the reply was hidden). Restore the look-gone gate of the telekametro reply (DPLN: lose the Mirgrillon look in a fight first); 31495 is the look item the reducer gives. Restore takesAlterations on 79257 (the hand-in of the four captured Kabombz alterations), lost when the line was rewritten. Veils: 5 eidolonic veils of the Fortachobz (31584) handed by the replies of 57963 (DPLN reward list; the client's step reward holds only 31494 and the Orichor). Cabo Goblasto (7659), outpost: the thermoprobe's buzzing («Qué me estás contando? ¿Zumbidos?», 57991), the repulsive-field theory (57992), sabotage (57993) and the flux switch (31559) plus the Krosmoglob sign (31560) (57994), 79264 closes 19302 (2516, Dofus pour les noobs, «A vuelo de zángano»). The sign is handed with the switch, as the guide says. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Cabo Goblasto (7659), Osavane outpost: «Un problema de envergadura» / «Un problème de taille» (2520, Dofus pour les noobs, «Un problème de taille»). The client's lines in their order: he listens to the Krosmoglob (57975 to 57977), 57970 greets; the reducer (57971 to 57974, 79240 hands the quest and the reducer 31493); «Prueba el reductor delante de Goblasto» (19285) closes on 79229 once the look 31495 is on; 79246 once it is gone asks what failed (57978 to 57986) and 79247/79253 «Recoger el material» hands the telekametro (31498) and closes 19286; the deliveries (79257 closes the four captures and asks the four alterations: «Donnez lui les captures des Kabombz»; 79262 closes 19294 and takes the telekametro), the failed machine (57989, 57966 to 57968) and the end (57958 to 57965, 19296). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cabo Goblasto (7659), Osavane outpost: «Un problema de envergadura» / «Un problème de taille» (2520, Dofus pour les noobs, «Un problème de taille»). The client's lines in their order: he listens to the Krosmoglob (57975 to 57977), 57970 greets; the reducer (57971 to 57974, 79240 hands the quest and the reducer 31493); «Prueba el reductor delante de Goblasto» (19285) closes on 79229 once the look 31495 is on; 79246 once it is gone asks what failed (57978 to 57986) and 79247/79253 «Recoger el material» hands the telekametro (31498) and closes 19286; the deliveries (79257 closes the four captures and asks the four alterations: «Donnez lui les captures des Kabombz»; 79262 closes 19294 and takes the telekametro), the failed machine (57989, 57966 to 57968) and the end (57958 to 57965, 19296). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fix: the 79246 gate as quest/afterObjective/beforeObjective fields plus the look gone (PO!31495). Fix: isolate the 79246 gate (quest, afterObjective, beforeObjective only; the look-gone check dropped to find why the reply was hidden). Restore the look-gone gate of the telekametro reply (DPLN: lose the Mirgrillon look in a fight first); 31495 is the look item the reducer gives. Restore takesAlterations on 79257 (the hand-in of the four captured Kabombz alterations), lost when the line was rewritten. Veils: 5 eidolonic veils of the Fortachobz (31584) handed by the replies of 57963 (DPLN reward list; the client's step reward holds only 31494 and the Orichor). Cabo Goblasto (7659), outpost: the thermoprobe's buzzing («Qué me estás contando? ¿Zumbidos?», 57991), the repulsive-field theory (57992), sabotage (57993) and the flux switch (31559) plus the Krosmoglob sign (31560) (57994), 79264 closes 19302 (2516, Dofus pour les noobs, «A vuelo de zángano»). The sign is handed with the switch, as the guide says. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Corporal Goblasto (7659) at the outpost: hears of the Steamer sect and the stasili (57995-57997); the reply 79269 sends the player to the rariborivores' territory (2523 19319, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     },
     {
       "npc": 2532,
@@ -85859,6 +85951,7 @@
       "map": 234750978,
       "opening": 57904,
       "openings": [
+        { "criterion": "Qa=2523&Qo>19316&Qo<19318", "message": 57911 },
         { "criterion": "Qa=2516", "message": 57911 },
         { "criterion": "PL>149&Qf=2515&Qa!2516&Qf!2516", "message": 57885 },
         { "criterion": "(WE=230|WE=255)&Qa=2515&Qo>19275&Qo<19279", "message": 57908 },
@@ -85942,10 +86035,22 @@
         },
         {
           "message": 57911,
+          "choices": [
+            { "reply": 79161, "next": 57912, "criterion": "Qa=2523&Qo>19316&Qo<19317" }
+          ]
+        },
+        {
+          "message": 57912,
+          "choices": [
+            { "reply": 79160, "next": 57913 }
+          ]
+        },
+        {
+          "message": 57913,
           "choices": []
         }
       ],
-      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Sacerdotisa de Osamodas (7641), Osavora [2,16!]: 2515 (Dofus pour les noobs, «Ça barde là-haut»). First visit 57904 to 57905: 79148 (the blessing the captain mentioned), 79149 «Pretendo escalar hasta la cima», 79147, then the season's «Seguir escuchando» (79142/79144/79146) to the request 57906/57907/57908 (milk, blood, lymph; world events 228|252, 229|254, 230|255 as the client's own drop rows have them). 79153 «Aquí está el recurso» hands the three items of the season (its binding spends them) and 57909 pours them; 58724 sends her visitor to the statue's voice; once he has heard it 57884 and 79122 «Sentir el poder de la bendición» close the quest and put the alteration 755 «Bendición de Osamodas» on him. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The intro (57904 to 57905) ends by closing 19275 (the talk objective) so that it is not ticked on the greeting and the later visits open on the season's request. Sacerdotisa de Osamodas (7641), Osavora [2,16!]: «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»). Once 2515 is finished she greets with the quest's own step line 57885 and 79158 «Ya puedo iniciar la misión que me ha encomendado Osamodas» starts it (criterion of the quest: level 150, 2515 done); 57911 repeats the advice while it is under way. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Priestess of Osamodas (7641): the player shows the technomage's symbol (79161); she has seen it in a ruined temple of Sufokia (57912) and calls the Oktaugur (57913) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     },
     {
       "npc": 7731,
@@ -96099,6 +96204,7 @@
       "map": 235799811,
       "opening": 58026,
       "openings": [
+        { "criterion": "Qa=2516&Qo>19304&Qo<19306&Qa!2522&Qf!2522", "message": 58186 },
         { "criterion": "Qa=2516&Qo>19300&Qo<19301", "message": 58187 },
         { "criterion": "Qa=2521&Qo>19338&Qo<19335", "message": 58186 },
         { "criterion": "Qa=2516&Qo>19299&Qa!2521&Qf!2521&Qo<19300", "message": 58180 },
@@ -96161,7 +96267,8 @@
         {
           "message": 58186,
           "choices": [
-            { "reply": 79569, "quest": 2521, "completes": 19335, "params": [[30, 19335]] }
+            { "reply": 79569 },
+            { "reply": 79578, "next": 58192, "criterion": "Qa=2516&Qo>19304" }
           ]
         },
         {
@@ -96194,9 +96301,21 @@
           "choices": [
             { "reply": 79570, "completes": 19301, "params": [[30, 19301]], "quest": 2516 }
           ]
+        },
+        {
+          "message": 58192,
+          "choices": [
+            { "reply": 79577, "next": 58193 }
+          ]
+        },
+        {
+          "message": 58193,
+          "choices": [
+            { "reply": 79576, "startsQuest": 2522, "params": [[34, 2522]] }
+          ]
         }
       ],
-      "why": "Cuadrabz curioso (7666), the nest's [23,27]: first conversation of «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»): he is baffled by the thermosonde (58026/58027), the character tries to ask (79555); he does not understand; the wing-flap «bzzzzzz» (79554) or the «krrr» (79559) and the answer (79558/79565) lead to his shrug (58180/58183), and 79566/79560 «Decidir aprender el idioma de los kabombz» close 19299 and start 2521 (givers: him). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666), the nest's [23,27]: first conversation of «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»): he is baffled by the thermosonde (58026/58027), the character tries to ask (79555); he does not understand; the wing-flap «bzzzzzz» (79554) or the «krrr» (79559) and the answer (79558/79565) lead to his shrug (58180/58183), and 79566/79560 «Decidir aprender el idioma de los kabombz» close 19299 and start 2521 (givers: him). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666): 79566/79560 «Decidir aprender el idioma» close 19299 (the failed conversation); talking to him again (58181 «se encoge de hombros y te ignora») 79551 «Decidir aprender el idioma de los kabombz» starts «Estos bichos son la bombz» (2521, his own step line). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666): after the krakbz, 79569 «Grandzbz zondzbz dzrangzrbz Kabombz?» (the translated question) closes 19335 (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); the guide's order of the NPCs of one scene is not enforced. Cuadrabz curioso (7666), after the language: «Explicar que el objeto sirve para medir la temperatura» (79575) and the translated answers (58188-58191: light, noise, insects leaving) close 19301 with 79570 «Decidir hablar del problema con el cabo Goblasto» (2516, Dofus pour les noobs, «A vuelo de zángano»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The reply that starts 2521 (79551) sits on line 58180, the dialog its first step declares; the player meets it again when talking to him after the learning conversation."
+      "why": "Cuadrabz curioso (7666), the nest's [23,27]: first conversation of «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»): he is baffled by the thermosonde (58026/58027), the character tries to ask (79555); he does not understand; the wing-flap «bzzzzzz» (79554) or the «krrr» (79559) and the answer (79558/79565) lead to his shrug (58180/58183), and 79566/79560 «Decidir aprender el idioma de los kabombz» close 19299 and start 2521 (givers: him). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666), the nest's [23,27]: first conversation of «Le vol des bourdons» (2516, Dofus pour les noobs, «Le vol des bourdons»): he is baffled by the thermosonde (58026/58027), the character tries to ask (79555); he does not understand; the wing-flap «bzzzzzz» (79554) or the «krrr» (79559) and the answer (79558/79565) lead to his shrug (58180/58183), and 79566/79560 «Decidir aprender el idioma de los kabombz» close 19299 and start 2521 (givers: him). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666): 79566/79560 «Decidir aprender el idioma» close 19299 (the failed conversation); talking to him again (58181 «se encoge de hombros y te ignora») 79551 «Decidir aprender el idioma de los kabombz» starts «Estos bichos son la bombz» (2521, his own step line). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Cuadrabz curioso (7666): after the krakbz, 79569 «Grandzbz zondzbz dzrangzrbz Kabombz?» (the translated question) closes 19335 (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); the guide's order of the NPCs of one scene is not enforced. Cuadrabz curioso (7666), after the language: «Explicar que el objeto sirve para medir la temperatura» (79575) and the translated answers (58188-58191: light, noise, insects leaving) close 19301 with 79570 «Decidir hablar del problema con el cabo Goblasto» (2516, Dofus pour les noobs, «A vuelo de zángano»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The reply that starts 2521 (79551) sits on line 58180, the dialog its first step declares; the player meets it again when talking to him after the learning conversation. Cuadrabz curioso (7666), after the guards of the probe are beaten (19304): complaining about them (79578, «Los guardias kabombz se están interponiendo»), the translation that only the queens can order them away (79577, 58192) and the decision to see the big fortachobz (79576, 58193) start «Puestas a disposición» (2522, Dofus pour les noobs, «Le vol des bourdons» and «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     },
     {
       "npc": 7685,
@@ -96553,6 +96672,996 @@
         }
       ],
       "why": "Krakbz bzrzazzlbz (7692): «S'attaquer au problème» (79696) starts the fight (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»). Krakbz bzrzazzlbz (7692): «S'attaquer au problème» (79696) starts the fight (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "npc": 7668,
+      "map": 235799552,
+      "opening": null,
+      "openings": [
+        { "criterion": "Qa=2516&Qo>19306&Qo<19311", "message": 58333 },
+        { "criterion": "Qa=2516&Qo>19339&Qo<19304", "message": 58328 }
+      ],
+      "lines": [
+        {
+          "message": 58328,
+          "choices": [
+            { "reply": 79765, "next": 58329 }
+          ]
+        },
+        {
+          "message": 58329,
+          "choices": [
+            { "reply": 79761 }
+          ]
+        },
+        {
+          "message": 58333,
+          "choices": [
+            { "reply": 79771, "next": 58334 }
+          ]
+        },
+        {
+          "message": 58334,
+          "choices": [
+            { "reply": 79768 }
+          ]
+        }
+      ],
+      "why": "Máquina zumbante (7668): «Acercarte con prudencia» (79765) shows its light (58329), «Prepararte para el combate» (79761) brings the kabombz guards (2516, Dofus pour les noobs, «A vuelo de zángano»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Máquina zumbante (7668): «Acercarte con prudencia» (79765) shows its light (58329), «Prepararte para el combate» (79761) brings the kabombz guards (2516, Dofus pour les noobs, «A vuelo de zángano»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Humming machine (7668) with the guards gone: «Prendre le temps d'étudier la machine» (79771, «Tomarte tu tiempo para estudiar la máquina») ends with the thought that the corporal's help is needed (79768) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7669,
+      "map": 235668239,
+      "opening": 58339,
+      "openings": [
+        { "criterion": "Qa=2522&Qo>19308&Qo<19309", "message": 58340 },
+        { "criterion": "Qa=2522&Qo>19307&Qo<19308", "message": 58343 },
+        { "criterion": "Qa=2522&Qo>19306&Qo<19307", "message": 58339 }
+      ],
+      "lines": [
+        {
+          "message": 58339,
+          "choices": [
+            { "reply": 79798, "next": 58348 }
+          ]
+        },
+        {
+          "message": 58348,
+          "choices": []
+        },
+        {
+          "message": 58343,
+          "choices": [
+            { "reply": 79792 }
+          ]
+        },
+        {
+          "message": 58340,
+          "choices": [
+            { "reply": 79799, "teleport": 236979200 },
+            { "reply": 79785 }
+          ]
+        }
+      ],
+      "why": "Fortachobz grande (7669) guarding the top of the Toorbz [24,23]: «Demander à voir les reines» (79798, «Pedir ver a las reinas») is answered that the queens are not available (58348) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fortachobz grande (7669) guarding the top of the Toorbz [24,23]: «Demander à voir les reines» (79798, «Pedir ver a las reinas») is answered that the queens are not available (58348) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fortachobz grande (7669), once the queens were refused (19307): «Darle la llave y entrar» (79792) is the guardian's key reply of the Puesto de Control del Bzupervibzor (dungeon 163, key 31649) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fortachobz grande (7669) after the checkpoint boss (19308): the player demands to be taken before the queens (79799) and is led up to the chamber of map 236979200 where 19309 is held (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5625,
+      "map": 209192199,
+      "opening": 40788,
+      "openings": [
+        { "quest": 2155, "objective": 16502, "pending": 16503, "message": 41459 }
+      ],
+      "lines": [
+        {
+          "message": 40788,
+          "choices": [
+            { "reply": 53143, "next": 40789, "quest": 2155, "afterObjective": 16487, "beforeObjective": 16488 }
+          ]
+        },
+        {
+          "message": 40789,
+          "choices": [
+            { "reply": 53142, "next": 40790, "quest": 2155, "afterObjective": 16487, "beforeObjective": 16488 }
+          ]
+        },
+        {
+          "message": 40790,
+          "choices": [
+            { "reply": 53141, "next": 40791, "quest": 2155, "afterObjective": 16487, "beforeObjective": 16488 }
+          ]
+        },
+        {
+          "message": 40791,
+          "choices": [
+            { "reply": 53140, "quest": 2155, "afterObjective": 16487, "beforeObjective": 16488, "completes": 16488, "params": [[30, 16488]] }
+          ]
+        },
+        {
+          "message": 41459,
+          "choices": [
+            { "reply": 53974, "next": 41460, "quest": 2155, "afterObjective": 16502, "beforeObjective": 16503 }
+          ]
+        },
+        {
+          "message": 41460,
+          "choices": [
+            { "reply": 53973, "next": 41461, "quest": 2155, "afterObjective": 16502, "beforeObjective": 16503, "gives": 23124 }
+          ]
+        },
+        {
+          "message": 41461,
+          "choices": [
+            { "reply": 53972, "quest": 2155, "afterObjective": 16502, "completes": 16503, "params": [[30, 16503]] }
+          ]
+        }
+      ],
+      "why": "The Wind Spirit of the Airedala summit, «El equilibrio de fuerzas». Dofus pour les noobs («L'équilibre des forces»): arrival (40788..40791, replies 53143, 53142, 53141, 53140) and the verdict (41459..41461, 53974, 53973 hands the Garra del viento 23124, 53972). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5626,
+      "map": 209192199,
+      "opening": 40795,
+      "lines": [
+        {
+          "message": 40795,
+          "choices": [
+            { "reply": 53146, "next": 40792, "quest": 2155, "afterObjective": 16488, "beforeObjective": 16489 },
+            { "reply": 53196, "next": 40839, "quest": 2155, "afterObjective": 16501, "beforeObjective": 16502 }
+          ]
+        },
+        {
+          "message": 40792,
+          "choices": [
+            { "reply": 53150, "next": 40793, "quest": 2155, "afterObjective": 16488, "beforeObjective": 16489 }
+          ]
+        },
+        {
+          "message": 40793,
+          "choices": [
+            { "reply": 53145, "next": 40794, "quest": 2155, "afterObjective": 16488, "beforeObjective": 16489 }
+          ]
+        },
+        {
+          "message": 40794,
+          "choices": [
+            { "reply": 53144, "quest": 2155, "afterObjective": 16488, "beforeObjective": 16489, "completes": 16489, "params": [[30, 16489]] }
+          ]
+        },
+        {
+          "message": 40839,
+          "choices": [
+            { "reply": 53195, "next": 40840, "quest": 2155, "afterObjective": 16501, "beforeObjective": 16502 }
+          ]
+        },
+        {
+          "message": 40840,
+          "choices": [
+            { "reply": 53194, "quest": 2155, "afterObjective": 16501, "beforeObjective": 16502, "completes": 16502, "params": [[30, 16502]] }
+          ]
+        }
+      ],
+      "why": "Yokaikido on the Airedala summit: leads to Jobin and Ten Rowa (40792..40794) and later fetches the Spirit (40839, 40840). Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5626,
+      "map": 209192195,
+      "opening": 40796,
+      "lines": [
+        {
+          "message": 40796,
+          "choices": [
+            { "reply": 53149, "next": 40797, "quest": 2155, "afterObjective": 16496, "beforeObjective": 16506 }
+          ]
+        },
+        {
+          "message": 40797,
+          "choices": [
+            { "reply": 53148, "next": 40798, "quest": 2155, "afterObjective": 16496, "beforeObjective": 16506 }
+          ]
+        },
+        {
+          "message": 40798,
+          "choices": [
+            { "reply": 53147, "quest": 2155, "afterObjective": 16496, "beforeObjective": 16506, "completes": 16506, "params": [[30, 16506]] }
+          ]
+        }
+      ],
+      "why": "Yokaikido at the Kozaru tower [21,-35]: the honour code (40796..40798). Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5627,
+      "map": 209192709,
+      "opening": 40800,
+      "lines": [
+        {
+          "message": 40800,
+          "choices": [
+            { "reply": 53158, "next": 40801, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 },
+            { "reply": 53162, "next": 40807, "quest": 2155, "afterObjective": 16493, "beforeObjective": 16494 }
+          ]
+        },
+        {
+          "message": 40801,
+          "choices": [
+            { "reply": 53157, "next": 40802, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 }
+          ]
+        },
+        {
+          "message": 40802,
+          "choices": [
+            { "reply": 53156, "next": 40803, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 }
+          ]
+        },
+        {
+          "message": 40803,
+          "choices": [
+            { "reply": 53155, "next": 40804, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 }
+          ]
+        },
+        {
+          "message": 40804,
+          "choices": [
+            { "reply": 53154, "next": 40805, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 }
+          ]
+        },
+        {
+          "message": 40805,
+          "choices": [
+            { "reply": 53153, "next": 40806, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491 }
+          ]
+        },
+        {
+          "message": 40806,
+          "choices": [
+            { "reply": 53152, "quest": 2155, "afterObjective": 16490, "beforeObjective": 16491, "completes": 16491, "params": [[30, 16491]] }
+          ]
+        },
+        {
+          "message": 40807,
+          "choices": [
+            { "reply": 53161, "next": 40808, "quest": 2155, "afterObjective": 16493, "beforeObjective": 16494 }
+          ]
+        },
+        {
+          "message": 40808,
+          "choices": [
+            { "reply": 53160, "next": 40809, "quest": 2155, "afterObjective": 16493, "beforeObjective": 16494 }
+          ]
+        },
+        {
+          "message": 40809,
+          "choices": [
+            { "reply": 53159, "quest": 2155, "afterObjective": 16493, "beforeObjective": 16494, "completes": 16494, "params": [[30, 16494]] }
+          ]
+        }
+      ],
+      "why": "Jobin Pandawann at the Pandissidan camp [22,-37]. Dofus pour les noobs («L'équilibre des forces»): first talk 40801..40806 (53152 sets out to find the bombers), second 40807..40809 (53159 closes 16494). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5637,
+      "map": 209190912,
+      "opening": 40799,
+      "lines": [
+        {
+          "message": 40799,
+          "choices": [
+            { "reply": 53151, "quest": 2155, "afterObjective": 16491, "beforeObjective": 16492 }
+          ]
+        }
+      ],
+      "why": "The Pandissidan bomb setters (Artillero pandisidente) at the bomb site: «Interceptar a los pandisidentes» (53151) starts the fight. Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5637,
+      "map": 209191169,
+      "opening": 40799,
+      "lines": [
+        {
+          "message": 40799,
+          "choices": [
+            { "reply": 53151, "quest": 2155, "afterObjective": 16492, "beforeObjective": 16493 }
+          ]
+        }
+      ],
+      "why": "The Pandissidan bomb setters (Artillero pandisidente) at the bomb site: «Interceptar a los pandisidentes» (53151) starts the fight. Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5629,
+      "map": 209192195,
+      "opening": 40813,
+      "openings": [
+        { "quest": 2155, "objective": 16505, "pending": 16496, "message": 40816 },
+        { "quest": 2155, "objective": 16496, "pending": 16506, "message": 40816 },
+        { "quest": 2155, "objective": 16506, "pending": 16497, "message": 40816 }
+      ],
+      "lines": [
+        {
+          "message": 40813,
+          "choices": [
+            { "reply": 53169, "next": 40814, "quest": 2155, "afterObjective": 16495, "beforeObjective": 16505 },
+            { "reply": 53174, "next": 40818, "quest": 2155, "afterObjective": 16509, "beforeObjective": 16499, "completes": 16499, "params": [[30, 16499]] }
+          ]
+        },
+        {
+          "message": 40814,
+          "choices": [
+            { "reply": 53168, "next": 40815, "quest": 2155, "afterObjective": 16495, "beforeObjective": 16505 }
+          ]
+        },
+        {
+          "message": 40815,
+          "choices": [
+            { "reply": 53166, "quest": 2155, "afterObjective": 16495, "beforeObjective": 16505 },
+            { "reply": 53167 }
+          ]
+        },
+        {
+          "message": 40816,
+          "choices": [
+            { "reply": 53171, "next": 40817, "quest": 2155, "afterObjective": 16506, "beforeObjective": 16497 },
+            { "reply": 53172 }
+          ]
+        },
+        {
+          "message": 40817,
+          "choices": [
+            { "reply": 53170, "quest": 2155, "afterObjective": 16506, "beforeObjective": 16497, "completes": 16497, "params": [[30, 16497]] }
+          ]
+        },
+        {
+          "message": 40818,
+          "choices": [
+            { "reply": 53173, "quest": 2155, "afterObjective": 16499 }
+          ]
+        }
+      ],
+      "why": "The Kozaru captain at the tower [21,-35]. Dofus pour les noobs («L'équilibre des forces»): the protest (40813..40815, 53166 fights), the offer to fight in her name (53171 -> 40817, 53170 sets out), the verdict shown (53174 -> 40818). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5628,
+      "map": 209192195,
+      "opening": 40819,
+      "openings": [
+        { "quest": 2155, "objective": 16505, "pending": 16496, "message": 40820 },
+        { "quest": 2155, "objective": 16499, "pending": 16501, "message": 40834 }
+      ],
+      "lines": [
+        {
+          "message": 40819,
+          "choices": [
+            { "reply": 53175 }
+          ]
+        },
+        {
+          "message": 40820,
+          "choices": [
+            { "reply": 53177, "next": 40821, "quest": 2155, "afterObjective": 16505, "beforeObjective": 16496 }
+          ]
+        },
+        {
+          "message": 40821,
+          "choices": [
+            { "reply": 53176, "quest": 2155, "afterObjective": 16505, "beforeObjective": 16496, "completes": 16496, "params": [[30, 16496]] }
+          ]
+        },
+        {
+          "message": 40834,
+          "choices": []
+        }
+      ],
+      "why": "Ten Rowa at the tower, caught by the guard. Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5632,
+      "map": 207884290,
+      "opening": 40823,
+      "openings": [
+        { "quest": 2155, "objective": 16509, "pending": 16499, "message": 40837 }
+      ],
+      "lines": [
+        {
+          "message": 40823,
+          "choices": [
+            { "reply": 53180, "next": 40824, "quest": 2155, "afterObjective": 16507, "beforeObjective": 16508 },
+            { "reply": 53182 }
+          ]
+        },
+        {
+          "message": 40824,
+          "choices": [
+            { "reply": 53179, "next": 40825, "quest": 2155, "afterObjective": 16507, "beforeObjective": 16508 }
+          ]
+        },
+        {
+          "message": 40825,
+          "choices": [
+            { "reply": 53181, "quest": 2155, "afterObjective": 16507, "beforeObjective": 16508, "completes": 16508, "params": [[30, 16508]], "thenNpc": 5628, "thenLine": 40822 }
+          ]
+        },
+        {
+          "message": 40837,
+          "choices": [
+            { "reply": 53192, "next": 40838, "quest": 2155, "afterObjective": 16509, "beforeObjective": 16499, "criterion": "PO!23120" },
+            { "reply": 53182 }
+          ]
+        },
+        {
+          "message": 40838,
+          "choices": [
+            { "reply": 53191, "quest": 2155, "afterObjective": 16509, "beforeObjective": 16499, "gives": 23120 }
+          ]
+        }
+      ],
+      "why": "Hanshi after the dojo's boss: the plea (40823..40825), then the verdict and the pass (40837, 40838, 23120). Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5628,
+      "map": 207884290,
+      "opening": 40822,
+      "openings": [
+        { "quest": 2155, "objective": 16499, "pending": 16501, "message": 40834 }
+      ],
+      "lines": [
+        {
+          "message": 40822,
+          "choices": [
+            { "reply": 53178, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509, "thenNpc": 5631, "thenLine": 40828 }
+          ]
+        },
+        {
+          "message": 40829,
+          "choices": [
+            { "reply": 53188, "next": 40830, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509 }
+          ]
+        },
+        {
+          "message": 40830,
+          "choices": [
+            { "reply": 53187, "next": 40831, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509 }
+          ]
+        },
+        {
+          "message": 40831,
+          "choices": [
+            { "reply": 53186, "next": 40832, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509 }
+          ]
+        },
+        {
+          "message": 40832,
+          "choices": [
+            { "reply": 53185, "next": 40833, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509 }
+          ]
+        },
+        {
+          "message": 40833,
+          "choices": [
+            { "reply": 53184, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509, "thenNpc": 5631, "thenLine": 40835 }
+          ]
+        },
+        {
+          "message": 40834,
+          "choices": []
+        }
+      ],
+      "why": "Ten Rowa in the dojo: her plea and the story of the scroll (40822, 40829..40833), taking turns with Shihan (thenNpc). Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5631,
+      "map": 207884290,
+      "opening": 40827,
+      "lines": [
+        {
+          "message": 40827,
+          "choices": [
+            { "reply": 53193 }
+          ]
+        },
+        {
+          "message": 40828,
+          "choices": [
+            { "reply": 53183, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509, "thenNpc": 5628, "thenLine": 40829 }
+          ]
+        },
+        {
+          "message": 40835,
+          "choices": [
+            { "reply": 53190, "next": 40836, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509 }
+          ]
+        },
+        {
+          "message": 40836,
+          "choices": [
+            { "reply": 53189, "quest": 2155, "afterObjective": 16508, "beforeObjective": 16509, "completes": 16509, "params": [[30, 16509]], "thenNpc": 5632, "thenLine": 40837 }
+          ]
+        }
+      ],
+      "why": "Shihan in the dojo: her outburst at the scroll (40828) and her verdict (40835, 40836), answered by Hanshi (thenNpc). Dofus pour les noobs («L'équilibre des forces») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 7669,
+      "map": 236979200,
+      "opening": 58340,
+      "openings": [
+        { "criterion": "Qa=2522&Qo>19308&Qo<19309", "message": 58340 }
+      ],
+      "lines": [
+        {
+          "message": 58340,
+          "choices": [
+            { "reply": 79799, "next": 58347 },
+            { "reply": 79784, "next": 58341 },
+            { "reply": 79785 }
+          ]
+        },
+        {
+          "message": 58347,
+          "choices": [
+            { "reply": 79783, "teleport": 236980224 }
+          ]
+        },
+        {
+          "message": 58341,
+          "choices": []
+        }
+      ],
+      "why": "Fortachobz grande (7669) in the post-boss chamber: the queens are demanded (79799), answered by the order that the dokzrobz is not obliged (58347); «También soy granuja y sinvergüenza» (79783) is the player's answer that closes 19309 and sends them to the queens' chamber (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fortachobz grande (7669) in the post-boss chamber: the queens are demanded (79799), answered by the order that the dokzrobz is not obliged (58347); «También soy granuja y sinvergüenza» (79783) is the player's answer that closes 19309 and sends them to the queens' chamber (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fortachobz grande (7669): the player's rogue answer (79783) closes 19309 and the guardian leads them to the queens' chamber, map 236980224 (79782 is the matching wait-for-the-ride reply) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7671,
+      "map": 236980224,
+      "opening": 58351,
+      "openings": [
+        { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58351 }
+      ],
+      "lines": [
+        {
+          "message": 58351,
+          "choices": [
+            { "reply": 79800, "next": 58352 },
+            { "reply": 79801 }
+          ]
+        },
+        {
+          "message": 58352,
+          "choices": [
+            { "reply": 79807, "next": 58353 },
+            { "reply": 79806, "next": 58355 }
+          ]
+        },
+        {
+          "message": 58353,
+          "choices": [
+            { "reply": 79805, "next": 58354 },
+            { "reply": 79808 }
+          ]
+        },
+        {
+          "message": 58354,
+          "choices": []
+        },
+        {
+          "message": 58355,
+          "choices": []
+        }
+      ],
+      "why": "Queen Mzkzronabz (7671): complains about the dokzrobz and the kabombz, orders them replaced by eggs (58351-58355), with the player's answers 79800-79808 (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Mzkzronabz (7671): complains about the dokzrobz and the kabombz, orders them replaced by eggs (58351-58355), with the player's answers 79800-79808 (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7672,
+      "map": 236980224,
+      "opening": 58357,
+      "openings": [
+        { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58357 }
+      ],
+      "lines": [
+        {
+          "message": 58357,
+          "choices": [
+            { "reply": 79809, "next": 58358 },
+            { "reply": 79810 }
+          ]
+        },
+        {
+          "message": 58358,
+          "choices": [
+            { "reply": 79811, "next": 58359 },
+            { "reply": 79812 }
+          ]
+        },
+        {
+          "message": 58359,
+          "choices": [
+            { "reply": 79815, "next": 58362 },
+            { "reply": 79814, "next": 58360 }
+          ]
+        },
+        {
+          "message": 58360,
+          "choices": [
+            { "reply": 79823 }
+          ]
+        },
+        {
+          "message": 58362,
+          "choices": []
+        }
+      ],
+      "why": "Queen Zzzzmabz (7672): the egg-for-egg bargain and the danger to the colony, the player mentions the machine and its guards (58357-58362, replies 79809-79823) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Zzzzmabz (7672): the egg-for-egg bargain and the danger to the colony, the player mentions the machine and its guards (58357-58362, replies 79809-79823) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7673,
+      "map": 236980224,
+      "opening": 58368,
+      "openings": [
+        { "criterion": "Qa=2516&Qo>19305&Qo<19306", "message": 58368 }
+      ],
+      "lines": [
+        {
+          "message": 58368,
+          "choices": [
+            { "reply": 79824, "next": 58369 },
+            { "reply": 79825 }
+          ]
+        },
+        {
+          "message": 58369,
+          "choices": [
+            { "reply": 79828, "next": 58370 },
+            { "reply": 79826 }
+          ]
+        },
+        {
+          "message": 58370,
+          "choices": [
+            { "reply": 79827, "next": 59169 }
+          ]
+        },
+        {
+          "message": 59169,
+          "choices": [
+            { "reply": 80987, "next": 59170 }
+          ]
+        },
+        {
+          "message": 59170,
+          "choices": [
+            { "reply": 80986 }
+          ]
+        }
+      ],
+      "why": "Queen Alzkzabz (7673): the queens order the guards away and reward the player with the dofoozbz egg; thanking them (80986) closes the negotiation (58368-58370, 59169-59170) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Queen Alzkzabz (7673): the queens order the guards away and reward the player with the dofoozbz egg; thanking them (80986) closes the negotiation (58368-58370, 59169-59170) (2522, Dofus pour les noobs, «Têtes de ponte»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7698,
+      "map": 235799552,
+      "opening": 58316,
+      "openings": [
+        { "criterion": "Qa=2516&Qo>19311&Qo<19313&PO=31576", "message": 58304 },
+        { "criterion": "Qa=2516&Qo>19311&Qo<19313", "message": 58303 },
+        { "criterion": "Qa=2516&Qo>19312&Qo<19311", "message": 58312 }
+      ],
+      "lines": [
+        {
+          "message": 58316,
+          "choices": [
+            { "reply": 79750, "next": 58318 }
+          ]
+        },
+        {
+          "message": 58318,
+          "choices": [
+            { "reply": 79748, "next": 58319 }
+          ]
+        },
+        {
+          "message": 58319,
+          "choices": [
+            { "reply": 79739 },
+            { "reply": 79738 }
+          ]
+        },
+        {
+          "message": 58312,
+          "choices": [
+            { "reply": 79749, "next": 58313 }
+          ]
+        },
+        {
+          "message": 58313,
+          "choices": [
+            { "reply": 79741, "next": 58314 }
+          ]
+        },
+        {
+          "message": 58314,
+          "choices": []
+        },
+        {
+          "message": 58303,
+          "choices": [
+            { "reply": 79726 }
+          ]
+        },
+        {
+          "message": 58304,
+          "choices": [
+            { "reply": 79732, "next": 58305 }
+          ]
+        },
+        {
+          "message": 58305,
+          "choices": [
+            { "reply": 79730, "next": 58306 }
+          ]
+        },
+        {
+          "message": 58306,
+          "choices": [
+            { "reply": 79751, "next": 58307 }
+          ]
+        },
+        {
+          "message": 58307,
+          "choices": [
+            { "reply": 79757, "next": 58309, "startsQuest": 2523, "params": [[34, 2523]] }
+          ]
+        },
+        {
+          "message": 58309,
+          "choices": [
+            { "reply": 79734, "next": 58310, "criterion": "PO=15206", "takes": 15206, "gives": 31584 },
+            { "reply": 79737, "next": 58311, "criterion": "PO!15206" }
+          ]
+        },
+        {
+          "message": 58310,
+          "choices": [
+            { "reply": 79733 }
+          ]
+        },
+        {
+          "message": 58311,
+          "choices": []
+        }
+      ],
+      "why": "Corporal Goblasto's Krosmoglob (7698) answering the sign: the player describes the humming machine (79750), he takes it for a modified steamer device and decides to blast it with orichor energy, advising to take cover (58316-58319) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Corporal Goblasto's Krosmoglob (7698) answering the sign: the player describes the humming machine (79750), he takes it for a modified steamer device and decides to blast it with orichor energy, advising to take cover (58316-58319) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Krosmoglob (7698), once the corporal has seen the machine and the player is under cover: «¿Todo listo? ¿Le doy caña?» (58312), the player confirms (79749) and watches the bolts of energy (79741), then GOBLABUNGA (58314) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Krosmoglob (7698) after the blast: the remains found in the ashes (58304) turn out to hold a distress beacon (58305-58306); the corporal suggests putting it back and disguising the player as a kabombz (58307, which is the dialogue of 2523 «Insectarismo»); the veil costs a piece of orichor fed to the Krosmoglob (58309-58310, replies 79734 and 79737) (2516 and 2523, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7703,
+      "map": 235799552,
+      "opening": 58327,
+      "lines": [
+        {
+          "message": 58327,
+          "choices": [
+            { "reply": 79760, "gives": 31576 }
+          ]
+        }
+      ],
+      "why": "The machine reduced to ashes (7703): rummaging through the ashes for a clue (79760, «Rebuscar entre el montón de cenizas en busca de una pista») yields the machine's remains (item 31576) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). The machine reduced to ashes (7703): rummaging through the ashes for a clue (79760, «Rebuscar entre el montón de cenizas en busca de una pista») yields the machine's remains (item 31576) (2516, Dofus pour les noobs, «Le vol des bourdons»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5691,
+      "map": 209190912,
+      "opening": 41502,
+      "lines": [
+        {
+          "message": 41502,
+          "choices": [
+            { "reply": 54025, "next": 41503 }
+          ]
+        },
+        {
+          "message": 41503,
+          "choices": [
+            { "reply": 54024, "buyItem": 23238, "buyPrice": 1000, "quest": 2197, "beforeObjective": 16567 },
+            { "reply": 54023 }
+          ]
+        }
+      ],
+      "why": "The Aerdalian merchant at the foot of the Airedala stairs [19,-32] (16566): the wink (54025) is a mistake (41503), and «Comprar una ofrenda de mil kamas para salvar tu orgullo» (54024) sells the Ofrenda al Gran Puda (23238) for its 1000 kamas. Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5692,
+      "map": 209191170,
+      "opening": 41504,
+      "lines": [
+        {
+          "message": 41504,
+          "choices": [
+            { "reply": 54027, "quest": 2197, "afterObjective": 16568, "beforeObjective": 16569 },
+            { "reply": 54026 }
+          ]
+        }
+      ],
+      "why": "A Pandikaze assassin of the ambush at [19,-34]: «Defender tu vida con uñas y dientes.» (54027) starts the fight beside Ikunochi (16569). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5690,
+      "map": 209191170,
+      "opening": 41505,
+      "lines": [
+        {
+          "message": 41505,
+          "choices": [
+            { "reply": 54033, "next": 41506 }
+          ]
+        },
+        {
+          "message": 41506,
+          "choices": [
+            { "reply": 54032, "next": 41507 }
+          ]
+        },
+        {
+          "message": 41507,
+          "choices": [
+            { "reply": 54031, "next": 41508 }
+          ]
+        },
+        {
+          "message": 41508,
+          "choices": [
+            { "reply": 54030, "next": 41509 }
+          ]
+        },
+        {
+          "message": 41509,
+          "choices": [
+            { "reply": 54029, "next": 41510 }
+          ]
+        },
+        {
+          "message": 41510,
+          "choices": [
+            { "reply": 54028, "gives": 23241, "quest": 2197, "afterObjective": 16569, "beforeObjective": 16571 }
+          ]
+        }
+      ],
+      "why": "Ikunochi after the ambush [19,-34] (16570): her thanks, the prey (the master Pandora), the ink dofus and the Flacon de ocultación (23241) handed over (54028). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5698,
+      "map": 209192709,
+      "opening": 41518,
+      "openings": [
+        { "quest": 2197, "objective": 16571, "pending": 16572, "message": 42056 }
+      ],
+      "lines": [
+        {
+          "message": 41518,
+          "choices": [
+            { "reply": 54048, "next": 41519, "quest": 2197, "afterObjective": 16570, "beforeObjective": 16571, "criterion": "PO>23239,0" },
+            { "reply": 54044 }
+          ]
+        },
+        {
+          "message": 41519,
+          "choices": [
+            { "reply": 54047, "quest": 2197, "afterObjective": 16570, "beforeObjective": 16571, "passage": 569801, "completes": 16571, "params": [[30, 16571]] }
+          ]
+        },
+        {
+          "message": 42056,
+          "choices": [
+            { "reply": 54739, "passage": 569801 },
+            { "reply": 54740 }
+          ]
+        }
+      ],
+      "why": "The Pandisidente guardian of the camp [22,-37]: with the Pandikaze mist on, «Poner voz grave y decir que tienes información confidencial para el maestro» (54048) lets the character up (41519, 54047) into the master's residence (16571). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5693,
+      "map": 209192710,
+      "opening": 41521,
+      "lines": [
+        {
+          "message": 41521,
+          "choices": [
+            { "reply": 54050, "next": 41522, "quest": 2197, "afterObjective": 16571, "beforeObjective": 16572 }
+          ]
+        },
+        {
+          "message": 41522,
+          "choices": [
+            { "reply": 54051, "quest": 2197, "afterObjective": 16571, "beforeObjective": 16572 },
+            { "reply": 54049, "quest": 2197, "afterObjective": 16571, "beforeObjective": 16572 }
+          ]
+        }
+      ],
+      "why": "Master Pandora in his residence [22,-38] (16572): «El dofus de tinta no te pertenece.» (54050) and the fight beside Ikunochi (54051 / 54049). Dofus pour les noobs («Sang d'encre») INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 7674,
+      "map": 235799552,
+      "opening": 58383,
+      "lines": [
+        {
+          "message": 58383,
+          "choices": [
+            { "reply": 79854, "next": 58384 },
+            { "reply": 79853, "next": 58378 }
+          ]
+        },
+        {
+          "message": 58384,
+          "choices": [
+            { "reply": 79856 }
+          ]
+        },
+        {
+          "message": 58378,
+          "choices": [
+            { "reply": 79851, "next": 58382 },
+            { "reply": 79852 }
+          ]
+        },
+        {
+          "message": 58382,
+          "choices": [
+            { "reply": 79849 }
+          ]
+        }
+      ],
+      "why": "Technomage under pressure (7674): she takes the disguised player for a kabombz (58383, 58384); the player drops the veil (79853), she sees through the pretence (58378, 58382) and the fight follows (79849) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Technomage under pressure (7674): she takes the disguised player for a kabombz (58383, 58384); the player drops the veil (79853), she sees through the pretence (58378, 58382) and the fight follows (79849) (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7675,
+      "map": 234750978,
+      "opening": 57950,
+      "lines": [
+        {
+          "message": 57950,
+          "choices": [
+            { "reply": 79224, "next": 57951 }
+          ]
+        },
+        {
+          "message": 57951,
+          "choices": [
+            { "reply": 79223, "next": 57952 }
+          ]
+        },
+        {
+          "message": 57952,
+          "choices": [
+            { "reply": 79222, "next": 57953 }
+          ]
+        },
+        {
+          "message": 57953,
+          "choices": [
+            { "reply": 79221, "next": 57954 }
+          ]
+        },
+        {
+          "message": 57954,
+          "choices": [
+            { "reply": 79220, "next": 57955 }
+          ]
+        },
+        {
+          "message": 57955,
+          "choices": [
+            { "reply": 79219, "next": 57956 }
+          ]
+        },
+        {
+          "message": 57956,
+          "choices": [
+            { "reply": 79218, "next": 57957 }
+          ]
+        },
+        {
+          "message": 57957,
+          "choices": [
+            { "reply": 79217, "quest": 2523, "completes": 19318, "params": [[30, 19318]] }
+          ]
+        }
+      ],
+      "why": "Oktaugur sufokeño (7675): explains the symbol of the Stasivivientes sect and gives the coral branch (57950-57957); the last reply (79217) sends the player to the corporal and closes 19318 (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Oktaugur sufokeño (7675): explains the symbol of the Stasivivientes sect and gives the coral branch (57950-57957); the last reply (79217) sends the player to the corporal and closes 19318 (2523, Dofus pour les noobs, «Insectarismo»). Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
     }
   ]
 }

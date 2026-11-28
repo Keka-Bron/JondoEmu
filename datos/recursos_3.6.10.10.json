@@ -6,7 +6,8 @@
   "porElemento: mapa -> elemento -> recurso, lo que el servidor oficial declara para cada elemento en los mapas que entraron las capturas de paquetes (2026-11), donde el grafico no basta: cada punto de pesca de agua dulce es el grafico 1018 y cada uno tiene su pez. Gana sobre el grafico.",
   "Sea bass (1779) shares sea fishing drawing 1839 with other fish, so it is placed per element: only on maps where DofusDB /recoltable counts as many sea bass as the map has 1839 spots and lists no other fish of that drawing (interactive 271, skill 325).",
   "Shells of quest 1758 (objective 11248): drawing 36326 carries no skill in any capture, so the five shells are placed per element as Shell (interactive 136, DofusDB) with skill 345 'Pick Up a Shell' (base job 1, item 18087).",
-  "Icefish (11106, quest 1443's key) on the sea-fishing drawing 1839, declared per element like Lard Bass: only on the Frigost maps where DofusDB /recoltable counts as many Icefish as the map has 1839 spots and lists no other fish of that drawing (54164797, 54167895, 54173479, 54176040, 54172965, 54171937, 54175015). Interactive 132 'Icefish' (DofusDB), skill 189 from the client catalogue (job 36, level 200)."
+  "Icefish (11106, quest 1443's key) on the sea-fishing drawing 1839, declared per element like Lard Bass: only on the Frigost maps where DofusDB /recoltable counts as many Icefish as the map has 1839 spots and lists no other fish of that drawing (54164797, 54167895, 54173479, 54176040, 54172965, 54171937, 54175015). Interactive 132 'Icefish' (DofusDB), skill 189 from the client catalogue (job 36, level 200).",
+  "Cod (16467, quest 2522's key 31649) on the sea-fishing drawing 1839, declared per element: only on maps where DofusDB /recoltable counts as many Cod as the map has 1839 spots and lists no other fish (154638 and 160794, one spot each). Interactive 272, skill 326 (job 36, level 170), type taken from the skill-to-interactive step of the client catalogue (skill 325 is interactive 271)."
  ],
  "recursos": {
   "2204": {
@@ -14381,6 +14382,24 @@
     "oficio": 36,
     "objeto": 11106,
     "nivel": 200
+   }
+  },
+  "154638": {
+   "491170": {
+    "tipo": 272,
+    "habilidad": 326,
+    "oficio": 36,
+    "objeto": 16467,
+    "nivel": 170
+   }
+  },
+  "160794": {
+   "491173": {
+    "tipo": 272,
+    "habilidad": 326,
+    "oficio": 36,
+    "objeto": 16467,
+    "nivel": 170
    }
   }
  }

@@ -1,6 +1,8 @@
 using System;
 using System.IO;
 using System.Linq;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Xunit;
 
@@ -67,6 +69,31 @@ namespace Jondo.Unity.Tests.World
             var given = LootBoxes.Open(caramel.Value.Group, caramel.Value.Draws, new Random(3));
             Assert.Single(given);
             Assert.Contains(given[0].ItemId, caramel.Value.Group.Items.Select(i => i.ItemId));
+        }
+
+        /// <summary>
+        /// The fortachobz eidolonic veil (31584) names group 436, which the client's file lacks: it
+        /// draws one of the three Bzzulky eidolons, roleplay buffs, so it goes to the bonus slots
+        /// like a look potion (it also gets the rider off) instead of the bag.
+        /// </summary>
+        [Fact]
+        public void The_eidolonic_veil_draws_an_eidolon_to_its_slot()
+        {
+            if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            LootBoxes.Forget();
+            var veil = LootBoxes.BoxOf(31584);
+            Assert.NotNull(veil);
+            Assert.Equal(436, veil.Value.Group.Id);
+            Assert.Equal(new[] { 31583, 31981, 31982 }, veil.Value.Group.Items.Select(i => i.ItemId).OrderBy(i => i));
+
+            var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(31584));
+            var drawn = BonusItemHandler.DrawnToSlots(effects, 31584, new Random(5));
+            Assert.NotNull(drawn);
+            Assert.Single(drawn);
+            Assert.Contains(drawn[0].Template, new[] { 31583, 31981, 31982 });
+            // A plain box, the abyss chest, still opens through the box path.
+            var chest = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(34353));
+            Assert.Null(BonusItemHandler.DrawnToSlots(chest, 34353));
         }
 
         /// <summary>

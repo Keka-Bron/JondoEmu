@@ -2242,6 +2242,18 @@
       "toMap": 235799811,
       "toCell": 454,
       "why": "The hole in the middle of the probe, the way out (2516, Dofus pour les noobs, «A vuelo de zángano»); landing cell INFERRED."
+    },
+    {
+      "map": 209192709,
+      "element": 569801,
+      "npc": 5698,
+      "cell": 329,
+      "gfx": 0,
+      "type": -1,
+      "skill": 0,
+      "toMap": 209192710,
+      "toCell": 275,
+      "why": "The guard's «Subir a la casa del maestro Pandora» (54047 / 54739) at the camp [22,-37]: up the stairs into the master's residence (209192710) once the Pandikaze mist is on. Dofus pour les noobs («Sang d'encre»): «Montez les escaliers puis entrez dans la demeure du Maitre Pandore». Landing cell INFERRED, a walkable cell."
     }
   ]
 }

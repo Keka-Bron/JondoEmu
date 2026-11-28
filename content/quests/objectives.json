@@ -12609,6 +12609,189 @@
    "map": 235799552,
    "afterObjectives": [19303],
    "why": "«Identifica el origen del zumbido»: inside the probe (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19304,
+   "quest": 2516,
+   "kind": "beat",
+   "monster": 8141,
+   "map": 235799552,
+   "afterObjectives": [19339],
+   "why": "«Enfréntate a los guardias kabombz»: the guards of the probe beaten (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19307,
+   "quest": 2522,
+   "kind": "reply",
+   "replies": [79798],
+   "why": "«Habla con el fortachobz grande para intentar conseguir una audiencia con las reinas»: closes with the request to see the queens (79798) (Dofus pour les noobs, «Têtes de ponte»)."
+  },
+  {
+   "objective": 16487,
+   "quest": 2155,
+   "kind": "click",
+   "elements": [{"map": 209192199, "element": 518502}],
+   "requires": [{"item": 23118, "count": 1}],
+   "spends": true,
+   "gives": [{"item": 23449, "count": 1}],
+   "afterObjectives": [16498],
+   "why": "«Deposita la ofrenda al Espíritu del Viento en la cima de la montaña» (845092): the fruit basket of the Airedala summit [21,-39]. The offering taken, it gives the blessing «Aspecto inteligente» (23449, Air malin), a roleplay buff with the Moon look (1634): «vous vous êtes transformé en Moon en obtenant la bénédiction Air malin» (Dofus pour les noobs); it lets the Malin spirit of «Présence d'esprits» be seen. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16492,
+   "quest": 2155,
+   "kind": "beat",
+   "monster": 6201,
+   "map": 209190912,
+   "afterObjectives": [16491],
+   "why": "«Intercepta a los artilleros cerca de las casas pandawas»: the bomb setters of [19,-32]. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16493,
+   "quest": 2155,
+   "kind": "beat",
+   "monster": 6201,
+   "map": 209191169,
+   "afterObjectives": [16492],
+   "why": "«Neutraliza a otros artilleros»: the bomb setters of [19,-33]. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16505,
+   "quest": 2155,
+   "kind": "beat",
+   "monster": 6329,
+   "map": 209192195,
+   "afterObjectives": [16495],
+   "why": "«Protege a Ten Rowa del ataque de la guardia kozaru»: the guard's fight at the tower. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16509,
+   "quest": 2155,
+   "kind": "reply",
+   "replies": [53189],
+   "afterObjectives": [16508],
+   "why": "«Sigue la conversación entre Ten Rowa y los maestros kozarus» (838494): the scene ends on Shihan's «Escuchar el veredicto de Hanshi» (53189). Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16501,
+   "quest": 2155,
+   "kind": "enter",
+   "map": 209192199,
+   "afterObjectives": [16499],
+   "why": "«Encuentra a Jobin Pandawann y a Ten Rowa en la cumbre de Airedala» (838465): back on the summit. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 16510,
+   "quest": 2155,
+   "kind": "enter",
+   "map": 209191685,
+   "afterObjectives": [16497],
+   "why": "«Entra en el Dojo del Viento» (839961): the objective's own map is the dungeon's entrance [20,-37] (209191685), reached on the way to Deshi's door. Dofus pour les noobs («L'équilibre des forces»)"
+  },
+  {
+   "objective": 19310,
+   "quest": 2522,
+   "kind": "reply",
+   "replies": [80986],
+   "why": "«Negocia con las tres reinas de los kabombz»: closes when the player thanks the queens and takes the dofoozbz egg (80986) (Dofus pour les noobs, «Têtes de ponte»)."
+  },
+  {
+   "objective": 19306,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79814],
+   "why": "«Convence a las reinas de los kabombz del peligro potencial que supone la máquina»: closes when the player tells queen Zzzzmabz about the machine and its guards (79814) (Dofus pour les noobs, «Têtes de ponte»)."
+  },
+  {
+   "objective": 19312,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79750],
+   "why": "«Habla con el cabo Goblasto a través de su krosmoglob»: closes when the player describes the machine to the corporal (79750) (Dofus pour les noobs, «Le vol des bourdons»)."
+  },
+  {
+   "objective": 19311,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79741],
+   "why": "«Neutraliza la máquina zumbante»: closes when the corporal's blast of orichor energy hits the machine and the player watches the bolts (79741) (Dofus pour les noobs, «Le vol des bourdons»)."
+  },
+  {
+   "objective": 16566,
+   "quest": 2197,
+   "kind": "use",
+   "why": "«Encuentra a alguien en las inmediaciones de las escaleras que llevan a Airedala»: the Ofrenda al Gran Puda bought from the Aerdalian merchant [19,-32] and used (its effect 30 is this objective, its own condition 16566..16568). Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16567,
+   "quest": 2197,
+   "kind": "click",
+   "elements": [{"map": 209191170, "element": 518711}],
+   "afterObjectives": [16566],
+   "why": "«Sigue las instrucciones del mensaje»: «Deux courses vers le septentrion», two maps north to [19,-34], the bamboo trunk beside the Pandawa statue (the prop 518711, the only one without a skill). Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16568,
+   "quest": 2197,
+   "kind": "walk",
+   "map": 209191170,
+   "afterObjectives": [16567],
+   "why": "«Explora el lugar»: the first walk on [19,-34] after the trunk. Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16569,
+   "quest": 2197,
+   "kind": "beat",
+   "monster": 6281,
+   "map": 209191170,
+   "afterObjectives": [16568],
+   "why": "«Deshazte de los asesinos pandikazes»: the ambush at [19,-34]. Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16571,
+   "quest": 2197,
+   "kind": "reply",
+   "replies": [54047],
+   "afterObjectives": [16570],
+   "why": "«Entra en la residencia fortificada del maestro Pandora sin levantar sospechas»: the guardian's 54047, with the mist on. Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16572,
+   "quest": 2197,
+   "kind": "beat",
+   "monster": 6283,
+   "map": 209192710,
+   "afterObjectives": [16571],
+   "why": "«Vence al maestro Pandora para hacerte con el dofus de tinta». Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 16574,
+   "quest": 2197,
+   "kind": "order",
+   "afterObjectives": [16573],
+   "why": "«Haz que aparezca Pandawelo y tómate una jarra de Pandasahi o de Pandaporo»: Pandawelo's 53352 / 53353 does it, taking the drink. Dofus pour les noobs («Sang d'encre»)"
+  },
+  {
+   "objective": 19314,
+   "quest": 2523,
+   "kind": "reply",
+   "replies": [79854],
+   "why": "«Pasa desapercibido para sorprender al dueño de la máquina»: closes when the disguised player answers the technomage with a kabombz buzz (79854) (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19315,
+   "quest": 2523,
+   "kind": "reply",
+   "replies": [79851],
+   "afterObjectives": [19314],
+   "why": "«Pregunta a la tecnomaga»: closes when the player pretends to know nothing (79851) (Dofus pour les noobs, «Insectarismo»)."
+  },
+  {
+   "objective": 19317,
+   "quest": 2523,
+   "kind": "reply",
+   "replies": [79161],
+   "why": "«Muestra el símbolo religioso a la sacerdotisa de Osamodas»: closes when the player shows it (79161) (Dofus pour les noobs, «Insectarismo»)."
   }
   ]
 }
