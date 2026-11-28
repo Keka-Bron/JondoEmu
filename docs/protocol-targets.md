@@ -99,6 +99,20 @@ Beta omits the unbound storage-tags refresh.
 
 ### Interaction bindings and remaining producers
 
+Both profiles use mapped events for the house sale and code windows, per-viewer door updates,
+storage contents and single-stack moves, guild chest tabs and listeners, marketplace buyer and
+seller windows, guild/alliance founding windows, and the tax collector board. House purchases
+and kicks have separate typed requests. A house sale settles only for the instance in the open
+offer. The marketplace broadcasts the click to the map instance and sends the window and inventory
+only to the shopper. Beta omits its unbound storage-tags refresh here too.
+
+Some click replies still need their legacy writer to carry gameplay data absent from the mapped
+model: the house interior map ID, the lottery prize UID, the paddock opened by its gate, and the
+recycling shares. The public bin's window also uses the fallback on beta, which has no reviewed
+`Trashbin` exchange type. Its contents and item updates use the session codec on both targets.
+Opening a service does not port every transaction in its window: bulk transfers, marketplace
+listing and purchase operations, breeding operations and founding confirmations retain legacy paths.
+
 | Event | Default | Beta | Fields used by the producer |
 |---|---|---|---|
 | JobLevelUpEvent | `isz` | `itj` | Job description and new level |

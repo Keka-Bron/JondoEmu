@@ -286,13 +286,13 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.Add(four, 392, 4, Equipment.Bag, null);
 
                     // Frames 11-13: iwn, kci 17, the content -- empty.
-                    await BinHandler.OpenAsync(first.ToClient, element, Bins.UseSkill);
+                    await BinHandler.OpenAsync(first.Session, element, Bins.UseSkill);
                     Assert.Equal(ConnectionProtocol.BuildElementInUse(element, Bins.UseSkill, thrower), await first.Next(Op.Iwn));
                     Assert.Equal(Hex("08641811"), await first.Next(Op.Kci));
                     Assert.Empty(await first.Next(Op.Iwb));
 
                     // Thrown in: itd, ium, iun, the chest's frames.
-                    Assert.True(await StorageHandler.MoveAsync(first.ToClient, Kcr(4, four)));
+                    Assert.True(await StorageHandler.MoveAsync(first.Session, Kcr(4, four)));
                     await first.Next(Op.Itd);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(four), await first.Next(Op.Ium));
                     await first.Next(Op.Iun);
@@ -301,14 +301,14 @@ namespace Jondo.Unity.Tests.Economy
                 long inBin = Assert.Single(StorageStacks.ItemsOf(bin)).Uid;
                 using (SessionContext.Push(second.Session))
                 {
-                    await BinHandler.OpenAsync(second.ToClient, element, Bins.UseSkill);
+                    await BinHandler.OpenAsync(second.Session, element, Bins.UseSkill);
                     await second.Next(Op.Iwn);
                     await second.Next(Op.Kci);
                     var content = ProtoMessage.Parse(await second.Next(Op.Iwb)).Fields;
                     Assert.Single(content, f => f.FieldNumber == 1);
 
                     // Frames 31-34: one out, iua with a new uid, itd with the three left.
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     await second.Next(Op.Iua);
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 3, inBin)), await second.Next(Op.Itd));
                     await second.Next(Op.Iun);
@@ -318,18 +318,18 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Frames 35-38: the next joins the bag's stack, ivj 2, and two are left.
                     long bagStack = Equipment.All.Single(i => i.Template == 392).Uid;
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(bagStack, 2), await second.Next(Op.Ivj));
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 2, inBin)), await second.Next(Op.Itd));
                     await second.Next(Op.Iun);
                     await first.Next(Op.Itd);
 
-                    await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin));
+                    await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin));
                     await second.Take(3);
                     await first.Next(Op.Itd);
 
                     // Frames 44-47: the last, ivj 4 and itc.
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(bagStack, 4), await second.Next(Op.Ivj));
                     Assert.Equal(ConnectionProtocol.BuildItemGone(inBin), await second.Next(Op.Itc));
                     await second.Next(Op.Iun);
@@ -337,10 +337,10 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(4, InBag(picker, bagStack));
 
                     // Frames 83-84: the cross.
-                    Assert.True(await StorageHandler.CloseAsync(second.ToClient));
+                    Assert.True(await StorageHandler.CloseAsync(second.Session));
                     Assert.Equal(Hex("180b"), await second.Next(Op.Khd));
                     Assert.False(StorageHandler.IsOpen);
-                    Assert.False(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.False(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                 }
             }
             finally
@@ -364,14 +364,14 @@ namespace Jondo.Unity.Tests.Economy
                     long three = Give(character, 17626, 3);
                     Equipment.Add(three, 17626, 3, Equipment.Bag, null);
 
-                    await ChestHandler.OpenAsync(pipe.ToClient, 516924, Merkasako.ChestSkill);
+                    await ChestHandler.OpenAsync(pipe.Session, 516924, Merkasako.ChestSkill);
                     await pipe.Next(Op.Iwn);
                     Assert.Equal(Hex("08ffffffff071813"), await pipe.Next(Op.Kci));
                     await pipe.Next(Op.Iwb);
 
                     // In, one of three: what leaves first (ivj, two left in the bag), then itd with a
                     // new uid -- the order of frames 18-20.
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(1, three));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(1, three));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(three, 2), await pipe.Next(Op.Ivj));
                     var inChest = Assert.Single(StorageStacks.ItemsOf(chest));
                     Assert.NotEqual(three, inChest.Uid);
@@ -380,17 +380,17 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Out with -1: ONE unit, not the whole stack; itc first, then it lands on the
                     // bag's stack, which makes three again.
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(1, three));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(1, three));
                     await pipe.Take(3);
                     Assert.Equal(2, StorageStacks.ItemsOf(chest).Single().Quantity);
 
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(-1, inChest.Uid));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(-1, inChest.Uid));
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(17626, 1, inChest.Uid)), await pipe.Next(Op.Itd));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(three, 2), await pipe.Next(Op.Ivj));
                     await pipe.Next(Op.Iun);
                     Assert.Equal(1, StorageStacks.ItemsOf(chest).Single().Quantity);
 
-                    await ChestHandler.CloseAsync(pipe.ToClient);
+                    await ChestHandler.CloseAsync(pipe.Session);
                     Assert.Equal(Hex("180b"), await pipe.Next(Op.Khd));
                 }
             }
@@ -424,38 +424,38 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.Add(seven, 17628, 7, Equipment.Bag, null);
 
                     // No chest open: not the storage's.
-                    Assert.False(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kez"), "kez"));
+                    Assert.False(await StorageHandler.TransferAsync(pipe.Session, ConnectionProtocol.Push("kez"), "kez"));
 
-                    await ChestHandler.OpenAsync(pipe.ToClient, 516924, Merkasako.ChestSkill);
+                    await ChestHandler.OpenAsync(pipe.Session, 516924, Merkasako.ChestSkill);
                     await pipe.Take(3);
 
                     // A selection: one of the four, all of the seven.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient,
+                    Assert.True(await StorageHandler.TransferAsync(pipe.Session,
                         ConnectionProtocol.Push("kdd", Pb.New().Packed(1, new System.Collections.Generic.List<long> { four, seven })
                                                               .Packed(2, new System.Collections.Generic.List<long> { 1, 0 }).Build()), "kdd"));
                     Assert.Equal(new[] { (17626, 1), (17628, 7) }, Contents());
 
                     // What the chest has already: the three other 17626, not the 17627.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kgx"), "kgx"));
+                    Assert.True(await StorageHandler.TransferAsync(pipe.Session, ConnectionProtocol.Push("kgx"), "kgx"));
                     Assert.Equal(new[] { (17626, 4), (17628, 7) }, Contents());
 
                     // Everything.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kez"), "kez"));
+                    Assert.True(await StorageHandler.TransferAsync(pipe.Session, ConnectionProtocol.Push("kez"), "kez"));
                     Assert.Equal(new[] { (17626, 4), (17627, 2), (17628, 7) }, Contents());
                     Assert.DoesNotContain(Equipment.All, i => i.Position == Equipment.Bag && i.Template is 17626 or 17627 or 17628);
 
                     // A selection out, from the chest's side: the 17627.
                     long twoInChest = StorageStacks.ItemsOf(chest).Single(i => i.Gid == 17627).Uid;
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient,
+                    Assert.True(await StorageHandler.TransferAsync(pipe.Session,
                         ConnectionProtocol.Push("kcz", Pb.New().Packed(2, new System.Collections.Generic.List<long> { twoInChest }).Build()), "kcz"));
                     Assert.Equal(new[] { (17626, 4), (17628, 7) }, Contents());
 
                     // Everything back.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kcg"), "kcg"));
+                    Assert.True(await StorageHandler.TransferAsync(pipe.Session, ConnectionProtocol.Push("kcg"), "kcg"));
                     Assert.Empty(StorageStacks.ItemsOf(chest));
                     Assert.Equal(13, Equipment.All.Where(i => i.Position == Equipment.Bag && i.Template is 17626 or 17627 or 17628).Sum(i => i.Quantity));
 
-                    await ChestHandler.CloseAsync(pipe.ToClient);
+                    await ChestHandler.CloseAsync(pipe.Session);
                 }
             }
             finally

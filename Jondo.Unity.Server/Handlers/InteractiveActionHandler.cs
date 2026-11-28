@@ -157,10 +157,10 @@ namespace Jondo.Unity.Server.Handlers
                     await ZaapTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.Chest:
-                    await ChestHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
+                    await ChestHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Lottery:
-                    await LotteryHandler.DrawAsync(stream, interactive.Element.Id, action.SkillId);
+                    await LotteryHandler.DrawAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Dream:
                     await DreamHandler.ShowAsync(session);
@@ -192,19 +192,19 @@ namespace Jondo.Unity.Server.Handlers
                     await TransportTravelHandler.OpenAsync(session, interactive.Element, action.SkillId);
                     break;
                 case InteractiveActionKind.Bin:
-                    await BinHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
+                    await BinHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.HouseDoor:
-                    await HouseHandler.UseDoorAsync(stream, interactive, action, specificInstanceId ?? 0);
+                    await HouseHandler.UseDoorAsync(session, interactive, action, specificInstanceId ?? 0);
                     break;
                 case InteractiveActionKind.HouseChest:
-                    await HouseHandler.UseChestAsync(stream, interactive, action);
+                    await HouseHandler.UseChestAsync(session, interactive, action);
                     break;
                 case InteractiveActionKind.GuildChest:
-                    await GuildChestHandler.OpenAsync(stream, interactive.Element.Id, action.SkillId);
+                    await GuildChestHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.HouseExit:
-                    await HouseHandler.LeaveAsync(stream, interactive.Element.Id, action.SkillId);
+                    await HouseHandler.LeaveAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Teleport:
                     await TeleportHandler.UseAsync(session, interactive.Element.Id, action.SkillId);
@@ -216,25 +216,25 @@ namespace Jondo.Unity.Server.Handlers
                     await WorkshopHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.GuildFounding:
-                    await GuildHandler.OpenFoundingAsync(stream, interactive.Element.Id, action.SkillId);
+                    await GuildHandler.OpenFoundingAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.AllianceFounding:
-                    await AllianceHandler.UseTempleAsync(stream, interactive.Element.Id, action.SkillId);
+                    await AllianceHandler.UseTempleAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Marketplace:
-                    await MarketplaceHandler.OpenAsync(interactive.Element.Id, action.SkillId);
+                    await MarketplaceHandler.OpenAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.RaidLantern:
                     await GuildRaidLuminarium.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.PaddockGate:
-                    await BreedingHandler.UseGateAsync(stream, interactive.Element.Id, action.SkillId);
+                    await BreedingHandler.UseGateAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.Recycle:
-                    await RecycleHandler.OpenAtPrismAsync(stream, interactive.Element.Id, action.SkillId);
+                    await RecycleHandler.OpenAtPrismAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.TopTaxCollectors:
-                    await TaxCollectorHandler.ShowTopsAsync(stream, interactive.Element.Id, action.SkillId);
+                    await TaxCollectorHandler.ShowTopsAsync(session, interactive.Element.Id, action.SkillId);
                     break;
                 case InteractiveActionKind.TimeDetonator:
                     // Dealt with before the quests (TimeExplosivesHandler.TryAsync).

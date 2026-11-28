@@ -181,17 +181,15 @@ public sealed class InventoryMessagesTests
         if (boundary == "commission")
             await CommissionHandler.CloseWindowAsync(target, new Commission { Accepted = accepted });
         else
-        {
-            using var owner = SessionContext.Push(target);
-            await MarketplaceHandler.CloseAsync();
-        }
+            await MarketplaceHandler.CloseAsync(target);
 
         Assert.Equal(boundary == "commission"
             ? accepted ? new[] { Op.Kcl, Op.Khd, Op.Ivx, Op.Hlm } : [Op.Khd, Op.Hlm]
             : [Op.Khd, Op.Ivx, Op.Hlm], names);
         if (accepted)
         {
-            var frame = Assert.Single(codec.Frames);
+            var frame = Assert.Single(codec.Frames, f => f.Content is InventoryContentEvent);
+            if (boundary == "marketplace") Assert.Equal(names.Count, codec.Frames.Count);
             var inventory = Assert.IsType<InventoryContentEvent>(frame.Content);
             Assert.Equal(5_000_000_000, inventory.Kamas);
             Assert.Equal(71_001, Assert.Single(inventory.Objects).Item.Uid);

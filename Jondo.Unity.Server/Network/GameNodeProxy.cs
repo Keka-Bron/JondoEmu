@@ -265,7 +265,7 @@ namespace Jondo.Unity.Server.Network
                 {
                     string transfer = payloadStr.Substring(payloadStr.LastIndexOf('/') + 1);
                     if (!await TradeHandler.TransferAsync(stream, payload, transfer)
-                        && !await StorageHandler.TransferAsync(stream, payload, transfer))
+                        && !await StorageHandler.TransferAsync(session, payload, transfer))
                         await BankHandler.TransferAsync(stream, payload, transfer);
                 }
                 // The zaap window's «Guardar»: the position saved at that zaap.
@@ -960,31 +960,10 @@ namespace Jondo.Unity.Server.Network
                     await DreamHandler.AnswerInvitationAsync(session, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
                     await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (payloadStr.Contains(Op.Uri(Op.Izv)))
-                {
-                    // A house's plaque, asked for by the sale window.
-                    await HouseHandler.InfoAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jab)))
                 {
                     // «Ir» from a list of houses: one's own, or the guild's.
                     await HouseHandler.GoToHouseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jan)))
-                {
-                    // The house sale window's answer: on sale at a price, or off sale.
-                    await HouseHandler.SellAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jad)))
-                {
-                    // A buyer's yes: see HouseHandler.BuyAsync.
-                    await HouseHandler.BuyAsync(session, payload, Op.Jad);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jal)))
-                {
-                    // A buyer's yes, with the price, or an owner throwing somebody out of his house.
-                    if (!await HouseHandler.BuyAsync(session, payload, Op.Jal))
-                        await HouseHandler.KickAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Jai)))
                 {
@@ -1005,21 +984,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Another page of it.
                     await EstateAgencyHandler.PageAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Khv)))
-                {
-                    // An owner's code keypad: the door's or a chest's.
-                    await HouseHandler.ChangeCodeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Khw)))
-                {
-                    // A stranger's code keypad: a locked door or chest.
-                    await HouseHandler.UseCodeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jll)))
-                {
-                    // Another tab of the guild chest.
-                    await GuildChestHandler.SelectTabAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri("kgy")))
                 {
@@ -1087,9 +1051,9 @@ namespace Jondo.Unity.Server.Network
                         && !await NpcBarterHandler.MoveAsync(stream, payload)
                         && !await WorkshopHandler.MoveAsync(stream, payload)
                         && !await BankHandler.MoveAsync(stream, payload)
-                        && !await StorageHandler.MoveAsync(stream, payload)
+                        && !await StorageHandler.MoveAsync(session, payload)
                         && !await MarketplaceHandler.WithdrawAsync(payload))
-                        await ChestHandler.MoveAsync(stream, payload);
+                        await ChestHandler.MoveAsync(session, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Kdk)))
                 {
@@ -1342,13 +1306,13 @@ namespace Jondo.Unity.Server.Network
                     else if (await CommissionHandler.CloseAsync()) { }
                     else if (await TradeHandler.CloseAsync()) { }
                     else if (await NpcBarterHandler.CloseAsync(stream)) { }
-                    else if (MarketplaceHandler.IsOpen) await MarketplaceHandler.CloseAsync();
+                    else if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
                     else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(SessionContext.Current);
                     else if (BankHandler.IsOpen) await BankHandler.CloseAsync(stream);
-                    else if (await HouseHandler.CloseDialogAsync(stream)) { }
+                    else if (await HouseHandler.CloseDialogAsync(session)) { }
                     else if (await EstateAgencyHandler.CloseAsync(stream)) { }
-                    else if (StorageHandler.IsOpen) await StorageHandler.CloseAsync(stream);
-                    else if (ChestHandler.IsOpen) await ChestHandler.CloseAsync(stream);
+                    else if (StorageHandler.CurrentFor(session) != null) await StorageHandler.CloseAsync(session);
+                    else if (session.State.IsChestOpen) await ChestHandler.CloseAsync(session);
                     else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(stream);
                     else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
                     else if (await TaxCollectorHandler.CloseTalkAsync(stream)) { }
@@ -1600,6 +1564,43 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, travel))
                         await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
                     break;
+                case Game.HouseInformationRequest info:
+                    if (GameEntryDispatch.IsAllowed(session, info)) await HouseHandler.InfoAsync(session, info, frame.Uid.Value);
+                    break;
+                case Game.HouseBuyRequest buy:
+                    if (GameEntryDispatch.IsAllowed(session, buy)) await HouseHandler.ConfirmPurchaseAsync(session, buy.ProposedPrice);
+                    break;
+                case Game.HouseKickRequest kick:
+                    if (GameEntryDispatch.IsAllowed(session, kick))
+                        await HouseHandler.KickAsync(session, kick.PlayerId);
+                    break;
+                case Game.HouseSellRequest sell:
+                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId);
+                    break;
+                case Game.LockableChangeCodeRequest change:
+                    if (GameEntryDispatch.IsAllowed(session, change))
+                        await HouseHandler.ChangeCodeAsync(session, change.Code);
+                    break;
+                case Game.LockableUseCodeRequest code:
+                    if (GameEntryDispatch.IsAllowed(session, code))
+                    {
+                        long source = session.MapId;
+                        await HouseHandler.UseCodeAsync(session, code.Code);
+                        if (session.MapId != source) entryService.OnMapChange();
+                    }
+                    break;
+                case Game.GuildChestTabSelectRequest tab:
+                    if (GameEntryDispatch.IsAllowed(session, tab))
+                        await GuildChestHandler.SelectTabAsync(session, tab.TabNumber);
+                    break;
+                // Keep the default multi-exchange precedence chain for shared move and close requests.
+                case Game.ExchangeObjectMoveRequest move when !UsesLegacyRouting && (session.State.Storage != null || session.State.IsChestOpen):
+                    if (GameEntryDispatch.IsAllowed(session, move))
+                    {
+                        if (!await StorageHandler.MoveInWindowAsync(session, move.Quantity, move.ObjectUid) && session.State.IsChestOpen)
+                            await StorageHandler.MoveAsync(session, Managers.StorageStacks.HavenBag(session.CharacterId), move.Quantity, move.ObjectUid, true);
+                    }
+                    break;
                 case Game.ZaapRespawnSaveRequest save:
                     if (GameEntryDispatch.IsAllowed(session, save)) await ZaapTravelHandler.SaveAsync(session);
                     break;
@@ -1626,6 +1627,14 @@ namespace Jondo.Unity.Server.Network
                 // Default closes exchanges through its shared precedence chain (trade, commission, bench, ...).
                 case Game.DialogLeaveRequest leave when !UsesLegacyRouting && session.State.Workshop != null:
                     if (GameEntryDispatch.IsAllowed(session, leave)) await WorkshopHandler.CloseAsync(session);
+                    break;
+                case Game.DialogLeaveRequest leave when !UsesLegacyRouting && (session.State.HouseDialog != null || session.State.Storage != null || session.State.IsChestOpen || session.State.Marketplace != null):
+                    if (GameEntryDispatch.IsAllowed(session, leave))
+                    {
+                        if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
+                        else if (!await HouseHandler.CloseDialogAsync(session) && !await StorageHandler.CloseAsync(session) && session.State.IsChestOpen)
+                            await ChestHandler.CloseAsync(session);
+                    }
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);

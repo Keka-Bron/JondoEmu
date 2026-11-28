@@ -106,14 +106,14 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Under level 50: «No cumples los requisitos».
                     pipe.Session.State.CharacterLevel = 40;
-                    await RecycleHandler.OpenAtPrismAsync(pipe.ToClient, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
+                    await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, RecycleHandler.NotAllowed), await pipe.Next(Op.Lqn));
                     Assert.Null(pipe.Session.State.Workshop);
 
                     pipe.Session.State.CharacterLevel = 60;
                     var stack = Equipment.Create(Resource, 20, Array.Empty<Equipment.ItemEffect>())!;
-                    await RecycleHandler.OpenAtPrismAsync(pipe.ToClient, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
+                    await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
                     var kga = await pipe.Next("kga");

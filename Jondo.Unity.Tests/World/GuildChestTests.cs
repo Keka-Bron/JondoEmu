@@ -138,7 +138,7 @@ namespace Jondo.Unity.Tests.World
                     Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
 
                     // Frames 26-32.
-                    await GuildChestHandler.OpenAsync(pipe.ToClient, Chest, GuildChests.UseSkill);
+                    await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                     Assert.Equal(ConnectionProtocol.BuildElementInUse(Chest, 184, leader), await pipe.Next(Op.Iwn));
                     Assert.Equal(StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(GuildId)), await pipe.Next(Op.Ivl));
                     Assert.Equal(Hex("081610011864"), await pipe.Next(Op.Kbk));
@@ -147,7 +147,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.Equal(Hex("0a0c4865726f2d4578616d706c65"), await pipe.Next(Op.Jlq));
 
                     // Frames 48-51: in, under a new uid.
-                    Assert.True(await StorageHandler.MoveAsync(pipe.ToClient, Kcr(1, uid)));
+                    Assert.True(await StorageHandler.MoveAsync(pipe.Session, Kcr(1, uid)));
                     await pipe.Next(Op.Itd);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(uid), await pipe.Next(Op.Ium));
                     await pipe.Next(Op.Iun);
@@ -155,18 +155,17 @@ namespace Jondo.Unity.Tests.World
                     Assert.NotEqual(uid, stored.Uid);
 
                     // Frames 61-64: out with -1.
-                    Assert.True(await StorageHandler.MoveAsync(pipe.ToClient, Kcr(-1, stored.Uid)));
+                    Assert.True(await StorageHandler.MoveAsync(pipe.Session, Kcr(-1, stored.Uid)));
                     await pipe.Next(Op.Iua);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(stored.Uid), await pipe.Next(Op.Itc));
                     await pipe.Next(Op.Iun);
 
                     // Frames 38-39: a tab the guild does not have.
-                    Assert.True(await GuildChestHandler.SelectTabAsync(pipe.ToClient,
-                        ConnectionProtocol.Push(Op.Jll, Hex("1002"))));
+                    Assert.True(await GuildChestHandler.SelectTabAsync(pipe.Session, 2));
                     Assert.Equal(Hex("0801108e05"), await pipe.Next(Op.Lqn));
 
                     // Frames 68-69.
-                    Assert.True(await StorageHandler.CloseAsync(pipe.ToClient));
+                    Assert.True(await StorageHandler.CloseAsync(pipe.Session));
                     Assert.Equal(Hex("180b"), await pipe.Next(Op.Khd));
                 }
             }
@@ -205,9 +204,9 @@ namespace Jondo.Unity.Tests.World
                     long uid = DatabaseManager.NextItemUid();
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, leader, 289, 5, Equipment.Bag, null));
                     Equipment.Add(uid, 289, 5, Equipment.Bag, null);
-                    await GuildChestHandler.OpenAsync(pipe.ToClient, Chest, GuildChests.UseSkill);
+                    await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                     await pipe.Take(6);   // iwn, ivl, kbk, iwb, jlo, jlq
-                    Assert.True(await StorageHandler.MoveAsync(pipe.ToClient, Kcr(5, uid)));
+                    Assert.True(await StorageHandler.MoveAsync(pipe.Session, Kcr(5, uid)));
                     await pipe.Take(3);   // itd, ium, iun
                     long stored = Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 1))).Uid;
 
@@ -229,7 +228,7 @@ namespace Jondo.Unity.Tests.World
 
                     // A tab the guild does not have takes nothing.
                     long there = StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2)).Single().Uid;
-                    Assert.True(await GuildChestHandler.SelectTabAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jll, Hex("1002"))));
+                    Assert.True(await GuildChestHandler.SelectTabAsync(pipe.Session, 2));
                     await pipe.Next(Op.Iwb);
                     Assert.True(await GuildChestHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kgy",
                         Pb.New().Var(1, there).Var(2, 4).Var(3, 5).Build())));
@@ -258,7 +257,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     using (SessionContext.Push(pipe.Session))
                     {
-                        await GuildChestHandler.OpenAsync(pipe.ToClient, Chest, GuildChests.UseSkill);
+                        await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                         await pipe.Next(Op.Iwn);
                         Assert.Equal(Hex("0801108e05"), await pipe.Next(Op.Lqn));
                         Assert.False(StorageHandler.IsOpen);
@@ -270,7 +269,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     using (SessionContext.Push(pipe.Session))
                     {
-                        await GuildChestHandler.OpenAsync(pipe.ToClient, Chest, GuildChests.UseSkill);
+                        await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                         await pipe.Next(Op.Iwn);
                         Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, GuildChests.NoGuild), await pipe.Next(Op.Lqn));
                         Assert.False(StorageHandler.IsOpen);
@@ -289,11 +288,11 @@ namespace Jondo.Unity.Tests.World
                         long uid = DatabaseManager.NextItemUid();
                         Assert.True(DatabaseManager.InsertCharacterItem(uid, officer, 17626, 1, Equipment.Bag, null));
 
-                        await GuildChestHandler.OpenAsync(pipe.ToClient, Chest, GuildChests.UseSkill);
+                        await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                         await pipe.Take(6);
                         Assert.True(StorageHandler.IsOpen);
 
-                        Assert.True(await StorageHandler.MoveAsync(pipe.ToClient, Kcr(1, uid)));
+                        Assert.True(await StorageHandler.MoveAsync(pipe.Session, Kcr(1, uid)));
                         Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, GuildChests.NoRightToPut), await pipe.Next(Op.Lqn));
                         Assert.Empty(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 1)));
                         Assert.Equal(1, HavenBagStore.FromInventory(officer, uid)?.Quantity);

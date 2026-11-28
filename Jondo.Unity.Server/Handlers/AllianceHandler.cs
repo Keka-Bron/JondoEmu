@@ -90,29 +90,28 @@ namespace Jondo.Unity.Server.Handlers
         /// may enter -- as it did in the capture to a character with no gem -- or lets him into the
         /// room, and the book opens the editor (mcw).
         /// </summary>
-        public static async Task UseTempleAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task UseTempleAsync(GameSession session, int elementId, int skillId)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, SessionContext.State.CharacterId)));
+            using var context = SessionContext.Push(session); // MayFound reads the carried gem through Equipment.
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
             if (!MayFound())
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, DoorRefused)));
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, DoorRefused, []));
                 return;
             }
 
             if (elementId == TempleDoor)
             {
                 var door = Interactives.ElementsOf(TempleMap).FirstOrDefault(e => e.Id == TempleDoor);
-                await InteractiveUseMessages.ReleaseAsync(SessionContext.Current, elementId, skillId, door.Cell, Interactives.TypeOfGfx(door.Gfx));
-                await TeleportHandler.ToMapAsync(SessionContext.Current, InnerRoom, InnerRoomArrival);
-                Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} enters the Temple of Alliances' room.");
+                await InteractiveUseMessages.ReleaseAsync(session, elementId, skillId, door.Cell, Interactives.TypeOfGfx(door.Gfx));
+                await TeleportHandler.ToMapAsync(session, InnerRoom, InnerRoomArrival);
+                Console.WriteLine($"[Alliance] {session.State.CharacterName} enters the Temple of Alliances' room.");
                 return;
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Mcw, AllianceProtocol.BuildCreationStarted()));
-            Console.WriteLine($"[Alliance] {SessionContext.State.CharacterName} opens the founding editor.");
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.AllianceCreationStartedEvent());
+            Console.WriteLine($"[Alliance] {session.State.CharacterName} opens the founding editor.");
         }
 
         /// <summary>What the door asks: level 50 and an alliance gem in the bag.</summary>

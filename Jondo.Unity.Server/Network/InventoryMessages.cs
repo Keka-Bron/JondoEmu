@@ -18,4 +18,11 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
                 Math.Max(1, item.Quantity), checked((int)item.Uid), []));
 
     internal Task SendAsync(GameSession session) => session.SendAsync(Snapshot(session.State));
+
+    internal ObjectItemInventory StoredItem(HavenBagStore.StoredItem item)
+        => new(Equipment.Bag, false, new(item.Gid, Equipment.ParseEffects(item.Effects)
+            .Select(effects.Effect).OfType<ObjectEffect>().ToArray(), Math.Max(1, item.Quantity), checked((int)item.Uid), []));
+
+    internal StorageInventoryContentEvent Storage(IEnumerable<HavenBagStore.StoredItem> items)
+        => new(items.Where(i => !InvisibleItems.Conceal(i.Gid, i.Uid)).Select(StoredItem).ToArray(), 0);
 }

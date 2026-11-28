@@ -175,19 +175,20 @@ public sealed class HouseListFlowTests : IDisposable
         };
         using var wrong = SessionContext.Push(GameSession.SinSocket());
         using var turn = await pipe.Session.EnterTurnAsync();
-        var request = ConnectionProtocol.Push("jan", Pb.New().Var(2, 1).Build());
-        if (fail) await Assert.ThrowsAsync<IOException>(() => HouseHandler.SellAsync(pipe.Session, request));
-        else Assert.True(await HouseHandler.SellAsync(pipe.Session, request));
-        await pipe.Next("iwm");
-        await pipe.Next("izz");
-        var list = Assert.IsType<HouseAccountEvent>(Assert.Single(codec.Frames).Content);
+        if (fail) await Assert.ThrowsAsync<IOException>(() => HouseHandler.SetSaleAsync(pipe.Session, 0, false, 1));
+        else Assert.True(await HouseHandler.SetSaleAsync(pipe.Session, 0, false, 1));
+        Assert.IsType<InteractiveElementUpdatedEvent>(codec.Frames[0].Content);
+        Assert.IsType<HousePropertiesEvent>(codec.Frames[1].Content);
+        Assert.Equal(new byte[] { 0x71, 1 }, await Packet(pipe));
+        Assert.Equal(new byte[] { 0x71, 2 }, await Packet(pipe));
+        var list = Assert.IsType<HouseAccountEvent>(codec.Frames[2].Content);
         Assert.Null(Assert.IsType<HouseInformationCaseHouseAccount>(Assert.Single(list.Houses).InformationCase).Value.HouseInformation.Price);
         if (!fail)
         {
-            Assert.Equal(new byte[] { 0x71, 1 }, await Packet(pipe));
-            await pipe.Next("izu");
-            await pipe.Next("izz");
-            await pipe.Next("kld");
+            Assert.IsType<HouseSellingUpdateEvent>(codec.Frames[3].Content);
+            Assert.IsType<HousePropertiesEvent>(codec.Frames[4].Content);
+            Assert.IsType<DialogLeaveEvent>(codec.Frames[5].Content);
+            for (byte i = 3; i <= 6; i++) Assert.Equal(new byte[] { 0x71, i }, await Packet(pipe));
         }
         Assert.False(pipe.FromServer.DataAvailable);
         Assert.Equal(0, HouseStore.Of(Street, Door, 1).Price);
@@ -288,7 +289,7 @@ public sealed class HouseListFlowTests : IDisposable
         internal readonly List<GameFrame> Frames = [];
         internal IOException? Failure;
         internal int Decodes;
-        public byte[] Encode(GameFrame frame) { Frames.Add(frame); if (Failure != null) throw Failure; return [0x71, checked((byte)Frames.Count)]; }
+        public byte[] Encode(GameFrame frame) { Frames.Add(frame); if (Failure != null && frame.Content is HouseAccountEvent or GuildHousesEvent) throw Failure; return [0x71, checked((byte)Frames.Count)]; }
         public GameFrame Decode(ReadOnlySpan<byte> packet) { Decodes++; throw new InvalidOperationException("House lists must not reparse packets."); }
     }
 }

@@ -6,6 +6,7 @@ using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -70,23 +71,22 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The chest was used: open it on the first tab, if the character may look at it.</summary>
-        public static async Task OpenAsync(NetworkStream? stream, int elementId, int skillId)
+        public static async Task OpenAsync(GameSession session, int elementId, int skillId)
         {
-            long character = SessionContext.State.CharacterId;
-            await StorageHandler.SendAsync(stream, Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, character));
+            long character = session.CharacterId;
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
             var guild = GuildStore.GuildOf(character);
             if (guild == null)
             {
-                await RefuseAsync(stream, GuildChests.NoGuild);
+                await RefuseAsync(session, GuildChests.NoGuild);
                 return;
             }
 
             var tab = GuildChests.TabOf(guild.Id, 1)!;
             if (!GuildChests.RightsOf(character).Contains(tab.ConsultRight))
             {
-                await RefuseAsync(stream, GuildChests.NoRightToLook);
+                await RefuseAsync(session, GuildChests.NoRightToLook);
                 return;
             }
 
@@ -94,19 +94,21 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Kind = StorageHandler.Kind.GuildChest,
                 Place = StorageStacks.GuildChest(guild.Id, tab.Index),
-                MapId = SessionContext.State.MapId,
+                MapId = session.MapId,
                 ElementId = elementId,
                 GuildId = guild.Id,
                 Tab = tab.Index,
             };
 
-            await StorageHandler.SendAsync(stream, Op.Ivl, StorageProtocol.BuildGuildChestTabs(GuildChests.TabsOfGuild(guild.Id)));
-            await StorageHandler.SendAsync(stream, Op.Kbk, StorageProtocol.BuildGuildChestOpened(tab.Index));
-            await StorageHandler.OpenAsync(stream, window, null);
+            await session.SendAsync(new Game.MultiTabStorageEvent(GuildChests.TabsOfGuild(guild.Id).Select(t =>
+                new Game.StorageTab(t.ItemTypes.Select(i => checked((int)i)).ToArray(), t.Index, t.WithdrawRight,
+                    t.DepositRight, GuildChests.TabF5, t.ConsultRight, t.NameKey)).ToArray()));
+            await session.SendAsync(new Game.ExchangeStartedWithMultiTabStorageEvent(Game.ExchangeType.GuildChest, tab.Index, StorageProtocol.ChestSlots));
+            await StorageHandler.OpenAsync(session, window, null);
 
-            await StorageHandler.SendAsync(stream, Op.Jlo, StorageProtocol.BuildGuildChestViewers(ViewersOf(window)));
-            await StorageHandler.SendAsync(stream, Op.Jlq, StorageProtocol.BuildGuildChestViewer(NameOf(SessionContext.Current)));
-            await ViewersChangedAsync(window, SessionContext.Current.Id);
+            await session.SendAsync(new Game.GuildChestCurrentListenersEvent(ViewersOf(window, session)));
+            await session.SendAsync(new Game.GuildChestCurrentListenersAddEvent(NameOf(session)));
+            await ViewersChangedAsync(window, session);
 
             Console.WriteLine($"[Guild chest] {character} opened the chest of guild {guild.Id}, tab {tab.Index}.");
         }
@@ -115,31 +117,26 @@ namespace Jondo.Unity.Server.Handlers
         /// jll { f2: tab }: another tab. Refused with 654 without the right to look at it,
         /// frames 38-39; granted, its content (inference). False when no guild chest is open.
         /// </summary>
-        public static async Task<bool> SelectTabAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task<bool> SelectTabAsync(GameSession session, int index)
         {
-            var window = StorageHandler.Current;
-            if (window == null || window.Kind != StorageHandler.Kind.GuildChest) return false;
-
-            byte[]? jll = ConnectionProtocol.ReadPayload(payload, Op.Jll);
-            if (jll == null) return true;
-
-            int index = 0;
-            foreach (var field in ProtoMessage.Parse(jll).Fields)
+            var window = StorageHandler.CurrentFor(session);
+            if (window?.Kind != StorageHandler.Kind.GuildChest) return false;
+            if (GuildStore.MemberOf(session.CharacterId)?.GuildId != window.GuildId)
             {
-                if (field.FieldNumber == 2 && field.WireType == 0) index = (int)field.VarIntValue;
+                await RefuseAsync(session, GuildChests.NoGuild);
+                return true;
             }
-
-            var rights = GuildChests.RightsOf(SessionContext.State.CharacterId);
+            var rights = GuildChests.RightsOf(session.CharacterId);
             var tab = GuildChests.Tabs.Count >= index && index >= 1 ? GuildChests.Tabs[index - 1] : null;
             if (tab == null || GuildChests.TabOf(window.GuildId, index) == null || !rights.Contains(tab.ConsultRight))
             {
-                await RefuseAsync(stream, GuildChests.NoRightToLook);
+                await RefuseAsync(session, GuildChests.NoRightToLook);
                 return true;
             }
 
             window.Tab = tab.Index;
             window.Place = StorageStacks.GuildChest(window.GuildId, tab.Index);
-            await StorageHandler.SendAsync(stream, Op.Iwb, ConnectionProtocol.BuildStorageContent(StorageStacks.ItemsOf(window.Place)));
+            await session.SendAsync(InventoryMessages.FromCatalogue.Storage(StorageStacks.ItemsOf(window.Place)));
             return true;
         }
 
@@ -147,21 +144,21 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether this move may happen: the right to put in or take out of the tab open, the item
         /// type the tab takes, and still being in that guild. Refused with the client's sentence.
         /// </summary>
-        internal static async Task<bool> MayMoveAsync(NetworkStream? stream, StorageHandler.Window window, bool deposit, long uid)
+        internal static async Task<bool> MayMoveAsync(GameSession session, StorageHandler.Window window, bool deposit, long uid)
         {
-            long character = SessionContext.State.CharacterId;
+            long character = session.CharacterId;
             var member = GuildStore.MemberOf(character);
             var tab = GuildChests.TabOf(window.GuildId, window.Tab);
             if (member == null || member.GuildId != window.GuildId || tab == null)
             {
-                await RefuseAsync(stream, GuildChests.NoGuild);
+                await RefuseAsync(session, GuildChests.NoGuild);
                 return false;
             }
 
             var rights = GuildChests.RightsOf(character);
             if (!rights.Contains(deposit ? tab.DepositRight : tab.WithdrawRight))
             {
-                await RefuseAsync(stream, deposit ? GuildChests.NoRightToPut : GuildChests.NoRightToTake);
+                await RefuseAsync(session, deposit ? GuildChests.NoRightToPut : GuildChests.NoRightToTake);
                 return false;
             }
 
@@ -171,7 +168,7 @@ namespace Jondo.Unity.Server.Handlers
                 int type = item == null ? 0 : ItemTypeOf(item.Gid);
                 if (type != 0 && !tab.ItemTypes.Contains(type))
                 {
-                    await RefuseAsync(stream, GuildChests.TypeRefused);
+                    await RefuseAsync(session, GuildChests.TypeRefused);
                     return false;
                 }
             }
@@ -204,12 +201,12 @@ namespace Jondo.Unity.Server.Handlers
                 else if (field.FieldNumber == 3) quantity = (int)field.VarIntValue;
             }
 
-            if (!await MayMoveAsync(stream, window, deposit: false, uid)) return true;
+            if (!await MayMoveAsync(SessionContext.Current, window, deposit: false, uid)) return true;
             var to = GuildChests.TabOf(window.GuildId, destination);
             if (to == null || destination == window.Tab) return true;
             if (!GuildChests.RightsOf(SessionContext.State.CharacterId).Contains(to.DepositRight))
             {
-                await RefuseAsync(stream, GuildChests.NoRightToPut);
+                await RefuseAsync(SessionContext.Current, GuildChests.NoRightToPut);
                 return true;
             }
             var stored = StorageStacks.Find(window.Place, uid);
@@ -217,7 +214,7 @@ namespace Jondo.Unity.Server.Handlers
             int type = ItemTypeOf(stored.Gid);
             if (type != 0 && !to.ItemTypes.Contains(type))
             {
-                await RefuseAsync(stream, GuildChests.TypeRefused);
+                await RefuseAsync(SessionContext.Current, GuildChests.TypeRefused);
                 return true;
             }
 
@@ -260,21 +257,20 @@ namespace Jondo.Unity.Server.Handlers
         /// Everybody else looking at the same guild chest gets the list of who is (jlo). Nobody
         /// else was there in the capture, so to whom and when is an inference.
         /// </summary>
-        internal static async Task ViewersChangedAsync(StorageHandler.Window window, Guid except)
+        internal static async Task ViewersChangedAsync(StorageHandler.Window window, GameSession actor)
         {
-            var names = ViewersOf(window);
-            byte[]? frame = null;
+            var names = ViewersOf(window, actor);
+            var update = new Game.GuildChestCurrentListenersEvent(names);
             foreach (var session in SessionRegistry.InWorld())
             {
-                if (session.Id == except) continue;
+                if (session.Id == actor.Id) continue;
                 var theirs = session.State.Storage;
                 if (theirs == null || theirs.Kind != StorageHandler.Kind.GuildChest || theirs.GuildId != window.GuildId) continue;
                 if (theirs.MapId != session.State.MapId) continue;
 
-                frame ??= ConnectionProtocol.Push(Op.Jlo, StorageProtocol.BuildGuildChestViewers(names));
                 try
                 {
-                    await session.SendAsync(frame).ConfigureAwait(false);
+                    await session.SendAsync(update).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {
@@ -284,7 +280,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The names of the characters who have this guild's chest open, this one included.</summary>
-        private static List<string> ViewersOf(StorageHandler.Window window)
+        private static List<string> ViewersOf(StorageHandler.Window window, GameSession actor)
         {
             var names = new List<string>();
             foreach (var session in SessionRegistry.InWorld())
@@ -295,8 +291,8 @@ namespace Jondo.Unity.Server.Handlers
                 names.Add(NameOf(session));
             }
 
-            string mine = NameOf(SessionContext.Current);
-            if (SessionContext.State.Storage == window && !names.Contains(mine)) names.Insert(0, mine);
+            string mine = NameOf(actor);
+            if (actor.State.Storage == window && !names.Contains(mine)) names.Insert(0, mine);
             return names;
         }
 
@@ -306,9 +302,8 @@ namespace Jondo.Unity.Server.Handlers
             return DatabaseManager.GetCharacterById(session.CharacterId)?.Name ?? "";
         }
 
-        private static Task RefuseAsync(NetworkStream? stream, int message)
-            => StorageHandler.SendAsync(stream, Op.Lqn,
-                ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, message));
+        private static Task RefuseAsync(GameSession session, int message)
+            => session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, message, []));
 
         private static int ItemTypeOf(int gid)
         {

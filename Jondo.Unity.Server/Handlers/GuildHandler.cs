@@ -62,12 +62,11 @@ namespace Jondo.Unity.Server.Handlers
         /// real server does in that case, and what it does show is that the guildalogem is spent in the
         /// jjg, not here. Whoever does not have it will find out on signing, which is where it is checked.
         /// </remarks>
-        public static async Task OpenFoundingAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task OpenFoundingAsync(GameSession session, int elementId, int skillId)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, SessionContext.State.CharacterId)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jjc, System.Array.Empty<byte>()));
-            Console.WriteLine($"[Guild] {SessionContext.State.CharacterName} opens the founding editor.");
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildCreationStartedEvent());
+            Console.WriteLine($"[Guild] {session.State.CharacterName} opens the founding editor.");
         }
 
         /// <summary>

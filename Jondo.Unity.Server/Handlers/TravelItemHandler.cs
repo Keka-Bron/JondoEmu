@@ -217,7 +217,7 @@ namespace Jondo.Unity.Server.Handlers
                 TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(stream, door.Value, instance);
+            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
         }
 
         /// <summary>
@@ -256,7 +256,7 @@ namespace Jondo.Unity.Server.Handlers
                 TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(stream, door.Value, instance);
+            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
         }
 
         // ─── The anklas' choice ─────────────────────────────────────────────────

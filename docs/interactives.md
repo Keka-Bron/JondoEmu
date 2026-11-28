@@ -281,9 +281,15 @@ own their game behaviour:
 - `ChestHandler` opens storage and moves items between the chest and inventory;
 - `LotteryHandler` creates and announces the prize.
 
-Their first server reply remains an `iwn` element-in-use message with the same element, skill and
-character. All following zaap, storage and lottery packets retain their previous builders and
-ordering.
+Successful clicks acknowledge the resolved element, skill and character with `InteractiveUsedEvent`.
+Storage windows then send their contents to the opener. A haven-bag move reports what left before
+what arrived; house chests, bins and guild chests report the arrival first. Other viewers of the
+same storage receive only its side of the move.
+
+A street door advertises the union of skills on the visible copies. On click, `HouseHandler`
+checks the chosen copy again: owning one copy does not authorize selling or locking another.
+The door and copy stay with the session inside the building, including in other rooms, and
+determine the chest's storage key. A keypad or storage window expires when the session leaves.
 
 The old routing checks inside `ZaapTravelHandler` were removed. A zaap handler no longer needs to
 ask whether the click was secretly a chest or a lottery machine; that decision belongs to the

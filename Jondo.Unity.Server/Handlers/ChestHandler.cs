@@ -1,9 +1,9 @@
 using System;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -41,41 +41,41 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>The chest that is open, so as not to serve a kcr with the chest closed.</summary>
         public static bool IsOpen => SessionContext.State.IsChestOpen;
 
-        public static async Task OpenAsync(NetworkStream? stream, int elementId, int skillId)
+        public static async Task OpenAsync(GameSession session, int elementId, int skillId)
         {
             // In another's bag the chest is not his: «Acción imposible. No puedes acceder a tu cofre
             // de merkasako.», info message 1/710.
-            if (SessionContext.State.HavenBagOwnerId != 0)
+            if (session.State.HavenBagOwnerId != 0)
             {
-                await StorageHandler.SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(1, 710));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, 710, []));
                 return;
             }
 
-            SessionContext.State.IsChestOpen = true;
+            session.State.IsChestOpen = true;
+            session.State.Storage = null;
 
-            await StorageHandler.SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                elementId, skillId, SessionContext.State.CharacterId));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
 
-            await StorageHandler.SendAsync(stream, Op.Kci, StorageProtocol.BuildHavenBagOpened());
+            await session.SendAsync(new Game.ExchangeStartedWithStorageEvent(int.MaxValue, Game.ExchangeType.Havenbag));
 
-            var content = HavenBagStore.ChestOf(SessionContext.State.CharacterId);
-            await StorageHandler.SendAsync(stream, Op.Iwb, ConnectionProtocol.BuildStorageContent(content));
+            var content = HavenBagStore.ChestOf(session.CharacterId);
+            await session.SendAsync(InventoryMessages.FromCatalogue.Storage(content));
 
             Console.WriteLine($"[Chest] Opened: {content.Count} stack(s) inside.");
         }
 
-        public static async Task CloseAsync(NetworkStream? stream)
+        public static Task CloseAsync(GameSession session)
         {
-            SessionContext.State.IsChestOpen = false;
-            await StorageHandler.SendAsync(stream, Op.Khd, ConnectionProtocol.BuildStorageClosed());
+            session.State.IsChestOpen = false;
+            return session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
         }
 
-        public static async Task MoveAsync(NetworkStream? stream, byte[] payload)
+        public static async Task MoveAsync(GameSession session, byte[] payload)
         {
-            if (!SessionContext.State.IsChestOpen) return;
+            if (!session.State.IsChestOpen) return;
             if (!StorageHandler.ReadMove(payload, out int quantity, out long uid)) return;
 
-            await StorageHandler.MoveAsync(stream, StorageStacks.HavenBag(SessionContext.State.CharacterId),
+            await StorageHandler.MoveAsync(session, StorageStacks.HavenBag(session.CharacterId),
                                            quantity, uid, goneFirst: true);
         }
 

@@ -250,14 +250,13 @@ namespace Jondo.Unity.Server.Handlers
         /// «Consultar» on the board (iwo): the element in use (iwn) and the two tops (hks), the
         /// world's and the dungeons'.
         /// </summary>
-        public static async Task ShowTopsAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task ShowTopsAsync(GameSession session, int elementId, int skillId)
         {
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(elementId, skillId,
-                                                                               SessionContext.State.CharacterId));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
             var all = TaxCollectorStore.All().Where(t => AllianceStore.ById(t.AllianceId) != null).ToList();
             var world = TopOf(all.Where(t => DungeonManager.OfRoom(t.MapId) == null));
             var dungeons = TopOf(all.Where(t => DungeonManager.OfRoom(t.MapId) != null));
-            await SendAsync(stream, Op.Hks, TaxCollectorProtocol.BuildTops(Leas(world), Leas(dungeons)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.TaxCollectorTopListEvent(Sheets(world), Sheets(dungeons)));
         }
 
         /// <summary>
@@ -271,14 +270,9 @@ namespace Jondo.Unity.Server.Handlers
                             .Select(r => r.Tc)
                             .ToList();
 
-        private static IEnumerable<Pb> Leas(IEnumerable<TaxCollectorStore.TaxCollector> taxCollectors)
-        {
-            foreach (var tc in taxCollectors)
-            {
-                var alliance = AllianceStore.ById(tc.AllianceId);
-                if (alliance != null) yield return LeaOf(tc, alliance);
-            }
-        }
+        private static Jondo.Unity.Protocol.Game.TaxCollectorInformation[] Sheets(IEnumerable<TaxCollectorStore.TaxCollector> collectors)
+            => collectors.Select(tc => (tc, alliance: AllianceStore.ById(tc.AllianceId))).Where(p => p.alliance != null)
+                .Select(p => AllianceSheetCollector(p.tc, p.alliance!)).ToArray();
 
         // ─── Gathering ──────────────────────────────────────────────────────────
 

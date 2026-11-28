@@ -12,10 +12,15 @@ internal static class PlayerPolicies
         => ServerModHooks.All<IPlayerActivityPolicy>().Any(policy => policy.BlocksAutomaticEncounter(characterId, encounter));
 
     internal static async Task<bool> BlocksActivityAsync(NetworkStream? stream, PlayerActivity activity)
+        => await BlocksActivityAsync(SessionContext.Current, activity, stream == null ? null : text => WriteNoticeAsync(stream, text));
+
+    internal static Task<bool> BlocksActivityAsync(GameSession session, PlayerActivity activity)
+        => BlocksActivityAsync(session, activity, text => session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text))));
+
+    private static async Task<bool> BlocksActivityAsync(GameSession session, PlayerActivity activity, Func<string, Task>? notice)
     {
         foreach (var policy in ServerModHooks.All<IPlayerActivityPolicy>())
-            if (await policy.BlocksActivityAsync(SessionContext.State.CharacterId, activity, SessionContext.State.Language,
-                stream == null ? null : text => WriteNoticeAsync(stream, text)))
+            if (await policy.BlocksActivityAsync(session.CharacterId, activity, session.State.Language, notice))
                 return true;
         return false;
     }

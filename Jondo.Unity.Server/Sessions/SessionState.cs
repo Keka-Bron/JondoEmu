@@ -13,7 +13,7 @@ namespace Jondo.Unity.Server
             get;
             set
             {
-                if (field != value) CancelHarvest();
+                if (field != value) LeaveMap();
                 field = value;
             }
         }
@@ -54,6 +54,10 @@ namespace Jondo.Unity.Server
         {
             CancelHarvest();
             TravelWindow = null;
+            HouseDialog = null;
+            Storage = null;
+            IsChestOpen = false;
+            Marketplace = null;
             CloseDocument();
             TimedDoors.Clear();
         }
@@ -350,7 +354,11 @@ namespace Jondo.Unity.Server
         /// stands on a bag's map with him, its furniture and its owner's line on the map all go by
         /// it (MerkasakoHandler.BagOwnerOf).
         /// </summary>
-        public long HavenBagOwnerId { get; set; }
+        public long HavenBagOwnerId
+        {
+            get;
+            set { if (field != value) LeaveMap(); field = value; }
+        }
         public bool IsChestOpen { get; set; }
 
         /// <summary>

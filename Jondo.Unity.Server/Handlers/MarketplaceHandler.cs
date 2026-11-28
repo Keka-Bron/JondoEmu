@@ -125,9 +125,8 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Opening and closing ────────────────────────────────────────────────────────────
 
         /// <summary>A counter clicked: the marketplace opens to buy.</summary>
-        public static async Task OpenAsync(int elementId, int skillId)
+        public static async Task OpenAsync(GameSession me, int elementId, int skillId)
         {
-            var me = SessionContext.Current;
             if (!Marketplaces.TryGetByElement(elementId, out var house))
             {
                 Console.WriteLine($"[Marketplaces] Element {elementId} is no counter.");
@@ -142,10 +141,8 @@ namespace Jondo.Unity.Server.Handlers
             await SweepExpiredAsync();
 
             me.State.Marketplace = new MarketplaceWindow { House = house.Id, ElementId = elementId };
-            byte[] iwn = ConnectionProtocol.BuildElementInUse(elementId, skillId, me.CharacterId);
-            Sent?.Invoke(me, Op.Iwn, iwn);
-            await SessionRegistry.BroadcastToMapAsync(me.MapId, ConnectionProtocol.Push(Op.Iwn, iwn));
-            await SendAsync(me, Op.Kdw, MarketplaceProtocol.BuildBuyerOpened(house));
+            await me.Map.SendAsync(InteractiveUseMessages.Started(me, elementId, skillId));
+            await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} opens {house.Name} ({house.Id}) at element {elementId}.");
         }
@@ -171,28 +168,33 @@ namespace Jondo.Unity.Server.Handlers
         {
             window.Forget();
             window.Selling = selling;
-            await SendAsync(me, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            await me.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             await InventoryAsync(me);
-            if (selling) await SendAsync(me, Op.Kby, SellerWindow(me, house));
-            else await SendAsync(me, Op.Kdw, MarketplaceProtocol.BuildBuyerOpened(house));
+            if (selling) await me.SendAsync(SellerWindow(me, house));
+            else await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} switches {house.Name} to {(selling ? "selling" : "buying")}.");
         }
 
-        private static byte[] SellerWindow(GameSession me, Marketplaces.House house)
+        private static Game.SellingConditions Conditions(Marketplaces.House house) => new(house.NpcContextualId,
+            house.MaxItemLevel, house.MaxListings, house.Id, house.TaxPercentage, house.HoursOnSale,
+            house.TaxModificationPercentage, house.ItemTypes, house.Lots);
+
+        private static Game.ExchangeBidSellerStartedEvent SellerWindow(GameSession me, Marketplaces.House house)
         {
             var now = Clock();
             var mine = MarketplaceListings.OfAccount(house.Id, AccountOf(me))
-                                          .Select(l => (l, l.SecondsLeft(now)));
-            return MarketplaceProtocol.BuildSellerOpened(house, mine);
+                .Select(l => new Game.ItemToSellInBid(new(l.Id, Equipment.ParseEffects(l.Effects)
+                    .Select(ItemEffectMessages.FromCatalogue.Effect).OfType<Game.ObjectEffect>().ToArray(), l.Gid, l.Quantity),
+                    l.Price, checked((int)l.SecondsLeft(now)))).ToArray();
+            return new(mine, Conditions(house));
         }
 
         /// <summary>kla with a marketplace open: khd, ivx, hlm (R 308-311).</summary>
-        public static async Task CloseAsync()
+        public static async Task CloseAsync(GameSession me)
         {
-            var me = SessionContext.Current;
             me.State.Marketplace = null;
-            await SendAsync(me, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            await me.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             await InventoryAsync(me);
         }
 
@@ -202,7 +204,9 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task InventoryAsync(GameSession me)
         {
             await InventoryMessages.FromCatalogue.SendAsync(me);
-            await SendAsync(me, Op.Hlm, Array.Empty<byte>());
+#if !JONDO_PROTOCOL_3_8_1_2
+            await me.SendAsync(new Game.TagStoragesRefreshEvent([]));
+#endif
         }
 
         // ─── Browsing ───────────────────────────────────────────────────────────────────────

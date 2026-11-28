@@ -398,8 +398,6 @@ namespace Jondo.Unity.Tests.World
         private static InteractiveAction Skill(RegisteredInteractive door, int skill)
             => door.Actions.Single(a => a.SkillId == skill);
 
-        private static byte[] Frame(string opcode, byte[] body) => ConnectionProtocol.Push(opcode, body);
-
         private static void Forget(params long[] accounts)
         {
             HouseStore.Forget(Street, DoorElement);
@@ -627,14 +625,14 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.Equal(new[] { 84, 97 }, HouseHandler.VisibleActions(interactive, ownerAccount).Select(x => x.SkillId));
 
-                    await HouseHandler.UseDoorAsync(a.ToClient, interactive, Skill(interactive, Houses.BuySkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.BuySkill), Houses.FirstInstance);
                     await a.Next(Op.Iwn);
-                    Assert.Equal(HouseProtocol.BuildSaleWindow(true, houseId, Houses.FirstInstance, 2_500_000), await a.Next(Op.Khr));
+                    Assert.Equal(new PurchasableDialogEvent(houseId, Houses.FirstInstance, PurchasableDialogAction.Buy, 2_500_000), await a.NextEvent<PurchasableDialogEvent>());
 
                     // A number that is not the price buys nothing.
-                    Assert.False(await HouseHandler.BuyAsync(a.Session, Frame(Op.Jal, Pb.New().Var(1, 1234).Build()), Op.Jal));
+                    Assert.False(await HouseHandler.ConfirmPurchaseAsync(a.Session, 1234));
 
-                    Assert.True(await HouseHandler.BuyAsync(a.Session, Frame(Op.Jad, Pb.New().Var(1, 2_500_000).Build()), Op.Jad));
+                    Assert.True(await HouseHandler.ConfirmPurchaseAsync(a.Session, 2_500_000));
                     Assert.Equal(ConnectionProtocol.BuildKamas(500_000), await a.Next(Op.Ivf));
                     // «Has perdido 2.500.000 kamas.» in the buyer's chat.
                     Assert.Equal(ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost, "2500000"), await a.Next(Op.Lqn));
@@ -642,7 +640,7 @@ namespace Jondo.Unity.Tests.World
                     await a.Next(Op.Izz);
                     Assert.NotEmpty(await a.Next(Op.Jaa));
                     Assert.Equal(Hex("0803"), await a.Next(Op.Kld));
-                    Assert.True(await HouseHandler.CloseDialogAsync(a.ToClient));   // the kla behind: nothing more
+                    Assert.True(await HouseHandler.CloseDialogAsync(a.Session));   // the kla behind: nothing more
                     Assert.Equal(500_000, a.Session.State.Kamas);
                 }
                 Assert.Equal(ownerAccount, HouseStore.Of(Street, DoorElement, Houses.FirstInstance).AccountId);
@@ -656,21 +654,21 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.Equal(new[] { 84, 100, 98, 97 }, HouseHandler.VisibleActions(interactive, ownerAccount).Select(x => x.SkillId));
 
-                    await HouseHandler.UseDoorAsync(a.ToClient, interactive, Skill(interactive, Houses.SellSkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.SellSkill), Houses.FirstInstance);
                     Assert.Equal(ConnectionProtocol.BuildElementInUse(DoorElement, 98, owner), await a.Next(Op.Iwn));
                     Assert.Equal(HouseProtocol.BuildSaleWindow(false, houseId, Houses.FirstInstance, 2_500_000), await a.Next(Op.Khr));
 
-                    Assert.True(await HouseHandler.InfoAsync(a.ToClient, Frame(Op.Izv, Pb.New().Var(1, Houses.FirstInstance).Var(2, houseId).Build())));
+                    Assert.True(await HouseHandler.InfoAsync(a.Session, new(Houses.FirstInstance, houseId), 0));
                     var info = ProtoMessage.Parse(await a.Next(Op.Izr)).Fields.Single();
                     Assert.Equal(1, info.FieldNumber);
 
-                    Assert.True(await HouseHandler.SellAsync(a.Session, Frame(Op.Jan, Hex("08a09ce30910011801"))));
+                    Assert.True(await HouseHandler.SetSaleAsync(a.Session, 20_500_000, true, Houses.FirstInstance));
                     var burst = await a.Take(9);
                     Assert.Equal(new[] { Op.Iwm, Op.Izz, Op.Jjt, Op.Iwm, Op.Izz, Op.Jaa, Op.Izu, Op.Izz, Op.Kld },
                                  burst.Select(f => f.Opcode));
                     Assert.Equal(HouseProtocol.BuildPutOnSale(Houses.FirstInstance, houseId), burst[2].Payload);
                     Assert.Equal(Hex("0803"), burst[8].Payload);
-                    Assert.True(await HouseHandler.CloseDialogAsync(a.ToClient));
+                    Assert.True(await HouseHandler.CloseDialogAsync(a.Session));
                 }
                 Assert.Equal(20_500_000, HouseStore.Of(Street, DoorElement, Houses.FirstInstance).Price);
                 await b.Take(2);   // iwm, izz
@@ -680,10 +678,10 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.Equal(new[] { 84, 100, 108, 97 }, HouseHandler.VisibleActions(interactive, ownerAccount).Select(x => x.SkillId));
 
-                    await HouseHandler.UseDoorAsync(a.ToClient, interactive, Skill(interactive, Houses.CodeSkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.CodeSkill), Houses.FirstInstance);
                     await a.Next(Op.Iwn);
                     Assert.Equal(Hex("1808"), await a.Next(Op.Kia));
-                    Assert.True(await HouseHandler.ChangeCodeAsync(a.ToClient, Frame(Op.Khv, Hex("0a0431333538"))));
+                    Assert.True(await HouseHandler.ChangeCodeAsync(a.Session, "1358"));
                     await a.Next(Op.Iwm);
                     var locked = ProtoMessage.Parse(ProtoMessage.Parse(await a.Next(Op.Izz)).Fields.First(f => f.FieldNumber == 1).BytesValue).Fields;
                     Assert.Contains(locked, f => f.FieldNumber == 5 && f.VarIntValue == 1);
@@ -698,18 +696,18 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.Equal(new[] { 84, 97 }, HouseHandler.VisibleActions(interactive, strangerAccount).Select(x => x.SkillId));
 
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.EnterSkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.EnterSkill), Houses.FirstInstance);
                     await b.Next(Op.Iwn);
                     Assert.Equal(Hex("08011808"), await b.Next(Op.Kia));
-                    Assert.True(await HouseHandler.UseCodeAsync(b.ToClient, Frame(Op.Khw, Hex("0a0431323334"))));
+                    Assert.True(await HouseHandler.UseCodeAsync(b.Session, "1234"));
                     Assert.Equal(Hex("0802"), await b.Next(Op.Kld));
                     Assert.Equal(Hex("1001"), await b.Next(Op.Khu));
                     Assert.Equal(Street, b.Session.State.MapId);
 
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.EnterSkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.EnterSkill), Houses.FirstInstance);
                     await b.Next(Op.Iwn);
                     await b.Next(Op.Kia);
-                    Assert.True(await HouseHandler.UseCodeAsync(b.ToClient, Frame(Op.Khw, Hex("0a0431333538"))));
+                    Assert.True(await HouseHandler.UseCodeAsync(b.Session, "1358"));
                     // The right code: the keypad closes and in he goes, no khu -- an empty one is
                     // the owner's «Código modificado».
                     Assert.Equal(Hex("0802"), await b.Next(Op.Kld));
@@ -725,10 +723,10 @@ namespace Jondo.Unity.Tests.World
                 b.Session.State.MapId = Street;
                 using (SessionContext.Push(b.Session))
                 {
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.BuySkill), Houses.FirstInstance);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.BuySkill), Houses.FirstInstance);
                     await b.Next(Op.Iwn);
-                    Assert.Equal(HouseProtocol.BuildSaleWindow(true, houseId, Houses.FirstInstance, 20_500_000), await b.Next(Op.Khr));
-                    Assert.True(await HouseHandler.BuyAsync(b.Session, Frame(Op.Jal, Pb.New().Var(1, 20_500_000).Build()), Op.Jal));
+                    Assert.Equal(new PurchasableDialogEvent(houseId, Houses.FirstInstance, PurchasableDialogAction.Buy, 20_500_000), await b.NextEvent<PurchasableDialogEvent>());
+                    Assert.True(await HouseHandler.ConfirmPurchaseAsync(b.Session, 20_500_000));
                     Assert.Equal(ConnectionProtocol.BuildKamas(9_500_000), await b.Next(Op.Ivf));
                     Assert.Equal(ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost, "20500000"), await b.Next(Op.Lqn));
                     await b.Take(4);   // iwm, izz, jaa, kld
@@ -776,6 +774,63 @@ namespace Jondo.Unity.Tests.World
             public GameFrame Decode(ReadOnlySpan<byte> packet) => throw new InvalidOperationException("House sends must not reparse packets.");
         }
 
+        [Fact]
+        public async Task Property_service_click_uses_the_selected_copy_for_its_door_and_chest()
+        {
+            MapManager.Initialize();
+            Interactives.Initialize();
+            Houses.Initialize();
+            InteractiveRegistry.Initialize();
+            Assert.True(Houses.TryGetDoor(Street, DoorElement, out var door));
+            const long first = 8_840_000_071, second = first + 1;
+            var saved = Save();
+            try
+            {
+                Forget(first, second);
+                foreach (var (account, copy) in new[] { (first, 1), (second, 2) })
+                    Assert.NotNull((await HouseStore.BuyAsync(Street, DoorElement, copy, door.Price, account, account, door.Price, door.Price)).Item1);
+                Assert.True(await HouseStore.SetAccessCodeAsync(Street, DoorElement, 1, first, "1234"));
+                await using var pipe = await ClientPipe.OpenAsync(second, second, Street);
+                var state = pipe.Session.State;
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                Task Click(int element, int skill, int? copy)
+                {
+                    state.ElementsUsed.Add(element);
+                    var item = InteractiveRegistry.OnMap(state.MapId).Single(i => i.Element.Id == element);
+                    return pipe.DispatchAsync(new InteractiveUseRequest(Skill(item, skill).SkillInstanceId, element, copy), entry);
+                }
+
+                // The owner of copy 2 sees Sell on the street but cannot use it on copy 1.
+                await Click(DoorElement, Houses.SellSkill, 1);
+                Assert.Null(state.HouseDialog);
+                await Click(DoorElement, Houses.EnterSkill, 1);
+                await pipe.NextEvent<InteractiveUsedEvent>();
+                Assert.Equal(LockableCodeDialogAction.Use, (await pipe.NextEvent<LockableShowCodeDialogEvent>()).Action);
+                Assert.Equal(1, state.HouseDialog!.Instance);
+                state.MapId++; state.MapId = Street;
+                await pipe.DispatchAsync(new LockableUseCodeRequest("1234"), entry);
+                Assert.Equal(Street, state.MapId);
+
+                await Click(DoorElement, Houses.EnterSkill, 2);
+                Assert.Equal((Street, DoorElement, 2), HouseHandler.HouseOf(state));
+                await pipe.NextEvent<InteractiveUsedEvent>();
+                await pipe.NextEvent<MapChangeOrientationEvent>();
+                Assert.Equal(Pb.New().Var(1, door.InteriorMapId).Build(), await pipe.Next(Op.Jqw));
+                await pipe.NextEvent<TimeEvent>();
+                var (room, chest) = Houses.RoomsOf(door.InteriorMapId).Prepend(door.InteriorMapId)
+                    .SelectMany(m => Houses.ChestsIn(m).Select(c => (m, c.Id))).First();
+                state.MapId = room;
+                await Click(chest, Houses.ChestOpenSkill, null);
+                Assert.Equal(StorageStacks.HouseChest(Street, DoorElement, 2, chest), state.Storage!.Place);
+                await pipe.NextEvent<InteractiveUsedEvent>();
+                Assert.Equal(new ExchangeStartedWithStorageEvent(100, ExchangeType.Storage), await pipe.NextEvent<ExchangeStartedWithStorageEvent>());
+                await pipe.NextEvent<StorageInventoryContentEvent>();
+                state.MapId = Street;
+                Assert.Null(state.Storage);
+            }
+            finally { Forget(first, second); Restore(saved); }
+        }
+
         /// <summary>
         /// Two owners of one building, as the Casa grande de Bonta had eleven: A buys its first copy,
         /// B the second -- the one the street offers him --, each goes into his own copy of the same
@@ -807,10 +862,10 @@ namespace Jondo.Unity.Tests.World
 
                 using (SessionContext.Push(a.Session))
                 {
-                    await HouseHandler.UseDoorAsync(a.ToClient, interactive, Skill(interactive, Houses.BuySkill), 1);
+                    await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.BuySkill), 1);
                     await a.Next(Op.Iwn);
-                    Assert.Equal(HouseProtocol.BuildSaleWindow(true, houseId, 1, 2_500_000), await a.Next(Op.Khr));
-                    Assert.True(await HouseHandler.BuyAsync(a.Session, Frame(Op.Jad, Pb.New().Var(1, 2_500_000).Build()), Op.Jad));
+                    Assert.Equal(new PurchasableDialogEvent(houseId, 1, PurchasableDialogAction.Buy, 2_500_000), await a.NextEvent<PurchasableDialogEvent>());
+                    Assert.True(await HouseHandler.ConfirmPurchaseAsync(a.Session, 2_500_000));
                     await a.Take(5);   // ivf, iwm, izz, jaa, kld
                 }
                 await b.Take(2);       // iwm, izz
@@ -824,18 +879,18 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(b.Session))
                 {
                     // A's copy is not on sale: buying it opens nothing.
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.BuySkill), 1);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.BuySkill), 1);
                     Assert.Null(b.Session.State.HouseDialog);
 
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.BuySkill), 2);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.BuySkill), 2);
                     await b.Next(Op.Iwn);
-                    Assert.Equal(HouseProtocol.BuildSaleWindow(true, houseId, 2, 2_500_000), await b.Next(Op.Khr));
-                    Assert.True(await HouseHandler.BuyAsync(b.Session, Frame(Op.Jad, Pb.New().Var(1, 2_500_000).Build()), Op.Jad));
+                    Assert.Equal(new PurchasableDialogEvent(houseId, 2, PurchasableDialogAction.Buy, 2_500_000), await b.NextEvent<PurchasableDialogEvent>());
+                    Assert.True(await HouseHandler.ConfirmPurchaseAsync(b.Session, 2_500_000));
                     await b.Take(5);
 
                     // Selling A's copy is not B's to do: no window opens.
                     var bought = b.Session.State.HouseDialog;
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.SellSkill), 1);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.SellSkill), 1);
                     Assert.Same(bought, b.Session.State.HouseDialog);
                 }
                 await a.Take(2);
@@ -857,11 +912,11 @@ namespace Jondo.Unity.Tests.World
                 // Each goes into his own copy: same interior map, different houses.
                 using (SessionContext.Push(a.Session))
                 {
-                    await HouseHandler.UseDoorAsync(a.ToClient, interactive, Skill(interactive, Houses.EnterSkill), 1);
+                    await HouseHandler.UseDoorAsync(a.Session, interactive, Skill(interactive, Houses.EnterSkill), 1);
                 }
                 using (SessionContext.Push(b.Session))
                 {
-                    await HouseHandler.UseDoorAsync(b.ToClient, interactive, Skill(interactive, Houses.EnterSkill), 2);
+                    await HouseHandler.UseDoorAsync(b.Session, interactive, Skill(interactive, Houses.EnterSkill), 2);
                 }
                 Assert.Equal(door.InteriorMapId, a.Session.State.MapId);
                 Assert.Equal(door.InteriorMapId, b.Session.State.MapId);
