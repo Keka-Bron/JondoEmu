@@ -155,6 +155,11 @@ namespace Jondo.Unity.Server.Handlers
                     if (!beaten.TryGetValue(objective.MonsterId, out int killed)) continue;
                     if (Quests.Bindings?.Of(objective.Id)?.Lost == true) continue;
 
+                    // What its row asks to be worn through the fight: the Sankwa duel against
+                    // Master Kuatinbe is won with the practice shield on, not without it.
+                    var row = Quests.Bindings?.Of(objective.Id);
+                    if (row != null && row.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
+
                     // Type 16 wants it done on one particular map. Exact match first; if the kill
                     // was on another room of the same dungeon (boss placed on the wrong hall while
                     // the catalogue still names the real one), credit it anyway.
@@ -195,6 +200,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before)))
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
+                    if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
 
                     if (!CanCredit(run, step, objective)) continue;
 

@@ -1197,6 +1197,11 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Quests] Quest {starter.Starts} starts on arriving on {mapId}.");
                 }
             }
+
+            // An objective waiting on others that were done before it was in hand -- a sub-quest
+            // finished while the main one was elsewhere, or a log older than the binding -- has no
+            // tick left to close it: every arrival looks again, as the start and the ticks do.
+            if (log != null && session.HasTransport) await AfterObjectivesAsync(session);
             if (log != null && _book != null && mapId != 0)
             {
                 foreach (var run in new List<QuestRun>(log.Doing()))

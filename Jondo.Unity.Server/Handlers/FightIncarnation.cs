@@ -139,8 +139,12 @@ namespace Jondo.Unity.Server.Handlers
             }
             foreach (var monster in fight.Rojo.Where(f => f.IsMonster))
             {
+                // Not his own behaviour spell over again: that one is cast and armed already
+                // (LanzarLaConductaAsync), and as an attitude its rows would answer his own moves.
+                // The colossal mazaishi's Stone Grip (17098) hooks T and CMPARR on his enemies;
+                // held as an attitude it lifted his own invulnerability whenever he was tackled.
                 foreach (var (template, spell) in rules.Passives)
-                    if (monster.MonsterId == template) monster.Buffs.PonerActitud(spell);
+                    if (monster.MonsterId == template && monster.Conducta.Spell != spell) monster.Buffs.PonerActitud(spell);
                 foreach (var (template, state) in rules.States)
                     if (monster.MonsterId == template) monster.Buffs.PonerEstado(state);
             }

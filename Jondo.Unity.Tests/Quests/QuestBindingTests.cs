@@ -303,6 +303,9 @@ namespace Jondo.Unity.Tests.Quests
                         bringsOut |= binding.Kind == QuestBindingKind.Beat && binding.Fight != null && binding.Elements.Count > 0;
                         // Nor a click that only hands its item over (Hel Munster's jar of magic potion).
                         bringsOut |= binding.Kind == QuestBindingKind.Click && binding.OnlyGives;
+                        // Nor a fight its row asks to be won with something worn (the Sankwa duel
+                        // and its practice shield): the row only adds that condition.
+                        bringsOut |= binding.Kind == QuestBindingKind.Beat && binding.Worn.Count > 0;
                         if (objective.TypeId != QuestCatalogue.FreeText && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
                         {

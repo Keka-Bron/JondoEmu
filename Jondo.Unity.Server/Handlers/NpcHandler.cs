@@ -1261,6 +1261,16 @@ namespace Jondo.Unity.Server.Handlers
             return QuestSharing.Policy?.CanShareQuestReply(npcId, effects, () => SeLeOfrece(choice)) == true;
         }
 
+        /// <summary>What a reply hands to the NPC («takes»), with the «Has perdido» line after it.</summary>
+        private static async Task TakeFromReplyAsync(NetworkStream stream, DialogueChoice choice)
+        {
+            await Managers.QuestFollowers.TakeAsync(stream, choice.Takes, choice.TakesCount);
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                    Managers.InfoMessages.ItemLost, choice.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    choice.Takes.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
         {
             bool started = await Quests.StartAsync(session, choice.StartsQuest);
@@ -1703,14 +1713,19 @@ namespace Jondo.Unity.Server.Handlers
             // tutorial capture has kld, then lqn 54 and ief (60352's «Desplazarte.», 60411's
             // «Unirte al maestro Curro»). One that goes on starts it before the next line.
             // What the reply hands to the NPC: Acidrik's beer.
+            // A reply that also starts a quest takes the item once the quest is started: the quest's
+            // own start condition may ask for that very item -- Chiflux's bite mark 23191 is «PO=23191»
+            // of quest 2175 and goes on the reply that starts it.
+            bool takesAfterStart = false;
             if (elegidaAhora != null && elegidaAhora.Takes != 0)
             {
                 if (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount) return;
-                await Managers.QuestFollowers.TakeAsync(stream, elegidaAhora.Takes, elegidaAhora.TakesCount);
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        Managers.InfoMessages.ItemLost, elegidaAhora.TakesCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                        elegidaAhora.Takes.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                if (elegidaAhora.StartsQuest != 0)
+                {
+                    if (!ItsQuestIsOpenToHim(elegidaAhora)) return;
+                    takesAfterStart = true;
+                }
+                else await TakeFromReplyAsync(stream, elegidaAhora);
             }
 
             // A reply that swears the character to a city: Amayiro's ten swords. The item handover
@@ -1807,6 +1822,7 @@ namespace Jondo.Unity.Server.Handlers
                 else
                 {
                     await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora);
+                    if (takesAfterStart) await TakeFromReplyAsync(stream, elegidaAhora);
                 }
             }
             else if (frase == null)
@@ -1944,6 +1960,7 @@ namespace Jondo.Unity.Server.Handlers
             if (startsAfterClosing != 0)
             {
                 await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora!);
+                if (takesAfterStart) await TakeFromReplyAsync(stream, elegidaAhora!);
                 return;
             }
 

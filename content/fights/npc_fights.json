@@ -2481,6 +2481,94 @@
     { "npc": 2576, "map": 137367814, "reply": 22068,
       "monsters": [ { "monster": 3820, "grade": 0 }, { "monster": 3811, "grade": 0 }, { "monster": 3812, "grade": 0 }, { "monster": 3813, "grade": 0 }, { "monster": 3814, "grade": 0 }, { "monster": 3811, "grade": 0 }, { "monster": 3813, "grade": 0 }, { "monster": 3814, "grade": 0 } ],
       "winMap": 137367814, "winCell": 343,
-      "why": "«Sortir de l'ombre» (Dofus pour les noobs («Sortir de l'ombre»)): eight monsters of the third zone of the Thieves' Queen's dungeon attack at Wendy's; the burglar 3820 and bandit mages and archers (INFERRED composition)." }
+      "why": "«Sortir de l'ombre» (Dofus pour les noobs («Sortir de l'ombre»)): eight monsters of the third zone of the Thieves' Queen's dungeon attack at Wendy's; the burglar 3820 and bandit mages and archers (INFERRED composition)." },
+    { "npc": 5583, "map": 207622146, "reply": 53519,
+      "monsters": [ { "monster": 6292, "grade": 0 } ],
+      "why": "Rokwa 2181 duel against the Aprendiz pandawushuka (6292), alone (Dofus pour les noobs): 53519 «Comenzar el duelo»." },
+    { "npc": 2607, "map": 136052996, "reply": 22129,
+      "monsters": [ { "monster": 3800, "grade": 0 } ] },
+    { "npc": 5815, "map": 205520898, "reply": 55231,
+      "monsters": [ { "monster": 6367, "grade": 0 } ],
+      "why": "Gokwa 2182, the hunter at [24,-33] «Reducir a nada los impulsos megalómanos del cazador»: a solo fight (Dofus pour les noobs)." },
+    { "npc": 5811, "map": 205521927, "reply": 55229,
+      "monsters": [ { "monster": 6367, "grade": 0 } ],
+      "why": "Gokwa 2182, the hunter at [26,-28] «Exijo que dejes a los yokais tranquilos»: a solo fight (Dofus pour les noobs)." },
+    { "npc": 5583, "map": 207622146, "reply": 55181,
+      "monsters": [ { "monster": 6368, "grade": 0 } ],
+      "why": "Gokwa 2182 duel against the Discípulo Gokwa (6368) with the spiritual bamboo staff (Dofus pour les noobs): 55181 «Estoy listo para el duelo»." },
+    {
+      "npc": 5766,
+      "map": 206832132,
+      "reply": 54765,
+      "solo": true,
+      "monsters": [{"monster": 6344, "grade": 0}, {"monster": 6344, "grade": 0}],
+      "why": "«Deshacerte de los espías» (2159): the spies of Daigorobo (6344, two as the objective 16677 says) at Grobe [35,-41], alone (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "npc": 5769,
+      "map": 207356928,
+      "reply": 54809,
+      "solo": true,
+      "monsters": [{"monster": 6343, "grade": 0}, {"monster": 6379, "grade": 0}, {"monster": 6379, "grade": 0}],
+      "why": "Daigorobo (6343) and his invisible agents (6379, 35 life; he is invulnerable until they fall: the monsters' own spells), alone (Dofus pour les noobs («La voix de la soif»)). Number of agents INFERRED."
+    },
+    {
+      "map": 205258752,
+      "element": 519610,
+      "solo": true,
+      "criterion": "Qa=2159&Qo>16678&Qo<16684",
+      "monsters": [{"monster": 6342, "grade": 0}],
+      "why": "The pebble at the centre of [22,-26] sets the Coolebra descubierta (6342) on the character, alone (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 205260290,
+      "element": 519609,
+      "solo": true,
+      "criterion": "Qa=2159&Qo>16678&Qo<16684",
+      "monsters": [{"monster": 6342, "grade": 0}],
+      "why": "The little column of flat stones left of [25,-24] (element INFERRED) sets the Coolebra descubierta on the character, alone (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 190056455,
+      "element": 519600,
+      "criterion": "Qa=2159&Qo>16685&Qo<16686",
+      "monsters": [{"monster": 6345, "grade": 0}],
+      "why": "The conch of [12,-22] (element 519600): the chest of Deb Arril's memories (6345) attacks; it can be fought in a group (Dofus pour les noobs («La voix de la soif»))."
+    },
+    { "npc": 5624, "map": 205260033, "reply": 53580,
+      "monsters": [ { "monster": 6291, "grade": 0 } ],
+      "criterion": "Qa=2183&Qo>16482&Qo<16483&(POE23312,1|POE23313,1|POE23314,1|POE23315,1|POE23316,1)",
+      "why": "Yonkwa 2183: solo duel against Nasumara (6291) with the finished katana equipped (Dofus pour les noobs)." },
+    {
+      "npc": 5662,
+      "map": 206046727,
+      "reply": 53682,
+      "solo": true,
+      "monsters": [{"monster": 6243, "grade": 0}],
+      "why": "«Ataca al yokai» (2175): the yokai that leaves Chiflux (6243, objective 16533), alone (Dofus pour les noobs («Le foux fou Fifoux»))."
+    },
+  {
+   "npc": 5797,
+   "map": 205260289,
+   "reply": 55226,
+   "solo": true,
+   "criterion": "Qa=2184&Qo>16704&Qo<16775&POE23501,1",
+   "monsters": [{"monster": 6363, "grade": 0}],
+   "why": "Sankwa 2184: solo fight against the colossal mazaishi (6363) at Tierradala with the practice shield worn. No passives: his behaviour spell (startingSpellId 49076, Stone Grip 17098) makes him invulnerable (state 56) and hooks T and CMPARR on his enemies; tackled by him, a player gets state 1998 and the colossus loses state 56 for the round (17099 g1); a player in 1998 who then uses an MP is pushed 5 cells, two cut stones 6377 come (17100) and 1998 goes (17099 g3). Each stone's own behaviour (17101) takes 20 tackle from him. Dofus pour les noobs (Sankwa : Voie du bouclier): invulnerable until you escape his melee; each escape summons a Pierre taillée and he loses 20 tackle per stone."
+  },
+  {
+   "npc": 5600,
+   "map": 207622146,
+   "reply": 55240,
+   "solo": true,
+   "criterion": "Qa=2184&Qo>16707&Qo<16708&POE23501,1",
+   "arena": 209585672,
+   "monsters": [{"monster": 6250, "grade": 0}],
+   "passives": [{"monster": 6250, "spell": 17066}],
+   "why": "Sankwa 2184: second duel against Master Kuatinbe (6250) on the dojo's tatami, alone, with the practice shield worn. Pandasiman 17066 makes him invulnerable until he flees while tackled (Dofus pour les noobs). Same board as the 2150 test."
+  },
+    { "npc": 7692, "map": 235669769, "reply": 79696,
+      "monsters": [ { "monster": 8140, "grade": 0 } ],
+      "why": "«Estos bichos son la bombz» (2521): «Ocuparte del problema» (79696) against the krakbz bzrzazzlbz (8140) at the exchange [25,25] (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»: «Un combat se lance, il peut se faire à plusieurs»). The monster list is INFERRED: the guide names none." }
   ]
 }

@@ -176,8 +176,11 @@ namespace Jondo.Unity.Server.Handlers
                     }
                     await PayTackleAsync(fight, mover, tacklers, loss);
                     // And what being held sets off on him (trigger T): Master Kuatinbe's
-                    // Pandasiman drops his invulnerability when he flees and is tackled (17066 -> 17067).
-                    if (stream != null) await DispararAsync(stream, fight, mover, TackledTrigger);
+                    // Pandasiman drops his invulnerability when he flees and is tackled (17066 -> 17067),
+                    // and the colossal mazaishi's Stone Grip marks whoever he holds (17098 -> 17099).
+                    // With or without a session, as CT below: a walk the server makes for somebody
+                    // with no stream at hand was tackled all the same.
+                    await DispararAsync(stream, fight, mover, TackledTrigger);
                     movementLeft = mover.CurrentMP;
                 }
 
