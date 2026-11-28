@@ -1580,6 +1580,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         private static async Task AfterObjectivesAsync(GameSession session)
         {
+            using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return;
             foreach (var run in new List<QuestRun>(log.Doing()))
@@ -1589,14 +1590,9 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Objectives || binding.AfterObjectives.Count == 0) continue;
+                    if (binding == null || binding.Kind != QuestBindingKind.Objectives) continue;
                     if (run.Done.Contains(objective.Id)) continue;
-                    bool all = true;
-                    foreach (int needed in binding.AfterObjectives)
-                    {
-                        if (!log.ObjectiveDone(needed)) { all = false; break; }
-                    }
-                    if (all) await CloseAsync(session, binding);
+                    if (binding.Met(log.ObjectiveDone, ItemCriteria.Holds)) await CloseAsync(session, binding);
                 }
             }
         }

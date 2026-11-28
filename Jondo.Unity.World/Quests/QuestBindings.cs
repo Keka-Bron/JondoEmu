@@ -302,6 +302,29 @@ namespace Jondo.Unity.World.Quests
         public IReadOnlyList<int> AfterObjectives { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// For <see cref="QuestBindingKind.Objectives"/>, a criterion that has to hold as well (or
+        /// alone, with no objectives listed): «¡Maldición!» (1317) puts the three alignments'
+        /// errands in one step, and a Bontarian never sees Brakmar's or the neutrals' contact, so
+        /// those close as soon as the character's alignment says they are not his.
+        /// </summary>
+        public string Criterion { get; init; } = "";
+
+        /// <summary>
+        /// Whether an <see cref="QuestBindingKind.Objectives"/> row is met: every objective it waits
+        /// for done, and its criterion holding.
+        /// </summary>
+        public bool Met(Func<int, bool> done, Func<string, bool> holds)
+        {
+            if (Kind != QuestBindingKind.Objectives) return false;
+            if (AfterObjectives.Count == 0 && Criterion.Length == 0) return false;
+            foreach (int needed in AfterObjectives)
+            {
+                if (!done(needed)) return false;
+            }
+            return Criterion.Length == 0 || holds(Criterion);
+        }
+
+        /// <summary>
         /// For <see cref="QuestBindingKind.Walk"/>: the cells a walk has to end on, none for any cell
         /// of the map. In «En la encrucijada de los mundos» Pandawelo comes in when the character
         /// steps onto the Pandasamblea's carpet, not on any step taken there.
@@ -731,6 +754,9 @@ namespace Jondo.Unity.World.Quests
                 Starts = Int(row, "starts"),
                 ThenStarts = Int(row, "thenStarts"),
                 AfterObjectives = Ints(row, "afterObjectives"),
+                Criterion = row.TryGetProperty("criterion", out var criterion) && criterion.ValueKind == JsonValueKind.String
+                    ? criterion.GetString() ?? ""
+                    : "",
                 Cells = Ints(row, "cells"),
                 Waited = Ints(row, "waited"),
                 Replies = Ints(row, "replies"),

@@ -306,6 +306,9 @@ namespace Jondo.Unity.Tests.Quests
                         // Nor a fight its row asks to be won with something worn (the Sankwa duel
                         // and its practice shield): the row only adds that condition.
                         bringsOut |= binding.Kind == QuestBindingKind.Beat && binding.Worn.Count > 0;
+                        // Nor another alignment's errand, closed by a criterion when it is not the
+                        // character's («¡Maldición!»): the engine would never close that one.
+                        bringsOut |= binding.Kind == QuestBindingKind.Objectives && binding.Criterion.Length > 0;
                         if (objective.TypeId != QuestCatalogue.FreeText && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
                         {
@@ -321,7 +324,7 @@ namespace Jondo.Unity.Tests.Quests
                             QuestBindingKind.Talk when binding.NpcId == 0 => "no npc",
                             QuestBindingKind.Enter when binding.MapId == 0 => "no map",
                             QuestBindingKind.Walk when binding.MapId == 0 => "no map",
-                            QuestBindingKind.Objectives when binding.AfterObjectives.Count == 0 => "no objectives",
+                            QuestBindingKind.Objectives when binding.AfterObjectives.Count == 0 && binding.Criterion.Length == 0 => "no objectives nor criterion",
                             QuestBindingKind.Gather when binding.ItemId == 0 => "no item",
                             QuestBindingKind.Read when binding.Elements.Count == 0 && binding.ItemId == 0 => "no element nor book",
                             QuestBindingKind.Beat when binding.MonsterId == 0 && binding.AnyOfMonsters.Count == 0 => "no monster",

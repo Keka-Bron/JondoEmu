@@ -26,6 +26,26 @@ namespace Jondo.Unity.Tests.Quests
                             o => Rows.TryGetValue(o, out var row) ? row : null,
                             o => System.Array.IndexOf(elsewhere, o) >= 0);
 
+        /// <summary>
+        /// Another alignment's errand closes by its criterion alone; one that also waits for an
+        /// objective needs both; a row with neither is never met.
+        /// </summary>
+        [Fact]
+        public void An_objectives_row_closes_by_its_criterion()
+        {
+            var branch = new QuestBinding { ObjectiveId = 7183, QuestId = 1317, Kind = QuestBindingKind.Objectives, Criterion = "Ps!2" };
+            Assert.True(branch.Met(_ => false, c => c == "Ps!2"));
+            Assert.False(branch.Met(_ => false, _ => false));
+
+            var both = new QuestBinding { ObjectiveId = 7186, QuestId = 1317, Kind = QuestBindingKind.Objectives,
+                                          AfterObjectives = new[] { 4000 }, Criterion = "Qf=650" };
+            Assert.False(both.Met(_ => false, _ => true));
+            Assert.True(both.Met(o => o == 4000, _ => true));
+
+            Assert.False(new QuestBinding { Kind = QuestBindingKind.Objectives }.Met(_ => true, _ => true));
+            Assert.False(new QuestBinding { Kind = QuestBindingKind.Talk, Criterion = "Ps!2" }.Met(_ => true, _ => true));
+        }
+
         [Fact]
         public void An_objective_waiting_for_others_is_held_back()
         {
