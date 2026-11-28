@@ -116,6 +116,31 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
+        /// An administrator holds every scroll's spell and, besides, what a quest taught him, so a
+        /// lesson's «PT» criterion is met for him as for anyone who learnt it.
+        /// </summary>
+        [Fact]
+        public void An_administrator_keeps_what_a_quest_taught_him()
+        {
+            if (!SpellTable.IsLoaded) return;
+            const int QuestLesson = 17295;
+            Assert.DoesNotContain(QuestLesson, LearnedSpells.Everything);
+            ForgetSpells();
+            try
+            {
+                Assert.Equal(LearnedSpells.Everything.OrderBy(s => s), LearnedSpells.OfAdministrator(Reader).OrderBy(s => s));
+                Assert.True(LearnedSpells.Learn(Reader, QuestLesson));
+                var admin = LearnedSpells.OfAdministrator(Reader);
+                Assert.Contains(QuestLesson, admin);
+                Assert.True(LearnedSpells.Everything.All(admin.Contains));
+            }
+            finally
+            {
+                ForgetSpells();
+            }
+        }
+
+        /// <summary>
         /// Learnt and kept: read again from the base it is still there, the spell list carries it with
         /// the special-spell type, Liberación at its third grade,
         /// and Llamita's scroll is refused by its criterion once its pair is known.

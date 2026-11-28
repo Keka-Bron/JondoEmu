@@ -113,7 +113,20 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>What a character has to draw his spells with: all of them for an administrator.</summary>
         public static IReadOnlyCollection<int> For(long characterId, long accountId)
-            => AdminSpells.Para(accountId) ? Everything : Of(characterId);
+            => AdminSpells.Para(accountId) ? OfAdministrator(characterId) : Of(characterId);
+
+        /// <summary>
+        /// An administrator's set: every spell scrolls and pairs teach, and what the character has
+        /// learnt besides (a quest's lesson), so a «PT» criterion on that lesson still holds.
+        /// </summary>
+        public static IReadOnlyCollection<int> OfAdministrator(long characterId)
+        {
+            var learnt = Of(characterId);
+            if (learnt.Count == 0) return Everything;
+            var all = new HashSet<int>(Everything);
+            all.UnionWith(learnt);
+            return all;
+        }
 
         /// <summary>The same, for whoever is in session.</summary>
         public static IReadOnlyCollection<int> OfSession()
