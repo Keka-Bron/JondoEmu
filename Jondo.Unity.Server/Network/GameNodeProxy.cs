@@ -1532,8 +1532,15 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
-            var result = await DispatchTypedAsync(session, DecodeRequest(session, payload), entryService);
-            if (result != GameEntryResult.Unhandled || !UsesLegacyRouting) return result;
+            var frame = DecodeRequest(session, payload);
+            var result = await DispatchTypedAsync(session, frame, entryService);
+            if (result != GameEntryResult.Unhandled) return result;
+            if (!UsesLegacyRouting)
+            {
+                if (frame?.Content is Game.GameRequest request)
+                    Program.LogDebug($"[Game Node][ERROR] Unhandled typed request: {request.GetType().Name} (UID: {frame.Uid})");
+                return result;
+            }
             await dispatchLegacy();
             return GameEntryResult.Handled;
         }

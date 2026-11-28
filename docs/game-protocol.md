@@ -198,13 +198,12 @@ characteristic, weekly-reset or movement handlers first.
 
 Typed dispatch explicitly owns its implemented request types, including refused actions
 and intentional no-ops. A handled request skips the entire raw chain and its diagnostics;
-an explicit entry-service close result ends the session immediately. Only the default
-dispatch result enters legacy routing, using the original bytes and routing text. This
-retains unmigrated requests and special cases during migration without running a second
-handler after typed handling.
+an explicit entry-service close result ends the session immediately. Without legacy
+routing, a decoded request left unhandled logs one error with its type and UID, and
+the session continues.
 
 Successful decoding alone does not claim a request: decoded requests without a typed
-handler still reach legacy routing and, if unhandled there too, warning/unknown-packet
+handler on the legacy profile still reach raw routing and, if unhandled there too, warning/unknown-packet
 recording. Codec conversion/protobuf errors also select this fallback. Missing mappings
 fall back without a separate decode diagnostic; malformed mapped payloads retain that
 diagnostic. Handler, persistence and transport failures propagate. There is no per-packet handled flag.
