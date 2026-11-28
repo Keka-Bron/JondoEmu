@@ -10354,6 +10354,366 @@
       "orientation": 1,
       "criterion": "Qa=1537|Qa=1560",
       "why": "The chatty skull of the Sramvil outpost: «Memorias de ultratumba» (1537) and where Chi Neska is (1560); INFERRED cell."
+    },
+    {
+      "map": 134218754,
+      "npc": 2597,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=1562",
+      "why": "Krata, mother of the clerk Bhuro, at [3,3] («Commencez par aller voir Mère Hi en [3,3]»; the DPLN spawn list puts her on cell 273 for quest 1562)."
+    },
+    {
+      "map": 134218754,
+      "npc": 2598,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1562&Qo>8939&Qo<8941",
+      "why": "Bhuro, who appears on the map once Krata has called him («Parlez alors à Hi qui vient d'apparaitre sur la map»); cell 272 from the DPLN spawn list."
+    },
+    {
+      "map": 134222082,
+      "npc": 2599,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=1562",
+      "why": "Blodsy Crips at [6,1] («Allez voir Bloudse Crips en [6,1]»); cell 328 from the DPLN spawn list."
+    },
+    {
+      "map": 136055042,
+      "npc": 2600,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=1562",
+      "why": "Juanra Tero at [7,0] («Georges le Braqueur en [7,0]»); cell 357 from the DPLN spawn list."
+    },
+    {
+      "map": 134223874,
+      "npc": 2601,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1562",
+      "why": "Paco Piblasso at [8,3] («Pabo Picassiette en [8,3]»); cell 384 from the DPLN spawn list."
+    },
+    {
+      "map": 134217728,
+      "npc": 2507,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=1562&Qo>8949&Qo<8951",
+      "why": "Lieutenant Cormoran at [2,2], where the blast leaves you («Vous êtes alors téléporté en [2,2] ou il faudra parler au Lieutenant Cormoran»). INFERRED cell on open floor."
+    },
+    {
+      "map": 206309380,
+      "npc": 5672,
+      "cell": 424,
+      "orientation": 1,
+      "criterion": "Qa=2181&Qo>16469&Qo<16472",
+      "why": "Massive rock at the landslide [23,-27] (Rokwa 2181, «Rompe la roca con tus manos desnudas»); cell 424 INFERRED from the map picture (DPLN does not list it)."
+    },
+    {
+      "map": 68421124,
+      "npc": 2603,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8952&Qo<8956",
+      "why": "Sospechoso stevedore at the quay [10,-3] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 134351108,
+      "npc": 2604,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8955&Qo<8958",
+      "why": "Customs officer at Srambad's entrance INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 137367552,
+      "npc": 2605,
+      "cell": 360,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8957&Qo<8960",
+      "why": "Cilia at the Taverne du Bourreau [5,2] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 137367552,
+      "npc": 2606,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8959&Qo<8961",
+      "why": "Patxi Noal at the tavern INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136052996,
+      "npc": 2607,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8960&Qo<8963",
+      "why": "Terrorist at [5,-1] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136052996,
+      "npc": 2606,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8962&Qo<8964",
+      "why": "Patxi Noal at [5,-1] after the Terrorist INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136055046,
+      "npc": 2605,
+      "cell": 259,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8963&Qo<8966",
+      "why": "Cilia at [7,-2] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136056070,
+      "npc": 2606,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1561&((Qo>8965&Qo<8968)|(Qo>8971&Qo<8974))",
+      "why": "Patxi Noal at [8,-2] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136185090,
+      "npc": 2609,
+      "cell": 331,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8967&Qo<8970",
+      "why": "Will Killson at [4,0] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136055042,
+      "npc": 2608,
+      "cell": 366,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8968&Qo<8971",
+      "why": "The mirón (Georges) at [7,0] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 134220034,
+      "npc": 2610,
+      "cell": 352,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8970&Qo<8973",
+      "why": "The wounded thief at [4,1] INFERRED cell on open floor; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 136056070,
+      "npc": 2611,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=1561&Qo>8973&Qo<8975",
+      "why": "Chiqui Ago at [8,-2] on the derived placement's cell, so one Chiqui Ago stands there; Dofus pour les noobs («La grosse commission»)."
+    },
+    {
+      "map": 205520899,
+      "npc": 5812,
+      "cell": 417,
+      "orientation": 1,
+      "criterion": "Qa=2182",
+      "why": "Shinotake at [24,-32]; cell INFERRED from the picture (DPLN lists none)."
+    },
+    {
+      "map": 205520898,
+      "npc": 5815,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2182&Qo<16754",
+      "why": "Yokai hunter at [24,-33]; cell INFERRED."
+    },
+    {
+      "map": 205521927,
+      "npc": 5811,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2182&Qo<16754",
+      "why": "Yokai hunter at [26,-28]; cell INFERRED."
+    },
+    {
+      "map": 207619076,
+      "npc": 5765,
+      "cell": 258,
+      "orientation": 1,
+      "criterion": "Qa=2159&Qo>16671&Qo<16674",
+      "why": "Tuf Debiayr beside Doukwang in the Pandazaap Inn while he is escorted and introduced (16672-16674). Cell INFERRED (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 206832132,
+      "npc": 5766,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2159&Qo>16675&Qo<16677",
+      "why": "The spy of Daigorobo of Grobe [35,-41] until the spies are beaten (16677). Cell INFERRED (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 209193218,
+      "npc": 5795,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2159&Qo>16690&Qo<16694",
+      "why": "Daigorobo's agent at Aerdala [23,-34] that leads to the lair. Cell INFERRED (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 207356928,
+      "npc": 5795,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2159&Qo>16691&Qo<16694",
+      "why": "Daigorobo's agent in the lair, the way out. Cell INFERRED (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 207356928,
+      "npc": 5765,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=2159&Qo>16691&Qo<16694",
+      "why": "Tuf Debiayr held in Daigorobo's lair until he is escorted out (16694). Cell INFERRED (Dofus pour les noobs («La voix de la soif»))."
+    },
+    {
+      "map": 205260033,
+      "npc": 5624,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2183&Qo>16481&Qo<16485",
+      "why": "Nasumara at [24,-27] (Yonkwa 2183); cell INFERRED (DPLN lists none)."
+    },
+    {
+      "map": 206046727,
+      "npc": 5661,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2175&Qo>16531&Qo<16532",
+      "why": "Chiflux held by the character in the cave for the ritual of 2175 (Qo>16531 and not yet 16532). Cell INFERRED (Dofus pour les noobs («Le foux fou Fifoux»): stand behind him)."
+    },
+    {
+      "npc": 5645,
+      "map": 206045184,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2154&Qo>16559",
+      "why": "The Fire Spirit in the shrine cave (206045184) once the mortar was used (16559); on the derived placement's cell (314), so it replaces that unconditional row and one Spirit stands there; DPLN."
+    },
+    {
+      "npc": 5644,
+      "map": 208408578,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2154&Qo>16556",
+      "why": "Funoroshi stands in the room after the boss (208408578) once the boss is beaten (16556); INFERRED cell, a walkable one; DPLN."
+    },
+    {
+      "map": 235669504,
+      "npc": 7685,
+      "cell": 231,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Doctobz atento; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669504,
+      "npc": 7687,
+      "cell": 233,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Larva enferma between the doctors; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669504,
+      "npc": 7686,
+      "cell": 235,
+      "orientation": 3,
+      "criterion": "Qa=2521",
+      "why": "Doctobz perspicaz; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235667971,
+      "npc": 7688,
+      "cell": 258,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz paciente, the mound's hole; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235667971,
+      "npc": 7690,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz estresado; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235667971,
+      "npc": 7689,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz escolta; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235668230,
+      "npc": 7691,
+      "cell": 282,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz vagabundo, lift landing [24,26]; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235668233,
+      "npc": 7691,
+      "cell": 345,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz vagabundo, [24,25]; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669769,
+      "npc": 7696,
+      "cell": 454,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz puntilloso, the exchange; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669769,
+      "npc": 7695,
+      "cell": 456,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz especulador; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669769,
+      "npc": 7694,
+      "cell": 458,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz brokerbz; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669769,
+      "npc": 7693,
+      "cell": 460,
+      "orientation": 1,
+      "criterion": "Qa=2521",
+      "why": "Kabombz regulador; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 235669769,
+      "npc": 7692,
+      "cell": 396,
+      "orientation": 1,
+      "criterion": "Qa=2521&Qo>19334&Qo<19338",
+      "why": "Krakbz bzrzazzlbz troubles the exchange once the traders are done; INFERRED cell (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+    },
+    {
+      "map": 205260289,
+      "npc": 5797,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2184&Qo>16704&Qo<16775",
+      "why": "Colossal mazaishi at Tierradala [25,-25] once the pottery is broken (Sankwa 2184); cell INFERRED (DPLN lists none), moved off arrival cell 282 so the character does not land on him."
     }
   ]
 }

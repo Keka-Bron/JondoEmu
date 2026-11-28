@@ -349,6 +349,13 @@
    "monsters": [3805],
    "criterion": "Qa=1551&Qo>9021&Qo<9022&PO!15639",
    "why": "Monster 3805 template drops the krosmoglob's signal (15639) while 9022 is current (criterion Qo=9022&PO!15639 in the client's data)."
-  }
+  },
+    {
+      "item": 23365,
+      "percent": 55,
+      "monsters": [6342],
+      "criterion": "Qa=2159&Qo>16678&Qo<16684",
+      "why": "Veneno de coolebra: 55 % off the Coolebra descubierta of the stones while the ingredients are wanted (Dofus pour les noobs («La voix de la soif»))."
+    }
   ]
 }

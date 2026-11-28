@@ -12224,6 +12224,391 @@
    "map": 137367814,
    "afterObjectives": [8926],
    "why": "«Vence a los ladrones» (885356): the fight at Wendy's, closed by beating the burglar's gang (Dofus pour les noobs («Sortir de l'ombre»))."
+  },
+  {
+   "objective": 8947,
+   "quest": 1562,
+   "kind": "click",
+   "elements": [{"map": 137365762, "element": 488035}],
+   "afterObjectives": [8946],
+   "gives": [{"item": 15626, "count": 1}],
+   "why": "«Consigue explosivos en Sramvil» (885350): the crate of explosives on [4,1] of the dark summit (137365762); «cliquez sur la caisse d'explosifs pour récupérer les dits explosifs» (Dofus pour les noobs («Os sitôt dit, aussitôt fait»)). Element 488035 (gfx 46520, cell 421) INFERRED: the stack of crates; gives 15626 «Explosivos robados» (usable only on 136052998)."
+  },
+  {
+   "objective": 8949,
+   "quest": 1562,
+   "kind": "use",
+   "afterObjectives": [8948],
+   "requires": [{"item": 15626, "count": 1}],
+   "spends": true,
+   "why": "«Utiliza los explosivos» (885351): double-click the explosives on [5,-2] (136052998, item criterion Pm=136052998) (Dofus pour les noobs («Os sitôt dit, aussitôt fait»))."
+  },
+  {
+   "objective": 16473,
+   "quest": 2181,
+   "kind": "beat",
+   "monster": 6292,
+   "map": 207622146,
+   "why": "«Vence al aprendiz pandawushuka»: the duel fought after reply 53519 (Dofus pour les noobs («Rokwa : Voie du poing»))."
+  },
+  {
+   "objective": 16470,
+   "quest": 2181,
+   "kind": "enter",
+   "map": 206309380,
+   "afterObjectives": [16469],
+   "why": "«Ve al lugar del desprendimiento»: a free-text objective closed on stepping onto the landslide map [23,-27] (Dofus pour les noobs («Rokwa : Voie du poing»))."
+  },
+  {
+   "objective": 8953,
+   "quest": 1561,
+   "kind": "click",
+   "elements": [{"map": 68421124, "element": 485570}],
+   "gives": [{"item": 15627, "count": 1}],
+   "afterObjectives": [8952],
+   "why": "«Recupera el cargamento» (885329): clicking the cargo (element 485570) gives Mulán's cargo 15627. Dofus pour les noobs («La grosse commission»)."
+  },
+  {
+   "objective": 16761,
+   "quest": 2182,
+   "kind": "click",
+   "elements": [{"map": 205520899, "element": 519737}],
+   "gives": [{"item": 23523, "count": 1}],
+   "afterObjectives": [16760],
+   "why": "«Consigue una rama de bambú espiritual»: the spiritual bamboo behind Shinotake (the guide: «Cliquez sur le Bambou spirituel situé derrière l'esprit») gives the branch 23523; element INFERRED (the only prop of the map with no skill)."
+  },
+  {
+   "objective": 16774,
+   "quest": 2182,
+   "kind": "beat",
+   "monster": 6368,
+   "map": 207622146,
+   "worn": [{"item": 23522, "count": 1}],
+   "afterObjectives": [16764],
+   "why": "«Vence al discípulo Gokwa equipado con tu bastón»: the duel counts only with the spiritual bamboo staff (23522) worn."
+  },
+    {
+      "objective": 16671,
+      "quest": 2159,
+      "kind": "enter",
+      "map": 207619076,
+      "why": "«Escolta a Deb Arril hasta Deporakí» (845670): the follower reaches the Pandazaap Inn [20,-29]; Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16676,
+      "quest": 2159,
+      "kind": "enter",
+      "map": 206832132,
+      "afterObjectives": [16675],
+      "why": "«Explora los alrededores en busca de espías de Daigorobo» (845675): Grobe [35,-41]; Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16681,
+      "quest": 2159,
+      "elements": [{"map": 206045187, "element": 519885}, {"map": 206045698, "element": 519614}, {"map": 206045697, "element": 519612}],
+      "gives": [{"item": 23358, "count": 1}],
+      "onlyGives": true,
+      "afterObjectives": [16678],
+      "why": "Corteza calcinada (23358) x3: the burnt trunks of [17,-34], [18,-35] and [18,-36] (elements 519885, 519614, 519612, INFERRED among the maps' decor); Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16682,
+      "quest": 2159,
+      "elements": [{"map": 209191172, "element": 519604}, {"map": 209192198, "element": 519605}, {"map": 209192708, "element": 519606}, {"map": 209193218, "element": 519607}, {"map": 209192705, "element": 519608}],
+      "gives": [{"item": 23359, "count": 1}],
+      "onlyGives": true,
+      "afterObjectives": [16678],
+      "why": "Pétalo de flor de las montañas (23359) x5: the flowers of [19,-36], [21,-38], [22,-36], [23,-34] and [22,-33] (elements 519604-519608); Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16686,
+      "quest": 2159,
+      "kind": "beat",
+      "monster": 6345,
+      "map": 190056455,
+      "afterObjectives": [16685],
+      "gives": [{"item": 23361, "count": 1}],
+      "why": "«Desentierra el cofre de recuerdos de Deb Arril» (849522): the conch of [12,-22] (element 519600) sets the chest (6345) on the character; the chest 23361 comes with the win (the DPLN says it comes even from a lost fight: not done); Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16689,
+      "quest": 2159,
+      "kind": "enter",
+      "map": 207621124,
+      "afterObjectives": [16688],
+      "why": "«Vuelve a la taberna de Deb Arril» (845686): the Stubbyob Inn [19,-31]; Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16691,
+      "quest": 2159,
+      "kind": "enter",
+      "map": 209193218,
+      "afterObjectives": [16690],
+      "why": "«Encuentra el modo de entrar en la Guarida de Daigorobo» (848246): Aerdala [23,-34], where the agent waits; Dofus pour les noobs («La voix de la soif»)."
+    },
+    {
+      "objective": 16694,
+      "quest": 2159,
+      "kind": "enter",
+      "map": 207621124,
+      "afterObjectives": [16693],
+      "why": "«Escolta a Deb Arril hasta su taberna» (845689): the Stubbyob Inn again; Dofus pour les noobs («La voix de la soif»)."
+    },
+  {
+   "objective": 16478,
+   "quest": 2183,
+   "kind": "click",
+   "elements": [{"map": 209457156, "element": 520061}],
+   "requires": [{"item": 23104, "count": 1}],
+   "spends": true,
+   "gives": [{"item": 23105, "count": 1}],
+   "afterObjectives": [16477],
+   "why": "«Somete la futura hoja a la prueba del templado»: the quench basin on the upper floor of the Terrdala forge ([24,-22]); the alloy turns into the katana blade 23105. Element INFERRED from the picture (table with the water bowl)."
+  },
+  {
+   "objective": 16776,
+   "quest": 2183,
+   "kind": "click",
+   "elements": [{"map": 209457156, "element": 520063}],
+   "afterObjectives": [16480],
+   "why": "«Afila el filo de tu katana»: the grindstone on the upper floor of the forge. Element INFERRED from the picture (round stone wheel)."
+  },
+  {
+   "objective": 16483,
+   "quest": 2183,
+   "kind": "beat",
+   "monster": 6291,
+   "map": 205260033,
+   "afterObjectives": [16482],
+   "why": "«Despierta el alma de tu katana derrotando a Nasumara»: the duel at [24,-27]."
+  },
+    {
+      "objective": 16528,
+      "quest": 2175,
+      "kind": "enter",
+      "map": 206046727,
+      "afterObjectives": [16527],
+      "why": "«Escolta a Chiflux hasta el chamán Pandekarras» (840139): the cave's inner map again, once the shaman asked for him (16527)."
+    },
+    {
+      "objective": 16532,
+      "quest": 2175,
+      "kind": "reply",
+      "replies": [53687],
+      "afterObjectives": [16531],
+      "why": "«Asiste al ritual de exorcismo de Chiflux» (840140): done when the character says everything is ready for the ritual (reply 53687); the fight reply 53682 starts a fight and is not a bindable reply (6243)."
+    },
+    {
+      "objective": 16535,
+      "quest": 2175,
+      "kind": "reply",
+      "replies": [53695],
+      "afterObjectives": [16534],
+      "why": "«Escolta a Chiflux hasta Shonanhi» (840141): hands Chiflux back (reply 53695 of Shonanhi)."
+    },
+  {
+   "objective": 16550,
+   "quest": 2154,
+   "kind": "reply",
+   "replies": [53252],
+   "afterObjectives": [16549],
+   "requires": [{"item": 23167, "count": 10}, {"item": 23175, "count": 10}],
+   "spends": true,
+   "why": "Hand the twenty wanchiaos to Ozulan («Mostrarle los wanchiaos a Ozulan» 53253 -> 40890, 53252). Dofus pour les noobs («Le festival de la lanterne»)"
+  },
+  {
+   "objective": 16559,
+   "quest": 2154,
+   "kind": "use",
+   "afterObjectives": [16558],
+   "why": "Use the enchanted mortar (23176, its effect 30 is this objective) before the shrine [17,-36] (845373). Dofus pour les noobs («Le festival de la lanterne»)"
+  },
+  {
+   "objective": 16560,
+   "quest": 2154,
+   "kind": "enter",
+   "map": 206045184,
+   "afterObjectives": [16559],
+   "why": "Go into the cave of the Fire Spirit (840350). Dofus pour les noobs («Le festival de la lanterne»)"
+  },
+  {
+   "objective": 16555,
+   "quest": 2154,
+   "kind": "enter",
+   "map": 208404480,
+   "overridesMap": true,
+   "afterObjectives": [16554],
+   "why": "Enter the Fábrica de Fux Artificiales (840347): its inside is 208404480, where the quest was played; the objective itself carries 206177797. Dofus pour les noobs («Le festival de la lanterne»)"
+  },
+  {
+   "objective": 16558,
+   "quest": 2154,
+   "kind": "reply",
+   "replies": [53287, 53288],
+   "afterObjectives": [16557],
+   "why": "Go to the Fire Spirit with Funoroshi (53287) or with Ozulan (53289 -> 40916 -> 53288, the mortar shown). Dofus pour les noobs («Le festival de la lanterne»)"
+  },
+  {
+   "objective": 16704,
+   "quest": 2184,
+   "kind": "click",
+   "elements": [{"map": 205260289, "element": 519651}],
+   "afterObjectives": [16703],
+   "why": "«Llama la atención de un guardia rompiendo una cerámica»: the pottery at Tierradala [25,-25]. Element 519651 (graphic 66441) INFERRED from the picture."
+  },
+  {
+   "objective": 16775,
+   "quest": 2184,
+   "kind": "beat",
+   "monster": 6363,
+   "map": 205260289,
+   "afterObjectives": [16704],
+   "worn": [{"item": 23501, "count": 1}],
+   "why": "«Vence al mazaishi colosal equipado con tu escudo»: the colossal mazaishi (6363) with the practice shield 23501 worn throughout (Dofus pour les noobs)."
+  },
+  {
+   "objective": 16708,
+   "quest": 2184,
+   "kind": "beat",
+   "monster": 6250,
+   "map": 207622146,
+   "afterObjectives": [16707],
+   "worn": [{"item": 23501, "count": 1}],
+   "why": "Sankwa duel against Master Kuatinbe (6250) at the dojo with the practice shield worn throughout."
+  },
+  {
+   "objective": 19281,
+   "quest": 2516,
+   "kind": "enter",
+   "map": 235667968,
+   "why": "«Entra en un nido de kabombz»: the nest's first map [24,28] (Dofus pour les noobs, «Le vol des bourdons»)."
+  },
+  {
+   "objective": 19298,
+   "quest": 2516,
+   "kind": "enter",
+   "map": 235799811,
+   "afterObjectives": [19281],
+   "why": "«Explora el nido más grande»: the curious quadrabz's map [23,27] (Dofus pour les noobs, «Le vol des bourdons»)."
+  },
+  {
+   "objective": 19299,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79566, 79560],
+   "afterObjectives": [19298],
+   "why": "«Intenta comunicarte con el cuadrabz curioso»: the answers that decide to learn the kabombz language (Dofus pour les noobs, «Le vol des bourdons»)."
+  },
+  {
+   "objective": 19327,
+   "quest": 2521,
+   "kind": "enter",
+   "map": 235669504,
+   "why": "«Larvzrzabz» (discover the map): the nest's [25,28] (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19329,
+   "quest": 2521,
+   "kind": "enter",
+   "map": 235667968,
+   "afterObjectives": [19328],
+   "why": "«Mzzrokzrropzlzrabz»: the nest [24,28], whose hole leads to the travellers (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19331,
+   "quest": 2521,
+   "kind": "enter",
+   "map": 235668227,
+   "afterObjectives": [19330],
+   "why": "«Przmzrabz planzabz»: [24,27], the lift's foot (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19333,
+   "quest": 2521,
+   "kind": "enter",
+   "map": 235669769,
+   "afterObjectives": [19332],
+   "why": "«Bolzabz hzzvobz»: the exchange [25,25] (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19338,
+   "quest": 2521,
+   "kind": "beat",
+   "monster": 8140,
+   "map": 235669769,
+   "afterObjectives": [19334],
+   "why": "«Aleja la amenaza del krakbz bzrzazzlbz»: the krakbz beaten at the exchange (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19328,
+   "quest": 2521,
+   "kind": "reply",
+   "replies": [79639],
+   "afterObjectives": [19327],
+   "why": "«Presencia una corta conversación entre dos doctobz» (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19330,
+   "quest": 2521,
+   "kind": "reply",
+   "replies": [79649],
+   "afterObjectives": [19329],
+   "why": "«Intercambia algunas palabras con los kabombz viajeros» (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19332,
+   "quest": 2521,
+   "kind": "reply",
+   "replies": [79659],
+   "afterObjectives": [19331],
+   "why": "«Participa en una conversación de ascensor» (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19334,
+   "quest": 2521,
+   "kind": "reply",
+   "replies": [79700],
+   "afterObjectives": [19333],
+   "why": "«Habla con los kabombz para anticipar la cotización de la bolzabz sin contradecirte» (Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»)."
+  },
+  {
+   "objective": 19300,
+   "quest": 2516,
+   "kind": "objectives",
+   "afterObjectives": [19335],
+   "why": "«Aprende el idioma de los kabombz»: closes with the sub-quest 2521 objective 19335 (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19301,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79570],
+   "afterObjectives": [19300],
+   "why": "«Habla con el cuadrabz curioso» (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19302,
+   "quest": 2516,
+   "kind": "reply",
+   "replies": [79264],
+   "afterObjectives": [19301],
+   "why": "«Vuelve al puesto avanzado para aclarar las cosas»: Goblasto's hand-over of the flux switch (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19303,
+   "quest": 2516,
+   "kind": "use",
+   "map": 235799811,
+   "afterObjectives": [19302],
+   "why": "«Corta el campo protector de la termosonda»: the flux switch (31559, its effect 30 is this objective, its own condition the nest) used near the probe gives «Acceso a la termosonda» (alteration 782) (Dofus pour les noobs, «A vuelo de zángano»)."
+  },
+  {
+   "objective": 19339,
+   "quest": 2516,
+   "kind": "enter",
+   "map": 235799552,
+   "afterObjectives": [19303],
+   "why": "«Identifica el origen del zumbido»: inside the probe (Dofus pour les noobs, «A vuelo de zángano»)."
   }
   ]
 }

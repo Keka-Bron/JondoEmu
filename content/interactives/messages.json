@@ -523,6 +523,134 @@
     {"map": 169083918, "element": 508308, "message": 0, "gives": [{"item": 17954, "count": 1, "upTo": 6}], "criterion": "Qo=11099", "what": "Quest 1743 (La clef de l'enigme): the opaline coral 17954 of the sunken ruins map [23,33] (gfx 3556, an element without a skill; Dofus pour les noobs lists coral on [24,32], [24,34], [23,34], [22,34] and [23,33], six in all for objective 11099), picked up while that objective is in hand. One coral per node («upTo» 6): each node gives its piece once, up to six carried. Which of the two [23,33] elements is the coral is INFERRED."},
     {"map": 181403656, "element": 511295, "message": 0, "gives": [{"item": 19174, "count": 1, "upTo": 1}], "criterion": "Qo=13116", "what": "Quest 1911 (Le bonheur est dans le spray): «Cliquez sur le gros pot de fleur marron au fond de la pièce» gives the enchanted sarsaparilla leaf 19174 in the mushroom house of the miniature village (Dofus pour les noobs, «Le bonheur est dans le spray»). Which of the two elements of the house (511294 books, 511295 pot) is the pot is INFERRED from their cells."},
     {"map": 183763968, "element": 511974, "message": 0, "gives": [{"item": 19178, "count": 1, "upTo": 1}], "criterion": "Qo=13118", "what": "Quest 1911 (Le bonheur est dans le spray): «Dans la première salle du Temple Eniripsa [7,1], cliquez sur le petit pot rose à l'entrée» gives the pink seeds 19178 (Dofus pour les noobs, «Le bonheur est dans le spray»). The pot is INFERRED to be element 511974 (cell 408, no skill)."},
-  {"map": 90707715, "element": 508124, "message": 0, "cases": [{"criterion": "Qf=1745|(Qa=1745&Qo>11115)", "toMap": 170131460, "toCell": 328}], "what": "Quest 1745 (La que glougloutait dans les ténèbres): Justine Smauss's door [21,22] (508124, an inferred house door, not a house). After the lock pick opens it (11115) the door leads into her house 170131460; a click that ticks 11115 is taken by the quest first, the next one enters. Dofus pour les noobs: «Cliquez sur la porte pour enfin entrer, puis cliquez sur le bassin»."}
+  {"map": 90707715, "element": 508124, "message": 0, "cases": [{"criterion": "Qf=1745|(Qa=1745&Qo>11115)", "toMap": 170131460, "toCell": 328}], "what": "Quest 1745 (La que glougloutait dans les ténèbres): Justine Smauss's door [21,22] (508124, an inferred house door, not a house). After the lock pick opens it (11115) the door leads into her house 170131460; a click that ticks 11115 is taken by the quest first, the next one enters. Dofus pour les noobs: «Cliquez sur la porte pour enfin entrer, puis cliquez sur le bassin»."},
+    {
+      "map": 206045187,
+      "element": 519885,
+      "message": 0,
+      "gives": [{"item": 23358, "count": 1, "upTo": 3}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Bark (23358), three in all."
+    },
+    {
+      "map": 206045698,
+      "element": 519614,
+      "message": 0,
+      "gives": [{"item": 23358, "count": 1, "upTo": 3}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Bark (23358), three in all."
+    },
+    {
+      "map": 206045697,
+      "element": 519612,
+      "message": 0,
+      "gives": [{"item": 23358, "count": 1, "upTo": 3}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Bark (23358), three in all."
+    },
+    {
+      "map": 209191172,
+      "element": 519604,
+      "message": 0,
+      "gives": [{"item": 23359, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Petals (23359), five in all."
+    },
+    {
+      "map": 209192198,
+      "element": 519605,
+      "message": 0,
+      "gives": [{"item": 23359, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Petals (23359), five in all."
+    },
+    {
+      "map": 209192708,
+      "element": 519606,
+      "message": 0,
+      "gives": [{"item": 23359, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Petals (23359), five in all."
+    },
+    {
+      "map": 209193218,
+      "element": 519607,
+      "message": 0,
+      "gives": [{"item": 23359, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Petals (23359), five in all."
+    },
+    {
+      "map": 209192705,
+      "element": 519608,
+      "message": 0,
+      "gives": [{"item": 23359, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2159",
+      "what": "Quest 2159 (DPLN, Le Mur du Silence): INFERRED element, gathered by clicking it while the quest is under way. Petals (23359), five in all."
+    },
+    {
+      "map": 206176774,
+      "element": 518409,
+      "message": 0,
+      "gives": [{"item": 23162, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. Candle (23162), five in all: [16,-31], [17,-30], [18,-30], [16,-33], [17,-34]."
+    },
+    {
+      "map": 206045191,
+      "element": 518408,
+      "message": 0,
+      "gives": [{"item": 23162, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. Candle (23162), five in all: [16,-31], [17,-30], [18,-30], [16,-33], [17,-34]."
+    },
+    {
+      "map": 206045703,
+      "element": 518411,
+      "message": 0,
+      "gives": [{"item": 23162, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. Candle (23162), five in all: [16,-31], [17,-30], [18,-30], [16,-33], [17,-34]."
+    },
+    {
+      "map": 206176772,
+      "element": 518410,
+      "message": 0,
+      "gives": [{"item": 23162, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. Candle (23162), five in all: [16,-31], [17,-30], [18,-30], [16,-33], [17,-34]."
+    },
+    {
+      "map": 206046721,
+      "element": 518412,
+      "message": 0,
+      "gives": [{"item": 23162, "count": 1, "upTo": 5}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. Candle (23162), five in all: [16,-31], [17,-30], [18,-30], [16,-33], [17,-34]."
+    },
+    {
+      "map": 206045189,
+      "element": 518416,
+      "message": 0,
+      "gives": [{"item": 23161, "count": 1, "upTo": 1}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. The Primordial Lantern [17,-32]: Centella del Espiritu del Fuego (23161)."
+    },
+    {
+      "map": 204998656,
+      "element": 519616,
+      "message": 0,
+      "gives": [{"item": 23160, "count": 1, "upTo": 1}],
+      "criterion": "Qa=2175&Qo>16564&Qo<16531",
+      "what": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the element is clicked while the shaman's list is under way. The reeds out of the water [21,-23] (element INFERRED by gfx 61018): Agua milagrosa (23160)."
+    },
+    {
+      "map": 206046727,
+      "element": 519877,
+      "message": 0,
+      "gives": [{"item": 23192, "count": 1, "upTo": 1}],
+      "criterion": "Qa=2175&Qo>16531&Qo<16532&PO!23192&PO!23193",
+      "what": "Quest 2175: the table of the cave [15,-31] (element INFERRED by gfx 54134): the lit candles are set on it (mark 23192)."
+    }
   ]
 }

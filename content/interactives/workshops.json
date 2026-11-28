@@ -160,6 +160,38 @@
    "type": -1,
    "skills": [429],
    "why": "The anvil platform of the outpost [0,18] (element 539051, cell 355): «Fabricar una placa aislante» (skill 429, recipe 31499) of «Un problème de taille» (Dofus pour les noobs). INFERRED which element."
+  },
+  {
+   "map": 205520902,
+   "element": 538734,
+   "gfx": 49496,
+   "type": 13,
+   "skills": [15, 387],
+   "why": "The wooden workbench at [24,-29] (Gokwa 2182, «allez en [24,-29] pour utiliser l'établi en bois»): skill 387 has only the Bastón en bambú espiritual (23522); INFERRED which element."
+  },
+    {
+      "map": 207619086,
+      "element": 519615,
+      "gfx": 16891,
+      "type": -1,
+      "skills": [385],
+      "why": "The still of the Shaku distillery [20,-25]: skill 385 «Preparar una mezcla fermentada» (23364: 20 rice, 15 pandouille seeds, 5 sacred and 20 dark bamboo wood); the DPLN: click the still in the top corner (element INFERRED by cell)."
+    },
+  {
+   "map": 209457156,
+   "element": 538683,
+   "gfx": 13493,
+   "type": 119,
+   "skills": [384],
+   "why": "The katana forge on the upper floor of the Terrdala forge [24,-22] (Yonkwa 2183, «Forge de Katana»): skill 384 crafts the blade, handle and five katanas 23312-23316; INFERRED which of the two 13493 elements."
+  },
+  {
+   "map": 207624196,
+   "element": 519864,
+   "gfx": 301101,
+   "type": -1,
+   "skills": [388],
+   "why": "The workshop behind Stayfun Bonnawa [23,-27] (cell 330, the only skill-less prop of the map): «cliquez sur l'atelier qui se trouve derrière Stayfun Bonnawa et fabriquez une dizaine de chaque Wanchio» (Dofus pour les noobs («Le festival de la lanterne»)). Skill 388 makes only the two wanchiaos (23167 with sesame, 23175 with beans); INFERRED which element."
   }
   ]
 }

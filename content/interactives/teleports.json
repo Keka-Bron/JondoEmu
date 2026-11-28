@@ -2125,6 +2125,123 @@
     {
       "map": 135267843, "element": 485503, "cell": 106, "gfx": 2870, "type": -1, "skill": 184, "toMap": 138150401, "toCell": 497, "criterion": "Qa=1546&Qo>8829",
       "why": "Quest 1546 (Dofus pour les noobs («Sa majesté des Nécrotiques» and «Tique attaque»)): cliquez sur les ossements pour ouvrir le passage secret - the bones on [6,8] (element 485503, graphic 2870, no skill in the data; INFERRED as the bones) open the secret room of Merridiu once Serpentine has proposed the passages. Landing cell INFERRED beside the room own way out (cell 496)."
+    },
+    {
+      "map": 206046725,
+      "element": 538048,
+      "cell": 287,
+      "gfx": 305786,
+      "type": -1,
+      "skill": 184,
+      "toMap": 206046727,
+      "toCell": 484,
+      "criterion": "Qa=2175",
+      "why": "Quest 2175 (Dofus pour les noobs («Le foux fou Fifoux»)): the way from the Enigmagmatic cave's entrance [15,-31] to the shaman's inner map 206046727 (objective 16526). No measured passage reaches that map; the element (538048, the cave's own mouth, INFERRED) is opened for the quest only. The guardian's sobriety questions (5663) are not enforced."
+    },
+    {
+      "map": 206046727,
+      "element": 518403,
+      "cell": 498,
+      "gfx": 44035,
+      "type": -1,
+      "skill": 184,
+      "toMap": 206046725,
+      "toCell": 268,
+      "why": "Quest 2175: the door out of the shaman's inner map 206046727 back to the cave's entrance (element 518403 sits on the map; destination INFERRED)."
+    },
+    {
+      "map": 234620929,
+      "element": 539031,
+      "cell": 288,
+      "gfx": 81468,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235667968,
+      "toCell": 282,
+      "criterion": "PO>31493,0",
+      "refusal": 449,
+      "refusalType": 1,
+      "why": "Osavane [8,15], the kabombz nest's entrance (2516, Dofus pour les noobs, «Le vol des bourdons»): «il faudra être capable de réduire sa taille»; the automatic dimensional reducer (31493) is the gate. Landing cell INFERRED."
+    },
+    {
+      "map": 235667968,
+      "element": 538870,
+      "cell": 401,
+      "gfx": 81396,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235667971,
+      "toCell": 162,
+      "why": "The mound's hole [24,28] to the hole [24,29] (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»); landing cell INFERRED."
+    },
+    {
+      "map": 235667971,
+      "element": 538871,
+      "cell": 161,
+      "gfx": 81397,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235667968,
+      "toCell": 402,
+      "why": "The way back up from the hole; INFERRED."
+    },
+    {
+      "map": 235668227,
+      "element": 539225,
+      "cell": 398,
+      "gfx": 81596,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235668230,
+      "toCell": 369,
+      "why": "The nest's lift, first floor up [24,27] to [24,26] (2521, Dofus pour les noobs, «Des petites bêtes qui font bzzzbz»); the up/down choice menu is not authored (the engine has no interactive with a choice)."
+    },
+    {
+      "map": 235668230,
+      "element": 539226,
+      "cell": 370,
+      "gfx": 81596,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235668233,
+      "toCell": 456,
+      "why": "The lift [24,26] to [24,25]; no choice menu."
+    },
+    {
+      "map": 235668233,
+      "element": 539227,
+      "cell": 457,
+      "gfx": 81596,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235668227,
+      "toCell": 399,
+      "why": "The lift's way down to [24,27] (the choice menu's other option); INFERRED."
+    },
+    {
+      "map": 235799811,
+      "element": 539077,
+      "cell": 453,
+      "gfx": 81597,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235799552,
+      "toCell": 345,
+      "criterion": "HA=782",
+      "refusal": 449,
+      "refusalType": 1,
+      "why": "The thermoprobe of the nest [23,27] (2516, Dofus pour les noobs, «A vuelo de zángano»): «cliquez simplement sur la sonde pour entrer»; the alteration «Acceso a la termosonda» (782) the flux switch gives is the gate. Landing cell INFERRED."
+    },
+    {
+      "map": 235799552,
+      "element": 539267,
+      "cell": 255,
+      "gfx": 81641,
+      "type": 0,
+      "skill": 184,
+      "toMap": 235799811,
+      "toCell": 454,
+      "why": "The hole in the middle of the probe, the way out (2516, Dofus pour les noobs, «A vuelo de zángano»); landing cell INFERRED."
     }
   ]
 }
