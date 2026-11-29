@@ -12846,11 +12846,248 @@
    "why": "«Desbarata los planes de la secta en la dimensión»: the sect's plan is undone when the idol is destroyed, 2523's last objective, 19324 (Dofus pour les noobs, «Insectarismo»)."
   },
   {
-   "objective": 19326,
-   "quest": 2516,
+   "objective": 19350,
+   "quest": 2517,
+   "kind": "objectives",
+   "afterObjectives": [19356],
+   "why": "«Estudia el comportamiento de las diferentes especies de raribívoros»: unlocked in 2517 when the player has fought the family and reported it to Marletta, 2530's 19356 (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»)."
+  },
+  {
+   "objective": 19366,
+   "quest": 2517,
+   "kind": "objectives",
+   "afterObjectives": [19357],
+   "why": "«Sigue buscando la causa del cambio en los raribívoros»: closes with the last dropping of 2530's 19357, which makes the animal spirit appear (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»)."
+  },
+  {
+   "objective": 19357,
+   "quest": 2530,
+   "kind": "click",
+   "anyOrder": true,
+   "givesEach": true,
+   "afterObjectives": [19356],
+   "elements": [{"map": 234619649, "element": 539056, "item": 31612}, {"map": 234620162, "element": 539057, "item": 31613}, {"map": 234750721, "element": 539058, "item": 31614}, {"map": 235145728, "element": 539059, "item": 31615}, {"map": 235145986, "element": 539060, "item": 31616}],
+   "gives": [{"item": 31612, "count": 1}, {"item": 31613, "count": 1}, {"item": 31614, "count": 1}, {"item": 31615, "count": 1}, {"item": 31616, "count": 1}],
+   "why": "«Consigue cacas de raribívoros»: the dropping at [5,13] (antilonejo 31612), [6,12] (giráfaro 31613), [3,13] (brutapir 31614), [4,12] (hiperpótamo 31615) and [4,10] (anfibuco 31616) (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). Which of the five consecutive elements 539056-539060 sits on which map is read off the maps; the item per element is INFERRED from the guide's order."
+  },
+  {
+   "objective": 19369,
+   "quest": 2517,
+   "kind": "beat",
+   "monster": 8147,
+   "map": 194776064,
+   "afterObjectives": [19368],
+   "why": "«Consigue una manzana azul»: closes when the goblin of the barrel is beaten, who leaves the core of the apple (Dofus pour les noobs, «La proie des vérités»)."
+  },
+  {
+   "objective": 19391,
+   "quest": 2517,
+   "kind": "click",
+   "elements": [{"map": 235146497, "element": 539045}],
+   "afterObjectives": [19370],
+   "why": "«Reza para que ocurra un milagro»: the bowl at the centre of the map [5,11] (Dofus pour les noobs, «La proie des vérités»)."
+  },
+  {
+   "objective": 7183,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps!2",
+   "why": "Closed for a character who is not on the Brakmar (2016) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7208,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps!2",
+   "why": "Closed for a character who is not on the Brakmar (2016) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7184,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps!1",
+   "why": "Closed for a character who is not on the Bonta (2015) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7209,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps!1",
+   "why": "Closed for a character who is not on the Bonta (2015) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7185,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps=1|Ps=2",
+   "why": "Closed for a character who is not on the neutral (2014) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7210,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Ps=1|Ps=2",
+   "why": "Closed for a character who is not on the neutral (2014) branch. Branch of quest 1317 split by alignment: the quest start criterion names Ps=1 (Bonta, giver 6309), Ps=2 (Brakmar, giver 6401) and neither (neutral, giver 2014); the objectives name NPC 2015 (map 213909512), 2016 (215744518) and 2014 (95684097)."
+  },
+  {
+   "objective": 7186,
+   "quest": 1317,
+   "kind": "objectives",
+   "criterion": "Qf=650",
+   "why": "«Hazles un favor a la alcaldesa del burgo y a los frigosteños»: satisfied by the quest 650 already finished (Qf=650)."
+  },
+  {
+   "objective": 19364,
+   "quest": 2531,
+   "kind": "beat",
+   "monster": 8152,
+   "map": 236453888,
+   "afterObjectives": [19363],
+   "why": "Defend against the game warden: the huntresses beaten in the clearing (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»)."
+  },
+  {
+   "objective": 19371,
+   "quest": 2517,
+   "kind": "objectives",
+   "criterion": "Qf=2531",
+   "afterObjectives": [19391],
+   "why": "Make the Venerable bite the blue apple: closed by finishing «Deber de reserva» (2531) (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: this step is validated by finishing that quest)."
+  },
+  {
+   "objective": 19375,
+   "quest": 2517,
+   "kind": "beat",
+   "monster": 8148,
+   "map": 236453888,
+   "afterObjectives": [19374],
+   "why": "Undergo Kroketh's ordeal: the hounds beaten (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»)."
+  },
+  {
+   "objective": 19359,
+   "quest": 2530,
+   "kind": "objectives",
+   "afterObjectives": [19376],
+   "why": "2530's last observation step closes once the ordeal aftermath reaches the outpost (INFERRED from the guide's order: Marlyze's talk after the goddess' teleport)."
+  },
+  {
+   "objective": 7192,
+   "quest": 1317,
+   "kind": "click",
+   "elements": [{"map": 88080644, "element": 480555}],
+   "afterObjectives": [7191],
+   "why": "«Averigua más información sobre Badmorva»: the wooden sign at [1,19] (element 480555, graphic 34713) tells that Badmorva was a burned witch whose ashes lie in the Cradle of Alma. Dofus pour les noobs «Malédiction !» (1317)."
+  },
+  {
+   "objective": 7194,
+   "quest": 1317,
+   "kind": "click",
+   "elements": [{"map": 54160716, "element": 480557}],
+   "afterObjectives": [7193],
+   "showsNpc": 2017,
+   "why": "«Encuentra lo que queda de Badmorva»: clicking the small barrel in the Cradle of Alma (element 480557, graphic 27166) makes Badmorva's spectre appear. Dofus pour les noobs «Malédiction !» (1317)."
+  },
+  {
+   "objective": 7201,
+   "quest": 1317,
    "kind": "reply",
-   "replies": [79166],
-   "why": "«Habla con la sacerdotisa de Osamodas»: closes with the player's report «He destruido el ídolo de la secta que perjudicaba a los insectos» (79166) (Dofus pour les noobs, «Insectarismo»)."
+   "replies": [17073],
+   "afterObjectives": [7200],
+   "requires": [{"item": 14021, "count": 1}, {"item": 13150, "count": 1}, {"item": 14022, "count": 1}],
+   "spends": true,
+   "why": "«Lleva las ofrendas que pide el guardián»: the Echo of the Past 14021, the wrapped surprise gift 13150 and the Piece of Future 14022 handed to the Guardian of Destiny (17073). Dofus pour les noobs «Malédiction !» (1317)."
+  },
+  {
+   "objective": 7203,
+   "quest": 1317,
+   "kind": "enter",
+   "map": 111673344,
+   "afterObjectives": [7202],
+   "why": "«Entra en la Caverna del Destino»: arriving on the cave map after the Guardian's duel. Dofus pour les noobs «Malédiction !» (1317)."
+  },
+  {
+   "objective": 7213,
+   "quest": 1318,
+   "kind": "reply",
+   "replies": [17118],
+   "afterObjectives": [7212],
+   "why": "«Descubre cuál es la secta activa de El Pueblo Sepultado»: «¿Sabes algo sobre una secta activa en la región?» (17118) to Ertsevlis. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»."
+  },
+  {
+   "objective": 7214,
+   "quest": 1318,
+   "kind": "reply",
+   "replies": [17120],
+   "afterObjectives": [7213],
+   "why": "«Ponte un slip Ekeñón y ve a ver a Marta Angaha por la noche al Hipogeo del Obsidiantre»: the wink at Surlah Taite (17120), offered only with the Slip worn (POE11850). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»."
+  },
+  {
+   "objective": 7217,
+   "quest": 1318,
+   "kind": "reply",
+   "replies": [17133],
+   "afterObjectives": [7216],
+   "why": "«Habla con Estefan Dor al caer la noche»: «Busco aceite de kokoko.» (17133) at the Paradise tavern. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»."
+  },
+  {
+   "objective": 7219,
+   "quest": 1318,
+   "kind": "reply",
+   "replies": [17151],
+   "afterObjectives": [7218],
+   "why": "«Invoca al SLIP»: «Decirle que estás listo para la invocación del S.L.I.P.» (17151) at Surlah Taite, after the hand-over. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»."
+  },
+  {
+   "objective": 7223,
+   "quest": 1318,
+   "kind": "click",
+   "elements": [{"map": 54535197, "element": 480575}],
+   "afterObjectives": [7222],
+   "why": "«Lee el registro en la Torre de los Archivos»: the register on the lower shelf of the first floor (element 480575, gfx 702195). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7225,
+   "quest": 1318,
+   "kind": "click",
+   "elements": [{"map": 54167847, "element": 480576}],
+   "afterObjectives": [7224],
+   "why": "«Registra los alrededores en busca de una pista»: the red cart in Ed Othnas' field (element 480576, gfx 13111); the first click sets the Tromatic Killers on the player. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7227,
+   "quest": 1318,
+   "kind": "click",
+   "elements": [{"map": 54167847, "element": 480576}],
+   "afterObjectives": [7226],
+   "why": "«Registra la carreta»: the second click on the cart, after the Killers, finds the sack of transgenic Frostiz. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7249,
+   "quest": 1318,
+   "kind": "reply",
+   "replies": [17182],
+   "afterObjectives": [7248],
+   "why": "«Encuentra a Yago Usano»: Ed hands over the book (17182) and points to the Sadida. Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7228,
+   "quest": 1318,
+   "kind": "objectives",
+   "criterion": "Ps!2",
+   "why": "Closed for a character who is not Brakmarian (General Kael, 2016). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7229,
+   "quest": 1318,
+   "kind": "objectives",
+   "criterion": "Ps!1",
+   "why": "Closed for a character who is not Bontarian (Fin Raciel, 2015). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 7230,
+   "quest": 1318,
+   "kind": "objectives",
+   "criterion": "Ps=1|Ps=2",
+   "why": "Closed for an aligned character (Emmy, 2014, is the neutral branch). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
   }
   ]
 }

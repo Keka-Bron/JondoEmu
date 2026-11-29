@@ -10945,6 +10945,33 @@
       "orientation": 3,
       "criterion": "((Qa=2150&Qo>16512&Qo<16385)|(Qa=2197&Qo>16574))|(Qf=2197&Qf!2179&Qa!2179&PL>139)",
       "why": "Orukam, the black dragon, in the Ether after the Pandasahi or Pandaporo of 2150 (16512) until he has spoken (16385): «Parlez ensuite à Orukam, le dragon noir» (Dofus pour les noobs, «À la croisée des mondes»). And in «Sudando tinta» (2197) once Pandawelo's drink has taken the character back to the Ether (16574), for the ink dofus (16575): «Une fois dans l'Éther à la croisée des mondes parlez au dragon noir Orukam pour lui montrer que vous avez récupéré son Dofus» (Dofus pour les noobs, «Sang d'encre»). INFERRED cell, where the dark flame stood. And after «Sudando tinta» (2197) until «Maldita desaparición» (2179) is taken: «Notar que falta Imagiro» (Dofus pour les noobs, «Maudite disparition»: Orukam, then the receptacle [21,-33])."
-    }
+    },
+    {
+      "map": 194776064,
+      "npc": 7737,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2517&Qo>19368&Qo<19369",
+      "why": "Suspicious barrel (7737) at [-65,-71], where the goblin hides after stealing the blue apple (2517 19369, Dofus pour les noobs, «La proie des vérités»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 194776322,
+      "npc": 4523,
+      "cell": 350,
+      "orientation": 1,
+      "criterion": "Qa=2517&Qo>19367&Qo<19370",
+      "why": "Chef Tapotiño (Graillevent in French) (4523) at [-65,-72] in the Martegel kingdom, who kept the blue apple (2517 19368/19369, Dofus pour les noobs, «La proie des vérités»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 236453888,
+      "npc": 7699,
+      "cell": 284,
+      "orientation": 1,
+      "why": "Arctalante (7699) in the room after the Coto del Venerable's boss (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»): she comes between the player and the sleeping Venerable and, once the dungeon is won, offers the way out (79923). INFERRED cell, on the walkable cells."
+    },
+  {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "Qa=1318&Qo>7213&Qo<7222", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
+  {"map": 57279745, "npc": 2029, "cell": 303, "orientation": 1, "criterion": "Qa=1318&Qo>7219&Qo<7221", "why": "The S.L.O.P. (2029) appears after the failed invocation (7219-7220). INFERRED cell."},
+  {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
+  {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."}
   ]
 }

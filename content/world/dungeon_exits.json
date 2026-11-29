@@ -687,6 +687,7 @@
       "npc": 5632,
       "replies": [53182],
       "why": "Dojo del Viento (dungeon 122): after Hanshi (6212, room 207884288) the winners are in 207884290, the objective map of 16507/16508, where Hanshi stands. His «Salir del dojo» (53182) leaves through the dungeon's own way out. INFERRED cell 342: a walkable cell; Dofus pour les noobs («L'équilibre des forces»)."
-    }
+    },
+    {"dungeon": 164, "bossRoom": 236454912, "room": 236453888, "cell": 296, "npc": 7699, "replies": [79923], "why": "The Coto del Venerable: after the Sleeping Venerable's room the winners stand in the clearing where he sleeps (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: do not leave the dungeon, talk to the drowsy Venerable), with Arctalante's way out (79923, «Salir del Coto del Venerable.»). Cell INFERRED."}
   ]
 }

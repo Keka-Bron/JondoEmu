@@ -17414,6 +17414,14 @@
      "criterion": "Qa=1977&Qo<14117",
      "name": "Investigador Amakniano",
      "kept": "authored in Jondo, not shown to the capturing character"
+    },
+    {
+     "npc": 726,
+     "cell": 340,
+     "orientation": 1,
+     "criterion": "Qa=1317&Qo>7188&Qo<7191",
+     "name": "Mage Ax",
+     "kept": "authored in Jondo, not shown to the capturing character"
     }
    ]
   },
