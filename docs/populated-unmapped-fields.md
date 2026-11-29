@@ -83,6 +83,21 @@ welcome/selection acceptance remains to be checked.
 
 ## 1. Populated but unused in the inspected client flow
 
+### Marketplace offer list, seller quote and purchase receipt
+
+The equipment-market capture (E) cited in [MarketplaceHandler](../Jondo.Unity.Server/Handlers/MarketplaceHandler.cs)
+contains three non-default int32 fields that the inspected August marketplace handlers do not consume:
+
+| Owner and field (August property ID) | Capture evidence | What the client forwards to the UI |
+|---|---|---|
+| `BidExchangerObject` / `kbt.kbs.kbr`, tag **8** (`199721`); path `kbt.3[*] → 8` | E 205: **9** in each ring offer, also present as the outer item type. | The offer-list loops at `0x4e146f0`, `0x4e25880` and `0x4e266a0` read each row's offer UID, item GID, effects and lot prices. None reads the nested type. Keep the mapped outer type. |
+| `ExchangeBidPriceForSellerEvent` / `kcq`, tag **3** (`199807`) | E 243: **853**, the ring being priced. | `0x4e1d470` and `0x4e28c60` forward the average and minimum lot prices only. |
+| `ExchangeBidHouseBuyResultEvent` / `kcx`, tag **2** (`199842`) | E 219: **3316**, the purchased offer. | `0x4e169d0` and `0x4e1cab0` forward only the mapped `Bought` flag. |
+
+Both profiles send the typed events and omit these extras, with no raw fallback or remap blocker.
+`code.identify_decoys` reported **indeterminate** for all three on `jondo-11-08-2026` because native
+caller coverage is incomplete. The non-use finding is specific to the inspected marketplace flows.
+
 ### Interactive use ended: `InteractiveUseEndedEvent` / `iwi`, tag 3
 
 The default-profile `BuildInteractiveUseEnded` and `BuildGatherFinished` writers used

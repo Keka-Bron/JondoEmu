@@ -481,7 +481,7 @@ namespace Jondo.Unity.Server.Handlers
         /// two characters of one account (<paramref name="ownAccount"/>) only the character's own
         /// binding holds it back.
         /// </summary>
-        internal static (string Opcode, byte[] Body, int Gid, string Effects)? Give(long uid, int quantity, bool ownAccount = false)
+        internal static GivenStack? Give(long uid, int quantity, bool ownAccount = false)
         {
             long me = SessionContext.State.CharacterId;
             var stored = HavenBagStore.FromInventory(me, uid);
@@ -492,9 +492,24 @@ namespace Jondo.Unity.Server.Handlers
             Equipment.Remove(uid, quantity);
 
             int left = stored.Quantity - quantity;
-            return left <= 0
-                ? (Op.Ium, ConnectionProtocol.BuildItemGone(uid), stored.Gid, stored.Effects)
-                : (Op.Ivj, TradeProtocol.BuildQuantity(uid, left), stored.Gid, stored.Effects);
+            return new(uid, left, stored.Gid, stored.Effects);
+        }
+
+        internal readonly record struct GivenStack(long Uid, int Left, int Gid, string Effects)
+        {
+            public string Opcode => Left == 0 ? Op.Ium : Op.Ivj;
+            public byte[] Body => Left == 0 ? ConnectionProtocol.BuildItemGone(Uid) : TradeProtocol.BuildQuantity(Uid, Left);
+            public Game.GameEvent Update => Left == 0 ? new Game.ObjectDeletedEvent(checked((int)Uid))
+                : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Left));
+        }
+
+        internal readonly record struct ReceivedStack(long Uid, int Quantity, HavenBagStore.StoredItem? NewStack)
+        {
+            public string Opcode => NewStack == null ? Op.Ivj : Op.Iua;
+            public byte[] Body => NewStack == null ? TradeProtocol.BuildQuantity(Uid, Quantity) : ConnectionProtocol.BuildItemArrived(3, NewStack);
+            public Game.GameEvent Update => NewStack == null
+                ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Quantity))
+                : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(NewStack));
         }
 
         /// <summary>
@@ -502,7 +517,7 @@ namespace Jondo.Unity.Server.Handlers
         /// there is one (ivj), else as a new stack with a new uid (iua), as the captures show. The
         /// uid is the stack it ended in. A lot bought at a marketplace arrives the same way.
         /// </summary>
-        internal static (string Opcode, byte[] Body, long Uid)? Receive(int gid, int quantity, string effects)
+        internal static ReceivedStack? Receive(int gid, int quantity, string effects)
         {
             long me = SessionContext.State.CharacterId;
             var parsed = Equipment.ParseEffects(effects);
@@ -515,7 +530,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (stored != null && DatabaseManager.UpdateCharacterItem(me, same.Uid, now, stored.Effects))
                 {
                     Equipment.Add(same.Uid, gid, quantity, Equipment.Bag, null);
-                    return (Op.Ivj, TradeProtocol.BuildQuantity(same.Uid, now), same.Uid);
+                    return new(same.Uid, now, null);
                 }
             }
 
@@ -533,7 +548,7 @@ namespace Jondo.Unity.Server.Handlers
             GameState.AddInventoryItem(legacy);
 
             var arrived = new HavenBagStore.StoredItem { Uid = uid, Gid = gid, Quantity = quantity, Effects = effects };
-            return (Op.Iua, ConnectionProtocol.BuildItemArrived(3, arrived), uid);
+            return new(uid, quantity, arrived);
         }
 
         // ─── Calling it off ─────────────────────────────────────────────────────────────────

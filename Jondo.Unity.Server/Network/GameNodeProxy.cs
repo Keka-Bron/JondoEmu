@@ -1033,51 +1033,8 @@ namespace Jondo.Unity.Server.Network
                     // And in a marketplace open to sell, it takes a lot back off sale.
                     // And a house chest, a bin or the guild chest.
                     // And a tax collector's equipment open to be modified.
-                    if (!await TaxCollectorHandler.MoveItemAsync(stream, payload)
-                        && !await PrismHandler.MoveCrystalAsync(stream, payload)
-                        && !await CommissionHandler.OfferAsync(stream, payload)
-                        && !await TradeHandler.MoveAsync(stream, payload)
-                        && !await NpcBarterHandler.MoveAsync(stream, payload)
-                        && !await WorkshopHandler.MoveAsync(stream, payload)
-                        && !await BankHandler.MoveAsync(stream, payload)
-                        && !await StorageHandler.MoveAsync(session, payload)
-                        && !await MarketplaceHandler.WithdrawAsync(payload))
+                    if (!await MoveBeforeMarketplaceAsync(session, payload) && session.State.Marketplace?.Selling != true)
                         await ChestHandler.MoveAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kdk)))
-                {
-                    // A marketplace: follow an item type, or stop.
-                    await MarketplaceHandler.TypeAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Keh)))
-                {
-                    // A marketplace: follow an item and see its offers, or stop.
-                    await MarketplaceHandler.ItemAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbm)))
-                {
-                    // A marketplace: buy a lot.
-                    await MarketplaceHandler.BuyAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbz)))
-                {
-                    // A marketplace open to sell: an item's prices.
-                    await MarketplaceHandler.PriceAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kge)))
-                {
-                    // A marketplace open to sell: a lot goes on sale.
-                    await MarketplaceHandler.SellAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kch)))
-                {
-                    // A marketplace open to sell: a new price for a lot on sale.
-                    await MarketplaceHandler.ChangePriceAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lar)))
-                {
-                    // The sales history window opened: the account's history.
-                    await MarketplaceHandler.SalesHistoryAsync();
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Kew)))
                 {
@@ -1486,6 +1443,13 @@ namespace Jondo.Unity.Server.Network
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
             var frame = DecodeRequest(session, payload);
+            // The default shared move belongs to these other exchange windows before a seller can withdraw.
+            if (UsesLegacyRouting && frame?.Content is Game.ExchangeObjectMoveRequest move && session.State.Marketplace?.Selling == true)
+            {
+                if (GameEntryDispatch.IsAllowed(session, move) && !await MoveBeforeMarketplaceAsync(session, payload))
+                    await MarketplaceHandler.WithdrawAsync(session, move);
+                return GameEntryResult.Handled;
+            }
             // Only the default server historically accepts per-stack counts in this request.
             // Its reviewed mapping binds the UIDs but not the optional counts (kdd field 2).
             if (UsesLegacyRouting && frame?.Content is Game.ExchangeObjectTransferListFromInventoryRequest selected)
@@ -1507,6 +1471,16 @@ namespace Jondo.Unity.Server.Network
             }
             await dispatchLegacy();
             return GameEntryResult.Handled;
+        }
+
+        private static async Task<bool> MoveBeforeMarketplaceAsync(GameSession session, byte[] payload)
+        {
+            using var actor = SessionContext.Push(session); // The remaining shared-move handlers use the ambient actor.
+            var stream = session.Stream!;
+            return await TaxCollectorHandler.MoveItemAsync(stream, payload) || await PrismHandler.MoveCrystalAsync(stream, payload)
+                || await CommissionHandler.OfferAsync(stream, payload) || await TradeHandler.MoveAsync(stream, payload)
+                || await NpcBarterHandler.MoveAsync(stream, payload) || await WorkshopHandler.MoveAsync(stream, payload)
+                || await BankHandler.MoveAsync(stream, payload) || await StorageHandler.MoveAsync(session, payload);
         }
 
         private static async Task BulkTransferAsync(GameSession session, Game.GameRequest request, IReadOnlyList<long> quantities)
@@ -1606,12 +1580,35 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, transfer)) await BulkTransferAsync(session, transfer, []);
                     break;
                 // Keep the default multi-exchange precedence chain for shared move and close requests.
-                case Game.ExchangeObjectMoveRequest move when !UsesLegacyRouting && (session.State.Storage != null || session.State.IsChestOpen):
+                case Game.ExchangeObjectMoveRequest move when !UsesLegacyRouting && (session.State.Storage != null || session.State.IsChestOpen || session.State.Marketplace?.Selling == true):
                     if (GameEntryDispatch.IsAllowed(session, move))
                     {
-                        if (!await StorageHandler.MoveInWindowAsync(session, move.Quantity, move.ObjectUid) && session.State.IsChestOpen)
+                        if (await StorageHandler.MoveInWindowAsync(session, move.Quantity, move.ObjectUid)) break;
+                        if (session.State.Marketplace?.Selling == true) await MarketplaceHandler.WithdrawAsync(session, move);
+                        else if (session.State.IsChestOpen)
                             await StorageHandler.MoveAsync(session, Managers.StorageStacks.HavenBag(session.CharacterId), move.Quantity, move.ObjectUid, true);
                     }
+                    break;
+                case Game.ExchangeObjectMovePricedRequest list:
+                    if (GameEntryDispatch.IsAllowed(session, list)) await MarketplaceHandler.SellAsync(session, list);
+                    break;
+                case Game.ExchangeObjectModifyPricedRequest reprice:
+                    if (GameEntryDispatch.IsAllowed(session, reprice)) await MarketplaceHandler.ChangePriceAsync(session, reprice);
+                    break;
+                case Game.ExchangeBidHouseBuyRequest purchase:
+                    if (GameEntryDispatch.IsAllowed(session, purchase)) await MarketplaceHandler.BuyAsync(session, purchase);
+                    break;
+                case Game.ExchangeBidHouseTypeRequest type:
+                    if (GameEntryDispatch.IsAllowed(session, type)) await MarketplaceHandler.TypeAsync(session, type);
+                    break;
+                case Game.ExchangeBidHouseSearchRequest search:
+                    if (GameEntryDispatch.IsAllowed(session, search)) await MarketplaceHandler.ItemAsync(session, search);
+                    break;
+                case Game.ExchangeBidHousePriceRequest quote:
+                    if (GameEntryDispatch.IsAllowed(session, quote)) await MarketplaceHandler.PriceAsync(session, quote);
+                    break;
+                case Game.SalesHistoryRequest history:
+                    if (GameEntryDispatch.IsAllowed(session, history)) await MarketplaceHandler.SalesHistoryAsync(session);
                     break;
                 case Game.ZaapRespawnSaveRequest save:
                     if (GameEntryDispatch.IsAllowed(session, save)) await ZaapTravelHandler.SaveAsync(session);

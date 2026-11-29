@@ -116,7 +116,14 @@ buttons it supports, then an open chest or bin, then the account bank. The defau
 deposit keeps its historical optional per-stack counts (`kdd` field 2, packed or unpacked);
 only the UIDs are mapped, so beta transfers whole selected stacks. Trade readiness still uses
 its raw notification to identify the player. Bank kamas moves, guild chest tab-to-tab moves,
-marketplace listings and purchases, breeding operations and founding confirmations retain legacy paths.
+breeding operations and founding confirmations retain legacy paths.
+
+Both profiles now browse, quote, list, reprice, withdraw and buy lots in the requesting player's
+open marketplace. Offer changes go to subscribers to that item at the same marketplace; only the
+buyer gets the purchase receipt, and the connected seller gets the bank notice and sales history.
+Both profiles send typed offer lists, seller quotes and purchase receipts. The three captured
+[fields unused by the marketplace handlers](populated-unmapped-fields.md#marketplace-offer-list-seller-quote-and-purchase-receipt) are omitted.
+The separate historical price chart request still uses its default-only legacy path.
 
 The dream well now sends `InfiniteDreamHubEvent` with the owner's saved band, or an empty hub for
 a new player. Tower room moves and portal stagings, anomaly clocks, hunt windows, raid enigma
