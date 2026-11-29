@@ -82,7 +82,7 @@ namespace Jondo.Unity.Server.Handlers
 
             _openOn[session.CharacterId] = paddock.Id;
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Hsb, BreedingProtocol.BuildOpenWindow(paddock.Id)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.PaddockBreedingOpenEvent(paddock.Id));
             Console.WriteLine($"[Breeding] {session.State.CharacterName} opens «{paddock.Name}».");
         }
 

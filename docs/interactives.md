@@ -593,7 +593,7 @@ the book C iwo                        S iwn, kfj { f2: [the workshop's jobs] }
 a job    C isr { f2: job }            S isf { entries }; isv when one comes, isq when one goes
 close    C kla                        S khd { f3: 11 }
 entry    { f1 { f2: job, f3: minimum level, f4: free, f5: job level },
-           f2 { f1 { f1: 1 }, f2: name, f3: breed, f4: id, f5: sex, f7 { f1: map } } }
+            f2 { f1 { f1: 1 }, f2: name, f3: breed, f4: id, f5: can craft legendary, f7 { f1: map }, f8: gender } }
 ```
 
 The settings live in `CharacterCrafterSettings` and replace, at the entry into the world, the

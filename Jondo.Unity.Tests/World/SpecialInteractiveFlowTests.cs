@@ -87,6 +87,29 @@ public sealed class SpecialInteractiveFlowTests
     }
 
     [Fact]
+    public async Task Refused_fissure_click_identifies_the_legendary_hunt()
+    {
+        Interactives.Initialize();
+        InteractiveRegistry.Initialize();
+        await using var hunter = await ClientPipe.OpenAsync(Actor, Actor, TravelersTower.FissureRoom);
+        hunter.Session.State.CharacterLevel = TravelersTower.LocateLevel - 1;
+        await Click(hunter, TravelersTower.Dimensions[0].Model, TravelersTower.UseSkill);
+        await hunter.NextEvent<InteractiveUsedEvent>();
+        Assert.Equal(new TreasureHuntAnswerEvent(TreasureHuntType.Legendary, TreasureHuntAnswerResult.ErrorNotAvailable),
+            await hunter.NextEvent<TreasureHuntAnswerEvent>());
+    }
+
+    [Fact]
+    public async Task Opening_a_paddock_identifies_the_selected_gate()
+    {
+        var paddock = Breeding.Paddocks.First(p => p.MinLevel == 1);
+        await using var breeder = await ClientPipe.OpenAsync(Actor, Actor, paddock.MapId);
+        await BreedingHandler.UseGateAsync(breeder.Session, paddock.Element, paddock.Skill);
+        await breeder.NextEvent<InteractiveUsedEvent>();
+        Assert.Equal(paddock.Id, (await breeder.NextEvent<PaddockBreedingOpenEvent>()).PaddockId);
+    }
+
+    [Fact]
     public async Task Planning_table_offers_hunts_only_to_the_hunter()
     {
         Interactives.Initialize();

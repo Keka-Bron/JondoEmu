@@ -9070,7 +9070,7 @@
     "hhk": {
       "name": "TreasureHuntAnswerEvent",
       "fields": {
-        "flxm": "Result"
+        "flxl": "QuestType", "flxm": "Result"
       },
       "kind": "event"
     },
@@ -9284,7 +9284,7 @@
     },
     "hsb": {
       "name": "PaddockBreedingOpenEvent",
-      "fields": {},
+      "fields": { "fnlz": "PaddockId" },
       "kind": "event"
     },
     "hse": {
@@ -9548,7 +9548,18 @@
     },
     "ist": {
       "name": "JobCrafterDirectoryEntry",
-      "fields": {}
+      "fields": { "frbw": "Job", "frbx": "Player" }
+    },
+    "isi": {
+      "name": "JobCrafterDirectoryJob",
+      "fields": { "fqzz": "JobId", "fraa": "MinLevel", "frab": "Free", "frac": "JobLevel" }
+    },
+    "irp": {
+      "name": "JobCrafterDirectoryPlayer",
+      "fields": {
+        "fqxc": "Status", "fqxd": "PlayerName", "fqxe": "BreedId", "fqxf": "PlayerId",
+        "fqxg": "CanCraftLegendary", "fqxh": "ShowCoordinates", "fqxi": "Coordinates", "fqxj": "Gender"
+      }
     },
     "isv": {
       "name": "JobCrafterDirectoryEntryUpdateEvent",
@@ -9935,7 +9946,7 @@
     },
     "jbs": {
       "name": "HavenBagLotteryResultEvent",
-      "fields": {},
+      "fields": { "fspj": "PrizeItemUid" },
       "kind": "event"
     },
     "jhq": {
@@ -9981,7 +9992,7 @@
     },
     "jqw": {
       "name": "MapCurrentInstanceEvent",
-      "fields": {},
+      "fields": { "fuqw": "MapId" },
       "kind": "event"
     },
     "jqx": {
@@ -10286,7 +10297,7 @@
     },
     "kga": {
       "name": "ExchangeRecycleStartedEvent",
-      "fields": {},
+      "fields": { "fxik": "PercentToPlayer", "fxin": "PercentToAlliance" },
       "kind": "event"
     },
     "kgd": {

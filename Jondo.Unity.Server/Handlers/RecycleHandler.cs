@@ -121,7 +121,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var session = new Session { ToPlayer = NeutralPrismShare, ToAlliance = 0, SubAreaId = SubAreaOf(me.MapId) };
             me.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Recycle = session };
-            await actor.SendAsync(ConnectionProtocol.Push("kga", BuildOpened(session)));
+            await actor.SendAsync(new Jondo.Unity.Protocol.Game.ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance));
             Console.WriteLine($"[Recycling] {me.CharacterName} opens the neutral prism.");
         }
 

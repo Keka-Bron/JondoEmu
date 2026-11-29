@@ -136,7 +136,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (hunt == null) answer = TreasureHunts.NoQuestFound;
             }
 
-            await session.SendAsync(new Game.TreasureHuntAnswerEvent((Game.TreasureHuntAnswerResult)answer));
+            await session.SendAsync(new Game.TreasureHuntAnswerEvent(Game.TreasureHuntType.Classic, (Game.TreasureHuntAnswerResult)answer));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);
@@ -182,9 +182,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (hunt == null) answer = TreasureHunts.NoQuestFound;
             }
 
-            // The reviewed answer lacks the hunt type. Legendary (2) cannot be omitted.
-            await session.SendAsync(ConnectionProtocol.Push(Op.Hhk,
-                TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, answer)));
+            await session.SendAsync(new Game.TreasureHuntAnswerEvent(Game.TreasureHuntType.Legendary, (Game.TreasureHuntAnswerResult)answer));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);
@@ -260,8 +258,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             else if (answer == TreasureHunts.RequestOk) answer = TreasureHunts.NotAvailable;
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hhk,
-                TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, answer)));
+            await SessionContext.Current.SendAsync(new Game.TreasureHuntAnswerEvent(Game.TreasureHuntType.Legendary, (Game.TreasureHuntAnswerResult)answer));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);

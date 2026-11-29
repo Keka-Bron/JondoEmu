@@ -1,7 +1,5 @@
 using System;
 using Jondo.Unity.Server.Handlers;
-using Jondo.Unity.Server.Managers;
-using Jondo.Unity.Server.Network;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Economy
@@ -49,19 +47,5 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(Hex("1206" + "30404a2c3e3f"), ArtisanHandler.BuildBook(new[] { 48, 64, 74, 44, 62, 63 }));
         }
 
-        /// <summary>A level-20 farmer as the list shows him: minimum level 1, free, on map 212600322.</summary>
-        [Fact]
-        public void An_artisan_in_the_list()
-        {
-            var session = GameSession.SinSocket();
-            session.State.CharacterId = 900000000011;
-            session.State.CharacterName = "Artisan-01";
-            session.State.Breed = 20;
-            session.State.MapId = 212600322;
-            session.State.Jobs[28] = new JobExperience.Progress { JobId = 28, Experience = JobExperience.Floor(20) };
-
-            Assert.Equal(Hex("0a08101c1801200128141220" + "0a020801120a4172746973616e2d30311814208bd0b8e1981a3a0508828cb065"),
-                         ArtisanHandler.Entry(session, 28).Build());
-        }
     }
 }

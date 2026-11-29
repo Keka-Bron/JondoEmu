@@ -900,17 +900,6 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildItemGone(long uid) => Pb.New().Var(1, uid).Build();
 
         /// <summary>
-        /// What the lottery machine answers (jbs).
-        ///
-        ///   f2: the prize       f3: the reason for refusal
-        ///
-        /// From the two captures: one comes out with f2 and the other, the "you have already used it today" one, with f3: 1.
-        /// Here one always wins, so f2 always goes.
-        /// </summary>
-        public static byte[] BuildLotteryResult(long prizeUid)
-            => Pb.New().Var(2, prizeUid).Build();
-
-        /// <summary>
         /// The lottery machine says no (jbs): the reason in f3 and no prize. The capture of a refused
         /// draw, for having already used it that day, carries f3: 1.
         /// </summary>

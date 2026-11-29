@@ -30,7 +30,7 @@ public sealed record TaxCollectorTopListEvent(
     IReadOnlyList<TaxCollectorInformation> DungeonTaxCollectorsInformation) : GameEvent;
 
 // Housing and locks
-public sealed record HavenBagLotteryResultEvent() : GameEvent;
+public sealed record HavenBagLotteryResultEvent(long? PrizeItemUid) : GameEvent;
 public sealed record HouseBuyRequest(long ProposedPrice) : GameRequest;
 public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId) : GameEvent;
 public sealed record HouseGuildRightsViewRequest(int HouseId, int InstanceId) : GameRequest;
@@ -103,7 +103,7 @@ public sealed record InteractiveUseErrorEvent(int ElementId) : GameEvent;
 public sealed record InteractiveUseRequest(int SkillInstanceUid, int ElementId, int? SpecificInstanceId) : GameRequest;
 public sealed record InteractiveUsedEvent(
     bool CanMove, int ElementId, int Duration, int SkillId, long EntityId) : GameEvent;
-public sealed record MapCurrentInstanceEvent() : GameEvent;
+public sealed record MapCurrentInstanceEvent(long MapId) : GameEvent;
 public sealed record MapObstacleUpdateEvent(IReadOnlyList<MapObstacle> Obstacles) : GameEvent;
 public sealed record MapTeleportOnSameEvent(long PlayerId, int CellId) : GameEvent;
 public sealed record PrismTeleportationRequest() : GameRequest;
@@ -161,7 +161,7 @@ public sealed record SalesHistoryRequest() : GameRequest;
 public sealed record PaddockAccessibleListEvent(IReadOnlyDictionary<int, bool> AccessiblePaddocks) : GameEvent;
 public sealed record PaddockBreedingContentEvent() : GameEvent;
 public sealed record PaddockBreedingInitRequest() : GameRequest;
-public sealed record PaddockBreedingOpenEvent() : GameEvent;
+public sealed record PaddockBreedingOpenEvent(int PaddockId) : GameEvent;
 public sealed record PaddockContentUpdateEvent() : GameEvent;
 public sealed record PaddockEnabledGaugeData(IReadOnlyList<PaddockGauge> ActiveGauges);
 public enum PaddockGauge
@@ -278,7 +278,7 @@ public sealed record ExchangeObjectTransferListToInventoryRequest(IReadOnlyList<
 public sealed record ExchangeObjectsModifiedEvent(IReadOnlyList<ObjectItemInventory> Objects) : GameEvent;
 public sealed record ExchangeReadyEvent(bool Ready) : GameEvent;
 public sealed record ExchangeReadyRequest(bool Ready) : GameRequest;
-public sealed record ExchangeRecycleStartedEvent() : GameEvent;
+public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance) : GameEvent;
 public sealed record ExchangeSetCraftRecipeRequest(int RecipeId) : GameRequest;
 public sealed record ExchangeSmithMagicRuneRequest() : GameRequest;
 public sealed record ExchangeStartedWithMultiTabStorageEvent(
@@ -297,7 +297,10 @@ public enum ExchangeType
 #endif
 }
 public sealed record JobBookSubscriptionRequest() : GameRequest;
-public sealed record JobCrafterDirectoryEntry();
+public sealed record JobCrafterDirectoryEntry(JobCrafterDirectoryJob? Job, JobCrafterDirectoryPlayer? Player);
+public sealed record JobCrafterDirectoryJob(int JobId, int MinLevel, bool Free, int JobLevel);
+public sealed record JobCrafterDirectoryPlayer(CharacterStatus? Status, string PlayerName, int BreedId, long PlayerId,
+    bool CanCraftLegendary, bool ShowCoordinates, MapExtendedCoordinates? Coordinates, Gender Gender);
 public sealed record JobCrafterDirectoryEntryRemoveEvent(long PlayerId) : GameEvent;
 public sealed record JobCrafterDirectoryEntryUpdateEvent(JobCrafterDirectoryEntry? Entry) : GameEvent;
 public sealed record JobCrafterDirectoryListEvent(IReadOnlyList<JobCrafterDirectoryEntry> Entries) : GameEvent;
@@ -322,7 +325,7 @@ public sealed record StorageTab(
 
 // Treasure hunts
 public sealed record PortalUseRequest(int PortalId) : GameRequest;
-public sealed record TreasureHuntAnswerEvent(TreasureHuntAnswerResult Result) : GameEvent;
+public sealed record TreasureHuntAnswerEvent(TreasureHuntType QuestType, TreasureHuntAnswerResult Result) : GameEvent;
 public enum TreasureHuntAnswerResult
 {
     ErrorUndefined, ErrorNoQuestFound, ErrorAlreadyHaveQuest, ErrorNotAvailable, ErrorDailyLimitExceeded, Ok,

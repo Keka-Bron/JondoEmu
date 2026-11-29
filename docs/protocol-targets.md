@@ -106,9 +106,10 @@ and kicks have separate typed requests. A house sale settles only for the instan
 offer. The marketplace broadcasts the click to the map instance and sends the window and inventory
 only to the shopper. Beta omits its unbound storage-tags refresh here too.
 
-Some click replies still need their legacy writer to carry gameplay data absent from the mapped
-model: the house interior map ID, the lottery prize UID, the paddock opened by its gate, and the
-recycling shares. Only the default build opens public bins: `Trashbin` was removed in 3.8.
+Both profiles send typed click replies with the house interior map ID, lottery prize UID,
+paddock ID and neutral prism recycling shares. The tax collector recycling window still needs
+its legacy writer for preloaded loot and subarea lists. Only the default build opens public bins:
+`Trashbin` was removed in 3.8.
 Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
 in either direction) through the requesting session. An accepted trade has first choice of the
 buttons it supports, then an open chest or bin, then the account bank. Selected deposits transfer
@@ -127,9 +128,8 @@ The separate historical price chart request still uses its default-only legacy p
 
 The dream well now sends `InfiniteDreamHubEvent` with the owner's saved band, or an empty hub for
 a new player. Tower room moves and portal stagings, anomaly clocks, hunt windows, raid enigma
-updates and shared gates use mapped events on both targets. One click reply still needs a raw
-writer: the legendary fissure model's answer includes the hunt type (`hhk` field 1), while
-`TreasureHuntAnswerEvent` binds only the result. The subsequent hunt snapshot is typed. Opening
+updates and shared gates use mapped events on both targets. The legendary fissure model sends a
+typed answer with the hunt type and result, followed on success by the hunt snapshot. Opening
 the planning table does not migrate the separate requests to start, flag, dig or abandon a hunt.
 
 | Event | Default | Beta | Fields used by the producer |
@@ -146,8 +146,9 @@ session's open offer and debit its server-side fare. These are not missing beta 
 
 Remaining producer work is distinct from those bindings:
 
-- `ArtisanHandler.ListAsync` still constructs default `isf` directory entries (artisan identity,
-  location and job details); the reviewed `JobCrafterDirectoryEntry` has no bound fields.
+- Artisan directory list requests, entries and live updates are typed. Entries advertise the
+  character's gender and leave legendary crafting disabled pending a per-character quest unlock.
+  Changing directory settings and toggling listings still use legacy requests.
 - Workshop ingredient moves and recipe/decrafter execution still use `WorkshopHandler`'s raw
   exchange paths. Opening the selected activity does not enable those requests on beta.
 - Quest prop and inventory puzzle clicks can call `Equipment.TakeAsync` (`ium` deletion and

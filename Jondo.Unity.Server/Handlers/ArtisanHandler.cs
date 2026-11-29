@@ -27,8 +27,7 @@ namespace Jondo.Unity.Server.Handlers
     ///             and go and isq { f1: who, f2: job } when one leaves the list
     ///   close     C kla                 S khd { f3: 11 }
     ///
-    /// An entry is { f1 { f2: job, f3: minimum level, f4: free, f5: job level }, f2 { f1 { f1: 1 },
-    /// f2: name, f3: breed, f4: id, f5: sex, f7 { f1: map } } }. Only connected characters appear,
+    /// Each entry identifies the job and its artisan. Only connected characters appear,
     /// the one asking included: "verme" in the capture that lists itself and then looks.
     ///
     /// The settings a character never touched are the ones the capture's untouched jobs show:
@@ -149,11 +148,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Tells whoever has this job's list open: isv when the artisan is (still) in it, isq when
         /// they left it.
         /// </summary>
-        private static async Task AnnounceAsync(GameSession artisan, int job, bool listed)
+        internal static async Task AnnounceAsync(GameSession artisan, int job, bool listed)
         {
-            byte[] message = listed
-                ? ConnectionProtocol.Push(Op.Isv, Pb.New().Msg(1, Entry(artisan, job)).Build())
-                : ConnectionProtocol.Push(Op.Isq, Pb.New().Var(1, artisan.CharacterId).Var(2, job).Build());
+            GameEvent message = listed
+                ? new JobCrafterDirectoryEntryUpdateEvent(Entry(artisan, job))
+                : new JobCrafterDirectoryEntryRemoveEvent(artisan.CharacterId);
             foreach (var reader in SessionRegistry.InWorld().Where(s => s.State.DirectoryJob == job))
                 await reader.SendAsync(message);
         }
@@ -164,9 +163,9 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (job, setting) in artisan.State.CrafterSettings.ToList())
             {
                 if (!setting.Listed) continue;
-                byte[] isq = ConnectionProtocol.Push(Op.Isq, Pb.New().Var(1, artisan.CharacterId).Var(2, job).Build());
+                var removed = new JobCrafterDirectoryEntryRemoveEvent(artisan.CharacterId);
                 foreach (var reader in SessionRegistry.InWorld().Where(s => s.State.DirectoryJob == job && s != artisan))
-                    await reader.SendAsync(isq);
+                    await reader.SendAsync(removed);
             }
         }
 
@@ -187,43 +186,27 @@ namespace Jondo.Unity.Server.Handlers
         public static byte[] BuildBook(IEnumerable<int> jobs) => Pb.New().Packed(2, jobs.Select(j => (long)j)).Build();
 
         /// <summary>isr: one job's artisans.</summary>
-        public static async Task ListAsync(NetworkStream stream, byte[] payload)
+        internal static async Task ListAsync(GameSession reader, int job)
         {
-            byte[]? isr = ConnectionProtocol.ReadPayload(payload, Op.Isr);
-            if (isr == null) return;
-            int job = 0;
-            foreach (var f in ProtoMessage.Parse(isr).Fields)
-                if (f.FieldNumber == 2 && f.WireType == 0) job = (int)f.VarIntValue;
-            if (job == 0) return;
+            if (job <= 0) return;
 
-            SessionContext.State.DirectoryJob = job;
-            var artisans = SessionRegistry.InWorld()
-                .Where(s => s.CharacterId != 0 && SettingOf(s.State, job).Listed).ToList();
-            var isf = Pb.New();
-            foreach (var artisan in artisans) isf.Msg(1, Entry(artisan, job));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Isf, isf.Build()));
-            Console.WriteLine($"[Artisans] Job {job}: {artisans.Count} artisan(s) listed.");
+            reader.State.DirectoryJob = job;
+            var entries = SessionRegistry.InWorld().Where(s => SettingOf(s.State, job).Listed)
+                .Select(s => Entry(s, job)).ToArray();
+            await reader.SendAsync(new JobCrafterDirectoryListEvent(entries));
+            Console.WriteLine($"[Artisans] Job {job}: {entries.Length} artisan(s) listed.");
         }
 
         /// <summary>One artisan of the list: the job as they practise it, and who and where they are.</summary>
-        public static Pb Entry(GameSession artisan, int job)
+        internal static JobCrafterDirectoryEntry Entry(GameSession artisan, int job)
         {
             var state = artisan.State;
             var s = SettingOf(state, job);
-            return Pb.New()
-                .Msg(1, Pb.New().Var(2, job).VarIfNotZero(3, s.MinLevel).VarIfNotZero(4, s.Free ? 1 : 0)
-                                .VarIfNotZero(5, state.JobLevel(job)))
-                .Msg(2, Pb.New()
-                    .Msg(1, Pb.New().Var(1, OnlineStatus))
-                    .Str(2, state.CharacterName)
-                    .Var(3, state.Breed)
-                    .Var(4, state.CharacterId)
-                    .VarIfNotZero(5, state.Sex)
-                    .Msg(7, Pb.New().Var(1, state.MapId)));
+            return new(new(job, s.MinLevel, s.Free, state.JobLevel(job)),
+                new(new(CharacterStatusStatus.Available, ""), state.CharacterName, state.Breed, state.CharacterId,
+                    CanCraftLegendary: false, // The character's quest-line unlock is not tracked yet.
+                    ShowCoordinates: false, Coordinates: new(state.MapId, 0, 0, 0), Gender: SocialStatusMessages.Gender(state.Sex)));
         }
-
-        /// <summary>The f2.f1.f1 of every captured entry: 1.</summary>
-        private const int OnlineStatus = 1;
 
         private static IEnumerable<int> PackedOf(byte[] body, int field)
         {

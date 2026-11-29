@@ -269,8 +269,7 @@ namespace Jondo.Unity.Server.Handlers
             await SessionRegistry.AnunciarMudanzaAsync(session, previousMap);
 
             await session.SendAsync(new Game.MapChangeOrientationEvent(session.CharacterId, Game.Direction.East));
-            // MapCurrentInstanceEvent has no reviewed interior map field; keep the destination on the wire.
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jqw, Pb.New().Var(1, door.InteriorMapId).Build()));
+            await session.SendAsync(new Game.MapCurrentInstanceEvent(door.InteriorMapId));
             await session.SendAsync(ServerTimeMessages.Snapshot());
 
             string cual = door.IsKnown

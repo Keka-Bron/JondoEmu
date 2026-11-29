@@ -712,7 +712,7 @@ namespace Jondo.Unity.Tests.World
                     // the owner's «Código modificado».
                     Assert.Equal(Hex("0802"), await b.Next(Op.Kld));
                     await b.Next(Op.Jsd);
-                    Assert.Equal(Pb.New().Var(1, door.InteriorMapId).Build(), await b.Next(Op.Jqw));
+                    Assert.Equal(door.InteriorMapId, (await b.NextEvent<MapCurrentInstanceEvent>()).MapId);
                     await b.Next(Op.Lqu);
                     Assert.Equal(door.InteriorMapId, b.Session.State.MapId);
                     Assert.Equal(DoorElement, b.Session.State.HouseEntryElementId);
@@ -815,7 +815,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal((Street, DoorElement, 2), HouseHandler.HouseOf(state));
                 await pipe.NextEvent<InteractiveUsedEvent>();
                 await pipe.NextEvent<MapChangeOrientationEvent>();
-                Assert.Equal(Pb.New().Var(1, door.InteriorMapId).Build(), await pipe.Next(Op.Jqw));
+                Assert.Equal(door.InteriorMapId, (await pipe.NextEvent<MapCurrentInstanceEvent>()).MapId);
                 await pipe.NextEvent<TimeEvent>();
                 var (room, chest) = Houses.RoomsOf(door.InteriorMapId).Prepend(door.InteriorMapId)
                     .SelectMany(m => Houses.ChestsIn(m).Select(c => (m, c.Id))).First();

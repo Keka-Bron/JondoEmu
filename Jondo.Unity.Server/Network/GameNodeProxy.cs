@@ -1079,11 +1079,6 @@ namespace Jondo.Unity.Server.Network
                     // In or out of the public artisans' list.
                     await ArtisanHandler.ToggleListingAsync(stream, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Isr)))
-                {
-                    // One job's artisans.
-                    await ArtisanHandler.ListAsync(stream, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Kee)))
                 {
                     // Kamas in an exchange: a commission's payment, the bank's, or a trade's.
@@ -1578,6 +1573,9 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.InventorySourceSelectionRequest { Context: Game.InventorySourceContext.Craft } inventory when session.State.Workshop != null:
                     if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
+                    break;
+                case Game.JobCrafterDirectoryListRequest directory:
+                    if (GameEntryDispatch.IsAllowed(session, directory)) await ArtisanHandler.ListAsync(session, directory.JobId);
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);

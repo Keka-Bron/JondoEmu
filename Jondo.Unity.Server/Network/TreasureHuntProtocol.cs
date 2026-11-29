@@ -29,9 +29,6 @@ namespace Jondo.Unity.Server.Network
     /// </remarks>
     public static class TreasureHuntProtocol
     {
-        public static byte[] BuildRequestAnswer(int type, int result)
-            => Pb.New().VarIfNotZero(1, type).VarIfNotZero(2, result).Build();
-
         /// <summary>
         /// The hunt as its owner sees it: the stage's known steps, a landmark one as f1 { f1 the
         /// landmark, f2 the direction } -- the capture's «0a05 08f206 1002», 882 to the south --,

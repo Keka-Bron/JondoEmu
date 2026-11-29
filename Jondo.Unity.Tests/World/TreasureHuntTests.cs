@@ -47,9 +47,6 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_answers_go_as_the_capture_has_them()
         {
-            Assert.Equal("08021005", Hex(TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, TreasureHunts.RequestOk)));
-            Assert.Equal("08021003", Hex(TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, TreasureHunts.NotAvailable)));
-            Assert.Equal("08021002", Hex(TreasureHuntProtocol.BuildRequestAnswer(TreasureHunts.Legendary, TreasureHunts.AlreadyHaveQuest)));
             Assert.Equal("080110b403220131", Hex(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning,
                 TreasureHuntHandler.GiveUpTooSoon, "1")));
             Assert.Equal(TreasureHunts.Legendary, TreasureHuntProtocol.ReadType(Convert.FromHexString("0802")));

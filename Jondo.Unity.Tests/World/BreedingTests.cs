@@ -69,8 +69,6 @@ namespace Jondo.Unity.Tests.World
         [Fact]
         public void The_window_messages()
         {
-            Assert.Equal(new byte[] { 0x08, 0x02 }, BreedingProtocol.BuildOpenWindow(2));
-
             var gauges = new Stable.Gauges();
             gauges.Values[Stable.Feeder] = 500;
             gauges.Active.Add(Stable.Feeder);

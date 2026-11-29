@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -115,9 +116,7 @@ namespace Jondo.Unity.Tests.Economy
                     await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
-                    var kga = await pipe.Next("kga");
-                    Assert.Equal(60, Var(kga, 2));
-                    Assert.Equal(0, Var(kga, 5));
+                    Assert.Equal(new ExchangeRecycleStartedEvent(60, 0), await pipe.NextEvent<ExchangeRecycleStartedEvent>());
 
                     Assert.True(await WorkshopHandler.MoveAsync(pipe.ToClient, 20, stack.Uid));
                     await pipe.Next(Op.Kfb);

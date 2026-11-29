@@ -60,7 +60,7 @@ namespace Jondo.Unity.Server.Handlers
                 new { elementId, skillId, uid = prize.Uid, gid = prize.Gid, quantity = prize.Quantity });
 
             // What the machine answers, in the capture's shape.
-            await session.SendAsync(ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryResult(prize.Uid)));
+            await session.SendAsync(new Game.HavenBagLotteryResultEvent(prize.Uid));
 
             // And the prize to the BAG, which is the iua. The itd is the one that puts it in the chest,
             // and sending that one the item was created in the database but appeared nowhere.
