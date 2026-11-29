@@ -108,13 +108,13 @@ only to the shopper. Beta omits its unbound storage-tags refresh here too.
 
 Some click replies still need their legacy writer to carry gameplay data absent from the mapped
 model: the house interior map ID, the lottery prize UID, the paddock opened by its gate, and the
-recycling shares. The public bin's window also uses the fallback on beta, which has no reviewed
-`Trashbin` exchange type. Its contents and item updates use the session codec on both targets.
+recycling shares. Only the default build opens public bins: `Trashbin` was removed in 3.8.
 Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
 in either direction) through the requesting session. An accepted trade has first choice of the
-buttons it supports, then an open chest or bin, then the account bank. The default selected
-deposit keeps its historical optional per-stack counts (`kdd` field 2, packed or unpacked);
-only the UIDs are mapped, so beta transfers whole selected stacks. Trade readiness still uses
+buttons it supports, then an open chest or bin, then the account bank. Selected deposits transfer
+whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
+`kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
+and dialog closes likewise select the open window by session state on both targets. Trade readiness still uses
 its raw notification to identify the player. Bank kamas moves, guild chest tab-to-tab moves,
 breeding operations and founding confirmations retain legacy paths.
 

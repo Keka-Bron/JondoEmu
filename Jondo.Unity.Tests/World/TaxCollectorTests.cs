@@ -696,9 +696,9 @@ namespace Jondo.Unity.Tests.World
             await using var pipe = await Economy.ClientPipe.OpenAsync(990000020, 990000021, 1);
             using (SessionContext.Push(pipe.Session))
             {
-                Assert.False(await TaxCollectorHandler.CloseTalkAsync(pipe.ToClient));
+                Assert.False(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                 pipe.Session.State.OpenActorDialogue = -40001;
-                Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.ToClient));
+                Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                 Assert.Equal(ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason),
                              await pipe.Next(Op.Kld));
                 Assert.Equal(0, pipe.Session.State.OpenActorDialogue);

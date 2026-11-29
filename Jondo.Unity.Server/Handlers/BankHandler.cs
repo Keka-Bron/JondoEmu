@@ -165,24 +165,13 @@ namespace Jondo.Unity.Server.Handlers
         /// kcr with the bank open. False when the bank is not open, so the next window in line
         /// gets it.
         /// </summary>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(GameSession session, int quantity, long uid)
         {
-            if (!IsOpen) return false;
-
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-
-            long quantity = 0, uid = 0;
-            foreach (var field in ProtoMessage.Parse(kcr).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) quantity = (int)field.VarIntValue;   // int32: -1 is ten bytes of ones
-                else if (field.FieldNumber == 2) uid = field.VarIntValue;
-            }
+            if (!IsOpenFor(session)) return false;
             if (uid == 0 || quantity == 0) return true;
 
-            await MoveOneAsync(SessionContext.Current, uid, quantity);
-            await AfterMovingAsync(SessionContext.Current);
+            await MoveOneAsync(session, uid, quantity);
+            await AfterMovingAsync(session);
             return true;
         }
 
@@ -255,14 +244,14 @@ namespace Jondo.Unity.Server.Handlers
         /// by emq): kez «everything to the bank» and kgx «what the bank has already» from the bag's
         /// side (BankPlayerInventoryBehavior), kcg «everything to the bag» and kck «what the bag has
         /// already» from the bank's (BankBehavior), and kdd { 1 the stacks } a selection into the
-        /// bank, sent in batches of 71. Dofus 2's ExchangeObjectTransfert*Message, the same five.
+        /// bank, sent in batches of up to 800 UIDs.
         /// INFERRED: no capture presses them; each stack moves as a kcr would move it.
         /// False when the bank is not open.
         /// </summary>
-        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request, IReadOnlyList<long> quantities)
+        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request)
         {
             if (!IsOpenFor(session)) return false;
-            var moves = StorageTransfers.Plan(session, request, () => Bank.ItemsOf(session.AccountId), quantities);
+            var moves = StorageTransfers.Plan(session, request, () => Bank.ItemsOf(session.AccountId));
             int moved = 0;
             foreach (var (uid, quantity) in moves)
                 if (await MoveOneAsync(session, uid, quantity)) moved++;

@@ -445,8 +445,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(StorageProtocol.BuildOpened(1, PrismProtocol.CrystalWindowKind), await a.Next(Op.Kci));
 
                 long before = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                Assert.True(await PrismHandler.MoveCrystalAsync(a.ToClient,
-                    ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, 1).Var(2, crystal.Uid).Build())));
+                Assert.True(await PrismHandler.MoveCrystalAsync(a.ToClient, 1, crystal.Uid));
                 Assert.Equal(ConnectionProtocol.BuildItemGone(crystal.Uid), await a.Next(Op.Ium));
                 Assert.Equal(PrismStore.Pacified, prism.State);
                 Assert.Equal(27632, prism.CrystalGid);
@@ -455,8 +454,8 @@ namespace Jondo.Unity.Tests.World
                 Assert.True(prism.HasActiveCrystal);
                 Assert.False(PrismHandler.IsDestination(CharacterA, PrismMap));
 
-                Assert.True(await PrismHandler.CloseCrystalWindowAsync(a.ToClient));
-                Assert.False(await PrismHandler.CloseCrystalWindowAsync(a.ToClient));
+                Assert.True(await PrismHandler.CloseCrystalWindowAsync(a.Session));
+                Assert.False(await PrismHandler.CloseCrystalWindowAsync(a.Session));
             }
 
             // Its hours over, the crystal is gone from its slot and the prism normal again.

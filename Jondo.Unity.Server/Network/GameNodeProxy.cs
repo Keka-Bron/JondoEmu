@@ -1026,16 +1026,6 @@ namespace Jondo.Unity.Server.Network
                     // Closing the management menu.
                     await MerkasakoHandler.CloseEditorAsync(stream);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Kcr)))
-                {
-                    // Moving an item between the bag and the chest. The same kcr lays a stack on a
-                    // commission's offer, on a workshop's bench, or on a magus table.
-                    // And in a marketplace open to sell, it takes a lot back off sale.
-                    // And a house chest, a bin or the guild chest.
-                    // And a tax collector's equipment open to be modified.
-                    if (!await MoveBeforeMarketplaceAsync(session, payload) && session.State.Marketplace?.Selling != true)
-                        await ChestHandler.MoveAsync(session, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Kew)))
                 {
                     // A recipe picked in the workshop's list.
@@ -1228,45 +1218,6 @@ namespace Jondo.Unity.Server.Network
                     // A pet fed from the «Alimentar» window.
                     await PetFeedHandler.FeedAsync(stream, payload);
                 }
-                else if (payloadStr.Contains("type.ankama.com/kla"))
-                {
-                    // The dialogue's close button. It goes empty and expects an answer: khd if what
-                    // is open is the chest or an NPC's shop, kld if it is the zaap list.
-                    //
-                    // The client sends the kla TWICE in a row on closing a shop, with less than
-                    // a millisecond in between, and the real server answers a single khd. Since the
-                    // first already leaves the shop closed, the second falls into the zaap and goes off with a
-                    // kld the client ignores, the same as today.
-                    //
-                    // And THE CONVERSATION, which was missing here. There was a second branch for the kla further
-                    // down, with NpcHandler.CloseAsync, and it was never reached: this one catches it
-                    // first and it went off through the zaap, which sends the kld with reason 10. The one for closing
-                    // a conversation is 1 —98 of the captured kld carry it— and with 10 the
-                    // client leaves the window up. That is why the cross never closed.
-                    //
-                    // It goes BEFORE the zaap because the zaap is the default case and has no guard
-                    // of its own: with the conversation open, any order that puts the zaap first
-                    // takes the X that belonged to the dialogue.
-                    if (await TaxCollectorHandler.CloseExchangeAsync(stream)) { }
-                    else if (await PrismHandler.CloseCrystalWindowAsync(stream)) { }
-                    else if (await CommissionHandler.CloseAsync()) { }
-                    else if (await TradeHandler.CloseAsync()) { }
-                    else if (await NpcBarterHandler.CloseAsync(stream)) { }
-                    else if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
-                    else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(SessionContext.Current);
-                    else if (BankHandler.IsOpenFor(session)) await BankHandler.CloseAsync(session);
-                    else if (await HouseHandler.CloseDialogAsync(session)) { }
-                    else if (await EstateAgencyHandler.CloseAsync(stream)) { }
-                    else if (StorageHandler.CurrentFor(session) != null) await StorageHandler.CloseAsync(session);
-                    else if (session.State.IsChestOpen) await ChestHandler.CloseAsync(session);
-                    else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(stream);
-                    else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
-                    else if (await TaxCollectorHandler.CloseTalkAsync(stream)) { }
-                    // A document -- a book, a notice -- closes with the empty kld of the book
-                    // capture. Last but the zaap: a book left open must not take another window's X.
-                    else if (await ReadingItemHandler.CloseAsync(session)) { }
-                    else await ZaapTravelHandler.CloseAsync(session);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hmt)))
                 {
                     // Swapping a spell for its variant. Before, it fell into the list of messages that
@@ -1443,24 +1394,6 @@ namespace Jondo.Unity.Server.Network
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
             var frame = DecodeRequest(session, payload);
-            // The default shared move belongs to these other exchange windows before a seller can withdraw.
-            if (UsesLegacyRouting && frame?.Content is Game.ExchangeObjectMoveRequest move && session.State.Marketplace?.Selling == true)
-            {
-                if (GameEntryDispatch.IsAllowed(session, move) && !await MoveBeforeMarketplaceAsync(session, payload))
-                    await MarketplaceHandler.WithdrawAsync(session, move);
-                return GameEntryResult.Handled;
-            }
-            // Only the default server historically accepts per-stack counts in this request.
-            // Its reviewed mapping binds the UIDs but not the optional counts (kdd field 2).
-            if (UsesLegacyRouting && frame?.Content is Game.ExchangeObjectTransferListFromInventoryRequest selected)
-            {
-                if (GameEntryDispatch.IsAllowed(session, selected))
-                {
-                    var body = GameBindings.ReadEnvelope(payload).Content.Value;
-                    await BulkTransferAsync(session, selected, BankHandler.PackedOrSingle(ProtoMessage.Parse(body.ToByteArray()).Fields, 2));
-                }
-                return GameEntryResult.Handled;
-            }
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
             if (!UsesLegacyRouting)
@@ -1473,21 +1406,44 @@ namespace Jondo.Unity.Server.Network
             return GameEntryResult.Handled;
         }
 
-        private static async Task<bool> MoveBeforeMarketplaceAsync(GameSession session, byte[] payload)
+        private static async Task MoveInExchangeAsync(GameSession session, Game.ExchangeObjectMoveRequest move)
         {
-            using var actor = SessionContext.Push(session); // The remaining shared-move handlers use the ambient actor.
+            if (move.ObjectUid <= 0 || move.Quantity is 0 or int.MinValue) return;
+            using var actor = SessionContext.Push(session); // Equipment and the older exchange services use the ambient actor.
             var stream = session.Stream!;
-            return await TaxCollectorHandler.MoveItemAsync(stream, payload) || await PrismHandler.MoveCrystalAsync(stream, payload)
-                || await CommissionHandler.OfferAsync(stream, payload) || await TradeHandler.MoveAsync(stream, payload)
-                || await NpcBarterHandler.MoveAsync(stream, payload) || await WorkshopHandler.MoveAsync(stream, payload)
-                || await BankHandler.MoveAsync(stream, payload) || await StorageHandler.MoveAsync(session, payload);
+            var (quantity, uid) = move;
+            if (await TaxCollectorHandler.MoveItemAsync(stream, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
+                || await CommissionHandler.OfferAsync(session, quantity, uid) || await TradeHandler.MoveAsync(session, quantity, uid)
+                || await NpcBarterHandler.MoveAsync(stream, quantity, uid) || await WorkshopHandler.MoveAsync(stream, quantity, uid)
+                || await BankHandler.MoveAsync(session, quantity, uid) || await StorageHandler.MoveInWindowAsync(session, quantity, uid)) return;
+            if (session.State.Marketplace?.Selling == true) await MarketplaceHandler.WithdrawAsync(session, move);
+            else if (session.State.IsChestOpen)
+                await StorageHandler.MoveAsync(session, Managers.StorageStacks.HavenBag(session.CharacterId), quantity, uid, goneFirst: true);
         }
 
-        private static async Task BulkTransferAsync(GameSession session, Game.GameRequest request, IReadOnlyList<long> quantities)
+        private static async Task BulkTransferAsync(GameSession session, Game.GameRequest request)
         {
-            if (!await TradeHandler.TransferAsync(session, request, quantities)
-                && !await StorageHandler.TransferAsync(session, request, quantities))
-                await BankHandler.TransferAsync(session, request, quantities);
+            if (!await TradeHandler.TransferAsync(session, request) && !await StorageHandler.TransferAsync(session, request))
+                await BankHandler.TransferAsync(session, request);
+        }
+
+        private static async Task CloseDialogAsync(GameSession session)
+        {
+            using var actor = SessionContext.Push(session);
+            if (session.State.TravelWindow != null) { await ZaapTravelHandler.CloseAsync(session); return; }
+            if (await ReadingItemHandler.CloseAsync(session)) return;
+            if (await TaxCollectorHandler.CloseExchangeAsync(session) || await PrismHandler.CloseCrystalWindowAsync(session)
+                || await CommissionHandler.CloseAsync() || await TradeHandler.CloseAsync() || await NpcBarterHandler.CloseAsync(session)) return;
+            if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
+            else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(session);
+            else if (BankHandler.IsOpenFor(session)) await BankHandler.CloseAsync(session);
+            else if (await HouseHandler.CloseDialogAsync(session) || await EstateAgencyHandler.CloseAsync(session)) return;
+            else if (StorageHandler.CurrentFor(session) != null) await StorageHandler.CloseAsync(session);
+            else if (session.State.IsChestOpen) await ChestHandler.CloseAsync(session);
+            else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(session);
+            else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
+            else if (!await TaxCollectorHandler.CloseTalkAsync(session))
+                await ZaapTravelHandler.CloseAsync(session); // No window: repeated leave uses the teleporter close reason.
         }
 
         /// <summary>Best-effort semantic decoding; only the August profile has a raw fallback.</summary>
@@ -1577,17 +1533,10 @@ namespace Jondo.Unity.Server.Network
                 case Game.GameRequest transfer and (Game.ExchangeObjectTransferAllFromInventoryRequest or Game.ExchangeObjectTransferAllToInventoryRequest
                     or Game.ExchangeObjectTransferExistingFromInventoryRequest or Game.ExchangeObjectTransferExistingToInventoryRequest
                     or Game.ExchangeObjectTransferListFromInventoryRequest or Game.ExchangeObjectTransferListToInventoryRequest):
-                    if (GameEntryDispatch.IsAllowed(session, transfer)) await BulkTransferAsync(session, transfer, []);
+                    if (GameEntryDispatch.IsAllowed(session, transfer)) await BulkTransferAsync(session, transfer);
                     break;
-                // Keep the default multi-exchange precedence chain for shared move and close requests.
-                case Game.ExchangeObjectMoveRequest move when !UsesLegacyRouting && (session.State.Storage != null || session.State.IsChestOpen || session.State.Marketplace?.Selling == true):
-                    if (GameEntryDispatch.IsAllowed(session, move))
-                    {
-                        if (await StorageHandler.MoveInWindowAsync(session, move.Quantity, move.ObjectUid)) break;
-                        if (session.State.Marketplace?.Selling == true) await MarketplaceHandler.WithdrawAsync(session, move);
-                        else if (session.State.IsChestOpen)
-                            await StorageHandler.MoveAsync(session, Managers.StorageStacks.HavenBag(session.CharacterId), move.Quantity, move.ObjectUid, true);
-                    }
+                case Game.ExchangeObjectMoveRequest move:
+                    if (GameEntryDispatch.IsAllowed(session, move)) await MoveInExchangeAsync(session, move);
                     break;
                 case Game.ExchangeObjectMovePricedRequest list:
                     if (GameEntryDispatch.IsAllowed(session, list)) await MarketplaceHandler.SellAsync(session, list);
@@ -1618,33 +1567,17 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, price)) await ZaapTravelHandler.TellCostAsync(session, price.MapId);
                     break;
 #endif
-                case Game.DialogLeaveRequest leave when session.State.TravelWindow != null:
-                    if (GameEntryDispatch.IsAllowed(session, leave)) await ZaapTravelHandler.CloseAsync(session);
+                case Game.DialogLeaveRequest leave:
+                    if (GameEntryDispatch.IsAllowed(session, leave)) await CloseDialogAsync(session);
                     break;
                 case Game.NpcDialogReplyRequest reply:
                     if (GameEntryDispatch.IsAllowed(session, reply)) await NpcHandler.ReplyAsync(session, reply);
-                    break;
-                case Game.DialogLeaveRequest leave when session.State.NoticeOffer.HasValue || session.State.DocumentOpen:
-                    if (GameEntryDispatch.IsAllowed(session, leave)) await ReadingItemHandler.CloseAsync(session);
                     break;
                 case Game.QuestStartRequest start:
                     if (GameEntryDispatch.IsAllowed(session, start)) await QuestHandler.StartFromDocumentAsync(session, start);
                     break;
                 case Game.InventorySourceSelectionRequest { Context: Game.InventorySourceContext.Craft } inventory when session.State.Workshop != null:
                     if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
-                    break;
-                // Default closes exchanges through its shared precedence chain (trade, commission, bench, ...).
-                case Game.DialogLeaveRequest leave when !UsesLegacyRouting && session.State.Workshop != null:
-                    if (GameEntryDispatch.IsAllowed(session, leave)) await WorkshopHandler.CloseAsync(session);
-                    break;
-                case Game.DialogLeaveRequest leave when !UsesLegacyRouting && (session.State.HouseDialog != null || session.State.Storage != null || session.State.IsChestOpen || session.State.Marketplace != null || BankHandler.IsOpenFor(session)):
-                    if (GameEntryDispatch.IsAllowed(session, leave))
-                    {
-                        if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
-                        else if (BankHandler.IsOpenFor(session)) await BankHandler.CloseAsync(session);
-                        else if (!await HouseHandler.CloseDialogAsync(session) && !await StorageHandler.CloseAsync(session) && session.State.IsChestOpen)
-                            await ChestHandler.CloseAsync(session);
-                    }
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);

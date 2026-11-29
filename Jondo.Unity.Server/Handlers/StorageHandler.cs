@@ -116,13 +116,13 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The windows' transfer buttons at the haven bag chest, a house chest, a bin or the guild
         /// chest, the same messages as at the bank (BankHandler.TransferAsync): kez everything into
-        /// the storage, kgx what it has already, kdd { 1 the stacks, 2 how many } a selection, kcg
+        /// the storage, kgx what it has already, kdd { 1 the stacks } a selection, kcg
         /// everything out, kck out what the bag has already and kcz { 2 the stacks } a selection
         /// out -- «Transférer les objets visibles» from the storage's side. They reached the bank alone, which
         /// was not open, and nothing moved. Each stack moves as a kcr would move it, the guild
         /// chest's rights asked for each. False when no storage is open.
         /// </summary>
-        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request, IReadOnlyList<long> quantities)
+        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request)
         {
             using var context = SessionContext.Push(session); // Equipment and guild logs.
             var window = CurrentFor(session);
@@ -130,7 +130,7 @@ namespace Jondo.Unity.Server.Handlers
             if (window == null && !havenBag) return false;
             var place = window?.Place ?? StorageStacks.HavenBag(session.CharacterId);
 
-            var moves = StorageTransfers.Plan(session, request, () => StorageStacks.ItemsOf(place), quantities);
+            var moves = StorageTransfers.Plan(session, request, () => StorageStacks.ItemsOf(place));
 
             int moved = 0;
             foreach (var (uid, quantity) in moves)

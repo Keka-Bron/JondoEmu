@@ -839,7 +839,7 @@ namespace Jondo.Unity.Tests.World
 
                 using (SessionContext.Push(pipe.Session))
                 {
-                    await TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, 2).Var(2, uid).Build()));
+                    await TradeHandler.MoveAsync(pipe.Session, 2, uid);
                     await TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, 3_000).Build()));
                     // His "ready" is enough: the hero always is.
                     await TradeHandler.ReadyAsync(null!, ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build()));

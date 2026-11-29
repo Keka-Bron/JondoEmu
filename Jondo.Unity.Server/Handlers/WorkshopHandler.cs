@@ -254,16 +254,10 @@ namespace Jondo.Unity.Server.Handlers
         /// table -- the item, a rune in its slot, the signature in its own.
         /// </summary>
         /// <returns>False when no workshop is open, so the chest gets it.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(NetworkStream stream, int delta, long uid)
         {
             var bench = SessionContext.State.Workshop;
             if (bench == null) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-
-            // f1 is a signed int32: -1 travels as the ten-byte varint and reads back negative.
-            int delta = (int)VarOf(kcr, 1);
-            long uid = VarOf(kcr, 2);
             if (uid == 0 || delta == 0) return true;
 
             if (bench.Recycle != null)
@@ -284,7 +278,7 @@ namespace Jondo.Unity.Server.Handlers
 
             int index = bench.Slots.FindIndex(s => s.Uid == uid);
             int had = index >= 0 ? bench.Slots[index].Quantity : 0;
-            int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
+            int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
             if (now == had) return true;
 
             bool withFloat = !bench.Breaker;

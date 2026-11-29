@@ -508,11 +508,51 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(new Game.ExchangeObjectRemovedEvent(31, true), await partner.NextEvent<Game.ExchangeObjectRemovedEvent>());
         }
 
-#if !JONDO_PROTOCOL_3_8_1_2
-        [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public async Task Selected_deposit_retains_default_optional_counts(bool packed)
+        [Fact]
+        public async Task Bulk_storage_and_single_moves_respect_the_active_exchange_until_it_closes()
+        {
+            const long character = 8_810_100_034;
+            await using var actor = await ClientPipe.OpenAsync(character, character, 162795538, enterWorld: false);
+            await using var partner = await ClientPipe.OpenAsync(character + 1, character + 1, 162795538);
+            var state = actor.Session.State;
+            var trade = new Trade { SourceId = character, TargetId = character + 1, Accepted = true };
+            state.Trade = partner.Session.State.Trade = trade;
+            state.IsChestOpen = true;
+            state.OpenPrismCrystals = 999;
+            state.EquipmentItems[31] = new() { Uid = 31, Template = 17626, Quantity = 3, Position = Equipment.Bag };
+            var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+            using var wrong = SessionContext.Push(partner.Session);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(999, state.OpenPrismCrystals);
+            actor.Session.EnterWorld();
+            await actor.DispatchAsync(new Game.ExchangeObjectMoveRequest(2, 31), entry);
+            Assert.Empty(trade.OfferOf(character)); // The open prism refuses this item, never handing it to the trade.
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(0, state.OpenPrismCrystals);
+            var closed = new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Same(trade, state.Trade);
+            await actor.DispatchAsync(new Game.ExchangeObjectMoveRequest(2, 31), entry);
+            Assert.Equal((31L, 2), Assert.Single(trade.OfferOf(character)));
+            Assert.False((await actor.NextEvent<Game.ExchangeObjectsAddedEvent>()).Remote);
+            Assert.True((await partner.NextEvent<Game.ExchangeObjectsAddedEvent>()).Remote);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Equal(closed, await partner.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Null(state.Trade);
+            Assert.True(state.IsChestOpen);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.False(state.IsChestOpen);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            state.OpenDialogueNpcId = 123;
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog), await actor.NextEvent<Game.DialogLeaveEvent>());
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(new Game.DialogLeaveEvent(Game.DialogType.DialogTeleporter), await actor.NextEvent<Game.DialogLeaveEvent>());
+        }
+
+        [Fact]
+        public async Task Bulk_storage_selected_deposit_moves_whole_stacks_once()
         {
             const long character = 8_810_100_031;
             var place = StorageStacks.HavenBag(character);
@@ -523,17 +563,13 @@ namespace Jondo.Unity.Tests.Economy
                 long uid = Give(character, 17626, 7);
                 actor.Session.State.EquipmentItems[uid] = new() { Uid = uid, Template = 17626, Quantity = 7, Position = Equipment.Bag };
                 actor.Session.State.IsChestOpen = true;
-                var body = Pb.New().Packed(1, new List<long> { 0, uid, uid });
-                if (packed) body.Packed(2, new List<long> { 0, 2, 4 });
-                else body.Var(2, 0).Var(2, 2).Var(2, 4);
-                var packet = Pb.New().Msg(2, Pb.New().Msg(1, Pb.New().Str(1, Op.Uri("kdd")).Bytes(2, body.Build())).Var(2, 1)).Build();
-                Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(actor.Session, packet,
-                    new(actor.Session, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatch")));
-                Assert.Equal(2, Assert.Single(StorageStacks.ItemsOf(place)).Quantity);
-                Assert.Equal(5, InBag(character, uid));
+                int selected = checked((int)uid);
+                await actor.DispatchAsync(new Game.ExchangeObjectTransferListFromInventoryRequest([0, selected, selected]),
+                    new(actor.Session, new GameEntryBackend()));
+                Assert.Equal(7, Assert.Single(StorageStacks.ItemsOf(place)).Quantity);
+                Assert.Equal(0, InBag(character, uid));
             }
             finally { Forget(place, character); }
         }
-#endif
     }
 }

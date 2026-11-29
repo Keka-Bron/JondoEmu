@@ -441,7 +441,7 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
 
                     Assert.False(BankHandler.IsOpen);
-                    Assert.False(await BankHandler.MoveAsync(null!, Kcr(1, uid)));
+                    Assert.False(await BankHandler.MoveAsync(player, 1, uid));
 
                     // Under level 10 there is no chest.
                     player.State.CharacterLevel = Bankers.MinimumLevel - 1;
@@ -454,12 +454,12 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(1_000, player.State.Kamas);   // nothing inside yet, nothing to pay
 
                     // In: gone from the bag and from the session's inventory.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(1, uid)));
+                    Assert.True(await BankHandler.MoveAsync(player, 1, uid));
                     Assert.Null(Equipment.ByUid(uid));
                     var stored = Assert.Single(Bank.ItemsOf(account));
 
                     // Out, with the -1 of frame 61: back under a new uid.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(-1, stored.Uid)));
+                    Assert.True(await BankHandler.MoveAsync(player, -1, stored.Uid));
                     Assert.Empty(Bank.ItemsOf(account));
                     var back = Assert.Single(Equipment.All, i => i.Template == 17626);
                     Assert.NotEqual(stored.Uid, back.Uid);
@@ -479,7 +479,7 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Put something in, and the next opening costs one kama.
                     await BankHandler.OpenAsync(player);
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(1, back.Uid)));
+                    Assert.True(await BankHandler.MoveAsync(player, 1, back.Uid));
                     await BankHandler.CloseAsync(player);
                     await BankHandler.OpenAsync(player);
                     Assert.Equal(799, player.State.Kamas);
@@ -520,26 +520,26 @@ namespace Jondo.Unity.Tests.Economy
                     await BankHandler.OpenAsync(player);
 
                     // A selection: only the first.
-                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferListFromInventoryRequest([checked((int)first)]), []));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferListFromInventoryRequest([checked((int)first)])));
                     Assert.Single(Bank.ItemsOf(account));
 
                     // Everything else in, then everything out.
-                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                     Assert.Equal(2, Bank.ItemsOf(account).Count);
                     Assert.DoesNotContain(Equipment.All, i => i.Position == Equipment.Bag && (i.Template == 17626 || i.Template == 289));
 
-                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllToInventoryRequest(), []));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllToInventoryRequest()));
                     Assert.Empty(Bank.ItemsOf(account));
                     Assert.Contains(Equipment.All, i => i.Template == 289 && i.Quantity == 5);
 
                     // What the bank already has: a second stack of 289 joins it, 17626 stays.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(2, Equipment.All.First(i => i.Template == 289).Uid)));
-                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferExistingFromInventoryRequest(), []));
+                    Assert.True(await BankHandler.MoveAsync(player, 2, Equipment.All.First(i => i.Template == 289).Uid));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
                     Assert.Equal(5, Bank.ItemsOf(account).Where(i => i.Gid == 289).Sum(i => i.Quantity));
                     Assert.Contains(Equipment.All, i => i.Template == 17626 && i.Position == Equipment.Bag);
 
                     await BankHandler.CloseAsync(player);
-                    Assert.False(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
+                    Assert.False(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                 }
             }
             finally
@@ -548,9 +548,6 @@ namespace Jondo.Unity.Tests.Economy
                 Forget(new[] { account }, new[] { character });
             }
         }
-
-        private static byte[] Kcr(long quantity, long uid)
-            => ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, quantity).Var(2, uid).Build());
 
         [Fact]
         public async Task Bulk_storage_bank_refreshes_only_the_accounts_open_windows_and_expires_on_leaving()
@@ -694,7 +691,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, 17626, 1, Equipment.Bag, null));
                     Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
 
-                    await BankHandler.MoveAsync(toClient, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, 1).Var(2, uid).Build()));
+                    await BankHandler.MoveAsync(player, 1, uid);
                     var inBank = ProtoMessage.Parse(await Next(fromServer, Op.Itd)).Fields.Single();
                     long bankUid = ProtoMessage.Parse(ProtoMessage.Parse(inBank.BytesValue).Fields.Single(f => f.FieldNumber == 5).BytesValue)
                                                .Fields.Single(f => f.FieldNumber == 4).VarIntValue;
@@ -703,7 +700,7 @@ namespace Jondo.Unity.Tests.Economy
                     await Next(fromServer, Op.Iun);
 
                     // And out again with the -1 of frame 61: iua, itc, the pods.
-                    await BankHandler.MoveAsync(toClient, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, -1).Var(2, bankUid).Build()));
+                    await BankHandler.MoveAsync(player, -1, bankUid);
                     await Next(fromServer, Op.Iua);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(bankUid), await Next(fromServer, Op.Itc));
                     await Next(fromServer, Op.Iun);

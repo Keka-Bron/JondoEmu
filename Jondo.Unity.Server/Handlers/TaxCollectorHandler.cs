@@ -210,12 +210,11 @@ namespace Jondo.Unity.Server.Handlers
         /// It used to fall through to the zaap list's close, whose kld carries reason 10, and the
         /// client keeps a conversation up on that one: «Leave» did nothing.
         /// </remarks>
-        public static async Task<bool> CloseTalkAsync(NetworkStream stream)
+        public static async Task<bool> CloseTalkAsync(GameSession session)
         {
-            if (SessionContext.State.OpenActorDialogue == 0) return false;
-            SessionContext.State.OpenActorDialogue = 0;
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(
-                ConnectionProtocol.NpcDialogCloseReason));
+            if (session.State.OpenActorDialogue == 0) return false;
+            session.State.OpenActorDialogue = 0;
+            await session.SendAsync(new Protocol.Game.DialogLeaveEvent(Protocol.Game.DialogType.DialogDialog));
             return true;
         }
 

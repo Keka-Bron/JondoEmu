@@ -304,11 +304,11 @@ namespace Jondo.Unity.Server.Handlers
         /// cristal ya presente», 1003776) -- and one of its four crystals gone. False when the window
         /// is not open, for the next one in line.
         /// </summary>
-        public static async Task<bool> MoveCrystalAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveCrystalAsync(NetworkStream stream, int quantity, long uid)
         {
             var me = SessionContext.State;
             if (me.OpenPrismCrystals == 0) return false;
-            if (!StorageHandler.ReadMove(payload, out int quantity, out long uid) || quantity <= 0) return true;
+            if (uid <= 0 || quantity <= 0) return true;
 
             var prism = PrismStore.All().FirstOrDefault(p => p.Id == me.OpenPrismCrystals);
             var item = Equipment.ByUid(uid);
@@ -338,11 +338,11 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The crystal window closed (kla): khd as any storage. False when it was not open.</summary>
-        public static async Task<bool> CloseCrystalWindowAsync(NetworkStream stream)
+        public static async Task<bool> CloseCrystalWindowAsync(GameSession session)
         {
-            if (SessionContext.State.OpenPrismCrystals == 0) return false;
-            SessionContext.State.OpenPrismCrystals = 0;
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Khd, ConnectionProtocol.BuildStorageClosed()));
+            if (session.State.OpenPrismCrystals == 0) return false;
+            session.State.OpenPrismCrystals = 0;
+            await session.SendAsync(new ExchangeLeaveEvent(false, DialogType.DialogExchange));
             return true;
         }
 

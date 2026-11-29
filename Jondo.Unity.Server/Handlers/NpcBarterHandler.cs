@@ -96,24 +96,15 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr with the window open: a stack laid down, more or less of it, or taken back.</summary>
         /// <returns>False when no barter is open.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(NetworkStream stream, int delta, long uid)
         {
             var barter = SessionContext.State.Barter;
             if (barter == null) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            int delta = 0; long uid = 0;
-            foreach (var f in ProtoMessage.Parse(kcr).Fields)
-            {
-                if (f.WireType != 0) continue;
-                if (f.FieldNumber == 1) delta = (int)f.VarIntValue;
-                else if (f.FieldNumber == 2) uid = f.VarIntValue;
-            }
 
             var item = Equipment.ByUid(uid);
             int index = barter.Laid.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? barter.Laid[index].Quantity : 0;
-            int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
+            int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
             if (now == had) return true;
 
             if (now == 0)
@@ -231,11 +222,11 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The window shut by the player (kla), nothing swapped.</summary>
         /// <returns>False when no barter is open.</returns>
-        public static async Task<bool> CloseAsync(NetworkStream stream)
+        public static async Task<bool> CloseAsync(GameSession session)
         {
-            if (SessionContext.State.Barter == null) return false;
-            SessionContext.State.Barter = null;
-            await WriteAsync(stream, Op.Khd, TradeProtocol.BuildClosed(done: false));
+            if (session.State.Barter == null) return false;
+            session.State.Barter = null;
+            await session.SendAsync(new Protocol.Game.ExchangeLeaveEvent(false, Protocol.Game.DialogType.DialogExchange));
             return true;
         }
 

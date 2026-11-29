@@ -183,15 +183,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr in a trade: a stack laid down, more or fewer of it, or taken back.</summary>
         /// <returns>False when this character is in no open trade.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(GameSession me, int delta, long uid)
         {
-            var me = SessionContext.Current;
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            int delta = (int)VarOf(kcr, 1);
-            long uid = VarOf(kcr, 2);
 
             await trade.Gate.WaitAsync();
             try
@@ -199,7 +194,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (trade.Ended) return true;
                 var other = SessionOf(trade.Other(me.CharacterId));
                 int had = trade.OfferOf(me.CharacterId).Find(o => o.Uid == uid).Quantity;
-                if (await LayAsync(trade, me, other, uid, had + delta))
+                if (await LayAsync(trade, me, other, uid, (long)had + delta))
                     await NobodyReadyAsync(trade, me, other);
             }
             finally { trade.Gate.Release(); }
@@ -213,7 +208,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <returns>Whether the table changed.</returns>
         private static async Task<bool> LayAsync(Trade trade, GameSession me, GameSession? other, long uid, long wanted)
         {
-            var item = Equipment.ByUid(uid);
+            me.State.EquipmentItems.TryGetValue(uid, out var item);
             var offer = trade.OfferOf(me.CharacterId);
             int index = offer.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? offer[index].Quantity : 0;
@@ -242,13 +237,13 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The inventory's transfer buttons in a trade, the same messages as at the bank
         /// (BankHandler.TransferAsync): kez «every item» and kgx «the items already there» -- those
-        /// of a kind already on this side of the table --, kdd { 1 the stacks, 2 how many } «the
+        /// of a kind already on this side of the table --, kdd { 1 the stacks } «the
         /// visible ones» or a selection, and kcg every stack taken back off the table. Each stack
         /// goes on whole, as a kcr would lay it. They reached the bank alone, which was not open,
         /// and nothing moved.
         /// </summary>
         /// <returns>False when this character is in no open trade.</returns>
-        internal static async Task<bool> TransferAsync(GameSession me, Game.GameRequest request, IReadOnlyList<long> quantities)
+        internal static async Task<bool> TransferAsync(GameSession me, Game.GameRequest request)
         {
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
@@ -273,7 +268,7 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                     }
                     case Game.ExchangeObjectTransferListFromInventoryRequest from:
-                        moves = StorageTransfers.SelectedFromBag(me, from.ObjectsUid, quantities).Select(i => (i.Uid, (long)i.Quantity)).ToList();
+                        moves = StorageTransfers.SelectedFromBag(me, from.ObjectsUid).Select(i => (i.Uid, (long)i.Quantity)).ToList();
                         break;
                     case Game.ExchangeObjectTransferAllToInventoryRequest:
                         moves = offer.Select(o => (o.Uid, 0L)).ToList();
@@ -587,7 +582,9 @@ namespace Jondo.Unity.Server.Handlers
             var target = SessionOf(trade.TargetId);
             foreach (var session in new[] { source, target })
                 if (session?.State.Trade == trade) session.State.Trade = null;
-            await SendBothAsync(source, target, Op.Khd, TradeProtocol.BuildClosed(done));
+            var closed = new Game.ExchangeLeaveEvent(done, Game.DialogType.DialogExchange);
+            if (source != null) await source.SendAsync(closed);
+            if (target != null) await target.SendAsync(closed);
             Console.WriteLine($"[Trade] {trade.SourceId} and {trade.TargetId}: " +
                               (trade.Accepted ? "called off." : "refused or withdrawn."));
         }

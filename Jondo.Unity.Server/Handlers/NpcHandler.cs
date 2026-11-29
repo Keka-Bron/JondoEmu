@@ -2426,13 +2426,11 @@ namespace Jondo.Unity.Server.Handlers
         /// single khd. That is why it closes at the first and the second falls away by itself: with no shop
         /// open any more, GameNodeProxy takes it to the zaap and that one has nothing open either.
         /// </summary>
-        public static async Task CloseShopAsync(NetworkStream stream)
+        public static Task CloseShopAsync(GameSession session)
         {
-            OpenShop = 0;
-            OpenShopNpc = 0;
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Khd, ConnectionProtocol.BuildShopClosed()));
+            session.State.OpenNpcShopId = 0;
+            session.State.OpenNpcShopNpcId = 0;
+            return session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
         }
 
         /// <summary>

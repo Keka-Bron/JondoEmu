@@ -611,10 +611,10 @@ namespace Jondo.Unity.Server.Network
                             await NpcHandler.InteractAsync(session, action);
                         // Or on a workshop's bench, the one opened last: a paper and a thing on the
                         // gift-wrapping table, though a harness never closed an earlier barter.
-                        else if (op == Op.Kcr)
+                        else if (op == Op.Kcr && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.ExchangeObjectMoveRequest move)
                         {
-                            if (SessionContext.State.Workshop != null) await WorkshopHandler.MoveAsync(stream, frame);
-                            else await NpcBarterHandler.MoveAsync(stream, frame);
+                            if (session.State.Workshop != null) await WorkshopHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
+                            else await NpcBarterHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
                         }
                         // An item used from the bag: a quest's potion drunk before talking to someone.
                         else if (op == Op.Iuu) await ItemUseHandler.UseAsync(session, frame);

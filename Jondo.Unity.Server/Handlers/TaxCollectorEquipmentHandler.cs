@@ -369,11 +369,11 @@ namespace Jondo.Unity.Server.Handlers
         /// what was there goes back to the bag first --; -1 takes the item it wears off. False when
         /// no tax collector's equipment is open, so the next window in line gets it.
         /// </summary>
-        public static async Task<bool> MoveItemAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveItemAsync(NetworkStream stream, int quantity, long uid)
         {
             var tc = OpenExchange();
             if (tc == null) return false;
-            if (!StorageHandler.ReadMove(payload, out int quantity, out long uid) || quantity == 0) return true;
+            if (uid <= 0 || quantity == 0) return true;
 
             if (quantity > 0) await PutOnAsync(stream, tc, uid);
             else await TakeOffAsync(stream, tc, uid);
@@ -426,13 +426,13 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>kla with its equipment open: the exchange closes (khd), and the alliance sees it anew (hjq).</summary>
-        public static async Task<bool> CloseExchangeAsync(NetworkStream stream)
+        public static async Task<bool> CloseExchangeAsync(GameSession session)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             if (string.IsNullOrEmpty(me.TaxCollectorExchange)) return false;
             var tc = TaxCollectorStore.ByUuid(me.TaxCollectorExchange);
             me.TaxCollectorExchange = null;
-            await SendAsync(stream, Op.Khd, ConnectionProtocol.BuildStorageClosed());
+            await session.SendAsync(new Protocol.Game.ExchangeLeaveEvent(false, Protocol.Game.DialogType.DialogExchange));
 
             var alliance = tc == null ? null : AllianceStore.ById(tc.AllianceId);
             if (alliance != null)

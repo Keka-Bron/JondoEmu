@@ -2,7 +2,6 @@ using System;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
-using Jondo.Unity.Protocol;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -29,6 +28,10 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class BinHandler
     {
+#if JONDO_PROTOCOL_3_8_1_2
+        // The client no longer has a trashbin exchange. Do not create an invisible storage window.
+        public static Task OpenAsync(GameSession session, int elementId, int skillId) => Task.CompletedTask;
+#else
         public static async Task OpenAsync(GameSession session, int elementId, int skillId)
         {
             await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
@@ -41,16 +44,11 @@ namespace Jondo.Unity.Server.Handlers
                 MapId = mapId,
                 ElementId = elementId,
             };
-#if JONDO_PROTOCOL_3_8_1_2
-            // No reviewed Trashbin exchange type in this profile: retain the existing window writer.
-            await session.SendAsync(ConnectionProtocol.Push(Op.Kci, StorageProtocol.BuildBinOpened()));
-            await StorageHandler.OpenAsync(session, window, null);
-#else
             await StorageHandler.OpenAsync(session, window, new(StorageProtocol.ChestSlots, Jondo.Unity.Protocol.Game.ExchangeType.Trashbin));
-#endif
 
             Console.WriteLine($"[Bins] Opened the one of map {mapId}, element {elementId}: " +
                               $"{StorageStacks.ItemsOf(window.Place).Count} stack(s) inside.");
         }
+#endif
     }
 }

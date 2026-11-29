@@ -193,10 +193,8 @@ namespace Jondo.Unity.Tests.Economy
                 await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
                     Pb.New().Var(2, asked.CharacterId).Build())));
                 await As(asked, TradeHandler.AcceptAsync);
-                await As(asker, () => TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr,
-                    Pb.New().Var(1, 1).Var(2, whole).Build())));
-                await As(asker, () => TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr,
-                    Pb.New().Var(1, 4).Var(2, stack).Build())));
+                await TradeHandler.MoveAsync(asker, 1, whole);
+                await TradeHandler.MoveAsync(asker, 4, stack);
 
                 byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build());
                 await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
@@ -301,7 +299,7 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 // No trade open: not the trade's.
-                Assert.False(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
+                Assert.False(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
 
                 await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
                     Pb.New().Var(2, asked.CharacterId).Build())));
@@ -309,21 +307,20 @@ namespace Jondo.Unity.Tests.Economy
                 var trade = asker.State.Trade!;
                 var table = trade.OfferOf(asker.CharacterId);
 
-                // A selection: the whole stack, or how many is asked.
-                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferListFromInventoryRequest([11, 13]), [0, 3]));
-                Assert.Equal(new[] { (11L, 4), (13L, 3) }, table);
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferListFromInventoryRequest([11, 13])));
+                Assert.Equal(new[] { (11L, 4), (13L, 7) }, table);
 
                 // Those of a kind already laid: the other 6902 joins, whole.
-                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferExistingFromInventoryRequest(), []));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
                 Assert.Contains((12L, 2), table);
                 Assert.Equal(3, table.Count);
 
                 // Everything: the 6903 goes whole.
-                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest(), []));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                 Assert.Contains((13L, 7), table);
 
                 // Everything back.
-                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllToInventoryRequest(), []));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllToInventoryRequest()));
                 Assert.Empty(table);
             }
             finally

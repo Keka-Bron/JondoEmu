@@ -57,7 +57,6 @@ namespace Jondo.Unity.Tests.Economy
             command.ExecuteNonQuery();
         }
 
-        internal static byte[] Kcr(int delta, long uid) => ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, delta).Var(2, uid).Build());
         internal static byte[] Kep() => ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Build());
 
         internal static long Var(byte[] body, int field)
@@ -120,7 +119,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(60, Var(kga, 2));
                     Assert.Equal(0, Var(kga, 5));
 
-                    Assert.True(await WorkshopHandler.MoveAsync(pipe.ToClient, Kcr(20, stack.Uid)));
+                    Assert.True(await WorkshopHandler.MoveAsync(pipe.ToClient, 20, stack.Uid));
                     await pipe.Next(Op.Kfb);
 
                     double whole = Recycling.NuggetsOf(Resource, 20, MapManager.GetMapInfo(RecycleHandler.PrismMap)!.SubAreaId);
@@ -218,7 +217,6 @@ namespace Jondo.Unity.Tests.Economy
                 Empty();
             }
         }
-        private static byte[] Kcr(int delta, long uid) => RecyclingTests.Kcr(delta, uid);
         private static byte[] Kep() => RecyclingTests.Kep();
         private static long Var(byte[] body, int field) => RecyclingTests.Var(body, field);
         private static Task<byte[]> Until(ClientPipe pipe, string opcode) => RecyclingTests.Until(pipe, opcode);
@@ -253,7 +251,7 @@ namespace Jondo.Unity.Tests.Economy
 
                     // The boss drop is kept: out of the window, into the bag.
                     var loot = a.Session.State.Workshop!.Recycle!.Loot.Single(l => l.Value.Gid == BossDrop).Key;
-                    await WorkshopHandler.MoveAsync(a.ToClient, Kcr(-2, loot));
+                    await WorkshopHandler.MoveAsync(a.ToClient, -2, loot);
                     await Until(a, Op.Kfs);
                     Assert.Equal(2, Equipment.All.Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 

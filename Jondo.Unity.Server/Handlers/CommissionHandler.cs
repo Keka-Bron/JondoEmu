@@ -175,15 +175,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr from the customer: a stack laid down on the offer, or taken back.</summary>
         /// <returns>False when this character is no customer of an open commission.</returns>
-        public static async Task<bool> OfferAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> OfferAsync(GameSession me, int delta, long uid)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             if (commission == null || !commission.Accepted || commission.CustomerId != me.CharacterId) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            int delta = (int)VarOf(kcr, 1);
-            long uid = VarOf(kcr, 2);
 
             await commission.Gate.WaitAsync();
             try
@@ -196,7 +191,7 @@ namespace Jondo.Unity.Server.Handlers
                 var item = Equipment.ByUid(uid);
                 int index = commission.Offer.FindIndex(o => o.Uid == uid);
                 int had = index >= 0 ? commission.Offer[index].Quantity : 0;
-                int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
+                int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
                 if (now == had) return true;
 
                 if (now == 0)
