@@ -1,5 +1,6 @@
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Fights;
@@ -53,6 +54,58 @@ namespace Jondo.Unity.Tests.Combat
 
             Assert.Contains(outcomes, o => o.Efecto.EffectId == EffectEngine.MataAlObjetivo && o.Sobre == cultist);
             Assert.Contains(outcomes, o => o.Sobre == wilbur && o.Buff != null && o.Buff.EffectId == effect && o.Buff.Cuanto == amount);
+        }
+
+        /// <summary>
+        /// A caster's death removes its rows from its allies. The removed row's characteristic has
+        /// to go out again in the sheet, or the client keeps the resisted value while the server
+        /// already calculates without it (the Royal Blop's Blotection case).
+        /// </summary>
+        [Fact]
+        public async Task A_dead_casters_resistance_buff_refreshes_the_target_sheet()
+        {
+            const long playerId = 8_950_000_401;
+            await using var wire = await PortalTests.Wire.Open(playerId);
+
+            var fight = new FightInstance(1, 1);
+            var caster = new Fighter
+            {
+                Id = -2, TeamId = 1, CellId = 300, MaxHP = 3000, CurrentHP = 1,
+                Level = 150, IsMonster = true, MonsterId = 1187,
+            };
+            var target = new Fighter
+            {
+                Id = -3, TeamId = 1, CellId = 301, MaxHP = 3000, CurrentHP = 3000,
+                Level = 150, IsMonster = true, MonsterId = 1187,
+            };
+            var player = new Fighter
+            {
+                Id = playerId, TeamId = 0, CellId = 360, MaxHP = 5000, CurrentHP = 5000,
+                Level = 200,
+            };
+            fight.AddMonster(caster);
+            fight.AddMonster(target);
+            fight.AddPlayer(player);
+
+            int number = 0;
+            target.Buffs.Poner(new Buff
+            {
+                EffectId = 212,
+                Caracteristica = 36,
+                Cuanto = 100,
+                Quien = caster.Id,
+                HechizoOrigen = 1171,
+                CaducaEnRonda = fight.RoundNumber + 3,
+            }, () => ++number);
+
+            Assert.Equal(100, FightHandler.ResistenciaDeLaVictima(target, ElementType.Air, fight.RoundNumber));
+
+            caster.CurrentHP = 0;
+            await FightHandler.CaenSusInvocadosAsync(wire.Session.Stream!, fight, caster);
+
+            Assert.DoesNotContain(target.Buffs.Puestos, b => b.Quien == caster.Id);
+            Assert.Equal(0, FightHandler.ResistenciaDeLaVictima(target, ElementType.Air, fight.RoundNumber));
+            Assert.Contains(await wire.Drain(), f => f.Op == Op.Jxw);
         }
 
         /// <summary>The uid of grade 4's boost row in the client's effects table: «+20 % final damage» on Wilbur.</summary>

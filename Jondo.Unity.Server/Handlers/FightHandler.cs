@@ -11344,10 +11344,28 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (otro == null || otro == muerto || !otro.IsAlive) continue;
                     var quitados = otro.Buffs.QuitarLoDe(muerto.Id, leSobrevive, waitingToo: armadoPorInvocado);
+                    var refrescos = new List<(int Characteristic, long Base, long Gear, long Buff)>();
                     foreach (var quitado in quitados)
                     {
                         await ATodosAsync(fight, new Game.FightEffectRemovedEvent(otro.Id, quitado.Numero));
+                        if (quitado.EffectId == Managers.EffectEngine.ShieldPanelEffect)
+                        {
+                            refrescos.Add(Refresco(otro, Managers.EffectEngine.ShieldCharacteristic, fight.RoundNumber));
+                        }
+                        else if (quitado.Caracteristica != 0 &&
+                                 quitado.Caracteristica != ActionPointsCharacteristic &&
+                                 quitado.Caracteristica != MovementPointsCharacteristic)
+                        {
+                            refrescos.Add(Refresco(otro, quitado.Caracteristica, fight.RoundNumber));
+                        }
                     }
+
+                    // The row's removal is not enough: the client keeps the last sheet it received.
+                    // The normal expiry path refreshes every characteristic it gives back; a death
+                    // takes the caster's rows off the others through the same Buffs.QuitarLoDe,
+                    // so it owes the same sheet refresh.
+                    if (refrescos.Count > 0)
+                        await FichaATodosAsync(fight, otro.Id, refrescos.Distinct().ToArray());
                     foreach (var estado in quitados.Where(q => q.Estado != 0 && q.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState)
                                                    .Select(q => q.Estado).Distinct())
                     {
