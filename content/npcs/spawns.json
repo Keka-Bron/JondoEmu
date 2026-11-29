@@ -10972,6 +10972,14 @@
   {"map": 57279745, "npc": 1377, "cell": 261, "orientation": 1, "criterion": "Qa=1318&Qo>7213&Qo<7222", "why": "Surlah Taite (Marta Angaha, 1377) in the Obsidiantre Hypogeum's first room, to the left of the entrance («tournez directement sur la gauche»), for 1318 (7214-7221). INFERRED cell."},
   {"map": 57279745, "npc": 2029, "cell": 303, "orientation": 1, "criterion": "Qa=1318&Qo>7219&Qo<7221", "why": "The S.L.O.P. (2029) appears after the failed invocation (7219-7220). INFERRED cell."},
   {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
-  {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."}
+  {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."},
+    {
+      "map": 235146497,
+      "npc": 7715,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2517&Qo>19391",
+      "why": "Animal spirit (7715) after the prayer at the Bowl of Vengeance (2517 19391, Dofus pour les noobs, «La proie des vérités»): it gives 2531. The derived spawn's parenthesised OR criterion did not show it in the harness; this row repeats it as a plain AND. INFERRED: same cell as the derived spawn."
+    }
   ]
 }

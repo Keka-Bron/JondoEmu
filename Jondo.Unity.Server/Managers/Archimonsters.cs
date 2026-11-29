@@ -92,9 +92,10 @@ namespace Jondo.Unity.Server.Managers
         /// <paramref name="ids"/> is the group as the database has it and comes back trimmed:
         /// every archmonster that does not get to stay is swapped for its ordinary version.
         /// <paramref name="draw"/> is the one-in-ten of loading. A group that comes out later does
-        /// not draw: one that is up stands in it.
+        /// not draw: one that is up stands in it. Without <paramref name="mayStand"/> none stays and
+        /// none is reserved: a group about to be thrown away must not hold one where nobody meets it.
         /// </summary>
-        public static int Thin(long mapId, long groupId, List<int> ids, bool draw = true)
+        public static int Thin(long mapId, long groupId, List<int> ids, bool draw = true, bool mayStand = true)
         {
             lock (_gate)
             {
@@ -105,7 +106,7 @@ namespace Jondo.Unity.Server.Managers
                     int rare = ids[i];
                     if (!_ordinary.TryGetValue(rare, out int ordinary)) continue;
 
-                    if (kept == 0 && _pool.MayStand(mapId, groupId, rare, draw))
+                    if (kept == 0 && mayStand && _pool.MayStand(mapId, groupId, rare, draw))
                     {
                         kept = rare;
                         _pool.Reserve(mapId, rare);

@@ -428,11 +428,16 @@ namespace Jondo.Unity.Server.Managers
                                 // one per map, one in ten, and one of each per zone — swapping the
                                 // ones that do not stay for the ordinary monster they are the rare
                                 // version of, so the group keeps its size.
-                                if (Archimonsters.Thin(mapId, mobId, ids) != 0) archmonsters++;
+                                //
+                                // A dungeon room's base groups are thrown away by ComposeDungeonRooms,
+                                // so they keep none: one reserved there stood nowhere and never came
+                                // back: three of quest 737's five archmonsters were lost that way.
+                                bool keeps = !DungeonManager.IsRoom(mapId);
+                                if (Archimonsters.Thin(mapId, mobId, ids, mayStand: keeps) != 0) archmonsters++;
 
                                 // The wanted monsters come in 6.352 groups. Same rules; the ones that
                                 // do not stay have no ordinary version and are taken out (id 0).
-                                if (WantedMonsters.Thin(mapId, mobId, ids) != 0) wanted++;
+                                if (WantedMonsters.Thin(mapId, mobId, ids, mayStand: keeps) != 0) wanted++;
 
                                 // The library's three unique monsters are in almost every group of
                                 // its rooms, up to four times in one: each stands in a single group,

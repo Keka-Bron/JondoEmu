@@ -60,6 +60,32 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        /// <summary>
+        /// A group that is going to be thrown away (a dungeon room's base group, replaced by the
+        /// composed room) keeps none: it turns them into their ordinary version and leaves them up,
+        /// so the zone's next group can bring them.
+        /// </summary>
+        [Fact]
+        public void A_group_that_may_not_keep_one_turns_it_ordinary_and_leaves_it_up()
+        {
+            Load();
+            try
+            {
+                var ids = new List<int> { Rare, Rare };
+                Assert.Equal(0, Archimonsters.Thin(1, 1, ids, draw: false, mayStand: false));
+                Assert.Equal(new[] { Ordinary, Ordinary }, ids);
+
+                var later = new List<int> { Ordinary };
+                Archimonsters.MayComeBack(SubArea, later);
+                Assert.Equal(new[] { Rare }, later);
+                Assert.Equal(Rare, Archimonsters.Thin(1, 2, later, draw: false));
+            }
+            finally
+            {
+                Unload();
+            }
+        }
+
         [Fact]
         public void A_beaten_archmonster_is_back_after_two_hours_give_or_take_fifteen_minutes()
         {

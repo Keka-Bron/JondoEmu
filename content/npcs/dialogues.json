@@ -99413,6 +99413,29 @@
         }
       ],
       "why": "Ed Othnas (Edmond Santo, 2022) outside the buried village: insults, then the Frostiz scarecrow fight (17177, 3421) and his tale of the transgenic Frostiz and Ulgrude's juice (Dofus pour les noobs «Mission Solution»). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+    },
+    {
+      "npc": 7699,
+      "map": 235147011,
+      "opening": 58443,
+      "lines": [
+        {
+          "message": 58443,
+          "choices": [
+            { "reply": 79929 },
+            { "reply": 79930 },
+            { "reply": 79926 },
+            { "reply": 79932, "next": 58446 }
+          ]
+        },
+        {
+          "message": 58446,
+          "choices": [
+            { "reply": 79931 }
+          ]
+        }
+      ],
+      "why": "Arctalante (7699) at the entrance of the Coto del Venerable (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: «Il faut donc aller voir Arctalante en [6,9] pour entrer dans le donjon en lui donnant une clef du Breuil du Vénérable»). The entrance shows her permit-asking opening (58443) instead of the exit text (58442) that the default tree took; the key, resume and ignore replies are matched by the dungeon door by their wording. Reply wiring INFERRED from the client's message order. Arctalante (7699) at the entrance of the Coto del Venerable (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: «Il faut donc aller voir Arctalante en [6,9] pour entrer dans le donjon en lui donnant une clef du Breuil du Vénérable»). The entrance shows her permit-asking opening (58443) instead of the exit text (58442) that the default tree took; the key, resume and ignore replies are matched by the dungeon door by their wording. Reply wiring INFERRED from the client's message order."
     }
   ]
 }

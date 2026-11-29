@@ -70,9 +70,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Thins the wanted monsters out of one group, and says which one it kept, if any. Every
         /// one that does not get to stay comes back as 0. <paramref name="draw"/> as in
-        /// <see cref="Archimonsters.Thin"/>.
+        /// <see cref="Archimonsters.Thin"/>, and <paramref name="mayStand"/> too.
         /// </summary>
-        public static int Thin(long mapId, long groupId, List<int> ids, bool draw = true)
+        public static int Thin(long mapId, long groupId, List<int> ids, bool draw = true, bool mayStand = true)
         {
             lock (_gate)
             {
@@ -83,7 +83,7 @@ namespace Jondo.Unity.Server.Managers
                     int wanted = ids[i];
                     if (!_wanted.Contains(wanted)) continue;
 
-                    if (kept == 0 && _pool.MayStand(mapId, groupId, wanted, draw))
+                    if (kept == 0 && mayStand && _pool.MayStand(mapId, groupId, wanted, draw))
                     {
                         kept = wanted;
                         _pool.Reserve(mapId, wanted);
