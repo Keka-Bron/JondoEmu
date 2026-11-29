@@ -106,7 +106,7 @@ public sealed class TutorialFlowTests
 
             if (walk)
             {
-                await Act(new MapMovementRequest(Island, [session.State.CellId, 281], false));
+                await Act(new MapMovementRequest(Island, [(5 << 12) | session.State.CellId, (4 << 12) | 286, (4 << 12) | 281], false));
                 Assert.Equal(3226, QuestEngine.Log!.Run(2545)!.StepId);
                 var arrival = await Act(new MapMovementConfirmRequest());
                 Assert.IsType<MapMovementConfirmedResponse>(arrival[0]);
