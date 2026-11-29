@@ -72,11 +72,16 @@ public sealed class CharacterLookBuilderTests
         var mount = new EntityLook([0x01445566], 3, 200, [120], [800], []);
         SubEntityInformation[] attachments =
         [
-            new(new([0x01112233], 3, 77, [80], [], []), 0, SubEntityBindingPointCategory.HookPointCategoryPet),
-            new(new([], 3, 170, [], [], []), 0, SubEntityBindingPointCategory.HookPointCategoryBaseForeground),
+            CharacterLookBuilder.Attachment(new([0x01112233], 3, 77, [80], [], []), SubEntityBindingPointCategory.HookPointCategoryPet),
+            CharacterLookBuilder.Attachment(new([], 3, 170, [], [], []), SubEntityBindingPointCategory.HookPointCategoryBaseForeground),
         ];
 
         var mounted = CharacterLookBuilder.Compose(body, mount, attachments);
+#if JONDO_PROTOCOL_3_8_1_2
+        var codec = new GameCodec();
+        var decoded = Assert.IsType<OutfitLookUpdatedEvent>(codec.Decode(codec.Encode(new(new OutfitLookUpdatedEvent("fixture", mounted)))).Content);
+        Assert.Equal(new[] { 1, 6, 2 }, decoded.Look!.SubEntities.Select(child => child.BindingPointCategoryValue));
+#endif
         Assert.Equal(new SubEntityBindingPointCategory?[] { SubEntityBindingPointCategory.HookPointCategoryPet,
             SubEntityBindingPointCategory.HookPointCategoryBaseForeground,
             SubEntityBindingPointCategory.HookPointCategoryMountDriver },

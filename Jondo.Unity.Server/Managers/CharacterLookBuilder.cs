@@ -202,7 +202,7 @@ public static class CharacterLookBuilder
         return mount with
         {
             SubEntities = [.. mount.SubEntities, .. attachments,
-                new(body with { Bones = Mounts.RiderBones }, 0, SubEntityBindingPointCategory.HookPointCategoryMountDriver)],
+                Attachment(body with { Bones = Mounts.RiderBones }, SubEntityBindingPointCategory.HookPointCategoryMountDriver)],
         };
     }
 
@@ -249,13 +249,29 @@ public static class CharacterLookBuilder
             var look = new EntityLook(pet.ColorsFromWearer ? wearerColors
                 : pet.Colors != null ? PackedColors(pet.Colors) : [],
                 LookType, pet.Bones, pet.Scale > 0 ? [pet.Scale] : [], [], []);
-            attachments.Add(new(look, 0, SubEntityBindingPointCategory.HookPointCategoryPet));
+            attachments.Add(Attachment(look, SubEntityBindingPointCategory.HookPointCategoryPet));
         }
         if (auraBones > 0)
-            attachments.Add(new(new([], LookType, auraBones, [], [], []), 0,
+            attachments.Add(Attachment(new([], LookType, auraBones, [], [], []),
                 SubEntityBindingPointCategory.HookPointCategoryBaseForeground));
         return attachments;
     }
+
+    // November carries the hook number as an integer; its profile ignores the enum.
+    internal static SubEntityInformation Attachment(EntityLook look, SubEntityBindingPointCategory category)
+#if JONDO_PROTOCOL_3_8_1_2
+        => new(look, 0, category, HookNumber(category));
+#else
+        => new(look, 0, category);
+#endif
+
+    private static int HookNumber(SubEntityBindingPointCategory? category) => category switch
+    {
+        SubEntityBindingPointCategory.HookPointCategoryPet => 1,
+        SubEntityBindingPointCategory.HookPointCategoryMountDriver => 2,
+        SubEntityBindingPointCategory.HookPointCategoryBaseForeground => 6,
+        _ => throw new InvalidOperationException("Unsupported composed appearance attachment."),
+    };
 
     /// <summary>The portrait is the shared on-foot body, formatted for the sprite reader.</summary>
     public static string Drawable(DbCharacter character)
@@ -320,13 +336,7 @@ public static class CharacterLookBuilder
         if (look.Skins.Count > 0) pb.Packed(6, look.Skins.Select(value => (long)value).ToArray());
         foreach (var child in look.SubEntities)
         {
-            int category = child.BindingPointCategory switch
-            {
-                SubEntityBindingPointCategory.HookPointCategoryPet => 1,
-                SubEntityBindingPointCategory.HookPointCategoryMountDriver => 2,
-                SubEntityBindingPointCategory.HookPointCategoryBaseForeground => 6,
-                _ => throw new InvalidOperationException("Unsupported composed appearance attachment."),
-            };
+            int category = HookNumber(child.BindingPointCategory);
             pb.Msg(7, Pb.New().Msg(1, WriteLook(child.SubEntityLook))
                 .VarIfNotZero(3, child.BindingPointIndex).Var(4, category));
         }
