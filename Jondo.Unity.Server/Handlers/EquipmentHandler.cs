@@ -1,9 +1,9 @@
 ﻿using System;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -37,12 +37,15 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Where an item goes when it is taken off.</summary>
         public const int Bag = 63;
 
+        private static Task MovedAsync(GameSession session, long uid, int position)
+            => session.SendAsync(new Game.ObjectMovementEvent(checked((int)uid), position));
+
         /// <summary>
         /// A legendary pet's food dropped on the worn pet: the pet rewritten (iuj, the item changed)
         /// and one of the food spent. False when the item is no such food, so it is moved as any
         /// other; true when it was, fed or not.
         /// </summary>
-        private static async Task<bool> FeedLegendaryPetAsync(NetworkStream stream, long uid)
+        private static async Task<bool> FeedLegendaryPetAsync(GameSession session, long uid)
         {
             var food = Managers.Equipment.ByUid(uid);
             var what = food == null ? null : Managers.LegendaryPets.FoodOf(food.Template);
@@ -53,65 +56,54 @@ namespace Jondo.Unity.Server.Handlers
             if (why != null)
             {
                 Console.WriteLine($"[Legendary pets] Item {uid} is not fed: {why}.");
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, food.Position).Build()));
+                await MovedAsync(session, uid, food.Position);
                 return true;
             }
 
             var fed = Managers.LegendaryPets.Fed(pet!.Effects, what);
-            if (!DatabaseManager.UpdateCharacterItem(SessionContext.State.CharacterId, pet.Uid, pet.Quantity,
+            if (!DatabaseManager.UpdateCharacterItem(session.CharacterId, pet.Uid, pet.Quantity,
                                                      Managers.Forgemagic.Serialize(fed)))
                 return true;
             pet.Effects.Clear();
             pet.Effects.AddRange(fed);
             Managers.Equipment.RememberWorn(pet.Uid, pet.Position, pet.Effects);
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iuj, AlterationProtocol.BuildSlotItemChanged(pet)));
-            await ItemUseHandler.SpendOneAsync(SessionContext.Current, uid);
-            Console.WriteLine($"[Legendary pets] {SessionContext.State.CharacterName}'s pet {pet.Uid} " +
+            await session.SendAsync(new Game.ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(pet)));
+            await ItemUseHandler.SpendOneAsync(session, uid);
+            Console.WriteLine($"[Legendary pets] {session.State.CharacterName}'s pet {pet.Uid} " +
                               (what.GivesStatus ? "is legendary now." : $"has the power of spell {what.Spell} now."));
             return true;
         }
 
-        public static async Task MoveAsync(NetworkStream stream, byte[] payload, long accountId = 0)
+        public static async Task MoveAsync(GameSession session, Game.ObjectSetPositionRequest request)
         {
-            byte[]? iuk = ConnectionProtocol.ReadPayload(payload, Op.Iuk);
-            if (iuk == null || iuk.Length == 0) return;
+            using var context = SessionContext.Push(session);
 
             // Position zero, not the bag. The amulet's slot IS zero, so proto3 leaves the field
             // out and the message arrives with nothing but the uid — which is exactly what the
             // client sends when you try to put an amulet on. Defaulting to the bag answered
             // "it went back in the bag" every time, and the amulet was the one piece of equipment
             // that could never be put on.
-            long uid = 0;
-            int position = 0;
-            foreach (var f in ProtoMessage.Parse(iuk).Fields)
-            {
-                if (f.WireType != 0) continue;
-                if (f.FieldNumber == 2) uid = f.VarIntValue;
-                else if (f.FieldNumber == 3) position = (int)f.VarIntValue;
-            }
+            var (_, uid, position) = request;
             if (uid == 0) return;
 
             // Nothing is put on or taken off once a fight has begun: only its placement lets the
             // gear change. The iuk was served at any moment, and the worn cache it rewrites is the
             // one the combat sheet reads.
-            var state = SessionContext.State;
+            var state = session.State;
             if (state.IsInFight && FightHandler.FightOf(state.CharacterId) is { } fight
                 && fight.State != Jondo.Unity.World.Fights.FightState.Placement)
             {
                 Console.WriteLine($"[Equipment] {state.CharacterName} cannot move item {uid} in a fight under way.");
                 if (Managers.Equipment.ByUid(uid) is { } stays)
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, stays.Position).Build()));
+                    await MovedAsync(session, uid, stays.Position);
                 return;
             }
 
             // Food dropped on the worn pet: a legendary pet's status or its power (LegendaryPets).
-            if (position == Managers.LegendaryPets.PetSlot && await FeedLegendaryPetAsync(stream, uid)) return;
+            if (position == Managers.LegendaryPets.PetSlot && await FeedLegendaryPetAsync(session, uid)) return;
 
-            await MoveItemAsync(stream, uid, position, accountId);
+            await MoveItemAsync(session, uid, position);
         }
 
         /// <summary>
@@ -119,9 +111,10 @@ namespace Jondo.Unity.Server.Handlers
         /// <paramref name="sheet"/> the kub is left for the caller, which moves several and sends
         /// one at the end (a build put on, PresetHandler). False when the item could not go there.
         /// </summary>
-        public static async Task<bool> MoveItemAsync(NetworkStream stream, long uid, int position, long accountId = 0,
-                                                     bool sheet = true)
+        public static async Task<bool> MoveItemAsync(GameSession session, long uid, int position, bool sheet = true)
         {
+            using var context = SessionContext.Push(session); // Equipment's cache is still ambient.
+            var stream = session.Stream!;
 
             // WHAT CANNOT BE WORN IS NOT PUT ON. The server did not look at the item's level, so a
             // level 1 character equipped a level 110 weapon and kept its bonuses: the client draws it
@@ -140,8 +133,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (loSuyo != null && Managers.Equipment.IsTaxCollectorPiece(loSuyo.Template))
                 {
                     Console.WriteLine($"[Equipment] Item {uid} is a tax collector's piece. It is not put on.");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, loSuyo.Position).Build()));
+                    await MovedAsync(session, uid, loSuyo.Position);
                     return false;
                 }
 
@@ -150,8 +142,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (loSuyo != null && !Managers.Equipment.MayGoIn(loSuyo.Template, position))
                 {
                     Console.WriteLine($"[Equipment] Item {uid} (template {loSuyo.Template}) does not go in slot {position}. It is not put on.");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, loSuyo.Position).Build()));
+                    await MovedAsync(session, uid, loSuyo.Position);
                     return false;
                 }
 
@@ -164,17 +155,16 @@ namespace Jondo.Unity.Server.Handlers
                                                        && i.Position != position && Managers.Equipment.IsWorn(i.Position)))
                 {
                     Console.WriteLine($"[Equipment] Item {uid} is a set's piece or a dofus already worn. It is not put on twice.");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, loSuyo.Position).Build()));
+                    await MovedAsync(session, uid, loSuyo.Position);
                     return false;
                 }
 
                 int pide = loSuyo != null ? DatabaseManager.ItemLevelRequirement(loSuyo.Template) : 0;
 
-                if (pide > SessionContext.State.CharacterLevel)
+                if (pide > session.State.CharacterLevel)
                 {
                     Console.WriteLine($"[Equipment] Item {uid} needs level {pide} and the character " +
-                                      $"has {SessionContext.State.CharacterLevel}. It is not put on.");
+                                      $"has {session.State.CharacterLevel}. It is not put on.");
 
                     await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                         ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
@@ -182,9 +172,7 @@ namespace Jondo.Unity.Server.Handlers
 
                     // And it is put back where it was, otherwise the client leaves it drawn in the new slot
                     // until something refreshes its inventory.
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq,
-                            Pb.New().Var(1, uid).Var(2, loSuyo!.Position).Build()));
+                    await MovedAsync(session, uid, loSuyo!.Position);
                     return false;
                 }
 
@@ -195,8 +183,7 @@ namespace Jondo.Unity.Server.Handlers
                 // when he uses an item he may not (ItemCriteria.RefusalOf), and it goes back.
                 if (loSuyo != null && !await ItemUseHandler.CriterionHoldsAsync(stream, loSuyo))
                 {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, loSuyo.Position).Build()));
+                    await MovedAsync(session, uid, loSuyo.Position);
                     return false;
                 }
             }
@@ -208,16 +195,9 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var one = Managers.Equipment.SplitOne(stack);
                 if (one == null) return false;
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(stack.Uid, stack.Quantity)));
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3, new Managers.HavenBagStore.StoredItem
-                    {
-                        Uid = one.Uid,
-                        Gid = one.Template,
-                        Quantity = 1,
-                        Effects = Managers.Forgemagic.Serialize(one.Effects),
-                    })));
+                await session.SendAsync(InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
+                await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                    InventoryMessages.FromCatalogue.InventoryItem(one)));
                 Console.WriteLine($"[Equipment] One of stack {stack.Uid} ({stack.Quantity} left) becomes {one.Uid}.");
                 uid = one.Uid;
             }
@@ -230,11 +210,10 @@ namespace Jondo.Unity.Server.Handlers
             {
                 evictedUids.Add(evicted.Uid);
                 Managers.Equipment.Move(evicted.Uid, Bag);
-                DatabaseManager.SaveItemPosition(evicted.Uid, Bag, SessionContext.State.CharacterId);
+                DatabaseManager.SaveItemPosition(evicted.Uid, Bag, session.CharacterId);
                 Managers.Equipment.RememberWorn(evicted.Uid, Bag, evicted.Effects);
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, evicted.Uid).Var(2, Bag).Build()));
+                await MovedAsync(session, evicted.Uid, Bag);
 
                 Console.WriteLine($"[Equipment] Slot {position} was held by {evicted.Uid}; " +
                                   "to the bag.");
@@ -244,7 +223,7 @@ namespace Jondo.Unity.Server.Handlers
             // replayed from the capture, and those uids are not in our database. The move is
             // answered either way, which is what the real server does, and it is written down when
             // it is an item we actually hold.
-            DatabaseManager.SaveItemPosition(uid, position, SessionContext.State.CharacterId);
+            DatabaseManager.SaveItemPosition(uid, position, session.CharacterId);
             bool known = Managers.Equipment.Move(uid, position);
 
             // Without making it depend on `known`, and that matters. Managers.Equipment.LoadFrom
@@ -254,34 +233,31 @@ namespace Jondo.Unity.Server.Handlers
             // fighting with the stats on until logging out.
             Managers.Equipment.RememberWorn(uid, position, Managers.Equipment.ByUid(uid)?.Effects);
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivq, Pb.New().Var(1, uid).Var(2, position).Build()));
+            await MovedAsync(session, uid, position);
 
             // The three that travel with it: the aura worn (lym) -- the 206 every equip capture
             // carries is the recorded account's --, and two of unknown meaning, each with the
             // value it carries in every equip and unequip capture there is.
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Lym, ConnectionProtocol.BuildAura(
-                    Managers.Wardrobe.AuraOf(Jondo.Unity.Server.Network.SessionContext.State.CharacterId))));
+                    Managers.Wardrobe.AuraOf(session.CharacterId))));
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Hie, Pb.New().Var(1, 2).Build()));
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Hii, Pb.New().Var(1, 2).Build()));
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun,
-                    ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            await InventoryMessages.WeighAsync(session);
 
             // And the look, which is what makes the character get on the mount without having to
             // reload the map. It is two messages and both are needed: the jsn redraws the figure on
             // the map and the lxc updates the one on the sheet. In the capture they come in this
             // order, between the three above and the weight.
-            var character = DatabaseManager.GetCharacterById(Jondo.Unity.Server.Network.SessionContext.State.CharacterId);
+            var character = DatabaseManager.GetCharacterById(session.CharacterId);
             if (character != null)
             {
                 // And whoever shares his map sees it too: they went on seeing him with the hat he
                 // had just taken off until they changed map themselves.
-                await MapPresenceService.Live.RefreshAsync(SessionContext.Current, character, includeMap: !SessionContext.State.IsInFight);
+                await MapPresenceService.Live.RefreshAsync(session, character, includeMap: !session.State.IsInFight);
 
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
@@ -299,13 +275,8 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int setId in Managers.ItemSets.SetsOf(moved.Template))
                 {
                     var (pieces, bonus) = Managers.ItemSets.Standing(setId, worn);
-                    var update = Pb.New();
-                    foreach (var (effect, value) in bonus)
-                        update.Msg(1, Pb.New().Var(11, effect).Var(4, value));
-                    update.Var(2, setId);
-                    if (pieces.Count > 0) update.Packed(3, pieces.Select(p => (long)p));
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Iwd, update.Build()));
+                    await session.SendAsync(new Game.SetUpdateEvent(bonus.Select(b =>
+                        new Game.ObjectEffect(b.Effect, new Game.ObjectEffectCaseValueInt(checked((int)b.Value)))).ToArray(), setId, pieces.ToArray()));
                 }
             }
 
@@ -313,7 +284,7 @@ namespace Jondo.Unity.Server.Handlers
             // only caught up on the next entry into the world.
             if (known && sheet)
             {
-                await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+                await CharacteristicsMessages.Live.SendAsync(session);
                 // Put on or taken off while placing for a fight, the fight starts with it.
                 await FightHandler.RefreshPlacementSheetAsync(stream);
             }
@@ -322,8 +293,7 @@ namespace Jondo.Unity.Server.Handlers
                               + (position == Bag ? " (taken off)." : ".")
                               + (known ? "" : " Not one of ours; the sheet is left alone."));
             ActivityJournal.Current.Write("equipment.moved",
-                accountId > 0 ? accountId : SessionContext.Current.AccountId,
-                SessionContext.State.CharacterId,
+                session.AccountId, session.CharacterId,
                 new { uid, position, known, evicted = evictedUids });
             return known;
         }

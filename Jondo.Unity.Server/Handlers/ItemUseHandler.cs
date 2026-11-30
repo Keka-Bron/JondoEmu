@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -30,18 +31,10 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class ItemUseHandler
     {
-        public static async Task UseAsync(GameSession session, byte[] payload)
+        public static async Task UseAsync(GameSession session, Game.ObjectUseRequest request)
         {
             using var context = SessionContext.Push(session);
-            byte[]? iuu = ConnectionProtocol.ReadPayload(payload, Op.Iuu);
-            if (iuu == null) return;
-
-            long uid = 0;
-            foreach (var field in ProtoMessage.Parse(iuu).Fields)
-                if (field.FieldNumber == 3 && field.WireType == 0) uid = field.VarIntValue;
-            if (uid == 0) return;
-
-            await UseOneAsync(session, uid);
+            if (request.ObjectUid != 0) await UseOneAsync(session, request.ObjectUid);
         }
 
         /// <summary>
@@ -50,19 +43,10 @@ namespace Jondo.Unity.Server.Handlers
         /// double click uses it, until the count is reached or the stack is gone; one use that
         /// spends nothing -- a book read, an item refused -- stops it, so it is not done again.
         /// </summary>
-        public static async Task UseSeveralAsync(GameSession session, byte[] payload)
+        public static async Task UseSeveralAsync(GameSession session, Game.ObjectUseMultipleRequest request)
         {
             using var context = SessionContext.Push(session);
-            byte[]? ivs = ConnectionProtocol.ReadPayload(payload, Op.Ivs);
-            if (ivs == null) return;
-
-            long uid = 0, count = 0;
-            foreach (var field in ProtoMessage.Parse(ivs).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) uid = field.VarIntValue;
-                else if (field.FieldNumber == 2) count = field.VarIntValue;
-            }
+            var (uid, count) = request;
             if (uid == 0 || count <= 0) return;
 
             int used = 0;
@@ -131,7 +115,7 @@ namespace Jondo.Unity.Server.Handlers
             // of Dofzzbz's laboratory (31559) opens the thermoprobe (HA=782) on every use, its
             // objective long ticked.
             if (objectiveEffects.Count > 0 && BonusItemHandler.GivesAlterations(itemEffects, item.Template)
-                && await BonusItemHandler.TryUseAsync(stream, item)) return;
+                && await BonusItemHandler.TryUseAsync(session, item)) return;
 
             if (objectiveEffects.Count > 0)
             {
@@ -201,7 +185,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await ExperienceItemHandler.TryUseAsync(session, item)) return;
 
             // A candy, a dragobone, an elixir: an alteration, or a boost food in its slot.
-            if (await BonusItemHandler.TryUseAsync(stream, item)) return;
+            if (await BonusItemHandler.TryUseAsync(session, item)) return;
 
             // A spell scroll: a special spell learnt.
             if (await SpellItemHandler.TryUseAsync(stream, item)) return;
@@ -261,8 +245,7 @@ namespace Jondo.Unity.Server.Handlers
                                                           effect.DiceSide.ToString())));
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            await InventoryMessages.WeighAsync(session);
 
             await TickQuestObjectivesAsync(session, objectives);
 
@@ -336,11 +319,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             for (int used = 0; used < quantity; used++)
                 await Achievements.CountAsync(session, "EI", template, defer: session.Stream == null);
-            await session.SendAsync(left > 0
-                ? ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(uid, left))
-                : ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid)));
-            if (weigh) await session.SendAsync(ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State))));
+            await session.SendAsync(InventoryMessages.StackRemaining(uid, left));
+            if (weigh) await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>
@@ -428,8 +408,7 @@ namespace Jondo.Unity.Server.Handlers
         /// between, as the Trool fair's potion does: ium, its kub, then the iun.
         /// </summary>
         internal static Task WeighAsync(NetworkStream stream)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            => InventoryMessages.WeighAsync(SessionContext.Current);
 
         private static Task WriteAsync(NetworkStream stream, byte[] frame)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);

@@ -261,8 +261,6 @@ namespace Jondo.Unity.Server.Network
                 // The guidebook's suggestions: the cards asked for, and a card locked.
                 else if (payloadStr == Op.Uri("hmo")) await ActivitySuggestionHandler.SuggestAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hmp")) await ActivitySuggestionHandler.LockAsync(stream, payload);
-                // A shortcut bar emptied whole.
-                else if (payloadStr == Op.Uri("iuz")) await ItemBarHandler.ClearAsync(stream, payload);
                 // The party leader's «que me sigan».
                 else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
                 // A party invitation withdrawn, and the party window's lock.
@@ -316,10 +314,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr.Contains(Op.Uri(Op.Kts)))
                 {
                     await ExperienceLimitHandler.SetAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuk)))
-                {
-                    await EquipmentHandler.MoveAsync(stream, payload, sessionAccountId);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Ktm)))
                 {
@@ -1188,78 +1182,6 @@ namespace Jondo.Unity.Server.Network
                     // That window's Save button.
                     await WardrobeHandler.SaveAsync(session, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuw)))
-                {
-                    // Destroying an inventory item.
-                    await DestroyItemHandler.DestroyAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itm)))
-                {
-                    // An item used on another character: the scissors of «Los mechones de la gloria».
-                    await ItemOnCharacterHandler.UseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuu)))
-                {
-                    // Using an item: a box, an alliance's potion or prism, a travel item.
-                    await ItemUseHandler.UseAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ivs)))
-                {
-                    // «Utiliser plusieurs»: the same item used several times.
-                    await ItemUseHandler.UseSeveralAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itw)))
-                {
-                    // A pet fed from the «Alimentar» window.
-                    await PetFeedHandler.FeedAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hmt)))
-                {
-                    // Swapping a spell for its variant. Before, it fell into the list of messages that
-                    // are silently ignored, which is why choosing a variant did nothing.
-                    await SpellHandler.HandleVariantAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itz)))
-                {
-                    // Setting a slot of the shortcut bar. The server answers with the very same
-                    // entry it was given, and it also records where it ended up: otherwise, the bar is
-                    // rebuilt the same every session and whatever the player places is lost on leaving.
-                    //
-                    //   itz: f2 { f2: slot, f6 { f2: spell } }, f3: which bar
-                    // Without f6 the slot is being emptied — answer with ivr, not an emptied ivk.
-                    byte[]? itz = ConnectionProtocol.ReadPayload(payload, Op.Itz);
-                    // The item bar's: an item, an emote or a build, kept as it came (ItemShortcuts).
-                    if (itz != null && (ProtoMessage.Parse(itz).Fields
-                            .FirstOrDefault(f => f.FieldNumber == 3 && f.WireType == 0)?.VarIntValue ?? 0) == Managers.ItemShortcuts.Bar)
-                    {
-                        await ItemBarHandler.SetAsync(stream, itz);
-                    }
-                    else if (itz != null)
-                    {
-                        int clearedSlot = RememberShortcut(itz);
-                        if (clearedSlot >= 0)
-                            await WriteShortcutRemovedAsync(stream, clearedSlot);
-                        else
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Ivk, itz));
-                    }
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iul)))
-                {
-                    // Right-click → remove from the bar.
-                    //
-                    //   iul: f1: which bar, f2: slot
-                    //   answer: ivr { f1: bar, f2: slot } — not an emptied ivk
-                    await ClearShortcutAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuv)))
-                {
-                    // Drag one slot onto another.
-                    //
-                    //   iuv: f1: first slot, f2: second slot, f3: which bar
-                    //   answer: ivk per filled slot, ivr per emptied one (ghost icon otherwise)
-                    await SwapShortcutsAsync(stream, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Kea)))
                 {
                     // Buying something from the NPC with the shop open.
@@ -1480,6 +1402,39 @@ namespace Jondo.Unity.Server.Network
                     return await entryService.HandleAsync(frame);
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
+                    break;
+                case Game.ObjectUseRequest useItem:
+                    if (GameEntryDispatch.IsAllowed(session, useItem)) await ItemUseHandler.UseAsync(session, useItem);
+                    break;
+                case Game.ObjectUseMultipleRequest multiple:
+                    if (GameEntryDispatch.IsAllowed(session, multiple)) await ItemUseHandler.UseSeveralAsync(session, multiple);
+                    break;
+                case Game.ObjectUseOnCharacterRequest targeted:
+                    if (GameEntryDispatch.IsAllowed(session, targeted)) await ItemOnCharacterHandler.UseAsync(session, targeted);
+                    break;
+                case Game.ObjectFeedRequest feed:
+                    if (GameEntryDispatch.IsAllowed(session, feed)) await PetFeedHandler.FeedAsync(session, feed);
+                    break;
+                case Game.ObjectDeleteRequest destroy:
+                    if (GameEntryDispatch.IsAllowed(session, destroy)) await DestroyItemHandler.DestroyAsync(session, destroy);
+                    break;
+                case Game.ObjectSetPositionRequest position:
+                    if (GameEntryDispatch.IsAllowed(session, position)) await EquipmentHandler.MoveAsync(session, position);
+                    break;
+                case Game.ShortcutBarAddRequest addShortcut:
+                    if (GameEntryDispatch.IsAllowed(session, addShortcut)) await ItemBarHandler.SetAsync(session, addShortcut);
+                    break;
+                case Game.ShortcutBarRemoveRequest removeShortcut:
+                    if (GameEntryDispatch.IsAllowed(session, removeShortcut)) await ItemBarHandler.RemoveAsync(session, removeShortcut);
+                    break;
+                case Game.ShortcutBarSwapRequest swap:
+                    if (GameEntryDispatch.IsAllowed(session, swap)) await ItemBarHandler.SwapAsync(session, swap);
+                    break;
+                case Game.ShortcutBarClearRequest clear:
+                    if (GameEntryDispatch.IsAllowed(session, clear)) await ItemBarHandler.ClearAsync(session, clear);
+                    break;
+                case Game.SpellVariantActivationRequest variant:
+                    if (GameEntryDispatch.IsAllowed(session, variant)) await SpellHandler.HandleVariantAsync(session, variant);
                     break;
                 case Game.NpcGenericActionRequest action:
                     if (GameEntryDispatch.IsAllowed(session, action)) await NpcHandler.InteractAsync(session, action);
@@ -1771,157 +1726,6 @@ namespace Jondo.Unity.Server.Network
                     foreach (long value in AllVarInts(field.BytesValue, depth + 1)) yield return value;
                 }
             }
-        }
-
-        /// <summary>
-        /// Records the bar slot the client has just set.
-        ///
-        ///   itz: f2 { f2: slot, f6 { f2: spell } }, f3: which bar
-        ///
-        /// Read from a real capture of dragging three spells from the panel to the bar: the client
-        /// sends one itz for each and the server returns the same content in an ivk. Slot
-        /// zero does not travel, like every zero in proto3, and an entry without f6 is a slot being emptied.
-        /// Storing it is what keeps the bar the same in the next session.
-        /// </summary>
-        /// <returns>The cleared slot when the itz emptied one, otherwise -1.</returns>
-        private static int RememberShortcut(byte[] itz)
-        {
-            try
-            {
-                int bar = 0;
-                byte[]? shortcut = null;
-                foreach (var field in ProtoMessage.Parse(itz).Fields)
-                {
-                    if (field.FieldNumber == 2 && field.WireType == 2) shortcut = field.BytesValue;
-                    else if (field.FieldNumber == 3 && field.WireType == 0) bar = (int)field.VarIntValue;
-                }
-
-                if (shortcut == null || bar != ConnectionProtocol.SpellBar) return -1;
-
-                int slot = 0, spellId = 0;
-                bool hasSpell = false;
-                foreach (var field in ProtoMessage.Parse(shortcut).Fields)
-                {
-                    if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 6 && field.WireType == 2)
-                    {
-                        hasSpell = true;
-                        foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                        {
-                            if (inner.FieldNumber == 2 && inner.WireType == 0)
-                                spellId = (int)inner.VarIntValue;
-                        }
-                    }
-                }
-
-                if (hasSpell)
-                {
-                    Managers.SpellChoices.PutInBar(slot, spellId);
-                    return -1;
-                }
-                else
-                {
-                    Managers.SpellChoices.RemoveFromBar(slot);
-                    return slot;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the itz: {ex.Message}");
-                return -1;
-            }
-        }
-
-        /// <summary>
-        /// Clears one spell-bar slot (iul) and tells the client with ivr.
-        /// </summary>
-        private static async Task ClearShortcutAsync(NetworkStream stream, byte[] frame)
-        {
-            try
-            {
-                byte[]? body = ConnectionProtocol.ReadPayload(frame, Op.Iul);
-                if (body == null) return;
-
-                // Proto iul / ShortcutBarRemoveRequest: f1 bar, f2 slot. Traffic always has
-                // f1 = 1 (spell bar) and f2 = the slot being cleared. Reading them the other
-                // way around made bar == slot and the handler bail out on every right-click.
-                int bar = 0, slot = 0;
-                foreach (var field in ProtoMessage.Parse(body).Fields)
-                {
-                    if (field.FieldNumber == 1 && field.WireType == 0) bar = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-                }
-
-                if (bar == Managers.ItemShortcuts.Bar)
-                {
-                    await ItemBarHandler.RemoveAsync(stream, slot);
-                    return;
-                }
-                if (bar != ConnectionProtocol.SpellBar) return;
-
-                Managers.SpellChoices.RemoveFromBar(slot);
-                await WriteShortcutRemovedAsync(stream, slot);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the iul: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Swaps two spell-bar slots (iuv). Filled slots get an ivk; emptied ones get an ivr
-        /// so the source icon does not stay behind after a drag onto an empty slot.
-        /// </summary>
-        private static async Task SwapShortcutsAsync(NetworkStream stream, byte[] frame)
-        {
-            try
-            {
-                byte[]? body = ConnectionProtocol.ReadPayload(frame, Op.Iuv);
-                if (body == null) return;
-
-                int first = 0, second = 0, bar = 0;
-                foreach (var field in ProtoMessage.Parse(body).Fields)
-                {
-                    if (field.FieldNumber == 1 && field.WireType == 0) first = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 2 && field.WireType == 0) second = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 3 && field.WireType == 0) bar = (int)field.VarIntValue;
-                }
-
-                if (bar == Managers.ItemShortcuts.Bar)
-                {
-                    await ItemBarHandler.SwapAsync(stream, first, second);
-                    return;
-                }
-                if (bar != ConnectionProtocol.SpellBar) return;
-
-                Managers.SpellChoices.SwapBarSlots(first, second);
-
-                await WriteShortcutSlotAsync(stream, first);
-                if (second != first) await WriteShortcutSlotAsync(stream, second);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the iuv: {ex.Message}");
-            }
-        }
-
-        private static async Task WriteShortcutSlotAsync(NetworkStream stream, int slot)
-        {
-            int? spell = Managers.SpellChoices.SpellInSlot(slot);
-            if (spell == null)
-            {
-                await WriteShortcutRemovedAsync(stream, slot);
-                return;
-            }
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivk, ConnectionProtocol.BuildShortcutChanged(slot, spell.Value)));
-        }
-
-        private static async Task WriteShortcutRemovedAsync(NetworkStream stream, int slot)
-        {
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivr, ConnectionProtocol.BuildShortcutRemoved(slot)));
         }
 
     }

@@ -323,9 +323,7 @@ namespace Jondo.Unity.Server.Network
                             (int)update.MountGid.Value, 1).GetAwaiter().GetResult();
                         if (mount == null) return Mal(422, "montura-no-entregada");
 
-                        byte[] move = ConnectionProtocol.Push(Op.Iuk, Pb.New()
-                            .Var(1, 1).Var(2, mount.Uid).Var(3, Managers.Mounts.Slot).Build());
-                        EquipmentHandler.MoveAsync(sesion.Stream, move, sesion.AccountId)
+                        EquipmentHandler.MoveAsync(sesion, new(1, checked((int)mount.Uid), Managers.Mounts.Slot))
                             .GetAwaiter().GetResult();
                     }
 

@@ -984,10 +984,7 @@ namespace Jondo.Unity.Server.Managers
         /// a phantom in the bag until the next relog.
         /// </remarks>
         public static Task<bool> TakeAsync(NetworkStream stream, int template, int count)
-            => TakeAsync(SessionContext.Current, template, count,
-                uid => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid))),
-                rest => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Handlers.ChestHandler.ArrivesInBag,
-                    ConnectionProtocol.BuildItemArrived(Handlers.ChestHandler.FieldOf(Handlers.ChestHandler.ArrivesInBag), rest))));
+            => TakeAsync(SessionContext.Current, template, count);
 
         public static Task<bool> TakeAsync(GameSession session, int template, int count)
             => TakeAsync(session, template, count, uid => session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid))),

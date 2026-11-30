@@ -4,6 +4,13 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "iwc": { "name": "ObjectUseRequest", "kind": "request", "fields": { "fufa": "ObjectUid" } },
+    "iwv": { "name": "ObjectUseMultipleRequest", "kind": "request", "fields": { "fuhp": "ObjectUid", "fuhq": "Quantity" } },
+    "ixo": { "name": "ObjectUseOnCharacterRequest", "kind": "request", "fields": { "fukp": "PlayerId", "fukq": "ObjectUid" } },
+    "iuw": { "name": "ObjectFeedRequest", "kind": "request", "fields": { "ftzv": "ObjectUid", "ftzw": "Meal" } },
+    "iwh": { "name": "ShortcutBarClearRequest", "kind": "request", "fields": { "fufq": "BarType" } },
+    "hnd": { "name": "SpellVariantActivationRequest", "kind": "request", "fields": { "fphk": "SpellId" } },
+    "hmx": { "name": "SpellVariantActivationEvent", "kind": "event", "fields": { "fpgq": "SpellId", "fpgr": "Effective" } },
     "jxp": {
       "name": "MapRunningFightsResponse",
       "fields": {
@@ -3512,6 +3519,7 @@
       },
       "oneofs": {
         "geos": {
+          "noneType": "ShortcutCaseNone",
           "member": "ShortcutCase",
           "cases": {
             "geol": {

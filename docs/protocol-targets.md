@@ -151,8 +151,15 @@ Remaining producer work is distinct from those bindings:
   Changing directory settings and toggling listings still use legacy requests.
 - Workshop ingredient moves and recipe/decrafter execution still use `WorkshopHandler`'s raw
   exchange paths. Opening the selected activity does not enable those requests on beta.
-- Quest prop and inventory puzzle clicks can call `Equipment.TakeAsync` (`ium` deletion and
-  `iua` remainder) or `BonusItemHandler.PlaceAsync` (`iua` slot item). These are unmigrated
-  producers, not missing bindings for `ObjectDeletedEvent` or `ObjectAddedEvent`.
+- Quest prop and inventory puzzle clicks send mapped deletion and remainder events through
+  `Equipment.TakeAsync`; `BonusItemHandler.PlaceAsync` sends the mapped item in its bonus slot.
 - Dream doors, fountains, property, storage and special-service clicks use the same dispatcher
   on both profiles. Remaining raw output from these handlers is sent as-is on beta.
+
+### Inventory and shortcuts
+
+Both targets route item use (single, multiple and on another character), pet feeding, destruction,
+equipment movement and shortcut edits through typed requests. Clearing a slot sends a removal;
+a spell shortcut with spell ID zero is the weapon, not a removal. General shortcuts are read and
+written with `ShortcutStorageCodec` in the original database format on both targets. Variant
+activation replaces each affected spell slot before confirming the selected spell with `Effective = true`.

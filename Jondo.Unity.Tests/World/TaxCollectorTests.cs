@@ -437,9 +437,9 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     Equipment.Add(piece.Uid, 28204, 1, Equipment.Bag, null);
-                    await EquipmentHandler.MoveAsync(pipe.ToClient,
-                        ConnectionProtocol.Push(Op.Iuk, Pb.New().Var(2, piece.Uid).Var(3, 4).Build()));
-                    Assert.Equal(Pb.New().Var(1, piece.Uid).Var(2, Equipment.Bag).Build(), await pipe.Next(Op.Ivq));
+                    await EquipmentHandler.MoveAsync(pipe.Session, new(1, checked((int)piece.Uid), 4));
+                    Assert.Equal(new Jondo.Unity.Protocol.Game.ObjectMovementEvent(checked((int)piece.Uid), Equipment.Bag),
+                        await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectMovementEvent>());
                     Assert.Equal(Equipment.Bag, Equipment.ByUid(piece.Uid).Position);
                 }
             }

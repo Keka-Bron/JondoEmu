@@ -184,7 +184,7 @@ namespace Jondo.Unity.Server.Network
             {
                 uid = Managers.Equipment.All.FirstOrDefault(i => i.Template == template && i.Quantity > 0)?.Uid ?? 0;
                 if (uid != 0)
-                    await ItemUseHandler.UseAsync(session, ClientFrame(Op.Iuu, Pb.New().Var(3, uid).Build()));
+                    await ItemUseHandler.UseAsync(session, new(checked((int)uid)));
             });
             if (uid == 0) return Mal(404, $"item {template} not carried");
             return Bien(new { item = template, uid, lines = lines.Select(l => l.Length > 220 ? l[..220] : l).ToList() });

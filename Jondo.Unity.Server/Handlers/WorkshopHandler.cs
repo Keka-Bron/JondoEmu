@@ -921,7 +921,7 @@ namespace Jondo.Unity.Server.Handlers
                 var stack = BagStacksOf(gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
                 if (stack != null && Equipment.Rewrite(stack, stack.Quantity + quantity, stack.Effects.ToList()))
                 {
-                    await SendAsync(stream, Op.Ivj, ConnectionProtocol.BuildItemQuantity(stack.Uid, stack.Quantity));
+                    await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
                     return true;
                 }
                 return await ArriveAsync(stream, gid, quantity, effects);
@@ -938,10 +938,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             var created = Equipment.Create(gid, quantity, effects);
             if (created == null) return false;
-            await SendAsync(stream, Op.Iua, ConnectionProtocol.BuildItemArrived(3, new HavenBagStore.StoredItem
-            {
-                Uid = created.Uid, Gid = gid, Quantity = quantity, Effects = Forgemagic.Serialize(created.Effects),
-            }));
+            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined,
+                InventoryMessages.FromCatalogue.InventoryItem(created)));
             return true;
         }
 

@@ -416,7 +416,7 @@ namespace Jondo.Unity.Server.Handlers
                 int carried = SpellChoices.Chosen.TryGetValue(pair.Id, out int chosen) ? chosen : pair.Base;
                 int grade = SpellTable.GradeFor(spell, state.CharacterLevel);
                 if (carried == spell || grade == 0 || !SpellChoices.Choose(spell)) continue;
-                await SendAsync(stream, Op.Hng, ConnectionProtocol.BuildSpellSwapped(spell, grade));
+                await owner.SendAsync(new Jondo.Unity.Protocol.Game.SpellVariantActivationEvent(spell, Effective: true));
                 changed++;
             }
             foreach (int slot in SpellChoices.Bar.Keys.ToList()) SpellChoices.RemoveFromBar(slot);
@@ -431,12 +431,12 @@ namespace Jondo.Unity.Server.Handlers
                                      .ToDictionary(p => p.Value, p => p.Key);
             int moved = 0;
             foreach (var item in Equipment.All.Where(i => Equipment.IsWorn(i.Position) && !wanted.ContainsKey(i.Uid)).ToList())
-                if (await EquipmentHandler.MoveItemAsync(stream, item.Uid, EquipmentHandler.Bag, accountId, sheet: false)) moved++;
+                if (await EquipmentHandler.MoveItemAsync(owner, item.Uid, EquipmentHandler.Bag, sheet: false)) moved++;
             foreach (var (uid, position) in wanted)
             {
                 var item = Equipment.ByUid(uid);
                 if (item == null || item.Position == position) continue;
-                if (await EquipmentHandler.MoveItemAsync(stream, uid, position, accountId, sheet: false)) moved++;
+                if (await EquipmentHandler.MoveItemAsync(owner, uid, position, sheet: false)) moved++;
             }
 
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);

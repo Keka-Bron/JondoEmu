@@ -53,7 +53,7 @@ namespace Jondo.Unity.Tests.World
                 {
                     Assert.True(await Equipment.GiveAsync(pipe.ToClient, CitrusPerlequin, 1));
                     var perlequin = Equipment.All.Single(i => i.Template == CitrusPerlequin);
-                    Assert.True(await BonusItemHandler.TryUseAsync(pipe.ToClient, perlequin));
+                    Assert.True(await BonusItemHandler.TryUseAsync(pipe.Session, perlequin));
 
                     var flavour = Equipment.All.Single(i => i.Template == CitrusFlavour);
                     Assert.Equal(BonusSlots.BoostFood, flavour.Position);

@@ -20,8 +20,19 @@ namespace Jondo.Unity.Tests.World
         private const long Account = 8_900_000_091;
         private const int Purse1000 = 8815;
 
-        private static byte[] Ivs(long uid, long count)
-            => ConnectionProtocol.Push(Op.Ivs, Pb.New().Var(1, uid).Var(2, count).Build());
+        [Fact]
+        public async Task A_book_used_several_times_opens_only_once()
+        {
+            await using var pipe = await ClientPipe.OpenAsync(Account, 8900100513, 1);
+            using var context = SessionContext.Push(pipe.Session);
+            const int uid = 123, book = 12360;
+            Equipment.Add(uid, book, 1, Equipment.Bag, null);
+            await ItemUseHandler.UseSeveralAsync(pipe.Session, new(uid, 3));
+            Assert.Equal(217, (await pipe.NextEvent<Jondo.Unity.Protocol.Game.DocumentReadingBeginEvent>()).DocumentId);
+            Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+            Assert.True(await ReadingItemHandler.CloseAsync(pipe.Session));
+            await pipe.NextEvent<Jondo.Unity.Protocol.Game.DialogLeaveEvent>();
+        }
 
         [Fact]
         public async Task Several_purses_open_at_once_and_no_more_than_the_stack()
@@ -43,12 +54,12 @@ namespace Jondo.Unity.Tests.World
                     long kamas = pipe.Session.State.Kamas;
 
                     // Three of five: two left, three thousand kamas.
-                    await ItemUseHandler.UseSeveralAsync(pipe.Session, Ivs(uid, 3));
+                    await ItemUseHandler.UseSeveralAsync(pipe.Session, new(checked((int)uid), 3));
                     Assert.Equal(2, Equipment.ByUid(uid)!.Quantity);
                     Assert.Equal(kamas + 3000, pipe.Session.State.Kamas);
 
                     // Ten asked of the two left: both, and the stack is gone.
-                    await ItemUseHandler.UseSeveralAsync(pipe.Session, Ivs(uid, 10));
+                    await ItemUseHandler.UseSeveralAsync(pipe.Session, new(checked((int)uid), 10));
                     Assert.Null(Equipment.ByUid(uid));
                     Assert.Equal(kamas + 5000, pipe.Session.State.Kamas);
                 }

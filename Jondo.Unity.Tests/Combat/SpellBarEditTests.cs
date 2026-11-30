@@ -1,68 +1,48 @@
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
-namespace Jondo.Unity.Tests.Combat
+namespace Jondo.Unity.Tests.Combat;
+
+public class SpellBarEditTests
 {
-    /// <summary>
-    /// Payloads that answer remove (iul → ivr) and swap (iuv → ivk / ivr) on the spell bar.
-    /// </summary>
-    public class SpellBarEditTests
+    [Fact]
+    public async Task Weapon_moves_to_empty_slot_until_explicitly_cleared()
     {
-        [Fact]
-        public void A_removed_slot_ivr_is_flat_bar_then_slot()
+        await using var pipe = await ClientPipe.OpenAsync(8900000511, 8900100511, 1);
+        using var context = SessionContext.Push(pipe.Session);
+        var weapon = new Shortcut(0, new ShortcutCaseShortcutSpell(new(0)));
+        await ItemBarHandler.SetAsync(pipe.Session, new(weapon, ShortcutBar.Spell));
+        Assert.Equal(weapon, (await pipe.NextEvent<ShortcutBarRefreshEvent>()).Shortcut);
+        await ItemBarHandler.SwapAsync(pipe.Session, new(0, 7, ShortcutBar.Spell));
+        Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.Spell, 0), await pipe.NextEvent<ShortcutBarRemovedEvent>());
+        Assert.Equal(weapon with { SlotId = 7 }, (await pipe.NextEvent<ShortcutBarRefreshEvent>()).Shortcut);
+        Assert.Equal(0, SpellChoices.SpellInSlot(7));
+        await ItemBarHandler.SetAsync(pipe.Session, new(new(7, new ShortcutCaseNone()), ShortcutBar.Spell));
+        Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.Spell, 7), await pipe.NextEvent<ShortcutBarRemovedEvent>());
+        Assert.Empty(SpellChoices.Bar);
+    }
+
+    [Fact]
+    public async Task Both_slots_are_replaced_before_variant_activation()
+    {
+        await using var pipe = await ClientPipe.OpenAsync(8900000512, 8900100512, 1);
+        using var context = SessionContext.Push(pipe.Session);
+        pipe.Session.State.CharacterLevel = 200;
+        var pair = SpellTable.PairsOf(1)[0];
+        SpellChoices.PutInBar(5, pair.Base);
+        SpellChoices.PutInBar(2, pair.Base);
+        await SpellHandler.HandleVariantAsync(pipe.Session, new(pair.Variant));
+        foreach (int slot in new[] { 2, 5 })
         {
-            byte[] ivr = ConnectionProtocol.BuildShortcutRemoved(7);
-            var root = ProtoMessage.Parse(ivr);
-
-            int bar = -1, slot = -1;
-            foreach (var field in root.Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) bar = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-            }
-
-            Assert.Equal(ConnectionProtocol.SpellBar, bar);
-            Assert.Equal(7, slot);
+            Assert.Equal(new ShortcutBarReplacedEvent(new(slot, new ShortcutCaseShortcutSpell(new(pair.Variant))), ShortcutBar.Spell),
+                await pipe.NextEvent<ShortcutBarReplacedEvent>());
+            Assert.Equal(pair.Variant, SpellChoices.SpellInSlot(slot));
         }
-
-        [Fact]
-        public void A_changed_slot_ivk_still_carries_the_spell()
-        {
-            byte[] ivk = ConnectionProtocol.BuildShortcutChanged(3, 12840);
-            var root = ProtoMessage.Parse(ivk);
-
-            int spell = 0;
-            foreach (var field in root.Fields)
-            {
-                if (field.FieldNumber != 2 || field.WireType != 2) continue;
-                foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                {
-                    if (inner.FieldNumber != 6 || inner.WireType != 2) continue;
-                    foreach (var spellField in ProtoMessage.Parse(inner.BytesValue).Fields)
-                    {
-                        if (spellField.FieldNumber == 2 && spellField.WireType == 0)
-                            spell = (int)spellField.VarIntValue;
-                    }
-                }
-            }
-
-            Assert.Equal(12840, spell);
-        }
-
-        [Fact]
-        public void Iul_payload_is_bar_then_slot_like_the_captures()
-        {
-            // Traffic: iul { f1: 1, f2: 6 } — bar first, slot second.
-            byte[] body = Pb.New().Var(1, ConnectionProtocol.SpellBar).Var(2, 6).Build();
-            int bar = 0, slot = 0;
-            foreach (var field in ProtoMessage.Parse(body).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) bar = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-            }
-
-            Assert.Equal(ConnectionProtocol.SpellBar, bar);
-            Assert.Equal(6, slot);
-        }
+        Assert.Equal(new SpellVariantActivationEvent(pair.Variant, true), await pipe.NextEvent<SpellVariantActivationEvent>());
     }
 }

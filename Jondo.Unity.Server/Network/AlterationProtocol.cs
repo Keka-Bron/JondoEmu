@@ -123,13 +123,6 @@ namespace Jondo.Unity.Server.Network
                 .VarIfNotZero(5, when.Hour);
 
         /// <summary>
-        /// An item placed in a bonus slot (iua): f3 { f1 the slot, f5 the item }, as the orbalantir's
-        /// mutation arrives in slot 20.
-        /// </summary>
-        public static byte[] BuildSlotItemPlaced(Equipment.Item item)
-            => Pb.New().Msg(3, SlotItem(item)).Build();
-
-        /// <summary>
         /// An item that has changed (iuj): f1 { f1 the slot, f5 the item }. The real server sends one at
         /// the end of every fight for the blessing in slot 22, its fights left one fewer each time.
         /// </summary>

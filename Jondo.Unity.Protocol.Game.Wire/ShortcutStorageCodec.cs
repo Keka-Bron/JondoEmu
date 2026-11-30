@@ -1,12 +1,25 @@
+using Google.Protobuf;
+
 namespace Jondo.Unity.Protocol.Game.Wire;
 
-/// <summary>Reads a historical stored shortcut without constructing a Game envelope or bar event.</summary>
+/// <summary>Database shortcuts always use the historical format, independently of the active Game codec.</summary>
 public static class ShortcutStorageCodec
 {
-    public static Shortcut Decode(ReadOnlySpan<byte> payload)
+    public static byte[] Encode(Shortcut shortcut)
+        => shortcut.ShortcutCase is ShortcutCaseNone ? throw new GameConversionException("Cannot store an empty shortcut.") :
 #if JONDO_PROTOCOL_3_8_1_2
-        => ShortcutStorageBindings.Decode(payload);
+            ShortcutStorageBindings.Encode(shortcut);
 #else
-        => GameBindings.ToStable(Messages.lhs.Parser.ParseFrom(payload));
+            GameBindings.ToWire(shortcut).ToByteArray();
 #endif
+
+    public static Shortcut Decode(ReadOnlySpan<byte> payload)
+    {
+#if JONDO_PROTOCOL_3_8_1_2
+        var shortcut = ShortcutStorageBindings.Decode(payload);
+#else
+        var shortcut = GameBindings.ToStable(Messages.lhs.Parser.ParseFrom(payload));
+#endif
+        return shortcut.ShortcutCase is ShortcutCaseNone ? throw new GameConversionException("Stored shortcut has no content.") : shortcut;
+    }
 }

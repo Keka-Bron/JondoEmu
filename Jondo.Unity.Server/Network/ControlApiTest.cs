@@ -5,6 +5,7 @@ using System.Security.Cryptography;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Fights;
@@ -597,7 +598,8 @@ namespace Jondo.Unity.Server.Network
                         else if (FightOps.Contains(op) || op == Op.Kaq || op == Op.Jzy || op == Op.Hqa || op == Op.Kme || op == "jwz")
                             await GameNodeProxy.DispatchTypedAsync(session, GameNodeProxy.DecodeRequest(session, frame),
                                 new GameEntryService(session, new GameEntryBackend()));
-                        else if (op == Op.Hmt) await SpellHandler.HandleVariantAsync(stream, frame);
+                        else if (GameNodeProxy.DecodeRequest(session, frame) is { Content: Game.SpellVariantActivationRequest or Game.ObjectUseRequest or Game.ObjectSetPositionRequest } itemFrame)
+                            await GameNodeProxy.DispatchTypedAsync(session, itemFrame, new GameEntryService(session, new GameEntryBackend()));
                         // A workshop's recipe chosen and crafted, as the craft window sends them: a
                         // quest's «Fabricar» objective played without dragging items about the screen.
                         else if (op == Op.Kew) await WorkshopHandler.SelectRecipeAsync(stream, frame);
@@ -616,11 +618,6 @@ namespace Jondo.Unity.Server.Network
                             if (session.State.Workshop != null) await WorkshopHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
                             else await NpcBarterHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
                         }
-                        // An item used from the bag: a quest's potion drunk before talking to someone.
-                        else if (op == Op.Iuu) await ItemUseHandler.UseAsync(session, frame);
-                        // An item put on or taken off, as dragging it to its slot sends: a quest's cannon
-                        // that asks for a helmet and wings worn.
-                        else if (op == Op.Iuk) await EquipmentHandler.MoveAsync(stream, frame);
                         // The characteristics window's confirm, its paid totals per characteristic:
                         // points spent while placing for a fight, which the fight has to start with.
                         else if (op == Op.Kum && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.CharacterCharacteristicUpgradeRequest upgrade)

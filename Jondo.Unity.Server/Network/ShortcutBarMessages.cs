@@ -1,5 +1,4 @@
 using Jondo.Unity.Protocol.Game;
-using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Managers;
 
 namespace Jondo.Unity.Server.Network;
@@ -36,7 +35,7 @@ internal sealed class ShortcutBarMessages(IShortcutBarBackend backend)
 
     internal Task SendSpellAsync(GameSession session) => session.SendAsync(SpellBar(session));
 
-    private static Shortcut Spell(int slot, int spell)
+    internal static Shortcut Spell(int slot, int spell)
         => new(slot, new ShortcutCaseShortcutSpell(new(spell)));
 
     private sealed class LiveBackend : IShortcutBarBackend
@@ -51,12 +50,6 @@ internal sealed class ShortcutBarMessages(IShortcutBarBackend backend)
             => SpellChoices.RememberBar(slots.Select(entry => (entry.Slot, entry.Spell)));
 
         public IReadOnlyList<Shortcut> GeneralBar(long characterId)
-            => ItemShortcuts.ReadForSnapshot(characterId).Select(entry =>
-            {
-                var shortcut = ShortcutStorageCodec.Decode(entry.Value);
-                if (shortcut.SlotId != entry.Key)
-                    throw new GameConversionException($"Stored shortcut slot {shortcut.SlotId} differs from row slot {entry.Key}.");
-                return shortcut;
-            }).ToArray();
+            => ItemShortcuts.Of(characterId).Values.ToArray();
     }
 }

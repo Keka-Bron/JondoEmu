@@ -193,51 +193,6 @@ namespace Jondo.Unity.Server.Network
         internal static Pb MonsterLook(string look, bool hardcore)
             => CharacterLookBuilder.WriteLook(MonsterMessages.Look(look, hardcore));
 
-        // ─── World: spells ──────────────────────────────────────────────────────
-
-        /// <summary>Which bar it is: 0 the item one, 1 the spell one.</summary>
-        public const int SpellBar = 1;
-
-        /// <summary>
-        /// The spell that replaces its pair (hng), and the bar slot where it ends up (iuq).
-        ///
-        /// Read from four real captures of changing variant, from the panel and from the bar:
-        ///
-        ///   client   hmt { f1: the spell it wants }
-        ///   server   iuq { f2 { f2: slot, f6 { f2: spell } }, f3: which bar }   one per slot
-        ///   server   hng { f2: spell, f3: grade }
-        ///
-        /// The iuq go first and there is one for each slot the old half had: in the capture
-        /// of Liberación por Magnetismo two came out, because the spell was placed twice.
-        /// </summary>
-        public static byte[] BuildSpellSwapped(int spellId, int grade)
-            => Pb.New().Var(2, spellId).Var(3, grade).Build();
-
-        public static byte[] BuildShortcutChanged(int slot, int spellId)
-            => Pb.New()
-                .Msg(2, Pb.New().VarIfNotZero(2, slot).Msg(6, Pb.New().Var(2, spellId)))
-                .Var(3, SpellBar)
-                .Build();
-
-        /// <summary>
-        /// A shortcut removed from the bar (<c>ivr</c> / ShortcutBarRemovedEvent).
-        /// Flat: f1 the bar, f2 the slot. An emptied <c>ivk</c> leaves the client's icon in place.
-        /// </summary>
-        public static byte[] BuildShortcutRemoved(int slot)
-            => Pb.New()
-                .Var(1, SpellBar)
-                .VarIfNotZero(2, slot)
-                .Build();
-
-        /// <summary>The same on either bar: the item bar's 0 is left out (ivr { 2 18 } in the capture).</summary>
-        public static byte[] BuildShortcutRemoved(int slot, int bar)
-            => Pb.New()
-                .VarIfNotZero(1, bar)
-                .VarIfNotZero(2, slot)
-                .Build();
-
-        /// <summary>How many slots of the bar we fill. The captured one runs from 0 to 48.</summary>
-
         // ─── World: weight carried ──────────────────────────────────────────────
 
         /// <summary>

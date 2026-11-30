@@ -24,38 +24,10 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class PetFeedHandler
     {
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
-        /// <summary>The pet and the foods of an itw.</summary>
-        public static (long Pet, List<(long Uid, int Quantity)> Meals) Read(byte[] itw)
+        public static async Task FeedAsync(GameSession session, Jondo.Unity.Protocol.Game.ObjectFeedRequest request)
         {
-            long pet = 0;
-            var meals = new List<(long, int)>();
-            foreach (var field in ProtoMessage.Parse(itw).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) pet = (long)field.VarIntValue;
-                else if (field.FieldNumber == 2 && field.WireType == 2)
-                {
-                    long uid = 0;
-                    int quantity = 0;
-                    foreach (var m in ProtoMessage.Parse(field.BytesValue).Fields)
-                    {
-                        if (m.WireType != 0) continue;
-                        if (m.FieldNumber == 2) uid = (long)m.VarIntValue;
-                        else if (m.FieldNumber == 3) quantity = (int)m.VarIntValue;
-                    }
-                    if (uid != 0 && quantity > 0) meals.Add((uid, quantity));
-                }
-            }
-            return (pet, meals);
-        }
-
-        public static async Task FeedAsync(NetworkStream stream, byte[] payload)
-        {
-            byte[]? itw = ConnectionProtocol.ReadPayload(payload, Op.Itw);
-            if (itw == null) return;
-            var (petUid, meals) = Read(itw);
+            using var context = SessionContext.Push(session);
+            var (petUid, meals) = request;
             string who = SessionContext.State.CharacterName;
 
             var pet = Equipment.ByUid(petUid);
@@ -73,7 +45,8 @@ namespace Jondo.Unity.Server.Handlers
             // The foods: his, in the bag, other than the pet, food at all, fifty at most.
             var foods = new List<(Equipment.Item Item, int Quantity)>();
             double gained = 0;
-            foreach (var (uid, quantity) in meals.GroupBy(m => m.Uid).Select(g => (g.Key, g.Sum(m => m.Quantity))))
+            foreach (var (uid, quantity) in meals.Where(m => m.ObjectUid != 0 && m.Quantity > 0)
+                .GroupBy(m => m.ObjectUid).Select(g => (g.Key, g.Sum(m => m.Quantity))))
             {
                 var food = Equipment.ByUid(uid);
                 if (food == null || uid == petUid || food.Position != EquipmentHandler.Bag || quantity > food.Quantity)
@@ -106,9 +79,7 @@ namespace Jondo.Unity.Server.Handlers
                 int left = food.Quantity - quantity;
                 if (!DatabaseManager.DestroyCharacterItem(characterId, food.Uid, quantity)) return;
                 Equipment.Remove(food.Uid, quantity);
-                await WriteAsync(stream, left > 0
-                    ? ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(food.Uid, left))
-                    : ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(food.Uid)));
+                await session.SendAsync(InventoryMessages.StackRemaining(food.Uid, left));
             }
 
             var fed = Pets.Fed(pet.Template, pet.Effects, experience, out int before, out int after);
@@ -118,10 +89,10 @@ namespace Jondo.Unity.Server.Handlers
             bool worn = Equipment.IsWorn(pet.Position);
             if (worn) Equipment.RememberWorn(pet.Uid, pet.Position, pet.Effects);
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iuj, AlterationProtocol.BuildSlotItemChanged(pet)));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(pet)));
             if (worn && after != before)
                 await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await ItemUseHandler.WeighAsync(stream);
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Pets] {who}'s pet {pet.Template} eats {foods.Sum(f => f.Quantity)} food(s): " +
                               $"+{experience} experience, level {before}" + (after != before ? $" -> {after}." : "."));

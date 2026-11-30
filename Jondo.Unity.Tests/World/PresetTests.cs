@@ -305,18 +305,15 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_042, "Barra-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
-                    // itz { 2 { 2 18, 4 { 2 uuid } } }, byte for byte the capture's, echoed in ivk.
-                    byte[] itz = Convert.FromHexString(
-                        "122a10122226122430303030303030302d303030302d343030302d383030302d303030303030303030303039");
-                    await ItemBarHandler.SetAsync(pipe.ToClient, itz);
-                    Assert.Equal(itz, await pipe.Next("ivk"));
+                    var shortcut = new Shortcut(18, new ShortcutCaseShortcutPreset(new("00000000-0000-4000-8000-000000000009")));
+                    await ItemBarHandler.SetAsync(pipe.Session, new(shortcut, ShortcutBar.General));
+                    Assert.Equal(new ShortcutBarRefreshEvent(shortcut, ShortcutBar.General), await pipe.NextEvent<ShortcutBarRefreshEvent>());
                     Assert.Equal(new[] { 18 }, ItemShortcuts.Of(character).Keys);
 
                     // Swapped onto an empty slot: there, and gone from 18.
-                    await ItemBarHandler.SwapAsync(pipe.ToClient, 18, 3);
-                    Assert.Equal(new byte[] { 0x10, 0x12 }, await pipe.Next("ivr"));
-                    var moved = Sub(await pipe.Next("ivk"), 2);
-                    Assert.Equal(3, ItemShortcuts.SlotOf(moved));
+                    await ItemBarHandler.SwapAsync(pipe.Session, new(18, 3, ShortcutBar.General));
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.General, 18), await pipe.NextEvent<ShortcutBarRemovedEvent>());
+                    Assert.Equal(shortcut with { SlotId = 3 }, (await pipe.NextEvent<ShortcutBarRefreshEvent>()).Shortcut);
                     Assert.Equal(new[] { 3 }, ItemShortcuts.Of(character).Keys);
 
                     // On entering the world: the bar, with the build in it.
@@ -328,8 +325,8 @@ namespace Jondo.Unity.Tests.World
                         Assert.IsType<Jondo.Unity.Protocol.Game.ShortcutCaseShortcutPreset>(saved.ShortcutCase).Value.PresetUuid);
 
                     // iul { 2 3 }: ivr { 2 3 }, the bar's 0 left out.
-                    await ItemBarHandler.RemoveAsync(pipe.ToClient, 3);
-                    Assert.Equal(new byte[] { 0x10, 0x03 }, await pipe.Next("ivr"));
+                    await ItemBarHandler.RemoveAsync(pipe.Session, new(ShortcutBar.General, 3));
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.General, 3), await pipe.NextEvent<ShortcutBarRemovedEvent>());
                     Assert.Empty(ItemShortcuts.Of(character));
                 }
             }

@@ -42,6 +42,7 @@
       },
       "oneofs": {
         "gbde": {
+          "noneType": "ShortcutCaseNone",
           "member": "ShortcutCase",
           "cases": {
             "gbcx": {

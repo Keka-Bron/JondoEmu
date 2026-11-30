@@ -33,18 +33,11 @@ namespace Jondo.Unity.Server.Handlers
             [14] = 19743, [15] = 19744, [16] = 19745, [17] = 19746, [18] = 19747, [20] = 27703,
         };
 
-        public static async Task UseAsync(NetworkStream stream, byte[] payload)
+        public static async Task UseAsync(GameSession session, Jondo.Unity.Protocol.Game.ObjectUseOnCharacterRequest request)
         {
-            byte[]? itm = ConnectionProtocol.ReadPayload(payload, Op.Itm);
-            if (itm == null) return;
-
-            long target = 0, uid = 0;
-            foreach (var field in ProtoMessage.Parse(itm).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) target = field.VarIntValue;
-                else if (field.FieldNumber == 2) uid = field.VarIntValue;
-            }
+            using var context = SessionContext.Push(session);
+            var (target, uid) = request;
+            var stream = session.Stream!;
 
             var item = Equipment.ByUid(uid);
             if (item == null || item.Quantity <= 0) return;

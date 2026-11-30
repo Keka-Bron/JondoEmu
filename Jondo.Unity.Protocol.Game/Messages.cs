@@ -1094,6 +1094,11 @@ public sealed record ObjectStorageQuantity(int Quantity, ObjectStorage Storage);
 
 public sealed record ObjectUidWithQuantity(int ObjectUid, int Quantity);
 
+public sealed record ObjectUseRequest(int ObjectUid) : GameRequest;
+public sealed record ObjectUseMultipleRequest(int ObjectUid, int Quantity) : GameRequest;
+public sealed record ObjectUseOnCharacterRequest(long PlayerId, int ObjectUid) : GameRequest;
+public sealed record ObjectFeedRequest(int ObjectUid, IReadOnlyList<ObjectUidWithQuantity> Meal) : GameRequest;
+
 public sealed record OptionalFeaturesEvent(IReadOnlyList<int> Features) : GameEvent;
 
 public sealed record PartyEntity();
@@ -1177,6 +1182,10 @@ public sealed record Shortcut(int SlotId, ShortcutCase ShortcutCase);
 public enum ShortcutBar { General, Spell }
 
 public sealed record ShortcutBarAddRequest(Shortcut Shortcut, ShortcutBar BarType) : GameRequest;
+public sealed record ShortcutBarClearRequest(ShortcutBar BarType) : GameRequest;
+
+public sealed record SpellVariantActivationRequest(int SpellId) : GameRequest;
+public sealed record SpellVariantActivationEvent(int SpellId, bool Effective) : GameEvent;
 
 public sealed record ShortcutBarContentEvent(IReadOnlyList<Shortcut> Shortcuts, ShortcutBar BarType) : GameEvent;
 
@@ -1190,6 +1199,7 @@ public sealed record ShortcutBarReplacedEvent(Shortcut Shortcut, ShortcutBar Bar
 
 public sealed record ShortcutBarSwapRequest(int FirstSlotId, int SecondSlotId, ShortcutBar BarType) : GameRequest;
 
+[JsonDerivedType(typeof(ShortcutCaseNone), "None")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutObjectItem), "ShortcutObjectItem")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutPreset), "ShortcutPreset")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutSpell), "ShortcutSpell")]
@@ -1198,6 +1208,7 @@ public sealed record ShortcutBarSwapRequest(int FirstSlotId, int SecondSlotId, S
 [JsonDerivedType(typeof(ShortcutCaseShortcutCosmeticObject), "ShortcutCosmeticObject")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutOutfit), "ShortcutOutfit")]
 public abstract record ShortcutCase;
+public sealed record ShortcutCaseNone : ShortcutCase;
 public sealed record ShortcutCaseShortcutObjectItem(ShortcutObjectItem Value) : ShortcutCase;
 public sealed record ShortcutCaseShortcutPreset(ShortcutPreset Value) : ShortcutCase;
 public sealed record ShortcutCaseShortcutSpell(ShortcutSpell Value) : ShortcutCase;
