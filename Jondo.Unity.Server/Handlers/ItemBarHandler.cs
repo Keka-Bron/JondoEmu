@@ -30,9 +30,13 @@ internal static class ItemBarHandler
     internal static async Task ClearAsync(GameSession session, ShortcutBarClearRequest request)
     {
         using var context = SessionContext.Push(session);
-        var slots = request.BarType == ShortcutBar.General ? ItemShortcuts.Of(session.CharacterId).Keys.ToArray()
-            : SpellChoices.Bar.Keys.Order().ToArray();
-        foreach (int slot in slots) await RemoveAsync(session, new(request.BarType, slot));
+        if (request.BarType == ShortcutBar.General)
+        {
+            foreach (int slot in ItemShortcuts.Clear(session.CharacterId))
+                await session.SendAsync(new ShortcutBarRemovedEvent(ShortcutBar.General, slot));
+            return;
+        }
+        foreach (int slot in SpellChoices.Bar.Keys.Order().ToArray()) await RemoveAsync(session, new(request.BarType, slot));
     }
 
     internal static async Task SwapAsync(GameSession session, ShortcutBarSwapRequest request)

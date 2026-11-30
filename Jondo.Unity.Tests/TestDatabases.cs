@@ -63,6 +63,15 @@ namespace Jondo.Unity.Tests
             }
         }
 
+        [ModuleInitializer]
+        internal static void GeneralShortcutsMigrated()
+        {
+            if (!File.Exists(Paths.WorldDb)) return;
+            using var db = new SqliteConnection(Paths.WorldConnectionString);
+            db.Open();
+            Jondo.Unity.Server.Database.Migrations.ShortcutRowsMigration.Apply(db);
+        }
+
         /// <summary>
         /// No traffic log for the tests: every frame a handler writes went into logs/ as «S->C», and a
         /// test run is enough of them to rotate the real sessions out of the files

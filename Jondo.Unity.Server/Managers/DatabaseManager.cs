@@ -739,6 +739,9 @@ namespace Jondo.Unity.Server
                 if (WeaponOnSpellBarMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: the weapon is on every saved spell bar.");
 
+                if (ShortcutRowsMigration.Apply(worldConnection))
+                    Console.WriteLine("[SQLite] Migration: general shortcuts are stored in typed rows.");
+
                 // Complete the colour migration before inserting any new characters:
                 // old databases still have a NOT NULL Look column to backfill and remove.
                 // Initialize's verified backup has already completed; failures propagate.

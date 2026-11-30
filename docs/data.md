@@ -213,6 +213,20 @@ missing folder is never noticed.
 Both databases run `PRAGMA journal_mode=WAL`, which is why `-wal` and `-shm` files appear next to
 them.
 
+#### Upgrading general shortcuts
+
+Stop older server processes before upgrading. On startup, after the verified backup, the server
+migrates `CharacterItemShortcuts` to one typed row per occupied `(CharacterId, Slot)`. `Kind`
+selects the payload columns. A missing row means empty; a spell ID of zero or a disabled cosmetic
+still occupies a slot. The separate `CharacterSpellBar` is unaffected.
+
+To rehearse, start the new server against a **copy** of the world and compare each character's
+ordered general bar with the old server's snapshot. A malformed historical shortcut or a slot
+mismatch aborts startup with the character and slot: the original table and migration history
+remain intact. Resolve the offending row on a copy before retrying. To downgrade after a successful
+upgrade, stop the server and restore the verified **pre-upgrade backup set** before starting the
+older binary; this also rolls back any gameplay changes made since the backup.
+
 ### `auth.db` — 16,384 bytes, 1 table
 
 Created from nothing on first run; it is not shipped. One table:

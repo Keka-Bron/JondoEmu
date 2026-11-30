@@ -26,7 +26,7 @@ November profile has no binding for the tag-storage and configuration events,
 so the typed entry sequence omits them. Character breed remains raw-only. The
 sub-entity binding point category is projected as an integer wire value;
 the named category stays unset until a target value table is reviewed.
-Historical database shortcut payloads still use their original format.
+Both targets use the same typed SQLite rows for general shortcuts.
 
 To run against the corresponding client catalogues, see [November beta assets](beta-assets.md).
 
@@ -85,7 +85,7 @@ Connection character breed remains raw-only pending a reviewed integer value tab
 a frozen pair for reading existing shortcut saves. Do not retarget them when
 changing a wire profile. The default target reads the original August wire type;
 the November target generates its legacy reader from this pair. Both must decode
-the same historical bytes until those saves have been migrated.
+the same historical bytes when upgrading a world that skipped earlier releases.
 
 ### Profession interactions
 
@@ -161,5 +161,5 @@ Remaining producer work is distinct from those bindings:
 Both targets route item use (single, multiple and on another character), pet feeding, destruction,
 equipment movement and shortcut edits through typed requests. Clearing a slot sends a removal;
 a spell shortcut with spell ID zero is the weapon, not a removal. General shortcuts are read and
-written with `ShortcutStorageCodec` in the original database format on both targets. Variant
+written as typed `CharacterItemShortcuts` rows on both targets. Variant
 activation replaces each affected spell slot before confirming the selected spell with `Effective = true`.

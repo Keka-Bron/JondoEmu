@@ -1073,11 +1073,9 @@ The refreshed August import adds `ShortcutEmote.EmoteId`, `ShortcutSmiley.Smiley
 `ShortcutOutfit.OutfitUuid` and `ShortcutCosmeticObject.Enable`/`ObjectGid`. Cosmetic
 enablement is independent of its template identifier. Existing item GID/UID, preset
 UUID and spell bindings are retained; other unmapped extras follow the explicit
-outbound omission policy. `ShortcutStorageCodec` parses each historical stored blob
-and calls the generated common-message conversion directly, without constructing an
-envelope or intermediate full-bar packet. The strict `ItemShortcuts.ReadForSnapshot`
-query preserves slot order and propagates failures rather than publishing an empty
-or partial bar; stored rows remain unchanged. Both bar snapshots are captured before
+outbound omission policy. `ShortcutStorageCodec` is used only to upgrade historical blobs.
+`ItemShortcuts.Of` reads typed SQLite rows, preserves slot order and propagates failures
+rather than publishing an empty or partial bar. Both bar snapshots are captured before
 either is sent, including the empty general-bar replacement.
 
 `GameEntryMapMessages.SendAsync` now accepts neither manifest rows nor a legacy
