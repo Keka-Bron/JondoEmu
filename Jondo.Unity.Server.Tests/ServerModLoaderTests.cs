@@ -433,6 +433,27 @@ public sealed class ServerModLoaderTests : IDisposable
         ], _messages.Where(message => !message.StartsWith("[Server mods]")));
     }
 
+    [Fact]
+    public void A_package_gets_its_own_folder_and_a_standalone_dll_the_mods_folder()
+    {
+        string package = CreatePackage("with-files");
+        CopyFixture(AssemblyFile, package);
+        CopyFixture(DependencyFile, package);
+        CopyFixture(AssemblyFile, _root.FullName);
+        var folders = new Dictionary<string, string>();
+        var settings = new ServerSettings { ServerMods = ["fixture.with-files", AssemblyFile] };
+        using var mods = ServerModLoader.LoadConfigured(_root.FullName, settings, _messages.Add,
+            id => new FolderFixture(folder => folders[id] = folder));
+
+        Assert.Equal(Path.GetFullPath(package), Path.GetFullPath(folders["fixture.with-files"]));
+        Assert.Equal(Path.GetFullPath(_root.FullName), Path.GetFullPath(folders.Single(f => f.Key != "fixture.with-files").Value));
+    }
+
+    private sealed class FolderFixture(Action<string> seen) : IServerMod
+    {
+        public void Initialize(IServerModHost host) => seen(host.PackageDirectory);
+    }
+
     private sealed class GameplayFixture(string id, List<string> messages) : IServerMod
     {
         public void Initialize(IServerModHost host) =>

@@ -521,6 +521,178 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>A lot to put on sale with <see cref="AddMany"/>.</summary>
+        public sealed record NewLot(Marketplaces.House House, long SellerCharacterId, long SellerAccountId, int Gid, int ItemType,
+                                    int Quantity, string Effects, long Price);
+
+        /// <summary>
+        /// Puts many lots on sale in one transaction, the way <see cref="Add"/> puts one: same columns, same dates. Either
+        /// every lot is written or none is (empty result). Each result carries its offer as it stands once all are indexed.
+        /// </summary>
+        public static IReadOnlyList<(Listing Listing, OfferView Offer, bool NewOffer)> AddMany(IReadOnlyList<NewLot> lots, DateTime nowUtc)
+        {
+            if (lots.Count == 0) return Array.Empty<(Listing, OfferView, bool)>();
+            lock (Gate)
+            {
+                Load();
+                var listed = new DateTime(nowUtc.Ticks - nowUtc.Ticks % TimeSpan.TicksPerSecond, DateTimeKind.Utc);
+                var written = new List<Listing>(lots.Count);
+                try
+                {
+                    using var connection = Open();
+                    using var transaction = connection.BeginTransaction();
+                    using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText =
+                        "INSERT INTO MarketplaceListings (House, SellerCharacterId, SellerAccountId, Gid, " +
+                        "ItemType, Quantity, Effects, Price, ListedAt, ExpiresAt) VALUES ($h, $c, $a, $g, $t, " +
+                        "$q, $e, $p, $l, $x); SELECT last_insert_rowid();";
+                    var p = new[] { "$h", "$c", "$a", "$g", "$t", "$q", "$e", "$p", "$l", "$x" }
+                        .Select(name => command.Parameters.Add(name, Microsoft.Data.Sqlite.SqliteType.Integer)).ToArray();
+                    p[6].SqliteType = Microsoft.Data.Sqlite.SqliteType.Text;
+                    foreach (var lot in lots)
+                    {
+                        var expires = listed + lot.House.OnSale;
+                        p[0].Value = lot.House.Id; p[1].Value = lot.SellerCharacterId; p[2].Value = lot.SellerAccountId;
+                        p[3].Value = lot.Gid; p[4].Value = lot.ItemType; p[5].Value = lot.Quantity; p[6].Value = lot.Effects ?? "";
+                        p[7].Value = lot.Price; p[8].Value = new DateTimeOffset(listed).ToUnixTimeSeconds();
+                        p[9].Value = new DateTimeOffset(expires).ToUnixTimeSeconds();
+                        written.Add(new Listing
+                        {
+                            Id = Convert.ToInt32(command.ExecuteScalar()),
+                            House = lot.House.Id,
+                            SellerCharacterId = lot.SellerCharacterId,
+                            SellerAccountId = lot.SellerAccountId,
+                            Gid = lot.Gid,
+                            ItemType = lot.ItemType,
+                            Quantity = lot.Quantity,
+                            Effects = lot.Effects ?? "",
+                            Price = lot.Price,
+                            ListedUtc = listed,
+                            ExpiresUtc = expires,
+                        });
+                    }
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Marketplaces] Could not put {lots.Count} lot(s) on sale: {ex.Message}");
+                    return Array.Empty<(Listing, OfferView, bool)>();
+                }
+
+                var fresh = new HashSet<(int, int, string)>();
+                var offers = new List<(Listing Listing, Offer Offer, IReadOnlyList<int> Lots)>(written.Count);
+                for (int i = 0; i < written.Count; i++)
+                {
+                    var listing = written[i];
+                    var key = (listing.House, listing.Gid, KeyOf(listing.Effects));
+                    if (!_offers.ContainsKey(key)) fresh.Add(key);
+                    offers.Add((listing, Index(listing), lots[i].House.Lots));
+                }
+                return offers.Select(o => (o.Listing, View(o.Offer, o.Lots),
+                    fresh.Remove((o.Listing.House, o.Listing.Gid, o.Offer.EffectsKey)))).ToArray();
+            }
+        }
+
+        /// <summary>
+        /// Takes many of an account's lots off sale in one transaction. Ids that are gone or not the account's are
+        /// skipped. Each result carries its offer as it stands once all are removed.
+        /// </summary>
+        public static IReadOnlyList<(Listing Listing, OfferView Offer)> WithdrawMany(long accountId, IReadOnlyList<int> listingIds)
+        {
+            lock (Gate)
+            {
+                Load();
+                var owned = listingIds.Distinct().Select(id => _listings.GetValueOrDefault(id))
+                    .Where(l => l != null && l.SellerAccountId == accountId).Select(l => l!).ToList();
+                if (owned.Count == 0) return Array.Empty<(Listing, OfferView)>();
+                try
+                {
+                    using var connection = Open();
+                    using var transaction = connection.BeginTransaction();
+                    using var command = connection.CreateCommand();
+                    command.Transaction = transaction;
+                    command.CommandText = "DELETE FROM MarketplaceListings WHERE Id = $i;";
+                    var id = command.Parameters.Add("$i", Microsoft.Data.Sqlite.SqliteType.Integer);
+                    foreach (var listing in owned) { id.Value = listing.Id; command.ExecuteNonQuery(); }
+                    transaction.Commit();
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"[Marketplaces] Could not take {owned.Count} lot(s) off sale: {ex.Message}");
+                    return Array.Empty<(Listing, OfferView)>();
+                }
+                // Several lots of one offer: the view returned with the last of them is the offer's final state.
+                var removed = new List<(Listing, OfferView)>(owned.Count);
+                foreach (var listing in owned)
+                    removed.Add((listing, Unindex(listing, Marketplaces.TryGet(listing.House, out var house) ? house.Lots : Array.Empty<int>())));
+                return removed;
+            }
+        }
+
+        /// <summary>
+        /// Buys exactly this listing at this price, as <see cref="Buy"/> buys the cheapest lot of an offer: the sale and
+        /// the seller's history are recorded. Delivery and payment stay with the caller.
+        /// </summary>
+        public static (Listing Listing, OfferView Offer)? BuyListing(int listingId, long price, long buyerCharacterId,
+                                                                    DateTime nowUtc, out Refusal refusal)
+        {
+            refusal = Refusal.None;
+            lock (Gate)
+            {
+                Load();
+                if (!_listings.TryGetValue(listingId, out var listing) || listing.ExpiresUtc <= nowUtc
+                    || !Marketplaces.TryGet(listing.House, out var house))
+                {
+                    refusal = Refusal.NoSuchOffer;
+                    return null;
+                }
+                if (listing.Price != price)
+                {
+                    refusal = Refusal.PriceChanged;
+                    return null;
+                }
+                if (!Delete(listing.Id))
+                {
+                    refusal = Refusal.NoSuchOffer;
+                    return null;
+                }
+                Record(listing, buyerCharacterId, nowUtc);
+                Remember(listing, sold: true, nowUtc);
+                return (listing, Unindex(listing, house.Lots));
+            }
+        }
+
+        /// <summary>One listing by id, or null when it is not on sale.</summary>
+        public static Listing? Find(int listingId)
+        {
+            lock (Gate)
+            {
+                Load();
+                return _listings.GetValueOrDefault(listingId);
+            }
+        }
+
+        /// <summary>Every listing of one marketplace, all sellers included.</summary>
+        public static IReadOnlyList<Listing> InHouse(int house)
+        {
+            lock (Gate)
+            {
+                Load();
+                return _listings.Values.Where(l => l.House == house).ToList();
+            }
+        }
+
+        /// <summary>Every listing of one seller account, in all marketplaces.</summary>
+        public static IReadOnlyList<Listing> OfSeller(long accountId)
+        {
+            lock (Gate)
+            {
+                Load();
+                return _listings.Values.Where(l => l.SellerAccountId == accountId).ToList();
+            }
+        }
+
         /// <summary>
         /// A new price for one of an account's lots, written before it is known. The lot keeps its
         /// id, its lot size and its time on sale. Null when it is not theirs, not in this

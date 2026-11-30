@@ -252,7 +252,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
                 SkipDependency(id, unavailable, "initialize");
                 return false;
             }
-            host = new Host(log, label, ControlRoutes, configuration, modId, dependencies);
+            // A package is its own folder; a standalone DLL lives in mods/ itself.
+            host = new Host(log, label, ControlRoutes, configuration, modId, dependencies,
+                manifest == null ? Path.GetDirectoryName(installed.Path)! : installed.Path);
             string? clientPath = null;
             var mod = manifest == null
                 ? LoadAssembly(Path.GetDirectoryName(installed.Path), installed.Path, null, host, modId, createMod)
@@ -391,7 +393,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         [property: JsonPropertyName("dependencies")] string[]? Dependencies);
 
     private sealed class Host(Action<string> log, string label, ServerModControlRoutes controlRoutes, JsonElement settings,
-        string id, string[] dependencies)
+        string id, string[] dependencies, string packageDirectory)
         : IServerModHost
     {
         private readonly Stack<Action> _cleanup = new();
@@ -413,6 +415,15 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             }
         }
 
+        public void RegisterCommand(string command, int minimumRole, Func<ModCommandRequest, string?> handler)
+        {
+            lock (_cleanup)
+            {
+                if (_stopping) throw new InvalidOperationException("The server mod is stopping.");
+                _cleanup.Push(CommandHandler.RegisterModCommand(command, minimumRole, handler));
+            }
+        }
+
         public void RegisterCommandAlias(string alias, string command)
         {
             lock (_cleanup)
@@ -424,6 +435,8 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
 
         private static readonly CharacterWorld Characters = new();
         private static readonly AlignmentWorld Alignment = new();
+        private static readonly MarketplaceWorld Marketplace = new();
+        private static readonly ItemWorld Items = new();
         private static readonly Dictionary<Type, object> Services = new()
         {
             [typeof(ICharacterWorld)] = Characters,
@@ -434,9 +447,13 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             [typeof(IAlignmentWorld)] = Alignment,
             [typeof(IWorldStorage)] = Alignment,
             [typeof(ISimulatedPlayerWorld)] = Alignment,
+            [typeof(IMarketplaceWorld)] = Marketplace,
+            [typeof(IItemWorld)] = Items,
         };
 
         public JsonElement Settings => settings;
+
+        public string PackageDirectory => packageDirectory;
 
         public T GetService<T>() where T : class => Services.TryGetValue(typeof(T), out var service)
             ? (T)service

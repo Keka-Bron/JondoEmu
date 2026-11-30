@@ -778,6 +778,123 @@ namespace Jondo.Unity.Tests.Economy
             => As(session, () => MarketplaceHandler.ChangePriceAsync(ConnectionProtocol.Push(Op.Kch,
                 Pb.New().Var(1, listing).Var(2, price).Var(3, lot).Build())));
 
+        // ─── Server mods ────────────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// The marketplace service of server mods: a system seller's lots go on sale in one batch with the checks of a
+        /// player's sale, come off it destroyed, and a player's lot is bought for the market: the seller paid into the bank,
+        /// the item to nobody.
+        /// </summary>
+        [Fact]
+        public async Task A_server_mod_publishes_withdraws_and_buys_for_the_market()
+        {
+            using var scene = new Scene();
+            var world = new Server.Mods.MarketplaceWorld();
+            // A system seller's account lives in auth.db, absent from the test databases: a fixed seller stands in.
+            var system = new ServerMods.MarketplaceSeller(9_000_000_190, 9_000_000_190);
+            MarketplaceListings.EraseAccount(system.AccountId);
+
+            var results = world.Publish(system, new ServerMods.MarketplaceNewListing[]
+            {
+                new(RuneHouse, 1523, 10, 2000),
+                new(RuneHouse, 1523, 1, 210, "[[125,5,0,0]]"),
+                new(RuneHouse, 853, 1, 999),            // a ring: not a rune marketplace's type
+                new(EquipmentHouse, 853, 1, 999),       // a fresh natural roll
+                new(RuneHouse, 1523, 7, 1400),          // no lot of seven
+            });
+            Assert.Equal(new[] { true, true, false, true, false }, results.Select(r => r.Published));
+            var mine = world.ListingsOf(system.AccountId);
+            Assert.Equal(3, mine.Count);
+            Assert.Equal("[[125,5,0,0]]", mine.Single(l => l.Quantity == 1 && l.ItemId == 1523).Effects);
+            Assert.NotEqual("", mine.Single(l => l.ItemId == 853).Effects);
+            Assert.Contains(world.Listings(RuneHouse), l => l.Id == results[0].ListingId);
+            Assert.Equal(new long[] { 210, 2000, 0, 0 }, MarketplaceListings.OffersOf(House(RuneHouse), 1523)
+                .Single(o => o.Prices[1] == 2000).Prices);
+
+            var withdrawn = world.Withdraw(system, new[] { results[0].ListingId, results[3].ListingId, 999_999_999 });
+            Assert.Equal(new[] { results[0].ListingId, results[3].ListingId }, withdrawn);
+            Assert.Single(world.ListingsOf(system.AccountId));
+
+            var seller = scene.Player(9_000_000_191, 9_000_000_191, 10_000);
+            long runes = scene.Give(seller, 1523, 10, "[[125,5,0,0]]");
+            long bankBefore = Bank.KamasOf(seller.AccountId);
+            await OpenToSell(seller, 522693);
+            await Sell(seller, 1900, runes, 10);
+            var lot = Assert.Single(MarketplaceListings.OfAccount(RuneHouse, seller.AccountId));
+
+            Assert.Null(world.BuyForMarket(lot.Id, 1800, system));          // not its price
+            var bought = world.BuyForMarket(lot.Id, 1900, system);
+            Assert.NotNull(bought);
+            Assert.Equal((lot.Id, seller.AccountId, 1523, 10, 1900L), (bought!.Id, bought.SellerAccountId, bought.ItemId, bought.Quantity, bought.Price));
+            Assert.Empty(MarketplaceListings.OfAccount(RuneHouse, seller.AccountId));
+            Assert.Equal(bankBefore + 1900, Bank.KamasOf(seller.AccountId));
+            Assert.Contains(scene.To(seller), s => s.Opcode == Op.Lqn
+                && s.Body.SequenceEqual(ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, InfoMessages.MarketplaceSoldLinked, "1900", "", "1523", "10")));
+            Assert.Empty(Bank.ItemsOf(system.AccountId));
+            Assert.Null(world.BuyForMarket(lot.Id, 1900, system));          // gone
+            Assert.Null(world.BuyForMarket(world.ListingsOf(system.AccountId).Single().Id, 210, system)); // its own
+
+            MarketplaceListings.EraseAccount(system.AccountId);
+        }
+
+        /// <summary>
+        /// Marketplace hooks hear a player's sale, price change and purchase, after the fact; a failing hook changes
+        /// nothing for the player, and the service's own writes raise nothing.
+        /// </summary>
+        [Fact]
+        public async Task Marketplace_hooks_hear_a_players_sale_price_change_and_purchase()
+        {
+            using var scene = new Scene();
+            var heard = new MarketHook();
+            var removeFaulty = Server.Mods.ServerModHooks.Register<ServerMods.IMarketplaceEvents>(new FaultyMarketHook());
+            var remove = Server.Mods.ServerModHooks.Register<ServerMods.IMarketplaceEvents>(heard);
+            try
+            {
+                var seller = scene.Player(9_000_000_193, 9_000_000_193, 10_000);
+                var buyer = scene.Player(9_000_000_194, 9_000_000_194, 10_000);
+                long ring = scene.Give(seller, 853, 1, "[[123,7,0,0]]");
+                await OpenToSell(seller, 522691);
+                await Sell(seller, 999, ring, 1);
+                var listing = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+                Assert.Equal((listing.Id, seller.AccountId, seller.CharacterId, 853, 1, 999L),
+                    (heard.Added.Single().Id, heard.Added[0].SellerAccountId, heard.Added[0].SellerCharacterId, heard.Added[0].ItemId, heard.Added[0].Quantity, heard.Added[0].Price));
+
+                await ChangePrice(seller, listing.Id, 800, 1);
+                Assert.Equal((listing.Id, 800L, 999L), (heard.Changed.Single().Listing.Id, heard.Changed[0].Listing.Price, heard.Changed[0].Previous));
+
+                await As(buyer, () => MarketplaceHandler.OpenAsync(522691, Marketplaces.Skill));
+                await Follow(buyer, 853);
+                var offer = MarketplaceListings.OffersOf(House(EquipmentHouse), 853).Single(o => o.Prices[0] == 800);
+                await Buy(buyer, offer.Id, 800, 1);
+                Assert.Contains(Bag(buyer), i => i.Template == 853);
+                Assert.Equal((listing.Id, buyer.CharacterId), (heard.Bought.Single().Listing.Id, heard.Bought[0].Buyer));
+
+                var world = new Server.Mods.MarketplaceWorld();
+                var system = new ServerMods.MarketplaceSeller(9_000_000_190, 9_000_000_190);
+                var published = world.Publish(system, new ServerMods.MarketplaceNewListing[] { new(RuneHouse, 1523, 10, 2000) });
+                world.Withdraw(system, published.Select(r => r.ListingId).ToArray());
+                Assert.Single(heard.Added);
+            }
+            finally { remove(); removeFaulty(); }
+        }
+
+        private sealed class MarketHook : ServerMods.IMarketplaceEvents
+        {
+            public readonly List<ServerMods.MarketplaceListing> Added = new();
+            public readonly List<(ServerMods.MarketplaceListing Listing, long Previous)> Changed = new();
+            public readonly List<(ServerMods.MarketplaceListing Listing, long Buyer)> Bought = new();
+            public void ListingAdded(ServerMods.MarketplaceListing listing) => Added.Add(listing);
+            public void ListingPriceChanged(ServerMods.MarketplaceListing listing, long previousPrice) => Changed.Add((listing, previousPrice));
+            public void ListingBought(ServerMods.MarketplaceListing listing, long buyerCharacterId) => Bought.Add((listing, buyerCharacterId));
+        }
+
+        private sealed class FaultyMarketHook : ServerMods.IMarketplaceEvents
+        {
+            public void ListingAdded(ServerMods.MarketplaceListing listing) => throw new InvalidOperationException("faulty");
+            public void ListingPriceChanged(ServerMods.MarketplaceListing listing, long previousPrice) => throw new InvalidOperationException("faulty");
+            public void ListingBought(ServerMods.MarketplaceListing listing, long buyerCharacterId) => throw new InvalidOperationException("faulty");
+        }
+
         /// <summary>A test account's bank emptied, before and after: a stack left over would be stacked onto.</summary>
         private static void ClearBank(long accountId)
         {

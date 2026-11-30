@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
 using Game = Jondo.Unity.Protocol.Game;
 
@@ -257,7 +258,7 @@ namespace Jondo.Unity.Server.Handlers
             if (window == null || kbz == null) return;
             int gid = (int)VarOf(kbz, 1);
             await SendAsync(me, Op.Kcq, MarketplaceProtocol.BuildSellerPrices(
-                gid, MarketplaceListings.AveragePrice(gid), MarketplaceListings.LowestPrices(house, gid)));
+                gid, MarketplaceEvents.WithReference(gid, MarketplaceListings.AveragePrice(gid)), MarketplaceListings.LowestPrices(house, gid)));
         }
 
         /// <summary>
@@ -268,7 +269,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static Task AveragePricesAsync(GameSession session)
             => session.SendAsync(new Game.ObjectAveragePricesEvent(
-                MarketplaceListings.AveragePrices()
+                MarketplaceEvents.WithReferences(MarketplaceListings.AveragePrices())
                     .Select(row => new Game.ObjectAveragePrice(row.Gid, row.Price))
                     .ToArray()));
 
@@ -368,12 +369,13 @@ namespace Jondo.Unity.Server.Handlers
             await SendAsync(me, Op.Kcx, MarketplaceProtocol.BuildBought(offer.Id));
 
             await PaySellerAsync(listing);
+            MarketplaceEvents.Bought(listing, me.CharacterId);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} buys {listing.Gid} x{listing.Quantity} for " +
                               $"{listing.Price} from account {listing.SellerAccountId} (listing {listing.Id}).");
         }
 
         /// <summary>The price of a sold lot into its seller's bank, and a word to him if he is here.</summary>
-        private static async Task PaySellerAsync(MarketplaceListings.Listing listing)
+        internal static async Task PaySellerAsync(MarketplaceListings.Listing listing)
         {
             if (!await Bank.AddKamasAsync(listing.SellerAccountId, listing.Price))
             {
@@ -464,6 +466,7 @@ namespace Jondo.Unity.Server.Handlers
             await OfferChangedAsync(house, offer, added: isNew);
             await SendAsync(me, given.Value.Opcode, given.Value.Body);
             await SendAsync(me, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(me.State), Capacity(me)));
+            MarketplaceEvents.Added(listing);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} puts {listing.Gid} x{lot} on sale in {house.Name} " +
                               $"for {price} (tax {tax}), listing {listing.Id}.");
         }
@@ -550,6 +553,7 @@ namespace Jondo.Unity.Server.Handlers
             await SendAsync(me, Op.Ken, MarketplaceProtocol.BuildSellerRemoved(after.Id));
             await SendAsync(me, Op.Kes, MarketplaceProtocol.BuildListed(after, after.SecondsLeft(Clock())));
             await OfferChangedAsync(house, offer, added: false);
+            MarketplaceEvents.PriceChanged(after, before.Price);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} prices listing {after.Id} ({after.Gid} x{after.Quantity}) " +
                               $"at {price}, was {before.Price} (tax {tax}).");
         }
@@ -597,7 +601,7 @@ namespace Jondo.Unity.Server.Handlers
         /// An offer changed: whoever follows its item in that marketplace is told -- kgv when it is
         /// gone, kfi when it is new, and kgp with its prices otherwise and after a kfi (E 256-257).
         /// </summary>
-        private static async Task OfferChangedAsync(Marketplaces.House house, MarketplaceListings.OfferView offer, bool added)
+        internal static async Task OfferChangedAsync(Marketplaces.House house, MarketplaceListings.OfferView offer, bool added)
         {
             foreach (var session in SessionRegistry.InWorld())
             {
