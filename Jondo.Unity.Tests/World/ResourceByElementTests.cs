@@ -36,5 +36,22 @@ namespace Jondo.Unity.Tests.World
             Assert.True(Resources.TryGet(map, element, out var r));
             Assert.Equal((type, skill, job, item, level), (r.Type, r.SkillId, r.JobId, r.ItemId, r.LevelMin));
         }
+
+        /// <summary>
+        /// Copper, bronze, silver, gold and manganese in mines no capture entered: the drawing alone
+        /// names the ore, learned from the elements declared elsewhere. Before, those mines had iron only.
+        /// </summary>
+        [Theory]
+        [InlineData(30671879, 495553, 441)]    // Copper, drawing 1075
+        [InlineData(30670857, 495389, 442)]    // Bronze, drawing 1074
+        [InlineData(33821184, 446797, 350)]    // Silver, drawing 1072
+        [InlineData(33829378, 497244, 313)]    // Gold, drawing 1079
+        [InlineData(106698256, 482487, 445)]   // Manganese, drawing 2206
+        public void An_ore_outside_the_captured_mines_is_gatherable(long map, int element, int item)
+        {
+            Load();
+            Assert.True(Resources.TryGet(map, element, out var r));
+            Assert.Equal((24, item), (r.JobId, r.ItemId));
+        }
     }
 }

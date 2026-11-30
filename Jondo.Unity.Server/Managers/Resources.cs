@@ -163,6 +163,8 @@ namespace Jondo.Unity.Server.Managers
                 return;
             }
 
+            int learned = LearnDrawingsFromElements();
+
             foreach (long mapId in Interactives.MapIds)
             {
                 List<Resource>? here = null;
@@ -218,7 +220,38 @@ namespace Jondo.Unity.Server.Managers
             }
 
             Console.WriteLine($"[Resources] {_byElement.Count} gatherables on {_byMap.Count} " +
-                              $"maps, {_byGfx.Count} graphics, {oficios.Count} jobs.");
+                              $"maps, {_byGfx.Count} graphics ({learned} learned from declared elements), " +
+                              $"{oficios.Count} jobs.");
+        }
+
+        /// <summary>
+        /// A drawing with no default kind still names its resource when every declared element that
+        /// carries it is the same resource. Copper, bronze, silver, gold and bauxite were only declared
+        /// element by element, on the mine maps packet captures entered, so every other mine showed
+        /// iron and nothing else. Each ore has drawings of its own (copper 1075/2200/4920, bronze
+        /// 1074/2188/4921...), so the declared elements teach the drawing; a drawing two resources
+        /// share (every freshwater fishing spot is 1018) stays per element only.
+        /// </summary>
+        private static int LearnDrawingsFromElements()
+        {
+            var seen = new Dictionary<int, Kind?>();
+            foreach (var ((mapId, elementId), kind) in _byElementKind)
+            {
+                int gfx = 0;
+                foreach (var element in Interactives.ElementsOf(mapId))
+                    if (element.Id == elementId) { gfx = element.Gfx; break; }
+                if (gfx == 0 || _byGfx.ContainsKey(gfx)) continue;
+
+                if (!seen.TryGetValue(gfx, out var first)) seen[gfx] = kind;
+                else if (first != null && (first.Type != kind.Type || first.SkillId != kind.SkillId
+                                           || first.ItemId != kind.ItemId))
+                    seen[gfx] = null;
+            }
+
+            int learned = 0;
+            foreach (var (gfx, kind) in seen)
+                if (kind != null) { _byGfx[gfx] = kind; learned++; }
+            return learned;
         }
 
         public static IReadOnlyList<Resource> On(long mapId)
