@@ -155,7 +155,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Alignments.Set(Me, side, Now);
             PlayerPolicies.AlignmentChanged(Me);
-            await SlotLookHandler.RedrawAsync(stream);
+            await SlotLookHandler.RedrawAsync(SessionContext.Current);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Hod, BuildRank(Alignments.Rank())));
             Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName} is now " +
@@ -189,7 +189,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Alignments.SetPvp(Me, on);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
-            await SlotLookHandler.RedrawAsync(stream);
+            await SlotLookHandler.RedrawAsync(SessionContext.Current);
             Console.WriteLine($"[Alignment] {SessionContext.State.CharacterName} switches PvP {(on ? "on" : "off")}.");
         }
 

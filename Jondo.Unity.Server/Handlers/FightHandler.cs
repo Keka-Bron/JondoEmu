@@ -868,7 +868,7 @@ namespace Jondo.Unity.Server.Handlers
             // and whoever came with him ("Les compagnons et les invocations profiteront également
             // de ces bonus"); only the owner got them.
             // A camouflage lasts «hasta que entres en algún combate» (SlotLookHandler).
-            SlotLookHandler.TakeOffForFight();
+            SlotLookHandler.TakeOffForFight(SessionContext.Current);
 
             // A mutated character fights as his monster, at its grade (Mutations).
             if (Managers.Mutations.Current() is { } mutation)

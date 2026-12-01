@@ -5,6 +5,7 @@ using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -171,7 +172,7 @@ namespace Jondo.Unity.Server.Handlers
                                                  // And the followers whose minutes are up: the pingwobble digests its fish.
                                                  || FollowerLifetimes.Ended(i, seconds))
                                      .ToList();
-            foreach (var item in ended) await RemoveSlotItemAsync(stream, me.CharacterId, item);
+            foreach (var item in ended) await RemoveSlotItemAsync(session, item);
 
             // And whatever else is held for so long only (items/lifetimes.json), wherever it lies: the
             // marker of a group beaten or a jar emptied wears off, and what it hid comes back.
@@ -202,7 +203,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             long character = SessionContext.State.CharacterId;
             foreach (var item in Equipment.All.Where(i => i.Position == BonusSlots.BoostFood).ToList())
-                await RemoveSlotItemAsync(stream, character, item);
+                await RemoveSlotItemAsync(SessionContext.Current, item);
 
             foreach (var active in Alterations.Of(character).Where(a => AlterationCatalogue.IsCandy(a.Id)))
                 await LoseAsync(stream, active.Id);
@@ -218,8 +219,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The bonus slots' items, one fight on: iuj with the count one fewer, or ium when it reaches
         /// zero.
         /// </summary>
-        private static async Task CountSlotsDownAsync(NetworkStream stream, long character, bool won)
+        private static async Task CountSlotsDownAsync(GameSession session, bool won)
         {
+            using var context = SessionContext.Push(session);
             bool redraw = false;
             foreach (var item in Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position)).ToList())
             {
@@ -230,34 +232,35 @@ namespace Jondo.Unity.Server.Handlers
                 if (isSpent && item.Position == Mutations.Slot)
                 {
                     // A mutation spent gives the character back his spells, look and sheet.
-                    await MutationHandler.EndAsync(stream);
+                    await MutationHandler.EndAsync(session);
                     continue;
                 }
                 if (isSpent)
                 {
                     if (SlotLooks.ChangesTheLook(item.Effects)) redraw = true;
-                    await RemoveSlotItemAsync(stream, character, item);
+                    await RemoveSlotItemAsync(session, item);
                     continue;
                 }
                 if (!Equipment.Rewrite(item, item.Quantity, effects)) continue;
                 Equipment.RememberWorn(item.Uid, item.Position, item.Effects);
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Iuj, AlterationProtocol.BuildSlotItemChanged(item)));
+                await session.SendAsync(new ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(item)));
             }
             // A follower or a disguise gone: the others on his map see him without it.
-            if (redraw) await SlotLookHandler.RedrawAsync(stream);
+            if (redraw) await SlotLookHandler.RedrawAsync(session);
         }
 
         /// <summary>A bonus slot's item gone: out of the base, the bag, the sheet's cache, and the client (ium).</summary>
-        internal static async Task RemoveSlotItemAsync(NetworkStream stream, long character, Equipment.Item item)
+        internal static async Task RemoveSlotItemAsync(GameSession session, Equipment.Item item)
         {
-            if (!TakeSlotItem(character, item)) return;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+            if (!TakeSlotItem(session, item)) return;
+            await session.SendAsync(InventoryMessages.StackRemaining(item.Uid, 0));
         }
 
         /// <summary>A bonus slot's item out of the base, the bag and the sheet's cache, without telling the client.</summary>
-        internal static bool TakeSlotItem(long character, Equipment.Item item)
+        internal static bool TakeSlotItem(GameSession session, Equipment.Item item)
         {
-            if (!DatabaseManager.DestroyCharacterItem(character, item.Uid, item.Quantity)) return false;
+            if (!DatabaseManager.DestroyCharacterItem(session.CharacterId, item.Uid, item.Quantity)) return false;
+            using var context = SessionContext.Push(session);
             Equipment.Remove(item.Uid, item.Quantity);
             Equipment.RememberWorn(item.Uid, Equipment.Bag, (string?)null);
             SlotLooks.Current();
@@ -288,9 +291,8 @@ namespace Jondo.Unity.Server.Handlers
 
             public async Task RefreshSlotsAsync(GameSession session, bool won)
             {
-                var stream = StreamOf(session);
-                await SlotLookHandler.TellTakenOffAsync(stream);
-                await CountSlotsDownAsync(stream, session.CharacterId, won);
+                await SlotLookHandler.TellTakenOffAsync(session);
+                await CountSlotsDownAsync(session, won);
             }
 
             public Task TellLostAsync(GameSession session, Alterations.Active active, DateTime nowUtc)

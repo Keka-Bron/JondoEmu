@@ -45,7 +45,7 @@ namespace Jondo.Unity.Server.Managers
                     // map, the sheet -- which carries the buff the client draws up top, «1 combate»
                     // -- and the weight. The official server, Papai Fusão's gift (2026-11-20): iqx
                     // into slot 26, jns with the light ball, lof 21, iqq, kjm, krg.
-                    if (SlotLooks.ChangesTheLook(placed.Effects)) await SlotLookHandler.RedrawAsync(stream);
+                    if (SlotLooks.ChangesTheLook(placed.Effects)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
                     await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
                     await ItemUseHandler.WeighAsync(stream);
                     return true;
@@ -66,8 +66,8 @@ namespace Jondo.Unity.Server.Managers
                 var walking = Equipment.All.FirstOrDefault(i => i.Template == template && BonusSlots.IsBonusSlot(i.Position));
                 if (walking != null)
                 {
-                    await AlterationHandler.RemoveSlotItemAsync(stream, SessionContext.State.CharacterId, walking);
-                    await SlotLookHandler.RedrawAsync(stream);
+                    await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, walking);
+                    await SlotLookHandler.RedrawAsync(SessionContext.Current);
                     return true;
                 }
             }

@@ -80,8 +80,8 @@ namespace Jondo.Unity.Server.Handlers
             if (item == null) return;
             if (BonusSlots.IsBonusSlot(item.Position))
             {
-                await AlterationHandler.RemoveSlotItemAsync(stream, SessionContext.State.CharacterId, item);
-                await SlotLookHandler.RedrawAsync(stream);
+                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, item);
+                await SlotLookHandler.RedrawAsync(SessionContext.Current);
             }
             else
             {

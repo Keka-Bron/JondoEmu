@@ -276,7 +276,7 @@ namespace Jondo.Unity.Server.Handlers
             if (placed || gains.Count > 0 || losses.Count > 0)
                 await CharacteristicsMessages.Live.SendAsync(session);
             await InventoryMessages.WeighAsync(session);
-            if (redraw) await SlotLookHandler.RedrawAsync(stream);
+            if (redraw) await SlotLookHandler.RedrawAsync(session);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: " +
                               string.Join(", ", typed.Select(g => $"{g.Quantity} x {g.Template}"))
@@ -324,7 +324,7 @@ namespace Jondo.Unity.Server.Handlers
 
             if (placed) await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
             await ItemUseHandler.WeighAsync(stream);
-            if (redraw) await SlotLookHandler.RedrawAsync(stream);
+            if (redraw) await SlotLookHandler.RedrawAsync(SessionContext.Current);
             Console.WriteLine($"[Items] {me.CharacterName}: the fight's {string.Join(", ", pending)} to their slots.");
         }
 
@@ -344,7 +344,7 @@ namespace Jondo.Unity.Server.Handlers
                 var weakest = Equipment.All.Where(i => slots.Contains(i.Position))
                                            .OrderBy(i => FightsLeftOf(i)).First();
                 slot = weakest.Position;
-                await AlterationHandler.RemoveSlotItemAsync(stream, character, weakest);
+                await AlterationHandler.RemoveSlotItemAsync(SessionContext.Current, weakest);
             }
 
             var created = Equipment.Create(template, 1, BonusSlots.Fresh(Equipment.ParseEffects(json)));

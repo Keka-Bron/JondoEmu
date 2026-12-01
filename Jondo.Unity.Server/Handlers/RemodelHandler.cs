@@ -120,7 +120,7 @@ namespace Jondo.Unity.Server.Handlers
             state.CharacterName = name;
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Answer("lwd", Pb.New().Str(2, name).Build(), ConnectionProtocol.RequestId(payload)));
-            await SlotLookHandler.RedrawAsync(stream);
+            await SlotLookHandler.RedrawAsync(SessionContext.Current);
             Console.WriteLine($"[Remodel] {before} is now called {name}.");
         }
     }

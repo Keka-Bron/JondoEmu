@@ -94,7 +94,7 @@ namespace Jondo.Unity.Server.Handlers
                                 ConnectionProtocol.BuildInfoMessage(InfoMessages.Info, s.Change.Message, s.Change.Amount.ToString())));
                         await CharacteristicsMessages.Live.SendAsync(session);
                         if (Alignments.Of(id).HonourGrade != s.GradeBefore && session.IsInWorld)
-                            await SlotLookHandler.RedrawAsync(session.Stream);
+                            await SlotLookHandler.RedrawAsync(session);
                     }
                 }
             }

@@ -7,9 +7,7 @@ namespace Jondo.Unity.Server.Network
 {
     /// <summary>
     /// What the alterations window shows, byte for byte against the captures: the alterations (lzs
-    /// set, lzo lost, lzp all of them) and the items in the bonus slots (iua placed, iuj changed),
-    /// which the same window lists beside them -- «data provided should be an ItemWrapper or an
-    /// Alteration», says the client.
+    /// set, lzo lost, lzp all of them).
     /// </summary>
     /// <remarks>
     /// An alteration's entry (lzv):
@@ -121,16 +119,5 @@ namespace Jondo.Unity.Server.Network
                 .Var(3, when.Month)
                 .VarIfNotZero(4, when.Minute)
                 .VarIfNotZero(5, when.Hour);
-
-        /// <summary>
-        /// An item that has changed (iuj): f1 { f1 the slot, f5 the item }. The real server sends one at
-        /// the end of every fight for the blessing in slot 22, its fights left one fewer each time.
-        /// </summary>
-        public static byte[] BuildSlotItemChanged(Equipment.Item item)
-            => Pb.New().Msg(1, SlotItem(item)).Build();
-
-        private static Pb SlotItem(Equipment.Item item)
-            => Pb.New().VarIfNotZero(1, item.Position)
-                       .Msg(5, ConnectionProtocol.ItemBody(item.Template, item.Effects, item.Quantity, item.Uid));
     }
 }

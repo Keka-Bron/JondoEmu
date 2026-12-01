@@ -347,7 +347,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 state.IsWardrobeDraftLoaded = false;
                 await WardrobeHandler.AnnounceAsync(owner);
-                await SlotLookHandler.RedrawAsync(stream);
+                await SlotLookHandler.RedrawAsync(owner);
             }
 
             await owner.SendAsync(new PresetUseResponse(new PresetUseResultCode(PresetUseResultEnum.Ok)), requestUid);

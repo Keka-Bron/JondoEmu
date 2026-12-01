@@ -355,8 +355,7 @@ namespace Jondo.Unity.Server.Network
                     if (DatabaseManager.GetCharacterById(characterId) is { } saved)
                         sesion.SendAsync(ColorPaletteManager.BuildAppearanceEvent(saved)).GetAwaiter().GetResult();
                     Handlers.WardrobeHandler.AnnounceAsync(sesion).GetAwaiter().GetResult();
-                    if (sesion.Stream != null)
-                        Handlers.SlotLookHandler.RedrawAsync(sesion.Stream).GetAwaiter().GetResult();
+                    Handlers.SlotLookHandler.RedrawAsync(sesion).GetAwaiter().GetResult();
 
                     Console.WriteLine($"[ColorPalettes] {sesion.State.CharacterName} saved a palette in slot {slot}.");
                     return Bien(new { bien = true, slot });

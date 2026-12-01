@@ -286,9 +286,10 @@ namespace Jondo.Unity.Tests.World
             blessing.Effects.Clear();
             blessing.Effects.AddRange(effects);
 
+            var packet = new GameCodec().Encode(new GameFrame(new ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(blessing))));
             Assert.Equal("0a3208162a2e0889890112042001586f12052001588001120420015875120e3209089805109a05189a0558ab06" +
                          "180120f38a9710",
-                         Hex(AlterationProtocol.BuildSlotItemChanged(blessing)));
+                         Hex(ConnectionProtocol.ReadPayload(packet, Jondo.Unity.Protocol.Op.Iuj)!));
         }
 
         /// <summary>A candy's boost food is placed with its fights as left, total, total, and goes at zero.</summary>
