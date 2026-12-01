@@ -283,8 +283,7 @@ namespace Jondo.Unity.Server.Handlers
                 await EarlySpecialTurnEndedAsync(stream, fight, quien);
                 LateSpecialEnemyTurnEnded(fight, quien);
                 MidSpecialEnemyTurnEnded(fight, quien);
-                if (quien.MonsterId == Kardorim && quien.IsAlive &&
-                    (Adyacente(fight, quien, 0) || Adyacente(fight, quien, 1)))
+                if (quien.MonsterId == Kardorim && quien.IsAlive && Adyacente(fight, quien, 0))
                 {
                     await BreakRuleAsync(stream, fight, Challenges.BossRule.KardorimSpecial,
                                          $"{quien.Name} ends next to another fighter");
