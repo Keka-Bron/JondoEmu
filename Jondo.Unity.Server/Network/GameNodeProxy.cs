@@ -286,20 +286,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("lyn")) await CosmeticCollectionHandler.AddAsync(stream, payload);
                 else if (payloadStr == Op.Uri("lxh")) await CosmeticCollectionHandler.RemoveAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri(Op.Hmj)) await MimicryHandler.CreateAsync(stream, payload);
-                // The «Conjuntos» window: the character's builds.
-                else if (payloadStr == Op.Uri("ifg")) await PresetHandler.PlayerStateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igp")) await PresetHandler.CreateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ihf")) await PresetHandler.RenameAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iid")) await PresetHandler.IconAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igy")) await PresetHandler.SpellsAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iha")) await PresetHandler.PointsAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ify")) await PresetHandler.PlaceItemAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ihs")) await PresetHandler.SaveAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igo")) await PresetHandler.DiscardAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iin")) await PresetHandler.UpdateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iiy")) await PresetHandler.DeleteAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iio")) await PresetHandler.EquipAsync(session, payload);
-                else if (payloadStr == Op.Uri("ihg")) await PresetHandler.OutfitAsync(stream, payload);
                 // The Rename window's new name, after a name change potion.
                 else if (payloadStr == Op.Uri("lvw")) await RemodelHandler.RenameAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri("hom"))
@@ -1332,6 +1318,7 @@ namespace Jondo.Unity.Server.Network
         {
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest

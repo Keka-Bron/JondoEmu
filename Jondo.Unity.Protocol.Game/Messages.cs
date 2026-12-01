@@ -1570,6 +1570,67 @@ public sealed record PresetEquipment(int Gid, int? Uid, IReadOnlyList<ObjectEffe
 
 public sealed record PresetListEvent(IReadOnlyDictionary<string, CharacterPresetInfo> CharacterPresetInfoById, IReadOnlyDictionary<string, ForgettableSpellPresetInfo> ForgettableSpellPresetInfoById) : GameEvent;
 
+public sealed record CharacterPresetCurrentStateRequest : GameRequest;
+public sealed record CharacterPresetCurrentStateResponse(CharacterPresetInfo? Preset) : GameResponse;
+public sealed record CharacterPresetCreateRequest(PresetOrigin? Origin, int SymbolId, string Name) : GameRequest;
+public sealed record PresetOrigin(PresetOriginCase OriginCase);
+[JsonDerivedType(typeof(PresetOriginCaseNone), "None")]
+[JsonDerivedType(typeof(PresetOriginCaseClone), "Clone")]
+[JsonDerivedType(typeof(PresetOriginCaseEmpty), "Empty")]
+[JsonDerivedType(typeof(PresetOriginCasePlayer), "Player")]
+public abstract record PresetOriginCase;
+public sealed record PresetOriginCaseNone : PresetOriginCase;
+public sealed record PresetOriginCaseClone(PresetClone Value) : PresetOriginCase;
+public sealed record PresetOriginCaseEmpty(EmptyPreset Value) : PresetOriginCase;
+public sealed record PresetOriginCasePlayer(PlayerCopy Value) : PresetOriginCase;
+public sealed record PresetClone(string PresetUuidToClone);
+public sealed record EmptyPreset;
+public sealed record PlayerCopy;
+
+public sealed record CharacterPresetCreateResponse(CharacterPresetCreateResult ResultCase) : GameResponse;
+[JsonDerivedType(typeof(CharacterPresetCreateResultNone), "None")]
+[JsonDerivedType(typeof(CharacterPresetCreateResultSuccess), "Success")]
+public abstract record CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateResultNone : CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateResultSuccess(CharacterPresetCreateSuccess Value) : CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateSuccess(CharacterPresetInfo? PresetInfo);
+
+public sealed record PresetRenameRequest(string PresetUuid, string Name) : GameRequest;
+public sealed record PresetRenameResponse : GameResponse;
+public sealed record PresetSymbolUpdateRequest(string PresetUuid, int SymbolId) : GameRequest;
+public sealed record PresetSymbolUpdateResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetSpellUpdateRequest(SpellPreset? SpellPreset, string PresetUuid) : GameRequest;
+public sealed record PresetSpellUpdateResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetStatUpdateRequest(string PresetUuid, IReadOnlyDictionary<int, int> StatById) : GameRequest;
+public sealed record PresetStatUpdateResponse(PresetCharacteristicsInfo? CharacteristicsInfo, bool IsSuccess) : GameResponse;
+public sealed record PresetEquipmentUpdateRequest(string CharacterPresetUuid, PresetEquipmentAction ActionCase) : GameRequest;
+[JsonDerivedType(typeof(PresetEquipmentActionNone), "None")]
+[JsonDerivedType(typeof(PresetEquipmentActionSetItem), "SetItem")]
+public abstract record PresetEquipmentAction;
+public sealed record PresetEquipmentActionNone : PresetEquipmentAction;
+public sealed record PresetEquipmentActionSetItem(PresetSetItem Value) : PresetEquipmentAction;
+public sealed record PresetSetItem(int Position, int ItemUid);
+public sealed record PresetEquipmentUpdateResponse(PresetEquipmentRefresh? EquipmentRefresh, bool IsSuccess) : GameResponse;
+public sealed record PresetEquipmentRefresh(PresetCharacteristicsInfo? CharacteristicsInfo, PresetLook? PresetLook);
+public sealed record PresetSaveRequest(string Uuid) : GameRequest;
+public sealed record PresetSaveResponse(bool IsSuccess) : GameResponse;
+public sealed record CharacterPresetResetRequest(string Uuid) : GameRequest;
+public sealed record CharacterPresetSetResponse(bool IsSuccess, CharacterPresetInfo? PresetInfo) : GameResponse;
+public sealed record CharacterPresetInfoRequest(string PresetUuid) : GameRequest;
+public sealed record CharacterPresetInfoResponse(bool IsSuccess, CharacterPresetInfo? Info) : GameResponse;
+public sealed record PresetDeleteRequest(string PresetUuid) : GameRequest;
+public sealed record PresetDeleteResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetOutfitUpdateRequest(string OutfitUuid, string PresetUuid) : GameRequest;
+public sealed record PresetOutfitUpdateResponse(bool IsSuccess, PresetLook? UpdatedLook) : GameResponse;
+public sealed record PresetUseRequest(string PresetUuid) : GameRequest;
+public sealed record PresetUseResponse(PresetUseResult ResultCase) : GameResponse;
+[JsonDerivedType(typeof(PresetUseResultNone), "None")]
+[JsonDerivedType(typeof(PresetUseResultCode), "ResultEnum")]
+public abstract record PresetUseResult;
+public sealed record PresetUseResultNone : PresetUseResult;
+public sealed record PresetUseResultCode(PresetUseResultEnum Value) : PresetUseResult;
+public enum PresetUseResultEnum { Ok, ErrorCooldown, ErrorBadPresetUuid, ErrorInvalidState, ErrorUnknown, ErrorInvalidData, MissingSpells }
+
 public sealed record PresetLook(EntityLook? LookWithoutOutfit, EntityLook? LookWithOutfit);
 
 public sealed record PrismListEvent(IReadOnlyList<PrismLocalizedInformation> Prisms) : GameEvent;

@@ -166,3 +166,16 @@ equipment movement and shortcut edits through typed requests. Clearing a slot se
 a spell shortcut with spell ID zero is the weapon, not a removal. General shortcuts are read and
 written as typed `CharacterItemShortcuts` rows on both targets. Variant
 activation replaces each affected spell slot before confirming the selected spell with `Effective = true`.
+
+### Character presets
+
+Both Game profiles route all 13 character-preset actions through the same handlers and send
+correlated responses. The default bindings use the reviewed August bootstrap (SHA-256
+`030a558e055b45b0f3b07da88e8fe9c1eaf8854ce02e56b503d44a3ea3476b25`); the beta bindings
+use the November `reports/mapping.json` export (SHA-256
+`c4ab59bd88709f8c97a35955fa1ba84307937d598181593de03e7bc020ed8792`).
+
+On beta, outfit linking (`iiw` → `ihv`) returns `PresetLook`, and equip (`iia` → `ihf`)
+selects `PresetUseResultEnum.Ok` after the gameplay updates. Discard (`ijg` → `igw`) keeps
+the `CharacterPresetResetRequest` → `CharacterPresetSetResponse` pairing. The beta publish
+gate exercises these contracts in the typed preset and outfit-link flows.

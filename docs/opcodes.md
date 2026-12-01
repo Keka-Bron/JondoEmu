@@ -288,24 +288,25 @@ The `CharacterPresetUi` window, through the `eql` frame. Measured in
 
 | Opcode | Dir | What it does | Handler | Payload → answer |
 |---|---|---|---|---|
-| `ifg` | C→S | The window's first card, the character as he is. | `PresetHandler.PlayerStateAsync` | empty → `ifz { f1: build named PLAYER_STATE }` |
+| `ifg` | C→S | The window's first card, the character as he is. | `PresetHandler.TryHandleAsync` | empty → `ifz { f1: build named PLAYER_STATE }` |
 | `igp` | C→S | A new build: empty, a copy, or the character's state. | `PresetHandler.CreateAsync` | `f1 { f1 { f1: uuid } \| f2 {} \| f3 {} }, f2: icon, f4: name` → `igk { f1 { f1: build } }` |
-| `ihf` | C→S | Rename. | `PresetHandler.RenameAsync` | `f3: uuid, f4: name` → `igc {}` |
-| `iid` | C→S | Change the icon. | `PresetHandler.IconAsync` | `f2: uuid, f4: icon` → `iir { f1: true }` |
-| `igy` | C→S | The spells and their slots, whole. | `PresetHandler.SpellsAsync` | `f2 { f2 (rep) { f1: spell, f2 { f1: slots } } }, f3: uuid` → `ija { f1: true }` |
+| `ihf` | C→S | Rename. | `PresetHandler.TryHandleAsync` | `f3: uuid, f4: name` → `igc {}` |
+| `iid` | C→S | Change the icon. | `PresetHandler.TryHandleAsync` | `f2: uuid, f4: icon` → `iir { f3: true }` |
+| `igy` | C→S | The spells and their slots, whole. | `PresetHandler.TryHandleAsync` | `f2 { f2 (rep) { f1: spell, f2 { f1: slots } } }, f3: uuid` → `ija { f1: true }` |
 | `iha` | C→S | The points spent, all six. | `PresetHandler.PointsAsync` | `f1: uuid, f2 (rep) { f1: characteristic, f2: points }` → `ijd { f1: sheet, f3: true }` |
 | `ify` | C→S | An item into a slot of the build. | `PresetHandler.PlaceItemAsync` | `f1: uuid, f3 { f1: slot, f2: uid }` → `iic { f2 { f2: sheet, f3: looks }, f4: true }` |
-| `ihs` | C→S | «Guardar». | `PresetHandler.SaveAsync` | `f2: uuid` → `iim { f2: true }` |
+| `ihs` | C→S | «Guardar». | `PresetHandler.TryHandleAsync` | `f2: uuid` → `iim { f2: true }` |
 | `igo` | C→S | The edits thrown away. | `PresetHandler.DiscardAsync` | `f1: uuid` → `ign { f1: true, f2: build }` |
 | `iin` | C→S | The build becomes what is worn now. | `PresetHandler.UpdateAsync` | `f1: uuid` → `ihz { f1: true, f4: build }` |
-| `iiy` | C→S | Delete. | `PresetHandler.DeleteAsync` | `f1: uuid` → `ihc { f1: true }` |
+| `iiy` | C→S | Delete. | `PresetHandler.TryHandleAsync` | `f1: uuid` → `ihc { f1: true }` |
+| `ihg` | C→S | Link an outfit, or unlink with an empty outfit UUID. | `PresetHandler.OutfitAsync` | `f1: outfit uuid, f2: preset uuid` → `ihu { f1: accepted, f2: updated preset look on success }` |
 | `iio` | C→S | Put the build on (window or item bar). | `PresetHandler.EquipAsync` | `f1: uuid` → `kub`, `hng` per variant, `itg`, `ivq` per item, `kub`, `ihq { f2: 0 }` |
 | `ihb` | S→C | The builds, on entering the world. | `PresetHandler.SendListAsync` | `f1 (rep) { f1: uuid, f2: build }` |
 
 A build is `ihr { f1 { f1: equipment look, f3: appearance look }, f2: icon, f3: sheet, f4: name,
 f5 (rep) { f1: slot, f2 { f1: template, f2: uid, f3: effects } }, f6: ISO date, f7: spells, f10: uuid }`.
 Its sheet splits the `kub`'s base in three columns — `f2` points spent, `f3` what the characteristics
-give, `f4` the fixed base — beside `f1` scrolls and `f6` equipment (`PresetProtocol`).
+give, `f4` the fixed base — beside `f1` scrolls and `f6` equipment (`PresetMessages`).
 
 ### 2.9 Zaaps
 

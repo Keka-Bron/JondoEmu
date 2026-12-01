@@ -4,6 +4,49 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "iji": { "name": "CharacterPresetCurrentStateRequest", "kind": "request" },
+    "iid": { "name": "CharacterPresetCurrentStateResponse", "kind": "response", "fields": { "fscw": "Preset" } },
+    "ihh": { "name": "CharacterPresetCreateRequest", "kind": "request", "fields": { "frze": "Origin", "frzd": "SymbolId", "frzf": "Name" } },
+    "ijx": { "name": "PresetClone", "fields": { "fsja": "PresetUuidToClone" } },
+    "ijt": { "name": "EmptyPreset" },
+    "ijw": { "name": "PlayerCopy" },
+    "ijz": { "name": "PresetOrigin", "oneofs": { "fsjh": { "member": "OriginCase", "noneType": "PresetOriginCaseNone", "cases": {
+      "fsje": { "type": "PresetOriginCaseClone", "member": "Value" },
+      "fsjf": { "type": "PresetOriginCaseEmpty", "member": "Value" },
+      "fsjg": { "type": "PresetOriginCasePlayer", "member": "Value" }
+    } } } },
+    "ijl": { "name": "CharacterPresetCreateSuccess", "fields": { "fshc": "PresetInfo" } },
+    "ijn": { "name": "CharacterPresetCreateResponse", "kind": "response", "oneofs": { "fshj": { "member": "ResultCase", "noneType": "CharacterPresetCreateResultNone", "cases": {
+      "fshg": { "type": "CharacterPresetCreateResultSuccess", "member": "Value" }
+    } } } },
+    "ihi": { "name": "PresetRenameRequest", "kind": "request", "fields": { "frzj": "PresetUuid", "frzl": "Name" } },
+    "igv": { "name": "PresetRenameResponse", "kind": "response" },
+    "igl": { "name": "PresetSymbolUpdateRequest", "kind": "request", "fields": { "frwq": "PresetUuid", "frwp": "SymbolId" } },
+    "igs": { "name": "PresetSymbolUpdateResponse", "kind": "response", "fields": { "frxn": "IsSuccess" } },
+    "igz": { "name": "PresetSpellUpdateRequest", "kind": "request", "fields": { "frya": "SpellPreset", "fryc": "PresetUuid" } },
+    "ijd": { "name": "PresetSpellUpdateResponse", "kind": "response", "fields": { "fsgk": "IsSuccess" } },
+    "ijh": { "name": "PresetStatUpdateRequest", "kind": "request", "fields": { "fsgv": "PresetUuid", "fsgu": "StatById" } },
+    "iie": { "name": "PresetStatUpdateResponse", "kind": "response", "fields": { "fsdb": "CharacteristicsInfo", "fsdc": "IsSuccess" } },
+    "ikh": { "name": "PresetEquipmentUpdateRequest", "kind": "request", "fields": { "fske": "CharacterPresetUuid" }, "oneofs": { "fskh": { "member": "ActionCase", "noneType": "PresetEquipmentActionNone", "cases": {
+      "fskg": { "type": "PresetEquipmentActionSetItem", "member": "Value" }
+    } } } },
+    "ikc": { "name": "PresetSetItem", "fields": { "fsjp": "Position", "fsjq": "ItemUid" } },
+    "igp": { "name": "PresetEquipmentRefresh", "fields": { "frxe": "CharacteristicsInfo", "frxd": "PresetLook" } },
+    "igr": { "name": "PresetEquipmentUpdateResponse", "kind": "response", "fields": { "frxi": "EquipmentRefresh", "frxj": "IsSuccess" } },
+    "iiv": { "name": "PresetSaveRequest", "kind": "request", "fields": { "fset": "Uuid" } },
+    "ika": { "name": "PresetSaveResponse", "kind": "response", "fields": { "fsjl": "IsSuccess" } },
+    "ijg": { "name": "CharacterPresetResetRequest", "kind": "request", "fields": { "fsgp": "Uuid" } },
+    "igw": { "name": "CharacterPresetSetResponse", "kind": "response", "fields": { "frxv": "IsSuccess", "frxw": "PresetInfo" } },
+    "iim": { "name": "CharacterPresetInfoRequest", "kind": "request", "fields": { "fsdw": "PresetUuid" } },
+    "iib": { "name": "CharacterPresetInfoResponse", "kind": "response", "fields": { "fsck": "IsSuccess", "fscj": "Info" } },
+    "iki": { "name": "PresetDeleteRequest", "kind": "request", "fields": { "fskl": "PresetUuid" } },
+    "ihl": { "name": "PresetDeleteResponse", "kind": "response", "fields": { "frzt": "IsSuccess" } },
+    "iia": { "name": "PresetUseRequest", "kind": "request", "fields": { "fscf": "PresetUuid" } },
+    "ihf": { "name": "PresetUseResponse", "kind": "response", "oneofs": { "fryu": { "member": "ResultCase", "noneType": "PresetUseResultNone", "cases": {
+      "frys": { "type": "PresetUseResultCode", "member": "Value" }
+    } } } },
+    "iiw": { "name": "PresetOutfitUpdateRequest", "kind": "request", "fields": { "fsez": "OutfitUuid", "fsfb": "PresetUuid" } },
+    "ihv": { "name": "PresetOutfitUpdateResponse", "kind": "response", "fields": { "fsbm": "IsSuccess", "fsbl": "UpdatedLook" } },
     "keu": {
       "name": "Rune",
       "fields": {
@@ -10420,6 +10463,7 @@
     }
   },
   "enums": {
+    "ihc": { "name": "PresetUseResultEnum", "values": { "ejat": "Ok", "ejau": "ErrorCooldown", "ejav": "ErrorBadPresetUuid", "ejaw": "ErrorInvalidState", "ejax": "ErrorUnknown", "ejay": "ErrorInvalidData", "ejaz": "MissingSpells" } },
     "khq": {
       "name": "ExchangeError",
       "values": {

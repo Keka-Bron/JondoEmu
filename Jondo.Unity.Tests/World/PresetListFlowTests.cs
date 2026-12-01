@@ -150,6 +150,35 @@ public sealed class PresetListFlowTests : IDisposable
     }
 
     [Fact]
+    public void Current_card_counts_owner_bonus_slots_while_saved_card_projects_bag_items()
+    {
+        var owner = GameSession.SinSocket();
+        owner.State.CharacterId = _owner;
+        owner.State.CharacterLevel = 137;
+        var character = DatabaseManager.GetCharacterById(_owner)!;
+        var bonus = new Equipment.Item { Uid = 10, Position = BonusSlots.BoostFood };
+        bonus.Effects.Add(new(118, 12, 0, 0));
+        var bag = new Equipment.Item { Uid = 11, Position = Equipment.Bag, Template = 70 };
+        bag.Effects.Add(new(118, 30, 0, 0));
+        owner.State.EquipmentItems[bonus.Uid] = bonus;
+        owner.State.EquipmentItems[bag.Uid] = bag;
+
+        var other = GameSession.SinSocket();
+        other.State.CharacterId = _other;
+        using var context = SessionContext.Push(other);
+        var current = PresetMessages.Live.Card(owner, character, new(), current: true);
+        var saved = PresetMessages.Live.Card(owner, character, new() { Items = new() { [0] = bag.Uid } });
+
+        Assert.Equal(12, current.CharacteristicsInfo!.CharacteristicDetailsById[Stat.Strength].FromEquipment);
+        Assert.Equal(ConnectionProtocol.PodsBeforeStrength(owner.State), current.CharacteristicsInfo.CharacteristicDetailsById[Stat.Pods].FromBase);
+        Assert.Equal(Outfits.EquippedOf(_owner), current.OutfitUuid);
+        Assert.Empty(current.EquipmentByPosition);
+        Assert.Equal(30, saved.CharacteristicsInfo!.CharacteristicDetailsById[Stat.Strength].FromEquipment);
+        Assert.Equal(checked((int)bag.Uid), saved.EquipmentByPosition[0].Uid);
+        Assert.Same(other, SessionContext.Actual);
+    }
+
+    [Fact]
     public async Task Missing_character_omits_delivery_even_with_a_valid_ambient_character()
     {
         var codec = new RecordingCodec();

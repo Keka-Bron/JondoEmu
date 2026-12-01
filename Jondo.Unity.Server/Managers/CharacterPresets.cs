@@ -22,7 +22,7 @@ namespace Jondo.Unity.Server.Managers
     ///   CharacterPresets (CharacterId, Uuid, Position, Data)   Data is the preset as JSON
     /// </code>
     /// What a preset looks like and what its sheet says are not kept: they are worked out from its
-    /// items and points each time it travels (PresetProtocol).
+    /// items and points each time it travels (PresetMessages).
     /// </remarks>
     public static class CharacterPresets
     {
