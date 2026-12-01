@@ -93,15 +93,7 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>llm { 1 template, 2 uid, 3 effects }, the effects as the inventory carries them.</summary>
         internal static Pb ItemObject(Equipment.Item item)
-        {
-            var pb = Pb.New().Var(1, item.Template).Var(2, item.Uid);
-            foreach (var effect in item.Effects)
-            {
-                var entry = ConnectionProtocol.EffectEntry(effect);
-                if (entry != null) pb.Msg(3, entry);
-            }
-            return pb;
-        }
+            => ConnectionProtocol.AddEffects(Pb.New().Var(1, item.Template).Var(2, item.Uid), 3, item.Effects);
 
         /// <summary>ihi { repeated 2 { 1 spell, 2 { 1 packed slots } } }: a spell off the bar carries none.</summary>
         internal static Pb Spells(IReadOnlyDictionary<int, List<int>> spells)

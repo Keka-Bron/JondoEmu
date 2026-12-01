@@ -2502,7 +2502,12 @@ namespace Jondo.Unity.Server
             {
                 using var connection = new SqliteConnection(WorldConnectionString);
                 connection.Open();
-                var command = connection.CreateCommand();
+                using var command = connection.CreateCommand();
+                // A fresh world may not yet have initialized its alliance tables.
+                command.CommandText = "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = $name;";
+                command.Parameters.AddWithValue("$name", table);
+                if (command.ExecuteScalar() == null) return gone;
+                command.Parameters.Clear();
                 // The table's name is one of the two above, never anything from outside.
                 command.CommandText = $"SELECT m.CharacterId FROM \"{table}\" m " +
                                       "WHERE NOT EXISTS (SELECT 1 FROM Characters c WHERE c.Id = m.CharacterId);";

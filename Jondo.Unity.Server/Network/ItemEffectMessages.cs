@@ -1,5 +1,7 @@
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Mods;
+using Jondo.Unity.ServerMods;
 
 namespace Jondo.Unity.Server.Network;
 
@@ -7,6 +9,45 @@ namespace Jondo.Unity.Server.Network;
 internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field, long V1, long V2, long V3)> shape)
 {
     internal static ItemEffectMessages FromCatalogue { get; } = new(EffectFields.Shape);
+
+    internal IReadOnlyList<ObjectEffect> Effects(IEnumerable<Equipment.ItemEffect> stored, string? language = null)
+    {
+        var hooks = ServerModHooks.All<IItemEffectPresentation>();
+        if (hooks.Count == 0) return stored.Select(Effect).OfType<ObjectEffect>().ToArray();
+
+        string audience = language ?? SessionContext.Actual?.State.Language ?? "en";
+        var effects = new List<ObjectEffect>();
+        List<ObjectEffect>? leading = null;
+        foreach (var effect in stored)
+        {
+            var display = Present(hooks, effect, audience);
+            if (display == null)
+            {
+                if (Effect(effect) is { } native) effects.Add(native);
+                continue;
+            }
+            if (display.Action <= 0 || string.IsNullOrEmpty(display.Text)) continue;
+            var rendered = new ObjectEffect(display.Action, new ObjectEffectCaseValueString(display.Text));
+            if (display.First) (leading ??= new()).Add(rendered);
+            else effects.Add(rendered);
+        }
+        if (leading == null) return effects;
+        leading.AddRange(effects);
+        return leading;
+    }
+
+    private static ItemEffectPresentation? Present(IReadOnlyList<IItemEffectPresentation> hooks, Equipment.ItemEffect effect, string language)
+    {
+        foreach (var hook in hooks)
+        {
+            try
+            {
+                if (hook.Present(effect.Effect, effect.Value, effect.Text, language) is { } presentation) return presentation;
+            }
+            catch (Exception ex) { Console.WriteLine($"[Server mods] An item effect presentation hook failed: {ex.Message}"); }
+        }
+        return null;
+    }
 
     internal ObjectEffect? Effect(Equipment.ItemEffect effect)
     {

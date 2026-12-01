@@ -74,6 +74,17 @@ namespace Jondo.Unity.Launcher
 
         public static string ModsDirectory => Path.Combine(Root, "mods");
 
+        public const string ModConfigFolder = "config";
+        public const string ModDataFolder = "data";
+
+        /// <summary>
+        /// One settings file per server mod (mods\config\&lt;id&gt;.json), kept apart from the package so that
+        /// updating or reinstalling a mod never touches what the server owner set.
+        /// </summary>
+        public static string ModConfigDirectory => Path.Combine(ModsDirectory, ModConfigFolder);
+
+        public static string LegacyModConfigDirectory => Path.Combine(Root, "config", "mods");
+
         /// <summary>
         /// The yearly events as the server's Events page leaves them: each one on its calendar, held
         /// open or held shut, and whether its monsters come out. Read again whenever it changes.

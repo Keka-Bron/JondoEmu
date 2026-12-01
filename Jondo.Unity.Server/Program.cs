@@ -150,7 +150,7 @@ namespace Jondo.Unity.Server
             Paths.LogResolvedPaths();
             Console.WriteLine($"[Protocol] Game profile: {Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion}");
             // Freeze this run's settings before the desktop can save edits for the next run.
-            _ = ServerSettings.Current;
+            ServerSettings.LoadAtStartup();
 
             // 1. Initialize Database and Map Manager
             Console.WriteLine("[+] Initializing Database...");
@@ -282,11 +282,13 @@ namespace Jondo.Unity.Server
             try
             {
                 mods = Mods.ServerModLoader.LoadConfigured(modsDirectory, settings, log, publishIssues: publishIssues);
+                Mods.ServerModLoader.Running = mods;
                 if (!shutdown.IsCompleted)
                     await serve(mods, new ClientModCatalog(modsDirectory, settings.ClientMods, mods.ClientAssets));
             }
             finally
             {
+                if (ReferenceEquals(Mods.ServerModLoader.Running, mods)) Mods.ServerModLoader.Running = null;
                 // The network goes first, so no handler reaches a mod that has already stopped.
                 try { stopServices(); }
                 finally { mods?.Dispose(); }

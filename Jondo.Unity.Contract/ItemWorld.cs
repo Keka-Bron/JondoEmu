@@ -10,6 +10,12 @@ public interface IItemWorld
     /// <summary>An item template: type, level, whether it stacks, and its effect lines with what the server knows of each effect. Null when unknown.</summary>
     ItemTemplate? Template(int itemId);
 
+    /// <summary>
+    /// Whether a copy of the item can be listed in a marketplace: no character or account link and no exchange delay on its
+    /// template (the marketplace's own binding rule). Reads the world base: ask it only when needed.
+    /// </summary>
+    bool Tradable(int itemId) => true;
+
     /// <summary>A natural roll of the item, as a drop would get it, from <paramref name="seed"/> (same seed, same roll).</summary>
     string Roll(int itemId, int seed);
 
@@ -21,6 +27,36 @@ public interface IItemWorld
     /// </summary>
     string Forge(int itemId, int seed, IReadOnlyDictionary<int, int> values, IReadOnlySet<int> overEffects, IReadOnlyDictionary<int, int> addedEffects);
 
+    /// <summary>
+    /// The effects with a crafter's signature ("Crafted by", effect 988) in place of any previous one, as a signature rune gives
+    /// it at craft. <paramref name="name"/> is 1 to 40 characters.
+    /// </summary>
+    string Signed(string effects, string name) => throw new NotSupportedException("This server cannot sign items.");
+
+    /// <summary>
+    /// The effects of a weapon made a hunting weapon (effect 795, "Hunting weapon"). Throws for an item that deals no weapon
+    /// damage; an item that already is one is returned unchanged.
+    /// </summary>
+    string Hunting(int itemId, string effects) => throw new NotSupportedException("This server cannot make hunting weapons.");
+
+    /// <summary>
+    /// The effects of a weapon whose neutral damage (effect 100) is turned into another element's, as a smithmagic potion does it:
+    /// <paramref name="damageEffect"/> is 96 (water), 97 (earth), 98 (air) or 99 (fire), and the damage keeps
+    /// <paramref name="percent"/> % of its range (the game's potions give 50 or 85), rounded down, never under 1. Throws for an
+    /// item without a neutral weapon damage line.
+    /// </summary>
+    string ElementChanged(int itemId, string effects, int damageEffect, int percent) => throw new NotSupportedException("This server cannot change a weapon's element.");
+
+    /// <summary>The levels a pet or a ride can have (a fresh one's, then the top a feeding or breeding reaches); null for any other item.</summary>
+    ItemGrowth? Growth(int itemId) => null;
+
+    /// <summary>
+    /// The effects of a pet or a ride at <paramref name="level"/>, as the game makes it: fresh, then grown by the experience of
+    /// that level, its characteristics with it. <paramref name="seed"/> draws what a fresh ride draws (gender, serenity).
+    /// Throws for an item that does not grow or a level outside <see cref="Growth"/>.
+    /// </summary>
+    string Grown(int itemId, int level, int seed) => throw new NotSupportedException("This server cannot grow pets or rides.");
+
     /// <summary>Every craft recipe: the item made and its ingredients.</summary>
     IReadOnlyList<ItemRecipe> Recipes();
 
@@ -29,6 +65,9 @@ public interface IItemWorld
 }
 
 public sealed record ItemTemplate(int Id, int Type, int Level, bool Stacks, IReadOnlyList<ItemTemplateLine> Lines);
+
+/// <summary>The levels of a pet or a ride: a fresh one's, and the highest it can reach.</summary>
+public sealed record ItemGrowth(int MinLevel, int MaxLevel);
 
 /// <summary>
 /// One effect line of a template: its natural range, and how forgemagic sees the effect (<see cref="Weight"/> 0 for an effect

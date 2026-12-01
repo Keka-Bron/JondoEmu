@@ -63,6 +63,23 @@ public interface IMarketplaceEvents
     void ListingPriceChanged(MarketplaceListing listing, long previousPrice) { }
 }
 
+/// <summary>Optionally changes a player's purchased item before it is put in inventory. Null leaves its effects alone.</summary>
+public interface IMarketplacePurchaseEffects
+{
+    string? PurchasedEffects(MarketplaceListing listing, string effects);
+}
+
+/// <summary>System purchases that can share a durable quota per seller account.</summary>
+public interface IMarketplaceSystemPurchases
+{
+    int PurchaseCount(MarketplaceSeller buyer, int houseId, long sellerAccountId, string purpose, DateTimeOffset since);
+
+    /// <summary>Removes the listing, pays the seller and records any quota use in the same storage transaction.</summary>
+    MarketplaceListing? BuyForMarket(int listingId, long price, MarketplaceSeller buyer, MarketplacePurchaseQuota? quota);
+}
+
+public sealed record MarketplacePurchaseQuota(string Purpose, int Limit, DateTimeOffset Since);
+
 public sealed record MarketplaceHouse(int Id, int MaxItemLevel, int MaxListings, IReadOnlyList<int> ItemTypes, IReadOnlyList<int> Lots);
 
 public sealed record MarketplaceSeller(long AccountId, long CharacterId);

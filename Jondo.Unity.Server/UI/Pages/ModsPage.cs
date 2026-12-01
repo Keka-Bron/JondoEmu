@@ -47,7 +47,8 @@ internal sealed class ModsPage : UserControl, IServerPage
         _layout.Children.Add(new ScrollViewer
         {
             Content = card, Margin = new Thickness(0, 0, 12, 12),
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
             VerticalContentAlignment = VerticalAlignment.Top,
         });
         Content = _layout;
@@ -66,7 +67,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         _packagedAssets = _installed.Select(mod => mod.ClientAsset).OfType<string>().ToHashSet(Ids);
         var saved = _saved();
         var looseFiles = _clientFiles().Where(name => !ClientModManifest.IsRequiredClientDll(name)).ToArray();
-        _serverFiles = _installed.Where(mod => mod.IsStandalone).Select(mod => mod.Id)
+        _serverFiles = _installed.Select(mod => mod.ServerFile ?? (mod.IsStandalone ? mod.Id : null)).OfType<string>()
             .Concat(looseFiles.Intersect(saved.ServerMods, Ids)).ToHashSet(Ids);
         _standalone = looseFiles.Except(_packagedAssets, Ids).Except(_serverFiles, Ids).ToArray();
         Editor = new ServerSettingsEditor(saved, _running());
@@ -98,7 +99,13 @@ internal sealed class ModsPage : UserControl, IServerPage
         // Installed packages own their client assets. Their order follows server startup.
         next.ClientMods = next.ClientMods.Where(name => !ClientModManifest.IsRequiredClientDll(name) && !_packagedAssets.Contains(name)).ToArray();
         Write(next);
+        // Running packages take what they can at once; only the rest waits for a restart.
+        var running = _running();
+        if (ServerModLiveSettings.Apply(next, running, LiveLoader(), _installed).Length > 0) Editor!.AdoptRunning(running);
     }
+
+    /// <summary>The loader settings are handed to; the running one unless a test injects another.</summary>
+    internal Func<ServerModLoader?> LiveLoader { get; set; } = () => ServerModLoader.Running;
 
     private void Render(string? focusName = null)
     {
@@ -121,7 +128,7 @@ internal sealed class ModsPage : UserControl, IServerPage
 
         var headings = RowGrid();
         headings.Margin = new Thickness(15, 4, 15, 4);
-        string[] columns = ["ModActive", "ModName", "ModVersion", "NavSettings", "ModLoadOrder"];
+        string[] columns = ["ModActive", "ModName", "ModVersion", "ModAuthor", "NavSettings", "ModLoadOrder"];
         for (int i = 0; i < columns.Length; i++)
         {
             var heading = ServerTheme.Text(T(columns[i]).ToUpperInvariant(), 11, LauncherPalette.MutedGold);
@@ -199,18 +206,25 @@ internal sealed class ModsPage : UserControl, IServerPage
         ToolTip.SetTip(version, version.Text);
         AddCell(grid, version, 2);
 
+        string? authorName = mod?.Author;
+        var author = ServerTheme.Text(string.IsNullOrWhiteSpace(authorName) ? "—" : authorName,
+            12, LauncherPalette.TextSecondary);
+        author.TextTrimming = TextTrimming.CharacterEllipsis;
+        ToolTip.SetTip(author, author.Text);
+        AddCell(grid, author, 3);
+
         var settings = RowButton(T("NavSettings"), "NavSettings", "Settings." + rowId,
             mod?.Configuration is { } configuration && ModSettingsDialog.HasFields(configuration),
             () => _ = EditSettings(name, mod?.Configuration));
         settings.HorizontalAlignment = HorizontalAlignment.Left;
-        AddCell(grid, settings, 3);
+        AddCell(grid, settings, 4);
         var arrows = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         var up = RowButton("↑", "ModUp", "Up." + rowId, index > 0, () => Move(index - 1, "Up." + rowId));
         var down = RowButton("↓", "ModDown", "Down." + rowId, active && index < activeOrder.Length - 1,
             () => Move(index + 1, "Down." + rowId));
         arrows.Children.Add(up);
         arrows.Children.Add(down);
-        AddCell(grid, arrows, 4);
+        AddCell(grid, arrows, 5);
         _rows.Children.Add(ServerTheme.TableRow(grid));
 
         var focused = new Control[] { toggle, up, down }.FirstOrDefault(control => control.Name == focusName);
@@ -253,11 +267,19 @@ internal sealed class ModsPage : UserControl, IServerPage
     private async Task EditSettings(string name, ServerModConfiguration? schema)
     {
         if (schema == null || TopLevel.GetTopLevel(this) is not Window owner) return;
-        var dialog = new ModSettingsDialog(_language, name, schema, Editor!.Edited);
-        if (await dialog.ShowDialog<bool>(owner)) _actions?.Refresh();
+        // With nothing else waiting on the page, the window saves at once: the package takes what it can live.
+        bool direct = !Editor!.Dirty;
+        var dialog = new ModSettingsDialog(_language, name, schema, Editor.Edited, LiveLoader, saves: direct);
+        if (!await dialog.ShowDialog<bool>(owner)) return;
+        if (direct) _actions?.SaveNow();
+        else _actions?.Refresh();
     }
 
-    private static Grid RowGrid() => new() { ColumnDefinitions = new ColumnDefinitions("80,12,*,12,96,12,112,12,116") };
+    private static Grid RowGrid() => new()
+    {
+        MinWidth = 640,
+        ColumnDefinitions = new ColumnDefinitions("76,10,2*,10,78,10,*,10,104,10,144"),
+    };
 
     private static void AddCell(Grid row, Control cell, int column)
     {

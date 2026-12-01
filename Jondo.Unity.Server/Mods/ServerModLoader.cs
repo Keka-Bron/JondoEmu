@@ -21,6 +21,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
     private static readonly StringComparer Ids = StringComparer.OrdinalIgnoreCase;
     private readonly List<Host> _started = [];
     private int _stopped;
+    private string? _directory;
+    private Func<string, IServerMod>? _createMod;
+    private bool _gameplayStarted;
 
     internal ServerModControlRoutes ControlRoutes { get; } = new();
     internal ImmutableDictionary<string, ServerModStartupIssue> StartupIssues { get; private set; } =
@@ -40,7 +43,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
     private static ServerModLoader Load(string directory, ServerSettings settings, Action<string> log,
         Func<string, IServerMod>? createMod, Action<ImmutableDictionary<string, ServerModStartupIssue>>? publishIssues)
     {
-        var loader = new ServerModLoader(log, settings.FailOnServerModError, publishIssues);
+        var loader = new ServerModLoader(log, settings.FailOnServerModError, publishIssues) { _directory = directory, _createMod = createMod };
         var enabledIds = settings.ServerMods.Distinct(Ids).ToArray();
         if (enabledIds.Length == 0) return loader;
 
@@ -80,12 +83,162 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
     public void Dispose()
     {
         if (Interlocked.Exchange(ref _stopped, 1) != 0) return;
-        for (int i = _started.Count - 1; i >= 0; i--) _started[i].Stop();
-        _started.Clear();
+        lock (_started)
+        {
+            for (int i = _started.Count - 1; i >= 0; i--) _started[i].Stop();
+            _started.Clear();
+        }
+    }
+
+    /// <summary>The loader of this run, for the server window to hand freshly saved settings to running packages.</summary>
+    internal static ServerModLoader? Running { get; set; }
+
+    /// <summary>For the tests: the running instance of a package.</summary>
+    internal IServerMod? ModOf(string id)
+    {
+        lock (_started) return _started.FirstOrDefault(host => Ids.Equals(host.Id, id))?.Mod;
+    }
+
+    internal bool IsRunning(string id)
+    {
+        lock (_started) return _started.Any(host => Ids.Equals(host.Id, id) && host.Mod != null);
+    }
+
+    /// <summary>
+    /// Hands saved settings to a running package. True when it applied them all: its <see cref="IServerModHost.Settings"/>
+    /// then returns them. False when it is not running, wants a restart, or failed (the failure is logged).
+    /// </summary>
+    /// <summary>
+    /// The running package and the running packages that depend on it, in startup order; null when it does not run.
+    /// </summary>
+    private List<Host>? Chain(string id)
+    {
+        var root = _started.FirstOrDefault(host => Ids.Equals(host.Id, id) && host.Mod != null);
+        if (root == null) return null;
+        var chain = new List<Host> { root };
+        var ids = new HashSet<string>(Ids) { root.Id };
+        foreach (var host in _started)
+            if (!ids.Contains(host.Id) && host.Dependencies.Any(ids.Contains)) { chain.Add(host); ids.Add(host.Id); }
+        return chain;
+    }
+
+    /// <summary>Whether the package runs and it, and every running package that depends on it, declares <c>reloadable</c>.</summary>
+    internal bool CanReload(string id)
+    {
+        lock (_started) return _directory != null && Chain(id) is { } chain && chain.All(host => host.Reloadable);
+    }
+
+    /// <summary>
+    /// Reloads a running package without restarting the server: its dependents stop first, then the package (each runs its
+    /// shutdown and cleanup, and its assemblies unload), and they start again from the files on disk with
+    /// <paramref name="settings"/>, gameplay included once the server runs. Returns the IDs that run again; a package that
+    /// fails to start stays off with its startup issue, as at server start.
+    /// </summary>
+    internal string[] Reload(string id, ServerSettings settings)
+    {
+        lock (_started)
+        {
+            if (_directory == null || Volatile.Read(ref _stopped) != 0 || Chain(id) is not { } chain || !chain.All(host => host.Reloadable))
+                return [];
+            var ids = chain.Select(host => host.Id).ToArray();
+            for (int i = chain.Count - 1; i >= 0; i--)
+            {
+                chain[i].Stop();
+                _started.Remove(chain[i]);
+            }
+            StartupIssues = StartupIssues.RemoveRange(ids);
+            publishIssues?.Invoke(StartupIssues);
+
+            ILookup<string, InstalledMod> installed;
+            try { installed = Discover(_directory, log); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                foreach (string stopped in ids) RecordIssue(stopped, skipped: false, $"Could not read mods directory '{_directory}': {ex.Message}");
+                log($"[Server mods] Reload of {id} failed: {ex.Message}");
+                return [];
+            }
+            var pending = ids.ToHashSet(Ids);
+            bool Running(string other) => _started.Any(host => Ids.Equals(host.Id, other));
+            bool Start(string other)
+            {
+                if (Running(other)) return true;
+                if (!pending.Remove(other)) return false;
+                try { return StartMod(_directory, installed, other, settings, _createMod, Start); }
+                catch (ModStartupException) { return false; }
+            }
+            foreach (string other in ids) Start(other);
+
+            if (_gameplayStarted)
+                foreach (var host in _started.Where(host => ids.Contains(host.Id, Ids)).ToArray())
+                {
+                    try { host.Mod.StartGameplay(); }
+                    catch (Exception ex)
+                    {
+                        try { HandleFailure(host.Id, ex); } catch (ModStartupException) { }
+                        host.Stop();
+                        _started.Remove(host);
+                    }
+                }
+            var back = ids.Where(Running).ToArray();
+            log(back.Length == ids.Length
+                ? $"[Server mods] {string.Join(", ", ids)} reloaded without a server restart."
+                : $"[Server mods] Reload of {id}: {string.Join(", ", ids.Except(back, Ids))} did not start again; see its startup issue.");
+            return back;
+        }
+    }
+
+    /// <summary>The package's verdict on settings about to be saved: null when it accepts them or does not run.</summary>
+    internal string? ValidateSettings(string id, JsonElement settings, string language)
+        => Call(id, mod => mod.ValidateSettings(settings, language), null, failure: ex => ex.Message);
+
+    internal IReadOnlyList<ServerModStatusLine> Status(string id, string group, string language)
+        => Call(id, mod => mod.Status(group, language), [], failure: _ => []);
+
+    internal string? RunAction(string id, string action, string language)
+        => Call(id, mod => mod.RunAction(action, language), null, failure: ex => ex.Message);
+
+    internal string? Label(string id, string kind, string value, string language)
+        => Call(id, mod => mod.Label(kind, value, language), null, failure: _ => null);
+
+    private T Call<T>(string id, Func<IServerMod, T> call, T notRunning, Func<Exception, T> failure)
+    {
+        lock (_started)
+        {
+            var host = _started.FirstOrDefault(host => Ids.Equals(host.Id, id));
+            if (host?.Mod is not { } mod) return notRunning;
+            try { return call(mod); }
+            catch (Exception ex)
+            {
+                ReportError(log, host.Label, ex);
+                return failure(ex);
+            }
+        }
+    }
+
+    internal bool ApplySettings(string id, JsonElement settings)
+    {
+        lock (_started)
+        {
+            var host = _started.FirstOrDefault(host => Ids.Equals(host.Id, id));
+            if (host?.Mod is not { } mod) return false;
+            try
+            {
+                if (!mod.ApplySettings(settings)) return false;
+            }
+            catch (Exception ex)
+            {
+                ReportError(log, host.Label, ex);
+                return false;
+            }
+            host.UpdateSettings(settings);
+            log($"[Server mods] {host.Label}: settings applied without a restart.");
+            return true;
+        }
     }
 
     internal void StartGameplay()
     {
+        _gameplayStarted = true;
         for (int i = 0; i < _started.Count; i++)
         {
             var host = _started[i];
@@ -122,13 +275,14 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
                     var entry = group.Single();
                     if (entry.Manifest is not { } manifest)
                         return ReferencesServerMod(entry.Path)
-                            ? new ServerModDescription(group.Key, null, null, null, null, IsStandalone: true)
+                            ? new ServerModDescription(group.Key, null, null, null, null, IsStandalone: true, ServerFile: Path.GetFileName(entry.Path))
                             : null;
-                    var schema = ServerModConfiguration.Read(manifest);
+                    var schema = ServerModConfiguration.Read(manifest, entry.IsLoose ? null : entry.Path);
                     string? name = manifest.TryGetProperty("settings", out var settings) ? ReadString(settings, "name") : null;
                     string? asset = Path.GetFileName(ReadString(manifest, "clientAsset"));
                     return new ServerModDescription(group.Key, name, ReadString(manifest, "version"),
-                        ClientModManifest.IsDllName(asset) ? asset : null, schema);
+                        ClientModManifest.IsDllName(asset) ? asset : null, schema, Author: ReadString(manifest, "author")?.Trim(),
+                        ServerFile: entry.IsLoose ? Path.GetFileName(entry.Path) : null);
                 }).OfType<ServerModDescription>().ToArray();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
@@ -162,7 +316,13 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         element.ValueKind == JsonValueKind.Object && element.TryGetProperty(key, out var value) &&
         value.ValueKind == JsonValueKind.String ? value.GetString() : null;
 
-    private sealed record InstalledMod(string Path, JsonElement? Manifest);
+    private sealed record InstalledMod(string Path, JsonElement? Manifest, bool IsLoose = false);
+
+    private static string ReadId(JsonElement manifest)
+    {
+        string? id = ReadString(manifest, "id");
+        return id != null && ModId.IsMatch(id) ? id : throw new InvalidDataException("Invalid or missing 'id'.");
+    }
 
     private static ILookup<string, InstalledMod> Discover(string directory, Action<string> log)
     {
@@ -184,16 +344,17 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         var installed = new List<(string Id, InstalledMod Mod)>();
         foreach (string package in packages.Order(StringComparer.Ordinal))
         {
+            string folder = Path.GetFileName(package);
+            if (folder.Equals(Paths.ModConfigFolder, StringComparison.OrdinalIgnoreCase) ||
+                folder.Equals(Paths.ModDataFolder, StringComparison.OrdinalIgnoreCase))
+                continue;
             try
             {
                 RejectLink(package);
                 using var file = File.OpenRead(RequirePackageFile(package, ManifestFile, ManifestFile));
                 using var document = JsonDocument.Parse(file);
                 var manifest = document.RootElement;
-                if (manifest.ValueKind != JsonValueKind.Object || !manifest.TryGetProperty("id", out var property) ||
-                    property.ValueKind != JsonValueKind.String || property.GetString() is not { } id || !ModId.IsMatch(id))
-                    throw new InvalidDataException("Invalid or missing 'id'.");
-                installed.Add((id, new InstalledMod(package, manifest.Clone())));
+                installed.Add((ReadId(manifest), new InstalledMod(package, manifest.Clone())));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
             {
@@ -204,8 +365,32 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         foreach (string assembly in standaloneAssemblies.Order(StringComparer.Ordinal))
         {
             string name = Path.GetFileName(assembly);
-            if (ModId.IsMatch(name) && name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
-                installed.Add((name, new InstalledMod(assembly, null)));
+            if (!name.EndsWith(".dll", StringComparison.OrdinalIgnoreCase)) continue;
+            try
+            {
+                RejectLink(assembly);
+                using var file = File.OpenRead(assembly);
+                byte[]? embedded;
+                try { embedded = EmbeddedServerModManifest.Read(file); }
+                catch (BadImageFormatException) { embedded = null; }
+                if (embedded == null)
+                {
+                    if (ModId.IsMatch(name)) installed.Add((name, new InstalledMod(assembly, null, IsLoose: true)));
+                    continue;
+                }
+                using var document = JsonDocument.Parse(embedded);
+                var manifest = document.RootElement;
+                string id = ReadId(manifest);
+                if (manifest.TryGetProperty("serverAssembly", out _) || manifest.TryGetProperty("clientAsset", out _) ||
+                    (manifest.TryGetProperty("settings", out var settings) && settings.ValueKind == JsonValueKind.Object &&
+                     settings.TryGetProperty("defaultsFile", out _)))
+                    throw new InvalidDataException("A single-file server mod uses its own assembly and inline defaults.");
+                installed.Add((id, new InstalledMod(assembly, manifest.Clone(), IsLoose: true)));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidDataException or JsonException)
+            {
+                ReportError(log, name, ex);
+            }
         }
 
         return installed.ToLookup(entry => entry.Id, entry => entry.Mod, StringComparer.OrdinalIgnoreCase);
@@ -240,7 +425,8 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             var manifest = installed.Manifest?.Deserialize<Manifest>();
             string modId = manifest?.Id ?? Path.GetFileName(installed.Path);
             string label = manifest == null ? modId : $"{Path.GetFileName(installed.Path)} ({modId})";
-            var schema = installed.Manifest is { } metadata ? ServerModConfiguration.Read(metadata) : null;
+            string packageDirectory = installed.IsLoose ? Path.GetDirectoryName(installed.Path)! : installed.Path;
+            var schema = installed.Manifest is { } metadata ? ServerModConfiguration.Read(metadata, installed.IsLoose ? null : installed.Path) : null;
             var configuration = ServerModConfiguration.Resolve(settings, modId, schema);
             if (!ServerModConfiguration.IsActive(schema, configuration))
                 return false;
@@ -254,13 +440,18 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             }
             // A package is its own folder; a standalone DLL lives in mods/ itself.
             host = new Host(log, label, ControlRoutes, configuration, modId, dependencies,
-                manifest == null ? Path.GetDirectoryName(installed.Path)! : installed.Path);
+                packageDirectory,
+                Path.GetFullPath(Path.Combine(directory, Paths.ModDataFolder, modId)))
+            { Reloadable = manifest?.Reloadable == true };
             string? clientPath = null;
-            var mod = manifest == null
-                ? LoadAssembly(Path.GetDirectoryName(installed.Path), installed.Path, null, host, modId, createMod)
+            if (manifest != null) ValidateManifestVersion(manifest);
+            var mod = installed.IsLoose
+                ? LoadAssembly(packageDirectory, installed.Path, null, host, modId, createMod)
                 : LoadPackage(installed.Path, manifest, host, createMod, out clientPath);
             mod.Initialize(host);
             host.Mod = mod;
+            // Clients already hold the package's client DLL: such a package never reloads.
+            if (clientPath != null) host.Reloadable = false;
             if (ClientModManifest.IsDllName(Path.GetFileName(clientPath)))
             {
                 string root = Path.GetDirectoryName(installed.Path);
@@ -301,14 +492,17 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         publishIssues?.Invoke(StartupIssues);
     }
 
-    private static IServerMod LoadPackage(string package, Manifest manifest, Host host,
-        Func<string, IServerMod>? createMod, out string? clientPath)
+    private static void ValidateManifestVersion(Manifest manifest)
     {
         if (string.IsNullOrWhiteSpace(manifest.Version))
             throw new InvalidDataException("Missing 'version'.");
         if (manifest.ServerApiVersion != ServerModApi.Version)
             throw new InvalidDataException($"Expected 'serverApiVersion' {ServerModApi.Version}, got {manifest.ServerApiVersion}.");
+    }
 
+    private static IServerMod LoadPackage(string package, Manifest manifest, Host host,
+        Func<string, IServerMod>? createMod, out string? clientPath)
+    {
         string assemblyPath = RequirePackageFile(package, manifest.ServerAssembly, "serverAssembly");
         clientPath = manifest.ClientAsset == null ? null : RequirePackageFile(package, manifest.ClientAsset, "clientAsset");
         if (string.Equals(clientPath, assemblyPath, StringComparison.OrdinalIgnoreCase))
@@ -390,16 +584,18 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         [property: JsonPropertyName("serverApiVersion")] int ServerApiVersion,
         [property: JsonPropertyName("serverAssembly")] string ServerAssembly,
         [property: JsonPropertyName("clientAsset")] string ClientAsset,
-        [property: JsonPropertyName("dependencies")] string[]? Dependencies);
+        [property: JsonPropertyName("dependencies")] string[]? Dependencies,
+        [property: JsonPropertyName("reloadable")] bool Reloadable = false);
 
     private sealed class Host(Action<string> log, string label, ServerModControlRoutes controlRoutes, JsonElement settings,
-        string id, string[] dependencies, string packageDirectory)
+        string id, string[] dependencies, string packageDirectory, string dataDirectory)
         : IServerModHost
     {
         private readonly Stack<Action> _cleanup = new();
         private bool _stopping;
         internal IServerMod Mod { get; set; }
         internal ClientModCatalog.Asset? ClientAsset { get; set; }
+        internal bool Reloadable { get; set; }
         internal string Id => id;
         internal string[] Dependencies => dependencies;
 
@@ -451,9 +647,17 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             [typeof(IItemWorld)] = Items,
         };
 
-        public JsonElement Settings => settings;
+        private readonly object _settingsLock = new();
+        private JsonElement _settings = settings;
+
+        public JsonElement Settings { get { lock (_settingsLock) return _settings; } }
+
+        internal string Label => label;
+
+        internal void UpdateSettings(JsonElement applied) { lock (_settingsLock) _settings = applied; }
 
         public string PackageDirectory => packageDirectory;
+        public string DataDirectory => dataDirectory;
 
         public T GetService<T>() where T : class => Services.TryGetValue(typeof(T), out var service)
             ? (T)service
@@ -532,6 +736,6 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
 }
 
 internal sealed record ServerModDescription(string Id, string? Name, string? Version, string? ClientAsset,
-    ServerModConfiguration? Configuration, bool IsStandalone = false);
+    ServerModConfiguration? Configuration, bool IsStandalone = false, string? Author = null, string? ServerFile = null);
 
 internal sealed record ServerModStartupIssue(bool Skipped, string Message);

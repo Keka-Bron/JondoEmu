@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Mods;
 
 namespace Jondo.Unity.Server.Network;
 
@@ -110,7 +111,12 @@ internal sealed class ClientModCatalog
 
             var file = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete, 65536,
                 FileOptions.Asynchronous | FileOptions.SequentialScan);
-            if (ClientModManifest.IsDllSize(file.Length)) return file;
+            if (ClientModManifest.IsDllSize(file.Length))
+            {
+                if (asset.RelativePath != asset.Name || !EmbeddedServerModManifest.IsPresent(file)) return file;
+                file.Dispose();
+                return null;
+            }
 
             file.Dispose();
             throw InvalidSize(asset.Name);

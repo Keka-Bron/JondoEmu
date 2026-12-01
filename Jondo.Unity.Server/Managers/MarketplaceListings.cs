@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Microsoft.Data.Sqlite;
+using Jondo.Unity.ServerMods;
 using ItemEffect = Jondo.Unity.Server.Managers.Equipment.ItemEffect;
 
 namespace Jondo.Unity.Server.Managers
@@ -190,7 +191,6 @@ namespace Jondo.Unity.Server.Managers
             var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             if (_schema) return connection;
-            _schema = true;
             using var create = connection.CreateCommand();
             create.CommandText = @"
                 CREATE TABLE IF NOT EXISTS MarketplaceListings (
@@ -219,6 +219,16 @@ namespace Jondo.Unity.Server.Managers
                     SoldAt INTEGER NOT NULL
                 );
                 CREATE INDEX IF NOT EXISTS idx_marketplace_sales_gid ON MarketplaceSales(Gid);
+                CREATE TABLE IF NOT EXISTS MarketplaceSystemPurchaseQuota (
+                    ListingId INTEGER PRIMARY KEY,
+                    BuyerCharacterId INTEGER NOT NULL,
+                    House INTEGER NOT NULL,
+                    SellerAccountId INTEGER NOT NULL,
+                    Purpose TEXT NOT NULL,
+                    At INTEGER NOT NULL
+                );
+                CREATE INDEX IF NOT EXISTS idx_marketplace_system_quota
+                    ON MarketplaceSystemPurchaseQuota(BuyerCharacterId, House, SellerAccountId, Purpose, At);
                 CREATE TABLE IF NOT EXISTS MarketplaceHistory (
                     Id INTEGER PRIMARY KEY AUTOINCREMENT,
                     SellerAccountId INTEGER NOT NULL,
@@ -233,6 +243,7 @@ namespace Jondo.Unity.Server.Managers
                 CREATE INDEX IF NOT EXISTS idx_marketplace_history_seller
                     ON MarketplaceHistory(SellerAccountId, At);";
             create.ExecuteNonQuery();
+            _schema = true;
             return connection;
         }
 
@@ -663,6 +674,79 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        internal static int PurchaseCount(long buyerCharacterId, int house, long sellerAccountId, string purpose, DateTimeOffset since)
+        {
+            lock (Gate)
+            {
+                using var connection = Open();
+                return PurchaseCount(connection, null, buyerCharacterId, house, sellerAccountId, purpose, since);
+            }
+        }
+
+        private static int PurchaseCount(SqliteConnection connection, SqliteTransaction? transaction,
+            long buyerCharacterId, int house, long sellerAccountId, string purpose, DateTimeOffset since)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "SELECT COUNT(*) FROM MarketplaceSystemPurchaseQuota " +
+                "WHERE BuyerCharacterId=$buyer AND House=$house AND SellerAccountId=$seller AND Purpose=$purpose AND At >= $since;";
+            command.Parameters.AddWithValue("$buyer", buyerCharacterId);
+            command.Parameters.AddWithValue("$house", house);
+            command.Parameters.AddWithValue("$seller", sellerAccountId);
+            command.Parameters.AddWithValue("$purpose", purpose);
+            command.Parameters.AddWithValue("$since", since.ToUnixTimeSeconds());
+            return Convert.ToInt32(command.ExecuteScalar());
+        }
+
+        internal static (Listing Listing, OfferView Offer)? BuyAndPayForMarket(int listingId, long price, MarketplaceSeller buyer,
+            DateTime nowUtc, MarketplacePurchaseQuota? quota)
+        {
+            Bank.EnsureTables();
+            lock (Gate)
+            {
+                Load();
+                if (!_listings.TryGetValue(listingId, out var listing) || listing.ExpiresUtc <= nowUtc
+                    || listing.Price != price || listing.SellerAccountId == buyer.AccountId
+                    || buyer.CharacterId <= 0 || !Marketplaces.TryGet(listing.House, out var house))
+                    return null;
+
+                using var connection = Open();
+                using var transaction = connection.BeginTransaction();
+                if (quota != null && !UsePurchaseQuota(connection, transaction, buyer.CharacterId, listing, quota, nowUtc))
+                    return null;
+                using var remove = connection.CreateCommand();
+                remove.Transaction = transaction;
+                remove.CommandText = "DELETE FROM MarketplaceListings WHERE Id=$id AND Price=$price;";
+                remove.Parameters.AddWithValue("$id", listing.Id);
+                remove.Parameters.AddWithValue("$price", price);
+                if (remove.ExecuteNonQuery() != 1 || !Bank.TryAddKamas(connection, transaction, listing.SellerAccountId, price))
+                    return null;
+                WriteSale(connection, transaction, listing, buyer.CharacterId, nowUtc);
+                WriteHistory(connection, transaction, listing, sold: true, nowUtc);
+                transaction.Commit();
+                return (listing, Unindex(listing, house.Lots));
+            }
+        }
+
+        private static bool UsePurchaseQuota(SqliteConnection connection, SqliteTransaction transaction, long buyerCharacterId,
+            Listing listing, MarketplacePurchaseQuota quota, DateTime nowUtc)
+        {
+            if (quota.Limit <= 0 || string.IsNullOrWhiteSpace(quota.Purpose)
+                || PurchaseCount(connection, transaction, buyerCharacterId, listing.House, listing.SellerAccountId, quota.Purpose, quota.Since) >= quota.Limit)
+                return false;
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "INSERT INTO MarketplaceSystemPurchaseQuota " +
+                "(ListingId, BuyerCharacterId, House, SellerAccountId, Purpose, At) VALUES ($id, $buyer, $house, $seller, $purpose, $at);";
+            command.Parameters.AddWithValue("$id", listing.Id);
+            command.Parameters.AddWithValue("$buyer", buyerCharacterId);
+            command.Parameters.AddWithValue("$house", listing.House);
+            command.Parameters.AddWithValue("$seller", listing.SellerAccountId);
+            command.Parameters.AddWithValue("$purpose", quota.Purpose);
+            command.Parameters.AddWithValue("$at", new DateTimeOffset(nowUtc).ToUnixTimeSeconds());
+            return command.ExecuteNonQuery() == 1;
+        }
+
         /// <summary>One listing by id, or null when it is not on sale.</summary>
         public static Listing? Find(int listingId)
         {
@@ -945,19 +1029,7 @@ namespace Jondo.Unity.Server.Managers
             try
             {
                 using var connection = Open();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "INSERT INTO MarketplaceHistory (SellerAccountId, House, Gid, Quantity, Effects, Kamas, Sold, At) " +
-                    "VALUES ($a, $h, $g, $q, $e, $k, $s, $t);";
-                command.Parameters.AddWithValue("$a", listing.SellerAccountId);
-                command.Parameters.AddWithValue("$h", listing.House);
-                command.Parameters.AddWithValue("$g", listing.Gid);
-                command.Parameters.AddWithValue("$q", listing.Quantity);
-                command.Parameters.AddWithValue("$e", listing.Effects ?? "");
-                command.Parameters.AddWithValue("$k", listing.Price);
-                command.Parameters.AddWithValue("$s", sold ? 1 : 0);
-                command.Parameters.AddWithValue("$t", new DateTimeOffset(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc)).ToUnixTimeSeconds());
-                command.ExecuteNonQuery();
+                WriteHistory(connection, null, listing, sold, nowUtc);
             }
             catch (Exception ex)
             {
@@ -965,28 +1037,52 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        private static void WriteHistory(SqliteConnection connection, SqliteTransaction? transaction, Listing listing, bool sold, DateTime nowUtc)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText =
+                "INSERT INTO MarketplaceHistory (SellerAccountId, House, Gid, Quantity, Effects, Kamas, Sold, At) " +
+                "VALUES ($a, $h, $g, $q, $e, $k, $s, $t);";
+            command.Parameters.AddWithValue("$a", listing.SellerAccountId);
+            command.Parameters.AddWithValue("$h", listing.House);
+            command.Parameters.AddWithValue("$g", listing.Gid);
+            command.Parameters.AddWithValue("$q", listing.Quantity);
+            command.Parameters.AddWithValue("$e", listing.Effects ?? "");
+            command.Parameters.AddWithValue("$k", listing.Price);
+            command.Parameters.AddWithValue("$s", sold ? 1 : 0);
+            command.Parameters.AddWithValue("$t", new DateTimeOffset(DateTime.SpecifyKind(nowUtc, DateTimeKind.Utc)).ToUnixTimeSeconds());
+            command.ExecuteNonQuery();
+        }
+
         private static void Record(Listing listing, long buyerCharacterId, DateTime nowUtc)
         {
             try
             {
                 using var connection = Open();
-                using var command = connection.CreateCommand();
-                command.CommandText =
-                    "INSERT INTO MarketplaceSales (House, Gid, Quantity, Price, SellerAccountId, BuyerCharacterId, " +
-                    "SoldAt) VALUES ($h, $g, $q, $p, $a, $b, $t);";
-                command.Parameters.AddWithValue("$h", listing.House);
-                command.Parameters.AddWithValue("$g", listing.Gid);
-                command.Parameters.AddWithValue("$q", listing.Quantity);
-                command.Parameters.AddWithValue("$p", listing.Price);
-                command.Parameters.AddWithValue("$a", listing.SellerAccountId);
-                command.Parameters.AddWithValue("$b", buyerCharacterId);
-                command.Parameters.AddWithValue("$t", new DateTimeOffset(nowUtc).ToUnixTimeSeconds());
-                command.ExecuteNonQuery();
+                WriteSale(connection, null, listing, buyerCharacterId, nowUtc);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Marketplaces] Could not record the sale of listing {listing.Id}: {ex.Message}");
             }
+        }
+
+        private static void WriteSale(SqliteConnection connection, SqliteTransaction? transaction, Listing listing, long buyerCharacterId, DateTime nowUtc)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText =
+                "INSERT INTO MarketplaceSales (House, Gid, Quantity, Price, SellerAccountId, BuyerCharacterId, " +
+                "SoldAt) VALUES ($h, $g, $q, $p, $a, $b, $t);";
+            command.Parameters.AddWithValue("$h", listing.House);
+            command.Parameters.AddWithValue("$g", listing.Gid);
+            command.Parameters.AddWithValue("$q", listing.Quantity);
+            command.Parameters.AddWithValue("$p", listing.Price);
+            command.Parameters.AddWithValue("$a", listing.SellerAccountId);
+            command.Parameters.AddWithValue("$b", buyerCharacterId);
+            command.Parameters.AddWithValue("$t", new DateTimeOffset(nowUtc).ToUnixTimeSeconds());
+            command.ExecuteNonQuery();
         }
     }
 }

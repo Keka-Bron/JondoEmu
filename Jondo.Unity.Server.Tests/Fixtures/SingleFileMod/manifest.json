@@ -1,0 +1,12 @@
+{
+  "id": "fixture.single",
+  "version": "1.0.0",
+  "author": "Example Studio",
+  "serverApiVersion": 2,
+  "reloadable": true,
+  "settings": {
+    "name": "Single-file fixture",
+    "defaults": { "greeting": "bonjour" },
+    "fields": []
+  }
+}

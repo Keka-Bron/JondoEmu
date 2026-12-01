@@ -4,7 +4,7 @@ namespace Jondo.Unity.Server.UI;
 internal sealed class ServerSettingsEditor
 {
     private ServerSettings _saved;
-    private readonly ServerSettings _running;
+    private ServerSettings _running;
     internal ServerSettings Edited { get; }
     internal bool Dirty => Edited.DiffersFrom(_saved);
     internal bool Pending => _saved.DiffersFrom(_running);
@@ -16,6 +16,9 @@ internal sealed class ServerSettingsEditor
         _running = running.Copy();
         Edited = saved.Copy();
     }
+
+    /// <summary>The running settings after packages applied saved settings live, so they no longer count as pending.</summary>
+    internal void AdoptRunning(ServerSettings running) => _running = running.Copy();
 
     internal void Save(Action<ServerSettings> write)
     {

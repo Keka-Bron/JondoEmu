@@ -70,6 +70,9 @@ namespace Jondo.Unity.Tests.Economy
             if (line == null) return;
             Assert.Equal(items.Roll(853, 7), items.Roll(853, 7));
             Assert.Null(items.Template(-1));
+            // Tradable follows the marketplace's binding rule: 853 can be listed, 1710 carries an account link.
+            Assert.True(items.Tradable(853));
+            if (items.Template(1710) != null) Assert.False(items.Tradable(1710));
 
             string atMax = items.Forge(853, 7, new Dictionary<int, int> { [line.Effect] = line.Max }, new HashSet<int>(), new Dictionary<int, int>());
             Assert.Contains(Equipment.ParseEffects(atMax), e => e.Effect == line.Effect && e.Value == line.Max);
@@ -85,6 +88,48 @@ namespace Jondo.Unity.Tests.Economy
                 new HashSet<int>(), new Dictionary<int, int>()));
             Assert.Throws<ArgumentException>(() => items.Forge(853, 7, new Dictionary<int, int>(), new HashSet<int>(),
                 new Dictionary<int, int> { [line.Effect] = 1 }));
+
+            // A signature as the signature rune gives it; a hunting weapon only for a weapon.
+            var signed = Equipment.ParseEffects(items.Signed(atMax, "Econome"));
+            Assert.Contains(signed, e => e.Effect == Forgemagic.CraftedBy && e.Text == "Econome");
+            Assert.Single(Equipment.ParseEffects(items.Signed(items.Signed(atMax, "A"), "B")), e => e.Effect == Forgemagic.CraftedBy);
+            Assert.Throws<ArgumentException>(() => items.Signed(atMax, " "));
+            bool weapon = template.Lines.Any(l => l.WeaponDamage);
+            if (weapon) Assert.Contains(Equipment.ParseEffects(items.Hunting(853, atMax)), e => e.Effect == 795);
+            else Assert.Throws<ArgumentException>(() => items.Hunting(853, atMax));
+
+            // A weapon's neutral damage turned into fire at 85 %, as the strongest potion gives it; any other line untouched.
+            if (items.Template(44) is { } sword && sword.Lines.Any(l => l.Effect == 100 && l.WeaponDamage))
+            {
+                var natural = items.Roll(44, 3);
+                var fire = Equipment.ParseEffects(items.ElementChanged(44, natural, 99, 85));
+                var damage = sword.Lines.Single(l => l.Effect == 100);
+                Assert.DoesNotContain(fire, e => e.Effect == 100);
+                var converted = Assert.Single(fire, e => e.Effect == 99);
+                Assert.Equal((Math.Max(1, damage.Min * 85 / 100), Math.Max(1, damage.Max * 85 / 100)), ((int)converted.DiceNum, (int)converted.DiceSide));
+                Assert.Equal(Equipment.ParseEffects(natural).Count, fire.Count);
+                Assert.Throws<ArgumentOutOfRangeException>(() => items.ElementChanged(44, natural, 100, 85));
+                Assert.Throws<ArgumentOutOfRangeException>(() => items.ElementChanged(44, natural, 99, 0));
+            }
+            if (!template.Lines.Any(l => l.Effect == 100 && l.WeaponDamage))
+                Assert.Throws<ArgumentException>(() => items.ElementChanged(853, atMax, 99, 85));
+
+            // A pet and a ride at a level, as the game grows them; nothing for an item that does not grow.
+            Assert.Null(items.Growth(853));
+            if (items.Growth(1711) is { } pet)
+            {
+                Assert.Equal(0, pet.MinLevel);
+                var at80 = Equipment.ParseEffects(items.Grown(1711, 80, 7));
+                Assert.Contains(at80, e => e.Effect == Pets.Level && e.Value == 80);
+                Assert.Contains(Equipment.ParseEffects(items.Grown(1711, pet.MinLevel, 7)), e => e.Effect == Pets.Level && e.Value == 0);
+                Assert.Throws<ArgumentOutOfRangeException>(() => items.Grown(1711, pet.MaxLevel + 1, 7));
+            }
+            if (items.Growth(33000) is { } ride)
+            {
+                Assert.Equal(1, ride.MinLevel);
+                Assert.Contains(Equipment.ParseEffects(items.Grown(33000, ride.MaxLevel, 7)), e => e.Effect == Rides.Level && e.Value == ride.MaxLevel);
+                Assert.Equal(items.Grown(33000, 1, 7), items.Grown(33000, 1, 7));
+            }
 
             var runes = items.Runes();
             Assert.NotEmpty(runes);

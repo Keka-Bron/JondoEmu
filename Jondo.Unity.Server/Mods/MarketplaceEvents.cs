@@ -15,6 +15,20 @@ internal static class MarketplaceEvents
     internal static void Bought(MarketplaceListings.Listing listing, long buyerCharacterId)
         => Each(listing, (hook, l) => hook.ListingBought(l, buyerCharacterId));
 
+    internal static string PurchasedEffects(MarketplaceListings.Listing listing)
+    {
+        var hooks = ServerModHooks.All<IMarketplacePurchaseEffects>();
+        if (hooks.Count == 0) return listing.Effects;
+        var view = ToContract(listing);
+        string effects = listing.Effects;
+        foreach (var hook in hooks)
+        {
+            try { effects = hook.PurchasedEffects(view, effects) ?? effects; }
+            catch (Exception ex) { Console.WriteLine($"[Server mods] A purchase effects hook failed: {ex.Message}"); }
+        }
+        return effects;
+    }
+
     internal static void Added(MarketplaceListings.Listing listing)
         => Each(listing, (hook, l) => hook.ListingAdded(l));
 

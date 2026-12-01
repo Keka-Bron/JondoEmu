@@ -8,7 +8,7 @@ namespace Jondo.Unity.Server.Mods;
 /// <see cref="IMarketplaceWorld"/> over <see cref="MarketplaceListings"/>: the same checks as a player's sale (accepted item
 /// type, lot size, level), one transaction per batch, then a refresh of the open marketplace windows.
 /// </summary>
-internal sealed class MarketplaceWorld : IMarketplaceWorld
+internal sealed class MarketplaceWorld : IMarketplaceWorld, IMarketplaceSystemPurchases
 {
     public IReadOnlyList<MarketplaceHouse> Houses()
         => Marketplaces.All.Select(h => new MarketplaceHouse(h.Id, h.MaxItemLevel, h.MaxListings, h.ItemTypes, h.Lots)).ToArray();
@@ -85,13 +85,22 @@ internal sealed class MarketplaceWorld : IMarketplaceWorld
     }
 
     public MarketplaceListing? BuyForMarket(int listingId, long price, MarketplaceSeller buyer)
+        => BuyForMarket(listingId, price, buyer, null);
+
+    public int PurchaseCount(MarketplaceSeller buyer, int houseId, long sellerAccountId, string purpose, DateTimeOffset since)
+        => MarketplaceListings.PurchaseCount(buyer.CharacterId, houseId, sellerAccountId, purpose, since);
+
+    public MarketplaceListing? BuyForMarket(int listingId, long price, MarketplaceSeller buyer, MarketplacePurchaseQuota? quota)
     {
-        var target = MarketplaceListings.Find(listingId);
-        if (target == null || target.SellerAccountId == buyer.AccountId) return null;
-        var bought = MarketplaceListings.BuyListing(listingId, price, buyer.CharacterId, DateTime.UtcNow, out _);
+        var bought = MarketplaceListings.BuyAndPayForMarket(listingId, price, buyer, DateTime.UtcNow, quota);
         if (bought == null) return null;
         var (listing, offer) = bought.Value;
-        MarketplaceHandler.PaySellerAsync(listing).GetAwaiter().GetResult();
+        try
+        {
+            BankHandler.RefreshWindowsAsync(listing.SellerAccountId, null).GetAwaiter().GetResult();
+            MarketplaceHandler.NotifySellerPaidAsync(listing).GetAwaiter().GetResult();
+        }
+        catch (Exception ex) { Console.WriteLine($"[Server mods] Marketplace sale notification failed: {ex.Message}"); }
         if (Marketplaces.TryGet(listing.House, out var house)) Refresh(house, offer, false);
         return MarketplaceEvents.ToContract(listing);
     }

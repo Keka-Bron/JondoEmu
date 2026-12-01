@@ -350,7 +350,7 @@ namespace Jondo.Unity.Server.Handlers
 
             me.State.Kamas -= listing.Price;
             DatabaseManager.SaveCurrentCharacter();
-            var received = TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects);
+            var received = TradeHandler.Receive(listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
             if (received == null)
             {
                 me.State.Kamas += listing.Price;
@@ -383,6 +383,11 @@ namespace Jondo.Unity.Server.Handlers
                                   $"the {listing.Price} kamas of listing {listing.Id}.");
                 return;
             }
+            await NotifySellerPaidAsync(listing);
+        }
+
+        internal static async Task NotifySellerPaidAsync(MarketplaceListings.Listing listing)
+        {
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller == null || !seller.IsInWorld) return;
             await SendAsync(seller, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
@@ -589,6 +594,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller == null || !seller.IsInWorld) return;
+            using var viewer = SessionContext.Push(seller);
             var window = seller.State.Marketplace;
             if (window != null && window.Selling && window.House == listing.House)
                 await SendAsync(seller, Op.Ken, MarketplaceProtocol.BuildSellerRemoved(listing.Id));
@@ -607,6 +613,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var window = session.State.Marketplace;
                 if (window == null || window.House != house.Id || !window.Follows(offer.Gid)) continue;
+                using var viewer = SessionContext.Push(session);
                 if (offer.Gone)
                 {
                     await SendAsync(session, Op.Kgv, MarketplaceProtocol.BuildOfferRemoved(offer.Gid, offer.ItemType, offer.Id));
