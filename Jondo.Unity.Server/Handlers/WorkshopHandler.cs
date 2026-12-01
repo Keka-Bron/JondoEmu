@@ -119,11 +119,8 @@ namespace Jondo.Unity.Server.Handlers
 
         public static bool IsOpen => SessionContext.State.Workshop != null;
 
-        private static Task SendAsync(NetworkStream stream, string opcode, byte[] body)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, body));
-
-        private static Task SendAsync(GameSession? session, string opcode, byte[] body)
-            => session == null ? Task.CompletedTask : session.SendAsync(ConnectionProtocol.Push(opcode, body));
+        private static Task SendAsync(GameSession? recipient, Game.GameEvent message)
+            => recipient?.SendAsync(message) ?? Task.CompletedTask;
 
         // ─── Open and close ─────────────────────────────────────────────────────────────────
 
@@ -220,20 +217,19 @@ namespace Jondo.Unity.Server.Handlers
         // ─── The craft bench ────────────────────────────────────────────────────────────────
 
         /// <summary>kew: a recipe picked in the list fills the bench with the stacks it needs.</summary>
-        public static async Task SelectRecipeAsync(NetworkStream stream, byte[] payload)
+        public static async Task SelectRecipeAsync(GameSession session, int result)
         {
-            var bench = SessionContext.State.Workshop;
-            byte[]? kew = ConnectionProtocol.ReadPayload(payload, Op.Kew);
-            if (bench == null || bench.Magus || bench.Breaker || kew == null) return;
+            using var actor = SessionContext.Push(session);
+            var bench = session.State.Workshop;
+            if (bench == null || bench.Magus || bench.Breaker) return;
 
-            int result = (int)VarOf(kew, 2);
             if (!CraftHandler.TryResolveRecipe(bench.SkillId, result, out var recipe, out string error))
             {
                 Console.WriteLine($"[Workshop] Recipe {result} refused: {error}");
                 return;
             }
 
-            await EmptyBenchAsync(stream, bench);
+            await EmptyBenchAsync(session, bench);
             foreach (var ingredient in recipe.Ingredients)
             {
                 int left = ingredient.Quantity;
@@ -243,7 +239,7 @@ namespace Jondo.Unity.Server.Handlers
                     int take = Math.Min(left, stack.Quantity);
                     bench.Slots.Add((stack.Uid, take));
                     left -= take;
-                    await SendAsync(stream, Op.Kfb, WorkshopProtocol.BuildAdded(stack.Template, stack.Effects, take, stack.Uid));
+                    await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(stack, take), solo: true));
                 }
             }
             Console.WriteLine($"[Workshop] Recipe {result}: {bench.Slots.Count} stack(s) on the bench.");
@@ -254,22 +250,23 @@ namespace Jondo.Unity.Server.Handlers
         /// table -- the item, a rune in its slot, the signature in its own.
         /// </summary>
         /// <returns>False when no workshop is open, so the chest gets it.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, int delta, long uid)
+        public static async Task<bool> MoveAsync(GameSession session, int delta, long uid)
         {
-            var bench = SessionContext.State.Workshop;
+            using var actor = SessionContext.Push(session);
+            var bench = session.State.Workshop;
             if (bench == null) return false;
             if (uid == 0 || delta == 0) return true;
 
             if (bench.Recycle != null)
             {
-                await RecycleHandler.MoveAsync(stream, bench, delta, uid);
+                await RecycleHandler.MoveAsync(session.Stream!, bench, delta, uid);
                 return true;
             }
 
             var item = Equipment.ByUid(uid);
             if (bench.Magus)
             {
-                await MoveOnTableAsync(stream, bench, item, uid, delta);
+                await MoveOnTableAsync(session, bench, item, uid, delta);
                 return true;
             }
 
@@ -281,46 +278,44 @@ namespace Jondo.Unity.Server.Handlers
             int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
             if (now == had) return true;
 
-            bool withFloat = !bench.Breaker;
+            bool solo = !bench.Breaker;
             if (now == 0)
             {
                 bench.Slots.RemoveAt(index);
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
             }
             else if (index < 0)
             {
                 bench.Slots.Add((uid, now));
-                await SendAsync(stream, Op.Kfb, WorkshopProtocol.BuildAdded(item!.Template, item.Effects, now, uid, withFloat));
+                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now), solo));
             }
             else
             {
                 bench.Slots[index] = (uid, now);
-                await SendAsync(stream, Op.Kex, WorkshopProtocol.BuildModified(item!.Template, item.Effects, now, uid));
+                await session.SendAsync(new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, now)], false));
             }
             return true;
         }
 
         /// <summary>kdx: how many times to craft.</summary>
-        public static async Task CountAsync(NetworkStream stream, byte[] payload)
+        public static async Task CountAsync(GameSession session, int count)
         {
-            var bench = SessionContext.State.Workshop;
-            byte[]? kdx = ConnectionProtocol.ReadPayload(payload, Op.Kdx);
-            if (bench == null || bench.Magus || bench.Breaker || kdx == null) return;
+            var bench = session.State.Workshop;
+            if (bench == null || bench.Magus || bench.Breaker) return;
 
-            bench.Count = (int)Math.Clamp(VarOf(kdx, 1), 1, MaxCount);
-            await SendAsync(stream, Op.Kgl, WorkshopProtocol.BuildCount(bench.Count));
+            bench.Count = Math.Clamp(count, 1, MaxCount);
+            await session.SendAsync(new Game.ExchangeCraftCountModifiedEvent(bench.Count));
         }
 
         /// <summary>kep in a workshop: the craft button, or the magus' "apply the rune in the slot".</summary>
         /// <returns>False when no workshop is open, so a trade gets it.</returns>
-        public static async Task<bool> CraftAsync(GameSession session, byte[] payload)
+        public static async Task<bool> CraftAsync(GameSession session, bool ready)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
             var bench = SessionContext.State.Workshop;
             if (bench == null) return false;
-            byte[]? kep = ConnectionProtocol.ReadPayload(payload, Op.Kep);
-            if (kep == null || bench.Breaker || VarOf(kep, 1) == 0) return true;
+            if (bench.Breaker || !ready) return true;
 
             if (bench.Recycle != null)
             {
@@ -369,7 +364,7 @@ namespace Jondo.Unity.Server.Handlers
                             : null;
             if (refusal != null)
             {
-                await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildImpossible());
+                await session.SendAsync(WorkshopMessages.Impossible());
                 Console.WriteLine($"[Workshop] Craft refused: {refusal}.");
                 return true;
             }
@@ -393,7 +388,7 @@ namespace Jondo.Unity.Server.Handlers
                     int take = Math.Min(left, item.Quantity);
                     if (await ConsumeAsync(session, item, take)) owed[item.Template] = left - take;
                 }
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
             }
             bench.Slots.Clear();
             foreach (var gid in owed.Keys.ToList())
@@ -410,7 +405,7 @@ namespace Jondo.Unity.Server.Handlers
             // has was «consumed» in silence, and the craft came out of it all the same.
             if (owed.Values.Any(unspent => unspent > 0))
             {
-                await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildImpossible());
+                await session.SendAsync(WorkshopMessages.Impossible());
                 await SendPodsAsync(session);
                 Console.WriteLine($"[Workshop] Craft of {recipe.ResultId} stopped: some ingredients could not be spent.");
                 return true;
@@ -421,8 +416,8 @@ namespace Jondo.Unity.Server.Handlers
             int seconds = signatures == 0
                 ? Managers.Almanax.ChancesMet(count, Managers.Almanax.BonusPercent(Managers.Almanax.BonusType.SecondItem, atWork), Dice)
                 : 0;
-            var (reportEffects, reportUid) = await ProduceAsync(stream, recipe.ResultId, template!, count + seconds, signatures);
-            await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildCrafted(recipe.ResultId, reportEffects, count + seconds, reportUid));
+            var (reportEffects, reportUid) = await ProduceAsync(session, recipe.ResultId, template!, count + seconds, signatures);
+            await session.SendAsync(WorkshopMessages.Crafted(recipe.ResultId, reportEffects, count + seconds, reportUid));
 
             int experience = 0;
             if (recipe.JobId != BaseJob)
@@ -442,7 +437,7 @@ namespace Jondo.Unity.Server.Handlers
             if (bench.Count > 1)
             {
                 bench.Count = 1;
-                await SendAsync(stream, Op.Kgl, WorkshopProtocol.BuildCount(1));
+                await session.SendAsync(new Game.ExchangeCraftCountModifiedEvent(1));
             }
 
             Console.WriteLine($"[Workshop] Crafted {count} x {recipe.ResultId} (recipe level {recipe.ResultLevel}, " +
@@ -458,7 +453,6 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task WrapAsync(GameSession session, Bench bench)
         {
-            var stream = session.Stream;
             var laid = bench.Slots
                 .Select(s => (Item: Equipment.ByUid(s.Uid), s.Quantity))
                 .Where(s => s.Item != null && s.Item.Position == Equipment.Bag)
@@ -475,26 +469,26 @@ namespace Jondo.Unity.Server.Handlers
                             : null;
             if (refusal != null)
             {
-                await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildImpossible());
+                await session.SendAsync(WorkshopMessages.Impossible());
                 Console.WriteLine($"[Workshop] Wrapping refused: {refusal}.");
                 return;
             }
 
-            if (!await ConsumeAsync(SessionContext.Current, paper!, 1) || !await ConsumeAsync(SessionContext.Current, content!, 1))
+            if (!await ConsumeAsync(session, paper!, 1) || !await ConsumeAsync(session, content!, 1))
             {
-                await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildImpossible());
+                await session.SendAsync(WorkshopMessages.Impossible());
                 Console.WriteLine("[Workshop] Wrapping stopped: the paper or the thing could not be spent.");
                 return;
             }
             foreach (var (uid, _) in bench.Slots.ToList())
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
             bench.Slots.Clear();
 
             var effects = Forgemagic.Signed(Forgemagic.Roll(template!, Dice), GiftWrapping.WrappedBy, SessionContext.State.CharacterName);
             var created = Equipment.Create(present, 1, effects);
             if (created != null)
-                await SendAsync(stream, Op.Itf, WorkshopProtocol.BuildItemsArrived(new[] { Arrival(created) }));
-            await SendAsync(stream, Op.Kdr, WorkshopProtocol.BuildCrafted(present, effects, 1, created?.Uid ?? 0));
+                await session.SendAsync(new Game.ObjectsAddedEvent([InventoryMessages.FromCatalogue.InventoryItem(created)]));
+            await session.SendAsync(WorkshopMessages.Crafted(present, effects, 1, created?.Uid ?? 0));
             await SendPodsAsync(session);
             if (created != null)
                 await Managers.Achievements.CountAsync(session, "EC", present);
@@ -510,7 +504,7 @@ namespace Jondo.Unity.Server.Handlers
         /// on its own, and so is anything signed. Returns what kdr reports.
         /// </summary>
         private static async Task<(IReadOnlyList<Equipment.ItemEffect> Effects, long Uid)> ProduceAsync(
-            NetworkStream stream, int gid, Forgemagic.Template template, int count, int signatures)
+            GameSession session, int gid, Forgemagic.Template template, int count, int signatures)
         {
             string name = SessionContext.State.CharacterName;
             // Today's Almanax may make what is crafted in this city better (its type 11).
@@ -522,13 +516,13 @@ namespace Jondo.Unity.Server.Handlers
                 var stack = BagStacksOf(gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
                 if (stack != null && Equipment.Rewrite(stack, stack.Quantity + count, stack.Effects.ToList()))
                 {
-                    await SendAsync(stream, Op.Itu, WorkshopProtocol.BuildStackGrew(stack.Uid, stack.Quantity));
+                    await session.SendAsync(new Game.ObjectsQuantityEvent([new(checked((int)stack.Uid), stack.Quantity)]));
                     return (effects, stack.Uid);
                 }
 
                 var created = Equipment.Create(gid, count, effects);
                 if (created == null) return (effects, 0);
-                await SendAsync(stream, Op.Itf, WorkshopProtocol.BuildItemsArrived(new[] { Arrival(created) }));
+                await session.SendAsync(new Game.ObjectsAddedEvent([InventoryMessages.FromCatalogue.InventoryItem(created)]));
                 return (effects, created.Uid);
             }
 
@@ -541,12 +535,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (created != null) arrived.Add(created);
             }
             if (arrived.Count == 0) return (Array.Empty<Equipment.ItemEffect>(), 0);
-            await SendAsync(stream, Op.Itf, WorkshopProtocol.BuildItemsArrived(arrived.Select(Arrival)));
+            await session.SendAsync(new Game.ObjectsAddedEvent(arrived.Select(InventoryMessages.FromCatalogue.InventoryItem).ToArray()));
             return (arrived[0].Effects, arrived[0].Uid);
         }
-
-        private static (int, IReadOnlyList<Equipment.ItemEffect>, int, long) Arrival(Equipment.Item item)
-            => (item.Template, item.Effects, item.Quantity, item.Uid);
 
         // ─── The magus table ────────────────────────────────────────────────────────────────
 
@@ -554,10 +545,10 @@ namespace Jondo.Unity.Server.Handlers
         /// kcr on a magus table: a rune goes into the rune slot, the signature into its own, and
         /// on a table of one's own an item of the table's types onto it.
         /// </summary>
-        private static async Task MoveOnTableAsync(NetworkStream stream, Bench bench, Equipment.Item? item, long uid, int delta)
+        private static async Task MoveOnTableAsync(GameSession session, Bench bench, Equipment.Item? item, long uid, int delta)
         {
             var customer = bench.Commission == null ? null : SessionRegistry.FindByCharacter(bench.Commission.CustomerId);
-            bool withFloat = bench.Commission == null;
+            bool solo = bench.Commission == null;
 
             if (delta < 0)
             {
@@ -565,8 +556,8 @@ namespace Jondo.Unity.Server.Handlers
                 else if (bench.SignatureSlot?.Uid == uid && !bench.SignatureSlot.Value.Customers) bench.SignatureSlot = null;
                 else if (bench.Item == uid && bench.Commission == null) bench.Item = 0;
                 else return;
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
-                await SendAsync(customer, Op.Kfs, WorkshopProtocol.BuildRemoved(uid, remote: true));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
+                await SendAsync(customer, WorkshopMessages.Removed(uid, remote: true));
                 return;
             }
 
@@ -578,13 +569,13 @@ namespace Jondo.Unity.Server.Handlers
                 var slot = signature ? bench.SignatureSlot : bench.RuneSlot;
                 if (slot != null)
                 {
-                    await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(slot.Value.Uid));
-                    await SendAsync(customer, Op.Kfs, WorkshopProtocol.BuildRemoved(slot.Value.Uid, remote: true));
+                    await session.SendAsync(WorkshopMessages.Removed(slot.Value.Uid));
+                    await SendAsync(customer, WorkshopMessages.Removed(slot.Value.Uid, remote: true));
                 }
                 if (signature) bench.SignatureSlot = (uid, false);
                 else bench.RuneSlot = (uid, false);
-                await SendAsync(stream, Op.Kfb, WorkshopProtocol.BuildAdded(item.Template, item.Effects, 1, uid, withFloat));
-                await SendAsync(customer, Op.Kfb, WorkshopProtocol.BuildAdded(item.Template, item.Effects, 1, uid, false, remote: true));
+                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, 1), solo));
+                await SendAsync(customer, WorkshopMessages.Added(WorkshopMessages.Stack(item!, 1), false, remote: true));
                 return;
             }
 
@@ -599,26 +590,25 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             if (bench.Item != 0 && bench.Item != uid)
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(bench.Item));
+                await session.SendAsync(WorkshopMessages.Removed(bench.Item));
             bench.Item = uid;
-            await SendAsync(stream, Op.Kfb, WorkshopProtocol.BuildAdded(item.Template, item.Effects, 1, uid));
+            await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, 1), solo: true));
         }
 
         /// <summary>kcj: one rune out of the bag, straight onto the item on the magus table.</summary>
-        public static async Task RuneAsync(GameSession session, byte[] payload)
+        public static async Task RuneAsync(GameSession session, int objectUid, int requestUid)
         {
             using var context = SessionContext.Push(session);
             var bench = SessionContext.State.Workshop;
-            byte[]? kcj = ConnectionProtocol.ReadPayload(payload, Op.Kcj);
-            if (bench == null || !bench.Magus || kcj == null) return;
+            if (bench == null || !bench.Magus) return;
 
-            var rune = Equipment.ByUid(VarOf(kcj, 1));
+            var rune = Equipment.ByUid(objectUid);
             if (rune == null || rune.Position != Equipment.Bag)
             {
                 Console.WriteLine("[Workshop] Rune refused: no such rune in the bag.");
                 return;
             }
-            await ApplyAsync(session, bench, session, rune, typed: true);
+            await ApplyAsync(session, bench, session, rune, requestUid);
         }
 
         /// <summary>kep on a magus table: the rune in the slot goes onto the item.</summary>
@@ -635,7 +625,7 @@ namespace Jondo.Unity.Server.Handlers
                 bench.RuneSlot = null;
                 return;
             }
-            await ApplyAsync(session, bench, owner, rune, typed: false);
+            await ApplyAsync(session, bench, owner, rune, directRequestUid: null);
         }
 
         /// <summary>
@@ -643,10 +633,9 @@ namespace Jondo.Unity.Server.Handlers
         /// whichever bag it lives. On a commission's table the customer sees every step too.
         /// </summary>
         private static async Task ApplyAsync(GameSession crafter, Bench bench, GameSession runeOwner,
-                                              Equipment.Item rune, bool typed)
+                                              Equipment.Item rune, int? directRequestUid)
         {
             using var context = SessionContext.Push(crafter);
-            var stream = crafter.Stream;
             var commission = bench.Commission;
             if (commission != null) await commission.Gate.WaitAsync();
             try
@@ -684,7 +673,7 @@ namespace Jondo.Unity.Server.Handlers
                             : Forgemagic.TranscendenceRefusal(template, item.Effects, t);
                     if (refusal != null)
                     {
-                        await RefuseTranscendenceAsync(stream, customer, item, typed, rune.Template, refusal);
+                        await RefuseTranscendenceAsync(crafter, customer, item, directRequestUid, rune.Template, refusal);
                         return;
                     }
                     result = god || Dice.Next(100) < t.Chance
@@ -737,10 +726,10 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 // 1. The rune enters (kcj only: a slotted rune is already on the table).
-                if (typed)
+                if (directRequestUid.HasValue)
                 {
-                    await SendAsync(stream, Op.Kfb, WorkshopProtocol.BuildAdded(rune.Template, rune.Effects, 1, rune.Uid, commission == null));
-                    await SendAsync(customer, Op.Kfb, WorkshopProtocol.BuildAdded(rune.Template, rune.Effects, 1, rune.Uid, false, remote: true));
+                    await crafter.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(rune!, 1), commission == null));
+                    await SendAsync(customer, WorkshopMessages.Added(WorkshopMessages.Stack(rune!, 1), false, remote: true));
                 }
 
                 // 2. The magus' experience, when it went in.
@@ -764,38 +753,35 @@ namespace Jondo.Unity.Server.Handlers
                 if (!runeSpent)
                 {
                     // A rune that could not be spent does nothing to the item.
-                    if (!typed) bench.RuneSlot = null;
+                    if (!directRequestUid.HasValue) bench.RuneSlot = null;
                     Console.WriteLine($"[Workshop] Rune {rune.Template} could not be spent; the item is left as it was.");
                     return;
                 }
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(runeUid));
-                await SendAsync(customer, Op.Kfs, WorkshopProtocol.BuildRemoved(runeUid, remote: true));
-                if (!typed) bench.RuneSlot = null;
+                await crafter.SendAsync(WorkshopMessages.Removed(runeUid));
+                await SendAsync(customer, WorkshopMessages.Removed(runeUid, remote: true));
+                if (!directRequestUid.HasValue) bench.RuneSlot = null;
 
                 // 4. So is the signature laid beside it.
                 if (signature != null && signatureOwner != null)
                 {
                     long signatureUid = signature.Uid;
                     await ConsumeAsync(signatureOwner, signature, 1);
-                    await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(signatureUid));
-                    await SendAsync(customer, Op.Kfs, WorkshopProtocol.BuildRemoved(signatureUid, remote: true));
+                    await crafter.SendAsync(WorkshopMessages.Removed(signatureUid));
+                    await SendAsync(customer, WorkshopMessages.Removed(signatureUid, remote: true));
                     bench.SignatureSlot = null;
                 }
 
                 // 5. The item, in its owner's bag and on both screens.
                 CommissionHandler.As(itemOwner, () => Equipment.Rewrite(item, item.Quantity, result.Effects));
-                byte[] kdr = WorkshopProtocol.BuildRuneResult(result, item.Template, item.Uid);
-                await SendAsync(stream, Op.Kdr, kdr);
-                await SendAsync(stream, Op.Kex, WorkshopProtocol.BuildModified(item.Template, item.Effects, 1, item.Uid));
-                await SendAsync(customer, Op.Kdr, kdr);
-                await SendAsync(customer, Op.Kex, WorkshopProtocol.BuildModified(item.Template, item.Effects, 1, item.Uid, remote: true));
+                var craftResult = WorkshopMessages.RuneResult(result, item);
+                await crafter.SendAsync(craftResult);
+                await crafter.SendAsync(new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], false));
+                await SendAsync(customer, craftResult);
+                await SendAsync(customer, new Game.ExchangeObjectsModifiedEvent([WorkshopMessages.Stack(item!, 1)], true));
                 if (ReferenceEquals(runeOwner, crafter) || ReferenceEquals(signatureOwner, crafter))
                     await SendPodsAsync(crafter);
-                if (typed)
-                {
-                    await SendAsync(stream, Op.Kdb, WorkshopProtocol.BuildRuneDone());
-                    await SendAsync(customer, Op.Kdb, WorkshopProtocol.BuildRuneDone());
-                }
+                if (directRequestUid is int uid)
+                    await crafter.SendAsync(new Game.ExchangeObjectMoveAndSetReadyResponse(), uid);
                 if (commission != null) commission.Worked = true;
 
                 Console.WriteLine($"[Workshop] Rune {rune.Template} on {item.Template}" +
@@ -814,41 +800,37 @@ namespace Jondo.Unity.Server.Handlers
         /// A transcendence that cannot go on: "receta fallida", the item as it was, and the rune
         /// left where it was -- nothing is spent on a rune the item refuses.
         /// </summary>
-        private static async Task RefuseTranscendenceAsync(NetworkStream stream, GameSession? customer, Equipment.Item item,
-                                                           bool typed, int runeGid, string why)
+        private static async Task RefuseTranscendenceAsync(GameSession session, GameSession? customer, Equipment.Item item,
+                                                           int? directRequestUid, int runeGid, string why)
         {
             var unchanged = new Forgemagic.Result
             {
                 Outcome = Forgemagic.Outcome.Failure, PoolChange = Forgemagic.PoolChange.Same,
                 Pool = Forgemagic.PoolOf(item.Effects), Effects = item.Effects.ToList(),
             };
-            byte[] kdr = WorkshopProtocol.BuildRuneResult(unchanged, item.Template, item.Uid);
-            await SendAsync(stream, Op.Kdr, kdr);
-            await SendAsync(customer, Op.Kdr, kdr);
-            if (typed)
-            {
-                await SendAsync(stream, Op.Kdb, WorkshopProtocol.BuildRuneDone());
-                await SendAsync(customer, Op.Kdb, WorkshopProtocol.BuildRuneDone());
-            }
+            var craftResult = WorkshopMessages.RuneResult(unchanged, item);
+            await session.SendAsync(craftResult);
+            await SendAsync(customer, craftResult);
+            if (directRequestUid is int uid)
+                await session.SendAsync(new Game.ExchangeObjectMoveAndSetReadyResponse(), uid);
             Console.WriteLine($"[Workshop] Transcendence {runeGid} refused on {item.Template}: {why}.");
         }
 
         // ─── The grinder ────────────────────────────────────────────────────────────────────
 
         /// <summary>kbj: everything on the grinder breaks into runes.</summary>
-        public static async Task BreakAsync(GameSession session, byte[] payload)
+        public static async Task BreakAsync(GameSession session, Game.ExchangeDecraftRequest request)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
             var bench = SessionContext.State.Workshop;
-            byte[]? kbj = ConnectionProtocol.ReadPayload(payload, Op.Kbj);
-            if (bench == null || !bench.Breaker || kbj == null || bench.Slots.Count == 0) return;
+            if (bench == null || !bench.Breaker || !request.Ready || bench.Slots.Count == 0) return;
 
             var me = session;
-            int focus = FocusOf(kbj);
-            await SendAsync(stream, Op.Kgt, WorkshopProtocol.BuildReady(true, me.CharacterId));
+            int focus = request.FocusActionId;
+            await session.SendAsync(new Game.ExchangeReadyEvent(true, me.CharacterId));
 
-            var report = new List<(long Uid, IReadOnlyList<(int Rune, int Quantity)> Runes, float Coefficient)>();
+            var report = new List<Game.ExchangeDecraftResult>();
             var gained = new Dictionary<int, int>();
             int brokenUnits = 0;
             foreach (var (uid, quantity) in bench.Slots.ToList())
@@ -870,38 +852,17 @@ namespace Jondo.Unity.Server.Handlers
                 Breaking.Broke(item.Template, units);
 
                 foreach (var (rune, n) in runes) gained[rune] = (gained.TryGetValue(rune, out int had) ? had : 0) + n;
-                report.Add((uid, runes.Select(r => (r.Key, r.Value)).ToList(), (float)coefficient));
+                report.Add(new(checked((int)uid), runes.Select(r => new Game.Rune(r.Key, r.Value)).ToArray(),
+                    (float)coefficient, (float)coefficient));
             }
             bench.Slots.Clear();
 
             foreach (var (rune, n) in gained) await GiveAsync(stream, rune, n);
             await SendPodsAsync(me);
-            await SendAsync(stream, Op.Kfp, WorkshopProtocol.BuildBroken(report));
+            await session.SendAsync(new Game.ExchangeDecraftResultEvent(report));
             await Managers.Achievements.CountAsync(session, "Eu", 0, brokenUnits, defer: stream == null);   // «¿Y si lo parto?»
             Console.WriteLine($"[Workshop] Broke {report.Count} item(s){(focus != 0 ? $", focus on effect {focus}" : "")}: " +
                               string.Join(", ", gained.Select(g => $"{g.Value} x {g.Key}")) + ".");
-        }
-
-        /// <summary>
-        /// The characteristic a breaking focuses on, if any. No capture focuses: kbj carries ready
-        /// in f2 and the step in f3, and leaves f1 and f4, two int32, unused. Whichever of them
-        /// comes set is taken for the focus -- an effect, or a rune whose effect it is -- and the
-        /// raw frame goes to the console so that the first real one settles which it is.
-        /// </summary>
-        private static int FocusOf(byte[] kbj)
-        {
-            long f1 = VarOf(kbj, 1), f4 = VarOf(kbj, 4);
-            if (f1 == 0 && f4 == 0) return 0;
-            Console.WriteLine($"[Workshop] Breaking with f1={f1} f4={f4}: kbj {Convert.ToHexString(kbj)}");
-            foreach (long candidate in new[] { f1, f4 })
-            {
-                if (candidate <= 0 || candidate > int.MaxValue) continue;
-                int value = (int)candidate;
-                if (Breaking.BaseRuneOf(value) != null) return value;
-                var rune = Forgemagic.RuneOf(value);
-                if (rune != null) return rune.Value.Effect;
-            }
-            return 0;
         }
 
         /// <summary>
@@ -990,23 +951,22 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             });
             if (!done) return false;
-            if (left <= 0)
-                await SendAsync(owner, Op.Ium, ConnectionProtocol.BuildItemGone(uid));
-            else
-                await SendAsync(owner, Op.Ivj, inWorkshop ? WorkshopProtocol.BuildStackUsed(uid, left)
-                                                          : ConnectionProtocol.BuildItemQuantity(uid, left));
+            await owner.SendAsync(left > 0 && inWorkshop
+                ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)uid), left),
+                    [new(left, Game.ObjectStorage.Inventory)])
+                : InventoryMessages.StackRemaining(uid, Math.Max(left, 0)));
             return true;
         }
 
-        private static async Task EmptyBenchAsync(NetworkStream stream, Bench bench)
+        private static async Task EmptyBenchAsync(GameSession session, Bench bench)
         {
             foreach (var (uid, _) in bench.Slots)
-                await SendAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
             bench.Slots.Clear();
         }
 
         private static Task SendPodsAsync(GameSession session)
-            => SendAsync(session, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State)));
+            => InventoryMessages.WeighAsync(session);
 
         /// <summary>The bag's stacks of a template, oldest first. Worn items never go into a workshop.</summary>
         private static IEnumerable<Equipment.Item> BagStacksOf(int gid)
@@ -1026,13 +986,6 @@ namespace Jondo.Unity.Server.Handlers
             // for a soul: the bamboo pieces of «La desglaciación» ask «Qa=582&Qo<3821&Qo!3821&PO!34206»,
             // 3821 being «bring the prototype 11292», shown the whole step long.
             return Managers.ItemCriteria.Holds(SoulCaptureHandler.AsCarried(criterion));
-        }
-
-        private static long VarOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-                if (f.FieldNumber == field && f.WireType == 0) return f.VarIntValue;
-            return 0;
         }
     }
 }

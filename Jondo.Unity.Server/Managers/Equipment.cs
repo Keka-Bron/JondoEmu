@@ -726,7 +726,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (!InvisibleItems.Conceal(gid, onto.Uid))
                     await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectQuantityEvent(
-                        Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, new(checked((int)onto.Uid), onto.Quantity)));
+                        Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, new(checked((int)onto.Uid), onto.Quantity), []));
                 Arrived(gid);
                 return new HavenBagStore.StoredItem { Uid = onto.Uid, Gid = gid, Quantity = quantity, Effects = effects };
             }

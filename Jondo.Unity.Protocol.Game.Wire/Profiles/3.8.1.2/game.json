@@ -4,6 +4,13 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "keu": {
+      "name": "Rune",
+      "fields": {
+        "fzsk": "RuneId",
+        "fzsl": "Quantity"
+      }
+    },
     "iwc": { "name": "ObjectUseRequest", "kind": "request", "fields": { "fufa": "ObjectUid" } },
     "iwv": { "name": "ObjectUseMultipleRequest", "kind": "request", "fields": { "fuhp": "ObjectUid", "fuhq": "Quantity" } },
     "ixo": { "name": "ObjectUseOnCharacterRequest", "kind": "request", "fields": { "fukp": "PlayerId", "fukq": "ObjectUid" } },
@@ -578,6 +585,7 @@
       "name": "ObjectQuantityEvent",
       "fields": {
         "fudh": "Origin",
+        "fudi": "StorageQuantities",
         "fudj": "Object"
       },
       "oneofs": {},
@@ -2429,6 +2437,7 @@
       "oneofs": {
         "fzrm": {
           "member": "ComplementCase",
+          "noneType": "ExchangeCraftResultEventComplementCaseNone",
           "cases": {
             "fzrj": {
               "type": "ExchangeCraftResultEventComplementCaseObjectGid",
@@ -9430,6 +9439,7 @@
     "itd": {
       "name": "JobExperienceOtherPlayerUpdateEvent",
       "fields": {
+        "fttl": "Experience",
         "fttn": "PlayerId"
       },
       "kind": "event"
@@ -9485,7 +9495,9 @@
     },
     "itx": {
       "name": "JobCrafterDirectorySettingsRequest",
-      "fields": {},
+      "fields": {
+        "ftwu": "Settings"
+      },
       "kind": "request"
     },
     "ity": {
@@ -9957,7 +9969,11 @@
     },
     "kdc": {
       "name": "ExchangeMultiCraftRequestedEvent",
-      "fields": {},
+      "fields": {
+        "fzkv": "Role",
+        "fzkw": "OtherId",
+        "fzkx": "InitiatorId"
+      },
       "kind": "event"
     },
     "kdd": {
@@ -10001,20 +10017,26 @@
     "kdo": {
       "name": "ExchangeObjectsModifiedEvent",
       "fields": {
-        "fznd": "Objects"
+        "fznd": "Objects",
+        "fzne": "Remote"
       },
       "kind": "event"
     },
     "kdq": {
       "name": "ExchangeMultiCraftParticipantStartedEvent",
       "fields": {
+        "fznn": "CrafterJobLevel",
         "fzno": "SkillId"
       },
       "kind": "event"
     },
     "kdt": {
       "name": "ExchangeDecraftRequest",
-      "fields": {},
+      "fields": {
+        "fzny": "Ready",
+        "fzob": "Step",
+        "fzoc": "FocusActionId"
+      },
       "kind": "request"
     },
     "kdu": {
@@ -10067,7 +10089,10 @@
     },
     "kep": {
       "name": "ExchangeObjectMoveFromBagRequest",
-      "fields": {},
+      "fields": {
+        "fzrq": "Quantity",
+        "fzrr": "ObjectUid"
+      },
       "kind": "request"
     },
     "ket": {
@@ -10088,11 +10113,18 @@
     },
     "kew": {
       "name": "ExchangeDecraftResult",
-      "fields": {}
+      "fields": {
+        "fzsp": "Runes",
+        "fzsq": "ObjectUid",
+        "fzsr": "BonusMin",
+        "fzss": "BonusMax"
+      }
     },
     "kfa": {
       "name": "ExchangeSmithMagicRuneRequest",
-      "fields": {},
+      "fields": {
+        "fztb": "ObjectUid"
+      },
       "kind": "request"
     },
     "kfj": {
@@ -10156,6 +10188,11 @@
         "fzwx": "MinimalPrices"
       }
     },
+    "kgc": {
+      "name": "ExchangeObjectMoveAndSetReadyResponse",
+      "fields": {},
+      "kind": "response"
+    },
     "kgg": {
       "name": "ExchangeAcceptRequest",
       "fields": {},
@@ -10216,6 +10253,7 @@
     "khf": {
       "name": "ExchangeReadyEvent",
       "fields": {
+        "gadb": "CharacterId",
         "gadd": "Ready"
       },
       "kind": "event"
@@ -10231,12 +10269,16 @@
     },
     "kht": {
       "name": "ExchangeErrorEvent",
-      "fields": {},
+      "fields": {
+        "gaep": "ErrorType"
+      },
       "kind": "event"
     },
     "khu": {
       "name": "JobBookSubscriptionRequest",
-      "fields": {},
+      "fields": {
+        "gaew": "JobsId"
+      },
       "kind": "request"
     },
     "khv": {
@@ -10263,13 +10305,18 @@
     },
     "kif": {
       "name": "ExchangeMultiCraftRequest",
-      "fields": {},
+      "fields": {
+        "gaga": "TargetId",
+        "gagb": "ExchangeType",
+        "gage": "SkillId"
+      },
       "kind": "request"
     },
     "kig": {
       "name": "ExchangeObjectAddedToBagEvent",
       "fields": {
-        "gagi": "Object"
+        "gagi": "Object",
+        "gagj": "Remote"
       },
       "kind": "event"
     },
@@ -10373,6 +10420,21 @@
     }
   },
   "enums": {
+    "khq": {
+      "name": "ExchangeError",
+      "values": {
+        "evol": "RequestImpossible",
+        "evom": "RequestCharacterOccupied",
+        "evon": "RequestCharacterJobNotEquipped",
+        "evoo": "RequestCharacterToolTooFar",
+        "evop": "RequestCharacterOverloaded",
+        "evoq": "RequestCharacterNotSubscriber",
+        "evor": "RequestCharacterGuest",
+        "evos": "BidSearchError",
+        "evot": "SellError",
+        "evou": "BuyError"
+      }
+    },
     "ldt": {
       "name": "TeleporterType",
       "values": {

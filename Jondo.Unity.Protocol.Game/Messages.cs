@@ -266,9 +266,11 @@ public sealed record ExchangeBuyRequest(int ObjectGid, int Quantity) : GameReque
 
 public sealed record ExchangeCraftResultEvent(CraftResult Result, ExchangeCraftResultEventComplementCase ComplementCase) : GameEvent;
 
+[JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseNone), "None")]
 [JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseObjectGid), "ObjectGid")]
 [JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseObject), "Object")]
 public abstract record ExchangeCraftResultEventComplementCase;
+public sealed record ExchangeCraftResultEventComplementCaseNone : ExchangeCraftResultEventComplementCase;
 public sealed record ExchangeCraftResultEventComplementCaseObjectGid(int Value) : ExchangeCraftResultEventComplementCase;
 public sealed record ExchangeCraftResultEventComplementCaseObject(ExchangeCraftResultWithObjectDescription Value) : ExchangeCraftResultEventComplementCase;
 
@@ -284,7 +286,11 @@ public sealed record ExchangeObjectRemovedEvent(int ObjectUid, bool Remote) : Ga
 
 public sealed record ExchangeObjectRemovedFromBagEvent(int ObjectUid, bool Remote) : GameEvent;
 
+#if JONDO_PROTOCOL_3_8_1_2
 public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float FmPower) : GameEvent;
+#else
+public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float? FmPower) : GameEvent;
+#endif
 
 public sealed record FightAIFighterInformation(FightAIFighterInformationCase FighterCase);
 
@@ -1084,7 +1090,7 @@ public sealed record ObjectMovementEvent(int ObjectUid, int Position) : GameEven
 
 public enum ObjectOrigin { OriginUndefined, OriginQuest, Unknown2, Unknown3 }
 
-public sealed record ObjectQuantityEvent(ObjectOrigin Origin, ObjectUidWithQuantity Object) : GameEvent;
+public sealed record ObjectQuantityEvent(ObjectOrigin Origin, ObjectUidWithQuantity Object, IReadOnlyList<ObjectStorageQuantity> StorageQuantities) : GameEvent;
 
 public sealed record ObjectSetPositionRequest(int Quantity, int ObjectUid, int Position) : GameRequest;
 

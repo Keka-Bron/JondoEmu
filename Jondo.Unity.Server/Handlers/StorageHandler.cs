@@ -193,7 +193,7 @@ namespace Jondo.Unity.Server.Handlers
                 var arrived = new Game.StorageObjectUpdateEvent(items.StoredItem(deposit.InStorage));
                 int from = checked((int)deposit.FromUid);
                 Game.GameEvent left = deposit.LeftInBag == 0 ? new Game.ObjectDeletedEvent(from)
-                    : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(from, deposit.LeftInBag));
+                    : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(from, deposit.LeftInBag), []);
 
                 if (!goneFirst) await session.SendAsync(arrived);
                 await session.SendAsync(left);
@@ -215,7 +215,7 @@ namespace Jondo.Unity.Server.Handlers
                 RefreshLegacyInventory(character);
 
                 Game.GameEvent arrived = withdrawal.Merged
-                    ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity))
+                    ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), [])
                     : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, items.StoredItem(withdrawal.InBag));
                 Game.GameEvent left = withdrawal.LeftInStorage == null
                     ? new Game.StorageObjectRemovedEvent(checked((int)withdrawal.FromUid))

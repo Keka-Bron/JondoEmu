@@ -99,24 +99,20 @@ namespace Jondo.Unity.Tests.Economy
                 await As(asked, TradeHandler.AcceptAsync);
                 Assert.True(trade.Accepted);
 
-                await As(asker, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 4_000).Build())));
-                await As(asked, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 99_999).Build())));
+                await TradeHandler.KamasAsync(asker, 4_000);
+                await TradeHandler.KamasAsync(asked, 99_999);
                 Assert.Equal(4_000, trade.KamasOf(asker.CharacterId));
                 Assert.Equal(3_000, trade.KamasOf(asked.CharacterId));   // no more than one has
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 9).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
                 Assert.Contains(asker.CharacterId, trade.Ready);
 
                 // A change on the table takes the "ready" back.
-                await As(asked, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 2_000).Build())));
+                await TradeHandler.KamasAsync(asked, 2_000);
                 Assert.Empty(trade.Ready);
 
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 Assert.True(trade.Ended);
                 Assert.Null(asker.State.Trade);
@@ -196,9 +192,8 @@ namespace Jondo.Unity.Tests.Economy
                 await TradeHandler.MoveAsync(asker, 1, whole);
                 await TradeHandler.MoveAsync(asker, 4, stack);
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 using (SessionContext.Push(asker))
                 {
@@ -264,9 +259,8 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(3 * weight, (long)opened.Fields.Find(f => f.FieldNumber == 5)!.VarIntValue);
                 Assert.DoesNotContain(opened.Fields, f => f.FieldNumber == 8);   // the asked carries nothing
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 var mine = seen.ConvertAll(p => codec.ReadEnvelope(p))
                                .FindAll(e => e.Alias == Op.Keq)

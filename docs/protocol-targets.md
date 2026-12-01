@@ -93,9 +93,14 @@ Both profiles run the same harvest and settlement path, including level-up, gath
 protector encounters and raid salt. The gatherer receives inventory and profession events;
 the salt pool's raid state update goes only to that raid's participants and watchers.
 
-Both profiles open, refresh and close craft and smithmagic stations, and distinguish the
-grinder's fusion and breaking skills. The artisans' book opens with the jobs for its map.
-Beta omits the unbound storage-tags refresh.
+Both profiles use typed requests and events for craft selection, ingredient moves, count,
+settlement, rune application, focused grinding and two-player commissions. The grinder takes
+an effect ID and reports each broken UID's rune yields and min/max bonus. Impossible craft
+has no result complement; a rune can explicitly report `NoChange`. August solo additions
+carry an explicit zero FM power; grinder and commission additions omit it. Both profiles reply
+to direct rune requests with an empty `ExchangeObjectMoveAndSetReadyResponse` and the request UID
+(August `kdb`, beta `kgc`; see [field omission policy](populated-unmapped-fields.md#direct-smithmagic-rune-response)).
+Beta also omits the unbound storage-tags refresh.
 
 ### Interaction bindings and remaining producers
 
@@ -115,8 +120,8 @@ in either direction) through the requesting session. An accepted trade has first
 buttons it supports, then an open chest or bin, then the account bank. Selected deposits transfer
 whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
 `kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
-and dialog closes likewise select the open window by session state on both targets. Trade readiness still uses
-its raw notification to identify the player. Bank kamas moves, guild chest tab-to-tab moves,
+and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
+the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves,
 breeding operations and founding confirmations retain legacy paths.
 
 Both profiles now browse, quote, list, reprice, withdraw and buy lots in the requesting player's
@@ -146,11 +151,9 @@ session's open offer and debit its server-side fare. These are not missing beta 
 
 Remaining producer work is distinct from those bindings:
 
-- Artisan directory list requests, entries and live updates are typed. Entries advertise the
-  character's gender and leave legendary crafting disabled pending a per-character quest unlock.
-  Changing directory settings and toggling listings still use legacy requests.
-- Workshop ingredient moves and recipe/decrafter execution still use `WorkshopHandler`'s raw
-  exchange paths. Opening the selected activity does not enable those requests on beta.
+- The artisan directory opens with the map's jobs. Settings changes and subscription toggles
+  send typed acknowledgements to the artisan and live updates to readers of the selected job.
+  Entries leave legendary crafting disabled pending a per-character quest unlock.
 - Quest prop and inventory puzzle clicks send mapped deletion and remainder events through
   `Equipment.TakeAsync`; `BonusItemHandler.PlaceAsync` sends the mapped item in its bonus slot.
 - Dream doors, fountains, property, storage and special-service clicks use the same dispatcher

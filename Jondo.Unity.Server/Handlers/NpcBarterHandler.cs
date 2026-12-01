@@ -1,6 +1,7 @@
 using Jondo.Protocol;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using System;
@@ -46,7 +47,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The uids the NPC's side shows its offer under, out of the way of real ones.</summary>
-        private const long OfferUid = 9_000_000_000_000L;
+        private const int OfferUid = 2_043_514_880; // int32 value of the original synthetic UID (9_000_000_000_000).
 
         private static Dictionary<int, List<Recipe>>? _recipes;
 
@@ -96,12 +97,12 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr with the window open: a stack laid down, more or less of it, or taken back.</summary>
         /// <returns>False when no barter is open.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, int delta, long uid)
+        public static async Task<bool> MoveAsync(GameSession session, int delta, long uid)
         {
-            var barter = SessionContext.State.Barter;
+            var barter = session.State.Barter;
             if (barter == null) return false;
 
-            var item = Equipment.ByUid(uid);
+            var item = session.State.EquipmentItems.GetValueOrDefault(uid);
             int index = barter.Laid.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? barter.Laid[index].Quantity : 0;
             int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
@@ -110,30 +111,31 @@ namespace Jondo.Unity.Server.Handlers
             if (now == 0)
             {
                 barter.Laid.RemoveAt(index);
-                await WriteAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
+                await session.SendAsync(WorkshopMessages.Removed(uid));
             }
             else
             {
                 if (index >= 0) barter.Laid[index] = (uid, now);
                 else barter.Laid.Add((uid, now));
-                await WriteAsync(stream, Op.Kfb, TradeProtocol.BuildLaid(item!.Template, item.Effects, now, uid, remote: false));
+                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now)));
             }
-            await OfferAsync(stream, barter);
+            await OfferAsync(session, barter);
             return true;
         }
 
         /// <summary>What the NPC answers for what lies on the table, shown on its side.</summary>
-        private static async Task OfferAsync(NetworkStream stream, Barter barter)
+        private static async Task OfferAsync(GameSession session, Barter barter)
         {
             for (int i = 0; i < barter.Offer.Count; i++)
-                await WriteAsync(stream, Op.Kfs, WorkshopProtocol.BuildRemoved(OfferUid + i, remote: true));
+                await session.SendAsync(WorkshopMessages.Removed(OfferUid + i, remote: true));
 
-            barter.Offer = Answer(barter);
+            barter.Offer = Answer(session, barter);
             for (int i = 0; i < barter.Offer.Count; i++)
             {
                 var (gid, count) = barter.Offer[i];
                 if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) continue;
-                await WriteAsync(stream, Op.Kfb, TradeProtocol.BuildLaid(gid, Equipment.ParseEffects(effects), count, OfferUid + i, remote: true));
+                var item = InventoryMessages.FromCatalogue.Item(gid, Equipment.ParseEffects(effects), count, OfferUid + i);
+                await session.SendAsync(WorkshopMessages.Added(new(Equipment.Bag, false, item), remote: true));
             }
         }
 
@@ -142,12 +144,12 @@ namespace Jondo.Unity.Server.Handlers
         /// exact one first (sixteen beers are a gratrooll), then the dearest that fits a whole number
         /// of times (four beers are two eggs).
         /// </summary>
-        private static List<(int Item, int Count)> Answer(Barter barter)
+        private static List<(int Item, int Count)> Answer(GameSession session, Barter barter)
         {
             var laid = new Dictionary<int, int>();
             foreach (var (uid, quantity) in barter.Laid)
             {
-                var item = Equipment.ByUid(uid);
+                var item = session.State.EquipmentItems.GetValueOrDefault(uid);
                 if (item == null) continue;
                 laid[item.Template] = laid.GetValueOrDefault(item.Template) + quantity;
             }
@@ -176,47 +178,45 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kep with the window open: the swap is made, if the NPC has something to give.</summary>
         /// <returns>False when no barter is open.</returns>
-        public static async Task<bool> ReadyAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> ReadyAsync(GameSession session, bool ready)
         {
-            var barter = SessionContext.State.Barter;
+            var barter = session.State.Barter;
             if (barter == null) return false;
-            if (barter.Offer.Count == 0) return true;
+            if (!ready || barter.Offer.Count == 0) return true;
 
             // What lies on the table is looked at again, now: the offer was reckoned when the last
             // stack was laid, and a stack can leave the bag since without a kcr -- traded away,
             // sold, used, banked -- or the character walk off. The NPC then gave for nothing.
-            var laid = barter.Laid.Select(l => (Equipment.ByUid(l.Uid), l.Quantity)).ToList();
-            bool here = Npcs.Find(SessionContext.State.MapId, barter.ActorId) != null;
+            var laid = barter.Laid.Select(l => (session.State.EquipmentItems.GetValueOrDefault(l.Uid), l.Quantity)).ToList();
+            bool here = Npcs.Find(session.MapId, barter.ActorId) != null;
             bool whole = laid.All(l => l.Item1 != null && l.Item1.Position == Equipment.Bag && l.Item1.Quantity >= l.Quantity);
-            var offer = here && whole ? Answer(barter) : new List<(int Item, int Count)>();
+            var offer = here && whole ? Answer(session, barter) : new List<(int Item, int Count)>();
             if (offer.Count == 0)
             {
                 Console.WriteLine($"[Barter] {barter.NpcId}: what was laid is no longer there; nothing swapped.");
-                SessionContext.State.Barter = null;
-                await WriteAsync(stream, Op.Khd, TradeProtocol.BuildClosed(done: false));
+                await CloseAsync(session);
                 return true;
             }
             barter.Offer = offer;
 
             foreach (var (item, quantity) in laid)
             {
-                if (await Equipment.TakeAsync(stream, item!.Template, quantity)) continue;
+                if (await Equipment.TakeAsync(session, item!.Template, quantity)) continue;
                 Console.WriteLine($"[Barter] {barter.NpcId}: {quantity}x{item.Template} could not be taken; nothing given.");
-                SessionContext.State.Barter = null;
-                await WriteAsync(stream, Op.Khd, TradeProtocol.BuildClosed(done: false));
+                await CloseAsync(session);
                 return true;
             }
             foreach (var (gid, count) in barter.Offer)
             {
-                if (!await Equipment.GiveAsync(stream, gid, count)) continue;
-                await WriteAsync(stream, Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                    InfoMessages.ItemGained, count.ToString(System.Globalization.CultureInfo.InvariantCulture),
-                    gid.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+                if (!await Equipment.GiveAsync(session, gid, count)) continue;
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    InfoMessages.ItemGained, [count.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                    gid.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
             }
             Console.WriteLine($"[Barter] {barter.NpcId}: {string.Join(", ", barter.Offer.Select(o => $"{o.Count}x{o.Item}"))} " +
                               $"for {string.Join(", ", laid.Select(l => $"{l.Quantity}x{l.Item1!.Template}"))}.");
-            SessionContext.State.Barter = null;
-            await WriteAsync(stream, Op.Khd, TradeProtocol.BuildClosed(done: true));
+            session.State.Barter = null;
+            await session.SendAsync(new Game.ExchangeLeaveEvent(true, Game.DialogType.DialogExchange));
             return true;
         }
 
@@ -230,7 +230,5 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
-        private static Task WriteAsync(NetworkStream stream, string op, byte[] body)
-            => NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(op, body));
     }
 }

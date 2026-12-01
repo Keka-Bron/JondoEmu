@@ -598,15 +598,9 @@ namespace Jondo.Unity.Server.Network
                         else if (FightOps.Contains(op) || op == Op.Kaq || op == Op.Jzy || op == Op.Hqa || op == Op.Kme || op == "jwz")
                             await GameNodeProxy.DispatchTypedAsync(session, GameNodeProxy.DecodeRequest(session, frame),
                                 new GameEntryService(session, new GameEntryBackend()));
-                        else if (GameNodeProxy.DecodeRequest(session, frame) is { Content: Game.SpellVariantActivationRequest or Game.ObjectUseRequest or Game.ObjectSetPositionRequest } itemFrame)
+                        else if (GameNodeProxy.DecodeRequest(session, frame) is { Content: Game.SpellVariantActivationRequest or Game.ObjectUseRequest or Game.ObjectSetPositionRequest
+                            or Game.ExchangeSetCraftRecipeRequest or Game.ExchangeReadyRequest or Game.ExchangeMoveKamaRequest } itemFrame)
                             await GameNodeProxy.DispatchTypedAsync(session, itemFrame, new GameEntryService(session, new GameEntryBackend()));
-                        // A workshop's recipe chosen and crafted, as the craft window sends them: a
-                        // quest's «Fabricar» objective played without dragging items about the screen.
-                        else if (op == Op.Kew) await WorkshopHandler.SelectRecipeAsync(stream, frame);
-                        // In an NPC's barter, the ready button makes the swap.
-                        else if (op == Op.Kep && SessionContext.State.Workshop == null && SessionContext.State.Barter != null)
-                            await NpcBarterHandler.ReadyAsync(stream, frame);
-                        else if (op == Op.Kep) await WorkshopHandler.CraftAsync(session, frame);
                         // An NPC clicked for one of its actions (Gobiere Trokeur's «Intercambiar»), and a
                         // stack laid on his barter's table.
                         else if (op == Op.Iov && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.NpcGenericActionRequest action)
@@ -615,8 +609,8 @@ namespace Jondo.Unity.Server.Network
                         // gift-wrapping table, though a harness never closed an earlier barter.
                         else if (op == Op.Kcr && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.ExchangeObjectMoveRequest move)
                         {
-                            if (session.State.Workshop != null) await WorkshopHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
-                            else await NpcBarterHandler.MoveAsync(stream, move.Quantity, move.ObjectUid);
+                            if (session.State.Workshop != null) await WorkshopHandler.MoveAsync(session, move.Quantity, move.ObjectUid);
+                            else await NpcBarterHandler.MoveAsync(session, move.Quantity, move.ObjectUid);
                         }
                         // The characteristics window's confirm, its paid totals per characteristic:
                         // points spent while placing for a fight, which the fight has to start with.
@@ -624,9 +618,6 @@ namespace Jondo.Unity.Server.Network
                             await CharacteristicsHandler.Live.SpendAsync(session, upgrade);
                         // And its reset, which gives them all back.
                         else if (op == "kuh") await CharacteristicsHandler.Live.ResetAsync(session);
-                        // Kamas laid in a trade, as typing them in the exchange window sends: the
-                        // keyboard does not reach a harness client in the background.
-                        else if (op == Op.Kee) await TradeHandler.KamasAsync(stream, frame);
                         // A document's «start the quest» button (a wanted poster's), with the document open.
                         else if (op == "ido" && GameNodeProxy.DecodeRequest(session, frame)?.Content is Jondo.Unity.Protocol.Game.QuestStartRequest start)
                             await QuestHandler.StartFromDocumentAsync(session, start);

@@ -253,19 +253,29 @@ public sealed record ExchangeAcceptRequest() : GameRequest;
 public sealed record ExchangeCraftCountModifiedEvent(int Count) : GameEvent;
 public sealed record ExchangeCraftCountRequest(int Count) : GameRequest;
 public sealed record ExchangeCraftPaymentModifiedEvent(long Kamas) : GameEvent;
-public sealed record ExchangeDecraftRequest() : GameRequest;
-public sealed record ExchangeDecraftResult();
+public sealed record ExchangeDecraftRequest(bool Ready, int Step, int FocusActionId) : GameRequest;
+public sealed record Rune(int RuneId, int Quantity);
+public sealed record ExchangeDecraftResult(int ObjectUid, IReadOnlyList<Rune> Runes, float BonusMin, float BonusMax);
 public sealed record ExchangeDecraftResultEvent(IReadOnlyList<ExchangeDecraftResult> Results) : GameEvent;
 public sealed record ExchangeDecraftStartedEvent() : GameEvent;
-public sealed record ExchangeErrorEvent() : GameEvent;
+public enum ExchangeError
+{
+    RequestImpossible, RequestCharacterOccupied, RequestCharacterJobNotEquipped, RequestCharacterToolTooFar,
+    RequestCharacterOverloaded, RequestCharacterNotSubscriber, RequestCharacterGuest,
+#if !JONDO_PROTOCOL_3_8_1_2
+    MountPaddockError,
+#endif
+    BidSearchError, SellError, BuyError
+}
+public sealed record ExchangeErrorEvent(ExchangeError ErrorType) : GameEvent;
 public sealed record ExchangeMoveKamaRequest(long Quantity) : GameRequest;
-public sealed record ExchangeMultiCraftParticipantStartedEvent(int SkillId) : GameEvent;
-public sealed record ExchangeMultiCraftRequest() : GameRequest;
-public sealed record ExchangeMultiCraftRequestedEvent() : GameEvent;
+public sealed record ExchangeMultiCraftParticipantStartedEvent(int CrafterJobLevel, int SkillId) : GameEvent;
+public sealed record ExchangeMultiCraftRequest(long TargetId, int SkillId, ExchangeType ExchangeType) : GameRequest;
+public sealed record ExchangeMultiCraftRequestedEvent(long OtherId, ExchangeType Role, long InitiatorId) : GameEvent;
 public sealed record ExchangeMultiCraftSkillStartedEvent(int SkillId) : GameEvent;
-public sealed record ExchangeObjectAddedToBagEvent(ObjectItemInventory? Object) : GameEvent;
+public sealed record ExchangeObjectAddedToBagEvent(ObjectItemInventory? Object, bool Remote) : GameEvent;
 public sealed record ExchangeObjectModifyPricedRequest(int ObjectUid, long Price, int Quantity) : GameRequest;
-public sealed record ExchangeObjectMoveFromBagRequest() : GameRequest;
+public sealed record ExchangeObjectMoveFromBagRequest(int Quantity, int ObjectUid) : GameRequest;
 public sealed record ExchangeObjectMovePricedRequest(long Price, int ObjectUid, int Quantity) : GameRequest;
 public sealed record ExchangeObjectMoveRequest(int Quantity, int ObjectUid) : GameRequest;
 public sealed record ExchangeObjectMoveToTabRequest(int ObjectUid, int TabNumber, int Quantity) : GameRequest;
@@ -275,12 +285,13 @@ public sealed record ExchangeObjectTransferExistingFromInventoryRequest() : Game
 public sealed record ExchangeObjectTransferExistingToInventoryRequest() : GameRequest;
 public sealed record ExchangeObjectTransferListFromInventoryRequest(IReadOnlyList<int> ObjectsUid) : GameRequest;
 public sealed record ExchangeObjectTransferListToInventoryRequest(IReadOnlyList<int> ObjectsUid) : GameRequest;
-public sealed record ExchangeObjectsModifiedEvent(IReadOnlyList<ObjectItemInventory> Objects) : GameEvent;
-public sealed record ExchangeReadyEvent(bool Ready) : GameEvent;
+public sealed record ExchangeObjectsModifiedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote) : GameEvent;
+public sealed record ExchangeReadyEvent(bool Ready, long CharacterId) : GameEvent;
 public sealed record ExchangeReadyRequest(bool Ready) : GameRequest;
 public sealed record ExchangeRecycleStartedEvent(int PercentToPlayer, int PercentToAlliance) : GameEvent;
 public sealed record ExchangeSetCraftRecipeRequest(int RecipeId) : GameRequest;
-public sealed record ExchangeSmithMagicRuneRequest() : GameRequest;
+public sealed record ExchangeSmithMagicRuneRequest(int ObjectUid) : GameRequest;
+public sealed record ExchangeObjectMoveAndSetReadyResponse() : GameResponse;
 public sealed record ExchangeStartedWithMultiTabStorageEvent(
     ExchangeType ExchangeType, int TabNumber, int StorageMaxSlot) : GameEvent;
 public sealed record ExchangeStartedWithStorageEvent(int StorageMaxSlot, ExchangeType ExchangeType) : GameEvent;
@@ -296,7 +307,7 @@ public enum ExchangeType
     Unknown13, Unknown15, Trashbin, Unknown21, Unknown23,
 #endif
 }
-public sealed record JobBookSubscriptionRequest() : GameRequest;
+public sealed record JobBookSubscriptionRequest(IReadOnlyList<int> JobsId) : GameRequest;
 public sealed record JobCrafterDirectoryEntry(JobCrafterDirectoryJob? Job, JobCrafterDirectoryPlayer? Player);
 public sealed record JobCrafterDirectoryJob(int JobId, int MinLevel, bool Free, int JobLevel);
 public sealed record JobCrafterDirectoryPlayer(CharacterStatus? Status, string PlayerName, int BreedId, long PlayerId,
@@ -306,8 +317,8 @@ public sealed record JobCrafterDirectoryEntryUpdateEvent(JobCrafterDirectoryEntr
 public sealed record JobCrafterDirectoryListEvent(IReadOnlyList<JobCrafterDirectoryEntry> Entries) : GameEvent;
 public sealed record JobCrafterDirectoryListRequest(int JobId) : GameRequest;
 public sealed record JobCrafterDirectoryOpenEvent(IReadOnlyList<int> Jobs) : GameEvent;
-public sealed record JobCrafterDirectorySettingsRequest() : GameRequest;
-public sealed record JobExperienceOtherPlayerUpdateEvent(long PlayerId) : GameEvent;
+public sealed record JobCrafterDirectorySettingsRequest(JobCrafterDirectorySettings? Settings) : GameRequest;
+public sealed record JobExperienceOtherPlayerUpdateEvent(JobExperience? Experience, long PlayerId) : GameEvent;
 public sealed record JobLevelUpEvent(JobDescription? Job, int NewLevel) : GameEvent;
 public sealed record PartyLeaderPositionEvent(MapExtendedCoordinates? Coordinates, int CellId) : GameEvent;
 public sealed record PartyFollowLeaderEnabledEvent(bool Enabled) : GameEvent;

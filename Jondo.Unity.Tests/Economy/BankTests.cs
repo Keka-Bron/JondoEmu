@@ -466,16 +466,16 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(1, InBag(character, back.Uid));
 
                     // Kamas in and out.
-                    Assert.True(await BankHandler.KamasAsync(null!, Kee(300)));
+                    Assert.True(await BankHandler.KamasAsync(null!, 300));
                     Assert.Equal(700, player.State.Kamas);
                     Assert.Equal(300, Bank.KamasOf(account));
-                    Assert.True(await BankHandler.KamasAsync(null!, Kee(-100)));
+                    Assert.True(await BankHandler.KamasAsync(null!, -100));
                     Assert.Equal(800, player.State.Kamas);
                     Assert.Equal(200, Bank.KamasOf(account));
 
                     await BankHandler.CloseAsync(player);
                     Assert.False(BankHandler.IsOpen);
-                    Assert.False(await BankHandler.KamasAsync(null!, Kee(1)));
+                    Assert.False(await BankHandler.KamasAsync(null!, 1));
 
                     // Put something in, and the next opening costs one kama.
                     await BankHandler.OpenAsync(player);
@@ -588,8 +588,6 @@ namespace Jondo.Unity.Tests.Economy
             finally { Forget([account], [character]); }
         }
 
-        private static byte[] Kee(long kamas)
-            => ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, kamas).Build());
     }
 
     /// <summary>
@@ -706,7 +704,7 @@ namespace Jondo.Unity.Tests.Economy
                     await Next(fromServer, Op.Iun);
 
                     // Kamas in: the purse, and the bank again with its total in f2.
-                    await BankHandler.KamasAsync(toClient, ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, 278).Build()));
+                    await BankHandler.KamasAsync(toClient, 278);
                     Assert.Equal(ConnectionProtocol.BuildKamas(66_138_000), await Next(fromServer, Op.Ivf));
                     var again = ProtoMessage.Parse(await Next(fromServer, Op.Iwb)).Fields;
                     Assert.Equal(1397, again.Count(f => f.FieldNumber == 1));

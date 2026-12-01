@@ -169,9 +169,9 @@ public sealed class InventoryMessagesTests
     [InlineData("marketplace", true)]
     public async Task Commission_and_marketplace_closing_use_the_recipient_snapshot_at_the_existing_position(string boundary, bool accepted)
     {
-        var names = new List<string>();
         var codec = new SpyCodec(null);
-        var target = new GameSession(codec, packet => { names.Add(Wire.ReadEnvelope(packet).Alias); return Task.CompletedTask; });
+        var sent = new List<GamePayload>();
+        var target = new GameSession(codec, packet => { sent.Add(Wire.Decode(packet).Content); return Task.CompletedTask; });
         var wrong = Recipient();
         target.State.Kamas = 5_000_000_000;
         target.State.EquipmentItems.Add(71_001, Item(71_001, 81_001, 0, 2));
@@ -183,19 +183,23 @@ public sealed class InventoryMessagesTests
         else
             await MarketplaceHandler.CloseAsync(target);
 
-        Assert.Equal(boundary == "commission"
-            ? accepted ? new[] { Op.Kcl, Op.Khd, Op.Ivx, Op.Hlm } : [Op.Khd, Op.Hlm]
-            : [Op.Khd, Op.Ivx, Op.Hlm], names);
+        var expected = new List<Type>();
+        if (boundary == "commission" && accepted) expected.Add(typeof(ExchangeCraftPaymentModifiedEvent));
+        expected.Add(typeof(ExchangeLeaveEvent));
+        if (accepted) expected.Add(typeof(InventoryContentEvent));
+#if !JONDO_PROTOCOL_3_8_1_2
+        expected.Add(typeof(TagStoragesRefreshEvent));
+#endif
+        Assert.Equal(expected, sent.Select(message => message.GetType()));
+        Assert.Equal(expected, codec.Frames.Select(frame => frame.Content.GetType()));
         if (accepted)
         {
             var frame = Assert.Single(codec.Frames, f => f.Content is InventoryContentEvent);
-            if (boundary == "marketplace") Assert.Equal(names.Count, codec.Frames.Count);
             var inventory = Assert.IsType<InventoryContentEvent>(frame.Content);
             Assert.Equal(5_000_000_000, inventory.Kamas);
             Assert.Equal(71_001, Assert.Single(inventory.Objects).Item.Uid);
             Assert.Null(frame.Uid);
         }
-        else Assert.Empty(codec.Frames);
         Assert.Empty(wrong.Frames);
         Assert.Same(wrong.Session, SessionContext.Actual);
     }

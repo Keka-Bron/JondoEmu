@@ -13351,7 +13351,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (yaLasTenia.Contains(pieza.Uid))
                 {
-                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)pieza.Uid), pieza.Quantity)));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)pieza.Uid), pieza.Quantity), []));
                     continue;
                 }
                 await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,

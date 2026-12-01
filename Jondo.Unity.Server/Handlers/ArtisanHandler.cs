@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
@@ -82,33 +81,22 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>irl: one job's settings changed.</summary>
-        public static async Task SettingsAsync(NetworkStream stream, byte[] payload)
+        public static async Task SettingsAsync(GameSession session, JobCrafterDirectorySettings? setting)
         {
-            byte[]? irl = ConnectionProtocol.ReadPayload(payload, Op.Irl);
-            if (irl == null) return;
-            var state = SessionContext.State;
-            foreach (var f in ProtoMessage.Parse(irl).Fields)
+            var state = session.State;
+            if (setting != null && setting.JobId != 0 && JobManager.TryGet(setting.JobId, out _))
             {
-                if (f.FieldNumber != 1 || f.WireType != 2) continue;
-                int job = 0, minLevel = 0;
-                bool free = false;
-                foreach (var g in ProtoMessage.Parse(f.BytesValue).Fields)
-                {
-                    if (g.WireType != 0) continue;
-                    if (g.FieldNumber == 3) job = (int)g.VarIntValue;
-                    else if (g.FieldNumber == 4) free = g.VarIntValue != 0;
-                    else if (g.FieldNumber == 5) minLevel = (int)Math.Clamp(g.VarIntValue, 0, 200);
-                }
-                if (job == 0 || !JobManager.TryGet(job, out _)) continue;
-
+                int job = setting.JobId;
                 var before = SettingOf(state, job);
-                var now = before with { MinLevel = minLevel, Free = free };
-                if (now == before) continue;
-                state.CrafterSettings[job] = now;
-                DatabaseManager.SaveCrafterSetting(state.CharacterId, job, now);
-                if (now.Listed) await AnnounceAsync(SessionContext.Current, job, listed: true);
+                var now = before with { MinLevel = Math.Clamp(setting.MinLevel, 0, 200), Free = setting.Free };
+                if (now != before)
+                {
+                    state.CrafterSettings[job] = now;
+                    DatabaseManager.SaveCrafterSetting(state.CharacterId, job, now);
+                    if (now.Listed) await AnnounceAsync(session, job, listed: true);
+                }
             }
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Isd, BuildSettings(state)));
+            await session.SendAsync(Settings(state, Jobs()));
         }
 
         // ─── Listing ────────────────────────────────────────────────────────────────────────
@@ -122,26 +110,23 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>kef: in or out of the public list, job by job.</summary>
-        public static async Task ToggleListingAsync(NetworkStream stream, byte[] payload)
+        public static async Task ToggleListingAsync(GameSession me, IReadOnlyList<int> jobs)
         {
-            byte[]? kef = ConnectionProtocol.ReadPayload(payload, Op.Kef);
-            if (kef == null) return;
-            var me = SessionContext.Current;
-            var toggled = new List<(int Job, bool Listed)>();
-            foreach (int job in PackedOf(kef, 2))
+            var toggled = new List<JobBookSubscription>();
+            foreach (int job in jobs)
             {
                 if (!JobManager.TryGet(job, out _)) continue;
                 var now = SettingOf(me.State, job) with { Listed = !SettingOf(me.State, job).Listed };
                 me.State.CrafterSettings[job] = now;
                 DatabaseManager.SaveCrafterSetting(me.CharacterId, job, now);
-                toggled.Add((job, now.Listed));
+                toggled.Add(new(job, now.Listed));
             }
             if (toggled.Count == 0) return;
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iro, BuildListing(toggled)));
+            await me.SendAsync(new JobBookSubscriptionEvent(toggled));
             foreach (var (job, listed) in toggled) await AnnounceAsync(me, job, listed);
             Console.WriteLine($"[Artisans] {me.State.CharacterName}: " +
-                              string.Join(", ", toggled.Select(t => $"job {t.Job} {(t.Listed ? "listed" : "off the list")}")) + ".");
+                               string.Join(", ", toggled.Select(t => $"job {t.JobId} {(t.Subscribed ? "listed" : "off the list")}")) + ".");
         }
 
         /// <summary>
@@ -208,28 +193,5 @@ namespace Jondo.Unity.Server.Handlers
                     ShowCoordinates: false, Coordinates: new(state.MapId, 0, 0, 0), Gender: SocialStatusMessages.Gender(state.Sex)));
         }
 
-        private static IEnumerable<int> PackedOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-            {
-                if (f.FieldNumber != field) continue;
-                if (f.WireType == 0) { yield return (int)f.VarIntValue; continue; }
-                if (f.WireType != 2) continue;
-                byte[] packed = f.BytesValue;
-                int i = 0;
-                while (i < packed.Length)
-                {
-                    long v = 0; int shift = 0;
-                    while (i < packed.Length)
-                    {
-                        byte b = packed[i++];
-                        v |= (long)(b & 0x7f) << shift;
-                        if ((b & 0x80) == 0) break;
-                        shift += 7;
-                    }
-                    yield return (int)v;
-                }
-            }
-        }
     }
 }

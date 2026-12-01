@@ -212,7 +212,7 @@ namespace Jondo.Unity.Server.Handlers
                 else
                 {
                     await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
-                        new(checked((int)item.Uid), item.Quantity)));
+                        new(checked((int)item.Uid), item.Quantity), []));
                 }
 
                 await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)),

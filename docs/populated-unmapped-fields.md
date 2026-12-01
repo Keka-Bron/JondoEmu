@@ -30,6 +30,14 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Direct smithmagic rune response
+
+August [smithmagic captures](interactives.md#103-smithmagic) show boolean tag **2** set to
+`true` on `ExchangeObjectMoveAndSetReadyResponse` (`kdb`). This field is unused and is
+omitted. Both August (`kdb`) and beta (`kgc`) send an empty typed response with the
+direct rune request's UID. The craft result is a separate event; applying a slotted
+rune via Ready does not send this response.
+
 ## After-selection omission policy
 
 The following fields are **unused for outbound construction**, by the project's

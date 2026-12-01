@@ -576,10 +576,9 @@ reported (40%, 66%, 236%). How the official coefficient moves is not known; here
 starts at 100%, loses 1% of it per unit broken and grows back 2 points an hour (`Breaking`).
 
 A focus turns the other characteristics into the focused one: its own weight plus half of every
-other line's, all given in its rune (the rule players give on the official forum). No capture
-focuses: `kbj` leaves two int32 unused, f1 and f4, and whichever arrives set is taken for the
-focus -- an effect, or a rune -- with the raw frame written to the console until a real one
-settles it.
+other line's, all given in its rune (the rule players give on the official forum).
+The client's selected effect becomes `ExchangeDecraftRequest.FocusActionId` (default field 4,
+beta field 5). A rune template ID does not select a focus.
 
 ### 10.6 The artisans' directory
 

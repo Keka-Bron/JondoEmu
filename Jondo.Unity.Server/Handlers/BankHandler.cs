@@ -202,7 +202,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (deposit.LeftInBag == 0)
                     await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid)));
                 else
-                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)uid), deposit.LeftInBag)));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)uid), deposit.LeftInBag), []));
             }
             else
             {
@@ -218,7 +218,7 @@ namespace Jondo.Unity.Server.Handlers
                 RefreshLegacyInventory(character);
 
                 if (withdrawal.Merged)
-                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity)));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), []));
                 else
                     await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, items.StoredItem(withdrawal.InBag)));
 
@@ -312,18 +312,10 @@ namespace Jondo.Unity.Server.Handlers
         /// kee with the bank open: kamas in (positive) or out (negative). False when the bank is
         /// not open. Inference throughout; see the remarks on the class.
         /// </summary>
-        public static async Task<bool> KamasAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> KamasAsync(NetworkStream stream, long amount)
         {
             if (!IsOpen) return false;
 
-            byte[]? kee = ConnectionProtocol.ReadPayload(payload, Op.Kee);
-            if (kee == null) return true;
-
-            long amount = 0;
-            foreach (var field in ProtoMessage.Parse(kee).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) amount = field.VarIntValue;
-            }
             if (amount == 0) return true;
 
             long account = SessionContext.Current.AccountId;

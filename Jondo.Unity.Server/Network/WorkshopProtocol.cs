@@ -78,9 +78,6 @@ namespace Jondo.Unity.Server.Network
             return Pb.New().Msg(2, f2).Var(3, result.Succeeded ? Success : Failure).Build();
         }
 
-        /// <summary>Every rune closes with kdb { f2: true }.</summary>
-        public static byte[] BuildRuneDone() => Pb.New().Var(2, 1).Build();
-
         /// <summary>Items that arrive in the bag (itf): { f1 (repeated) { f1: 63, f5: item } }.</summary>
         public static byte[] BuildItemsArrived(IEnumerable<(int Gid, IReadOnlyList<Equipment.ItemEffect> Effects, int Quantity, long Uid)> items)
         {

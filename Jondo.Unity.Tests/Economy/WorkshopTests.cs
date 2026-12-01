@@ -64,7 +64,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(Hex("120508e50410011a0910b994e2fc0118e504"), WorkshopProtocol.BuildStackUsed(530090553, 613));
         }
 
-        // ─── A rune: kdr, kex, kdb ──────────────────────────────────────────────────────────
+        // ─── A rune: kdr, kex ───────────────────────────────────────────────────────────────
 
         /// <summary>The first Vi rune of the shoes session: it fails and nothing moves.</summary>
         [Fact]
@@ -79,7 +79,6 @@ namespace Jondo.Unity.Tests.Economy
                          WorkshopProtocol.BuildRuneResult(result, 8229, 530490627));
             Assert.Equal(Hex("121b083f2a1708a54012042013587d12042013587618012083cafafc01"),
                          WorkshopProtocol.BuildModified(8229, boots, 1, 530490627));
-            Assert.Equal(Hex("1001"), WorkshopProtocol.BuildRuneDone());
         }
 
         [Fact]

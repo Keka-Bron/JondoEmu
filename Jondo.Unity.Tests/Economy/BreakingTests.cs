@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -56,6 +59,38 @@ namespace Jondo.Unity.Tests.Economy
                 int most = high.TryGetValue(rune, out int h) ? h : 0;
                 Assert.InRange(n, least, most);
             }
+        }
+
+        [Fact]
+        public async Task Focused_grinder_consumes_the_selected_stack_and_reports_only_the_focused_rune()
+        {
+            Runes();
+            const long id = 8_810_100_100;
+            await using var pipe = await ClientPipe.OpenAsync(id, id, 54530069);
+            try
+            {
+                using var actor = SessionContext.Push(pipe.Session);
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                var cape = Equipment.Create(8258, 2, [E(Chance, 25), E(Agility, 15)])!;
+                pipe.Session.State.Workshop = new WorkshopHandler.Bench { Breaker = true, SkillId = Breaking.Skill };
+                await pipe.DispatchAsync(new ExchangeObjectMoveRequest(1, checked((int)cape.Uid)), entry);
+                await pipe.NextEvent<ExchangeObjectsAddedEvent>();
+                await pipe.DispatchAsync(new ExchangeDecraftRequest(false, 2, Chance), entry);
+                Assert.Equal(2, cape.Quantity);
+                await pipe.DispatchAsync(new ExchangeDecraftRequest(true, 2, Chance), entry);
+                Assert.Equal(new ExchangeReadyEvent(true, id), await pipe.NextEvent<ExchangeReadyEvent>());
+                var remainder = await pipe.NextEvent<ObjectQuantityEvent>();
+                Assert.Empty(remainder.StorageQuantities);
+                Assert.Equal(1, remainder.Object.Quantity);
+                var arrived = (await pipe.NextEvent<ObjectAddedEvent>()).Object.Item;
+                await pipe.NextEvent<InventoryWeightEvent>();
+                var broken = Assert.Single((await pipe.NextEvent<ExchangeDecraftResultEvent>()).Results);
+                Assert.Equal(cape.Uid, broken.ObjectUid);
+                Assert.Equal(broken.BonusMin, broken.BonusMax);
+                Assert.Equal(new Rune(1525, arrived.Quantity), Assert.Single(broken.Runes));
+                Assert.Equal(1525, arrived.Gid);
+            }
+            finally { RecyclingTests.ClearBag(id); }
         }
 
         [Fact]

@@ -1020,67 +1020,6 @@ namespace Jondo.Unity.Server.Network
                     // Closing the management menu.
                     await MerkasakoHandler.CloseEditorAsync(stream);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Kew)))
-                {
-                    // A recipe picked in the workshop's list.
-                    await WorkshopHandler.SelectRecipeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kdx)))
-                {
-                    // How many times to craft it.
-                    await WorkshopHandler.CountAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kep)))
-                {
-                    // Ready: a commission's customer, or in a workshop the craft button.
-                    if (!await CommissionHandler.ReadyAsync(stream, payload)
-                        && !await TradeHandler.ReadyAsync(stream, payload)
-                        && !await NpcBarterHandler.ReadyAsync(stream, payload))
-                        await WorkshopHandler.CraftAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kcj)))
-                {
-                    // A rune on the magus table.
-                    await WorkshopHandler.RuneAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbj)))
-                {
-                    // Break what is on the grinder.
-                    await WorkshopHandler.BreakAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbl)))
-                {
-                    // An invitation to a commission, from the magus or from the customer.
-                    await CommissionHandler.InviteAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kgi)))
-                {
-                    // Accepting it, or a trade.
-                    if (!await CommissionHandler.AcceptAsync(stream)) await TradeHandler.AcceptAsync();
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kgd)))
-                {
-                    // The magus moves one of the customer's stacks onto the table or back.
-                    await CommissionHandler.MoveAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Irl)))
-                {
-                    // A job's settings as an artisan.
-                    await ArtisanHandler.SettingsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kef)))
-                {
-                    // In or out of the public artisans' list.
-                    await ArtisanHandler.ToggleListingAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kee)))
-                {
-                    // Kamas in an exchange: a commission's payment, the bank's, or a trade's.
-                    if (!await CommissionHandler.PaymentAsync(stream, payload)
-                        && !await BankHandler.KamasAsync(stream, payload)
-                        && !await HouseHandler.KamasAsync(stream))
-                        await TradeHandler.KamasAsync(stream, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Keu)))
                 {
                     // Asking another player to trade.
@@ -1331,7 +1270,7 @@ namespace Jondo.Unity.Server.Network
             var (quantity, uid) = move;
             if (await TaxCollectorHandler.MoveItemAsync(stream, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
                 || await CommissionHandler.OfferAsync(session, quantity, uid) || await TradeHandler.MoveAsync(session, quantity, uid)
-                || await NpcBarterHandler.MoveAsync(stream, quantity, uid) || await WorkshopHandler.MoveAsync(stream, quantity, uid)
+                || await NpcBarterHandler.MoveAsync(session, quantity, uid) || await WorkshopHandler.MoveAsync(session, quantity, uid)
                 || await BankHandler.MoveAsync(session, quantity, uid) || await StorageHandler.MoveInWindowAsync(session, quantity, uid)) return;
             if (session.State.Marketplace?.Selling == true) await MarketplaceHandler.WithdrawAsync(session, move);
             else if (session.State.IsChestOpen)
@@ -1391,7 +1330,8 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchTypedAsync(GameSession session, Game.GameFrame? frame,
             GameEntryService entryService, CharacteristicsHandler? characteristics = null)
         {
-            if (frame?.Content is not Game.GameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
+            if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
+            if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
