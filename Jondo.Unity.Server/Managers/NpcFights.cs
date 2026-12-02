@@ -214,6 +214,9 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static Fight? ForElement(long mapId, int elementId, Func<int, bool> marked)
         {
+            // Rows without an element are an NPC's or a map's, never an element's: an element the
+            // client reports as 0 must not start the fight of a reply on that map.
+            if (elementId == 0) return null;
             Load();
             foreach (var fight in _fights!)
             {

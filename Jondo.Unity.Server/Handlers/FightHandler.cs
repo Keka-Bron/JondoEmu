@@ -10519,12 +10519,15 @@ namespace Jondo.Unity.Server.Handlers
             // damage: 20% of the target's eroded HP", and against somebody untouched it does
             // nothing; against one who has had 300 of his cap eaten, it does 60.
             // Blows whose number is not the die grown by the caster: a share of a life, a fixed
-            // amount, a share of the blow that set them off, so much per point spent.
+            // amount, a share of the blow that set them off.
             bool deUnModo = Managers.EffectEngine.ModoDe(efecto.EffectId) != Managers.EffectEngine.ModoDeDano.Normal;
             // The eroded share is one of them too: Represalias' 20% of 300 eroded is 60, not 60
             // grown by the caster -- grown by a boss's 700 agility, Helada Mala's 35% of 980
             // eroded came out at 7,881.
-            bool deSuVida = deUnModo || Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
+            // Except so much per point spent: Patrurbacion's "10 earth damage per MP used" is a
+            // blow of the caster's element like any other and grows with his strength.
+            bool porPuntos = Managers.EffectEngine.ModoDe(efecto.EffectId) == Managers.EffectEngine.ModoDeDano.PorPuntos;
+            bool deSuVida = (deUnModo && !porPuntos) || Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
             if (deUnModo)
             {
                 baseDamage = Managers.EffectEngine.BaseDelModo(efecto, sacadoDelDado, caster, target, fight);
