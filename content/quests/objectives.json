@@ -13250,6 +13250,126 @@
    "spawns": {"monster": 3846, "count": 1},
    "afterObjectives": [9097],
    "why": "Beat Terminutor (3846) on its map once he has been found; he comes out when the character arrives (Dofus pour les noobs («Terminutor : le jugement de la machine»; the page was not found, the flow is the client's own texts))."
+  },
+  {
+   "objective": 9371,
+   "quest": 1594,
+   "kind": "reply",
+   "replies": [23478],
+   "why": "«Piensa cómo educar a un horademonio enamorado y habla con el trezz» (885391): «Voy a buscar a un tutor» (Dofus pour les noobs, «C'est quoi ton 06 ?»)."
+  },
+  {
+   "objective": 9380,
+   "quest": 1594,
+   "kind": "click",
+   "elements": [{"map": 144965890, "element": 486803}],
+   "gives": [{"item": 15974, "count": 1}],
+   "afterObjectives": [9379],
+   "why": "«Recoge flores exóticas en los Caminos del Ayer» (885392): the flower of [3,5] gives the Flor del pasado (15974) (Dofus pour les noobs, «C'est quoi ton 06 ?»). Element INFERRED from the id sequence."
+  },
+  {
+   "objective": 9381,
+   "quest": 1594,
+   "kind": "click",
+   "elements": [{"map": 144444416, "element": 486804}],
+   "gives": [{"item": 15975, "count": 1}],
+   "afterObjectives": [9379],
+   "why": "«Recoge flores exóticas en los Futuros Inciertos» (885393): the wisp of [6,-4] gives the Flor del futuro (15975) (Dofus pour les noobs, «C'est quoi ton 06 ?»). Element INFERRED from the id sequence."
+  },
+  {
+   "objective": 19406,
+   "quest": 2518,
+   "kind": "beat",
+   "monster": 8155,
+   "map": 235538177,
+   "afterObjectives": [19405],
+   "why": "«Acepta el reto de Grimaslan»: closes when Grimaslan (8155) is beaten in the Circle of Strife (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 19404,
+   "quest": 2518,
+   "kind": "objectives",
+   "afterObjectives": [19414],
+   "why": "«Restablece los lazos espirituales...»: the sub-quest «La sagrada unión» (2533) done, 19414 being its last objective (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 9158,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "why": "«Comprueba el estado de los prototipos de armamento» (885386): the arms crates of the workshop (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9164,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "afterObjectives": [9163],
+   "why": "Second check of the prototypes (885388, Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9170,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "afterObjectives": [9169],
+   "why": "Third check of the prototypes (885390, Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9162,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145229569, "element": 486663}],
+   "afterObjectives": [9161],
+   "why": "«Encuentra el modo de salir de la prisión» (885387): the skeleton (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9168,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145100034, "element": 539196}],
+   "afterObjectives": [9167],
+   "why": "«Pasa la cabeza por el portal» (885389): the portal at [0,5] (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 19414,
+   "quest": 2533,
+   "kind": "click",
+   "elements": [{"map": 234623758, "element": 539230}],
+   "afterObjectives": [19410, 19411, 19412, 19413],
+   "requires": [{"item": 31655, "count": 3}],
+   "spends": true,
+   "gives": [{"item": 31884, "count": 1}],
+   "onlyGives": true,
+   "why": "«Restablece las relaciones con Gargandias»: one click on the brazier at the centre of the Giant Fang cave throws the three graogarm scales into the fire (Dofus pour les noobs, «L'union sacrée»: «Cliquez sur le brasier au centre de la grotte pour les jeter dans le feu»); the client's placeholder item «Quête 2533 Objet 005» (31884) records the stirred fire, which the spirit's offering asks for, and the objective closes with that offering."
+  },
+  {
+   "objective": 19410,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19411,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19412,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19413,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
   }
   ]
 }

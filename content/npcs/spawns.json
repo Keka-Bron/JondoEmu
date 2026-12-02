@@ -11138,6 +11138,208 @@
       "orientation": 3,
       "criterion": "Qa=2532|Qf=2532",
       "why": "The Despedazadora (7702) at her altar after her defeat (Dofus pour les noobs, «Un hôte de marque»): the winners stay and talk to her before leaving."
+    },
+    {
+      "map": 145228299,
+      "npc": 2707,
+      "cell": 356,
+      "orientation": 1,
+      "why": "Buhospokus (2707), lord of the Grambubo brotherhood, in the outpost's first room [1,6]; the capture of this map did not list him (1594 9372, Dofus pour les noobs, «C'est quoi ton 06 ?»)."
+    },
+    {
+      "map": 145228299,
+      "npc": 2647,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Lieutenant Braylle (2647) on the room left of Rita [1,6] (1594 9378, Dofus pour les noobs, «C'est quoi ton 06 ?»); cell from the derived placement."
+    },
+    {
+      "map": 145228295,
+      "npc": 2688,
+      "cell": 342,
+      "orientation": 1,
+      "why": "Rita Fulmetal (2688) beside Agent Pascual (1594 9377, 1595 9159, Dofus pour les noobs, «C'est quoi ton 06 ?»). Cell INFERRED."
+    },
+    {
+      "map": 144441344,
+      "npc": 2757,
+      "cell": 370,
+      "orientation": 1,
+      "why": "Agent Genda/Da (2757) at the cave entrance of Futuros Inciertos [3,-4] (1594 9384, Dofus pour les noobs, «C'est quoi ton 06 ?»); cell from the derived placement."
+    },
+    {
+      "map": 235406083,
+      "npc": 7759,
+      "cell": 287,
+      "orientation": 3,
+      "why": "Royal guard (7759) at the royal hut, [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells beside the hut."
+    },
+    {
+      "map": 235536896,
+      "npc": 7759,
+      "cell": 275,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19405&Qo<19407",
+      "why": "Royal guard (7759) at [10,4] who lets the player down to the Windy Point (Dofus pour les noobs, «Trois cœurs, un roi»: «Il faut parler au Garde Royal pour descendre sur la Pointe venteuse»)."
+    },
+    {
+      "map": 235930624,
+      "npc": 7760,
+      "cell": 356,
+      "orientation": 1,
+      "criterion": "Qa=2518",
+      "why": "King Lheoden (7760) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235930624,
+      "npc": 7761,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=2518&Qo<19405",
+      "why": "Grimaslan (7761), the king's counsellor, in the royal hut until the challenge (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235930624,
+      "npc": 7762,
+      "cell": 342,
+      "orientation": 3,
+      "criterion": "Qa=2518",
+      "why": "Shaman Sekismeth (7762) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235929600,
+      "npc": 7762,
+      "cell": 354,
+      "orientation": 1,
+      "criterion": "Qa=2518",
+      "why": "Shaman Sekismeth (7762) in her own hut at [11,3], in a trance (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 235538177,
+      "npc": 7761,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19405&Qo<19406",
+      "why": "Grimaslan (7761) in the Circle of Strife, Windy Point, awaiting the duel (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 235538177,
+      "npc": 7771,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19406&Qo<19407",
+      "why": "Grimaslan after the duel (7771, changed look), who talks about the Black Fire (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 145229319,
+      "npc": 2687,
+      "cell": 356,
+      "orientation": 1,
+      "why": "Elvis Hir (2687, the guide's Elvis Irr) at the outpost's first map [1,6], where 1595 starts (Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
+    },
+    {
+      "map": 145229323,
+      "npc": 2688,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=1595&((Qo>9166&Qo<9168)|(Qo>9171&Qo<9175))",
+      "why": "Rita Fulmetal (2688) threatened by the horademons on the corporal's map (1595 9167, 9173, 9174, Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
+    },
+    {
+      "map": 235799814,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19410",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at Kabombz [23,26] (osteomancer's mark; the Corrupted family, «Arbre de mort») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19410 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 235146240,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19411",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at zarbivores [5,12] (tamer's mark; the Wretched family, «Sentence de la Balance») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19411 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 235536897,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19412",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at Leosas and Leodas [10,5] (both marks; the Enslaved family, «Fers de la Tyrannie») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19412 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 234751491,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19413",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at travellers and Douzians [1,17] (drummer's mark; the Bloodthirsty family, «Trône de sang») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19413 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 234623758,
+      "npc": 7796,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo>19410&Qo>19411&Qo>19412&Qo>19413&Qo<19414",
+      "why": "Lost spirit (7796) in the Giant Fang cave [7,12] (2533 19414, Dofus pour les noobs, «L'union sacrée»): shown once the four other bonds are restored. Cell inferred."
+    },
+    {
+      "map": 235799814,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19410",
+      "why": "Rhoarim spirit (7795) that appears once objective 19410 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235146240,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19411",
+      "why": "Rhoarim spirit (7795) that appears once objective 19411 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235536897,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19412",
+      "why": "Rhoarim spirit (7795) that appears once objective 19412 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235536897,
+      "npc": 7794,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qo>19412",
+      "why": "Rhoarim spirit (7794) that appears once objective 19412 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 234751491,
+      "npc": 7794,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19413",
+      "why": "Rhoarim spirit (7794) that appears once objective 19413 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 234623758,
+      "npc": 7797,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19414",
+      "why": "Rhoarim spirit (7797) that appears once objective 19414 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235538177,
+      "npc": 7771,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19406&Qo<19407",
+      "why": "Grimaslan freed of the Black Fire (7771) at the Circle of Strife after the duel (2518 19407, Dofus pour les noobs, «Trois cœurs, un roi»): same place as the fighting one. Cell inferred."
     }
   ]
 }

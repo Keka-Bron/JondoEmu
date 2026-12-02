@@ -1538,8 +1538,19 @@ namespace Jondo.Unity.Server.Handlers
                 // to read it from.
                 var exitChoice = NpcDialogues.For(dialogueState.OpenDialogueNpcId, dialogueState.OpenDialogueMapId)
                                              ?.Line(dialogueState.OpenDialogueMessage)?.Choice(reply, SeLeOfrece);
-                if (exitChoice != null && exitChoice.Completes != 0 && SeLeOfrece(exitChoice))
-                    await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
+                if (exitChoice != null && SeLeOfrece(exitChoice))
+                {
+                    // What it takes and hands over goes with it too: the Despedazadora's «leave» is
+                    // also the one that gives her scarlet tablet. A gift tied to an objective comes
+                    // only with that objective, so leaving twice does not give it twice.
+                    if (exitChoice.Takes != 0) await TakeFromReplyAsync(stream, exitChoice);
+                    if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(stream, exitChoice);
+                    bool earned = exitChoice.Completes == 0
+                        || await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
+                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0
+                                   || exitChoice.GivesOneOf.Count > 0 || exitChoice.GivesKamas > 0))
+                        await GiveFromReplyAsync(stream, exitChoice);
+                }
                 await CloseAsync(session);
                 await TeleportHandler.ToMapAsync(stream, dungeonExit);
                 return;

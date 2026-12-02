@@ -366,6 +366,10 @@
     },
     {"item": 31648, "percent": 100, "monsters": [8147], "criterion": "Qa=2517&Qo>19368&Qo<19369", "why": "The blue apple core (31648) the goblin has left (2517 19369, Dofus pour les noobs, «La proie des vérités»: «vous obtenez un Trognon de pomme bleue»)."},
     {"item": 15823, "percent": 100, "monsters": [3860], "criterion": "Qa=1588&Qo>9109&Qo<9110", "why": "The broken miniature hourglass (15823) the Segmantidiota leaves, quest item (Dofus pour les noobs, «Anomalies temporelles»: «vous dropez un sablier miniature cassé»)."},
-    {"item": 31846, "percent": 100, "monsters": [8156], "criterion": "Qa=2532&Qo>19399&Qo<19401", "why": "The vengeful lioness's mark (31846) the player earns by thrashing Vhassir (Dofus pour les noobs, «Un hôte de marque»): the guide has the lioness hand it over after the duel; it drops at the duel's end so the thanks line (58833) can follow."}
+    {"item": 31846, "percent": 100, "monsters": [8156], "criterion": "Qa=2532&Qo>19399&Qo<19401", "why": "The vengeful lioness's mark (31846) the player earns by thrashing Vhassir (Dofus pour les noobs, «Un hôte de marque»): the guide has the lioness hand it over after the duel; it drops at the duel's end so the thanks line (58833) can follow."},
+    {"item": 31879, "percent": 100, "monsters": [8161], "criterion": "Qa=2533&Qo<19410", "why": "Quest token item (client placeholder «Quête 2533 Objet») that records the spirit's fight won (2533 19410); the offering reply asks for it and takes it."},
+    {"item": 31880, "percent": 100, "monsters": [8165], "criterion": "Qa=2533&Qo<19411", "why": "Quest token item (client placeholder «Quête 2533 Objet») that records the spirit's fight won (2533 19411); the offering reply asks for it and takes it."},
+    {"item": 31878, "percent": 100, "monsters": [8169], "criterion": "Qa=2533&Qo<19412", "why": "Quest token item (client placeholder «Quête 2533 Objet») that records the spirit's fight won (2533 19412); the offering reply asks for it and takes it."},
+    {"item": 31881, "percent": 100, "monsters": [8157], "criterion": "Qa=2533&Qo<19413", "why": "Quest token item (client placeholder «Quête 2533 Objet») that records the spirit's fight won (2533 19413); the offering reply asks for it and takes it."}
   ]
 }

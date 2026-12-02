@@ -2289,6 +2289,111 @@
    "toMap": 207619080,
    "toCell": 282,
    "why": "Orukam's «Ir a ver a Imagiro.» (55569): the dragon sends the character out of the Ether to Imagiro (207619080, statue room, cell 282). Dofus pour les noobs («Maudite disparition») INFERRED: reply-to-line pairing follows the message order of the client texts."
-  }
+  },
+    {
+      "map": 235405569,
+      "element": 539115,
+      "cell": 232,
+      "gfx": 83696,
+      "type": -1,
+      "skill": 184,
+      "toMap": 235929600,
+      "toCell": 482,
+      "why": "Door of the shaman's hut at [11,3] (element 539115): the client's own placement, the interior is map 235929600 (Dofus pour les noobs, «Trois cœurs, un roi»: «dans la hutte de la Chamane Sekismeth»)."
+    },
+    {
+      "map": 235929600,
+      "element": 539118,
+      "cell": 521,
+      "gfx": 44035,
+      "type": -1,
+      "skill": 184,
+      "toMap": 235405569,
+      "toCell": 231,
+      "why": "Way out of the shaman's hut back to [11,3] (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 235930624,
+      "element": 539119,
+      "cell": 521,
+      "gfx": 44035,
+      "type": -1,
+      "skill": 184,
+      "toMap": 235406083,
+      "toCell": 284,
+      "why": "Way out of the royal hut back to [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 145229319,
+      "element": 15950001,
+      "npc": 2687,
+      "cell": 356,
+      "gfx": 0,
+      "type": -1,
+      "skill": 339,
+      "toMap": 145229319,
+      "toCell": 297,
+      "why": "1595 scripted death at the first report (Elvis 22797): the horde kills the character, who wakes on the same map (no graveyard, no ghost: Dofus pour les noobs, «Aujourd'hui à jamais»)."
+    },
+    {
+      "map": 145229319,
+      "element": 15950002,
+      "npc": 2687,
+      "cell": 356,
+      "gfx": 0,
+      "type": -1,
+      "skill": 339,
+      "toMap": 145229569,
+      "toCell": 355,
+      "why": "1595: Elvis sends the «drunk» character to the jail of the outpost (19120, Dofus pour les noobs, «Aujourd'hui à jamais»)."
+    },
+    {
+      "map": 145229569,
+      "element": 486663,
+      "cell": 274,
+      "gfx": 48642,
+      "type": -1,
+      "skill": 114,
+      "toMap": 145229319,
+      "toCell": 297,
+      "criterion": "Qa=1595&Qo>9161&Qo<9163",
+      "why": "1595 9162: the skeleton of the jail is the way out (Dofus pour les noobs, «Aujourd'hui à jamais»: cliquez sur le squelette); back to the first map."
+    },
+    {
+      "map": 145229323,
+      "element": 15950003,
+      "npc": 2688,
+      "cell": 357,
+      "gfx": 0,
+      "type": -1,
+      "skill": 339,
+      "toMap": 145228295,
+      "toCell": 296,
+      "why": "1595 9174: struck down while saving Rita, the character wakes beside the prototypes (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+    },
+    {
+      "map": 145228299,
+      "element": 15950004,
+      "npc": 2647,
+      "cell": 343,
+      "gfx": 0,
+      "type": -1,
+      "skill": 339,
+      "toMap": 145228295,
+      "toCell": 296,
+      "why": "1595 9177: «no habra ningun mas tarde», the attack comes and time rewinds to the prototypes (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+    },
+    {
+      "map": 145100034,
+      "element": 539196,
+      "cell": 269,
+      "gfx": 53899,
+      "type": 232,
+      "skill": 114,
+      "toMap": 145229319,
+      "toCell": 297,
+      "criterion": "Qa=1595&Qo>9167&Qo<9170",
+      "why": "1595 9168: the portal shuts on the character's head and time rewinds to the first outpost map (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+    }
   ]
 }

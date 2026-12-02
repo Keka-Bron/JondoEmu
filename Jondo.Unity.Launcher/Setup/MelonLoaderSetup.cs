@@ -156,6 +156,9 @@ namespace Jondo.Unity.Launcher.Setup
             // The mods find the emulator's data; the client is closed before it reaches its login.
             start.Environment["JONDO_EMULATOR_ROOT"] = emulatorRoot;
             start.Environment.Remove(ClientModManifest.LaunchManifestEnvironmentVariable);
+            // In a Wine bottle (macOS) the proxy and Cpp2IL need Wine's settings, or this first
+            // run sits at 0 % for good.
+            if (WineClient.Hosted) WineClient.PrepareHosted(start);
 
             using var client = Process.Start(start) ?? throw new SetupException("The client did not start.");
             Console.WriteLine($"[Setup] First run of the client with MelonLoader (PID {client.Id}).");

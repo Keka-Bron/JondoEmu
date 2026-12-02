@@ -1025,6 +1025,11 @@ namespace Jondo.Unity.Server.Managers
                             InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
                             item.ToString(CultureInfo.InvariantCulture))));
                 }
+                // Or that takes what it asks for in exchange: the brazier of «L'union sacrée» burns the
+                // three graogarm scales and the fire it stirs is what the spirit's offering asks for.
+                // Spent only once the hand-out arrived, so a full bag costs nothing.
+                if (gave && binding.SpendsRequired && binding.SpawnsMonster == 0)
+                    await SpendAsync(session, binding);
                 // Or that only wakes what guards it: the broken crate of «Remordimientos de eternala»
                 // brings out the araknespíritu whose drop is the spiritual cloth, and the objective is
                 // still the handing over to Dlim. Not once the cloth is carried, nor a second one.
