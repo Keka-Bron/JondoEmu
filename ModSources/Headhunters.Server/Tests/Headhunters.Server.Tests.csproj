@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <Import Project="../../Jondo.Unity.Tests/ModuleTests.props" />
+  <Import Project="../../../Jondo.Unity.Tests/ModuleTests.props" />
   <PropertyGroup>
     <ModuleId>headhunters</ModuleId>
   </PropertyGroup>

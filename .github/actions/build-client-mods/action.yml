@@ -24,6 +24,6 @@ runs:
         path: |
           JondoFix/JondoFix.dll
           JondoModLoader/JondoModLoader.dll
-          Heroes/Heroes.dll
-          Headhunters/Headhunters.dll
+          ModSources/Heroes/Heroes.dll
+          ModSources/Headhunters/Headhunters.dll
         if-no-files-found: error

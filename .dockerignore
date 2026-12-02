@@ -22,8 +22,8 @@ DofusClient
 **/*.db-wal
 **/*.exe
 **/*.dll
-!Heroes/Heroes.dll
-!Headhunters/Headhunters.dll
+!ModSources/Heroes/Heroes.dll
+!ModSources/Headhunters/Headhunters.dll
 mods/*/**
 *.csv
 *.pcap

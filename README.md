@@ -188,10 +188,7 @@ bases/                        writable databases and backups
 docs/                         technical documentation
 launcher_assets/              launcher artwork and music
 JondoFix/                     source for the MelonLoader redirect mod
-Headhunters/                  the head hunters' client mod
-Headhunters.Server/           the optional head hunters' server package
-Heroes/                       the hero mode's client mod
-Heroes.Server/                the optional hero mode server package
+ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy)
 Jondo.Unity.*/                source code
 ```
 

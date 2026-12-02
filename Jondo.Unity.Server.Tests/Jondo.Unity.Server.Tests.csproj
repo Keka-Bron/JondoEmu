@@ -12,7 +12,7 @@
                       ReferenceOutputAssembly="false" OutputItemType="ServerModFixture" />
     <ProjectReference Include="Fixtures\SingleFileMod\Fixture.SingleFileMod.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="SingleFileModFixture" />
-    <ProjectReference Include="..\DynamicEconomy.Server\DynamicEconomy.Server.csproj"
+    <ProjectReference Include="..\ModSources\DynamicEconomy.Server\DynamicEconomy.Server.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="SingleFileModFixture" />
     <ProjectReference Include="..\Jondo.Unity.Server\Jondo.Unity.Server.csproj" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.2.3" />

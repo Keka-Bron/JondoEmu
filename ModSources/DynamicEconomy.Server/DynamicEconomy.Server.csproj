@@ -6,12 +6,12 @@
     <Nullable>enable</Nullable>
     <LangVersion>latest</LangVersion>
     <!-- A single-file server mod: its manifest travels inside the assembly, which goes straight into mods/. -->
-    <DynamicEconomyPackageDirectory Condition="'$(DynamicEconomyPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../mods</DynamicEconomyPackageDirectory>
+    <DynamicEconomyPackageDirectory Condition="'$(DynamicEconomyPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../../mods</DynamicEconomyPackageDirectory>
   </PropertyGroup>
 
   <ItemGroup>
     <Compile Remove="Tests/**/*.cs" />
-    <ProjectReference Include="..\Jondo.Unity.Contract\Jondo.Unity.Contract.csproj" Private="false" />
+    <ProjectReference Include="..\..\Jondo.Unity.Contract\Jondo.Unity.Contract.csproj" Private="false" />
     <EmbeddedResource Include="Jondo.ServerMod.manifest.json" LogicalName="Jondo.ServerMod.manifest.json" />
     <EmbeddedResource Include="Jondo.DynamicEconomy.FmEffectClasses.json" LogicalName="Jondo.DynamicEconomy.FmEffectClasses.json" />
     <EmbeddedResource Include="Jondo.Fm.Rules.json" LogicalName="Jondo.Fm.Rules.json" />

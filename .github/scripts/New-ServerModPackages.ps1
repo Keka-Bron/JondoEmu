@@ -17,7 +17,7 @@ try {
     }
     foreach ($module in $modules.Keys) {
         $id = $modules[$module]
-        $project = Join-Path $root "$module.Server/$module.Server.csproj"
+        $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
         $package = Join-Path $stage.FullName $id
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
@@ -36,7 +36,7 @@ try {
     }
     foreach ($module in $singleFile.Keys) {
         $id = $singleFile[$module]
-        $project = Join-Path $root "$module.Server/$module.Server.csproj"
+        $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
         $package = Join-Path $stage.FullName $id
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
