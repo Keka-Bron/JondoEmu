@@ -99436,6 +99436,111 @@
         }
       ],
       "why": "Arctalante (7699) at the entrance of the Coto del Venerable (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: «Il faut donc aller voir Arctalante en [6,9] pour entrer dans le donjon en lui donnant une clef du Breuil du Vénérable»). The entrance shows her permit-asking opening (58443) instead of the exit text (58442) that the default tree took; the key, resume and ignore replies are matched by the dungeon door by their wording. Reply wiring INFERRED from the client's message order. Arctalante (7699) at the entrance of the Coto del Venerable (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»: «Il faut donc aller voir Arctalante en [6,9] pour entrer dans le donjon en lui donnant une clef du Breuil du Vénérable»). The entrance shows her permit-asking opening (58443) instead of the exit text (58442) that the default tree took; the key, resume and ignore replies are matched by the dungeon door by their wording. Reply wiring INFERRED from the client's message order."
+    },
+    {
+      "npc": 2646,
+      "map": 145229323,
+      "opening": 19087,
+      "lines": [
+        {
+          "message": 19087,
+          "choices": [
+            { "reply": 22771, "next": 19088, "criterion": "PL>99&Qa!1588&Qf!1588" },
+            { "reply": 22769, "next": 19096, "quest": 1588, "afterObjective": 9120, "beforeObjective": 9121, "completes": 9121, "params": [[30, 9121]] },
+            { "reply": 23468 }
+          ]
+        },
+        {
+          "message": 19088,
+          "choices": [
+            { "reply": 22758, "startsQuest": 1588, "params": [[34, 1588]] },
+            { "reply": 22792 }
+          ]
+        },
+        {
+          "message": 19096,
+          "choices": []
+        }
+      ],
+      "why": "Corporal Ral Jart (2646) at the outpost [1,6] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez à la Caporale Tarte qui vous demande d'aller aider l'agent Nick Couteau»: 19088 sends the player to Nick Uter and «Allá voy» (22758) starts 1588; «La misión ha sido un éxito» (22769) closes 9121 and she tells of the accident of the stabilisers (19096). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Corporal Ral Jart (2646) at the outpost [1,6] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez à la Caporale Tarte qui vous demande d'aller aider l'agent Nick Couteau»: 19088 sends the player to Nick Uter and «Allá voy» (22758) starts 1588; «La misión ha sido un éxito» (22769) closes 9121 and she tells of the accident of the stabilisers (19096). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2681,
+      "map": 145097986,
+      "opening": 19089,
+      "lines": [
+        {
+          "message": 19089,
+          "choices": [
+            { "reply": 22762, "next": 19090, "quest": 1588, "criterion": "PO!15823" },
+            { "reply": 22764, "next": 19091, "quest": 1588, "criterion": "PO=15823", "completes": 9110, "params": [[30, 9110]], "gives": 15824, "givesCount": 2 },
+            { "reply": 22768, "next": 19095, "quest": 1588, "afterObjective": 9368, "beforeObjective": 9120, "completes": 9120, "params": [[30, 9120]] }
+          ]
+        },
+        {
+          "message": 19090,
+          "choices": [
+            { "reply": 22763 }
+          ]
+        },
+        {
+          "message": 19091,
+          "choices": []
+        },
+        {
+          "message": 19095,
+          "choices": []
+        }
+      ],
+      "why": "Agent Nick Uter (2681) at [2,5] (Dofus pour les noobs, «Anomalies temporelles»): «Demandez alors à Nick si il a besoin de votre aide» (22762), the xeloforms attack him (19090) and 22763 starts the defence fight; afterwards «¿Estás bien?» (22764) closes 9110, he gives two bracelets (19091); «Necesito más brazaletes» (22768) closes 9120 (19095). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Agent Nick Uter (2681) at [2,5] (Dofus pour les noobs, «Anomalies temporelles»): «Demandez alors à Nick si il a besoin de votre aide» (22762), the xeloforms attack him (19090) and 22763 starts the defence fight; afterwards «¿Estás bien?» (22764) closes 9110, he gives two bracelets (19091); «Necesito más brazaletes» (22768) closes 9120 (19095). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2682,
+      "map": 145097730,
+      "opening": 19092,
+      "lines": [
+        {
+          "message": 19092,
+          "choices": [
+            { "reply": 22765, "next": 19093, "quest": 1588, "afterObjective": 9110, "beforeObjective": 9112, "completes": 9112, "params": [[30, 9112]], "gives": 15827 },
+            { "reply": 22765, "next": 19093, "quest": 1588, "afterObjective": 9112, "beforeObjective": 9114, "beforeElement": -1588001 },
+            { "reply": 22766, "quest": 1588, "afterElement": -1588001, "beforeObjective": 9114, "takes": 15824, "completes": 9114, "params": [[30, 9114]], "leaves": true }
+          ]
+        },
+        {
+          "message": 19093,
+          "choices": [
+            { "reply": 22767, "next": 19094, "quest": 1588, "afterObjective": 9113, "beforeObjective": 9114, "beforeElement": -1588001, "takes": 15828, "marks": -1588001 }
+          ]
+        },
+        {
+          "message": 19094,
+          "choices": [
+            { "reply": 22766, "quest": 1588, "afterElement": -1588001, "beforeObjective": 9114, "takes": 15824, "completes": 9114, "params": [[30, 9114]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Grozilla del pasado (2682) at [2,7] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez alors à Grozilla du passé» (22765, it gives the soap's recipe), then 22767 «Utilizar la pastilla de jabón gigante» (takes it) makes it slip and 22766 «Ponerle el brazalete» closes 9114 and sends it back. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Grozilla del pasado (2682) at [2,7] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez alors à Grozilla du passé» (22765, it gives the soap's recipe), then 22767 «Utilizar la pastilla de jabón gigante» (takes it) makes it slip and 22766 «Ponerle el brazalete» closes 9114 and sends it back. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2683,
+      "map": 144966914,
+      "opening": 19560,
+      "lines": [
+        {
+          "message": 19560,
+          "choices": [
+            { "reply": 23377, "next": 19561, "quest": 1588, "afterObjective": 9114, "beforeObjective": 9116, "completes": 9116, "params": [[30, 9116]] },
+            { "reply": 23378, "quest": 1588, "afterObjective": 9118, "beforeObjective": 9119, "completes": 9119, "params": [[30, 9119]] },
+            { "reply": 23379, "quest": 1588, "afterObjective": 9119, "beforeObjective": 9368, "takes": 15824, "completes": 9368, "params": [[30, 9368]], "leaves": true }
+          ]
+        },
+        {
+          "message": 19561,
+          "choices": []
+        }
+      ],
+      "why": "Primeval (2683) at [4,5] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez à Primeval qui semble intéressé par les herbes» (23377, 19561); with the herbs on the tree, 23378 draws its attention (9119) and 23379 puts the bracelet on it (9368). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Primeval (2683) at [4,5] (Dofus pour les noobs, «Anomalies temporelles»): «Parlez à Primeval qui semble intéressé par les herbes» (23377, 19561); with the herbs on the tree, 23378 draws its attention (9119) and 23379 puts the bracelet on it (9368). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
     }
   ]
 }

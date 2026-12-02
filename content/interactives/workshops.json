@@ -192,6 +192,14 @@
    "type": -1,
    "skills": [388],
    "why": "The workshop behind Stayfun Bonnawa [23,-27] (cell 330, the only skill-less prop of the map): «cliquez sur l'atelier qui se trouve derrière Stayfun Bonnawa et fabriquez une dizaine de chaque Wanchio» (Dofus pour les noobs («Le festival de la lanterne»)). Skill 388 makes only the two wanchiaos (23167 with sesame, 23175 with beans); INFERRED which element."
+  },
+  {
+    "map": 145228295,
+    "element": 486770,
+    "gfx": 48697,
+    "type": -1,
+    "skills": [279],
+    "why": "The workshop at the back of the Xelorium outpost [1,6], where the giant soap is made (1588 9113, Dofus pour les noobs, «Anomalies temporelles»: «Allez au fond de l'avant-poste pour fabriquer la savonnette... Ensuite cliquez sur l'atelier»). Skill 279 «Fabricar una pastilla de jabón» holds the one recipe (15828: rose petal 309, sunflower oil 389, kokoko nut 997). Element 486770 is the map's only one without a skill."
   }
   ]
 }

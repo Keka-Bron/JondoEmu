@@ -364,6 +364,7 @@
       "criterion": "Qa=2159&Qo>16678&Qo<16684",
       "why": "Veneno de coolebra: 55 % off the Coolebra descubierta of the stones while the ingredients are wanted (Dofus pour les noobs («La voix de la soif»))."
     },
-    {"item": 31648, "percent": 100, "monsters": [8147], "criterion": "Qa=2517&Qo>19368&Qo<19369", "why": "The blue apple core (31648) the goblin has left (2517 19369, Dofus pour les noobs, «La proie des vérités»: «vous obtenez un Trognon de pomme bleue»)."}
+    {"item": 31648, "percent": 100, "monsters": [8147], "criterion": "Qa=2517&Qo>19368&Qo<19369", "why": "The blue apple core (31648) the goblin has left (2517 19369, Dofus pour les noobs, «La proie des vérités»: «vous obtenez un Trognon de pomme bleue»)."},
+    {"item": 15823, "percent": 100, "monsters": [3860], "criterion": "Qa=1588&Qo>9109&Qo<9110", "why": "The broken miniature hourglass (15823) the Segmantidiota leaves, quest item (Dofus pour les noobs, «Anomalies temporelles»: «vous dropez un sablier miniature cassé»)."}
   ]
 }

@@ -1564,6 +1564,16 @@ namespace Jondo.Unity.Server.Managers
                 if (step == null) continue;
                 foreach (var objective in step.Objectives)
                 {
+                    // A free-text «Fabrica...» objective bound as obtaining the item on the bench's map
+                    // (the giant soap of 1588): the bench's output closes it, after what comes before it.
+                    var gathered = Bindings.Of(objective.Id);
+                    if (gathered != null && gathered.Kind == QuestBindingKind.Gather && made.ContainsKey(gathered.ItemId)
+                        && (gathered.MapId == 0 || gathered.MapId == SessionContext.State.MapId)
+                        && Revealed(step, objective, run))
+                    {
+                        await CloseAsync(session, gathered);
+                        continue;
+                    }
                     if (objective.TypeId != QuestCatalogue.CraftItem) continue;
                     // After what comes before it: the cake made before the recipe is read does not
                     // count (Dofus pour les noobs warns of exactly that).

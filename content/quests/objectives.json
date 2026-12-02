@@ -13088,6 +13088,98 @@
    "kind": "objectives",
    "criterion": "Ps=1|Ps=2",
    "why": "Closed for an aligned character (Emmy, 2014, is the neutral branch). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 9110,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22764],
+   "afterObjectives": [9109],
+   "why": "«Defiende al agente Nick Uter y habla con él después»: «¿Estás bien?» once the fight is won (the broken hourglass in hand) (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9112,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22765],
+   "afterObjectives": [9110],
+   "why": "«Encuentra el modo de deshacerte de Grozilla del pasado»: «Observar el monstruo» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9113,
+   "quest": 1588,
+   "kind": "gather",
+   "item": 15828,
+   "map": 145228295,
+   "afterObjectives": [9112],
+   "why": "«Fabrica una pastilla de jabón gigante»: the soap (15828) made at the workshop of the outpost's back room, element 486770 (skill 279) (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9114,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22766],
+   "afterObjectives": [9113],
+   "why": "«Pon la pastilla de jabón gigante en el camino de Grozilla»: the soap used and the bracelet put on (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9116,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23377],
+   "afterObjectives": [9114],
+   "why": "«Encuentra el modo de deshacerte de Primeval»: «Observar el monstruo» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9117,
+   "quest": 1588,
+   "kind": "click",
+   "elements": [{"map": 144966916, "element": 486705}],
+   "gives": [{"item": 15956, "count": 1}],
+   "afterObjectives": [9116],
+   "why": "«Recupera hierba lejos de Primeval»: the tuft at the left of [4,4] gives the Hierbas de los Caminos del Ayer (15956) (Dofus pour les noobs, «Anomalies temporelles»). Element INFERRED from its graphic."
+  },
+  {
+   "objective": 9118,
+   "quest": 1588,
+   "kind": "click",
+   "elements": [{"map": 144966914, "element": 486782}],
+   "requires": [{"item": 15956, "count": 1}],
+   "spends": true,
+   "afterObjectives": [9117],
+   "why": "«Pon la hierba en un árbol»: the tree of [4,5] (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9119,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23378],
+   "afterObjectives": [9118],
+   "why": "«Atraer a Primeval hasta el árbol»: «Atraer la atención del monstruo hacia las hierbas» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9368,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23379],
+   "afterObjectives": [9119],
+   "why": "«Envía a Primeval de vuelta a su época»: «Aprovechar este momento para ponerle el brazalete» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9111,
+   "quest": 1588,
+   "kind": "enter",
+   "map": 145097730,
+   "afterObjectives": [9110],
+   "why": "«Busca a los seres del pasado» (475921): the first one, Grozilla del pasado, is found on the map above Nick's, [2,7] (Dofus pour les noobs, «Anomalies temporelles»: «Montez d'une map afin de trouver le premier monstre du passé»)."
+  },
+  {
+   "objective": 9115,
+   "quest": 1588,
+   "kind": "enter",
+   "map": 144966914,
+   "afterObjectives": [9114],
+   "why": "«Encuentra a los seres del pasado» (475917): the second one, Primeval, is at [4,5] (Dofus pour les noobs, «Anomalies temporelles»: «Le second être du passé se trouve en [4,5]»)."
   }
   ]
 }

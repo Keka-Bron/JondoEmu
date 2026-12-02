@@ -10980,6 +10980,22 @@
       "orientation": 1,
       "criterion": "Qa=2517&Qo>19391",
       "why": "Animal spirit (7715) after the prayer at the Bowl of Vengeance (2517 19391, Dofus pour les noobs, «La proie des vérités»): it gives 2531. The derived spawn's parenthesised OR criterion did not show it in the harness; this row repeats it as a plain AND. INFERRED: same cell as the derived spawn."
+    },
+    {
+      "map": 145097730,
+      "npc": 2682,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1588&Qo>9110&Qo<9114",
+      "why": "Grozilla del pasado (2682), the chronomaly of [2,7] (1588 9112-9114, Dofus pour les noobs, «Anomalies temporelles»: «Montez d'une map afin de trouver le premier monstre du passé»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 144966914,
+      "npc": 2683,
+      "cell": 235,
+      "orientation": 1,
+      "criterion": "Qa=1588&Qo>9114&Qo<9368",
+      "why": "Primeval (2683), the second being of the past at [4,5] beside the tree (1588 9116-9368, Dofus pour les noobs, «Anomalies temporelles»). Cell chosen on the walkable cells."
     }
   ]
 }
