@@ -10,6 +10,8 @@
     <Compile Remove="Fixtures\**\*.cs" />
     <ProjectReference Include="Fixtures\ServerMod\Fixture.ServerMod.csproj"
                       ReferenceOutputAssembly="false" OutputItemType="ServerModFixture" />
+    <ProjectReference Include="Fixtures\SingleFileMod\Fixture.SingleFileMod.csproj"
+                      ReferenceOutputAssembly="false" OutputItemType="SingleFileModFixture" />
     <ProjectReference Include="..\Jondo.Unity.Server\Jondo.Unity.Server.csproj" />
     <PackageReference Include="Avalonia.Headless.XUnit" Version="11.2.3" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
@@ -24,5 +26,6 @@
       <ServerModFixtureFile Include="@(ServerModFixture->'%(RootDir)%(Directory)Fixture.ServerModDependency.dll')" />
     </ItemGroup>
     <Copy SourceFiles="@(ServerModFixtureFile)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
+    <Copy SourceFiles="@(SingleFileModFixture)" DestinationFolder="$(TargetDir)ServerModFixture" SkipUnchangedFiles="true" />
   </Target>
 </Project>

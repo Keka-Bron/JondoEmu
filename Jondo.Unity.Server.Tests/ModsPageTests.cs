@@ -52,7 +52,7 @@ public sealed class ModsPageTests
             """);
         var latest = running.Copy();
         var page = new ModsPage(Language.En, () => latest, () => running,
-            () => [new("sample", schema.Name, "1.2.3", "Sample.dll", schema), new("other", "Other", "2.0.0", null, null),
+            () => [new("sample", schema.Name, "1.2.3", "Sample.dll", schema, Author: "Example author"), new("other", "Other", "2.0.0", null, null),
                 new("LooseServer.dll", null, null, null, null, IsStandalone: true)],
             () => ["Sample.dll", "JondoFix.dll", "Extra.dll", "LooseServer.dll"])
         { Write = settings => latest = settings };
@@ -62,6 +62,10 @@ public sealed class ModsPageTests
             page.EnsureBuilt();
             window.Show();
             Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == "1.2.3");
+            Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == "Example author");
+            page.ApplyLanguage(Language.Fr);
+            Assert.Contains(page.GetLogicalDescendants().OfType<TextBlock>(), text => text.Text == "AUTEUR");
+            page.ApplyLanguage(Language.En);
             Assert.DoesNotContain(page.GetLogicalDescendants(), control => control is ToggleSwitch { Name: "Active.Client.Sample.dll" });
             Assert.DoesNotContain(page.GetLogicalDescendants(), control => control is ToggleSwitch { Name: "Active.Client.LooseServer.dll" });
             Assert.True(Find<ToggleSwitch>(page, "Active.Server.LooseServer.dll").IsEnabled);
@@ -80,7 +84,7 @@ public sealed class ModsPageTests
             Assert.DoesNotContain(dialog.GetLogicalDescendants(), control => control is ToggleSwitch { Name: "sample_Enabled" });
             Find<NumericUpDown>(dialog, "sample_Minutes").Value = 25;
             Click(dialog, "CancelModSettings");
-            Assert.Equal(15, page.Editor.Edited.ModSettings["sample"].GetProperty("Minutes").GetInt32());
+            Assert.Equal(15, ServerModConfiguration.Resolve(page.Editor.Edited, "sample", schema).GetProperty("Minutes").GetInt32());
 
             Click(page, "Settings.Server.sample");
             dialog = Assert.IsType<ModSettingsDialog>(Assert.Single(window.OwnedWindows));
@@ -101,7 +105,9 @@ public sealed class ModsPageTests
             Assert.Equal(55, latest.ExperienceBonusPercent);
             Assert.Equal(["Extra.dll", "Missing.dll"], latest.ClientMods);
             Assert.Equal(["sample", "other"], latest.ServerMods);
-            Assert.True(latest.ModSettings["sample"].GetProperty("Enabled").GetBoolean());
+            // Only what differs from the defaults is kept: the activation (default true) leaves no trace but wins over the legacy flag.
+            Assert.False(latest.ModSettings["sample"].TryGetProperty("Enabled", out _));
+            Assert.True(ServerModConfiguration.Resolve(latest, "sample", schema).GetProperty("Enabled").GetBoolean());
             Assert.True(latest.ModSettings["sample"].GetProperty("CustomOption").GetBoolean());
             Assert.Equal(30, latest.ModSettings["sample"].GetProperty("Minutes").GetInt32());
             Assert.True(JsonElement.DeepEquals(running.ModSettings["uninstalled"], latest.ModSettings["uninstalled"]));
@@ -110,6 +116,37 @@ public sealed class ModsPageTests
             Assert.Equal("YES, RESTART", Find<Button>(page, "RestartMods").Content);
             Click(page, "CloseMods");
             Assert.Equal("SAVE AND RESTART", Find<Button>(page, "RestartMods").Content);
+        }
+        finally { window.Close(); }
+    }
+
+    /// <summary>With nothing else waiting on the page, the settings window saves at once instead of staging.</summary>
+    [AvaloniaFact]
+    public void The_settings_window_saves_at_once_when_the_page_has_no_other_change()
+    {
+        var schema = new ServerModConfiguration("sample", "Sample", "Enabled",
+        [
+            new ServerModSetting("Enabled", JsonSerializer.SerializeToElement(true), null, null, null, 0, 0, 0, null),
+            new ServerModSetting("Minutes", JsonSerializer.SerializeToElement(15), null, null, null, 1, 120, 5, "min"),
+        ]);
+        var running = ServerSettings.Read("""{"ServerMods":["sample"]}""");
+        var latest = running.Copy();
+        var page = new ModsPage(Language.En, () => latest, () => running, () => [new("sample", "Sample", "1.0", null, schema)], () => [])
+            { Write = settings => latest = settings };
+        var window = new Window { Content = page };
+        try
+        {
+            page.EnsureBuilt();
+            window.Show();
+            Click(page, "Settings.Server.sample");
+            var dialog = Assert.IsType<ModSettingsDialog>(Assert.Single(window.OwnedWindows));
+            Assert.Equal("SAVE", Find<Button>(dialog, "ApplyModSettings").Content);
+            Find<NumericUpDown>(dialog, "sample_Minutes").Text = "30";
+            Click(dialog, "ApplyModSettings");
+            Avalonia.Threading.Dispatcher.UIThread.RunJobs();
+            Assert.Equal(30, latest.ModSettings["sample"].GetProperty("Minutes").GetInt32());
+            Assert.False(page.Editor!.Dirty);
+            Assert.True(page.Editor.Pending);   // no running loader in a test: the change waits for a restart
         }
         finally { window.Close(); }
     }

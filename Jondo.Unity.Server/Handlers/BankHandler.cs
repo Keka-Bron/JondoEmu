@@ -446,12 +446,14 @@ namespace Jondo.Unity.Server.Handlers
             await turn.WaitAsync().ConfigureAwait(false);
             try
             {
-                byte[] content = ConnectionProtocol.Push(Op.Iwb,
-                    BankProtocol.BuildContent(Bank.ItemsOf(accountId), Bank.KamasOf(accountId)));
+                var items = Bank.ItemsOf(accountId);
+                var kamas = Bank.KamasOf(accountId);
                 foreach (var session in windows)
                 {
                     try
                     {
+                        using var viewer = SessionContext.Push(session);
+                        byte[] content = ConnectionProtocol.Push(Op.Iwb, BankProtocol.BuildContent(items, kamas));
                         await session.SendAsync(content).ConfigureAwait(false);
                     }
                     catch (Exception ex)

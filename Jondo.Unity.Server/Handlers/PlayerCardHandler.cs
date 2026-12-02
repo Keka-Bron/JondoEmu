@@ -95,7 +95,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var item in Equipment.WornItemsOf(characterId).Where(i => !InvisibleItems.Conceal(i.Template, i.Uid)))
             {
                 var worn = Pb.New().Var(1, item.Template).Var(2, item.Uid);
-                foreach (var effect in item.Effects.Select(effects.Effect).OfType<Jondo.Unity.Protocol.Game.ObjectEffect>())
+                foreach (var effect in effects.Effects(item.Effects))
                     worn.Msg(3, ItemEffectMessages.Write(effect));
                 gear.Msg(1, Pb.New().Var(1, item.Position).Msg(2, worn));
             }

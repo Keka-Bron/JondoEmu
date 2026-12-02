@@ -180,8 +180,30 @@ namespace Jondo.Unity.Server.Handlers
 
         private static readonly ConcurrentDictionary<string, string> Aliases = new(StringComparer.OrdinalIgnoreCase);
 
+        /// <summary>Commands registered by server mod packages: the role they ask for and their handler.</summary>
+        private static readonly ConcurrentDictionary<string, (int Role, Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> Handler)> ModCommands =
+            new(StringComparer.OrdinalIgnoreCase);
+
         /// <summary>The commands that exist, for the staff console's help.</summary>
-        internal static IEnumerable<string> Names => Uso.Keys.Concat(Aliases.Keys);
+        internal static IEnumerable<string> Names => Uso.Keys.Concat(Aliases.Keys).Concat(ModCommands.Keys);
+
+        /// <summary>
+        /// A package's own command, until the returned action removes it. The name is a dot followed by letters and must not
+        /// be a built-in command, an alias or another package's command.
+        /// </summary>
+        internal static Action RegisterModCommand(string command, int minimumRole, Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler)
+        {
+            ArgumentNullException.ThrowIfNull(command);
+            ArgumentNullException.ThrowIfNull(handler);
+            if (!command.StartsWith('.') || !LooksLikeCommand(command))
+                throw new ArgumentException("A command must be a dot followed by letters.", nameof(command));
+            if (minimumRole < Roles.Jugador || minimumRole > Roles.Administrador)
+                throw new ArgumentOutOfRangeException(nameof(minimumRole), "The role must be one of Jondo.Unity.Launcher.Roles.");
+            var entry = (minimumRole, handler);
+            if (Uso.ContainsKey(command) || Aliases.ContainsKey(command) || !ModCommands.TryAdd(command, entry))
+                throw new InvalidOperationException($"Command '{command}' is already registered.");
+            return () => ModCommands.TryRemove(new KeyValuePair<string, (int, Func<Jondo.Unity.ServerMods.ModCommandRequest, string?>)>(command, entry));
+        }
 
         /// <summary>Each built-in command and the catalogue key of its usage text, for the tests.</summary>
         internal static IReadOnlyDictionary<string, string> UsageKeys => Uso;
@@ -239,6 +261,9 @@ namespace Jondo.Unity.Server.Handlers
                 await NotifyAsync(stream, T("jail.no_commands"), channel, accountId);
                 return true;
             }
+
+            if (ModCommands.TryGetValue(command, out var modCommand))
+                return await RunModCommandAsync(stream, text, entered, modCommand.Role, modCommand.Handler, channel, accountId);
 
             if (!Uso.ContainsKey(command))
             {
@@ -316,6 +341,43 @@ namespace Jondo.Unity.Server.Handlers
                                   channel, accountId);
             }
 
+            return true;
+        }
+
+        /// <summary>
+        /// A package's command: the same role check and journal as a built-in one, then the package's handler; its answer goes
+        /// to the author only. A failing handler is reported like a failing built-in command.
+        /// </summary>
+        private static async Task<bool> RunModCommandAsync(NetworkStream stream, string text, string entered, int haceFalta,
+            Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler, int channel, long accountId)
+        {
+            long quien = accountId > 0 ? accountId : Network.SessionContext.Current.AccountId;
+            int rol = DatabaseManager.GetAccountRole(quien);
+            if (!Roles.AlMenos(rol, haceFalta))
+            {
+                Console.WriteLine($"[Commands] Account {quien} ({Roles.Nombre(rol)}) tried " +
+                                  $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
+                ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
+                    new { command = entered, role = rol, requiredRole = haceFalta });
+                await NotifyAsync(stream, T("command.denied", entered), channel, accountId);
+                return true;
+            }
+            string rest = RestOf(text);
+            Console.WriteLine($"[Commands] {entered} {rest}".TrimEnd() + $"  (account {quien}, {Roles.Nombre(rol)}, server mod)");
+            ActivityJournal.Current.Write("command.requested", quien, GameState.CharacterId, new { command = entered, role = rol });
+            try
+            {
+                var state = Network.SessionContext.State;
+                string? reply = handler(new Jondo.Unity.ServerMods.ModCommandRequest(quien, state.CharacterId, rol, rest, state.Language ?? ""));
+                if (!string.IsNullOrEmpty(reply)) await NotifyAsync(stream, reply, channel, accountId);
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Commands] {entered} failed: {ex}");
+                ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
+                    new { command = entered, error = ex.GetType().Name, message = ex.Message });
+                await NotifyAsync(stream, T("command.failed", entered, ex.Message), channel, accountId);
+            }
             return true;
         }
 

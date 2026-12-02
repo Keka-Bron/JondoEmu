@@ -148,19 +148,87 @@ namespace Jondo.Unity.Server
         /// <summary>For the tests: the settings to run with, or null for the file's.</summary>
         internal static void UseForTests(ServerSettings settings) => _current = settings;
 
-        /// <summary>The settings as the file has them now, or the defaults.</summary>
-        public static ServerSettings Load()
+        /// <summary>The settings as the files have them now, or the defaults.</summary>
+        public static ServerSettings Load() => Load(migrateModFiles: false);
+
+        internal static void LoadAtStartup() => _current = Load(migrateModFiles: true);
+
+        private static ServerSettings Load(bool migrateModFiles)
         {
+            ServerSettings settings;
             try
             {
                 string file = Paths.ServerSettingsFile;
-                if (!File.Exists(file)) return new ServerSettings();
-                return Read(File.ReadAllText(file));
+                settings = File.Exists(file) ? Read(File.ReadAllText(file)) : new ServerSettings();
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Settings] {Paths.ServerSettingsFile} could not be read ({ex.Message}); the defaults stand.");
-                return new ServerSettings();
+                settings = new ServerSettings();
+            }
+            settings.ReadModFiles(Paths.ModConfigDirectory, Console.WriteLine, Paths.LegacyModConfigDirectory, migrateModFiles);
+            return settings;
+        }
+
+        /// <summary>Mod files that could not be read: left untouched on save, so a hand edit with a typo is never lost.</summary>
+        [JsonIgnore]
+        internal HashSet<string> UnreadableModFiles { get; private set; } = new(StringComparer.OrdinalIgnoreCase);
+
+        /// <summary>
+        /// Reads mods\config\&lt;id&gt;.json and moves files from the previous directory when possible.
+        /// A file wins over an older section in server_settings.json.
+        /// </summary>
+        internal void ReadModFiles(string directory, Action<string> log, string? legacyDirectory = null, bool migrate = false)
+        {
+            var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (Directory.Exists(directory))
+            {
+                foreach (string path in Directory.EnumerateFiles(directory, "*.json"))
+                {
+                    string id = Path.GetFileNameWithoutExtension(path);
+                    seen.Add(id);
+                    ReadFile(path, id);
+                }
+            }
+            if (!Directory.Exists(legacyDirectory)) return;
+            foreach (string legacyPath in Directory.EnumerateFiles(legacyDirectory!, "*.json"))
+            {
+                string id = Path.GetFileNameWithoutExtension(legacyPath);
+                if (!seen.Add(id)) continue;
+                if (!migrate)
+                {
+                    ReadFile(legacyPath, id);
+                    continue;
+                }
+                string path = Path.Combine(directory, Path.GetFileName(legacyPath));
+                try
+                {
+                    Directory.CreateDirectory(directory);
+                    File.Move(legacyPath, path);
+                    log($"[Settings] Moved {legacyPath} to {path}.");
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    log($"[Settings] Could not move {legacyPath} to {path} ({ex.Message}).");
+                    if (!File.Exists(path)) path = legacyPath;
+                }
+                ReadFile(path, id);
+            }
+
+            void ReadFile(string path, string id)
+            {
+                try
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(path), new JsonDocumentOptions { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true });
+                    if (doc.RootElement.ValueKind != JsonValueKind.Object) throw new JsonException("the file must hold a JSON object");
+                    ModSettings[id] = doc.RootElement.Clone();
+                }
+                catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+                {
+                    ModSettings.Remove(id);
+                    UnreadableModFiles.Add(id);
+                    log($"[Settings] {path} could not be read ({ex.Message}); the mod keeps its defaults and the file is left as it is.");
+                }
             }
         }
 
@@ -211,15 +279,41 @@ namespace Jondo.Unity.Server
                 extra.TryAdd("headhunters", section);
         }
 
-        /// <summary>Writes these settings to the file, for the next start.</summary>
-        public void Save()
+        /// <summary>Writes these settings to the files, for the next start: the server's own, then one per mod package.</summary>
+        public void Save() => Save(Paths.ServerSettingsFile, Paths.ModConfigDirectory,
+            Mods.ServerModLoader.ListInstalled(Paths.ModsDirectory).Select(mod => mod.Id).ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// A section goes to mods\config\&lt;id&gt;.json when it belongs to an installed mod or already has its file;
+        /// anything else (unknown fields, sections of packages not installed) stays in server_settings.json as before.
+        /// </summary>
+        internal void Save(string file, string modDirectory, IReadOnlySet<string> packages)
         {
-            string file = Paths.ServerSettingsFile;
+            var own = new Dictionary<string, JsonElement>(ModSettings, StringComparer.OrdinalIgnoreCase);
+            foreach (var (id, section) in ModSettings)
+            {
+                if (section.ValueKind != JsonValueKind.Object || !IsFileName(id)) continue;
+                string path = Path.Combine(modDirectory, id + ".json");
+                if (!packages.Contains(id) && !File.Exists(path)) continue;
+                own.Remove(id);
+                if (UnreadableModFiles.Contains(id)) continue;
+                Directory.CreateDirectory(modDirectory);
+                WriteAtomically(path, JsonSerializer.Serialize(section, Json));
+            }
+            var server = (ServerSettings)MemberwiseClone();
+            server.ModSettings = own;
             Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+            WriteAtomically(file, JsonSerializer.Serialize(server, Json));
+        }
+
+        private static bool IsFileName(string id) => id.Length > 0 && id.IndexOfAny(Path.GetInvalidFileNameChars()) < 0 && id is not "." and not "..";
+
+        private static void WriteAtomically(string file, string text)
+        {
             string pending = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(pending, JsonSerializer.Serialize(this, Json));
+                File.WriteAllText(pending, text);
                 File.Move(pending, file, overwrite: true);
             }
             finally
@@ -252,6 +346,9 @@ namespace Jondo.Unity.Server
         {
             var copy = Copy();
             copy.WindowLanguage = "";
+            // Sections come back from their own files in another order: the order means nothing.
+            copy.ModSettings = new Dictionary<string, JsonElement>(
+                copy.ModSettings.OrderBy(entry => entry.Key, StringComparer.OrdinalIgnoreCase), StringComparer.OrdinalIgnoreCase);
             return copy;
         }
 

@@ -121,7 +121,9 @@ When the contract has no hook for the gameplay operation you need, change the ho
 
 ## Manage settings and lifetime
 
-Declare package settings in the manifest and read the effective JSON from `host.Settings`. The [package settings reference](server-mod-contract.md#package-settings) shows the schema and how to gate package activation. Use `host.Log` for startup and runtime messages so the server includes the mod ID.
+Declare package settings in the manifest and read the effective JSON from `host.Settings`. Implement `ApplySettings` to take saved changes without a restart, and `ValidateSettings` to refuse an inconsistent combination before it is saved. The [package settings reference](server-mod-contract.md#package-settings) shows the schema and how to gate package activation. Use `host.Log` for startup and runtime messages so the server includes the mod ID.
+
+Le champ facultatif `"author": "Example Studio"` du manifeste renseigne la colonne Auteur de l'onglet Mods. Les réglages de l'administrateur se trouvent dans `mods/config/<id>.json`. Les mods utilisent `host.DataDirectory` pour leurs données persistantes et `host.PackageDirectory` pour les fichiers livrés.
 
 [`Program`](../Jondo.Unity.Server/Program.cs) loads packages and calls `Initialize` before opening listeners. Use `StartGameplay()` for timers or workers that need the listeners and gameplay services online. Hooks and routes are registered during initialization and can be invoked as soon as their server call sites become active. Callbacks and background work can overlap, so synchronize any shared mutable state they use.
 

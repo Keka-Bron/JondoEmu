@@ -103,17 +103,20 @@ internal static class ServerTheme
         resources["SystemAccentColor"] = Color.FromUInt32(LauncherPalette.Gold);
         foreach (string key in new[] { "SystemControlHighlightAccentBrush", "ToggleSwitchFillOn", "ToggleSwitchStrokeOn",
                                        "CheckBoxCheckBackgroundFillChecked", "CheckBoxCheckBackgroundStrokeChecked",
-                                       "TextControlBorderBrushFocused" })
+                                       "TextControlBorderBrushFocused", "RadioButtonOuterEllipseCheckedFill", "RadioButtonOuterEllipseCheckedStroke" })
             resources[key] = gold;
         foreach (string key in new[] { "ToggleSwitchFillOnPointerOver", "CheckBoxCheckBackgroundFillCheckedPointerOver",
-                                       "CheckBoxCheckBackgroundStrokeCheckedPointerOver" })
+                                       "CheckBoxCheckBackgroundStrokeCheckedPointerOver", "RadioButtonOuterEllipseCheckedFillPointerOver",
+                                       "RadioButtonOuterEllipseCheckedStrokePointerOver" })
             resources[key] = light;
         foreach (string key in new[] { "ToggleSwitchFillOnPressed", "CheckBoxCheckBackgroundFillCheckedPressed",
-                                       "CheckBoxCheckBackgroundStrokeCheckedPressed" })
+                                       "CheckBoxCheckBackgroundStrokeCheckedPressed", "RadioButtonOuterEllipseCheckedFillPressed",
+                                       "RadioButtonOuterEllipseCheckedStrokePressed" })
             resources[key] = muted;
         foreach (string key in new[] { "ToggleSwitchKnobFillOn", "ToggleSwitchKnobFillOnPointerOver", "ToggleSwitchKnobFillOnPressed",
                                        "CheckBoxCheckGlyphForegroundChecked", "CheckBoxCheckGlyphForegroundCheckedPointerOver",
-                                       "CheckBoxCheckGlyphForegroundCheckedPressed" })
+                                       "CheckBoxCheckGlyphForegroundCheckedPressed", "RadioButtonCheckGlyphFill",
+                                       "RadioButtonCheckGlyphFillPointerOver", "RadioButtonCheckGlyphFillPressed" })
             resources[key] = dark;
     }
 

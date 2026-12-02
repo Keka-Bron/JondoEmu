@@ -100,6 +100,13 @@ internal sealed class ServerSettingsActions : StackPanel
         catch (Exception ex) { Status(T("SaveError") + ex.Message, true); return false; }
     }
 
+    /// <summary>Saves what the page holds, as its Save button does.</summary>
+    internal void SaveNow()
+    {
+        Refresh();
+        SaveClicked();
+    }
+
     private void SaveClicked()
     {
         if (_save.IsEnabled && _valid() && _editor.Dirty && Save()) Refresh();

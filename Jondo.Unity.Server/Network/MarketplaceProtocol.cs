@@ -175,7 +175,7 @@ namespace Jondo.Unity.Server.Network
             => new(lines.Select(line => new SalesHistoryEntry(line.Kamas,
                 line.AtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                 line.Sold ? SalesHistoryStatus.Sold : SalesHistoryStatus.Unsold,
-                new(line.Gid, Equipment.ParseEffects(line.Effects).Select(effects.Effect).OfType<ObjectEffect>().ToArray(),
+                new(line.Gid, effects.Effects(Equipment.ParseEffects(line.Effects)),
                     new ItemMinimalInformationComplementCaseQuantity(line.Quantity)), line.House)).ToArray());
 
         /// <summary>

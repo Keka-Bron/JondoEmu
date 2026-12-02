@@ -525,7 +525,7 @@ namespace Jondo.Unity.Server.Handlers
             int quality = Almanax.BonusPercent(Almanax.BonusType.CraftQuality, Almanax.Where.At(SessionContext.State.MapId));
             if (Forgemagic.Stacks(template) && signatures == 0)
             {
-                var effects = Forgemagic.Roll(template, Dice);
+                var effects = Mods.ItemCraftEvents.Effects(gid, template.Type, Forgemagic.Roll(template, Dice));
                 string key = Forgemagic.Serialize(effects);
                 var stack = BagStacksOf(gid).FirstOrDefault(s => Forgemagic.Serialize(s.Effects) == key);
                 if (stack != null && Equipment.Rewrite(stack, stack.Quantity + count, stack.Effects.ToList()))
@@ -545,7 +545,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var effects = Forgemagic.Roll(template, Dice, quality);
                 if (i < signatures) effects = Forgemagic.Signed(effects, Forgemagic.CraftedBy, name);
-                var created = Equipment.Create(gid, 1, effects);
+                var created = Equipment.Create(gid, 1, Mods.ItemCraftEvents.Effects(gid, template.Type, effects));
                 if (created != null) arrived.Add(created);
             }
             if (arrived.Count == 0) return (Array.Empty<Equipment.ItemEffect>(), 0);
