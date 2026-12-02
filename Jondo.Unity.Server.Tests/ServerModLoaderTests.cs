@@ -101,6 +101,17 @@ public sealed class ServerModLoaderTests : IDisposable
     }
 
     [Fact]
+    public void The_dynamic_economy_mod_built_from_source_keeps_its_embedded_manifest()
+    {
+        const string file = "DynamicEconomy.dll";
+        CopyFixture(file, _root.FullName);
+        var metadata = Assert.Single(ServerModLoader.ListInstalled(_root.FullName));
+        Assert.Equal("dynamic-economy", metadata.Id);
+        Assert.Equal("Koalition", metadata.Author);
+        Assert.Equal(file, metadata.ServerFile);
+    }
+
+    [Fact]
     public void RejectsIdSharedByPackageAndStandaloneDll()
     {
         CreatePackage("package", id: "fixture.servermod.dll");

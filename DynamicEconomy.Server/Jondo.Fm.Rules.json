@@ -1,0 +1,303 @@
+{
+  "schema_version": "0.9.31",
+  "status": "GENERATION_EXTRA_PROCEDURALE",
+  "core": {
+    "schema_version": 2,
+    "rng_namespace": "jondo-v0.9.5-natural-wells",
+    "common": {
+      "alpha": 30.0,
+      "beta": 0.17,
+      "lambda": 2.6,
+      "gamma": 1.3,
+      "fragility_80": 0.55,
+      "jitter_sigma": 0.45,
+      "last_ranks_soft_floor_ratio": 0.4,
+      "last_ranks_soft_floor_penalty": 1.6,
+      "target_width": 0.0025,
+      "heavy_damage_low_q_minus_one_probability": 0.5
+    }
+  },
+  "qualite": {
+    "schema_version": 1,
+    "status": "EXPERIMENTAL_PO_INVOC_R_SCALING",
+    "vitality_sigma_to_edge": 3,
+    "upper_bound_by_well_share": {
+      "perfect_share": 0.25,
+      "reference_secondary_well_weight": {
+        "PA": 51
+      }
+    },
+    "anchor_THl": {
+      "NONE": {
+        "R_ref": 815,
+        "Q_min": 0.85,
+        "Q_max": 0.92,
+        "status": "sans puits THL, référence exploratoire"
+      },
+      "PM": {
+        "R_ref": 749,
+        "Q_min": 0.9153,
+        "Q_max": 0.9903,
+        "status": "PM révisé, Innombables après Soins=10"
+      },
+      "PA": {
+        "R_ref": 734,
+        "Q_min": 0.92,
+        "Q_max": 0.995,
+        "status": "PA historique, Gein"
+      }
+    },
+    "intermediate_well": {
+      "W_invoc": 30,
+      "W_po": 51,
+      "W_pm": 90,
+      "interpolation_exponent": 2.0,
+      "R_ref": {
+        "INVOC": 698,
+        "PO": 700
+      },
+      "status": "PO/INVOC NON VALIDEES : interpolation monotone entre NONE et PM; R_ref PO hypothétique"
+    },
+    "R_scaling": {
+      "lower_exponent": 0.75,
+      "upper_exponent": 1.0,
+      "perfect_cap_R": 270,
+      "notes": "Le plateau de la borne haute couvre au moins 270 de poids restant après retrait d’une rune du gros puits. La borne basse dépend de R."
+    }
+  },
+  "extra": {
+    "status": "MONTANTS_VITALITE_PROCEDURAUX_FREQUENCES_A_CALIBRER",
+    "resistance_from_level": 190,
+    "extra_weight_limit": 101,
+    "over_line_weight_limit": 101,
+    "vitality": {
+      "weight": 0.2,
+      "step": 5,
+      "over_max_level": 200,
+      "range_width": 30,
+      "normal_sigma_to_edge": 3,
+      "large_over": {
+        "min_natural_max": 300,
+        "rarity_ramp_from_level": 150,
+        "sigma_distance_at_max_level": 4,
+        "tiers": {
+          "courant": 100,
+          "exceptionnel": 150
+        },
+        "exceptional_chance": 0.005
+      }
+    },
+    "vitality_curve": {
+      "base_bonus": 201.86,
+      "well_exponent": 0.2141,
+      "load_exponent": 0.4047,
+      "repair_factor": 0.2016,
+      "composition": {
+        "intercept": -0.4909,
+        "weighted_mean": -6.7262,
+        "dispersion": 3.2222,
+        "elemental_resistances": 2.9632,
+        "dominance": 4.7564,
+        "natural_vitality": -2.1265
+      }
+    },
+    "resistance_percent": {
+      "weight": 6,
+      "max_bonus_by_well": {
+        "PA": 4,
+        "PM": 4,
+        "PO": 2,
+        "NONE": 1,
+        "INVOC": 2
+      },
+      "target_by_well": {
+        "PA": 3,
+        "PM": 3,
+        "PO": 2,
+        "INVOC": 2,
+        "NONE": 1
+      },
+      "rare_chance": 0.005
+    },
+    "supported_extra_keys": [
+      "vita",
+      "res_terre",
+      "res_feu",
+      "res_eau",
+      "res_air"
+    ],
+    "percent_damage": {
+      "keys": [
+        "pct_do_arme",
+        "pct_do_melee",
+        "pct_do_sort",
+        "pct_do_distance",
+        "pct_res_distance",
+        "pct_res_melee"
+      ],
+      "over_keys": [
+        "pct_do_arme",
+        "pct_do_melee",
+        "pct_do_sort",
+        "pct_do_distance",
+        "pct_res_distance",
+        "pct_res_melee"
+      ],
+      "from_level": 190,
+      "bonus": 1,
+      "rare_bonus": 2,
+      "rare_chance": 0.001
+    },
+    "critical": {
+      "status": "SUCCES_CRITIQUE_SOCLE_NORMAL_A_CALIBRER",
+      "bonus": {
+        "pa": 1,
+        "pm": 1,
+        "po": 1,
+        "invoc": 1
+      },
+      "secondary_chance": 0,
+      "secondary_max_weight": 11,
+      "secondary_by_stat": {
+        "pa": [
+          "vita",
+          "initiative"
+        ],
+        "pm": [
+          "vita",
+          "res"
+        ],
+        "po": [
+          "vita",
+          "res"
+        ],
+        "invoc": [
+          "vita",
+          "res"
+        ]
+      },
+      "secondary": {
+        "vita": {
+          "step": 5,
+          "max": 55
+        },
+        "initiative": {
+          "step": 10,
+          "max": 10
+        },
+        "res_terre": {
+          "step": 1,
+          "max": 1
+        },
+        "res_feu": {
+          "step": 1,
+          "max": 1
+        },
+        "res_eau": {
+          "step": 1,
+          "max": 1
+        },
+        "res_air": {
+          "step": 1,
+          "max": 1
+        }
+      }
+    }
+  },
+  "profiles": {
+    "Standard": [],
+    "Drop": [
+      "pp"
+    ],
+    "Soigneur": [
+      "soins"
+    ],
+    "Utilitaire": [
+      "pods"
+    ],
+    "Renvoi": [
+      "renvoi"
+    ],
+    "Tank": [
+      "tacle"
+    ],
+    "Fuite": [
+      "fuite"
+    ],
+    "Esquive": [
+      "esquive"
+    ],
+    "Retrait": [
+      "retrait"
+    ],
+    "Sagesse": [
+      "sag"
+    ],
+    "Pieges": [
+      "piege"
+    ],
+    "Poussee": [
+      "do_pou"
+    ]
+  },
+  "strategy": {
+    "max_kappa": 2.0,
+    "family_factor": {
+      "PO": 0.65,
+      "INVOC": 1.0,
+      "NONE": 1.0
+    },
+    "relative_loss_scale": 0.1,
+    "bonus_scale": 18.0,
+    "variability_min": 0.5,
+    "variability_max": 1.5
+  },
+  "strategy_rng_namespace": "jondo-strategie-013",
+  "tolerances": {
+    "vita": {
+      "base": 4,
+      "heavy": 14,
+      "heavy_from": 500
+    },
+    "force": {
+      "base": 0,
+      "heavy": 3,
+      "heavy_from": 100
+    },
+    "intel": {
+      "base": 0,
+      "heavy": 3,
+      "heavy_from": 100
+    },
+    "chance": {
+      "base": 0,
+      "heavy": 3,
+      "heavy_from": 100
+    },
+    "agi": {
+      "base": 0,
+      "heavy": 3,
+      "heavy_from": 100
+    },
+    "puissance": {
+      "base": 0,
+      "heavy": 2,
+      "heavy_from": 50
+    },
+    "dommages": {
+      "base": 0,
+      "heavy": 1,
+      "heavy_from": 20
+    },
+    "sag": {
+      "base": 0,
+      "heavy": 2,
+      "heavy_from": 34
+    },
+    "pp": {
+      "base": 0,
+      "heavy": 2,
+      "heavy_from": 34
+    }
+  }
+}

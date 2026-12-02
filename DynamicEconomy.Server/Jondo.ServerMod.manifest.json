@@ -1,0 +1,4409 @@
+{
+  "id": "dynamic-economy",
+  "version": "0.1.0",
+  "author": "Koalition",
+  "serverApiVersion": 2,
+  "reloadable": true,
+  "settings": {
+    "name": "DynamicEconomy",
+    "title": {
+      "fr": "Économie dynamique",
+      "en": "Dynamic economy",
+      "es": "Economía dinámica"
+    },
+    "activationSetting": "Enabled",
+    "tabs": [
+      {
+        "id": "general",
+        "label": {
+          "fr": "Général",
+          "en": "General",
+          "es": "General"
+        },
+        "hint": {
+          "fr": "Le marché vend à prix fixes, remet aussitôt ce qui est acheté et rachète sous son prix.",
+          "en": "The market sells at fixed prices, relists what is bought at once and buys back below its price.",
+          "es": "El mercado vende a precios fijos, repone enseguida lo comprado y recompra por debajo de su precio."
+        }
+      },
+      {
+        "id": "houses",
+        "label": {
+          "fr": "Hôtels de vente",
+          "en": "Marketplaces",
+          "es": "Mercadillos"
+        },
+        "hint": {
+          "fr": "Le mod garnit les hôtels dont la case Vente est cochée ; les autres restent aux seuls joueurs. Prix de vente : coût de la recette pour un objet fabriqué, sinon prix de référence.",
+          "en": "The mod stocks the marketplaces whose Sale box is ticked; the others stay with players alone. Sale price: the recipe's cost for a crafted item, the reference price otherwise.",
+          "es": "El mod surte los mercadillos con la casilla Venta marcada; los demás quedan solo para los jugadores. Precio: coste de la receta para un objeto fabricado, si no precio de referencia."
+        },
+        "tabs": [
+          {
+            "id": "resources",
+            "label": {
+              "fr": "Ressources",
+              "en": "Resources",
+              "es": "Recursos"
+            }
+          },
+          {
+            "id": "equipment",
+            "label": {
+              "fr": "Équipements",
+              "en": "Equipment",
+              "es": "Equipamiento"
+            }
+          },
+          {
+            "id": "consumables",
+            "label": {
+              "fr": "Consommables",
+              "en": "Consumables",
+              "es": "Consumibles"
+            }
+          },
+          {
+            "id": "runes",
+            "label": {
+              "fr": "Runes",
+              "en": "Runes",
+              "es": "Runas"
+            }
+          },
+          {
+            "id": "creatures",
+            "label": {
+              "fr": "Créatures",
+              "en": "Creatures",
+              "es": "Criaturas"
+            }
+          },
+          {
+            "id": "souls",
+            "label": {
+              "fr": "Âmes",
+              "en": "Souls",
+              "es": "Almas"
+            }
+          },
+          {
+            "id": "cosmetics",
+            "label": {
+              "fr": "Cosmétiques",
+              "en": "Cosmetics",
+              "es": "Cosméticos"
+            }
+          }
+        ]
+      },
+      {
+        "id": "simulator",
+        "label": {
+          "fr": "Simulateur FM",
+          "en": "Smithmagic simulator",
+          "es": "Simulador de forjamagia"
+        },
+        "hint": {
+          "fr": "Fabrique les jets de l'hôtel des équipements. Kit dynamiceconomy-fm-v0.9.31.",
+          "en": "Makes the equipment marketplace's rolls. Kit dynamiceconomy-fm-v0.9.31.",
+          "es": "Fabrica las tiradas del mercadillo de equipamiento. Kit dynamiceconomy-fm-v0.9.31."
+        },
+        "tabs": [
+          {
+            "id": "profiles",
+            "label": {
+              "fr": "Profils",
+              "en": "Profiles",
+              "es": "Perfiles"
+            },
+            "hint": {
+              "fr": "Tout objet a ses jets de base. En plus, il reçoit chaque profil dont il porte la caractéristique de détection ; le profil garde jusqu'à deux caractéristiques au maximum.",
+              "en": "Every item has its base rolls. It also gets each profile whose detection characteristic it carries; the profile keeps up to two characteristics at their maximum.",
+              "es": "Todo objeto tiene sus tiradas base. Además recibe cada perfil cuya característica de detección lleva; el perfil mantiene hasta dos características al máximo."
+            }
+          },
+          {
+            "id": "objectives",
+            "label": {
+              "fr": "Objectifs",
+              "en": "Objectives",
+              "es": "Objetivos"
+            },
+            "hint": {
+              "fr": "Chaque objectif ajoute une caractéristique : au-delà du maximum si l'objet la porte déjà, en plus sinon. Exo PA et PM : onglet suivant.",
+              "en": "Each objective adds a characteristic: past its maximum when the item already has it, on top otherwise. AP and MP exo: next tab.",
+              "es": "Cada objetivo añade una característica: por encima del máximo si el objeto ya la tiene, además si no. Exo PA y PM: pestaña siguiente."
+            }
+          },
+          {
+            "id": "papm",
+            "label": {
+              "fr": "Exo PA / PM",
+              "en": "AP / MP exo",
+              "es": "Exo PA / PM"
+            }
+          },
+          {
+            "id": "protections",
+            "label": {
+              "fr": "Protections",
+              "en": "Protections",
+              "es": "Protecciones"
+            },
+            "hint": {
+              "fr": "Points qu'une ligne peut perdre sous son maximum. Restent toujours au maximum : PA, PM, Portée, Invocations, Critiques, résistances %, % dommages et % résistance mêlée et distance, et toute ligne gardée par un profil.",
+              "en": "Points a line may lose under its maximum. Always at the maximum: AP, MP, Range, Summons, Critical, resistance %, % damage and % melee and ranged resistance, and any line a profile keeps.",
+              "es": "Puntos que una línea puede perder bajo su máximo. Siempre al máximo: PA, PM, Alcance, Invocaciones, Críticos, resistencias %, % daños y % resistencia, y toda línea que un perfil mantiene."
+            }
+          },
+          {
+            "id": "sacrifices",
+            "label": {
+              "fr": "Sacrifices",
+              "en": "Sacrifices",
+              "es": "Sacrificios"
+            },
+            "hint": {
+              "fr": "Quelles lignes paient en premier. Chaque rang a son coefficient : une ligne déplacée prend celui de sa nouvelle place. Le tirage reste dynamique : selon la seed et l'objet, deux rangs voisins peuvent s'inverser. L'ordre sert à garder une régularité.",
+              "en": "Which lines pay first. Each rank has its coefficient: a moved line takes its new place's. The draw stays dynamic: by seed and item, two neighbouring ranks may swap. The order keeps things regular.",
+              "es": "Qué líneas pagan primero. Cada rango tiene su coeficiente: una línea movida toma el de su nuevo lugar. Según la seed y el objeto, dos rangos vecinos pueden invertirse."
+            }
+          },
+          {
+            "id": "how",
+            "label": {
+              "fr": "Fonctionnement",
+              "en": "How it works",
+              "es": "Funcionamiento"
+            }
+          }
+        ]
+      },
+      {
+        "id": "prices",
+        "label": {
+          "fr": "Prix de référence",
+          "en": "Reference prices",
+          "es": "Precios de referencia"
+        },
+        "hint": {
+          "fr": "Le prix d'un objet sans recette, relevé sur les serveurs officiels via MizanBot. Un objet à recette coûte toujours la somme de ses ingrédients.",
+          "en": "The price of an item without a recipe, fetched from the official servers through MizanBot. An item with a recipe always costs the sum of its ingredients.",
+          "es": "El precio de un objeto sin receta, consultado en los servidores oficiales mediante MizanBot. Un objeto con receta cuesta siempre la suma de sus ingredientes."
+        }
+      },
+      {
+        "id": "buyback",
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Le marché rachète au prix demandé, dans la limite du plafond applicable. Les hôtels se choisissent dans Hôtels de vente.",
+          "en": "The market pays the asking price up to the applicable cap. Choose the active marketplaces in Marketplaces.",
+          "es": "El mercado paga el precio pedido hasta el tope aplicable. Selecciona los mercadillos activos en Mercadillos."
+        }
+      },
+      {
+        "id": "help",
+        "label": {
+          "fr": "Mode d'emploi",
+          "en": "How to use",
+          "es": "Modo de empleo"
+        },
+        "hint": {
+          "fr": "Commandes de chat réservées aux administrateurs ; la réponse arrive dans le chat de celui qui tape.",
+          "en": "Chat commands for administrators; the answer comes in the typist's chat.",
+          "es": "Comandos de chat reservados a los administradores; la respuesta llega al chat de quien escribe."
+        }
+      }
+    ],
+    "fields": [
+      {
+        "key": "Enabled",
+        "default": true,
+        "label": {
+          "fr": "Activer l'économie dynamique",
+          "en": "Enable the dynamic economy",
+          "es": "Activar la economía dinámica"
+        }
+      },
+      {
+        "key": "general",
+        "type": "status",
+        "tab": "general"
+      },
+      {
+        "key": "regen.all",
+        "type": "action",
+        "tab": "general",
+        "label": {
+          "fr": "Tout régénérer",
+          "en": "Regenerate everything",
+          "es": "Regenerarlo todo"
+        },
+        "hint": {
+          "fr": "Retire et remet aussitôt toutes les annonces du marché.",
+          "en": "Removes and relists every market listing at once.",
+          "es": "Retira y vuelve a poner todos los anuncios del mercado."
+        },
+        "confirm": {
+          "fr": "Retirer et remettre aussitôt toutes les annonces du marché ?",
+          "en": "Remove and relist every market listing at once?",
+          "es": "¿Retirar y volver a poner todos los anuncios del mercado?"
+        }
+      },
+      {
+        "key": "house.1261",
+        "type": "status",
+        "tab": "houses/resources"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1261,
+        "tab": "houses/resources",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.houses",
+        "type": "bool",
+        "member": 1261,
+        "tab": "houses/resources",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Lots des joueurs rachetés sous l'offre du mod.",
+          "en": "Players' lots bought back below the mod's offer.",
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/resources",
+        "label": {
+          "fr": "Exemplaires par lot : 5",
+          "en": "Copies per lot: 5",
+          "es": "Ejemplares por lote: 5"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "house.1262",
+        "type": "status",
+        "tab": "houses/equipment"
+      },
+      {
+        "key": "equipmentFamilies.enabled",
+        "type": "bool",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.equipment.enabled",
+        "type": "bool",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Reprend les objets achetés au mod et les équipements dont le jet de craft est intact. Montants et quota dans l’onglet Rachat.",
+          "en": "Buys back items purchased from the mod and equipment with its original crafted roll. See Buyback for rates and quota.",
+          "es": "Recompra los objetos comprados al mod y los equipamientos con su tirada de fabricación intacta. Importes y cupo en Recompra."
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.perfectRolls",
+        "type": "choice",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Jets proposés",
+          "en": "Rolls on sale",
+          "es": "Tiradas en venta"
+        },
+        "label": {
+          "fr": "Jets proposés",
+          "en": "Rolls on sale",
+          "es": "Tiradas en venta"
+        },
+        "options": [
+          {
+            "value": false,
+            "label": {
+              "fr": "Variés",
+              "en": "Varied",
+              "es": "Variadas"
+            }
+          },
+          {
+            "value": true,
+            "label": {
+              "fr": "Parfaits uniquement",
+              "en": "Perfect only",
+              "es": "Solo perfectas"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.craftStock",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 20,
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Jets proposés",
+          "en": "Rolls on sale",
+          "es": "Tiradas en venta"
+        },
+        "label": {
+          "fr": "Jets craft par objet",
+          "en": "Crafted rolls per item",
+          "es": "Tiradas de fabricación por objeto"
+        },
+        "visibleWhen": {
+          "key": "equipmentFamilies.simulator.perfectRolls",
+          "equals": false
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.minFmListingsPerItem",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 100,
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Jets proposés",
+          "en": "Rolls on sale",
+          "es": "Tiradas en venta"
+        },
+        "label": {
+          "fr": "Jets forgemagés par objet, au moins",
+          "en": "Smithmagic rolls per item, at least",
+          "es": "Tiradas forjamagiadas por objeto, como mínimo"
+        },
+        "hint": {
+          "fr": "Jets tirés au hasard, puis forgemagés selon les profils et les objectifs.",
+          "en": "Rolls drawn at random, then smithmagicked by profile and objective.",
+          "es": "Tiradas al azar, luego forjamagiadas según perfiles y objetivos."
+        },
+        "visibleWhen": {
+          "key": "equipmentFamilies.simulator.perfectRolls",
+          "equals": false
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.perfectCopies",
+        "type": "integer",
+        "default": 1,
+        "minimum": 1,
+        "maximum": 20,
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Jets proposés",
+          "en": "Rolls on sale",
+          "es": "Tiradas en venta"
+        },
+        "label": {
+          "fr": "Exemplaires par objet",
+          "en": "Copies per item",
+          "es": "Ejemplares por objeto"
+        },
+        "hint": {
+          "fr": "Un seul jet par objet, toutes lignes au maximum, plus ses objectifs. Pas de jets craft ; profils et sacrifices ne servent plus.",
+          "en": "A single roll per item, every line at its maximum, plus its objectives. No crafted rolls; profiles and sacrifices no longer apply.",
+          "es": "Una sola tirada por objeto, todas las líneas al máximo, más sus objetivos. Sin tiradas de fabricación."
+        },
+        "visibleWhen": {
+          "key": "equipmentFamilies.simulator.perfectRolls",
+          "equals": true
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.pricing.categories",
+        "type": "table",
+        "tab": "houses/equipment",
+        "fixedRows": true,
+        "group": {
+          "fr": "Prix",
+          "en": "Prices",
+          "es": "Precios"
+        },
+        "label": {
+          "fr": "Prix = coût de craft + supplément de l'objectif le plus cher de l'annonce",
+          "en": "Price = crafting cost + the supplement of the listing's dearest objective",
+          "es": "Precio = coste de fabricación + el suplemento del objetivo más caro del anuncio"
+        },
+        "hint": {
+          "fr": "Parfaits uniquement : le jet parfait coûte le prix « Jet craft », et chaque objectif s'ajoute au prix du jet parfait.",
+          "en": "Perfect only: the perfect roll costs the crafted roll price, and each objective adds to the perfect roll's price.",
+          "es": "Solo perfectas: la tirada perfecta cuesta el precio de fabricación, y cada objetivo se suma a ese precio."
+        },
+        "columns": [
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Objectif",
+              "en": "Objective",
+              "es": "Objetivo"
+            },
+            "options": [
+              {
+                "value": "craft",
+                "label": {
+                  "fr": "Jet craft",
+                  "en": "Crafted roll",
+                  "es": "Tirada de fabricación"
+                },
+                "hint": {
+                  "fr": "jet parfait en mode Parfaits uniquement",
+                  "en": "the perfect roll in Perfect only",
+                  "es": "tirada perfecta en Solo perfectas"
+                }
+              },
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "Vitalité",
+                  "en": "Vitality",
+                  "es": "Vitalidad"
+                },
+                "hint": {
+                  "fr": "over ou exo · sur le craft (sur le jet parfait en mode Parfaits uniquement)",
+                  "en": "over or exo · on the crafted cost (on the perfect roll in Perfect only)",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "Résistance élémentaire %",
+                  "en": "Elemental resistance %",
+                  "es": "Resistencia elemental %"
+                },
+                "hint": {
+                  "fr": "over ou exo",
+                  "en": "over or exo",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "% dommages, % résistance mêlée et distance",
+                  "en": "% damage, % melee and ranged resistance",
+                  "es": "% daños, % resistencia"
+                },
+                "hint": {
+                  "fr": "over ou exo",
+                  "en": "over or exo",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "Invocation",
+                  "en": "Summon",
+                  "es": "Invocación"
+                },
+                "hint": {
+                  "fr": "exo",
+                  "en": "exo",
+                  "es": "exo"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "Portée",
+                  "en": "Range",
+                  "es": "Alcance"
+                },
+                "hint": {
+                  "fr": "exo",
+                  "en": "exo",
+                  "es": "exo"
+                }
+              },
+              {
+                "value": "nearPerfect",
+                "label": {
+                  "fr": "Presque parfait",
+                  "en": "Nearly perfect",
+                  "es": "Casi perfecto"
+                },
+                "hint": {
+                  "fr": "2 points manquants au plus · niveau 190 et plus · sur le craft",
+                  "en": "2 points missing at most · level 190 and above",
+                  "es": "2 puntos como máximo · nivel 190 o más"
+                }
+              },
+              {
+                "value": "paPm",
+                "label": {
+                  "fr": "PA ou PM",
+                  "en": "AP or MP",
+                  "es": "PA o PM"
+                },
+                "hint": {
+                  "fr": "exo",
+                  "en": "exo",
+                  "es": "exo"
+                }
+              },
+              {
+                "value": "perfect",
+                "label": {
+                  "fr": "Parfait",
+                  "en": "Perfect",
+                  "es": "Perfecto"
+                },
+                "hint": {
+                  "fr": "toutes les lignes au maximum · niveau 190 et plus · sur le craft",
+                  "en": "every line at its maximum · level 190 and above",
+                  "es": "todas las líneas al máximo · nivel 190 o más"
+                }
+              }
+            ]
+          },
+          {
+            "key": "percent",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "unit": "%",
+            "label": {
+              "fr": "Supplément",
+              "en": "Supplement",
+              "es": "Suplemento"
+            }
+          },
+          {
+            "key": "min",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "unit": "kamas",
+            "label": {
+              "fr": "Minimum",
+              "en": "Minimum",
+              "es": "Mínimo"
+            }
+          },
+          {
+            "key": "max",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000000,
+            "unit": "kamas",
+            "label": {
+              "fr": "Maximum",
+              "en": "Maximum",
+              "es": "Máximo"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.pricing.exceptional.fixed",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 1000000000,
+        "unit": "kamas",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Prix",
+          "en": "Prices",
+          "es": "Precios"
+        },
+        "label": {
+          "fr": "Jet rare : en plus",
+          "en": "Rare roll: on top",
+          "es": "Tirada rara: además"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.pricing.qualityBonusPercent",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Prix",
+          "en": "Prices",
+          "es": "Precios"
+        },
+        "label": {
+          "fr": "Qualité du jet : jusqu'à, en plus",
+          "en": "Roll quality: up to, on top",
+          "es": "Calidad de la tirada: hasta, además"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.hunting.mode",
+        "type": "choice",
+        "default": "share",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Finitions",
+          "en": "Finishing",
+          "es": "Acabados"
+        },
+        "label": {
+          "fr": "Armes de chasse",
+          "en": "Hunting weapons",
+          "es": "Armas de caza"
+        },
+        "hint": {
+          "fr": "Quelles armes du marché portent la rune de chasse.",
+          "en": "Which market weapons carry the hunting rune.",
+          "es": "Qué armas del mercado llevan la runa de caza."
+        },
+        "options": [
+          {
+            "value": "all",
+            "label": {
+              "fr": "Toutes",
+              "en": "All",
+              "es": "Todas"
+            }
+          },
+          {
+            "value": "share",
+            "label": {
+              "fr": "Une part",
+              "en": "A share",
+              "es": "Una parte"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.hunting.percent",
+        "type": "integer",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "% des armes",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Finitions",
+          "en": "Finishing",
+          "es": "Acabados"
+        },
+        "label": {
+          "fr": "Part des armes",
+          "en": "Share of weapons",
+          "es": "Parte de las armas"
+        },
+        "visibleWhen": {
+          "key": "equipmentFamilies.simulator.hunting.mode",
+          "equals": "share"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.signature.enabled",
+        "type": "bool",
+        "default": true,
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Finitions",
+          "en": "Finishing",
+          "es": "Acabados"
+        },
+        "label": {
+          "fr": "Objets signés",
+          "en": "Signed items",
+          "es": "Objetos firmados"
+        },
+        "hint": {
+          "fr": "Comme une rune de signature : « Fabriqué par » et le nom choisi.",
+          "en": "Like a signature rune: \"Crafted by\" and the chosen name.",
+          "es": "Como una runa de firma: «Fabricado por» y el nombre elegido."
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.signature.name",
+        "type": "text",
+        "default": "Econome",
+        "tab": "houses/equipment",
+        "group": {
+          "fr": "Finitions",
+          "en": "Finishing",
+          "es": "Acabados"
+        },
+        "label": {
+          "fr": "Signature",
+          "en": "Signature",
+          "es": "Firma"
+        },
+        "visibleWhen": {
+          "key": "equipmentFamilies.simulator.signature.enabled",
+          "equals": true
+        }
+      },
+      {
+        "key": "house.1263",
+        "type": "status",
+        "tab": "houses/consumables"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1263,
+        "tab": "houses/consumables",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.houses",
+        "type": "bool",
+        "member": 1263,
+        "tab": "houses/consumables",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Lots des joueurs rachetés sous l'offre du mod.",
+          "en": "Players' lots bought back below the mod's offer.",
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/consumables",
+        "label": {
+          "fr": "Exemplaires par lot : 5",
+          "en": "Copies per lot: 5",
+          "es": "Ejemplares por lote: 5"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "house.1264",
+        "type": "status",
+        "tab": "houses/runes"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1264,
+        "tab": "houses/runes",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/runes",
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Jamais : les runes ne sont pas rachetées.",
+          "en": "Never: runes are not bought back.",
+          "es": "Nunca: las runas no se recompran."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/runes",
+        "label": {
+          "fr": "Exemplaires par lot : 5",
+          "en": "Copies per lot: 5",
+          "es": "Ejemplares por lote: 5"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "house.1265",
+        "type": "status",
+        "tab": "houses/creatures"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1265,
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.houses",
+        "type": "bool",
+        "member": 1265,
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Lots des joueurs rachetés sous l'offre du mod.",
+          "en": "Players' lots bought back below the mod's offer.",
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/creatures",
+        "label": {
+          "fr": "Exemplaires par lot : 5, et 2 pour familiers, montures et montiliers",
+          "en": "Copies per lot: 5, and 2 for pets, mounts and petsmounts",
+          "es": "Ejemplares por lote: 5, y 2 para mascotas, monturas y mascoturas"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "catalog.prices.pets.mode",
+        "type": "choice",
+        "default": "cap",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Familiers",
+          "en": "Pets",
+          "es": "Mascotas"
+        },
+        "label": {
+          "fr": "Prix",
+          "en": "Price",
+          "es": "Precio"
+        },
+        "hint": {
+          "fr": "Plafond : prix de référence de chaque familier, sans dépasser le montant de son niveau. Prix unique : même prix pour tous les familiers du niveau. 0 : prix de référence.",
+          "en": "Cap: each one's reference price, up to its level's amount. Single price: the same price for all at that level. 0: reference price.",
+          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia."
+        },
+        "options": [
+          {
+            "value": "cap",
+            "label": {
+              "fr": "Plafond",
+              "en": "Cap",
+              "es": "Tope"
+            }
+          },
+          {
+            "value": "fixed",
+            "label": {
+              "fr": "Prix unique",
+              "en": "Single price",
+              "es": "Precio único"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.levels.pets",
+        "type": "multichoice",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Familiers",
+          "en": "Pets",
+          "es": "Mascotas"
+        },
+        "label": {
+          "fr": "Niveaux en vente",
+          "en": "Levels on sale",
+          "es": "Niveles en venta"
+        },
+        "options": [
+          {
+            "value": "min",
+            "label": {
+              "fr": "Neuf",
+              "en": "New",
+              "es": "Nuevo"
+            }
+          },
+          {
+            "value": "80",
+            "label": {
+              "fr": "Niveau 80",
+              "en": "Level 80",
+              "es": "Nivel 80"
+            }
+          },
+          {
+            "value": "max",
+            "label": {
+              "fr": "Niveau maximum",
+              "en": "Top level",
+              "es": "Nivel máximo"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.prices.pets.levels.min",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Familiers",
+          "en": "Pets",
+          "es": "Mascotas"
+        },
+        "label": {
+          "fr": "Neuf",
+          "en": "New",
+          "es": "Nuevo"
+        },
+        "visibleWhen": {
+          "key": "catalog.levels.pets",
+          "contains": "min"
+        }
+      },
+      {
+        "key": "catalog.prices.pets.levels.80",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Familiers",
+          "en": "Pets",
+          "es": "Mascotas"
+        },
+        "label": {
+          "fr": "Niveau 80",
+          "en": "Level 80",
+          "es": "Nivel 80"
+        },
+        "visibleWhen": {
+          "key": "catalog.levels.pets",
+          "contains": "80"
+        }
+      },
+      {
+        "key": "catalog.prices.pets.levels.max",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Familiers",
+          "en": "Pets",
+          "es": "Mascotas"
+        },
+        "label": {
+          "fr": "Niveau maximum",
+          "en": "Top level",
+          "es": "Nivel máximo"
+        },
+        "visibleWhen": {
+          "key": "catalog.levels.pets",
+          "contains": "max"
+        }
+      },
+      {
+        "key": "catalog.prices.mounts.mode",
+        "type": "choice",
+        "default": "cap",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montures",
+          "en": "Mounts",
+          "es": "Monturas"
+        },
+        "label": {
+          "fr": "Prix",
+          "en": "Price",
+          "es": "Precio"
+        },
+        "hint": {
+          "fr": "Plafond : prix de référence de chaque monture, sans dépasser le montant de son niveau. Prix unique : même prix pour tous les montures du niveau. 0 : prix de référence.",
+          "en": "Cap: each one's reference price, up to its level's amount. Single price: the same price for all at that level. 0: reference price.",
+          "es": "Tope: precio de referencia, sin superar el importe de su nivel. Precio único: el mismo precio para todos. 0: precio de referencia."
+        },
+        "options": [
+          {
+            "value": "cap",
+            "label": {
+              "fr": "Plafond",
+              "en": "Cap",
+              "es": "Tope"
+            }
+          },
+          {
+            "value": "fixed",
+            "label": {
+              "fr": "Prix unique",
+              "en": "Single price",
+              "es": "Precio único"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.levels.mounts",
+        "type": "multichoice",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montures",
+          "en": "Mounts",
+          "es": "Monturas"
+        },
+        "label": {
+          "fr": "Niveaux en vente",
+          "en": "Levels on sale",
+          "es": "Niveles en venta"
+        },
+        "options": [
+          {
+            "value": "min",
+            "label": {
+              "fr": "Niveau 1",
+              "en": "Level 1",
+              "es": "Nivel 1"
+            }
+          },
+          {
+            "value": "max",
+            "label": {
+              "fr": "Niveau maximum",
+              "en": "Top level",
+              "es": "Nivel máximo"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.prices.mounts.levels.min",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montures",
+          "en": "Mounts",
+          "es": "Monturas"
+        },
+        "label": {
+          "fr": "Niveau 1",
+          "en": "Level 1",
+          "es": "Nivel 1"
+        },
+        "visibleWhen": {
+          "key": "catalog.levels.mounts",
+          "contains": "min"
+        }
+      },
+      {
+        "key": "catalog.prices.mounts.levels.max",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montures",
+          "en": "Mounts",
+          "es": "Monturas"
+        },
+        "label": {
+          "fr": "Niveau maximum",
+          "en": "Top level",
+          "es": "Nivel máximo"
+        },
+        "visibleWhen": {
+          "key": "catalog.levels.mounts",
+          "contains": "max"
+        }
+      },
+      {
+        "key": "catalog.prices.montiliers.mode",
+        "type": "choice",
+        "default": "cap",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montiliers · pas de niveau",
+          "en": "Petsmounts · no level",
+          "es": "Mascoturas · sin nivel"
+        },
+        "label": {
+          "fr": "Prix",
+          "en": "Price",
+          "es": "Precio"
+        },
+        "hint": {
+          "fr": "Plafond : chaque objet garde son prix de référence, sans dépasser le montant. Prix unique : le montant pour tous. 0 : prix de référence.",
+          "en": "Cap: each item keeps its reference price, up to the amount. Single price: the amount for all. 0: reference price.",
+          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia."
+        },
+        "options": [
+          {
+            "value": "cap",
+            "label": {
+              "fr": "Plafond",
+              "en": "Cap",
+              "es": "Tope"
+            }
+          },
+          {
+            "value": "fixed",
+            "label": {
+              "fr": "Prix unique",
+              "en": "Single price",
+              "es": "Precio único"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.prices.montiliers.amount",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/creatures",
+        "group": {
+          "fr": "Montiliers · pas de niveau",
+          "en": "Petsmounts · no level",
+          "es": "Mascoturas · sin nivel"
+        },
+        "label": {
+          "fr": "Montant",
+          "en": "Amount",
+          "es": "Importe"
+        }
+      },
+      {
+        "key": "house.1266",
+        "type": "status",
+        "tab": "houses/souls"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1266,
+        "tab": "houses/souls",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.houses",
+        "type": "bool",
+        "member": 1266,
+        "tab": "houses/souls",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Lots des joueurs rachetés sous l'offre du mod.",
+          "en": "Players' lots bought back below the mod's offer.",
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/souls",
+        "label": {
+          "fr": "Exemplaires par lot : 2",
+          "en": "Copies per lot: 2",
+          "es": "Ejemplares por lote: 2"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "house.1267",
+        "type": "status",
+        "tab": "houses/cosmetics"
+      },
+      {
+        "key": "catalog.sell",
+        "type": "bool",
+        "member": 1267,
+        "tab": "houses/cosmetics",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Vente",
+          "en": "Sale",
+          "es": "Venta"
+        },
+        "hint": {
+          "fr": "Le mod garde l'hôtel garni.",
+          "en": "The mod keeps the marketplace stocked.",
+          "es": "El mod mantiene el mercadillo surtido."
+        }
+      },
+      {
+        "key": "buyback.houses",
+        "type": "bool",
+        "member": 1267,
+        "tab": "houses/cosmetics",
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        },
+        "label": {
+          "fr": "Rachat",
+          "en": "Buyback",
+          "es": "Recompra"
+        },
+        "hint": {
+          "fr": "Lots des joueurs rachetés sous l'offre du mod.",
+          "en": "Players' lots bought back below the mod's offer.",
+          "es": "Lotes de los jugadores recomprados por debajo de la oferta del mod."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "houses/cosmetics",
+        "label": {
+          "fr": "Exemplaires par lot : 2",
+          "en": "Copies per lot: 2",
+          "es": "Ejemplares por lote: 2"
+        },
+        "hint": {
+          "fr": "Fixé par le mod, non réglable. Un lot acheté est remis aussitôt au même prix.",
+          "en": "Set by the mod, not adjustable. A bought lot is relisted at once at the same price.",
+          "es": "Fijado por el mod. Un lote comprado se vuelve a poner enseguida al mismo precio."
+        },
+        "group": {
+          "fr": "Vente et rachat",
+          "en": "Sale and buyback",
+          "es": "Venta y recompra"
+        }
+      },
+      {
+        "key": "catalog.prices.cosmetics.mode",
+        "type": "choice",
+        "default": "cap",
+        "tab": "houses/cosmetics",
+        "group": {
+          "fr": "Prix pour tout l'hôtel",
+          "en": "Price for the whole marketplace",
+          "es": "Precio para todo el mercadillo"
+        },
+        "label": {
+          "fr": "Prix",
+          "en": "Price",
+          "es": "Precio"
+        },
+        "hint": {
+          "fr": "Plafond : chaque objet garde son prix de référence, sans dépasser le montant. Prix unique : le montant pour tous. 0 : prix de référence.",
+          "en": "Cap: each item keeps its reference price, up to the amount. Single price: the amount for all. 0: reference price.",
+          "es": "Tope: cada objeto conserva su precio de referencia, sin superar el importe. Precio único: el importe para todos. 0: precio de referencia."
+        },
+        "options": [
+          {
+            "value": "cap",
+            "label": {
+              "fr": "Plafond",
+              "en": "Cap",
+              "es": "Tope"
+            }
+          },
+          {
+            "value": "fixed",
+            "label": {
+              "fr": "Prix unique",
+              "en": "Single price",
+              "es": "Precio único"
+            }
+          }
+        ]
+      },
+      {
+        "key": "catalog.prices.cosmetics.amount",
+        "type": "integer",
+        "default": 0,
+        "minimum": 0,
+        "maximum": 1000000000,
+        "step": 1000,
+        "unit": "kamas",
+        "tab": "houses/cosmetics",
+        "group": {
+          "fr": "Prix pour tout l'hôtel",
+          "en": "Price for the whole marketplace",
+          "es": "Precio para todo el mercadillo"
+        },
+        "label": {
+          "fr": "Montant",
+          "en": "Amount",
+          "es": "Importe"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.kitProfiles",
+        "type": "table",
+        "tab": "simulator/profiles",
+        "fixedRows": true,
+        "columns": [
+          {
+            "key": "active",
+            "type": "bool",
+            "label": {
+              "fr": "Actif",
+              "en": "Active",
+              "es": "Activo"
+            }
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Profil",
+              "en": "Profile",
+              "es": "Perfil"
+            },
+            "options": [
+              {
+                "value": "Drop",
+                "label": {
+                  "fr": "Drop",
+                  "en": "Drop",
+                  "es": "Drop"
+                }
+              },
+              {
+                "value": "Soigneur",
+                "label": {
+                  "fr": "Soigneur",
+                  "en": "Soigneur",
+                  "es": "Soigneur"
+                }
+              },
+              {
+                "value": "Tank",
+                "label": {
+                  "fr": "Tank",
+                  "en": "Tank",
+                  "es": "Tank"
+                }
+              },
+              {
+                "value": "Poussee",
+                "label": {
+                  "fr": "Poussée",
+                  "en": "Poussée",
+                  "es": "Poussée"
+                }
+              },
+              {
+                "value": "Utilitaire",
+                "label": {
+                  "fr": "Utilitaire",
+                  "en": "Utilitaire",
+                  "es": "Utilitaire"
+                }
+              },
+              {
+                "value": "Renvoi",
+                "label": {
+                  "fr": "Renvoi",
+                  "en": "Renvoi",
+                  "es": "Renvoi"
+                }
+              }
+            ]
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Détection",
+              "en": "Detection",
+              "es": "Detección"
+            },
+            "options": [
+              {
+                "value": "Drop",
+                "label": {
+                  "fr": "Prospection",
+                  "en": "Prospecting",
+                  "es": "Prospección"
+                }
+              },
+              {
+                "value": "Soigneur",
+                "label": {
+                  "fr": "Soins",
+                  "en": "Heals",
+                  "es": "Curas"
+                }
+              },
+              {
+                "value": "Tank",
+                "label": {
+                  "fr": "Tacle",
+                  "en": "Lock",
+                  "es": "Placaje"
+                }
+              },
+              {
+                "value": "Poussee",
+                "label": {
+                  "fr": "Dommages Poussée",
+                  "en": "Pushback damage",
+                  "es": "Daños de empuje"
+                }
+              },
+              {
+                "value": "Utilitaire",
+                "label": {
+                  "fr": "Pods",
+                  "en": "Pods",
+                  "es": "Pods"
+                }
+              },
+              {
+                "value": "Renvoi",
+                "label": {
+                  "fr": "Dommages renvoyés",
+                  "en": "Reflected damage",
+                  "es": "Daños reenviados"
+                }
+              }
+            ]
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Gardées au maximum",
+              "en": "Kept at maximum",
+              "es": "Al máximo"
+            },
+            "options": [
+              {
+                "value": "Drop",
+                "label": {
+                  "fr": "Prospection",
+                  "en": "Prospecting",
+                  "es": "Prospección"
+                }
+              },
+              {
+                "value": "Soigneur",
+                "label": {
+                  "fr": "Soins",
+                  "en": "Heals",
+                  "es": "Curas"
+                }
+              },
+              {
+                "value": "Tank",
+                "label": {
+                  "fr": "Tacle",
+                  "en": "Lock",
+                  "es": "Placaje"
+                }
+              },
+              {
+                "value": "Poussee",
+                "label": {
+                  "fr": "Dommages Poussée",
+                  "en": "Pushback damage",
+                  "es": "Daños de empuje"
+                }
+              },
+              {
+                "value": "Utilitaire",
+                "label": {
+                  "fr": "Pods",
+                  "en": "Pods",
+                  "es": "Pods"
+                }
+              },
+              {
+                "value": "Renvoi",
+                "label": {
+                  "fr": "Dommages renvoyés",
+                  "en": "Reflected damage",
+                  "es": "Daños reenviados"
+                }
+              }
+            ]
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "labels": "profileItems",
+            "label": {
+              "fr": "Objets",
+              "en": "Items",
+              "es": "Objetos"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.customProfiles",
+        "type": "table",
+        "tab": "simulator/profiles",
+        "fixedRows": false,
+        "group": {
+          "fr": "Créer un profil",
+          "en": "Create a profile",
+          "es": "Crear un perfil"
+        },
+        "hint": {
+          "fr": "Toujours actif. Au maximum : la caractéristique de détection, ou une autre ; « Et » : une seconde au plus.",
+          "en": "Always active. At maximum: the detection characteristic or another; \"And\": a second one at most.",
+          "es": "Siempre activo. Al máximo: la característica de detección u otra; «Y»: una segunda como máximo."
+        },
+        "columns": [
+          {
+            "key": "name",
+            "type": "text",
+            "label": {
+              "fr": "Nom",
+              "en": "Name",
+              "es": "Nombre"
+            }
+          },
+          {
+            "key": "detection",
+            "type": "choice",
+            "label": {
+              "fr": "Détection",
+              "en": "Detection",
+              "es": "Detección"
+            },
+            "options": [
+              {
+                "value": "piege",
+                "label": {
+                  "fr": "Pièges",
+                  "en": "Traps",
+                  "es": "Trampas"
+                }
+              },
+              {
+                "value": "pods",
+                "label": {
+                  "fr": "Pods",
+                  "en": "Pods",
+                  "es": "Pods"
+                }
+              },
+              {
+                "value": "renvoi",
+                "label": {
+                  "fr": "Dommages renvoyés",
+                  "en": "Reflected damage",
+                  "es": "Daños reenviados"
+                }
+              },
+              {
+                "value": "soins",
+                "label": {
+                  "fr": "Soins",
+                  "en": "Heals",
+                  "es": "Curas"
+                }
+              },
+              {
+                "value": "esquive",
+                "label": {
+                  "fr": "Esquive PA et PM",
+                  "en": "AP and MP dodge",
+                  "es": "Esquiva PA y PM"
+                }
+              },
+              {
+                "value": "res_pou",
+                "label": {
+                  "fr": "Résistance Poussée",
+                  "en": "Pushback resistance",
+                  "es": "Resistencia a empuje"
+                }
+              },
+              {
+                "value": "do_pou",
+                "label": {
+                  "fr": "Dommages Poussée",
+                  "en": "Pushback damage",
+                  "es": "Daños de empuje"
+                }
+              },
+              {
+                "value": "tacle",
+                "label": {
+                  "fr": "Tacle",
+                  "en": "Lock",
+                  "es": "Placaje"
+                }
+              },
+              {
+                "value": "retrait",
+                "label": {
+                  "fr": "Retrait PA et PM",
+                  "en": "AP and MP reduction",
+                  "es": "Retirada PA y PM"
+                }
+              },
+              {
+                "value": "res_fixe",
+                "label": {
+                  "fr": "Résistances fixes",
+                  "en": "Fixed resistances",
+                  "es": "Resistencias fijas"
+                }
+              },
+              {
+                "value": "res_crit",
+                "label": {
+                  "fr": "Résistance Critiques",
+                  "en": "Critical resistance",
+                  "es": "Resistencia a críticos"
+                }
+              },
+              {
+                "value": "fuite",
+                "label": {
+                  "fr": "Fuite",
+                  "en": "Dodge",
+                  "es": "Huida"
+                }
+              },
+              {
+                "value": "initiative",
+                "label": {
+                  "fr": "Initiative",
+                  "en": "Initiative",
+                  "es": "Iniciativa"
+                }
+              },
+              {
+                "value": "pp",
+                "label": {
+                  "fr": "Prospection",
+                  "en": "Prospecting",
+                  "es": "Prospección"
+                }
+              },
+              {
+                "value": "sag",
+                "label": {
+                  "fr": "Sagesse",
+                  "en": "Wisdom",
+                  "es": "Sabiduría"
+                }
+              }
+            ]
+          },
+          {
+            "key": "max1",
+            "type": "choice",
+            "label": {
+              "fr": "Au maximum",
+              "en": "At maximum",
+              "es": "Al máximo"
+            },
+            "options": [
+              {
+                "value": "piege",
+                "label": {
+                  "fr": "Pièges",
+                  "en": "Traps",
+                  "es": "Trampas"
+                }
+              },
+              {
+                "value": "pods",
+                "label": {
+                  "fr": "Pods",
+                  "en": "Pods",
+                  "es": "Pods"
+                }
+              },
+              {
+                "value": "renvoi",
+                "label": {
+                  "fr": "Dommages renvoyés",
+                  "en": "Reflected damage",
+                  "es": "Daños reenviados"
+                }
+              },
+              {
+                "value": "soins",
+                "label": {
+                  "fr": "Soins",
+                  "en": "Heals",
+                  "es": "Curas"
+                }
+              },
+              {
+                "value": "esquive",
+                "label": {
+                  "fr": "Esquive PA et PM",
+                  "en": "AP and MP dodge",
+                  "es": "Esquiva PA y PM"
+                }
+              },
+              {
+                "value": "res_pou",
+                "label": {
+                  "fr": "Résistance Poussée",
+                  "en": "Pushback resistance",
+                  "es": "Resistencia a empuje"
+                }
+              },
+              {
+                "value": "do_pou",
+                "label": {
+                  "fr": "Dommages Poussée",
+                  "en": "Pushback damage",
+                  "es": "Daños de empuje"
+                }
+              },
+              {
+                "value": "tacle",
+                "label": {
+                  "fr": "Tacle",
+                  "en": "Lock",
+                  "es": "Placaje"
+                }
+              },
+              {
+                "value": "retrait",
+                "label": {
+                  "fr": "Retrait PA et PM",
+                  "en": "AP and MP reduction",
+                  "es": "Retirada PA y PM"
+                }
+              },
+              {
+                "value": "res_fixe",
+                "label": {
+                  "fr": "Résistances fixes",
+                  "en": "Fixed resistances",
+                  "es": "Resistencias fijas"
+                }
+              },
+              {
+                "value": "res_crit",
+                "label": {
+                  "fr": "Résistance Critiques",
+                  "en": "Critical resistance",
+                  "es": "Resistencia a críticos"
+                }
+              },
+              {
+                "value": "fuite",
+                "label": {
+                  "fr": "Fuite",
+                  "en": "Dodge",
+                  "es": "Huida"
+                }
+              },
+              {
+                "value": "initiative",
+                "label": {
+                  "fr": "Initiative",
+                  "en": "Initiative",
+                  "es": "Iniciativa"
+                }
+              },
+              {
+                "value": "pp",
+                "label": {
+                  "fr": "Prospection",
+                  "en": "Prospecting",
+                  "es": "Prospección"
+                }
+              },
+              {
+                "value": "sag",
+                "label": {
+                  "fr": "Sagesse",
+                  "en": "Wisdom",
+                  "es": "Sabiduría"
+                }
+              }
+            ]
+          },
+          {
+            "key": "max2",
+            "type": "choice",
+            "default": "",
+            "label": {
+              "fr": "Et",
+              "en": "And",
+              "es": "Y"
+            },
+            "options": [
+              {
+                "value": "",
+                "label": {
+                  "fr": "rien d'autre",
+                  "en": "nothing else",
+                  "es": "nada más"
+                }
+              },
+              {
+                "value": "piege",
+                "label": {
+                  "fr": "Pièges",
+                  "en": "Traps",
+                  "es": "Trampas"
+                }
+              },
+              {
+                "value": "pods",
+                "label": {
+                  "fr": "Pods",
+                  "en": "Pods",
+                  "es": "Pods"
+                }
+              },
+              {
+                "value": "renvoi",
+                "label": {
+                  "fr": "Dommages renvoyés",
+                  "en": "Reflected damage",
+                  "es": "Daños reenviados"
+                }
+              },
+              {
+                "value": "soins",
+                "label": {
+                  "fr": "Soins",
+                  "en": "Heals",
+                  "es": "Curas"
+                }
+              },
+              {
+                "value": "esquive",
+                "label": {
+                  "fr": "Esquive PA et PM",
+                  "en": "AP and MP dodge",
+                  "es": "Esquiva PA y PM"
+                }
+              },
+              {
+                "value": "res_pou",
+                "label": {
+                  "fr": "Résistance Poussée",
+                  "en": "Pushback resistance",
+                  "es": "Resistencia a empuje"
+                }
+              },
+              {
+                "value": "do_pou",
+                "label": {
+                  "fr": "Dommages Poussée",
+                  "en": "Pushback damage",
+                  "es": "Daños de empuje"
+                }
+              },
+              {
+                "value": "tacle",
+                "label": {
+                  "fr": "Tacle",
+                  "en": "Lock",
+                  "es": "Placaje"
+                }
+              },
+              {
+                "value": "retrait",
+                "label": {
+                  "fr": "Retrait PA et PM",
+                  "en": "AP and MP reduction",
+                  "es": "Retirada PA y PM"
+                }
+              },
+              {
+                "value": "res_fixe",
+                "label": {
+                  "fr": "Résistances fixes",
+                  "en": "Fixed resistances",
+                  "es": "Resistencias fijas"
+                }
+              },
+              {
+                "value": "res_crit",
+                "label": {
+                  "fr": "Résistance Critiques",
+                  "en": "Critical resistance",
+                  "es": "Resistencia a críticos"
+                }
+              },
+              {
+                "value": "fuite",
+                "label": {
+                  "fr": "Fuite",
+                  "en": "Dodge",
+                  "es": "Huida"
+                }
+              },
+              {
+                "value": "initiative",
+                "label": {
+                  "fr": "Initiative",
+                  "en": "Initiative",
+                  "es": "Iniciativa"
+                }
+              },
+              {
+                "value": "pp",
+                "label": {
+                  "fr": "Prospection",
+                  "en": "Prospecting",
+                  "es": "Prospección"
+                }
+              },
+              {
+                "value": "sag",
+                "label": {
+                  "fr": "Sagesse",
+                  "en": "Wisdom",
+                  "es": "Sabiduría"
+                }
+              }
+            ]
+          },
+          {
+            "key": "name",
+            "type": "label",
+            "labels": "profileItems",
+            "label": {
+              "fr": "Objets",
+              "en": "Items",
+              "es": "Objetos"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.goals",
+        "type": "table",
+        "tab": "simulator/objectives",
+        "fixedRows": true,
+        "rows": {
+          "key": "$key",
+          "notIn": [
+            "pa",
+            "pm"
+          ]
+        },
+        "hint": {
+          "fr": "Exemple : Résistance élémentaire à 1 jet par élément, ce sont 4 annonces par objet, une Terre, une Feu, une Eau, une Air. Apparition : part des objets du niveau qui y ont droit. Over sous : over seulement si le maximum de l'objet est en dessous (au-delà, la limite de 101 du jeu le rend inutile) ; 0 : exo seulement.",
+          "en": "Example: Elemental resistance at 1 roll per element gives 4 listings per item, one each for Earth, Fire, Water and Air. Occurrence: share of the items of those levels that get it. Over below: an over only when the item's maximum is below (beyond, the game's 101 limit makes it useless); 0: exo only.",
+          "es": "Ejemplo: Resistencia elemental a 1 tirada por elemento son 4 anuncios por objeto. Aparición: parte de los objetos de esos niveles que lo reciben. Over bajo: over solo si el máximo del objeto es inferior; 0: solo exo."
+        },
+        "columns": [
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Objectif",
+              "en": "Objective",
+              "es": "Objetivo"
+            },
+            "options": [
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "Vitalité",
+                  "en": "Vitality",
+                  "es": "Vitalidad"
+                },
+                "hint": {
+                  "fr": "over ou exo",
+                  "en": "over or exo",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "Résistance élémentaire %",
+                  "en": "Elemental resistance %",
+                  "es": "Resistencia elemental %"
+                },
+                "hint": {
+                  "fr": "over ou exo · Terre, Feu, Eau, Air, jamais Neutre",
+                  "en": "over or exo · Earth, Fire, Water, Air, never Neutral",
+                  "es": "over o exo · nunca Neutral"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "% dommages",
+                  "en": "% damage",
+                  "es": "% daños"
+                },
+                "hint": {
+                  "fr": "over ou exo · arme, mêlée, sort, distance",
+                  "en": "over or exo · weapon, melee, spell, ranged",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "pctRes",
+                "label": {
+                  "fr": "% résistance",
+                  "en": "% resistance",
+                  "es": "% resistencia"
+                },
+                "hint": {
+                  "fr": "over ou exo · mêlée, distance",
+                  "en": "over or exo · melee, ranged",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "Portée",
+                  "en": "Range",
+                  "es": "Alcance"
+                },
+                "hint": {
+                  "fr": "exo · jets de base seulement",
+                  "en": "exo · base rolls only",
+                  "es": "exo · solo tiradas base"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "Invocation",
+                  "en": "Summon",
+                  "es": "Invocación"
+                },
+                "hint": {
+                  "fr": "exo · jets de base seulement",
+                  "en": "exo · base rolls only",
+                  "es": "exo · solo tiradas base"
+                }
+              },
+              {
+                "value": "pa",
+                "label": {
+                  "fr": "Exo PA",
+                  "en": "AP exo",
+                  "es": "Exo PA"
+                }
+              },
+              {
+                "value": "pm",
+                "label": {
+                  "fr": "Exo PM",
+                  "en": "MP exo",
+                  "es": "Exo PM"
+                }
+              }
+            ]
+          },
+          {
+            "key": "minLevel",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "label": {
+              "fr": "Du niveau",
+              "en": "From level",
+              "es": "Desde el nivel"
+            }
+          },
+          {
+            "key": "maxLevel",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "label": {
+              "fr": "Au niveau",
+              "en": "To level",
+              "es": "Hasta el nivel"
+            }
+          },
+          {
+            "key": "share",
+            "type": "number",
+            "minimum": 0,
+            "maximum": 1,
+            "step": 1,
+            "scale": 100,
+            "unit": "%",
+            "label": {
+              "fr": "Apparition",
+              "en": "Occurrence",
+              "es": "Aparición"
+            }
+          },
+          {
+            "key": "count",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "label": {
+              "fr": "Mis en vente",
+              "en": "On sale",
+              "es": "En venta"
+            }
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "par objet",
+              "en": "per item",
+              "es": "por objeto"
+            },
+            "options": [
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "jets",
+                  "en": "rolls",
+                  "es": "tiradas"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "par élément",
+                  "en": "per element",
+                  "es": "por elemento"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "par caractéristique",
+                  "en": "per characteristic",
+                  "es": "por característica"
+                }
+              },
+              {
+                "value": "pctRes",
+                "label": {
+                  "fr": "par caractéristique",
+                  "en": "per characteristic",
+                  "es": "por característica"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "pa",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "pm",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              }
+            ]
+          },
+          {
+            "key": "overBelow",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000,
+            "label": {
+              "fr": "Over sous",
+              "en": "Over below",
+              "es": "Over bajo"
+            }
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Montant",
+              "en": "Amount",
+              "es": "Importe"
+            },
+            "options": [
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "pas de 5",
+                  "en": "steps of 5",
+                  "es": "de 5 en 5"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "1 à 3 %",
+                  "en": "1 to 3 %",
+                  "es": "1 a 3 %"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "+ 1 %",
+                  "en": "+ 1 %",
+                  "es": "+ 1 %"
+                }
+              },
+              {
+                "value": "pctRes",
+                "label": {
+                  "fr": "+ 1 %",
+                  "en": "+ 1 %",
+                  "es": "+ 1 %"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "+ 1",
+                  "en": "+ 1",
+                  "es": "+ 1"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "+ 1",
+                  "en": "+ 1",
+                  "es": "+ 1"
+                }
+              },
+              {
+                "value": "pa",
+                "label": {
+                  "fr": "+ 1",
+                  "en": "+ 1",
+                  "es": "+ 1"
+                }
+              },
+              {
+                "value": "pm",
+                "label": {
+                  "fr": "+ 1",
+                  "en": "+ 1",
+                  "es": "+ 1"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.tuning.vitaExceptionalChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "Vitalité : + 150 au lieu de + 100",
+          "en": "Vitality: + 150 instead of + 100",
+          "es": "Vitalidad: + 150 en lugar de + 100"
+        },
+        "hint": {
+          "fr": "objets de 300 Vitalité ou plus",
+          "en": "items with 300 Vitality or more",
+          "es": "objetos con 300 de Vitalidad o más"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.tuning.resRareChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "Résistance élémentaire : 4 % au lieu de 3 %",
+          "en": "Elemental resistance: 4 % instead of 3 %",
+          "es": "Resistencia elemental: 4 % en lugar de 3 %"
+        },
+        "hint": {
+          "fr": "objets à PA ou PM",
+          "en": "items with AP or MP",
+          "es": "objetos con PA o PM"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.tuning.percentRareChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "% dommages, % résistance : + 2 % au lieu de + 1 %",
+          "en": "% damage, % resistance: + 2 % instead of + 1 %",
+          "es": "% daños, % resistencia: + 2 % en lugar de + 1 %"
+        },
+        "hint": {
+          "fr": "tous les objets",
+          "en": "every item",
+          "es": "todos los objetos"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.exoApMp.pmAccompaniedChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "PM accompagné : exo PM + 1 % de résistance ou 50 à 55 Vitalité",
+          "en": "Accompanied MP: MP exo + 1 % resistance or 50 to 55 Vitality",
+          "es": "PM acompañado: exo PM + 1 % de resistencia o 50 a 55 de Vitalidad"
+        },
+        "hint": {
+          "fr": "exos PM",
+          "en": "MP exos",
+          "es": "exos PM"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.tuning.nearPerfectChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "Presque parfait : toutes les lignes à 2 points du maximum au plus",
+          "en": "Nearly perfect: every line within 2 points of its maximum",
+          "es": "Casi perfecto: todas las líneas a 2 puntos del máximo como mucho"
+        },
+        "hint": {
+          "fr": "objets de niveau 190 et plus, fixe",
+          "en": "items of level 190 and above, fixed",
+          "es": "objetos de nivel 190 o más"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.tuning.perfectChance",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.001,
+        "scale": 100,
+        "unit": "%",
+        "tab": "simulator/objectives",
+        "group": {
+          "fr": "Jets rares · le jet rare remplace le jet habituel, avec la chance indiquée",
+          "en": "Rare rolls · the rare roll replaces the usual one, with the chance shown",
+          "es": "Tiradas raras"
+        },
+        "label": {
+          "fr": "Parfait : toutes les lignes au maximum",
+          "en": "Perfect: every line at its maximum",
+          "es": "Perfecto: todas las líneas al máximo"
+        },
+        "hint": {
+          "fr": "objets de niveau 190 et plus, fixe : en dessous, un jet parfait n'a rien d'exceptionnel",
+          "en": "items of level 190 and above, fixed: below, a perfect roll is nothing special",
+          "es": "objetos de nivel 190 o más"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.goals",
+        "type": "table",
+        "tab": "simulator/papm",
+        "fixedRows": true,
+        "rows": {
+          "key": "$key",
+          "in": [
+            "pa",
+            "pm"
+          ]
+        },
+        "hint": {
+          "fr": "Un exo PA sur quatre est accompagné de 10 Initiative ou 5 Vitalité ; le PM accompagné est un jet rare (onglet Objectifs).",
+          "en": "One AP exo in four comes with 10 Initiative or 5 Vitality; the accompanied MP is a rare roll (Objectives tab).",
+          "es": "Uno de cada cuatro exos PA va acompañado de 10 de Iniciativa o 5 de Vitalidad; el PM acompañado es una tirada rara."
+        },
+        "columns": [
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Exo",
+              "en": "Exo",
+              "es": "Exo"
+            },
+            "options": [
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "Vitalité",
+                  "en": "Vitality",
+                  "es": "Vitalidad"
+                },
+                "hint": {
+                  "fr": "over ou exo",
+                  "en": "over or exo",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "Résistance élémentaire %",
+                  "en": "Elemental resistance %",
+                  "es": "Resistencia elemental %"
+                },
+                "hint": {
+                  "fr": "over ou exo · Terre, Feu, Eau, Air, jamais Neutre",
+                  "en": "over or exo · Earth, Fire, Water, Air, never Neutral",
+                  "es": "over o exo · nunca Neutral"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "% dommages",
+                  "en": "% damage",
+                  "es": "% daños"
+                },
+                "hint": {
+                  "fr": "over ou exo · arme, mêlée, sort, distance",
+                  "en": "over or exo · weapon, melee, spell, ranged",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "pctRes",
+                "label": {
+                  "fr": "% résistance",
+                  "en": "% resistance",
+                  "es": "% resistencia"
+                },
+                "hint": {
+                  "fr": "over ou exo · mêlée, distance",
+                  "en": "over or exo · melee, ranged",
+                  "es": "over o exo"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "Portée",
+                  "en": "Range",
+                  "es": "Alcance"
+                },
+                "hint": {
+                  "fr": "exo · jets de base seulement",
+                  "en": "exo · base rolls only",
+                  "es": "exo · solo tiradas base"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "Invocation",
+                  "en": "Summon",
+                  "es": "Invocación"
+                },
+                "hint": {
+                  "fr": "exo · jets de base seulement",
+                  "en": "exo · base rolls only",
+                  "es": "exo · solo tiradas base"
+                }
+              },
+              {
+                "value": "pa",
+                "label": {
+                  "fr": "Exo PA",
+                  "en": "AP exo",
+                  "es": "Exo PA"
+                }
+              },
+              {
+                "value": "pm",
+                "label": {
+                  "fr": "Exo PM",
+                  "en": "MP exo",
+                  "es": "Exo PM"
+                }
+              }
+            ]
+          },
+          {
+            "key": "minLevel",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "label": {
+              "fr": "Du niveau",
+              "en": "From level",
+              "es": "Desde el nivel"
+            }
+          },
+          {
+            "key": "maxLevel",
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200,
+            "label": {
+              "fr": "Au niveau",
+              "en": "To level",
+              "es": "Hasta el nivel"
+            }
+          },
+          {
+            "key": "count",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 20,
+            "label": {
+              "fr": "Mis en vente",
+              "en": "On sale",
+              "es": "En venta"
+            }
+          },
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "par objet",
+              "en": "per item",
+              "es": "por objeto"
+            },
+            "options": [
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "jets",
+                  "en": "rolls",
+                  "es": "tiradas"
+                }
+              },
+              {
+                "value": "res",
+                "label": {
+                  "fr": "par élément",
+                  "en": "per element",
+                  "es": "por elemento"
+                }
+              },
+              {
+                "value": "pctDamage",
+                "label": {
+                  "fr": "par caractéristique",
+                  "en": "per characteristic",
+                  "es": "por característica"
+                }
+              },
+              {
+                "value": "pctRes",
+                "label": {
+                  "fr": "par caractéristique",
+                  "en": "per characteristic",
+                  "es": "por característica"
+                }
+              },
+              {
+                "value": "po",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "invoc",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "pa",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              },
+              {
+                "value": "pm",
+                "label": {
+                  "fr": "jet",
+                  "en": "roll",
+                  "es": "tirada"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.exoApMp.itemTypes",
+        "type": "multichoice",
+        "tab": "simulator/papm",
+        "group": {
+          "fr": "Sur quels objets",
+          "en": "On which items",
+          "es": "En qué objetos"
+        },
+        "label": {
+          "fr": "Types d'objets",
+          "en": "Item types",
+          "es": "Tipos de objetos"
+        },
+        "options": [
+          {
+            "value": 9,
+            "label": {
+              "fr": "Anneau",
+              "en": "Ring",
+              "es": "Anillo"
+            }
+          },
+          {
+            "value": 82,
+            "label": {
+              "fr": "Bouclier",
+              "en": "Shield",
+              "es": "Escudo"
+            }
+          },
+          {
+            "value": 1,
+            "label": {
+              "fr": "Amulette",
+              "en": "Amulet",
+              "es": "Amuleto"
+            }
+          },
+          {
+            "value": 16,
+            "label": {
+              "fr": "Chapeau",
+              "en": "Hat",
+              "es": "Sombrero"
+            }
+          },
+          {
+            "value": 17,
+            "label": {
+              "fr": "Cape",
+              "en": "Cloak",
+              "es": "Capa"
+            }
+          },
+          {
+            "value": 10,
+            "label": {
+              "fr": "Ceinture",
+              "en": "Belt",
+              "es": "Cinturón"
+            }
+          },
+          {
+            "value": 11,
+            "label": {
+              "fr": "Bottes",
+              "en": "Boots",
+              "es": "Botas"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.exoApMp.items",
+        "type": "table",
+        "tab": "simulator/papm",
+        "fixedRows": false,
+        "group": {
+          "fr": "Objets ajoutés en dehors de ces niveaux et types",
+          "en": "Items added outside these levels and types",
+          "es": "Objetos añadidos fuera de estos niveles y tipos"
+        },
+        "hint": {
+          "fr": "Ils reçoivent l'exo coché même si leur niveau ou leur type ne le permet pas. Un objet qui porte déjà un PA ou un PM ne reçoit jamais cet exo.",
+          "en": "They get the ticked exo even when their level or type would not allow it. An item that already has an AP or MP never gets that exo.",
+          "es": "Reciben el exo marcado aunque su nivel o su tipo no lo permitan. Un objeto que ya lleva un PA o un PM nunca recibe ese exo."
+        },
+        "columns": [
+          {
+            "key": "gid",
+            "type": "integer",
+            "default": 0,
+            "minimum": 0,
+            "maximum": 1000000,
+            "label": {
+              "fr": "N° d'objet",
+              "en": "Item number",
+              "es": "N.º de objeto"
+            }
+          },
+          {
+            "key": "gid",
+            "type": "label",
+            "labels": "items",
+            "label": {
+              "fr": "Objet",
+              "en": "Item",
+              "es": "Objeto"
+            }
+          },
+          {
+            "key": "pa",
+            "type": "bool",
+            "label": {
+              "fr": "PA",
+              "en": "PA",
+              "es": "PA"
+            }
+          },
+          {
+            "key": "pm",
+            "type": "bool",
+            "label": {
+              "fr": "PM",
+              "en": "PM",
+              "es": "PM"
+            }
+          }
+        ]
+      },
+      {
+        "key": "equipmentFamilies.simulator.rules.tolerances",
+        "type": "table",
+        "tab": "simulator/protections",
+        "fixedRows": true,
+        "columns": [
+          {
+            "key": "$key",
+            "type": "label",
+            "label": {
+              "fr": "Lignes",
+              "en": "Lines",
+              "es": "Líneas"
+            },
+            "options": [
+              {
+                "value": "damage",
+                "label": {
+                  "fr": "Dommages élémentaires et critiques",
+                  "en": "Elemental and critical damage",
+                  "es": "Daños elementales y críticos"
+                },
+                "hint": {
+                  "fr": "100 de poids dès 20",
+                  "en": "100 weight from 20",
+                  "es": "100 de peso desde 20"
+                }
+              },
+              {
+                "value": "vita",
+                "label": {
+                  "fr": "Vitalité",
+                  "en": "Vitality",
+                  "es": "Vitalidad"
+                },
+                "hint": {
+                  "fr": "100 de poids dès 500",
+                  "en": "100 weight from 500",
+                  "es": "100 de peso desde 500"
+                }
+              },
+              {
+                "value": "characteristics",
+                "label": {
+                  "fr": "Force, Intelligence, Chance, Agilité",
+                  "en": "Strength, Intelligence, Chance, Agility",
+                  "es": "Fuerza, Inteligencia, Suerte, Agilidad"
+                },
+                "hint": {
+                  "fr": "100 de poids dès 100",
+                  "en": "100 weight from 100",
+                  "es": "100 de peso desde 100"
+                }
+              },
+              {
+                "value": "puissance",
+                "label": {
+                  "fr": "Puissance",
+                  "en": "Power",
+                  "es": "Potencia"
+                },
+                "hint": {
+                  "fr": "100 de poids dès 50",
+                  "en": "100 weight from 50",
+                  "es": "100 de peso desde 50"
+                }
+              },
+              {
+                "value": "wisdomProspecting",
+                "label": {
+                  "fr": "Sagesse, Prospection",
+                  "en": "Wisdom, Prospecting",
+                  "es": "Sabiduría, Prospección"
+                },
+                "hint": {
+                  "fr": "100 de poids dès 34 · perd au moins 1 point, au plus la valeur",
+                  "en": "100 weight from 34 · loses at least 1 point, at most the value",
+                  "es": "100 de peso desde 34"
+                }
+              }
+            ]
+          },
+          {
+            "key": "base",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "label": {
+              "fr": "Tolérance de base (points)",
+              "en": "Base tolerance (points)",
+              "es": "Tolerancia base (puntos)"
+            }
+          },
+          {
+            "key": "heavy",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000,
+            "label": {
+              "fr": "Tolérance à 100 de poids (points)",
+              "en": "Tolerance at 100 weight (points)",
+              "es": "Tolerancia con 100 de peso (puntos)"
+            }
+          }
+        ]
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/protections",
+        "label": {
+          "fr": "Pourquoi 100 de poids",
+          "en": "Why 100 weight",
+          "es": "Por qué 100 de peso"
+        },
+        "hint": {
+          "fr": "Le jeu refuse une ligne en over au-delà de 101 de poids. Sur une Sagesse de maximum 40 (120 de poids), 41 est impossible : une Pa Sa (+3) ne passe plus à partir de 38, et une Sa (+1) passe trop rarement. D'où les jets réels à 38 ou 39. Même logique pour 500 Vitalité, 100 Force, 50 Puissance ou 20 Dommages Feu.",
+          "en": "The game refuses an over line past 101 weight. On a 40 Wisdom maximum (120 weight), 41 is impossible: a Pa Sa (+3) no longer fits from 38, and a Sa (+1) fits too rarely. Hence real rolls at 38 or 39. Same for 500 Vitality, 100 Strength, 50 Power or 20 Fire damage.",
+          "es": "El juego rechaza una línea en over por encima de 101 de peso. Con una Sabiduría de máximo 40 (120 de peso), 41 es imposible: una Pa Sa (+3) ya no entra desde 38. De ahí las tiradas reales a 38 o 39."
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.rules.ranking",
+        "type": "order",
+        "tab": "simulator/sacrifices",
+        "rankValues": [
+          3.5,
+          3.5,
+          3.2,
+          3.0,
+          2.6,
+          2.55,
+          2.35,
+          1.98,
+          1.86,
+          1.74,
+          1.6,
+          1.44,
+          1.38,
+          1.28,
+          1.1
+        ],
+        "options": [
+          {
+            "value": "piege",
+            "label": {
+              "fr": "Pièges",
+              "en": "Traps",
+              "es": "Trampas"
+            }
+          },
+          {
+            "value": "pods",
+            "label": {
+              "fr": "Pods",
+              "en": "Pods",
+              "es": "Pods"
+            }
+          },
+          {
+            "value": "renvoi",
+            "label": {
+              "fr": "Dommages renvoyés",
+              "en": "Reflected damage",
+              "es": "Daños reenviados"
+            }
+          },
+          {
+            "value": "soins",
+            "label": {
+              "fr": "Soins",
+              "en": "Heals",
+              "es": "Curas"
+            }
+          },
+          {
+            "value": "esquive",
+            "label": {
+              "fr": "Esquive PA et PM",
+              "en": "AP and MP dodge",
+              "es": "Esquiva PA y PM"
+            }
+          },
+          {
+            "value": "res_pou",
+            "label": {
+              "fr": "Résistance Poussée",
+              "en": "Pushback resistance",
+              "es": "Resistencia a empuje"
+            }
+          },
+          {
+            "value": "do_pou",
+            "label": {
+              "fr": "Dommages Poussée",
+              "en": "Pushback damage",
+              "es": "Daños de empuje"
+            }
+          },
+          {
+            "value": "tacle",
+            "label": {
+              "fr": "Tacle",
+              "en": "Lock",
+              "es": "Placaje"
+            }
+          },
+          {
+            "value": "retrait",
+            "label": {
+              "fr": "Retrait PA et PM",
+              "en": "AP and MP reduction",
+              "es": "Retirada PA y PM"
+            }
+          },
+          {
+            "value": "res_fixe",
+            "label": {
+              "fr": "Résistances fixes",
+              "en": "Fixed resistances",
+              "es": "Resistencias fijas"
+            }
+          },
+          {
+            "value": "res_crit",
+            "label": {
+              "fr": "Résistance Critiques",
+              "en": "Critical resistance",
+              "es": "Resistencia a críticos"
+            }
+          },
+          {
+            "value": "fuite",
+            "label": {
+              "fr": "Fuite",
+              "en": "Dodge",
+              "es": "Huida"
+            }
+          },
+          {
+            "value": "initiative",
+            "label": {
+              "fr": "Initiative",
+              "en": "Initiative",
+              "es": "Iniciativa"
+            }
+          },
+          {
+            "value": "pp",
+            "label": {
+              "fr": "Prospection",
+              "en": "Prospecting",
+              "es": "Prospección"
+            }
+          },
+          {
+            "value": "sag",
+            "label": {
+              "fr": "Sagesse",
+              "en": "Wisdom",
+              "es": "Sabiduría"
+            }
+          }
+        ],
+        "label": {
+          "fr": "Rang · ligne · coefficient",
+          "en": "Rank · line · coefficient",
+          "es": "Rango · línea · coeficiente"
+        }
+      },
+      {
+        "key": "equipmentFamilies.simulator.rules.lastRanksFloor",
+        "type": "number",
+        "default": 0.4,
+        "minimum": 0,
+        "maximum": 1,
+        "step": 0.01,
+        "scale": 100,
+        "unit": "% du maximum",
+        "tab": "simulator/sacrifices",
+        "group": {
+          "fr": "Frein des deux derniers rangs",
+          "en": "Brake on the last two ranks",
+          "es": "Freno de los dos últimos rangos"
+        },
+        "label": {
+          "fr": "Sous",
+          "en": "Below",
+          "es": "Por debajo de"
+        },
+        "hint": {
+          "fr": "Sous ce seuil, perdre un point de plus devient très improbable, sans être interdit.",
+          "en": "Below this threshold, losing one more point becomes very unlikely, without being forbidden.",
+          "es": "Por debajo de este umbral, perder un punto más se vuelve muy improbable, sin estar prohibido."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/sacrifices",
+        "label": {
+          "fr": "Les lignes gardées par un profil sortent de cet ordre pour les objets de ce profil.",
+          "en": "Lines a profile keeps leave this order for that profile's items.",
+          "es": "Las líneas que un perfil mantiene salen de este orden para los objetos de ese perfil."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "1. Un jet naturel",
+          "en": "1. Un jet naturel",
+          "es": "1. Un jet naturel"
+        },
+        "hint": {
+          "fr": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique.",
+          "en": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique.",
+          "es": "Chaque annonce part d'un jet tiré dans les fourchettes de l'objet. Sa seed permet de le reproduire à l'identique."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "2. Les profils",
+          "en": "2. Les profils",
+          "es": "2. Les profils"
+        },
+        "hint": {
+          "fr": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum.",
+          "en": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum.",
+          "es": "Tout objet a ses jets de base. Il reçoit en plus chaque profil actif dont il porte la caractéristique de détection ; le profil garde ses caractéristiques au maximum."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "3. Les objectifs",
+          "en": "3. Les objectifs",
+          "es": "3. Les objectifs"
+        },
+        "hint": {
+          "fr": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon.",
+          "en": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon.",
+          "es": "Une annonce peut viser un objectif : Vitalité, résistance, pourcentage, PA, PM… La caractéristique est poussée au-delà de son maximum si l'objet la porte, ajoutée sinon."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "4. Les sacrifices",
+          "en": "4. Les sacrifices",
+          "es": "4. Les sacrifices"
+        },
+        "hint": {
+          "fr": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près.",
+          "en": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près.",
+          "es": "Pour rester crédible, d'autres lignes perdent des points : les sacrifiables d'abord, dans l'ordre de l'onglet Sacrifices. Les lignes protégées restent au maximum, aux tolérances près."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "5. Les armes",
+          "en": "5. Les armes",
+          "es": "5. Les armes"
+        },
+        "hint": {
+          "fr": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau.",
+          "en": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau.",
+          "es": "La ligne de dommages Neutre d'une arme est mise en vente dans chaque élément de l'arme, au maximum (85 %, la meilleure potion du jeu), pour chaque profil : Force la laisse Neutre, Intelligence la passe en Feu, Chance en Eau, Agilité en Air, Puissance dans les quatre. Une arme à Force et Chance a donc au moins une version Neutre et une version Eau."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "6. Les limites du jeu",
+          "en": "6. Les limites du jeu",
+          "es": "6. Les limites du jeu"
+        },
+        "hint": {
+          "fr": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement.",
+          "en": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement.",
+          "es": "Une ligne en over et un extra ne dépassent jamais 101 de poids. Un over n'est tenté que sous le seuil de son objectif (450 Vitalité, 15 % de résistance…). Un objectif impossible sur un objet est abandonné pour cet objet seulement."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "simulator/how",
+        "label": {
+          "fr": "7. Le prix",
+          "en": "7. Le prix",
+          "es": "7. Le prix"
+        },
+        "hint": {
+          "fr": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements.",
+          "en": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements.",
+          "es": "Coût de craft, plus le supplément de l'objectif le plus cher de l'annonce : Hôtels de vente › Équipements."
+        }
+      },
+      {
+        "key": "prices",
+        "type": "status",
+        "tab": "prices",
+        "group": {
+          "fr": "Dernier relevé",
+          "en": "Last fetch",
+          "es": "Última consulta"
+        }
+      },
+      {
+        "key": "prices.update",
+        "type": "action",
+        "tab": "prices",
+        "group": {
+          "fr": "Dernier relevé",
+          "en": "Last fetch",
+          "es": "Última consulta"
+        },
+        "label": {
+          "fr": "Relever maintenant",
+          "en": "Fetch now",
+          "es": "Consultar ahora"
+        },
+        "hint": {
+          "fr": "Environ 20 minutes pour 12 serveurs ; chaque relevé régénère tout le marché.",
+          "en": "About 20 minutes for 12 servers; each fetch regenerates the whole market.",
+          "es": "Unos 20 minutos para 12 servidores; cada consulta regenera todo el mercado."
+        },
+        "confirm": {
+          "fr": "Relever les prix maintenant ? Environ 20 minutes, puis tout le marché est régénéré.",
+          "en": "Fetch prices now? About 20 minutes, then the whole market is regenerated.",
+          "es": "¿Consultar los precios ahora? Unos 20 minutos; después se regenera todo el mercado."
+        }
+      },
+      {
+        "key": "priceSync.updateEvery",
+        "type": "integer",
+        "minimum": 1,
+        "maximum": 1000,
+        "tab": "prices",
+        "group": {
+          "fr": "Relevé automatique",
+          "en": "Automatic fetch",
+          "es": "Consulta automática"
+        },
+        "label": {
+          "fr": "Tous les",
+          "en": "Every",
+          "es": "Cada"
+        }
+      },
+      {
+        "key": "priceSync.updateUnit",
+        "type": "choice",
+        "tab": "prices",
+        "group": {
+          "fr": "Relevé automatique",
+          "en": "Automatic fetch",
+          "es": "Consulta automática"
+        },
+        "label": {
+          "fr": "Unité",
+          "en": "Unit",
+          "es": "Unidad"
+        },
+        "options": [
+          {
+            "value": "hour",
+            "label": {
+              "fr": "heure(s)",
+              "en": "hour(s)",
+              "es": "hora(s)"
+            }
+          },
+          {
+            "value": "day",
+            "label": {
+              "fr": "jour(s)",
+              "en": "day(s)",
+              "es": "día(s)"
+            }
+          },
+          {
+            "value": "month",
+            "label": {
+              "fr": "mois",
+              "en": "month(s)",
+              "es": "mes(es)"
+            }
+          }
+        ]
+      },
+      {
+        "key": "priceSync.servers",
+        "type": "multichoice",
+        "tab": "prices",
+        "group": {
+          "fr": "Relevé automatique",
+          "en": "Automatic fetch",
+          "es": "Consulta automática"
+        },
+        "label": {
+          "fr": "Serveurs",
+          "en": "Servers",
+          "es": "Servidores"
+        },
+        "hint": {
+          "fr": "Détectés par MizanBot, tous retenus par défaut.",
+          "en": "Found by MizanBot, all used by default.",
+          "es": "Detectados por MizanBot, todos usados por defecto."
+        },
+        "options": [
+          {
+            "value": "tylezia",
+            "label": {
+              "fr": "Tylezia",
+              "en": "Tylezia",
+              "es": "Tylezia"
+            }
+          },
+          {
+            "value": "hell-mina",
+            "label": {
+              "fr": "Hell Mina",
+              "en": "Hell Mina",
+              "es": "Hell Mina"
+            }
+          },
+          {
+            "value": "imagiro",
+            "label": {
+              "fr": "Imagiro",
+              "en": "Imagiro",
+              "es": "Imagiro"
+            }
+          },
+          {
+            "value": "talkasha",
+            "label": {
+              "fr": "Talkasha",
+              "en": "Talkasha",
+              "es": "Talkasha"
+            }
+          },
+          {
+            "value": "draconiros",
+            "label": {
+              "fr": "Draconiros",
+              "en": "Draconiros",
+              "es": "Draconiros"
+            }
+          },
+          {
+            "value": "orukam",
+            "label": {
+              "fr": "Orukam",
+              "en": "Orukam",
+              "es": "Orukam"
+            }
+          },
+          {
+            "value": "mikhal",
+            "label": {
+              "fr": "Mikhal",
+              "en": "Mikhal",
+              "es": "Mikhal"
+            }
+          },
+          {
+            "value": "dakal",
+            "label": {
+              "fr": "Dakal",
+              "en": "Dakal",
+              "es": "Dakal"
+            }
+          },
+          {
+            "value": "kourial",
+            "label": {
+              "fr": "Kourial",
+              "en": "Kourial",
+              "es": "Kourial"
+            }
+          },
+          {
+            "value": "brial",
+            "label": {
+              "fr": "Brial",
+              "en": "Brial",
+              "es": "Brial"
+            }
+          },
+          {
+            "value": "rafal",
+            "label": {
+              "fr": "Rafal",
+              "en": "Rafal",
+              "es": "Rafal"
+            }
+          },
+          {
+            "value": "salar",
+            "label": {
+              "fr": "Salar",
+              "en": "Salar",
+              "es": "Salar"
+            }
+          }
+        ]
+      },
+      {
+        "key": "buyback.instant",
+        "type": "bool",
+        "default": false,
+        "tab": "buyback",
+        "label": {
+          "fr": "Rachat immédiat",
+          "en": "Instant buyback",
+          "es": "Recompra inmediata"
+        },
+        "hint": {
+          "fr": "Le lot est racheté dès la fin du délai de sécurité, qui laisse au vendeur le temps de retirer une erreur.",
+          "en": "The lot is bought back as soon as the safety delay ends, which leaves the seller time to withdraw a mistake.",
+          "es": "El lote se recompra en cuanto acaba el plazo de seguridad, que deja al vendedor tiempo para retirar un error."
+        }
+      },
+      {
+        "key": "buyback.safetySeconds",
+        "type": "integer",
+        "default": 10,
+        "minimum": 0,
+        "maximum": 600,
+        "unit": "secondes",
+        "tab": "buyback",
+        "label": {
+          "fr": "Délai de sécurité",
+          "en": "Safety delay",
+          "es": "Plazo de seguridad"
+        },
+        "visibleWhen": {
+          "key": "buyback.instant",
+          "equals": true
+        }
+      },
+      {
+        "key": "buyback.minDelayMinutes",
+        "type": "integer",
+        "default": 1,
+        "minimum": 0,
+        "maximum": 10080,
+        "unit": "min",
+        "tab": "buyback",
+        "label": {
+          "fr": "Délai minimum",
+          "en": "Shortest delay",
+          "es": "Plazo mínimo"
+        },
+        "hint": {
+          "fr": "Tiré au hasard entre les deux.",
+          "en": "Drawn at random between the two.",
+          "es": "Al azar entre ambos."
+        },
+        "visibleWhen": {
+          "key": "buyback.instant",
+          "equals": false
+        }
+      },
+      {
+        "key": "buyback.maxDelayMinutes",
+        "type": "integer",
+        "default": 5,
+        "minimum": 0,
+        "maximum": 10080,
+        "unit": "min",
+        "tab": "buyback",
+        "label": {
+          "fr": "Délai maximum",
+          "en": "Longest delay",
+          "es": "Plazo máximo"
+        },
+        "visibleWhen": {
+          "key": "buyback.instant",
+          "equals": false
+        }
+      },
+      {
+        "key": "buyback.noticeAbove",
+        "type": "text",
+        "default": "Le marché rachète ce lot jusqu'à {prix} kamas.",
+        "tab": "buyback",
+        "label": {
+          "fr": "Message au vendeur dans les autres hôtels",
+          "en": "Seller message in other marketplaces",
+          "es": "Mensaje al vendedor en otros mercadillos"
+        },
+        "hint": {
+          "fr": "{prix} : le prix maximal du lot.",
+          "en": "{prix}: the lot's highest price.",
+          "es": "{prix}: el precio máximo del lote."
+        }
+      },
+      {
+        "key": "buyback.equipment.paidPricePercent",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%",
+        "tab": "buyback",
+        "group": {
+          "fr": "Équipements",
+          "en": "Equipment",
+          "es": "Equipamiento"
+        },
+        "visibleWhen": {
+          "key": "buyback.equipment.enabled",
+          "equals": true
+        },
+        "label": {
+          "fr": "Part du prix payé au marchand",
+          "en": "Share of the price paid to the market",
+          "es": "Parte del precio pagado al mercado"
+        },
+        "hint": {
+          "fr": "À 100 %, reprise au prix payé. La signature affiche uniquement le prix d’achat.",
+          "en": "At 100%, the buyback cap is the price paid. The signature shows the purchase price only.",
+          "es": "Al 100 %, el tope es el precio pagado. La firma solo muestra el precio de compra."
+        }
+      },
+      {
+        "key": "buyback.equipment.craftDailyLimit",
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 2147483647,
+        "tab": "buyback",
+        "group": {
+          "fr": "Équipements",
+          "en": "Equipment",
+          "es": "Equipamiento"
+        },
+        "visibleWhen": {
+          "key": "buyback.equipment.enabled",
+          "equals": true
+        },
+        "label": {
+          "fr": "Quota craft par compte et par jour",
+          "en": "Daily crafted item quota per account",
+          "es": "Cupo diario de fabricación por cuenta"
+        },
+        "hint": {
+          "fr": "Nombre de jets craft éligibles au bonus chaque jour. À 0, seul le tarif après quota s’applique.",
+          "en": "Number of crafted items eligible for the daily bonus. At 0, only the post-quota rate applies.",
+          "es": "Número de objetos fabricados con derecho al bonus cada día. Con 0 solo se aplica la tarifa posterior al cupo."
+        }
+      },
+      {
+        "key": "buyback.equipment.craftBonusPercent",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%",
+        "tab": "buyback",
+        "group": {
+          "fr": "Équipements",
+          "en": "Equipment",
+          "es": "Equipamiento"
+        },
+        "visibleWhen": {
+          "key": "buyback.equipment.enabled",
+          "equals": true
+        },
+        "label": {
+          "fr": "Bonus sur le coût des ingrédients",
+          "en": "Bonus on ingredient cost",
+          "es": "Bonus sobre el coste de los ingredientes"
+        },
+        "hint": {
+          "fr": "Dans le quota, le rachat est plafonné au coût des ingrédients avec le bonus et au prix du jet craft en HDV moins 1 kama.",
+          "en": "Within quota, the cap is ingredient cost plus this bonus, up to the listed crafted price minus 1 kama.",
+          "es": "Dentro del cupo, el tope es el coste de los ingredientes con el bonus, hasta el precio de fabricación en venta menos 1 kama."
+        }
+      },
+      {
+        "key": "buyback.equipment.ingredientPercent",
+        "type": "number",
+        "minimum": 0,
+        "maximum": 100,
+        "unit": "%",
+        "tab": "buyback",
+        "group": {
+          "fr": "Équipements",
+          "en": "Equipment",
+          "es": "Equipamiento"
+        },
+        "visibleWhen": {
+          "key": "buyback.equipment.enabled",
+          "equals": true
+        },
+        "label": {
+          "fr": "Part du coût des ingrédients après le quota",
+          "en": "Share of ingredient cost once quota is used",
+          "es": "Parte del coste de los ingredientes tras agotar el cupo"
+        },
+        "hint": {
+          "fr": "Plafond pour les jets craft intacts après le quota, sans limite de quantité.",
+          "en": "Cap for original crafted rolls after the quota, with no quantity limit.",
+          "es": "Tope para tiradas de fabricación intactas tras agotar el cupo, sin límite de cantidad."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy",
+          "en": ".economy",
+          "es": ".economy"
+        },
+        "hint": {
+          "fr": "Liste des commandes.",
+          "en": "Liste des commandes.",
+          "es": "Liste des commandes."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy status",
+          "en": ".economy status",
+          "es": ".economy status"
+        },
+        "hint": {
+          "fr": "État du marché : annonces, file de travail, rachat, dernier relevé de prix.",
+          "en": "État du marché : annonces, file de travail, rachat, dernier relevé de prix.",
+          "es": "État du marché : annonces, file de travail, rachat, dernier relevé de prix."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy regen",
+          "en": ".economy regen",
+          "es": ".economy regen"
+        },
+        "hint": {
+          "fr": "Tout régénérer.",
+          "en": "Tout régénérer.",
+          "es": "Tout régénérer."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy regen resources runes",
+          "en": ".economy regen resources runes",
+          "es": ".economy regen resources runes"
+        },
+        "hint": {
+          "fr": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics.",
+          "en": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics.",
+          "es": "Régénérer les hôtels cités, séparés par un espace : resources, equipment, consumables, runes, creatures, souls, cosmetics."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy regen 2469 8463",
+          "en": ".economy regen 2469 8463",
+          "es": ".economy regen 2469 8463"
+        },
+        "hint": {
+          "fr": "Régénérer les objets cités par leur numéro, séparés par un espace.",
+          "en": "Régénérer les objets cités par leur numéro, séparés par un espace.",
+          "es": "Régénérer les objets cités par leur numéro, séparés par un espace."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy reload",
+          "en": ".economy reload",
+          "es": ".economy reload"
+        },
+        "hint": {
+          "fr": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus.",
+          "en": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus.",
+          "es": "Relire le config.json et ne remplacer que les annonces qui ne correspondent plus."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy stop",
+          "en": ".economy stop",
+          "es": ".economy stop"
+        },
+        "hint": {
+          "fr": "Arrêter la régénération en cours.",
+          "en": "Arrêter la régénération en cours.",
+          "es": "Arrêter la régénération en cours."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": ".economy prices",
+          "en": ".economy prices",
+          "es": ".economy prices"
+        },
+        "hint": {
+          "fr": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer.",
+          "en": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer.",
+          "es": "Relever les prix maintenant (environ 20 minutes), puis tout régénérer."
+        }
+      },
+      {
+        "key": "",
+        "type": "note",
+        "tab": "help",
+        "label": {
+          "fr": "Les commandes et les noms d'hôtels sont en anglais dans toutes les langues. Chemins et kit FM : relus au redémarrage.",
+          "en": "Commands and marketplace names are in English in every language. Paths and FM kit: read again at restart.",
+          "es": "Los comandos y los nombres de los mercadillos están en inglés en todos los idiomas."
+        }
+      }
+    ],
+    "defaults": {
+      "enabled": true,
+      "priceExports": [],
+      "priceSync": {
+        "enabled": true,
+        "servers": [],
+        "groups": [],
+        "updateEvery": 1,
+        "updateUnit": "day",
+        "outlierRatio": 2,
+        "recencyHalfLifeDays": 7,
+        "pageSize": 100,
+        "pageDelayMilliseconds": 1000,
+        "timeoutSeconds": 30
+      },
+      "maxUnitPrice": 1000000000,
+      "workIntervalSeconds": 1,
+      "maxActionsPerCycle": 500,
+      "catalogBootstrapEnabled": true,
+      "catalogMaxListingsPerHouse": 15000,
+      "catalogRefreshSeconds": 10,
+      "buyback": {
+        "enabled": true,
+        "equipment": {
+          "enabled": true,
+          "paidPricePercent": 90,
+          "craftDailyLimit": 3,
+          "craftBonusPercent": 20,
+          "ingredientPercent": 80
+        },
+        "houses": [
+          1261,
+          1263,
+          1265,
+          1266,
+          1267
+        ],
+        "minDelaySeconds": 60,
+        "maxDelaySeconds": 300,
+        "scanOnStartup": false,
+        "minDelayMinutes": 1,
+        "maxDelayMinutes": 5,
+        "noticeAbove": "Le marché rachète ce lot jusqu'à {prix} kamas."
+      },
+      "catalog": {
+        "houses": {
+          "1261": {
+            "name": "Ressources",
+            "tiers": 1,
+            "copiesPerTier": 5,
+            "maxListings": 45000
+          },
+          "1263": {
+            "name": "Consommables",
+            "tiers": 1,
+            "copiesPerTier": 5,
+            "maxListings": 20000
+          },
+          "1264": {
+            "name": "Runes",
+            "tiers": 1,
+            "copiesPerTier": 5,
+            "maxListings": 5000
+          },
+          "1265": {
+            "name": "Créatures",
+            "tiers": 1,
+            "copiesPerTier": 2
+          },
+          "1266": {
+            "name": "Âmes",
+            "tiers": 1,
+            "copiesPerTier": 2
+          },
+          "1267": {
+            "name": "Cosmétiques",
+            "tiers": 1,
+            "copiesPerTier": 2
+          }
+        },
+        "rules": [
+          {
+            "name": "Familiers",
+            "itemTypes": [
+              18
+            ],
+            "lots": [
+              1
+            ],
+            "includeUnpriced": true
+          },
+          {
+            "name": "Montiliers",
+            "itemTypes": [
+              121
+            ],
+            "lots": [
+              1
+            ]
+          },
+          {
+            "name": "Dragodindes, Muldos, Volkornes",
+            "itemTypes": [
+              331,
+              332,
+              333
+            ],
+            "lots": [
+              1
+            ]
+          },
+          {
+            "name": "Âmes d'archimonstre",
+            "itemTypes": [
+              328
+            ],
+            "lots": [
+              1
+            ]
+          },
+          {
+            "name": "Âmes de gardien de donjon",
+            "itemTypes": [
+              327
+            ],
+            "exclude": true
+          },
+          {
+            "name": "Cosmétiques",
+            "houses": [
+              1267
+            ],
+            "includeUnpriced": true,
+            "includeNonTradable": true
+          }
+        ],
+        "prices": {
+          "cosmetics": {
+            "mode": "cap",
+            "amount": 1000000
+          },
+          "pets": {
+            "mode": "cap",
+            "amount": 0,
+            "levels": {
+              "min": 1000000,
+              "80": 1000000,
+              "max": 1000000
+            }
+          },
+          "mounts": {
+            "mode": "cap",
+            "amount": 0,
+            "levels": {
+              "min": 0,
+              "max": 0
+            }
+          },
+          "montiliers": {
+            "mode": "cap",
+            "amount": 10000000
+          }
+        },
+        "levels": {
+          "pets": [
+            "min"
+          ],
+          "mounts": [
+            "min"
+          ]
+        },
+        "sell": [
+          1261,
+          1263,
+          1264,
+          1265,
+          1266,
+          1267
+        ]
+      },
+      "equipmentFamilies": {
+        "enabled": true,
+        "publish": true,
+        "renew": true,
+        "refreshSeconds": 1,
+        "maxAddsPerCycle": 30000,
+        "maxTotalListings": 60000,
+        "simulator": {
+          "version": "dynamiceconomy-fm-v0.9.31",
+          "itemIds": [],
+          "timeoutSeconds": 120,
+          "allItems": true,
+          "craftStock": 3,
+          "minFmListingsPerItem": 10,
+          "perfectRolls": false,
+          "profiles": [
+            "Standard",
+            "Drop",
+            "Soigneur",
+            "Utilitaire",
+            "Renvoi",
+            "Tank",
+            "Poussee"
+          ],
+          "goals": {
+            "vita": {
+              "minLevel": 20,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 2,
+              "overBelow": 450
+            },
+            "res": {
+              "minLevel": 190,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 1,
+              "overBelow": 15
+            },
+            "pctDamage": {
+              "minLevel": 190,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 1,
+              "overBelow": 6
+            },
+            "pctRes": {
+              "minLevel": 190,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 1,
+              "overBelow": 10
+            },
+            "po": {
+              "minLevel": 200,
+              "maxLevel": 200,
+              "share": 0.25,
+              "count": 1,
+              "overBelow": 0
+            },
+            "invoc": {
+              "minLevel": 200,
+              "maxLevel": 200,
+              "share": 0.25,
+              "count": 1,
+              "overBelow": 0
+            },
+            "pa": {
+              "minLevel": 150,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 1,
+              "overBelow": 0
+            },
+            "pm": {
+              "minLevel": 150,
+              "maxLevel": 200,
+              "share": 1,
+              "count": 1,
+              "overBelow": 0
+            }
+          },
+          "rules": {
+            "ranking": [
+              "piege",
+              "pods",
+              "renvoi",
+              "soins",
+              "esquive",
+              "res_pou",
+              "do_pou",
+              "tacle",
+              "retrait",
+              "res_fixe",
+              "res_crit",
+              "fuite",
+              "initiative",
+              "pp",
+              "sag"
+            ],
+            "tolerances": {
+              "damage": {
+                "base": 0,
+                "heavy": 1
+              },
+              "vita": {
+                "base": 4,
+                "heavy": 14
+              },
+              "characteristics": {
+                "base": 0,
+                "heavy": 3
+              },
+              "puissance": {
+                "base": 0,
+                "heavy": 2
+              },
+              "wisdomProspecting": {
+                "base": 0,
+                "heavy": 2
+              }
+            },
+            "lastRanksFloor": 0.4
+          },
+          "minFmLevel": 20,
+          "maxListingAgeHours": 0,
+          "pricing": {
+            "status": "provisoire : seul le jet craft est fixé (20 %, de 1 000 à 400 000)",
+            "categories": {
+              "craft": {
+                "percent": 20,
+                "min": 1000,
+                "max": 400000
+              },
+              "vita": {
+                "percent": 25,
+                "min": 2000,
+                "max": 500000
+              },
+              "res": {
+                "percent": 30,
+                "min": 5000,
+                "max": 750000
+              },
+              "pctDamage": {
+                "percent": 35,
+                "min": 7500,
+                "max": 850000
+              },
+              "invoc": {
+                "percent": 40,
+                "min": 10000,
+                "max": 1000000
+              },
+              "po": {
+                "percent": 50,
+                "min": 20000,
+                "max": 1500000
+              },
+              "nearPerfect": {
+                "percent": 60,
+                "min": 50000,
+                "max": 2000000
+              },
+              "paPm": {
+                "percent": 80,
+                "min": 100000,
+                "max": 3000000
+              },
+              "perfect": {
+                "percent": 100,
+                "min": 200000,
+                "max": 5000000
+              }
+            },
+            "qualityMinLevel": 190,
+            "maxPrice": 1000000000,
+            "nearPerfectMaxMissingPoints": 2,
+            "qualityBonusPercent": 5,
+            "exceptional": {
+              "fixed": 1000000,
+              "percent": 0,
+              "vitaBonus": 150,
+              "resBonus": 4,
+              "percentBonus": 2
+            }
+          },
+          "tuning": {
+            "vitaExceptionalChance": 0.005,
+            "percentRareChance": 0.001,
+            "resRareChance": 0.005,
+            "perfectChance": 0.005,
+            "nearPerfectChance": 0.02
+          },
+          "perfectCopies": 1,
+          "exoApMp": {
+            "itemTypes": [
+              9,
+              82
+            ],
+            "pa": [
+              10798,
+              18676,
+              30701
+            ],
+            "pm": [
+              2469,
+              10798,
+              18676,
+              30701
+            ],
+            "pmAccompaniedChance": 0.05,
+            "items": [
+              {
+                "gid": 2469,
+                "pa": false,
+                "pm": true
+              },
+              {
+                "gid": 10798,
+                "pa": true,
+                "pm": true
+              },
+              {
+                "gid": 18676,
+                "pa": true,
+                "pm": true
+              },
+              {
+                "gid": 30701,
+                "pa": true,
+                "pm": true
+              }
+            ]
+          },
+          "customProfiles": [],
+          "kitProfiles": {
+            "Drop": {
+              "active": true
+            },
+            "Soigneur": {
+              "active": true
+            },
+            "Tank": {
+              "active": true
+            },
+            "Poussee": {
+              "active": true
+            },
+            "Utilitaire": {
+              "active": true
+            },
+            "Renvoi": {
+              "active": true
+            }
+          },
+          "engine": "native"
+        }
+      }
+    }
+  }
+}
