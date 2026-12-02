@@ -542,8 +542,8 @@ namespace Jondo.Unity.Launcher
             try
             {
                 var dir = new DirectoryInfo(start);
-                // 6 levels are more than enough to cover bin\<config>\<tfw>\ and the deployment.
-                for (int i = 0; i < 6 && dir != null; i++, dir = dir.Parent)
+                // 8 levels cover the deployment and bin/<config>/<tfw>/ of a mod test under ModSources/<mod>/Tests/.
+                for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
                 {
                     if (File.Exists(Path.Combine(dir.FullName, RootMarker)))
                     {
