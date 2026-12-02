@@ -13180,6 +13180,76 @@
    "map": 144966914,
    "afterObjectives": [9114],
    "why": "«Encuentra a los seres del pasado» (475917): the second one, Primeval, is at [4,5] (Dofus pour les noobs, «Anomalies temporelles»: «Le second être du passé se trouve en [4,5]»)."
+  },
+  {
+   "objective": 19393,
+   "quest": 2518,
+   "kind": "beat",
+   "monster": 8153,
+   "map": 235536897,
+   "afterObjectives": [19283],
+   "why": "«Enfréntate a los dos guardias»: closes when the village guards (8153, 8154) are beaten (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 19396,
+   "quest": 2532,
+   "kind": "click",
+   "elements": [{"map": 235405824, "element": 539100}],
+   "requires": [{"item": 31653, "count": 3}],
+   "spends": true,
+   "why": "«Descubre cómo los rhoarims honran a sus presas»: the player lays three raribivore teeth (31653) before the antelope skull of the grateful tamer at [12,4] (Dofus pour les noobs, «Un hôte de marque»)."
+  },
+  {
+   "objective": 8364,
+   "quest": 1487,
+   "kind": "enter",
+   "map": 131597312,
+   "requires": [{"item": 15294, "count": 1}],
+   "why": "«Escolta a la agente Mable hasta Anutropía»: arriving at the outpost [-1,-1] with Mable as his follower (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8365,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3695,
+   "map": 129238018,
+   "afterObjectives": [8364],
+   "why": "«Ayuda a la agente Mable a vencer a un cofrefuerte abandonado» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8366,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3698,
+   "map": 129237507,
+   "afterObjectives": [8365],
+   "why": "«...a un pequeño grupo de cofrefuertes» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8367,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3700,
+   "map": 129236993,
+   "afterObjectives": [8366],
+   "why": "«...a una columna de cofrefuertes» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 9097,
+   "quest": 1577,
+   "kind": "enter",
+   "map": 144704770,
+   "why": "«Encuentra a Terminutor»: the Present Day map where the machine stands (objective 9369's map, 144704770); arriving there is the finding. INFERRED binding: Dofus pour les noobs («Terminutor : le jugement de la machine»; the page was not found, the flow is the client's own texts)."
+  },
+  {
+   "objective": 9369,
+   "quest": 1577,
+   "kind": "beat",
+   "monster": 3846,
+   "map": 144704770,
+   "spawns": {"monster": 3846, "count": 1},
+   "afterObjectives": [9097],
+   "why": "Beat Terminutor (3846) on its map once he has been found; he comes out when the character arrives (Dofus pour les noobs («Terminutor : le jugement de la machine»; the page was not found, the flow is the client's own texts))."
   }
   ]
 }

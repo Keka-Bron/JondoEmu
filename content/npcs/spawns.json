@@ -10996,6 +10996,148 @@
       "orientation": 1,
       "criterion": "Qa=1588&Qo>9114&Qo<9368",
       "why": "Primeval (2683), the second being of the past at [4,5] beside the tree (1588 9116-9368, Dofus pour les noobs, «Anomalies temporelles»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235536897,
+      "npc": 7758,
+      "cell": 258,
+      "orientation": 1,
+      "why": "Village guard (7758), the left one at the Rhoarim village entrance [10,5] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235536897,
+      "npc": 7769,
+      "cell": 261,
+      "orientation": 1,
+      "why": "Village guard (7769), the right one at the Rhoarim village entrance [10,5] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235405824,
+      "npc": 7714,
+      "cell": 316,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Grateful beast-tamer (7714) at [12,4], praying beside the antilope skull (Dofus pour les noobs, «Un hôte de marque»). Cell chosen on the walkable cells next to the skull element."
+    },
+    {
+      "npc": 2359,
+      "map": 130025985,
+      "cell": 383,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo<8365&PO!15294",
+      "why": "Agent Mable next to Gladis in the Travellers' tower [-22,-24] until she is escorted (Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "npc": 2391,
+      "map": 129238018,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8364&Qo<8366",
+      "why": "The lone Koffrefor of [-3,-2] (8365; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "npc": 2392,
+      "map": 129237507,
+      "cell": 260,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8365&Qo<8367",
+      "why": "One of the three Koffrefors of the small group at [-4,-1] (8366; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2396,
+      "map": 129237507,
+      "cell": 291,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8365&Qo<8367",
+      "why": "One of the three Koffrefors of the small group at [-4,-1] (8366; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2394,
+      "map": 129236993,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2398,
+      "map": 129236993,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2403,
+      "map": 129236993,
+      "cell": 244,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "map": 235405312,
+      "npc": 7753,
+      "cell": 299,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Apprentice spit-roaster (7753) at [11,4] beside the roasting spit (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235930626,
+      "npc": 7754,
+      "cell": 310,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Drum-maker (7754) in his tent at [10,3] (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "npc": 2359,
+      "map": 131597312,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=1487&((Qo>8364&Qo<8368&PO!15294)|(Qo>8367&Qo<8369))",
+      "why": "Agent Mable at the outpost [-1,-1]: where she is picked up again if lost, and where she is thanked once the three fights are won (8368; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "map": 235405569,
+      "npc": 7755,
+      "cell": 246,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Old bone-reader (7755) at [11,3] beside her divination bowl (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235406081,
+      "npc": 7756,
+      "cell": 296,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Vengeful lioness (7756) at [12,3] (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235929602,
+      "npc": 7756,
+      "cell": 310,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "The vengeful lioness (7756) beside Vhassir inside the tent she leads the player to (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235929602,
+      "npc": 7757,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Vhassir the Brutal (7757) in her tent (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 236716546,
+      "npc": 7702,
+      "cell": 255,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "The Despedazadora (7702) at her altar after her defeat (Dofus pour les noobs, «Un hôte de marque»): the winners stay and talk to her before leaving."
     }
   ]
 }
