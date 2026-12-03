@@ -17,7 +17,7 @@ internal static class TaxCollectorMessages
             pods == 0 && worth == 0 ? [] : [new(new TaxCollectorComplementaryInformationCaseLootInformation(new(pods, worth)))],
             new(x, y), collector.FirstNameId,
             equipment.Select(item => new ObjectItemInventory(TaxCollectorProtocol.SlotOfType.GetValueOrDefault(itemType(item.Gid)),
-                false, new(item.Gid, effects.Effects(Equipment.ParseEffects(item.Effects)),
+                false, new(item.Gid, effects.Effects(Equipment.ParseEffects(item.Effects), itemId: item.Gid),
                     Math.Max(1, item.Quantity), checked((int)item.Uid), []))).ToArray(), collector.OwnerName ?? "",
             spells.Select(spell => new TaxCollectorOrderedSpell(spell.Value, spell.Key)).ToArray(),
             collector.PlacedUtcS, state, collector.LastNameId, collector.SubAreaId, collector.Uuid,

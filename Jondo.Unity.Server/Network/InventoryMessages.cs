@@ -14,7 +14,7 @@ internal sealed class InventoryMessages(ItemEffectMessages effects)
 
     internal ObjectItemInventory InventoryItem(Equipment.Item item, string? language = null)
         => new(item.Position, false, new ObjectItem(item.Template,
-                effects.Effects(item.Effects, language),
+                effects.Effects(item.Effects, language, item.Template),
                 Math.Max(1, item.Quantity), checked((int)item.Uid), []));
 
     internal Task SendAsync(GameSession session) => session.SendAsync(Snapshot(session.State));
