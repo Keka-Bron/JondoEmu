@@ -181,7 +181,7 @@ namespace Jondo.Unity.Server.Handlers
                 // level was asked, so a level 5 player wore the Anillote del Maestro Jambo, +300 to
                 // every characteristic, as soon as the random loot dropped it. He is told why, as
                 // when he uses an item he may not (ItemCriteria.RefusalOf), and it goes back.
-                if (loSuyo != null && !await ItemUseHandler.CriterionHoldsAsync(stream, loSuyo))
+                if (loSuyo != null && !await ItemUseHandler.CriterionHoldsAsync(session, loSuyo))
                 {
                     await MovedAsync(session, uid, loSuyo.Position);
                     return false;

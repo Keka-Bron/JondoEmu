@@ -198,7 +198,8 @@ or meaning of its scalar.
 | TitleSelectionErrorEvent / `hii` | Tag **1**, enum | **Documented capture measurement:** numeric value **2** in the retired entry reconstruction. | A registered handler exists, but inspection did not establish a message-rooted load of this enum into logging/gameplay state. |
 | TitleSelectedEvent / `hid` | Tag **1**, int32 | **Historical code:** the retired `BuildTitleUpdated` wrote a nonzero title ID unless `Wardrobe.None` (0). The 15 November emulator capture carried **77**. This is local producer/traffic evidence, not an official-server capture value. | **Omitted** under the [wardrobe construction policy](#wardrobe-construction-policy). Renewed MCP review remains indeterminate, with no positive business-use witness. |
 
-The `hii` enum declares values 0/1/2, but their meanings are not established here.
+The later reviewed exports bind this field as `TitleSelectionErrorEvent.Reason`
+(`TinselSelectError`: Undefined, Invalid, Already) on both Game profiles.
 For `hou`, neither acknowledgement semantics nor a `community` field mapping is
 established. Incomplete native-call coverage prevents a global non-use conclusion
 for these scalar payloads.

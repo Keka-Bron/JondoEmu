@@ -47,7 +47,7 @@ public sealed class EmoteLearningFlowTests
             Assert.True(DatabaseManager.InsertCharacterItem(ItemUid, ItemLearner, scroll.Id, 2, Equipment.Bag, ""));
             var item = Equipment.Add(ItemUid, scroll.Id, 2, Equipment.Bag, "");
 
-            Assert.True(await AttitudeItemHandler.TryUseAsync(pipe.ToClient, item));
+            Assert.True(await AttitudeItemHandler.TryUseAsync(pipe.Session, item));
             Assert.Equal(new EmoteAddedEvent(scroll.Emote), (await NextAsync(pipe)).Content);
             var quantity = Assert.IsType<ObjectQuantityEvent>((await NextAsync(pipe)).Content);
             Assert.Equal(new ObjectUidWithQuantity(ItemUid, 1), quantity.Object);
@@ -55,7 +55,7 @@ public sealed class EmoteLearningFlowTests
             Assert.Contains(scroll.Emote, DatabaseManager.LoadEmotes(ItemLearner));
             Assert.Equal(1, item.Quantity);
 
-            Assert.True(await AttitudeItemHandler.TryUseAsync(pipe.ToClient, item));
+            Assert.True(await AttitudeItemHandler.TryUseAsync(pipe.Session, item));
             var refused = Assert.IsType<TextInformationEvent>((await NextAsync(pipe)).Content);
             Assert.Equal(InfoMessages.AttitudeAlreadyKnown, refused.MessageId);
             Assert.Equal(1, item.Quantity);

@@ -60,6 +60,13 @@ with unresolved meanings raw-only. Run the November test gate above: the build
 compiles the schemas and checks the bindings against the descriptors and stable
 types. No external mapping checkout is needed.
 
+The refreshed August export (`4215531d55268a10bee5879c1de57e01d75c1d5afc1a4a5c8a21dbaf81aa0ea9`)
+covers 987 messages and 96 enums; the November export (`c4ab59bd88709f8c97a35955fa1ba84307937d598181593de03e7bc020ed8792`)
+covers 978 and 95, respectively, excluding the four envelope roles. Both include the correlated
+character rename, outfit editing and cosmetic inventory contracts. `OutfitCreationResponse`
+has a separate outfit UUID only in August. Keep optional-field presence and the three
+[local response roles](game-protocol.md#local-binding-conventions) when maintaining these bindings.
+
 The interaction binding refresh used the manifest-verified `reports/mapping.json`
 exports from Remap builds `11-08-2026` and `18-11-2026`. It adds 190 Game
 messages to the default profile, 188 to beta, and nine enums to each. The two Zaap

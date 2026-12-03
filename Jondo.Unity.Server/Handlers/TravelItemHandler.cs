@@ -66,7 +66,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// A travel item used: false when the item is no such thing, so the caller tries the rest.
         /// </summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var clock = effects.FirstOrDefault(e => TimeClocks.StepOf(e.EffectId) != 0);
@@ -80,7 +80,8 @@ namespace Jondo.Unity.Server.Handlers
 
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+            var stream = session.Stream!;
 
             switch (travel.EffectId)
             {

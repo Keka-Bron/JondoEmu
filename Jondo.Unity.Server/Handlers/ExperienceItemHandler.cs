@@ -64,7 +64,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             long experience = effects.Where(e => e.EffectId == ExperienceEffect)
                                      .Sum(e => (long)RecoveryItemHandler.Roll(e, Random.Shared));
@@ -116,7 +116,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Items] Job scroll {item.Template} trains a job this client does not have.");
                 return true;
             }
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
             if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
 
             foreach (var (job, points) in jobs)

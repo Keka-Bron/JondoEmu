@@ -286,8 +286,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("lyn")) await CosmeticCollectionHandler.AddAsync(stream, payload);
                 else if (payloadStr == Op.Uri("lxh")) await CosmeticCollectionHandler.RemoveAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri(Op.Hmj)) await MimicryHandler.CreateAsync(stream, payload);
-                // The Rename window's new name, after a name change potion.
-                else if (payloadStr == Op.Uri("lvw")) await RemodelHandler.RenameAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri("hom"))
                 {
                     // The spouse's information, asked with the contact lists: nobody here is
@@ -1329,6 +1327,9 @@ namespace Jondo.Unity.Server.Network
                     return await entryService.HandleAsync(frame);
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
+                    break;
+                case Game.CharacterRenameRequest rename:
+                    if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
                     break;
                 case Game.ObjectUseRequest useItem:
                     if (GameEntryDispatch.IsAllowed(session, useItem)) await ItemUseHandler.UseAsync(session, useItem);

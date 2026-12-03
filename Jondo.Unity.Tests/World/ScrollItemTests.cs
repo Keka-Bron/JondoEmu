@@ -1,10 +1,12 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 using Wire = Jondo.Unity.Tests.Combat.PortalTests.Wire;
 
@@ -65,12 +67,24 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(30, ScrollItemHandler.Raised(30, -4));
         }
 
-        /// <summary>«Tus características no te lo permiten.», byte for byte the refused agility scroll.</summary>
         [Fact]
-        public void The_refusal_is_the_captures()
+        public async Task Using_a_small_agility_scroll_at_its_limit_reports_the_reason_and_keeps_the_scroll()
         {
-            Assert.Equal("08011013", Convert.ToHexString(ConnectionProtocol.BuildInfoMessage(
-                InfoMessages.Warning, InfoMessages.CharacteristicsForbid)).ToLowerInvariant());
+            const int uid = 7502, smallAgilityScroll = 798;
+            await using var pipe = await ClientPipe.OpenAsync(8_500_752, 8_510_752, 8_520_752);
+            using var context = SessionContext.Push(pipe.Session);
+            Equipment.Add(uid, smallAgilityScroll, 1, Equipment.Bag, "");
+            pipe.Session.State.ScrolledAgility = 25;
+
+            await pipe.DispatchAsync(new ObjectUseRequest(uid), new(pipe.Session, new GameEntryBackend()));
+
+            var refusal = await pipe.NextEvent<TextInformationEvent>();
+            Assert.Equal(TextInformationType.TextInformationError, refusal.MessageType);
+            Assert.Equal(InfoMessages.CharacteristicsForbid, refusal.MessageId);
+            Assert.Empty(refusal.Parameters);
+            Assert.Equal(1, Equipment.ByUid(uid)!.Quantity);
+            Assert.Equal(25, pipe.Session.State.ScrolledAgility);
+            await pipe.Quiet();
         }
 
         /// <summary>

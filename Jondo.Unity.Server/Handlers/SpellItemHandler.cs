@@ -34,8 +34,9 @@ namespace Jondo.Unity.Server.Handlers
                && effects.All(e => e.EffectId == LearnedSpells.LearnEffect || Markers.Contains(e.EffectId));
 
         /// <summary>A spell scroll read: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
+            var stream = session.Stream!;
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             if (!TeachesASpell(effects)) return false;
 
@@ -55,9 +56,9 @@ namespace Jondo.Unity.Server.Handlers
                     ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.SpellAlreadyLearned, spell.ToString())));
                 return true;
             }
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid, weigh: false)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
             await LearnAsync(stream, spell);
             await ItemUseHandler.WeighAsync(stream);
 

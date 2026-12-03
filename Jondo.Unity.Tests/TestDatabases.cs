@@ -56,6 +56,7 @@ namespace Jondo.Unity.Tests
                 using var db = new SqliteConnection(Paths.WorldConnectionString);
                 db.Open();
                 Jondo.Unity.Server.Database.Migrations.CharacterColorsMigration.Apply(db);
+                Jondo.Unity.Server.Database.Migrations.ColorPalettePalettesMigration.Apply(db);
             }
             catch (Exception ex)
             {

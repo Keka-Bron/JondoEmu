@@ -755,8 +755,7 @@ namespace Jondo.Unity.Server.Managers
 
                 if (payout.Experience > 0 || payout.Kamas > 0) CharacterRewards.Save();
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Mfs, AchievementProtocol.BuildRewarded(id)));
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.AchievementRewardResultEvent(true, id));
 
                 Console.WriteLine($"[Achievements] {state.CharacterName} claims {id}: {payout.Experience} " +
                                   $"experience, {payout.Kamas} kamas, {(itemsTaken ? 0 : payout.Items.Count)} item(s), " +

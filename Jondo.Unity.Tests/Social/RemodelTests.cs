@@ -1,8 +1,6 @@
 using System;
-using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -17,10 +15,7 @@ namespace Jondo.Unity.Tests.Social
     public sealed class RemodelTests
     {
         private const long Account = 8_900_000_084;
-        private const int NamePotion = 10860, SexPotion = 10862;
-
-        private static ProtoField? Field(byte[] message, int number)
-            => ProtoMessage.Parse(message).Fields.FirstOrDefault(f => f.FieldNumber == number);
+        private const int NamePotion = 10860, ColorPotion = 10861, SexPotion = 10862;
 
         private static long Give(long character, int template)
         {
@@ -30,17 +25,19 @@ namespace Jondo.Unity.Tests.Social
             return uid;
         }
 
-        /// <summary>The popup the next lqn carries, past what the item use sends before it.</summary>
-        private static async Task<int> PopupOf(ClientPipe pipe)
+        private static async Task AssertSpentAsync(ClientPipe pipe, long uid)
         {
-            for (int i = 0; i < 8; i++)
-            {
-                var (op, payload) = await pipe.NextAny();
-                if (op != Op.Lqn) continue;
-                Assert.Equal(4, (int)Field(payload, 1)!.VarIntValue);
-                return (int)Field(payload, 2)!.VarIntValue;
-            }
-            throw new Xunit.Sdk.XunitException("no lqn came");
+            Assert.Equal(uid, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
+            await pipe.NextEvent<InventoryWeightEvent>();
+            Assert.Null(Equipment.ByUid(uid));
+        }
+
+        private static async Task AssertInfoAsync(ClientPipe pipe, TextInformationType type, int id)
+        {
+            var info = await pipe.NextEvent<TextInformationEvent>();
+            Assert.Equal(type, info.MessageType);
+            Assert.Equal(id, info.MessageId);
+            Assert.Empty(info.Parameters);
         }
 
         [Fact]
@@ -54,30 +51,36 @@ namespace Jondo.Unity.Tests.Social
                 await using var pipe = await ClientPipe.OpenAsync(Account, character, 990_100_084, "Remodelo-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    await pipe.DispatchAsync(new CharacterRenameRequest("No-Potion"), entry);
+                    Assert.Equal("Remodelo-Uno", DatabaseManager.GetCharacterById(character)!.Name);
+
                     // Used: spent, popup 41, the change waits.
                     long potion = Give(character, NamePotion);
-                    await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)potion)));
-                    Assert.Equal(41, await PopupOf(pipe));
-                    Assert.Null(Equipment.ByUid(potion));
+                    await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), entry);
+                    await AssertSpentAsync(pipe, potion);
+                    await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 41);
                     Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
 
                     // Another change while that one waits: popup 43, the potion stays.
                     long other = Give(character, SexPotion);
-                    await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)other)));
-                    Assert.Equal(43, await PopupOf(pipe));
+                    await pipe.DispatchAsync(new ObjectUseRequest(checked((int)other)), entry);
+                    await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 43);
                     Assert.NotNull(Equipment.ByUid(other));
 
                     // The next entry opens the Rename window with the name as it is.
                     var me = DatabaseManager.GetCharacterById(character)!;
                     await RemodelHandler.OnEnterWorldAsync(pipe.Session, me);
-                    Assert.Equal("Remodelo-Uno", Encoding.UTF8.GetString(Field(await pipe.Next(Op.Kvk), 1)!.BytesValue));
+                    Assert.Equal("Remodelo-Uno", (await pipe.NextEvent<CharacterNameSuggestionEvent>()).Suggestion);
 
                     // A badly made name is refused with popup 40; a good one is taken.
-                    byte[] Lvw(string name) => ConnectionProtocol.Push("lvw", Pb.New().Str(1, name).Build());
-                    await RemodelHandler.RenameAsync(pipe.ToClient, Lvw("no vale"), Account);
-                    Assert.Equal(40, await PopupOf(pipe));
-                    await RemodelHandler.RenameAsync(pipe.ToClient, Lvw("Remodelo-Dos"), Account);
-                    Assert.Equal("Remodelo-Dos", Encoding.UTF8.GetString(Field(await pipe.Next("lwd"), 2)!.BytesValue));
+                    await pipe.DispatchAsync(new CharacterRenameRequest("no vale"), entry, 23);
+                    await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 40);
+                    Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+                    Assert.Equal("Remodelo-Uno", DatabaseManager.GetCharacterById(character)!.Name);
+                    await pipe.DispatchAsync(new CharacterRenameRequest(" Remodelo-Dos "), entry, -42);
+                    Assert.Equal("Remodelo-Dos", (await pipe.NextResponse<CharacterUpdatedNameEvent>(-42)).Name);
+                    Assert.Equal("Remodelo-Dos", pipe.Session.State.CharacterName);
                     Assert.Equal("Remodelo-Dos", DatabaseManager.GetCharacterById(character)!.Name);
                     Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
                 }
@@ -89,7 +92,7 @@ namespace Jondo.Unity.Tests.Social
         }
 
         [Fact]
-        public void A_sex_potion_changes_sex_and_face_on_the_next_selection()
+        public async Task A_sex_potion_changes_sex_and_face_on_the_next_selection()
         {
             const int Sacrier = 11;
             int maleHead = HeadTable.DefaultHeadId(Sacrier, 0);
@@ -98,7 +101,13 @@ namespace Jondo.Unity.Tests.Social
             Assert.True(character > 0);
             try
             {
-                Assert.True(CharacterRemodel.Request(character, CharacterRemodel.Change.Sex));
+                await using var pipe = await ClientPipe.OpenAsync(Account + 1, character, 990_100_084, "Remodelo-Tres");
+                using var actor = SessionContext.Push(pipe.Session);
+                long potion = Give(character, SexPotion);
+                await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
+                await AssertSpentAsync(pipe, potion);
+                await AssertInfoAsync(pipe, TextInformationType.TextInformationPopup, 44);
+                Assert.Equal(CharacterRemodel.Change.Sex, CharacterRemodel.PendingOf(character));
                 Assert.True(CharacterRemodel.ApplySexChange(character));
                 var changed = DatabaseManager.GetCharacterById(character)!;
                 Assert.Equal(1, changed.Sex);
@@ -110,6 +119,38 @@ namespace Jondo.Unity.Tests.Social
             finally
             {
                 DatabaseManager.DeleteCharacter(character, Account + 1);
+            }
+        }
+
+        [Fact]
+        public async Task A_colour_potion_opens_the_last_slot_and_the_next_potion_is_kept()
+        {
+            long character = DatabaseManager.CreateCharacter(Account + 2, 1, "Remodelo-Cuatro", 11, 0, 1,
+                new long[] { -1, -1, -1, -1, -1 }, 191105026, 50, 0, 0, Array.Empty<(int, int)>());
+            Assert.True(character > 0);
+            try
+            {
+                for (int i = ColorPaletteManager.StartingSlots; i < ColorPaletteManager.TotalSlots - 1; i++)
+                    Assert.True(ColorPaletteManager.UnlockSlot(character));
+                await using var pipe = await ClientPipe.OpenAsync(Account + 2, character, 990_100_084, "Remodelo-Cuatro");
+                using var actor = SessionContext.Push(pipe.Session);
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                long potion = Give(character, ColorPotion);
+                await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), entry);
+                await AssertSpentAsync(pipe, potion);
+                var collection = await pipe.NextEvent<CharacterAppearanceCollectionEvent>();
+                Assert.Equal(ColorPaletteManager.TotalSlots, collection.CharacterColors!.SlotsUnlocked);
+
+                long other = Give(character, ColorPotion);
+                await pipe.DispatchAsync(new ObjectUseRequest(checked((int)other)), entry);
+                await AssertInfoAsync(pipe, TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet);
+                Assert.NotNull(Equipment.ByUid(other));
+                Assert.Equal(ColorPaletteManager.TotalSlots, ColorPaletteManager.GetSlotsUnlocked(character));
+                Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
+            }
+            finally
+            {
+                DatabaseManager.DeleteCharacter(character, Account + 2);
             }
         }
     }

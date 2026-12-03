@@ -16,8 +16,8 @@ public sealed class NovemberProtocolTests
     {
         var codec = new GameCodec();
         var session = new GameSession(codec, _ => Task.CompletedTask);
-        byte[] request = valid ? codec.Encode(new GameFrame(new ObjectDeleteRequest(new(42, 1)), 7)) : [0xff];
-        if (valid) Assert.Equal("iuv", codec.ReadEnvelope(request).Alias); // August's shortcut swap.
+        byte[] request = valid ? codec.Encode(new GameFrame(new OutfitEquipRequest("test-outfit"), 7)) : [0xff];
+        if (valid) Assert.Equal("lyn", codec.ReadEnvelope(request).Alias); // August's cosmetic inventory add.
 
         var result = await GameNodeProxy.DispatchPacketAsync(session, request,
             new GameEntryService(session, new GameEntryBackend()),

@@ -196,7 +196,7 @@ namespace Jondo.Unity.Server.Handlers
             var me = session.State;
             var stream = session.Stream!;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             var gains = effects.Where(e => e.EffectId == GainAlteration).Select(e => e.DiceNum)
                                .Where(id => AlterationCatalogue.Of(id) != null).ToList();
@@ -234,7 +234,7 @@ namespace Jondo.Unity.Server.Handlers
             var me = session.State;
             var stream = session.Stream!;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             var own = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var gains = own.Where(e => e.EffectId == GainAlteration).Select(e => e.DiceNum)

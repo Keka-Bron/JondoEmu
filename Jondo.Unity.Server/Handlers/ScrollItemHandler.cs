@@ -80,14 +80,15 @@ namespace Jondo.Unity.Server.Handlers
         internal static int Raised(int current, int amount) => Math.Max(current, Math.Min(Cap, current + Math.Max(0, amount)));
 
         /// <summary>A scroll used: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             if (!IsScroll(effects)) return false;
 
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+            var stream = session.Stream!;
 
             // What each characteristic gets, before anything moves.
             var gains = new List<(Characteristic Characteristic, int Before, int After)>();
@@ -117,7 +118,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid, weigh: false)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
 
             foreach (var (characteristic, _, after) in gains) characteristic.Set(me, after);
             if (life > 0)
@@ -128,7 +129,7 @@ namespace Jondo.Unity.Server.Handlers
             if (gained > 0) Energy.Set(character, energy + gained);
             DatabaseManager.SaveCurrentCharacter();
 
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+            await CharacteristicsMessages.Live.SendAsync(session);
             if (life > 0)
                 await WriteAsync(stream, ConnectionProtocol.BuildRegenerationStarted(ConnectionProtocol.RegenerationRateNow()));
             foreach (var (characteristic, before, after) in gains)

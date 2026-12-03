@@ -1294,8 +1294,7 @@ The nested `jrn.futg` message and `futj` integer remain unmapped, with no positi
 native-use witness and incomplete caller coverage. The separate `jqj` selection
 boolean retains its [client-unused/omit decision](populated-unmapped-fields.md#guild-hall-selection-boolean-jqj-tag-1).
 
-Jondo imports these bindings from the reviewed August schema/mapping pair through
-`Import/import-remap.py`. The stable model and JSON case names distinguish
+The checked-in August bindings and stable model distinguish
 `GuildHallInformation`, `GuildHallCustomizationInformation` and
 `GuildHallSelectionInformation`. `GuildMembershipEvent.SkinId` replaces the former
 context placeholder without changing its wire tag or existing send values.
@@ -1605,28 +1604,14 @@ exception, `messages`, `enums`, the four `gameEnvelope` roles, and optional
 See the [shared mapping contract](connection-protocol.md#mapping-contract) for
 field, case and enum bindings. Stable-model edits are a separate source change.
 
-For a reviewed remap-format mapping/schema pair, use the adapter:
-
-```sh
-python3 Jondo.Unity.Protocol.Game.Wire/Import/import-remap.py \
-  --schema /path/to/game.proto \
-  --mapping /path/to/reviewed-game.json \
-  --bindings Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json \
-  --version 3.6.10.10
-```
-
-The adapter preserves existing C# member names and construction policies and adds
-new reviewed bindings. Migrate changed type identities, maintained oneof case names
-and intentional member renames explicitly in the models/bindings before importing.
-The normal importer validates and publishes the adapted C# mapping. Generated
-conversions are validated by the subsequent build.
+### Local binding conventions
 
 Keep Jondo's response bindings for `jyc`, `jqy` and `ltd` (`jxp`, `jrz` and
 `lvq` in 3.8.1.2) when merging Remap exports. Jondo sends the fight list, fight
 details and arena modes with the original request UID; the arena captures also
 show that correlation. Remap's event classification is not used for these three.
-The August `OutfitAuraChangedEvent.AuraEmoteId` binding is locally reviewed and
-must also be preserved. The `FightPingsRequest` name belongs to `ijm`/`ikl`,
+Both profiles bind the reviewed `emote_id` to the existing optional
+`OutfitAuraChangedEvent.AuraEmoteId`. The `FightPingsRequest` name belongs to `ijm`/`ikl`,
 which retain their entry handler; `kaz`/`kbs` are the distinct `FightMapRequest`.
 
 The importer accepts Game's proto3 schema subset (messages, enums, maps, oneofs,

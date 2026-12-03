@@ -45,12 +45,11 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task<bool> TryReadAsync(GameSession session, Equipment.Item item)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
             var effects = DatabaseManager.GetItemEffectsData(
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             int document = DocumentOf(effects);
             if (document == 0) return false;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             await OpenAsync(session, document, item.Template);
 
