@@ -105572,7 +105572,7 @@
     },
     {
       "npc": 5832,
-      "map": 209458186,
+      "map": 209453064,
       "opening": 42967,
       "lines": [
         {
@@ -105583,6 +105583,195 @@
         }
       ],
       "why": "Peki lobo (5832): his only message (42967) and reply «Sostener la llama del kitsunebi de Kumijo entre tus manos y enfrentarte al Peki Lobo» (56009), from the NPC's client data; the reply starts the fight of 16916. Peki lobo (5832): his only message (42967) and reply «Sostener la llama del kitsunebi de Kumijo entre tus manos y enfrentarte al Peki Lobo» (56009), from the NPC's client data; the reply starts the fight of 16916."
+    },
+    {
+      "npc": 5828,
+      "map": 207095297,
+      "opening": 42968,
+      "lines": [
+        {
+          "message": 42968,
+          "choices": [
+            { "reply": 56011, "next": 42969, "quest": 2180, "afterObjective": 16916, "beforeObjective": 16917 }
+          ]
+        },
+        {
+          "message": 42969,
+          "choices": [
+            { "reply": 56010, "next": 42970, "quest": 2180, "afterObjective": 16916, "beforeObjective": 16917 }
+          ]
+        },
+        {
+          "message": 42970,
+          "choices": [
+            { "reply": 56012, "quest": 2180, "afterObjective": 16916, "beforeObjective": 16917, "completes": 16917, "params": [[30, 16917]] }
+          ]
+        }
+      ],
+      "why": "Shogun after the Peki fight (2180 16917): he demands the dorigami, denies the contract and shows Zoyo at death's door. Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+    },
+    {
+      "npc": 5569,
+      "map": 207095297,
+      "opening": 42971,
+      "lines": [
+        {
+          "message": 42971,
+          "choices": [
+            { "reply": 56015, "next": 42972, "quest": 2180, "afterObjective": 16917, "beforeObjective": 16918 }
+          ]
+        },
+        {
+          "message": 42972,
+          "choices": [
+            { "reply": 56014, "next": 42973, "quest": 2180, "afterObjective": 16917, "beforeObjective": 16918 }
+          ]
+        },
+        {
+          "message": 42973,
+          "choices": [
+            { "reply": 56013, "quest": 2180, "afterObjective": 16917, "beforeObjective": 16918, "passage": 2180001, "completes": 16918, "params": [[30, 16918]] }
+          ]
+        }
+      ],
+      "why": "Zoyo at the skull cave mouth (2180 16918): the player calls to him and finally cries for help; Imagiro answers and sends everyone to the dream. Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+    },
+    {
+      "npc": 5834,
+      "map": 209458186,
+      "opening": 42987,
+      "openings": [
+        { "quest": 2180, "objective": 16920, "pending": 16921, "message": 42985 },
+        { "quest": 2180, "objective": 16918, "pending": 16919, "message": 42974 }
+      ],
+      "lines": [
+        {
+          "message": 42974,
+          "choices": [
+            { "reply": 56017, "next": 42975, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919 }
+          ]
+        },
+        {
+          "message": 42975,
+          "choices": [
+            { "reply": 56016, "next": 42977, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919 }
+          ]
+        },
+        {
+          "message": 42977,
+          "choices": [
+            { "reply": 56020, "next": 42978, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919 }
+          ]
+        },
+        {
+          "message": 42978,
+          "choices": [
+            { "reply": 56019, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919 }
+          ]
+        },
+        {
+          "message": 42985,
+          "choices": [
+            { "reply": 56028, "next": 42986, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921 }
+          ]
+        },
+        {
+          "message": 42986,
+          "choices": [
+            { "reply": 56027, "next": 43589, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL<200" },
+            { "reply": 56960, "next": 43590, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL>199" }
+          ]
+        },
+        {
+          "message": 43589,
+          "choices": [
+            { "reply": 56958, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "completes": 16921, "params": [[30, 16921]] }
+          ]
+        },
+        {
+          "message": 43590,
+          "choices": [
+            { "reply": 56959, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "completes": 16921, "params": [[30, 16921]] }
+          ]
+        },
+        {
+          "message": 42987,
+          "choices": []
+        }
+      ],
+      "why": "Imagiro in the dream of the dead (2180 16919-16921): scolds the Shogun, then purifies the dorigami; two endings by level (43589 asks the player to grow, 43590 invites them to the Ether). INFERRED: the PL threshold of 200. Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+    },
+    {
+      "npc": 5828,
+      "map": 209458186,
+      "opening": 43091,
+      "openings": [
+        { "quest": 2180, "objective": 16918, "pending": 16919, "message": 42976 }
+      ],
+      "lines": [
+        {
+          "message": 42976,
+          "choices": [
+            { "reply": 56018, "next": 42979, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919 }
+          ]
+        },
+        {
+          "message": 42979,
+          "choices": [
+            { "reply": 56021, "quest": 2180, "afterObjective": 16918, "beforeObjective": 16919, "completes": 16919, "params": [[30, 16919]] }
+          ]
+        },
+        {
+          "message": 43091,
+          "choices": []
+        }
+      ],
+      "why": "The Shogun before Imagiro (2180 16919): excuses, then accepts the dragon's sentence; his last reply closes the scene and completes 16919. The engine cannot order the Imagiro and Shogun conversations, so they are free. Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+    },
+    {
+      "npc": 5569,
+      "map": 209458186,
+      "opening": 43090,
+      "openings": [
+        { "quest": 2180, "objective": 16919, "pending": 16920, "message": 42980 }
+      ],
+      "lines": [
+        {
+          "message": 42980,
+          "choices": [
+            { "reply": 56024, "next": 42981, "quest": 2180, "afterObjective": 16919, "beforeObjective": 16920 }
+          ]
+        },
+        {
+          "message": 42981,
+          "choices": [
+            { "reply": 56026, "next": 42982, "quest": 2180, "afterObjective": 16919, "beforeObjective": 16920 }
+          ]
+        },
+        {
+          "message": 42982,
+          "choices": [
+            { "reply": 56025, "next": 42983, "quest": 2180, "afterObjective": 16919, "beforeObjective": 16920 }
+          ]
+        },
+        {
+          "message": 42983,
+          "choices": [
+            { "reply": 56023, "next": 42984, "quest": 2180, "afterObjective": 16919, "beforeObjective": 16920 }
+          ]
+        },
+        {
+          "message": 42984,
+          "choices": [
+            { "reply": 56022, "quest": 2180, "afterObjective": 16919, "beforeObjective": 16920, "completes": 16920, "params": [[30, 16920]] }
+          ]
+        },
+        {
+          "message": 43090,
+          "choices": []
+        }
+      ],
+      "why": "Zoyo wakes in the dream and names the player the dorigami's guardian (2180 16920). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
     }
   ]
 }

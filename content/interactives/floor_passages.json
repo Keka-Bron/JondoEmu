@@ -433,6 +433,7 @@
     { "map": 187695104, "cell": 310, "toMap": 187695106, "toCell": 326,
       "why": "Cave top floor of [-10,-30]: the way back down to the first floor (no element in the client; the cell is INFERRED, beside the arrival)." },
     { "map": 187957518, "cell": 188, "toMap": 187957516, "toCell": 297,
-      "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." }
+      "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." },
+  {"map": 209453064, "cell": 484, "toMap": 207095297, "toCell": 398, "why": "Way out of the Peki's cave back to the skull mouth (no element in the client's map data; the cell, at the cave's lower edge beside the arrival, is INFERRED). Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."}
   ]
 }
