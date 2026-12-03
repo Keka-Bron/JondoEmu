@@ -55,7 +55,7 @@ namespace Jondo.Unity.Tests.World
             foreach (var (mapId, element) in TravelersTower.WaysBack)
             {
                 var back = Assert.Single(InteractiveRegistry.OnMap(mapId), i => i.Element.Id == element);
-                Assert.Equal(new[] { 259, 258 }, back.Actions.Select(a => a.SkillId));
+                Assert.Equal(new[] { 259, 258 }, back.Actions.Where(a => a.Kind == InteractiveActionKind.DimensionExit).Select(a => a.SkillId));
             }
             foreach (var dimension in TravelersTower.Dimensions)
                 Assert.Contains(TravelersTower.WaysBack, w => w.MapId == dimension.EntryMap);

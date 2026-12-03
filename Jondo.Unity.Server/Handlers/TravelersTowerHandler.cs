@@ -35,6 +35,12 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static IReadOnlyList<InteractiveAction> VisibleActions(RegisteredInteractive interactive, long characterId)
         {
+            // A dimension's portal back may also carry a quest's passage: only those whose quest
+            // asks for it are offered it, as a statue's ways are.
+            if (TravelersTower.WaysBack.Contains((interactive.MapId, interactive.Element.Id)))
+                return interactive.Actions.Where(a => a.Kind != InteractiveActionKind.Teleport
+                    || !TeleportManager.TryGet(interactive.MapId, interactive.Element.Id, out var route)
+                    || ItemCriteria.Holds(route.Criterion)).ToList();
             if (interactive.MapId != TravelersTower.PortalRoom) return null;
             if (interactive.Element.Id == TravelersTower.Creator)
             {
