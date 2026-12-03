@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -1305,6 +1305,9 @@ namespace Jondo.Unity.World.Fights
         /// (content/fights/npc_fights.json, «marks»). Zero for every other fight.
         /// </summary>
         public int WinMarks { get; set; }
+
+        /// <summary>Items each winner is given, one of each (groups.json and npc_fights.json «winItems»).</summary>
+        public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
 
         /// <summary>
         /// How deep the triggers set off by other triggers go right now. A hit fires "D", "D"

@@ -115,6 +115,20 @@ namespace Jondo.Unity.Server.Handlers
                                      .ToList();
             foreach (var item in ended) await RemoveSlotItemAsync(stream, me.CharacterId, item);
 
+            // And whatever else is held for so long only (items/lifetimes.json), wherever it lies: the
+            // marker of a group beaten or a jar emptied wears off, and what it hid comes back.
+            if (ItemLifetimes.Any)
+            {
+                var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                foreach (var item in worn)
+                {
+                    if (!TakeSlotItem(me.CharacterId, item)) continue;
+                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                }
+                if (worn.Count > 0)
+                    await CriterionActors.RefreshAsync(session, worn.Select(i => i.Template).ToHashSet());
+            }
+
             if (expired.Count == 0 && ended.Count == 0) return;
             foreach (var gone in expired) await TellLostAsync(stream, gone, now);
             if (ended.Count > 0 || expired.Any(GivesCharacteristics))

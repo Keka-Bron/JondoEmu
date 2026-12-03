@@ -38,6 +38,7 @@ namespace Jondo.Unity.Server.Handlers
             // His allies too: the bodyguard of «La bande des Toxines» has a grade every 20 levels.
             var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.Monsters));
             if (group == null) return false;
+            group.WinItems = fight.WinItems;
             long characterId = GameState.CharacterId;
             // The monster he fights as: the Entrenador of «Barnabé en el espacio».
             if (fight.Incarnates != 0)

@@ -25,6 +25,8 @@ namespace Jondo.Unity.Server.Managers
             Managers.Quests.ReloadContent();
             Managers.NpcFights.Forget();
             Managers.FollowerLifetimes.Forget();
+            Managers.ItemLifetimes.Forget();
+            Managers.BlessingRule.Forget();
             Handlers.NpcBarterHandler.Forget();
             Managers.MapStagings.Forget();
             Managers.PlateGates.Forget();

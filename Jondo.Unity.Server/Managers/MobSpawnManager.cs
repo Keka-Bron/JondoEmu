@@ -246,6 +246,35 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Whether this group can walk around its map outside combat.</summary>
             internal bool CanRoam { get; init; }
+
+            /// <summary>
+            /// Who sees the group, judged per character (<see cref="SeenBy(MobGroup, long)"/>);
+            /// empty for everyone. Only a written group has one (monsters/groups.json).
+            /// </summary>
+            public string Criterion { get; set; } = "";
+
+            /// <summary>Items each winner of a fight against it is given, one of each.</summary>
+            public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+        }
+
+        /// <summary>
+        /// Whether the character of the current session sees this group: its criterion holds for
+        /// him. A group without one is everybody's. The visibility of a group is a judgement on
+        /// whoever looks, so the session has to be pushed (<see cref="SessionContext.Push"/>)
+        /// or passed to the other overload.
+        /// </summary>
+        public static bool SeenBy(MobGroup group, long mapId)
+            => group == null ? false
+             : string.IsNullOrWhiteSpace(group.Criterion) || PlayerCriteria.Met(group.Criterion, mapId);
+
+        /// <summary>Whether this session's character sees the group; nobody's when there is none.</summary>
+        public static bool SeenBy(GameSession session, MobGroup group, long mapId)
+        {
+            if (group == null) return false;
+            if (string.IsNullOrWhiteSpace(group.Criterion)) return true;
+            if (session == null) return false;
+
+            using (SessionContext.Push(session)) return PlayerCriteria.Met(group.Criterion, mapId);
         }
 
         private static Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
@@ -1152,6 +1181,8 @@ namespace Jondo.Unity.Server.Managers
                         CellId = escrito.Cell,
                         Orientation = escrito.Orientation,
                         PlayerTurn = escrito.PlayerTurn,
+                        Criterion = escrito.Criterion ?? "",
+                        WinItems = escrito.WinItems ?? Array.Empty<int>(),
                     };
 
                     foreach (var miembro in escrito.Members)
@@ -1653,6 +1684,8 @@ namespace Jondo.Unity.Server.Managers
             Leaders = group.Leaders,
             OnTheFly = group.OnTheFly,
             CanRoam = group.CanRoam,
+            Criterion = group.Criterion,
+            WinItems = group.WinItems,
             Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
         };
 

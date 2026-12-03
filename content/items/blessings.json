@@ -1,0 +1,20 @@
+{
+  "_": [
+    "What a blessing is, for the rule «one blessing at a time»: using an item that would give one is",
+    "refused with «Vous possédez un objet incompatible.» (info 249) while the character holds an item",
+    "of one of these types anywhere, bag or slot. An item gives a blessing when it hands over an item of",
+    "one of these types, or an alteration under one of these categories (or their children).",
+    "",
+    "INFERRED. The client keeps no incompatibility data for items. The rule is the one the guide of",
+    "quest 2198 «Jusqu'à leur dernier soupir» gives for the Élixir des Trépasseurs (23598): it cannot be",
+    "used while another blessing is held, «cf: Souffle d'airgile» (23635, type 29 «Bendición»); the",
+    "elixir gives alteration 88, category 21, under 17."
+  ],
+  "itemTypes": [
+    29
+  ],
+  "alterationCategories": [
+    21
+  ],
+  "why": "Type 29 is the blessing item type (bonus slots 22 and 23); category 21 holds alteration 88 that elixir 23598 gives. INFERRED from the 2198 guide."
+}

@@ -66,7 +66,18 @@
     "THE JELLITH DIMENSION. The Fifth Room 98568707, where the four royals send the run on to the room its",
     "puddles open, and the Exit room 98568705, with the magic door out, hold no fight (Dofus pour les noobs,",
     "«Gelaxième Dimension»: after the fourth room «parlez à n'importe laquelle d'entre elles pour accéder à la",
-    "salle du boss»): the base's groups there, the subarea's roster with royals among them, go."
+    "salle du boss»): the base's groups there, the subarea's roster with royals among them, go.",
+    "",
+    "VISIBLE TO SOME ONLY. A group may carry a criterion, judged for each character as the NPC spawns'",
+    "are: a character it fails for does not see the group, cannot attack it and is not aggressed by it.",
+    "\"winItems\" are items given to each winner who holds none yet. Together they make a per-player",
+    "respawn: the win gives a marker (usually an invisible item, type 203), the criterion asks PO!marker,",
+    "and content/items/lifetimes.json takes the marker away after so many minutes.",
+    "",
+    "  { \"map\": 205259777, \"group\": -2198003, \"cell\": 331, \"members\": [ ... ],",
+    "    \"criterion\": \"PO=23635&PO!23633\", \"winItems\": [ 23633 ], \"why\": \"...\" }",
+    "",
+    "Quest bands go below -2000000 by quest id: quest 2198's groups are -2198001 and down."
   ],
   "groups": [
     {
@@ -1000,6 +1011,46 @@
    "orientation": 3,
    "members": [{"monster": 3686, "grade": 0}],
    "why": "The Super Formidiablo (3686) in his lair at [2,-4] (1499, Dofus pour les noobs «Le phormidiable au corps»: «attaquez le Grand Phormidiable»). INFERRED cell and grade."
+  },
+  {
+   "map": 207619084,
+   "group": -2198001,
+   "cell": 328,
+   "orientation": 1,
+   "members": [{"monster": 6421, "grade": 0}, {"monster": 6422, "grade": 0}],
+   "criterion": "PO=23635&PO!23631",
+   "winItems": [23631],
+   "why": "Tanuki ghost group 1 of quest 2198 «Jusqu'à leur dernier soupir» on the first map of the Ikiki Mine at [25,-22]: seen only under the Souffle d'airgile blessing (23635) and not while its respawn marker 23631 is held, which a win gives and items/lifetimes.json takes away after an hour. Members from the guide (1 Tanuki mort de fatigue + 1 Tanuki tuée à la tâche). INFERRED map (which mine map) and cell. The game itself starts this fight from NPC 5848 «S'approcher» (solo); if the runner authors that NPC route, remove this row."
+  },
+  {
+   "map": 207620108,
+   "group": -2198002,
+   "cell": 286,
+   "orientation": 1,
+   "members": [{"monster": 6421, "grade": 0}, {"monster": 6422, "grade": 0}],
+   "criterion": "PO=23635&PO!23632",
+   "winItems": [23632],
+   "why": "Tanuki ghost group 2 of quest 2198 «Jusqu'à leur dernier soupir» on the second room of the Ikiki Mine at [25,-22]: seen only under the Souffle d'airgile blessing (23635) and not while its respawn marker 23632 is held, which a win gives and items/lifetimes.json takes away after an hour. Members from the guide (1 Tanuki mort de fatigue + 1 Tanuki tuée à la tâche). INFERRED map (which mine map) and cell. The game itself starts this fight from NPC 5848 «S'approcher» (solo); if the runner authors that NPC route, remove this row."
+  },
+  {
+   "map": 205259777,
+   "group": -2198003,
+   "cell": 331,
+   "orientation": 1,
+   "members": [{"monster": 6421, "grade": 0}, {"monster": 6422, "grade": 0}, {"monster": 6422, "grade": 0}],
+   "criterion": "PO=23635&PO!23633",
+   "winItems": [23633],
+   "why": "Tanuki ghost group 3 of quest 2198 «Jusqu'à leur dernier soupir» on [24,-25]: seen only under the Souffle d'airgile blessing (23635) and not while its respawn marker 23633 is held, which a win gives and items/lifetimes.json takes away after an hour. Members from the guide (1 Tanuki mort de fatigue + 2 Tanuki tuée à la tâche). INFERRED map and cell. The game itself starts this fight from NPC 5848 «S'approcher» (solo); if the runner authors that NPC route, remove this row."
+  },
+  {
+   "map": 205260800,
+   "group": -2198004,
+   "cell": 314,
+   "orientation": 1,
+   "members": [{"monster": 6421, "grade": 0}, {"monster": 6422, "grade": 0}, {"monster": 6422, "grade": 0}],
+   "criterion": "PO=23635&PO!23634",
+   "winItems": [23634],
+   "why": "Tanuki ghost group 4 of quest 2198 «Jusqu'à leur dernier soupir» on [26,-26]: seen only under the Souffle d'airgile blessing (23635) and not while its respawn marker 23634 is held, which a win gives and items/lifetimes.json takes away after an hour. Members from the guide (1 Tanuki mort de fatigue + 2 Tanuki tuée à la tâche). INFERRED map and cell. The game itself starts this fight from NPC 5848 «S'approcher» (solo); if the runner authors that NPC route, remove this row."
   }
   ]
 }

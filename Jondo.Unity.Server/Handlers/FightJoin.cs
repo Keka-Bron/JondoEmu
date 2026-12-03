@@ -1066,9 +1066,19 @@ namespace Jondo.Unity.Server.Handlers
                                : null);
             if (groupNow != null && groupNow.Members.Count > 0)
             {
-                await SessionRegistry.BroadcastToMapAsync(fight.RoleplayMapId,
-                    new Game.GameRolePlayShowActorsEvent([MapActorMessages.MonsterGroup(groupNow)]),
-                    fightId: 0);
+                var shown = new Game.GameRolePlayShowActorsEvent([MapActorMessages.MonsterGroup(groupNow)]);
+                if (string.IsNullOrWhiteSpace(groupNow.Criterion))
+                {
+                    await SessionRegistry.BroadcastToMapAsync(fight.RoleplayMapId, shown, fightId: 0);
+                }
+                else
+                {
+                    // A group only some see comes back for them alone.
+                    var seers = SessionRegistry.OnMap(fight.RoleplayMapId)
+                        .Where(s => s.State.FightId == 0 && MobSpawnManager.SeenBy(s, groupNow, fight.RoleplayMapId))
+                        .ToList();
+                    if (seers.Count > 0) await SessionRegistry.SendToAsync(seers, shown);
+                }
             }
         }
 

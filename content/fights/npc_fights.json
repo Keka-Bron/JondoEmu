@@ -28,7 +28,12 @@
     "there. A cell the board cannot be stood on is ignored and logged. Without them nothing changes.",
     "A board whose placement gives a side no walkable cell places both sides on its own walkable",
     "cells instead (logged once per board). «Le jour des assassins» (1936) starts the character",
-    "beside the magypus so it can be put to sleep in the first round."
+    "beside the magypus so it can be put to sleep in the first round.",
+    "",
+    "WIN ITEMS. «winItems»: [ item, ... ] given to each winner, one of each, unless already held.",
+    "With a «PO!item» in the NPC's spawn criterion and a lifetime in items/lifetimes.json, it is a",
+    "per-player respawn: the dead tanukis of «Jusqu'à leur dernier soupir» (2198) are gone for",
+    "whoever beat them until their marker wears off."
   ],
   "fights": [
     { "npc": 4331, "map": 136316416, "reply": 38428,

@@ -220,6 +220,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.LoseMapId = loseMapId;
             fight.LoseCellId = loseCellId;
             fight.WinMarks = winMarks;
+            fight.WinItems = mobGroup.WinItems ?? Array.Empty<int>();
 
             // All of an ordinary group; of a dungeon room's, the first clamp(players, 4, 8).
             int players = fight.Azul.Count(f => !f.IsMonster);
@@ -2127,6 +2128,14 @@ namespace Jondo.Unity.Server.Handlers
             if (IsGroupFighting(groupId))
             {
                 Program.LogDebug($"[Fight] Group {groupId} of map {here} is already being fought.");
+                return;
+            }
+
+            // A group he is not shown is not there for him (monsters/groups.json "criterion").
+            if (!MobSpawnManager.SeenBy(group, here))
+            {
+                Program.LogDebug($"[Fight] Group {groupId} of map {here} is not seen by {session.CharacterId}: " +
+                                 $"{group.Criterion}.");
                 return;
             }
 
@@ -12861,6 +12870,17 @@ namespace Jondo.Unity.Server.Handlers
             // the moguis of a heap of filings beaten, the heap lets its handful be taken.
             if (won && fight.WinMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.WinMarks))
                 DatabaseManager.RememberElement(GameState.CharacterId, fight.WinMarks);
+
+            // And the items a win hands each winner (groups.json and npc_fights.json «winItems»): the
+            // markers of a per-player respawn, which hide the group from him until they wear off
+            // (items/lifetimes.json). One held is enough; a second would only restart nothing.
+            if (won)
+            {
+                foreach (int item in fight.WinItems)
+                {
+                    if (item > 0 && Managers.Equipment.HowMany(item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
+                }
+            }
 
             // And the written fight it chains to (npc_fights.json «then»), ready once he is back on
             // the map if he won; a lost fight ends the chain.

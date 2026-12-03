@@ -88,6 +88,15 @@ namespace Jondo.Unity.Server.Managers
         public const int RequirementsNotMet = 1;
 
         /// <summary>
+        /// «Vous possédez un objet incompatible.» (text 5148). Goes with <see cref="Warning"/>: a
+        /// blessing used while another is held (<see cref="BlessingRule"/>). INFERRED from its words
+        /// and the guide of «Jusqu'à leur dernier soupir»: «Vérifiez que vous n'avez pas d'autres
+        /// bénédictions (cf: Souffle d'airgile) sinon vous ne pourrez pas utiliser la potion (objet
+        /// incompatible)»; no capture refuses one so.
+        /// </summary>
+        public const int IncompatibleItemHeld = 249;
+
+        /// <summary>
         /// «Tus características no te lo permiten.» Goes with <see cref="Warning"/>: "08011013", a
         /// small agility scroll used past its 25 («intentar usar pergamino agilidad-rechazado por
         /// tener ya mas base»), and nothing else -- the scroll stays.

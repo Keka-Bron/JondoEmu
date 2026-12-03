@@ -60,7 +60,9 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 if (companion.Character.Id != character.Id)
                     actors.Add(MapActorMessages.Player(companion.Character, companion.Cell, companion.Facing, companion.AccountId));
             foreach (var group in MobSpawnManager.GetMobsForMap(session.MapId))
-                if (group.Members.Count > 0 && !FightHandler.IsGroupFighting(group.MobId)) actors.Add(MapActorMessages.MonsterGroup(group));
+                if (group.Members.Count > 0 && !FightHandler.IsGroupFighting(group.MobId)
+                    && MobSpawnManager.SeenBy(session, group, session.MapId))
+                    actors.Add(MapActorMessages.MonsterGroup(group));
             Jondo.Unity.World.Content.Criterion.Resolver? resolver = null;
             foreach (var npc in Npcs.Of(session.MapId))
                 if (Npcs.VisibleNow(npc)) actors.Add(MapActorMessages.Npc(npc, session.MapId, ref resolver));

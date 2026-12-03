@@ -159,6 +159,12 @@ namespace Jondo.Unity.Server.Managers
             // Nor on a hunt's prey: no fight but against his hunter while it lasts.
             if (PlayerPolicies.BlocksAutomaticEncounter(characterId, AutomaticEncounter.MonsterAggression)) return null;
             var groups = MobSpawnManager.GetMobsForMap(mapId).Where(g => !FightHandler.IsGroupFighting(g.MobId));
+            // A group he does not see does not see him either.
+            if (groups.Any(g => !string.IsNullOrWhiteSpace(g.Criterion)))
+            {
+                var session = SessionRegistry.FindByCharacter(characterId);
+                groups = groups.Where(g => MobSpawnManager.SeenBy(session, g, mapId)).ToList();
+            }
             return Nearest(groups, GuildRaidManager.ResolverFor(characterId), playerLevel, cell);
         }
 
