@@ -786,6 +786,42 @@
     { "map": 215876874, "element": 541966, "document": 255, "why": "Clicked on the official server: kif 255. official server packet captures, 2026-11-17 to 11-21" },
     { "map": 186647552, "element": 512065, "document": 552, "why": "The explorer's diary on the Silent Wrecks ship [-48,-78]: document 552 (Diario de un explorador submarino) ends with the link «Buscar información acerca del autor», event:startquest,1945 (client documents data), the start the guide gives: «cliquez sur le livre puis sur Chercher des informations sur l'auteur à la dernière page» (Dofus pour les noobs, «Toucher le fond»). Element 512065 is the quest-only element of the hold's map (gfx 4750)." },
   {"map": 176817155, "element": 511310, "document": 503, "why": "The book of Hyrkul's end at the back of Gisgul's room [-18,16] (1914, 13165): document 503 «El final de Hyrkul»; element INFERRED (gfx 43836, cell 274)."},
-  {"map": 207623172, "element": 519677, "document": 628, "why": "«El cuento del guia errante» (document 628, title text 896660): the red book on top of the pile left of the table upstairs in the library [21,-27] (2198 16777). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: which of the floor's elements is the red book (519677, gfx 32819, cell 271)."}
+  {"map": 207623172, "element": 519677, "document": 628, "why": "«El cuento del guia errante» (document 628, title text 896660): the red book on top of the pile left of the table upstairs in the library [21,-27] (2198 16777). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: which of the floor's elements is the red book (519677, gfx 32819, cell 271)."},
+  {
+   "map": 148638209,
+   "element": 517930,
+   "document": 613,
+   "why": "«2120» (objective 15900): the note at the bottom right (cell 445, gfx 47780): the first prophecy of Senga Adalahcal. Dofus pour les noobs («Rêves translucides»). INFERRED: which element carries which document; the guide only gives the order."
+  },
+  {
+   "map": 148638209,
+   "element": 517925,
+   "document": 614,
+   "why": "«2120» (objective 15901): the note at the bottom left (cell 439, gfx 47780): the Selocalipsis prophecy, which cannot be read whole. Dofus pour les noobs («Rêves translucides»). INFERRED: which element carries which document; the guide only gives the order."
+  },
+  {
+   "map": 148638209,
+   "element": 517931,
+   "document": 616,
+   "why": "«2120» (objective 15902): the paper on the left table (cell 408, gfx 47782). Dofus pour les noobs («Rêves translucides»). INFERRED: which element carries which document; the guide only gives the order."
+  },
+  {
+   "map": 148638209,
+   "element": 517926,
+   "document": 617,
+   "why": "«2120» (objective 15903): the paper on the right table (cell 401, gfx 47781). Dofus pour les noobs («Rêves translucides»). INFERRED: which element carries which document; the guide only gives the order."
+  },
+  {
+   "map": 148638209,
+   "element": 521351,
+   "document": 615,
+   "why": "«2120» (objective 15904): the notes of the upper desk (cell 179, gfx 47783), read again after the fight: 615 «el resto del documento es ilegible». Dofus pour les noobs («Rêves translucides»). INFERRED: which element carries which document; the guide only gives the order."
+  },
+  {
+   "map": 148638209,
+   "element": 488059,
+   "document": 618,
+   "why": "«Lee la transcripción de la profecía selotrop» (2120, 15937): the transcription the bibliomancy leaves, document 618. Dofus pour les noobs («Rêves translucides»): «Félicitations le sortilège a fonctionné et vous pouvez enfin lire correctement la suite des notes». INFERRED: the lectern 488059 (graphic 48817, cell 191) carries it; the guide names no element."
+  }
   ]
 }

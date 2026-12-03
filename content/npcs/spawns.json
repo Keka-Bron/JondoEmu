@@ -11918,6 +11918,86 @@
   {"map": 207095297, "npc": 5828, "cell": 411, "orientation": 1, "criterion": "Qa=2180&Qo>16916&Qo<16919", "why": "The Shogun Tofugawa waits at the skull cave mouth with Zoyo hostage (2180 16917). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
   {"map": 207095297, "npc": 5569, "cell": 413, "orientation": 1, "criterion": "Qa=2180&Qo>16916&Qo<16919", "why": "Zoyo, dying of the curse beside the Shogun (2180 16917-16918). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
   {"map": 209458186, "npc": 5828, "cell": 289, "orientation": 1, "criterion": "Qa=2180&Qo>16918&Qo<16920", "why": "The Shogun before Imagiro (2180 16919). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
-  {"map": 209458186, "npc": 5569, "cell": 301, "orientation": 1, "criterion": "Qa=2180&Qo>16918", "why": "Zoyo, recovering in the dream (2180 16920). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."}
+  {"map": 209458186, "npc": 5569, "cell": 301, "orientation": 1, "criterion": "Qa=2180&Qo>16918", "why": "Zoyo, recovering in the dream (2180 16920). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
+    {
+      "map": 206308356,
+      "npc": 5372,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2120&Qo>15906&Qo<15923",
+      "why": "Maestro Librúho in front of Pandala's library [21,-27] with the Archiduk's attackers (2120, from 15907 to 15923). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Rendez-vous devant la bibliothèque de Pandala en [21,-27] ou vous trouverez l'Archiduk entouré d'Eliotropes agressives»."
+    },
+    {
+      "map": 206308356,
+      "npc": 5374,
+      "cell": 270,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 1 of 3 attacking the bibliomante (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez à l'une des Eliotrope agressive pour défendre l'hibou»."
+    },
+    {
+      "map": 206308356,
+      "npc": 5375,
+      "cell": 340,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 2 of 3 (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): same page."
+    },
+    {
+      "map": 206308356,
+      "npc": 5376,
+      "cell": 256,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 3 of 3 (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): same page."
+    },
+    {
+      "map": 148638209,
+      "npc": 5372,
+      "cell": 325,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15938",
+      "why": "Maestro Librúho back in the temple library for the stones, the ink and the bibliomancy (2120, 15927-15937). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «retournez dans le Temple Eliotrope en [16,33] ... dans la salle de droite. Parlez alors au Maître Hiboukin»."
+    },
+    {
+      "map": 148638209,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2120&Qo>15937&Qo<15938",
+      "why": "Maisial appears in the library once the transcription is read (2120, 15938). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez ensuite à Maisial qui vient de faire son apparition sur la map»."
+    },
+    {
+      "map": 202899464,
+      "npc": 5377,
+      "cell": 326,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15938&Qo<15941",
+      "why": "Maisial beside the forgotten zaap of the Arch of Vili (2120, 15940). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez à Maisial qui vous apprend que le zaap devant vous est l'un des premiers zaaps»."
+    },
+    {
+      "map": 185860097,
+      "npc": 5373,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+    {
+      "map": 185861635,
+      "npc": 5373,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+    {
+      "map": 185862147,
+      "npc": 5373,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    }
   ]
 }

@@ -10,7 +10,7 @@ public sealed class MapInformationServiceTests
     [
         "forget", "dream", "prepare-anomaly", "marks", "actors", "fight-count", "is-bag",
         "modifier", "raid", "tower", "season", "anomaly", "gargandias", "guild-hall",
-        "subarea", "quest", "achievement", "conquest", "lingering-room", "phantom", "staging", "pending-bonus",
+        "subarea", "quest", "entry-fight", "achievement", "conquest", "lingering-room", "phantom", "staging", "pending-bonus",
     ];
 
     [Theory]
@@ -304,6 +304,7 @@ public sealed class MapInformationServiceTests
         public Task RestoreGuildHallAsync(GameSession session) => Hook("guild-hall", session);
         public int SubAreaOf(long mapId) { Assert.Equal(Session.MapId, mapId); Record("subarea", Session); return 83_002; }
         public Task EnterQuestMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("quest", session); }
+        public Task StartEntryFightAsync(GameSession session) => Hook("entry-fight", session);
         public Task EnterAchievementMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("achievement", session); }
         public Task EnterConquestMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("conquest", session); }
         public Task EnterLingeringRoomAsync(GameSession session) => Hook("lingering-room", session);
@@ -332,6 +333,7 @@ public sealed class MapInformationServiceTests
         public Task RestoreGuildHallAsync(GameSession session) => Owner(session).RestoreGuildHallAsync(session);
         public int SubAreaOf(long mapId) => Current.SubAreaOf(mapId);
         public Task EnterQuestMapAsync(GameSession session, int subAreaId) => Owner(session).EnterQuestMapAsync(session, subAreaId);
+        public Task StartEntryFightAsync(GameSession session) => Owner(session).StartEntryFightAsync(session);
         public Task EnterAchievementMapAsync(GameSession session, int subAreaId) => Owner(session).EnterAchievementMapAsync(session, subAreaId);
         public Task EnterConquestMapAsync(GameSession session, int subAreaId) => Owner(session).EnterConquestMapAsync(session, subAreaId);
         public Task EnterLingeringRoomAsync(GameSession session) => Owner(session).EnterLingeringRoomAsync(session);

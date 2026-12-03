@@ -2357,6 +2357,8 @@ namespace Jondo.Unity.Server.Managers
         internal static List<int> CasillasDelEfecto(SpellEffect efecto, int desde, int centro)
             => efecto.Forma == FormaDeCeldasFijas && efecto.CeldasFijas.Count > 0
                 ? new List<int>(efecto.CeldasFijas)
+                : efecto.DireccionFija >= 0
+                ? Jondo.Unity.World.Maps.Zone.Rayo(centro, efecto.DireccionFija, efecto.Tamano)
                 : Jondo.Unity.World.Maps.Zone.Casillas(FormaDeLaZona(efecto), efecto.Tamano, desde, centro, efecto.TamanoMinimo,
                                                        efecto.ParaEnElObjetivo);
 

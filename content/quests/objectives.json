@@ -13904,6 +13904,86 @@
   {"objective": 16795, "quest": 2198, "kind": "beat", "monster": 6426, "map": 209457162, "afterObjectives": [16794], "why": "«Ayuda al guía y al alma aventurera»: the Gran lemur beaten beside the guide. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
   {"objective": 16904, "quest": 2180, "kind": "click", "elements": [{"map": 207095298, "element": 520367}], "afterObjectives": [16902], "why": "«Trata de entrar en el Antro del Peki Lobo»: the stairs of [39,-45] (element 520367) repel the player at first (the black fire of the curse); the click closes the step. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
   {"objective": 16907, "quest": 2180, "kind": "beat", "monster": 3583, "afterObjectives": [16906], "why": "«Encuentra el lugar en el que descansa Talma Esmya»: the spirit beaten at the tomb closes the search. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
-  {"objective": 16913, "quest": 2180, "kind": "click", "elements": [{"map": 207623172, "element": 520349}, {"map": 207623172, "element": 518646}, {"map": 207623172, "element": 519677}], "afterObjectives": [16912], "gives": [{"item": 23579}], "why": "«Encuentra el grimorio de Talma Esmya»: the enchanted grimoire hides among the books of the Pandala library [21,-27]; brushing the works with the hand (any of the three bookcase elements without a skill) reveals it (item 23579). INFERRED: the exact element is not in the sources. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."}
+  {"objective": 16913, "quest": 2180, "kind": "click", "elements": [{"map": 207623172, "element": 520349}, {"map": 207623172, "element": 518646}, {"map": 207623172, "element": 519677}], "afterObjectives": [16912], "gives": [{"item": 23579}], "why": "«Encuentra el grimorio de Talma Esmya»: the enchanted grimoire hides among the books of the Pandala library [21,-27]; brushing the works with the hand (any of the three bookcase elements without a skill) reveals it (item 23579). INFERRED: the exact element is not in the sources. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {
+   "objective": 15898,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 148637185,
+   "why": "«Acude al templo de los selotropes»: it closes on stepping onto the Selotrope temple map [16,33], which the objective itself carries. Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15900,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517930}],
+   "afterObjectives": [15899],
+   "why": "the note at the bottom right (cell 445, gfx 47780): the first prophecy of Senga Adalahcal. Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15901,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517925}],
+   "afterObjectives": [15900],
+   "why": "the note at the bottom left (cell 439, gfx 47780): the Selocalipsis prophecy, which cannot be read whole. Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15902,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517931}],
+   "afterObjectives": [15901],
+   "why": "the paper on the left table (cell 408, gfx 47782). Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15903,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517926}],
+   "afterObjectives": [15902],
+   "why": "the paper on the right table (cell 401, gfx 47781). Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15904,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 521351}],
+   "afterObjectives": [15903],
+   "why": "the notes of the upper desk (cell 179, gfx 47783), read again after the fight: 615 «el resto del documento es ilegible». Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15907,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 206308356,
+   "afterObjectives": [15906],
+   "why": "«Encuentra al bibliomante en Pandala»: reaching Pandala's library map [21,-27] (206308356). Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15909,
+   "quest": 2120,
+   "kind": "beat",
+   "monsters": [6045, 6046, 6047],
+   "map": 206308356,
+   "afterObjectives": [15907],
+   "why": "«Vence a los selotropes»: the solo fight the three selotropes' «Defender al bibliomante» starts (content/fights/npc_fights.json). Dofus pour les noobs («Rêves translucides»): «Un combat se lance, il s'effectue seul contre les 3 Éliotropes»."
+  },
+  {
+   "objective": 15939,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 202899464,
+   "afterObjectives": [15938],
+   "why": "«Encuentra a Maisial cerca del zaap olvidado»: reaching the Arch of Vili (202899464). Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15937,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 488059}],
+   "afterObjectives": [15936],
+   "why": "«Lee la transcripción de la profecía selotrop»: the lectern 488059 of the library (document 618). INFERRED element."
+  }
   ]
 }
