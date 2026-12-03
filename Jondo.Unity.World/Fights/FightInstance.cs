@@ -1337,6 +1337,12 @@ namespace Jondo.Unity.World.Fights
         public Dictionary<(int Spell, string Trigger, long Bearer), int> HooksResolving { get; } = new();
 
         /// <summary>
+        /// How many times each armed "cast a spell" row with a cap of its own has gone off, and in
+        /// which turn (round and slot): its value caps it per turn. See FightHandler.WithinTheTurnCap.
+        /// </summary>
+        public Dictionary<(long Bearer, int Spell, int Grade, int Row), ((int Round, int Slot) Turn, int Times)> CappedHookGoOffs { get; } = new();
+
+        /// <summary>
         /// The telefrags of the spell being resolved: who swapped cells with whom through a
         /// teleport, both ways. The client's own sheet on the Xelor says it -- "se generan cuando
         /// dos entidades intercambian posiciones debido a los efectos de teletransportación de un

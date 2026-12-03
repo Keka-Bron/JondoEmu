@@ -6606,6 +6606,30 @@ namespace Jondo.Unity.Server.Handlers
             => c.Efecto is { } row && row.EffectId == Jondo.Unity.World.Combat.EffectSupport.RemoveSpellEffects
                && (row.Value != 0 ? row.Value : row.DiceNum) == spell;
 
+        /// <summary>
+        /// An armed "cast a spell" row (792) under a trigger goes off at most its value's times a
+        /// turn, when that value is a real count (1 to 998; 0 and 999 are no cap). The Sadida
+        /// temple's Horlemars (15021) shrink their glyph by one on each blow they take, "792 15057
+        /// under D, value 2", and the guide has it: «il n'est pas possible de le réduire de plus de
+        /// 2 par tour». Without the cap, one turn of blows took any glyph down to the skull.
+        /// </summary>
+        private static List<Managers.SpellEffect> WithinTheTurnCap(FightInstance fight, Fighter quien,
+                                                                  Jondo.Unity.World.Fights.Buffs.ActiveSpell enganche,
+                                                                  List<Managers.SpellEffect> armadas)
+        {
+            var turn = (fight.RoundNumber, fight.TurnSlot);
+            return armadas.Where(f =>
+            {
+                if (f.EffectId != Jondo.Unity.World.Combat.EffectSupport.CastSpell || f.Value <= 0 || f.Value >= 999)
+                    return true;
+                var key = (quien.Id, enganche.Hechizo, enganche.Grado, ClaveDeFila(f));
+                int times = fight.CappedHookGoOffs.TryGetValue(key, out var held) && held.Turn == turn ? held.Times : 0;
+                if (times >= f.Value) return false;
+                fight.CappedHookGoOffs[key] = (turn, times + 1);
+                return true;
+            }).ToList();
+        }
+
         /// <summary>The rows of an armed hook that wait on this trigger.</summary>
         private static List<Managers.SpellEffect> FilasArmadas(Jondo.Unity.World.Fights.Buffs.ActiveSpell enganche,
                                                               string disparador)
@@ -7173,7 +7197,7 @@ namespace Jondo.Unity.Server.Handlers
             if (enganche.Filas != null)
             {
                 if (!enganche.Vivo(fight.RoundNumber)) return;
-                var armadas = FilasArmadas(enganche, disparador);
+                var armadas = WithinTheTurnCap(fight, quien, enganche, FilasArmadas(enganche, disparador));
                 if (armadas.Count == 0) return;
                 var suLanzador = (enganche.Lanzador != 0 ? fight.Buscar(enganche.Lanzador) : null) ?? quien;
                 // A monster's hook for good is its behaviour going on: what it arms is for good too --
