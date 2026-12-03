@@ -879,8 +879,20 @@ namespace Jondo.Unity.Server.Managers
             int count = 0;
             foreach (var ways in InteractiveWays.All)
             {
-                if (_byElement.ContainsKey((ways.MapId, ways.ElementId))) continue;
-                var declared = Declared(ways.MapId, new Interactives.Element(ways.ElementId, ways.Cell, ways.Gfx), ways.Type);
+                RegisteredInteractive declared;
+                if (_byElement.TryGetValue((ways.MapId, ways.ElementId), out var already))
+                {
+                    // A zaap may offer a way beside its own window: the Arch of Vili's «Viajar en el
+                    // tiempo» (SkillNamesDataRoot 85) to the sanctuary of the Eliocalypse. The zaap
+                    // keeps its type and its «Utilizar»; the ways go after it. Any other element
+                    // already declared keeps what declared it.
+                    if (!already.Actions.Any(a => a.Kind == InteractiveActionKind.Zaap)) continue;
+                    declared = already;
+                }
+                else
+                {
+                    declared = Declared(ways.MapId, new Interactives.Element(ways.ElementId, ways.Cell, ways.Gfx), ways.Type);
+                }
                 foreach (var way in ways.Ways)
                     declared.AddNamed(InteractiveActionKind.Way, InteractiveWays.SkillOf(ways, way), way.Name);
                 count++;

@@ -26,13 +26,16 @@ namespace Jondo.Unity.Server.Handlers
             // A click on the element takes its first action, so one that goes nowhere comes first:
             // «Rezar» is only offered while «Protección divina» asks for it, and it is what the
             // click is then for; once prayed, the statue is a way to Astrub again.
-            return interactive.Actions
+            // What the element offers besides its ways stays, and first: a zaap with a way keeps
+            // its own «Utilizar» (the Arch of Vili and its «Viajar en el tiempo»).
+            var own = interactive.Actions.Where(a => a.Kind != InteractiveActionKind.Way);
+            var open = interactive.Actions
                 .Select(a => (Action: a, Way: a.Kind == InteractiveActionKind.Way
                     ? InteractiveWays.WayOf(ways, a.SkillId, a.SkillNameId) : null))
                 .Where(p => p.Way != null && ItemCriteria.Holds(p.Way.Criterion))
                 .OrderBy(p => p.Way!.ToMap != 0)
-                .Select(p => p.Action)
-                .ToList();
+                .Select(p => p.Action);
+            return own.Concat(open).ToList();
         }
 
         /// <summary>An element as the current character sees it (iwm): f3 { f1 1, f4 each skill { uid, skill, name }, f5, f6 }.</summary>
