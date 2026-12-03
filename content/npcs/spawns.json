@@ -11913,6 +11913,7 @@
   {"map": 207095812, "npc": 5840, "cell": 268, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
   {"map": 207095302, "npc": 5840, "cell": 269, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
   {"map": 206831618, "npc": 5920, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16910&Qo<16912", "why": "The blank tomb [34,-43] (2180 16911). INFERRED cell."},
-  {"map": 206831618, "npc": 5927, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16911&Qo<16913", "why": "The appeased spirit of Tonam Etamwa on the engraved tomb (2180 16912). INFERRED cell."}
+  {"map": 206831618, "npc": 5927, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16911&Qo<16913", "why": "The appeased spirit of Tonam Etamwa on the engraved tomb (2180 16912). INFERRED cell."},
+    {"map": 209458186, "npc": 5832, "cell": 303, "orientation": 3, "criterion": "Qa=2180&Qo>16913&Qo<16917", "why": "The Peki lobo in the Antro del Peki Lobo (2180, «Vence al Peki Garou»): his reply opens the fight. Dofus pour les noobs («Requiem pour un Yokai»): «Un combat se lance, il s'effectue seul». INFERRED cell: where the cave's monster stood."}
   ]
 }

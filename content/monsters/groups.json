@@ -1011,7 +1011,6 @@
    "orientation": 3,
    "members": [{"monster": 3686, "grade": 0}],
    "why": "The Super Formidiablo (3686) in his lair at [2,-4] (1499, Dofus pour les noobs «Le phormidiable au corps»: «attaquez le Grand Phormidiable»). INFERRED cell and grade."
-  },
-  {"map": 209458186, "group": -2180001, "cell": 303, "orientation": 3, "members": [{"monster": 6382, "grade": 0}], "criterion": "Qa=2180&Qo>16913&Qo<16917", "why": "The Peki Garou in the Antro del Peki Lobo (2180 16916), visible only while the quest has it in hand. INFERRED cell and grade. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."}
+  }
   ]
 }

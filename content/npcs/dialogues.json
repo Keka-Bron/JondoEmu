@@ -104778,156 +104778,6 @@
       "why": "Pesadillorla pernicioso 5292, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla pernicioso 5292, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
     {
-      "npc": 4638,
-      "map": 238553348,
-      "opening": 32574,
-      "openings": [
-        { "criterion": "Qa=2099&Qo=15707", "message": 38836 },
-        { "criterion": "Qa=2099&Qo>15707&Qo=15708", "message": 38840 },
-        { "criterion": "Qa=2099&Qo<15697", "message": 38743 },
-        { "criterion": "Qa=2098&Qo>15694&Qo<15695", "message": 38743 },
-        { "criterion": "Qa=2097&Qo>15190&Qo<15191", "message": 38640 }
-      ],
-      "lines": [
-        {
-          "message": 32574,
-          "choices": [
-            { "reply": 50314, "next": 38640, "criterion": "Qa=2097&Qo>15190&Qo<15191" },
-            { "reply": 81733 }
-          ]
-        },
-        {
-          "message": 38640,
-          "choices": [
-            { "reply": 50318, "next": 38641 }
-          ]
-        },
-        {
-          "message": 38641,
-          "choices": [
-            { "reply": 50317, "next": 38642 }
-          ]
-        },
-        {
-          "message": 38642,
-          "choices": [
-            { "reply": 50316, "next": 38643 }
-          ]
-        },
-        {
-          "message": 38643,
-          "choices": [
-            { "reply": 50315, "quest": 2097, "completes": 15191, "params": [[30, 15191]] }
-          ]
-        },
-        {
-          "message": 38743,
-          "choices": [
-            { "reply": 50542, "next": 38814, "criterion": "Qa=2098&Qo>15694&Qo<15695", "quest": 2098, "completes": 15695, "params": [[30, 15695]] },
-            { "reply": 50561, "next": 38828, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
-          ]
-        },
-        {
-          "message": 38814,
-          "choices": [
-            { "reply": 50550, "next": 38815 }
-          ]
-        },
-        {
-          "message": 38815,
-          "choices": [
-            { "reply": 50549, "next": 38816 }
-          ]
-        },
-        {
-          "message": 38816,
-          "choices": [
-            { "reply": 50548, "next": 38817 }
-          ]
-        },
-        {
-          "message": 38817,
-          "choices": [
-            { "reply": 50547, "next": 38818 }
-          ]
-        },
-        {
-          "message": 38818,
-          "choices": [
-            { "reply": 50546, "next": 38819 }
-          ]
-        },
-        {
-          "message": 38819,
-          "choices": [
-            { "reply": 50545, "next": 38820 }
-          ]
-        },
-        {
-          "message": 38820,
-          "choices": [
-            { "reply": 50544, "next": 38821 }
-          ]
-        },
-        {
-          "message": 38821,
-          "choices": [
-            { "reply": 50543, "startsQuest": 2099, "params": [[34, 2099]], "gives": 21948, "criterion": "Qf=2098&Qf!2099&Qa!2099" }
-          ]
-        },
-        {
-          "message": 38828,
-          "choices": [
-            { "reply": 50554, "gives": 21948, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
-          ]
-        },
-        {
-          "message": 38836,
-          "choices": [
-            { "reply": 50573, "next": 38837, "criterion": "Qa=2099&Qo=15707&PO=21878", "takes": 21878, "quest": 2099, "completes": 15707, "params": [[30, 15707]] }
-          ]
-        },
-        {
-          "message": 38837,
-          "choices": [
-            { "reply": 50572, "next": 38838 }
-          ]
-        },
-        {
-          "message": 38838,
-          "choices": [
-            { "reply": 50571, "next": 38839 }
-          ]
-        },
-        {
-          "message": 38839,
-          "choices": [
-            { "reply": 50570, "next": 38840 }
-          ]
-        },
-        {
-          "message": 38840,
-          "choices": [
-            { "reply": 50576, "next": 38841, "criterion": "Qa=2099&Qo=15708", "quest": 2099, "completes": 15708, "params": [[30, 15708]] },
-            { "reply": 50989, "criterion": "Qa!2099" }
-          ]
-        },
-        {
-          "message": 38841,
-          "choices": [
-            { "reply": 50575, "next": 38842 }
-          ]
-        },
-        {
-          "message": 38842,
-          "choices": [
-            { "reply": 50574 }
-          ]
-        }
-      ],
-      "why": "Draconiros in his dream room, map 238553348 (the client data puts 2097's objective 15191 on 195559424, a map the 3.6 client has no MapsInformation entry for and cannot load): the 2097 talk, same lines as his general tree. Reply order INFERRED. Draconiros in the dragon's dream room (map 195559424, where the client data puts 2097's objective 15191): the 2097 talk, same lines as his general tree. Reply order INFERRED. 2098 end on the loadable dream map 238553348 (Dofus pour les noobs, «Partie de chasse»: «Informer Draconiros que le Horlemar n'a pas ete detruit par le sable draconique»): 2098's step line 38743 and the hand-in reply 50542 -> 38814 close 15695, as the 5130 tree of 200804356 does. Draconiros in his dream room (Dofus pour les noobs, «Quatre contre un»): after 2098's hand-in (38814) the talk goes on with the dragon's own lines 38815-38821 and the last reply starts 2099 and gives his power (21948); the hand-in of the nightmare catcher and the vision (38836-38842) as on the dragon's tree of the crucible room. Openings while 2099 is under way, as on the crucible room's tree."
-    },
-    {
       "npc": 5262,
       "map": 120061956,
       "opening": 38829,
@@ -105719,6 +105569,20 @@
         }
       ],
       "why": "The blank tomb (2180 16911): with the engraving tool worn the name is spelled TAL-MA-ES-MYA (the guide's TO/NAM/ETA/MWA is the older wording; the client texts spell Talma Esmya). Only the right path and the first-level dead ends are written. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5832,
+      "map": 209458186,
+      "opening": 42967,
+      "lines": [
+        {
+          "message": 42967,
+          "choices": [
+            { "reply": 56009, "criterion": "Qa=2180&Qo=16916" }
+          ]
+        }
+      ],
+      "why": "Peki lobo (5832): his only message (42967) and reply «Sostener la llama del kitsunebi de Kumijo entre tus manos y enfrentarte al Peki Lobo» (56009), from the NPC's client data; the reply starts the fight of 16916. Peki lobo (5832): his only message (42967) and reply «Sostener la llama del kitsunebi de Kumijo entre tus manos y enfrentarte al Peki Lobo» (56009), from the NPC's client data; the reply starts the fight of 16916."
     }
   ]
 }
