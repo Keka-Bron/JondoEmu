@@ -11998,6 +11998,25 @@
       "orientation": 3,
       "criterion": "Qa=2120&Qo>15923&Qo<15927",
       "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+  {"map": 211292160, "npc": 5957, "cell": 244, "orientation": 1, "criterion": "Qa=2200&Qo>16984&Qo<16985", "why": "The turtle in the great hall (2200 16985). INFERRED cell."},
+  {"map": 206308353, "npc": 5957, "cell": 451, "orientation": 1, "criterion": "Qa=2200&Qo>16985&Qo<16986", "why": "The turtle in front of the doors (2200 16986). INFERRED cell."},
+  {"map": 211026178, "npc": 5959, "cell": 159, "orientation": 1, "criterion": "Qa=2200&Qo>16988&Qo<16990", "why": "The suspect behind the tree of the inn's garden (2200 16989). INFERRED cell."},
+  {"map": 211293184, "npc": 5992, "cell": 176, "orientation": 1, "criterion": "", "why": "Urakoru, the tavern keeper of the Forbidden Inn upper room, who sells the pizwa and the pandasahi (2200 16985). INFERRED cell."},
+    {
+      "map": 211294208,
+      "npc": 5962,
+      "cell": 412,
+      "remove": true,
+      "why": "Pandawa's goddess sprite stood on cell 412 of the prayer room, one diagonal step from Pandawelo (399) and swallowed every click on him and on the priest (2200 pass C). Tombstone of the derived row; she moves to the raised dais (cell 318)."
+    },
+    {
+      "map": 211294208,
+      "npc": 5962,
+      "cell": 318,
+      "orientation": 1,
+      "criterion": "(PL>179&Qf=2200)|Qa=2202|Qf=2202|Qa=2200|Qf=2200",
+      "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200 end, 2201 end, 2202): the same criterion as the derived row. INFERRED cell: the dais centre; the guide only says she appears in front of the character."
     }
   ]
 }

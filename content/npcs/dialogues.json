@@ -36840,7 +36840,7 @@
           ]
         }
       ],
-      "why": "Xanamla at the Almanax temple [-4,-24] (12043). «La foire aux gobs» (1770) of Dofus pour les noobs: the «Potion Astromagique du Bworky» (13351) for the restless goblin, 2000 kamas (15809)."
+      "why": "Xanamla at the Almanax temple [-4,-24] (12043). «La foire aux gobs» (1770) of Dofus pour les noobs: the «Potion Astromagique du Bworky» (13351) for the restless goblin, 2000 kamas (15809). Her shop is the NPC's own «Comprar» action (11, in her template's actions), not a reply: the seasonal pebble 13365 for the ink of «Rêves translucides» (2120) comes from it (shops.json)."
     },
   {
       "npc": 3405,
@@ -80390,6 +80390,10 @@
       "map": 0,
       "opening": 34967,
       "openings": [
+        { "criterion": "Qa=2120&Qo>15941&Qo<15942", "message": 39408 },
+        { "criterion": "Qa=2120&Qo>15942&Qo<15943", "message": 39409 },
+        { "criterion": "Qa=2120&Qo>15943&Qo<15944", "message": 39407 },
+        { "criterion": "Qf=2120", "message": 39410 },
         { "quest": 2064, "objective": 14895, "pending": 14896, "message": 34968 },
         { "quest": 2064, "objective": 14896, "pending": 14897, "message": 34976 },
         { "criterion": "Qa=2083&Qo>15058&Qo<15059", "message": 35962 },
@@ -80516,9 +80520,35 @@
           "choices": [
             { "reply": 47548 }
           ]
+        },
+        {
+          "message": 39408,
+          "choices": [
+            { "reply": 51293, "next": 39409 }
+          ]
+        },
+        {
+          "message": 39409,
+          "choices": [
+            { "reply": 51292, "quest": 2120, "afterObjective": 15941, "beforeObjective": 15942, "completes": 15942, "params": [[30, 15942]] }
+          ]
+        },
+        {
+          "message": 39407,
+          "choices": [
+            { "reply": 51306, "next": 39417, "quest": 2120, "afterObjective": 15943, "beforeObjective": 15944, "completes": 15944, "params": [[30, 15944]] }
+          ]
+        },
+        {
+          "message": 39417,
+          "choices": []
+        },
+        {
+          "message": 39410,
+          "choices": []
         }
       ],
-      "why": "2064 (Sera mejor antes): Martalo is stuck in a loop (34967-34968); once Ganymed is beaten he explains the watchers (34976-34984) and the player follows Entropix back to the present (45218 closes 14897). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2083: Martalo at the rock (fight), his tale, and the way into the Clock. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies)."
+      "why": "2064 (Sera mejor antes): Martalo is stuck in a loop (34967-34968); once Ganymed is beaten he explains the watchers (34976-34984) and the player follows Entropix back to the present (45218 closes 14897). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2083: Martalo at the rock (fight), his tale, and the way into the Clock. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2120 (Rêves translucides): Martalo at the Sanctuary of Last Hope (203688196): welcome 39408 -> 39409 (go and read the work in the library; completes 15942), reminder 39409, after the reading 39407 -> 51306 (read the council document) -> 39417 (completes 15944), afterwards 39410. Dofus pour les noobs gives the story, not the replies: the order and the opening of each state are INFERRED from the message and reply ids."
     },
   {
       "npc": 4823,
@@ -106051,6 +106081,10 @@
       "npc": 5796,
       "map": 211294208,
       "opening": 43920,
+      "openings": [
+        { "criterion": "Qa=2200&Qo>16993&Qo<16994", "message": 43929 },
+        { "criterion": "Qa=2200&Qo>16992&Qo<16993&PO=23733", "message": 43928 }
+      ],
       "lines": [
         {
           "message": 43920,
@@ -106100,9 +106134,70 @@
           "choices": [
             { "reply": 57372, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980, "completes": 16980, "params": [[30, 16980]] }
           ]
+        },
+        {
+          "message": 43928,
+          "choices": [
+            { "reply": 57380, "next": 43929, "quest": 2200, "afterObjective": 16992, "beforeObjective": 16993, "completes": 16993, "params": [[30, 16993]], "criterion": "PO=23733" }
+          ]
+        },
+        {
+          "message": 43929,
+          "choices": [
+            { "reply": 57806, "next": 43952, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43952,
+          "choices": [
+            { "reply": 58165, "next": 43958, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 },
+            { "reply": 58163, "next": 43953, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43958,
+          "choices": [
+            { "reply": 58163, "next": 43953, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43953,
+          "choices": [
+            { "reply": 58164, "next": 43954, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43954,
+          "choices": [
+            { "reply": 58161, "next": 43955, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43955,
+          "choices": [
+            { "reply": 58160, "next": 43956, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43956,
+          "choices": [
+            { "reply": 58162, "next": 43957, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43957,
+          "choices": [
+            { "reply": 58159, "next": 43959, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994 }
+          ]
+        },
+        {
+          "message": 43959,
+          "choices": [
+            { "reply": 57808, "quest": 2200, "afterObjective": 16993, "beforeObjective": 16994, "completes": 16994, "startsQuest": 2201, "params": [[30, 16994], [34, 2201]] }
+          ]
         }
       ],
-      "why": "Pandawelo in the trance (5796, prayer room; 2200 16976 and 16980): he ignores the character (43920-43922) until the priest signals (57368); then the Limo d'Grobe (23731) is dripped into his mouth (56987) and he wakes up asking for strong beer (43923-43926). The quest-2201 lines go in a later pass. Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
+      "why": "Pandawelo in the trance (5796, prayer room; 2200 16976 and 16980): he ignores the character (43920-43922) until the priest signals (57368); then the Limo d'Grobe (23731) is dripped into his mouth (56987) and he wakes up asking for strong beer (43923-43926). The quest-2201 lines go in a later pass. Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts. Pandawelo (2200 16993-16994): given the strong beer (57380; its objective 16993 takes 23733) he drinks it (43929) and the goddess speaks through him (57806, 43952-43959); the talk ends with «Dirigirte a la Dama del Bambú a través de Pandawelo» (57808), which hands over «Deux souffles, une inspiration» (2201). Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids; which of the two copies of the goddess's lines (43952-43959 or 44498-44503) belongs to this visit is unknown."
     },
     {
       "npc": 5374,
@@ -106437,6 +106532,172 @@
         }
       ],
       "why": "Maisial at the Arch of Vili (2120, 15940): the forgotten zaap (39394, 39395). INFERRED reply order."
+    },
+    {
+      "npc": 5957,
+      "map": 211292160,
+      "opening": 43930,
+      "openings": [
+        { "criterion": "Qa=2200&Qo>16984&Qo<16985&PO=23972", "message": 43934 },
+        { "criterion": "Qa=2200&Qo>16984&Qo<16985", "message": 43930 }
+      ],
+      "lines": [
+        {
+          "message": 43930,
+          "choices": [
+            { "reply": 57383, "next": 43932, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 },
+            { "reply": 57381, "next": 43931, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 },
+            { "reply": 57382, "next": 43933, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 }
+          ]
+        },
+        {
+          "message": 43931,
+          "choices": [
+            { "reply": 57383, "next": 43932, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 }
+          ]
+        },
+        {
+          "message": 43933,
+          "choices": [
+            { "reply": 57383, "next": 43932, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 }
+          ]
+        },
+        {
+          "message": 43932,
+          "choices": [
+            { "reply": 57385, "next": 43931, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 },
+            { "reply": 57384, "next": 43933, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 },
+            { "reply": 57386, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985 }
+          ]
+        },
+        {
+          "message": 43934,
+          "choices": [
+            { "reply": 57387, "next": 43935, "quest": 2200, "afterObjective": 16984, "beforeObjective": 16985, "completes": 16985, "params": [[30, 16985]], "takes": 23972, "criterion": "PO=23972" }
+          ]
+        },
+        {
+          "message": 43935,
+          "choices": [
+            { "reply": 57413, "quest": 2200, "afterObjective": 16985, "beforeObjective": 16986 }
+          ]
+        }
+      ],
+      "why": "The ninjawa turtle in the Forbidden Inn great hall (2200 16985): «Avancer dans la même direction que la tortue» (57383) only shows how slow she is; a portion of pizwa (57387, bought from Urakoru) speeds her up. Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 5957,
+      "map": 206308353,
+      "opening": 43935,
+      "openings": [
+        { "criterion": "Qa=2200&Qo>16985&Qo<16986", "message": 43935 }
+      ],
+      "lines": [
+        {
+          "message": 43935,
+          "choices": [
+            { "reply": 57387, "quest": 2200, "afterObjective": 16985, "beforeObjective": 16986, "completes": 16986, "params": [[30, 16986]], "takes": 23972, "criterion": "PO=23972" },
+            { "reply": 57413, "quest": 2200, "afterObjective": 16985, "beforeObjective": 16986 }
+          ]
+        }
+      ],
+      "why": "The turtle in front of the doors of the Forbidden Inn (2200 16986): the second portion of pizwa (57387). Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 5957,
+      "map": 211026178,
+      "opening": 43936,
+      "openings": [
+        { "criterion": "Qa=2200&Qo>16988&Qo<16990", "message": 44578 },
+        { "criterion": "Qa=2200&Qo>16986&Qo<16988", "message": 43936 }
+      ],
+      "lines": [
+        {
+          "message": 43936,
+          "choices": [
+            { "reply": 57388, "next": 43936, "quest": 2200, "afterObjective": 16986, "beforeObjective": 16987, "completes": 16987, "params": [[30, 16987]] },
+            { "reply": 57393, "next": 43937, "quest": 2200, "afterObjective": 16987, "beforeObjective": 16988 },
+            { "reply": 57392, "quest": 2200, "afterObjective": 16987, "beforeObjective": 16988 }
+          ]
+        },
+        {
+          "message": 43937,
+          "choices": [
+            { "reply": 57390, "quest": 2200, "afterObjective": 16987, "beforeObjective": 16988 }
+          ]
+        },
+        {
+          "message": 44578,
+          "choices": [
+            { "reply": 58297, "next": 43938, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16990 }
+          ]
+        },
+        {
+          "message": 43938,
+          "choices": [
+            { "reply": 57413, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16990 }
+          ]
+        }
+      ],
+      "why": "The turtle in the garden of the Forbidden Inn (2200 16987-16989): she feels a third person (57388) and answers «no» (43937) until the character stands behind the tree (the walk of 16988), when she glares at the suspect (44578). Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 5959,
+      "map": 211026178,
+      "opening": 43940,
+      "lines": [
+        {
+          "message": 43940,
+          "choices": [
+            { "reply": 57406, "next": 43941, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16989 }
+          ]
+        },
+        {
+          "message": 43941,
+          "choices": [
+            { "reply": 57405, "next": 43942, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16989 }
+          ]
+        },
+        {
+          "message": 43942,
+          "choices": [
+            { "reply": 57403, "next": 43943, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16989 }
+          ]
+        },
+        {
+          "message": 43943,
+          "choices": [
+            { "reply": 57402, "next": 43944, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16989 }
+          ]
+        },
+        {
+          "message": 43944,
+          "choices": [
+            { "reply": 57398, "next": 43945, "quest": 2200, "afterObjective": 16988, "beforeObjective": 16989, "completes": 16989, "params": [[30, 16989]] }
+          ]
+        },
+        {
+          "message": 43945,
+          "choices": [
+            { "reply": 57399, "quest": 2200, "afterObjective": 16989, "beforeObjective": 16990 }
+          ]
+        }
+      ],
+      "why": "The suspect individual (2200 16989-16990): he will not give his name, admits following the character, spreading the rumours, sending Sumowa and sabotaging the machine; the belt piece (57398) ends in the fight (57399) with the turtle. Dofus pour les noobs («Main dans la main»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 5469,
+      "map": 0,
+      "opening": 39975,
+      "lines": [
+        {
+          "message": 39975,
+          "choices": [
+            { "reply": 52318, "teleport": 203685888 }
+          ]
+        }
+      ],
+      "why": "Martalo at the Arch of Vili [15,-20] (39975): his template offers «Viajar en el tiempo e ir al santuario» (52318) and nothing else is authored yet (the keys, the Storm of the Eliocalypse and the caves are later content). The reply takes the player to the Sanctuary of Last Hope, the first room (203685888) the zaap's time travel also lands in (ways.json). INFERRED: the destination; the reply's own text says 'the sanctuary'."
     }
   ]
 }

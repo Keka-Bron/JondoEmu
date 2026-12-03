@@ -13984,6 +13984,47 @@
    "elements": [{"map": 148638209, "element": 488059}],
    "afterObjectives": [15936],
    "why": "«Lee la transcripción de la profecía selotrop»: the lectern 488059 of the library (document 618). INFERRED element."
+  },
+  {
+   "objective": 16983,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520706}],
+   "afterObjectives": [16982],
+   "why": "«Trata de fabricar cerveza fuerte en la cervecería» (881268): the brewing machine in the middle of the room, after Sumowa's fight; a piece is missing (880790). Dofus pour les noobs («Main dans la main»)."
+  },
+  {
+   "objective": 16984,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520707}],
+   "afterObjectives": [16983],
+   "why": "«Busca pistas para localizar a Sumowa» (866687): the pipe behind the machine, where Sumowa's torn cloth hangs. Dofus pour les noobs («Main dans la main»). INFERRED: element 520707 is the pipe (the one farther back, cell 283)."
+  },
+  {
+   "objective": 16988,
+   "quest": 2200,
+   "kind": "walk",
+   "map": 211026178,
+   "cells": [173],
+   "afterObjectives": [16987],
+   "why": "«Encuentra a la tercera persona y oblígala a descubrirse»: «Placez-vous sur la case derrière l'arbre» (Dofus pour les noobs, «Main dans la main»). INFERRED cell 173, the one behind the bonsai."
+  },
+  {
+   "objective": 15943,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 203689218, "element": 517987}],
+   "afterObjectives": [15942],
+   "why": "«Lee el manuscrito del santuario»: the book 517987 of the library (Martalo's right neighbour) (document 621). INFERRED element."
+  },
+  {
+   "objective": 16991,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520706}],
+   "afterObjectives": [16990],
+   "why": "«Repara la máquina de la cervecería» (871040): back in the brewery [23,-32] with the piece the suspect carried (23734, dropped by monster 6516); the click on the brewing machine mends it. Dofus pour les noobs («Main dans la main»): «Retournez dans la taverne interdite en [23,-32!] pour réparer la machine»."
   }
   ]
 }

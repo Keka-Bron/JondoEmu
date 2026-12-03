@@ -8664,7 +8664,7 @@
      "npc": 1628,
      "cell": 313,
      "orientation": 1,
-     "criterion": "Qa=1770",
+     "criterion": "Qa=1770|Qa=2120",
      "name": "Xanamla",
      "kept": "authored in Jondo, not shown to the capturing character; its conversation only serves these quests: shown while one is under way"
     }

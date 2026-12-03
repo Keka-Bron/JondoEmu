@@ -7,6 +7,14 @@
   ],
   "stations": [
     {
+      "map": 211295234,
+      "element": 520706,
+      "gfx": 303539,
+      "type": 298,
+      "skills": [390],
+      "why": "The brewing machine of the Forbidden Inn brewery (2200 16992): skill 390 «Fabricar cerveza fuerte» (job 1) has the one recipe 23733, the strong beer (Pandasahi 23179, Pandneken 7055, Spice 1977, Alcohol 99% 23482). Dofus pour les noobs («Main dans la main»): «cliquez de nouveau sur la machine de brassage». INFERRED: type 298 is borrowed from another single-skill station declared here; the real type of this machine is unknown."
+    },
+    {
       "map": 156762631,
       "element": 500694,
       "gfx": 49504,

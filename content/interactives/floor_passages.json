@@ -49,6 +49,20 @@
   ],
   "passages": [
     {
+      "map": 203685888,
+      "cell": 221,
+      "toMap": 203687170,
+      "toCell": 469,
+      "why": "Sanctuary of Last Hope of the Eliocalypse, first room: its walkway ends under the stone arch at the top right (221), the way on; the map has no border cells and the next room, 203687170, is its right neighbour in MapScrolls. Dofus pour les noobs («Rêves translucides»): «Allez sur la droite deux fois». INFERRED landing cell, next to the stepping stones the second room is entered by."
+    },
+    {
+      "map": 203687170,
+      "cell": 482,
+      "toMap": 203685888,
+      "toCell": 235,
+      "why": "Sanctuary of Last Hope of the Eliocalypse, second room: the stepping stones at the bottom left (482) lead back to the first room, 203685888, its left neighbour in MapScrolls; the way on is element 517922. INFERRED landing cell, next to the first room's arch."
+    },
+    {
       "map": 106959872,
       "cell": 357,
       "toMap": 106959874,
@@ -434,6 +448,20 @@
       "why": "Cave top floor of [-10,-30]: the way back down to the first floor (no element in the client; the cell is INFERRED, beside the arrival)." },
     { "map": 187957518, "cell": 188, "toMap": 187957516, "toCell": 297,
       "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." },
-  {"map": 209453064, "cell": 484, "toMap": 207095297, "toCell": 398, "why": "Way out of the Peki's cave back to the skull mouth (no element in the client's map data; the cell, at the cave's lower edge beside the arrival, is INFERRED). Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."}
+  {"map": 209453064, "cell": 484, "toMap": 207095297, "toCell": 398, "why": "Way out of the Peki's cave back to the skull mouth (no element in the client's map data; the cell, at the cave's lower edge beside the arrival, is INFERRED). Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."},
+  {
+   "map": 203688196,
+   "cell": 152,
+   "toMap": 203689218,
+   "toCell": 128,
+   "why": "Sanctuary of Last Hope, Martalo's room: the way on to the right, to the library (203689218, its right neighbour in MapScrolls). Dofus pour les noobs («Rêves translucides»): «Allez sur la droite et cliquez sur le livre à droite». INFERRED cells: 152, the walkway of the pond on its right side (the data's walkable list misses it but the client walks it), the library's left strip."
+  },
+  {
+   "map": 203689218,
+   "cell": 70,
+   "toMap": 203688196,
+   "toCell": 136,
+   "why": "Sanctuary of Last Hope, library: the left strip leads back to Martalo's room (203688196, its left neighbour in MapScrolls). Dofus pour les noobs: «retournez à gauche et parlez de nouveau à Martalo». INFERRED cells: 70, the foot of the stairs at the top left, the nearest cell the client walks to on that side."
+  }
   ]
 }

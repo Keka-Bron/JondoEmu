@@ -2461,6 +2461,19 @@
   {"map": 207095297, "element": 520373, "cell": 398, "gfx": 56085, "type": 0, "skill": 114, "toMap": 209453064, "toCell": 472, "why": "The skull-shaped cave mouth leads into the Cursed Summit cave 209453064 (the client's 16915 map), not to the dream map the 2.73 graph named. Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."},
   {"map": 207095297, "element": 2180001, "npc": 5569, "cell": 413, "gfx": 0, "type": -1, "skill": 0, "toMap": 209458186, "toCell": 300, "why": "Zoyo's cry for help (reply 56013) takes the player and the Shogun to the dream of the dead before Imagiro (2180 16919). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."},
   {"map": 206308353, "element": 596001, "npc": 5960, "cell": 450, "gfx": 0, "type": -1, "skill": 0, "toMap": 211026944, "toCell": 350, "why": "The guard's «Darle las gracias...» (57011) lets the character through to the Forbidden Tavern (211026944) on cell 350, the landing of the gate (element 520760, cell 53). Dofus pour les noobs («Main dans la main»)."},
-  {"map": 206308353, "element": 520760, "cell": 53, "gfx": 67672, "type": 0, "skill": 114, "toMap": 211026944, "toCell": 350, "criterion": "PO=23735", "why": "The gate of the Forbidden Tavern lets only whoever carries the engraved metal beer mug (23735) through: «Sin jarra de cerveza de metal no hay Taberna Prohibida» (43628). Dofus pour les noobs («Main dans la main»)."}
+  {"map": 206308353, "element": 520760, "cell": 53, "gfx": 67672, "type": 0, "skill": 114, "toMap": 211026944, "toCell": 350, "criterion": "PO=23735", "why": "The gate of the Forbidden Tavern lets only whoever carries the engraved metal beer mug (23735) through: «Sin jarra de cerveza de metal no hay Taberna Prohibida» (43628). Dofus pour les noobs («Main dans la main»)."},
+  {"map": 211026944, "element": 520879, "cell": 350, "gfx": 67672, "type": 0, "skill": 114, "toMap": 206308353, "toCell": 53, "criterion": "PO=23735", "why": "The inside of the Forbidden Tavern gate (World graph 2.73) carries the same guard check as the outside one (element 520760): the engraved metal beer mug (23735) must be in the bag. Coordinator's order for quest 2200; INFERRED that the real game checks it on the way out too."},
+  {
+   "map": 188484104,
+   "element": 518002,
+   "cell": 492,
+   "gfx": 65160,
+   "type": -1,
+   "skill": 114,
+   "toMap": 202899464,
+   "toCell": 371,
+   "criterion": "Qa=2120&Qo>15937&Qo<15941",
+   "why": "«Entrar en la faille de la izquierda» (Dofus pour les noobs, «Rêves translucides»): the crack of the Dyna Mine's second map leads to the Arch of Vili (202899464). INFERRED: element 518002 (the cyan crack seen in the client) and the arrival cell; not captured."
+  }
   ]
 }
