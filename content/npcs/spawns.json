@@ -7905,6 +7905,7 @@
       "npc": 5843,
       "cell": 205,
       "orientation": 3,
+      "criterion": "Qa!2180&Qa!2198",
       "why": "Kumijo in the post-boss room of the Casa de los Espíritus (Dofus pour les noobs, «Quand les esprits s'échauffent»). INFERRED cell: beside the tent where the drawing of the map shows the kitsune."
     },
     {
@@ -10935,7 +10936,7 @@
       "map": 209454084,
       "cell": 316,
       "orientation": 1,
-      "criterion": "Qa=2179&Qo>16804&Qo<16806",
+      "criterion": "(Qa=2179&Qo>16804&Qo<16806)|(Qa=2180&Qo>16866&Qo<16868)",
       "why": "Zoyo in the Lenald house [22,-28] (16805). INFERRED cell, walkable. Dofus pour les noobs («Maudite disparition»)"
     },
     {
@@ -11451,6 +11452,80 @@
       "orientation": 1,
       "criterion": "Qa=1590&Qo>9139&Qo<9142",
       "why": "Dofus pour les noobs («Déchirures temporelles»): the creature of another time on the past [5,6], at the top of the tree pool beside the plinth in the guide's dialogue picture. Cell 217 INFERRED from that picture (about one cell)."
-    }
+    },
+    {
+      "map": 145228295,
+      "npc": 2702,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9230&Qo<9236",
+      "why": "Agent Daniels (2702) beside the outpost workshop [2,6] (Dofus pour les noobs, «Futur antérieur»: «Parlez à l'Agent Daniels»). INFERRED cell: open floor beside Rita."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9235&Qo<9241",
+      "why": "Agent Daniels (2702) at Doc's side once he has been led there (Dofus pour les noobs, «Futur antérieur»: «Présentez l'agent du Futur au Doc»). INFERRED cell: open floor next to the Doc."
+    },
+    {
+      "map": 145229323,
+      "npc": 2703,
+      "cell": 345,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9237&Qo<9239",
+      "why": "The Vindictive Fugitive (2703) who appears at Doc's side (Dofus pour les noobs, «Futur antérieur»: «un ordre d'Égarés apparaît»). INFERRED cell: open floor."
+    },
+  {"map": 209981442, "npc": 5828, "cell": 301, "orientation": 1, "criterion": "(Qa=2179&Qo>16818&Qo<16825)|Qf=2179", "why": "Shogun Tofugawa in Sala 5 of his tomb (2179, 16820 and 16824). INFERRED cell."},
+    {
+      "map": 144703488,
+      "npc": 2702,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9262&Qo<9268",
+      "why": "Agent Daniels (2702) on the aggression's map (Dofus pour les noobs, «Guerre temporelle»: «toujours sur la même map»), once Laurelín is there. INFERRED cell: open floor."
+    },
+    {
+      "map": 144837890,
+      "npc": 2702,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9266&Qo<9269",
+      "why": "Agent Daniels (2702) at Trentytrés' place [0,0] (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144441344,
+      "npc": 2712,
+      "cell": 371,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9269&Qo<9272",
+      "why": "Vintydós extralúcido (2712) at Futuros Inciertos [3,-4]: the follower's talk (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+    {
+      "map": 144443650,
+      "npc": 2712,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9271&Qo<9275",
+      "why": "Vintydós extralúcido (2712) at [5,-5] (Dofus pour les noobs, «Guerre temporelle»): talk, then the fight's start and the talk after it. INFERRED cell."
+    },
+    {
+      "map": 145229323,
+      "npc": 2712,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9274&Qo<9277",
+      "why": "Vintydós extralúcido (2712) at the outpost [1,-6] (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+    {
+      "map": 145228299,
+      "npc": 2712,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9276&Qo<9392",
+      "why": "Vintydós extralúcido (2712) at the outpost's first room [1,6] beside Buhospokus (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+  {"map": 210243586, "npc": 5830, "cell": 205, "orientation": 1, "criterion": "Qa=2180|Qa=2198", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."}
   ]
 }

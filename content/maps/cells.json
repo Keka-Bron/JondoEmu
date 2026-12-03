@@ -1,0 +1,12 @@
+{
+  "_": [
+    "Hand-made changes to map cells (Jondo.Unity.World/Content/CellContent.cs). Applied when the server starts.",
+    "",
+    "  { \"map\": 191106562, \"cell\": 250, \"walk\": true }        can be walked on"
+  ],
+  "cells": [
+    { "map": 209456128, "cell": 505, "walk": true, "why": "Lenald maze [35,-45] (quest 2179): the walkable grid is trimmed on purpose at columns 0-1 and rows 35+, but the maze's starting island (cells 505, 518, 532 beside slab 1, 533) lies in that ring. The door lands on 532." },
+    { "map": 209456128, "cell": 518, "walk": true, "why": "Same starting island of the Lenald maze (see cell 505)." },
+    { "map": 209456128, "cell": 532, "walk": true, "why": "Same starting island of the Lenald maze (see cell 505); INFERRED to be where the door lands: it is the island beside slab 1 in the guide's picture." }
+  ]
+}

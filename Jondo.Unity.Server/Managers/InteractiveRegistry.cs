@@ -135,6 +135,9 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>A lever of the abyssal base: a battery for its door's light (AbyssalBase).</summary>
         AbyssLever,
+
+        /// <summary>A place a time explosive is set off at with its detonator (TimeExplosivesHandler).</summary>
+        TimeDetonator,
     }
 
     /// <summary>A skill offered by an interactive element.</summary>
@@ -500,6 +503,7 @@ namespace Jondo.Unity.Server.Managers
             // mechanism offers the same skill (184) under six names.
             RegisterTravelersTower();
             RegisterAnomalyPlaces();
+            RegisterTimeExplosives();
             RegisterAlmanaxTemple();
             RegisterGargandiasTemple();
             RegisterWays();
@@ -813,6 +817,41 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
             if (exits > 0) Console.WriteLine($"[Anomalies] {exits} place exit(s) and {clocks} clock(s) declared.");
+        }
+
+        /// <summary>
+        /// The time explosives' workshop and places (TimeExplosives): the workshop with each kind's
+        /// skill, the places with each kind's detonator, type -1 as the client's data gives no type
+        /// for their graphics; who is offered what is the handler's (TimeExplosivesHandler).
+        /// </summary>
+        private static void RegisterTimeExplosives()
+        {
+            var book = TimeExplosives.Current;
+            int places = 0;
+            foreach (var element in Interactives.ElementsOf(book.WorkshopMap))
+            {
+                if (Array.IndexOf(book.WorkshopElements, element.Id) < 0) continue;
+                // The workshop may already be declared from the client's data: its type is kept,
+                // and only the skills it lacks are added.
+                int type = _byElement.TryGetValue((book.WorkshopMap, element.Id), out var known)
+                    ? known.Type : Jondo.Unity.World.Quests.QuestBinding.DefaultType;
+                foreach (var kind in book.Kinds)
+                {
+                    if (known != null && known.Actions.Any(a => a.SkillId == kind.CraftSkill)) continue;
+                    Register(book.WorkshopMap, element, type, InteractiveActionKind.Workshop, kind.CraftSkill);
+                }
+            }
+            foreach (var place in book.Places)
+            {
+                var found = Interactives.ElementsOf(place.Map).Where(e => e.Id == place.Element).ToList();
+                if (found.Count == 0) continue;
+                var element = found[0];
+                foreach (var kind in book.Kinds)
+                    Register(place.Map, element, Jondo.Unity.World.Quests.QuestBinding.DefaultType,
+                             InteractiveActionKind.TimeDetonator, kind.DetonatorSkill);
+                places++;
+            }
+            if (places > 0) Console.WriteLine($"[TimeExplosives] The workshop and {places} place(s) declared.");
         }
 
         /// <summary>

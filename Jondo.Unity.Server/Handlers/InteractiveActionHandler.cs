@@ -113,6 +113,10 @@ namespace Jondo.Unity.Server.Handlers
             // A phoenix: a soul rises, and only then does the quest that asked for it hear of it.
             if (await PhantomHandler.TryPhoenixAsync(stream, mapId, elementId)) return;
 
+            // The time explosives' workshop and places: before the quests, whose objectives they
+            // tick only once the right explosive goes off.
+            if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
+
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId))
             {
                 // A statue prayed at no longer offers «Rezar».
@@ -275,6 +279,9 @@ namespace Jondo.Unity.Server.Handlers
                     break;
                 case InteractiveActionKind.TopTaxCollectors:
                     await TaxCollectorHandler.ShowTopsAsync(stream, interactive.Element.Id, action.SkillId);
+                    break;
+                case InteractiveActionKind.TimeDetonator:
+                    // Dealt with before the quests (TimeExplosivesHandler.TryAsync).
                     break;
                 case InteractiveActionKind.AbyssLever:
                     await AbyssalBase.PullAsync(stream, mapId, interactive.Element.Id, action.SkillId);

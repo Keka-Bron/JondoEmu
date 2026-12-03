@@ -13582,6 +13582,134 @@
    "replies": [23104],
    "afterObjectives": [9140],
    "why": "«Envía las criaturas de otro tiempo de vuelta a su época» (885400): speaking to the creature again once the waves are beaten and the vestige 15901 is in hand (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9231,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22857],
+   "afterObjectives": [9230],
+   "why": "«Interroga a los agentes que están alrededor del almacén» (885404): the security agent (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9232,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22858],
+   "afterObjectives": [9231],
+   "why": "«Sigue interrogando a los agentes» (885405): Agent Pascual (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9233,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22859],
+   "afterObjectives": [9232],
+   "why": "«Interroga a otros agentes» (885406): Agent Daniels (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9236,
+   "quest": 1597,
+   "kind": "enter",
+   "map": 145229323,
+   "afterObjectives": [9235],
+   "requires": [{"item": 15927, "count": 1}],
+   "why": "«Conduce al agente Daniels hasta Doc Emeterio Braun» (885407): Doc's map with the follower 15927 walking along (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9238,
+   "quest": 1597,
+   "kind": "beat",
+   "monster": 3931,
+   "map": 145229323,
+   "afterObjectives": [9237],
+   "why": "«Impide que los idos secuestren a Doc Emeterio Braun» (885408): the Cabal fight at Doc's side (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 16806,
+   "quest": 2179,
+   "kind": "enter",
+   "map": 209456128,
+   "overridesMap": true,
+   "afterObjectives": [16805],
+   "why": "«Entra en la cripta secreta»: the maze behind the door, once Zoyo has spoken; the objective names the outdoor map of the same place [35,-45], which the crypt's door is on. Dofus pour les noobs («Maudite disparition»)"
+  },
+  {"objective": 16808, "quest": 2179, "kind": "beat", "monsters": [6402, 6403, 6404], "map": 209457152, "afterObjectives": [16807], "why": "The crypt ghosts (2179, 16808). Dofus pour les noobs («Maudite disparition»)."},
+  {"objective": 16810, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520285}], "afterObjectives": [16809], "gives": [{"item": 23575, "count": 1}], "why": "Clue in the back of the burial chamber (Sustancia inusual). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16811, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520284}], "afterObjectives": [16810], "gives": [{"item": 23573, "count": 1}], "why": "Clue at the stele (Pista misteriosa). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16812, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520286}], "afterObjectives": [16811], "gives": [{"item": 23574, "count": 1}], "why": "Clue on the branch (Pista sospechosa). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16822, "quest": 2179, "kind": "beat", "monsters": [6405, 6406, 6407], "map": 206833668, "afterObjectives": [16821], "why": "The wave fight against the pandisidentes. Dofus pour les noobs («Maudite disparition»)."},
+  {
+   "objective": 9262,
+   "quest": 1598,
+   "kind": "reply",
+   "replies": [23041],
+   "afterObjectives": [9261],
+   "why": "«Investiga sobre los lugares de la agresión» (885409): Sieth's account (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9270,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144441344,
+   "afterObjectives": [9269],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Escolta al vintydós» (885410): Futuros Inciertos [3,-4] with the follower (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9272,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144443650,
+   "afterObjectives": [9271],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Escolta al vintydós» (885411): the map [5,-5] with the follower (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9274,
+   "quest": 1598,
+   "kind": "beat",
+   "monster": 3929,
+   "map": 144443650,
+   "afterObjectives": [9273],
+   "why": "«Defiende al vintydós extralúcido de los idos» (481338): the fight on [5,-5] (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9275,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 145229323,
+   "afterObjectives": [9274],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós al puesto avanzado» (885412) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9390,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 145228299,
+   "afterObjectives": [9276],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós a ver a Buhospokus» (885413) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9392,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144837890,
+   "afterObjectives": [9391],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós a ver al trentytrés» (885414) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9306,
+   "quest": 1599,
+   "kind": "beat",
+   "monsters": [3904, 3906, 3907, 3910],
+   "map": 144443392,
+   "afterObjectives": [9305],
+   "marks": -1599306,
+   "why": "«Vence a los guardianes xeloformes y activa el detonador» (Dofus pour les noobs, «L'étendue godélique»): the guardians come out at [5,-4] on the first explosive (content/quests/time_explosives.json); the win only leaves the mark, and the detonator used again on the place sets the explosive off and ticks this (TimeExplosivesHandler)."
   }
   ]
 }

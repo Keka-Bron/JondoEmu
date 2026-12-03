@@ -1102,7 +1102,14 @@ namespace Jondo.Unity.Server.Managers
             => binding.RowSpawn is { } spawn ? SpawnAsync(session, binding, spawn) : Task.CompletedTask;
 
         /// <summary>The same, for what one element of the row brings out.</summary>
-        private static async Task SpawnAsync(GameSession session, QuestBinding binding, QuestSpawn spawn)
+        private static Task SpawnAsync(GameSession session, QuestBinding binding, QuestSpawn spawn)
+            => SpawnForAsync(session, binding.ObjectiveId, spawn);
+
+        /// <summary>
+        /// What an objective brings out on the character's map, by whoever deals with it: the time
+        /// explosives' guardians (TimeExplosivesHandler) as well as a row's own spawn.
+        /// </summary>
+        public static async Task SpawnForAsync(GameSession session, int objectiveId, QuestSpawn spawn)
         {
             var stream = session.Stream;
             long mapId = SessionContext.State.MapId;
@@ -1110,7 +1117,7 @@ namespace Jondo.Unity.Server.Managers
 
             if (grupo == null)
             {
-                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} had to bring out " +
+                Console.WriteLine($"[Quests] Objective {objectiveId} had to bring out " +
                                   $"monster {spawn.Monster} and could not.");
                 return;
             }
