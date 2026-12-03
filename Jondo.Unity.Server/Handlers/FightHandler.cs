@@ -8741,7 +8741,14 @@ namespace Jondo.Unity.Server.Handlers
                     // Worked out when the spell was resolved, and the life may have gone down since:
                     // Libación's 30% of 1,280 landed on 281, its own 1075 having taken a vitality
                     // bonus away in between. More than he has, and he falls with the cast.
-                    c.Sobre.LoseLife(absorcion.Remaining, (c.Caster ?? quienLanza).Id);
+                    int sePierde = absorcion.Remaining;
+                    var umbralDelPorcentaje = UmbralQueFrena(fight, c.Sobre, ref sePierde);
+                    c.Sobre.LoseLife(sePierde, (c.Caster ?? quienLanza).Id);
+                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
+                    {
+                        await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, umbralDelPorcentaje.Numero));
+                        await DispararAsync(stream, fight, c.Sobre, Managers.EffectEngine.AlCruzarElUmbral(umbralDelPorcentaje.HechizoOrigen));
+                    }
                     if (c.Sobre.CurrentHP < leQuedaba || c.Sobre.PendingDeath)
                         await ChallengeWatcher.TotemLifeLostAsync(stream, fight, c.Sobre);
                     Program.LogDebug($"[Fight] {c.Sobre.Id} loses {c.VidaQueSeVa} life " +
@@ -10040,6 +10047,28 @@ namespace Jondo.Unity.Server.Handlers
         /// Fires one trigger on a fighter: what his attitudes and his hooked spells hold for it.
         /// The triggers a trigger sets off go the same way, and past a few levels deep they stop.
         /// </summary>
+        /// <summary>
+        /// A threshold (2872) that holds the life where it stands: the loss that reaches it goes
+        /// no further. Cuts <paramref name="pierde"/> down to it and returns the threshold crossed,
+        /// or null. Blows and the «-N% HP» that is no blow both stop there: the yokai of «De la
+        /// mano» puts one on himself and then loses all his life, and stays standing.
+        /// </summary>
+        private static Jondo.Unity.World.Fights.Buff UmbralQueFrena(FightInstance fight, Fighter target, ref int pierde)
+        {
+            if (pierde <= 0) return null;
+            foreach (var umbral in target.Buffs.Puestos
+                         .Where(b => b.EffectId == Managers.EffectEngine.Umbral && !b.Pendiente && b.Vivo(fight.RoundNumber))
+                         .OrderByDescending(b => b.Cuanto).ToList())
+            {
+                int suelo = Math.Max(1, (int)Math.Ceiling(target.MaxHP * umbral.Cuanto / 100.0));
+                if (target.CurrentHP <= suelo || target.CurrentHP - pierde > suelo) continue;
+                pierde = target.CurrentHP - suelo;
+                Program.LogDebug($"[Fight] {target.Id} stays at its {umbral.Cuanto}% threshold ({suelo} life).");
+                return umbral;
+            }
+            return null;
+        }
+
         internal static async Task DispararAsync(NetworkStream stream, FightInstance fight,
                                                 Fighter quien, string disparador)
         {
@@ -10896,21 +10925,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A threshold (2872) holds the life where it stands: the blow that reaches it goes no
             // further, and the threshold goes -- setting off "TR" and the spell that put it.
-            Jondo.Unity.World.Fights.Buff umbralCruzado = null;
-            if (!fulmina && aplicado > 0)
-            {
-                foreach (var umbral in target.Buffs.Puestos
-                             .Where(b => b.EffectId == Managers.EffectEngine.Umbral && !b.Pendiente && b.Vivo(fight.RoundNumber))
-                             .OrderByDescending(b => b.Cuanto).ToList())
-                {
-                    int suelo = Math.Max(1, (int)Math.Ceiling(target.MaxHP * umbral.Cuanto / 100.0));
-                    if (target.CurrentHP <= suelo || target.CurrentHP - aplicado > suelo) continue;
-                    aplicado = target.CurrentHP - suelo;
-                    umbralCruzado = umbral;
-                    Program.LogDebug($"[Fight] {target.Id} stays at its {umbral.Cuanto}% threshold ({suelo} life).");
-                    break;
-                }
-            }
+            Jondo.Unity.World.Fights.Buff umbralCruzado = !fulmina ? UmbralQueFrena(fight, target, ref aplicado) : null;
 
             // The blow that finishes him: what fires on his death goes first, with him still
             // standing. If that finished him on its own -- a Polvo bomb blowing itself up --
