@@ -4,6 +4,7 @@
     <AssemblyName>DynamicEconomy</AssemblyName>
     <RootNamespace>Jondo.DynamicEconomy</RootNamespace>
     <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
     <LangVersion>latest</LangVersion>
     <!-- A single-file server mod: its manifest travels inside the assembly, which goes straight into mods/. -->
     <DynamicEconomyPackageDirectory Condition="'$(DynamicEconomyPackageDirectory)' == ''">$(MSBuildProjectDirectory)/../../mods</DynamicEconomyPackageDirectory>
