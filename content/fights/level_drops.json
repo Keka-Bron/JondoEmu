@@ -1,0 +1,49 @@
+{
+  "_comment": [
+    "Items every monster of a level band may drop (Managers/LevelDrops): the soul splinters (type 310).",
+    "Rolled once per monster beaten, through prospecting, challenge bonus, Almanax and the drop bonus like an own-table row.",
+    "The rate runs linearly from minPercent at minLevel to maxPercent at maxLevel (INFERRED: the notice only gives the two ends)."
+  ],
+  "drops": [
+    {
+      "minLevel": 1,
+      "maxLevel": 50,
+      "item": 31518,
+      "minPercent": 1,
+      "maxPercent": 4,
+      "why": "Notice text id 1129149 (Translations): all monsters, level 1 to 50, 1% to 4%. Linear interpolation across the band is inferred."
+    },
+    {
+      "minLevel": 51,
+      "maxLevel": 100,
+      "item": 31519,
+      "minPercent": 1,
+      "maxPercent": 4,
+      "why": "Notice text id 1138050 (Translations): all monsters, level 51 to 100, 1% to 4%. Linear interpolation across the band is inferred."
+    },
+    {
+      "minLevel": 101,
+      "maxLevel": 150,
+      "item": 31520,
+      "minPercent": 1,
+      "maxPercent": 4,
+      "why": "Notice text id 1138045 (Translations): all monsters, level 101 to 150, 1% to 4%. Linear interpolation across the band is inferred."
+    },
+    {
+      "minLevel": 151,
+      "maxLevel": 190,
+      "item": 31521,
+      "minPercent": 1,
+      "maxPercent": 4,
+      "why": "Notice text id 1138055 (Translations): all monsters, level 151 to 190, 1% to 4%. Linear interpolation across the band is inferred."
+    },
+    {
+      "minLevel": 191,
+      "maxLevel": 200,
+      "item": 31522,
+      "minPercent": 4,
+      "maxPercent": 4,
+      "why": "Notice text id 1138060 (Translations): all monsters, level 191 to 200, flat 4%. Linear interpolation across the band is inferred."
+    }
+  ]
+}

@@ -13868,6 +13868,21 @@ namespace Jondo.Unity.Server.Handlers
                     Own(drop.Criterion, drop.Item);
                 }
 
+                // And what every monster of a level band drops (content/fights/level_drops.json): the
+                // soul splinters, which no monster table carries. Prospecting raises them like the
+                // monster's own table; the rate is read from the monster's level (Managers.LevelDrops).
+                foreach (var drop in Enumerable.Repeat(Managers.LevelDrops.For(monster.Level).ToList(), passes).SelectMany(t => t))
+                {
+                    double chance = AnomalyHandler.WithZoneBonus(Math.Min(100.0, drop.Percent * prospecting), zoneBonus);
+                    double probabilidad = extra > 0
+                        ? Math.Min(100.0, chance * (100.0 + extra) / 100.0)
+                        : chance;
+                    probabilidad = ServerSettings.ChanceWithBonus(WithAlmanax(probabilidad), ServerSettings.Current.DropBonusPercent);
+                    if (TirarPorcentaje() >= probabilidad) continue;
+                    loot.TryGetValue(drop.Item, out int q);
+                    loot[drop.Item] = q + 1;
+                }
+
                 // And the server's random loot (its settings), which the challenges and the drop
                 // bonus make likelier like any other drop: a handful of items around its level.
                 if (ServerSettings.Current.RandomLoot)

@@ -306,6 +306,11 @@ namespace Jondo.Unity.Tests.Quests
                         // Nor a fight its row asks to be won with something worn (the Sankwa duel
                         // and its practice shield): the row only adds that condition.
                         bringsOut |= binding.Kind == QuestBindingKind.Beat && binding.Worn.Count > 0;
+                        // Nor a map to discover that only counts with something carried or worn (the
+                        // Gödelian scans and their cube detector): the arrival leaves it to the row.
+                        bringsOut |= binding.Kind == QuestBindingKind.Enter
+                                     && objective.TypeId == QuestCatalogue.DiscoverMap
+                                     && (binding.Requires.Count > 0 || binding.Worn.Count > 0);
                         // Nor another alignment's errand, closed by a criterion when it is not the
                         // character's («¡Maldición!»): the engine would never close that one.
                         bringsOut |= binding.Kind == QuestBindingKind.Objectives && binding.Criterion.Length > 0;

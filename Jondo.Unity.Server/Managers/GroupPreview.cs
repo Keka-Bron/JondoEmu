@@ -85,6 +85,10 @@ namespace Jondo.Unity.Server.Managers
                     Add(row.ObjectId, ChanceOf(row.PercentDrop, row.NoProspecting, multiplier, bonus));
                 }
 
+                int level = DatabaseManager.GetMonsterGradeStats(member.Monster, Math.Max(0, member.Grade - 1))?.Level ?? 0;
+                foreach (var (item, percent) in LevelDrops.For(level))
+                    Add(item, ChanceOf(percent, false, multiplier, bonus));
+
                 foreach (var row in DatabaseManager.GetMonsterGlobalDrops(member.Monster))
                 {
                     if (row.ObjectId == AnomalyLoot.Fragment || row.ReceiverCriterion.Length > 0) continue;

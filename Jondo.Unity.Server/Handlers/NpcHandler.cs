@@ -1141,17 +1141,18 @@ namespace Jondo.Unity.Server.Handlers
         /// item as a gift; this way, the worst that can happen is that it is charged and the delivery
         /// fails, and that is said on the console instead of kept quiet.
         /// </remarks>
-        private static async Task<bool> ComprarAsync(NetworkStream stream, DialogueChoice choice)
+        internal static async Task<bool> ComprarAsync(NetworkStream stream, DialogueChoice choice)
         {
             if (GameState.Kamas < choice.BuysPrice)
             {
                 Console.WriteLine($"[NPC] Not enough for {choice.BuysItem}: it costs " +
                                   $"{choice.BuysPrice} and they have {GameState.Kamas}.");
-                // There is no measured «you cannot afford it» message, so the generic one about something
-                // missing is used. Making up an id with no capture behind it is worse than over-explaining.
+                // No capture refuses a payment to an NPC; the client's own «No tienes suficientes
+                // kamas para poder realizar esta acción.» says it, where «No tienes el objeto
+                // necesario.» used to.
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                        InfoMessages.Warning, InfoMessages.NotEnoughKamas)));
                 return false;
             }
 
@@ -1198,6 +1199,22 @@ namespace Jondo.Unity.Server.Handlers
             Console.WriteLine($"[NPC] Sold {choice.BuysCount}x{choice.BuysItem} for " +
                               $"{choice.BuysPrice} kamas; {GameState.Kamas} left.");
             return true;
+        }
+
+        /// <summary>
+        /// The death a reply deals (DialogueChoice.Dies), as a fight lost against monsters
+        /// (FightDefeat.cs): the energy and half the life taken, the sheet (kub), «Has perdido N
+        /// puntos de energía.», then the saved position. A jailed character stays where he is.
+        /// </summary>
+        internal static async Task DieAsync(GameSession session)
+        {
+            var defeat = FightHandler.ApplyDefeat();
+            await CharacteristicsMessages.Live.SendAsync(session);
+            if (defeat.EnergyLost > 0)
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    InfoMessages.EnergyLost, [defeat.EnergyLost.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
+            if (Managers.Jail.IsJailed(session.CharacterId) || MapManager.GetMapInfo(defeat.SavePointMap) == null) return;
+            await TeleportHandler.ToMapAsync(session, defeat.SavePointMap, defeat.SavePointCell);
         }
 
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
@@ -1256,7 +1273,7 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.Marks != 0) effects |= QuestReplyEffects.Marks;
             if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
             if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
-            if (choice.PhantomPhoenix != 0) effects |= QuestReplyEffects.Phoenix;
+            if (choice.PhantomPhoenix != 0 || choice.Dies) effects |= QuestReplyEffects.Phoenix;
             if (choice.GivesMutation != 0 || choice.EndsMutation) effects |= QuestReplyEffects.Mutation;
             return QuestSharing.Policy?.CanShareQuestReply(npcId, effects, () => SeLeOfrece(choice)) == true;
         }
@@ -1891,6 +1908,16 @@ namespace Jondo.Unity.Server.Handlers
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+
+            // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
+            // haggling. The conversation ends and the death is a lost fight's.
+            if (elegidaAhora is { Dies: true })
+            {
+                await CloseAsync(session);
+                await DieAsync(session);
+                Console.WriteLine($"[NPC] Reply {reply}: the character dies.");
+                return;
+            }
 
             // Does this answer move the player? It goes BEFORE following the conversation because an
             // answer that teleports ends it: in the capture the server sends the kld and right after

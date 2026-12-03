@@ -239,6 +239,13 @@ namespace Jondo.Unity.Server.Managers
         public const int MissingItem = 4;
 
         /// <summary>
+        /// «No tienes suficientes kamas para poder realizar esta acción.» Goes with <see cref="Warning"/>:
+        /// a reply's price or fee the character cannot pay. INFERRED from its words (table 1 of
+        /// datos/mensajes_3.6.10.10.json); no capture refuses a payment to an NPC.
+        /// </summary>
+        public const int NotEnoughKamas = 82;
+
+        /// <summary>
         /// The empty template: its text is literally <c>{0}</c>, that is the parameter as is.
         /// </summary>
         /// <remarks>

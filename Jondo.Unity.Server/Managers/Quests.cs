@@ -1229,6 +1229,11 @@ namespace Jondo.Unity.Server.Managers
                         // Only once it is the character's to do: Erty's cellar, «Quien siembra vientos
                         // recoge Artempestad», is watered at the start and must be gone down to again
                         // for the rose much later -- it used to tick on the first visit.
+                        // A map that only counts with something carried or worn (the Gödelian scans,
+                        // done with the cube detector) is left to its «enter» row, which asks for it.
+                        var guarded = Bindings.Of(objective.Id);
+                        if (guarded != null && guarded.Kind == QuestBindingKind.Enter
+                            && (guarded.Requires.Count > 0 || guarded.Worn.Count > 0)) continue;
                         if (here && !run.Done.Contains(objective.Id) && Revealed(step, objective, run))
                         {
                             await TickAsync(session, run.QuestId, objective.Id);
