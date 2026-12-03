@@ -55,6 +55,7 @@
       "item": 23640,
       "minutes": 60,
       "why": "Respawn marker of rain jar 5 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
-    }
+    },
+  {"item": 23705, "minutes": 30, "why": "Porte-bonheur de la sorcière (2180): «Los efectos se desvanecerán dentro de treinta minutos» (Hakamori, 42965/42966)."}
   ]
 }

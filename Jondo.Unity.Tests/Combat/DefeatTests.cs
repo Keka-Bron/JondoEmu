@@ -98,6 +98,22 @@ namespace Jondo.Unity.Tests.Combat
             Assert.False(drunks!.DefeatFree);
         }
 
+        /// <summary>
+        /// A written fight can leave a mark when it is lost («loseMarks»), as «marks» does for a
+        /// win: the nightmare hunter beaten at a search place goes back to be fetched.
+        /// </summary>
+        [Fact]
+        public void A_written_fight_reads_the_mark_its_defeat_leaves()
+        {
+            using var doc = JsonDocument.Parse("{\"npc\":1,\"map\":1,\"reply\":1,\"monsters\":[],\"marks\":-7,\"loseMarks\":-8}");
+            var fight = NpcFights.Parse(doc.RootElement);
+            Assert.Equal(-7, fight.Marks);
+            Assert.Equal(-8, fight.LoseMarks);
+
+            using var none = JsonDocument.Parse("{\"npc\":1,\"map\":1,\"reply\":1,\"monsters\":[]}");
+            Assert.Equal(0, NpcFights.Parse(none.RootElement).LoseMarks);
+        }
+
         // ─── What it does to the character ───────────────────────────────────────────────────
 
         private const long Loser = 8_950_000_001;

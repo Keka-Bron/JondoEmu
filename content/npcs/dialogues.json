@@ -6250,7 +6250,8 @@
             { "reply": 81466, "next": 59599, "quest": 2037, "afterObjective": 14611, "beforeObjective": 14612 },
             { "reply": 81474, "next": 59601, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622, "criterion": "PL<130" },
             { "reply": 81474, "next": 59605, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622, "criterion": "PL>129" },
-            { "reply": 81476, "next": 59604, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622 }
+            { "reply": 81476, "next": 59604, "quest": 2037, "afterObjective": 14612, "beforeObjective": 14622 },
+            { "reply": 50319, "teleport": 200804356, "criterion": "Qa=2097&Qo>15203&Qo<15204", "quest": 2097, "completes": 15204, "params": [[30, 15204]] }
           ]
         },
         {
@@ -12281,7 +12282,8 @@
             { "reply": 25950, "next": 21599, "quest": 1654, "afterObjective": 9973, "beforeObjective": 9974, "criterion": "PO=16946&PO=17000&PO=17001", "takesAll": [16946], "completesAll": [9974, 9975], "params": [[30, 9974], [30, 9975]], "gives": 16947 },
             { "reply": 50443 },
             { "reply": 50313, "next": 38637, "criterion": "Qa=2097&Qo<15191" },
-            { "reply": 17018, "next": 14548, "quest": 1317, "afterObjective": 7188, "beforeObjective": 7190 }
+            { "reply": 17018, "next": 14548, "quest": 1317, "afterObjective": 7188, "beforeObjective": 7190 },
+            { "reply": 50447, "next": 38740, "criterion": "Qa=2098&Qo=15208" }
           ]
         },
         {
@@ -12437,9 +12439,21 @@
           "choices": [
             { "reply": 17015, "quest": 1317 }
           ]
+        },
+        {
+          "message": 38740,
+          "choices": [
+            { "reply": 50444, "next": 38741 }
+          ]
+        },
+        {
+          "message": 38741,
+          "choices": [
+            { "reply": 50443, "quest": 2098, "completes": 15208, "params": [[30, 15208]] }
+          ]
         }
       ],
-      "why": "The Mage of Zo, creator of the Almanax, in the alchemists' workshop [3,-21], from his own lines and replies, by «Restauration rapide» of Dofus pour les noobs: the burnt book shown (14000), a bibliomancy spell of three weeks (31186, 31187) or the short one with century-old bark and gobbly milk (31188), the stump south of Tainela and the gobball farm (31189); the milk and the bark handed over (14003), the disguise he took them for (31190, 31191), the book given, the spell (31192, 31193) and the enchanted bark for Primir (31194, 19686). «Golémancien»: whether the character made every part (30538), the quintain set down for its enchanting (30539, 13846), the spell (30540, 30541), animated for Badufron (30542, 19645). «Zobal Hibaba et les 40 Roublards»: forty spark potions, too busy watching the apprentices: Nibe Lula (8771: 4642). «Extinción de los fuegos» (1654): «Vengo de parte de Meriana» (25943): the astral shadow and the obscure dimension's creatures (21596), «Escuchar más» (25945): see Giro Sintuerca (21597), «Voy a ver a Giro Sintuerca» (25944) is 10130; «Esta es la piel de obscuranti» (25947) is 9973: now the shamanic smoke and the magic thread (21598), «Voy a buscar los componentes» (25946); «Aquí tienes los componentes que he podido encontrar» (25950) hands the skin, the smoke and the thread over (9974, 9975) and gets the Velo astral (16947), worked on in the astral plane (21599, 21600). 2097 (Pesadillas premonitorias): the Mago de Zo blames Draconiros (38637-38639); 50310 closes 15190. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Mage Ax (7189). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116)."
+      "why": "The Mage of Zo, creator of the Almanax, in the alchemists' workshop [3,-21], from his own lines and replies, by «Restauration rapide» of Dofus pour les noobs: the burnt book shown (14000), a bibliomancy spell of three weeks (31186, 31187) or the short one with century-old bark and gobbly milk (31188), the stump south of Tainela and the gobball farm (31189); the milk and the bark handed over (14003), the disguise he took them for (31190, 31191), the book given, the spell (31192, 31193) and the enchanted bark for Primir (31194, 19686). «Golémancien»: whether the character made every part (30538), the quintain set down for its enchanting (30539, 13846), the spell (30540, 30541), animated for Badufron (30542, 19645). «Zobal Hibaba et les 40 Roublards»: forty spark potions, too busy watching the apprentices: Nibe Lula (8771: 4642). «Extinción de los fuegos» (1654): «Vengo de parte de Meriana» (25943): the astral shadow and the obscure dimension's creatures (21596), «Escuchar más» (25945): see Giro Sintuerca (21597), «Voy a ver a Giro Sintuerca» (25944) is 10130; «Esta es la piel de obscuranti» (25947) is 9973: now the shamanic smoke and the magic thread (21598), «Voy a buscar los componentes» (25946); «Aquí tienes los componentes que he podido encontrar» (25950) hands the skin, the smoke and the thread over (9974, 9975) and gets the Velo astral (16947), worked on in the astral plane (21599, 21600). 2097 (Pesadillas premonitorias): the Mago de Zo blames Draconiros (38637-38639); 50310 closes 15190. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Mage Ax (7189). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Mage Ax / Mago de Zo (726) at [3,-21] (Dofus pour les noobs, «Partie de chasse»: «Dire que vous cherchez à rencontrer un disciple de Krûnsh»): 50447 -> 38740 (he played chess with a disciple of Krunsh) -> «¿Sabes dónde podría encontrarlo?» (50444) -> 38741 (in Astrub, on an errand for Sirea) -> «Gracias. Adiós.» (50443) closes 15208. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
   {
       "npc": 4442,
@@ -56941,7 +56955,65 @@
       "why": "Ilyzaelle, on her watch before Nas Orazal's wound, the last room of her Lookout. «Examen de paso» (1906), 13048: Dofus pour les noobs, «Vous êtes téléporté devant Ilyzaelle, parlez lui \"En savoir plus sur les créature que vous avez combattues\". La quête se termine». The soul burners (28775) and, asked about the Dofus (34519), the kings' Dofus she took from Leorictus (28776). «Quitter le Belvédère» (34512) leaves for the gate, 183501836. «El Reino Gris» (1907): Dofus pour les noobs, «La quête se lance à la suite de la précédente auprès d'Ilyzaelle ... qui vous autorise à franchir le portail vers Externam». Wanting to cross the wound (34518) she reads Dardondakal's light on you (28777); defending the dragon before Thanatena (34517), she asks how you will cross (28778); showing the death mask (34516, 19165) starts the quest on its step dialog (28779), her touch (34515) and her blessing (28780), «Darle las gracias y acercarte al portal» (34514). Back before crossing, the mask shown again (34780) gets the same words (29004, 29005). «Golpe en Anutropía» (1908, 13065): «Sortez d'Externam en cliquant sur le feu au centre de la pièce. Puis parlez à Ilyzaelle pour « Relater votre entrevue avec la reine Thanatena ». Elle vous en dira plus sur la personne qui a trahi et enchainé Dardondakal et sur comment elle l'a libéré avec l'aide d'un porteur de Dofus» (Dofus pour les noobs, «Casse en Enutrosor»). «Contar tu entrevista con la reina Thanatena.» (34787): a great honour (29006); «Evocar lo de las cadenas del dofus Marfil.» (34786): a dofus bearer broke them with her (29007); «¿Qué opinas de Dardondakal?» (34785): could the queen change her mind? (29008); «Me parece una esperanza muy pequeña.» (34784): it may be up to you, a dragon waits (29009); «Hasta luego.» (34783) is 13065."
     },
   {"npc": 4102, "map": 205261569, "opening": 28764, "_byHand": true, "lines": [{"message": 28764, "choices": [{"reply": 34493, "passage": 4102002}, {"reply": 55030, "next": 42278}, {"reply": 34494}]}, {"message": 42278, "choices": [{"reply": 55028, "passage": 4102001}, {"reply": 55029}]}], "why": "The Grobe ferryman at the Pandala pier [27,-27]. Grobe, the land of the ancestors (28764): «Así es. Vamos pues a la isla de Grobe.» (34493) sails to the island, «Uy, tengo fobia a los no muertos» (34494) stays. «¿Hay otro destino final?» (55030) tells of the abandoned temple off Grobe's coast (42278) and «Embarcar hacia el templo» (55028) sails there, «Rechazar y quedarte aquí» (55029) stays: Dofus pour les noobs («Examen de passage»): «parlez au Nocher de Grobe en lui disant d'abord « S'enquérir d'une autre destination finale », puis il faudra choisir « Embarquer pour le temple »». The atoll of the possessed (64560) and the soul road's lines are other quests', not offered here."},
-  {"npc": 4102, "map": 206831621, "opening": 28765, "_byHand": true, "lines": [{"message": 28765, "choices": [{"reply": 34495, "passage": 4102003}, {"reply": 55033, "next": 42279}, {"reply": 34496}]}, {"message": 42279, "choices": [{"reply": 55031, "passage": 4102004}, {"reply": 55032}]}], "why": "The Grobe ferryman on the island's pier [34,-40]: «¿Listo para el viaje?» (28765), «Embarcar hacia Tierradala» (34495) back to Pandala, «¿Hay otro destino final?» (55033) to the temple (42279, «Embarcar hacia el templo» 55031, «Rechazar y quedarte aquí» 55032), «Quedarte donde estás» (34496). The soul road's lines (55601, 55608) belong to another quest."},
+  {
+      "npc": 4102,
+      "map": 206831621,
+      "opening": 28765,
+      "_byHand": true,
+      "lines": [
+        {
+          "message": 28765,
+          "choices": [
+            { "reply": 34495, "passage": 4102003 },
+            { "reply": 55033, "next": 42279 },
+            { "reply": 34496 },
+            { "reply": 55601, "next": 42690, "quest": 2198, "afterObjective": 16782, "beforeObjective": 16783 }
+          ]
+        },
+        {
+          "message": 42279,
+          "choices": [
+            { "reply": 55031, "passage": 4102004 },
+            { "reply": 55032 }
+          ]
+        },
+        {
+          "message": 42690,
+          "choices": [
+            { "reply": 55600, "next": 42691, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42691,
+          "choices": [
+            { "reply": 55598, "next": 42692, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42692,
+          "choices": [
+            { "reply": 55599, "next": 42693, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42693,
+          "choices": [
+            { "reply": 55608, "next": 42694, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42694,
+          "choices": [
+            { "reply": 55607, "next": 42695, "quest": 2198, "completes": 16783, "params": [[30, 16783]] }
+          ]
+        },
+        {
+          "message": 42695,
+          "choices": []
+        }
+      ],
+      "why": "The Grobe ferryman on the island's pier [34,-40]: «¿Listo para el viaje?» (28765), «Embarcar hacia Tierradala» (34495) back to Pandala, «¿Hay otro destino final?» (55033) to the temple (42279, «Embarcar hacia el templo» 55031, «Rechazar y quedarte aquí» 55032), «Quedarte donde estás» (34496). The soul road's lines (55601, 55608) belong to another quest. 2198 16783: «Demander comment suivre le chemin des âmes» (55601) leads through the ferryman's lines 42690-42695 (he explains the elixir of the ferrymen). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
   {"npc": 4102, "map": 183240203, "opening": 28765, "_byHand": true, "lines": [{"message": 28765, "choices": [{"reply": 34495, "passage": 4102005}, {"reply": 34496}]}], "why": "The Grobe ferryman on the temple's pier: «¿Listo para el viaje?» (28765), «Embarcar hacia Tierradala» (34495) back to Pandala, «Quedarte donde estás» (34496). The temple's maps have no other way out."},
   {"npc": 4059, "map": 183241227, "opening": 28766, "_byHand": true, "openings": [{"afterElement": -1906001, "message": 28767}], "lines": [{"message": 28766, "choices": [{"reply": 34497}, {"reply": 34498}]}, {"message": 28767, "choices": []}], "why": "The pandawa warrior's ghost before the temple's door (183241227). «Examen de paso» (1906, 13034): Dofus pour les noobs («Examen de passage»): «Montez les escaliers deux fois ... Puis parlez au Fantôme du guerrier pandawa pour le combattre. Un combat se lance, il s'effectue seul ... Une fois le combat terminé, entrez dans le temple et cliquez sur le tombeau de gauche». He twirls his swords and dares the character across the threshold (28766): «Aceptar el combate» (34497) is the fight (npc_fights.json), «Retroceder» (34498) leaves. Once beaten (the mark -1906001) he only wanders like a lost soul (28767)."},
   {
@@ -69442,7 +69514,9 @@
           "message": 27743,
           "choices": [
             { "reply": 36019, "next": 29969, "quest": 1950, "afterObjective": 13636, "beforeObjective": 13637, "completes": 13637, "params": [[30, 13637]] },
-            { "reply": 36077, "next": 30024, "quest": 1950, "afterObjective": 13657, "beforeObjective": 13658 }
+            { "reply": 36077, "next": 30024, "quest": 1950, "afterObjective": 13657, "beforeObjective": 13658 },
+            { "reply": 50327, "next": 38646, "criterion": "Qa=2097&Qo>15191&Qo<15192" },
+            { "reply": 50330, "next": 38648, "criterion": "Qa=2097&Qo>15193&Qo<15194" }
           ]
         },
         {
@@ -69494,9 +69568,33 @@
         {
           "message": 30025,
           "choices": []
+        },
+        {
+          "message": 38646,
+          "choices": [
+            { "reply": 50326, "next": 38647 }
+          ]
+        },
+        {
+          "message": 38647,
+          "choices": [
+            { "reply": 50325, "next": 38645 }
+          ]
+        },
+        {
+          "message": 38645,
+          "choices": [
+            { "reply": 50328, "teleport": 201064960, "quest": 2097, "completes": 15192, "params": [[30, 15192]] }
+          ]
+        },
+        {
+          "message": 38648,
+          "choices": [
+            { "reply": 50329, "quest": 2097, "completes": 15194, "params": [[30, 15194]], "gives": 21900 }
+          ]
         }
       ],
-      "why": "Tusok at [-21,25] (1950): the quest starts on «Ir al lugar» (36018) after 29955/29956/29957 (step line 29957); the report of the kills (13634), Guy's story (13637, 36019) and the end (36077/36076, 30024/30025). Dofus pour les noobs («Du feu de dieu»). INFERRED: reply order (the guide gives the story, not the replies)."
+      "why": "Tusok at [-21,25] (1950): the quest starts on «Ir al lugar» (36018) after 29955/29956/29957 (step line 29957); the report of the kills (13634), Guy's story (13637, 36019) and the end (36077/36076, 30024/30025). Dofus pour les noobs («Du feu de dieu»). INFERRED: reply order (the guide gives the story, not the replies). Tusok (3869) outside, quest 2097 (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50327) -> 38646 -> «Me envía el maestro de los sueños» (50326) -> 38647 -> «Pedirle que cierre los ojos» (50325) -> 38645 -> «Tocar la frente de Tusok» (50328) enters the dream map [-34,30] and closes 15192; after leaving, «He puesto fin a la pesadilla» (50330) -> 38648 -> «Agarrar la piedra de pesadilla» (50329) closes 15194 and gives the white nightmare stone (21900). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
   {
       "npc": 3867,
@@ -78130,7 +78228,9 @@
           "message": 42526,
           "choices": [
             { "reply": 68065, "quest": 2447, "afterObjective": 18514, "beforeObjective": 18515, "next": 50768 },
-            { "reply": 55519 }
+            { "reply": 55519 },
+            { "reply": 55407, "next": 42527, "quest": 2180, "afterObjective": 16870, "beforeObjective": 16871 },
+            { "reply": 55406, "next": 42528, "quest": 2180, "afterObjective": 16870, "beforeObjective": 16871 }
           ]
         },
         {
@@ -78156,9 +78256,21 @@
           "choices": [
             { "reply": 68060, "quest": 2447 }
           ]
+        },
+        {
+          "message": 42527,
+          "choices": [
+            { "reply": 55404, "quest": 2180, "afterObjective": 16870, "beforeObjective": 16871, "completes": 16871, "params": [[30, 16871]] }
+          ]
+        },
+        {
+          "message": 42528,
+          "choices": [
+            { "reply": 55403, "quest": 2180, "afterObjective": 16870, "beforeObjective": 16871, "completes": 16871, "params": [[30, 16871]] }
+          ]
         }
       ],
-      "why": "«Cuando se caldean las ánimas» (2447): after the fight Kumijo understands the intruder is no enemy, hears about the fire spirit and asks, through Inali, for fried tofu for the sacred messengers (Dofus pour les noobs: «Accepter»). Her way out stays on her greeting. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "«Cuando se caldean las ánimas» (2447): after the fight Kumijo understands the intruder is no enemy, hears about the fire spirit and asks, through Inali, for fried tofu for the sacred messengers (Dofus pour les noobs: «Accepter»). Her way out stays on her greeting. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Kumijo after «Jusqu'à leur dernier soupir» (2180 16871): thanked and ready to lend a flame; both thank-you replies close «Encuentra el fuego perdido de la kitsu». Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
   {
       "npc": 5831,
@@ -78189,11 +78301,12 @@
         {
           "message": 42988,
           "choices": [
-            { "reply": 68069, "criterion": "Qa=2447&Qo>18516&PO!26750", "gives": 26750 }
+            { "reply": 68069, "criterion": "Qa=2447&Qo>18516&PO!26750", "gives": 26750 },
+            { "reply": 56039, "quest": 2198, "teleport": 210243586, "criterion": "Qa=2198&Qo>16802&Qo<16803" }
           ]
         }
       ],
-      "why": "«Cuando se caldean las ánimas» (2447): the delicacies of the kitsus are handed to Jibakurei as agreed with Kumijo, and Inali's will takes the shape of a little kitsu (item 26750) that follows the character; he gives it again when lost (Dofus pour les noobs). The dungeon door replies are still added by the engine. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "«Cuando se caldean las ánimas» (2447): the delicacies of the kitsus are handed to Jibakurei as agreed with Kumijo, and Inali's will takes the shape of a little kitsu (item 26750) that follows the character; he gives it again when lost (Dofus pour les noobs). The dungeon door replies are still added by the engine. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Jibakurei lets the character into the Casa de los Espiritus when carrying something important for Kumijo (2198 16803)."
     },
   {
       "npc": 1291,
@@ -98853,7 +98966,8 @@
           "choices": [
             { "reply": 55591, "next": 42684, "quest": 2179, "afterObjective": 16805, "beforeObjective": 16806 },
             { "reply": 55611, "next": 42702, "quest": 2179, "afterObjective": 16812, "beforeObjective": 16813, "completes": 16813, "params": [[30, 16813]] },
-            { "reply": 55615, "next": 42707, "quest": 2179, "afterObjective": 16813, "beforeObjective": 16814, "completesAll": [16814, 16815, 16816, 16817], "params": [[30, 16817]], "completes": 16817 }
+            { "reply": 55615, "next": 42707, "quest": 2179, "afterObjective": 16813, "beforeObjective": 16814, "completesAll": [16814, 16815, 16816, 16817], "params": [[30, 16817]], "completes": 16817 },
+            { "reply": 55794, "next": 42849, "quest": 2180, "afterObjective": 16904, "beforeObjective": 16905 }
           ]
         },
         {
@@ -98898,9 +99012,15 @@
           "choices": [
             { "reply": 55614 }
           ]
+        },
+        {
+          "message": 42849,
+          "choices": [
+            { "reply": 55793, "quest": 2180, "afterObjective": 16904, "beforeObjective": 16905, "completes": 16905, "params": [[30, 16905]] }
+          ]
         }
       ],
-      "why": "Danaba Retzul, leader of the spirit-assassins [36,-40]. Dofus pour les noobs («Maudite disparition»): the lesson of the Lantern (42684, 42685 takes four Ghost-samurai fabrics 7384 and teaches 17295, 42686, 42687), the finds shown (55611, 42702, 42703 «go and hunt ghosts») and the ectoplasms handed over (55615, 42707). Her lines for other quests are not part of this tree. INFERRED: reply-to-line pairing follows the message order of the client texts. The hand-over names its last objective in completes (16817), as the engine asks of a completesAll reply. The hand-over objectives take their own items, so the reply carries no takesAll."
+      "why": "Danaba Retzul, leader of the spirit-assassins [36,-40]. Dofus pour les noobs («Maudite disparition»): the lesson of the Lantern (42684, 42685 takes four Ghost-samurai fabrics 7384 and teaches 17295, 42686, 42687), the finds shown (55611, 42702, 42703 «go and hunt ghosts») and the ectoplasms handed over (55615, 42707). Her lines for other quests are not part of this tree. INFERRED: reply-to-line pairing follows the message order of the client texts. The hand-over names its last objective in completes (16817), as the engine asks of a completesAll reply. The hand-over objectives take their own items, so the reply carries no takesAll. Danaba asked how to approach the Cima Maldita (2180 16905): the spiritslayers do not go there, ask the witch. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 7657,
@@ -102460,6 +102580,7 @@
       "map": 209981442,
       "opening": 42708,
       "openings": [
+        { "quest": 2180, "objective": 16900, "pending": 16902, "message": 42723 },
         { "after": 2179, "before": 2180, "message": 42733 },
         { "quest": 2179, "objective": 16823, "pending": 16824, "message": 42723 }
       ],
@@ -102497,7 +102618,8 @@
         {
           "message": 42723,
           "choices": [
-            { "reply": 55639, "next": 42724 }
+            { "reply": 55639, "next": 42724 },
+            { "reply": 55792, "next": 42844, "quest": 2180, "afterObjective": 16900, "beforeObjective": 16902 }
           ]
         },
         {
@@ -102572,9 +102694,27 @@
           "choices": [
             { "reply": 55647, "quest": 2180, "completes": 16866, "params": [[30, 16866]] }
           ]
+        },
+        {
+          "message": 42844,
+          "choices": [
+            { "reply": 55791, "next": 42845, "quest": 2180, "afterObjective": 16900, "beforeObjective": 16902 }
+          ]
+        },
+        {
+          "message": 42845,
+          "choices": [
+            { "reply": 55790, "next": 42846, "quest": 2180, "afterObjective": 16900, "beforeObjective": 16902 }
+          ]
+        },
+        {
+          "message": 42846,
+          "choices": [
+            { "reply": 55789, "quest": 2180, "afterObjective": 16900, "beforeObjective": 16902, "completes": 16902, "params": [[30, 16902]], "criterion": "PO=23577" }
+          ]
         }
       ],
-      "why": "Shogun Tofugawa in his tomb (2179, 16820 and 16824). Dofus pour les noobs («Maudite disparition»). INFERRED: reply-to-line pairing follows the message order of the client texts. 2180 start (Requiem pour un Yokai): after 2179 the Shogun offers the deal 42726-42731; 55646 starts 2180 and 55640 closes 16866. Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts. Talked to again after 2179, he opens on 42733, the client's second telling of the deal (42733-42736 with replies 55650, 55649, 55648, 55647), which hands 2180 over on 42734 as its first step declares."
+      "why": "Shogun Tofugawa in his tomb (2179, 16820 and 16824). Dofus pour les noobs («Maudite disparition»). INFERRED: reply-to-line pairing follows the message order of the client texts. 2180 start (Requiem pour un Yokai): after 2179 the Shogun offers the deal 42726-42731; 55646 starts 2180 and 55640 closes 16866. Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts. Talked to again after 2179, he opens on 42733, the client's second telling of the deal (42733-42736 with replies 55650, 55649, 55648, 55647), which hands 2180 over on 42734 as its first step declares. The shogun shown the kitsunebi's flame (2180 16902): he names the peki lobo and the Cima Maldita. Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 5836,
@@ -102621,7 +102761,8 @@
           "message": 42762,
           "choices": [
             { "reply": 55788, "next": 42843, "quest": 2179, "afterObjective": 16819, "beforeObjective": 16820 },
-            { "reply": 55788, "next": 42843, "quest": 2179, "afterObjective": 16823, "beforeObjective": 16824 }
+            { "reply": 55788, "next": 42843, "quest": 2179, "afterObjective": 16823, "beforeObjective": 16824 },
+            { "reply": 55788, "next": 42843, "quest": 2180, "afterObjective": 16900, "beforeObjective": 16902 }
           ]
         },
         {
@@ -102631,7 +102772,7 @@
           ]
         }
       ],
-      "why": "Yinchika, keeper of the Tomb of Shogun Tofugawa: «Los espectros me dejarán pasar porque he vencido al shogun» takes the character into Sala 5 (2179, 16820 and 16824). Dofus pour les noobs («Maudite disparition»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Yinchika, keeper of the Tomb of Shogun Tofugawa: «Los espectros me dejarán pasar porque he vencido al shogun» takes the character into Sala 5 (2179, 16820 and 16824). Dofus pour les noobs («Maudite disparition»). INFERRED: reply-to-line pairing follows the message order of the client texts. And for 2180 (16902): with the kitsunebi's flame in hand the same reply takes the character to the shogun. Dofus pour les noobs («Requiem pour un Yokai»)."
     },
     {
       "npc": 2709,
@@ -102809,6 +102950,7 @@
       "map": 210243586,
       "opening": 42517,
       "openings": [
+        { "criterion": "Qa=2198&Qo>16802&Qo<16803", "message": 42524 },
         { "quest": 2198, "message": 42524 }
       ],
       "lines": [
@@ -102849,10 +102991,18 @@
         },
         {
           "message": 42524,
-          "choices": []
+          "choices": [
+            { "reply": 55402, "next": 42525, "quest": 2198, "criterion": "PO=23604", "takes": 23604, "completes": 16803, "params": [[30, 16803]] }
+          ]
+        },
+        {
+          "message": 42525,
+          "choices": [
+            { "reply": 55389, "quest": 2198, "teleport": 207095299 }
+          ]
         }
       ],
-      "why": "Kumijo in the post-boss room of the Casa de los Espiritus (2180 16870, start of 2198): her reason for being on Grobe, the Inali brooch shown, the lost hoshinotama; 55391 starts «Hasta su ultimo suspiro» (2198, step dialog 42523). Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Kumijo in the post-boss room of the Casa de los Espiritus (2180 16870, start of 2198): her reason for being on Grobe, the Inali brooch shown, the lost hoshinotama; 55391 starts «Hasta su ultimo suspiro» (2198, step dialog 42523). Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts. Kumijo (2198 16803): «Devolverle su hoshinotama» closes the quest."
     },
     {
       "npc": 2725,
@@ -102982,6 +103132,11 @@
       "npc": 5821,
       "map": 209457158,
       "opening": 42603,
+      "openings": [
+        { "criterion": "Qa=2198&Qo>16797&Qo>16798&Qo>16799&Qo>16800&Qo>16801&Qo<16802", "message": 42655 },
+        { "criterion": "Qa=2198&Qo>16796&Qo<16797", "message": 42647 },
+        { "criterion": "Qa=2198&Qo>16797&Qo<16802", "message": 42645 }
+      ],
       "lines": [
         {
           "message": 42603,
@@ -103024,9 +103179,115 @@
           "choices": [
             { "reply": 55498, "quest": 2198, "completes": 16781, "params": [[30, 16781]] }
           ]
+        },
+        {
+          "message": 42647,
+          "choices": [
+            { "reply": 55545, "next": 42648, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42648,
+          "choices": [
+            { "reply": 55544, "next": 42649, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42649,
+          "choices": [
+            { "reply": 55543, "next": 42650, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42650,
+          "choices": [
+            { "reply": 55542, "next": 42651, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42651,
+          "choices": [
+            { "reply": 55541, "quest": 2198, "afterObjective": 16796, "beforeObjective": 16797, "completes": 16797, "params": [[30, 16797]] }
+          ]
+        },
+        {
+          "message": 42645,
+          "choices": []
+        },
+        {
+          "message": 42655,
+          "choices": [
+            { "reply": 55548, "next": 42656, "quest": 2198, "criterion": "PO=23600&PO=23601&PO=23602&PO=23603", "takesAll": [23600, 23601, 23602, 23603] }
+          ]
+        },
+        {
+          "message": 42656,
+          "choices": [
+            { "reply": 55559, "next": 42657, "quest": 2198, "criterion": "PO=23599", "takes": 23599 }
+          ]
+        },
+        {
+          "message": 42657,
+          "choices": [
+            { "reply": 55560, "next": 42658, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42658,
+          "choices": [
+            { "reply": 55558, "next": 42659, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42659,
+          "choices": [
+            { "reply": 55557, "next": 42660, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42660,
+          "choices": [
+            { "reply": 55555, "next": 42661, "quest": 2198, "criterion": "PO=23582", "takes": 23582 }
+          ]
+        },
+        {
+          "message": 42661,
+          "choices": [
+            { "reply": 55554, "next": 42662, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42662,
+          "choices": [
+            { "reply": 55553, "next": 42663, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42663,
+          "choices": [
+            { "reply": 55552, "next": 42664, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42664,
+          "choices": [
+            { "reply": 55551, "next": 42665, "quest": 2198, "gives": 23604, "afterObjective": 16801, "beforeObjective": 16802, "completes": 16802, "params": [[30, 16802]] }
+          ]
+        },
+        {
+          "message": 42665,
+          "choices": [
+            { "reply": 55550, "next": 42666, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42666,
+          "choices": [
+            { "reply": 55561, "quest": 2198 }
+          ]
         }
       ],
-      "why": "The old kozaru (2198 16781): he knew the ronin and sends the player to his descendant's mountain kin (client messages 42604-42609). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "The old kozaru (2198 16781): he knew the ronin and sends the player to his descendant's mountain kin (client messages 42604-42609). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts. The old kozaru (2198 16797 and 16802): the circle closes and he sends the character after the four secrets; with them, the globe and the lily he rekindles the kitsunebi and returns the hoshinotama (23604). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
     {
       "npc": 5822,
@@ -103078,6 +103339,2386 @@
         }
       ],
       "why": "The mountain woman (2198 16782): «Interponerte entre la pandawa y sus agresores» starts the kozaru fight; afterwards she tells the guide's story and gives the araknawa lily (23582). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5909,
+      "map": 207618062,
+      "opening": 42713,
+      "lines": [
+        {
+          "message": 42713,
+          "choices": [
+            { "reply": 55624, "next": 42714, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42714,
+          "choices": [
+            { "reply": 55623, "next": 42715, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42715,
+          "choices": [
+            { "reply": 55626, "next": 42716, "quest": 2198 },
+            { "reply": 55625, "quest": 2198, "gives": 23641, "criterion": "PO!23641" }
+          ]
+        },
+        {
+          "message": 42716,
+          "choices": [
+            { "reply": 55622, "quest": 2198, "gives": 23641, "criterion": "PO!23641" }
+          ]
+        }
+      ],
+      "why": "The Akwalique anonyme (2198): the magic word said three times lifts the jars' concealment, a blessing «Ojo de lluvia» (23641) that a fight takes away. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5908,
+      "map": 204999172,
+      "opening": 42640,
+      "lines": [
+        {
+          "message": 42640,
+          "choices": [
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23636] }
+          ]
+        }
+      ],
+      "why": "Rain jar (2198): emptying it gives Pluie de Pandala (23593) and the marker 23636 that hides the jar until the marker expires. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5908,
+      "map": 204998146,
+      "opening": 42640,
+      "lines": [
+        {
+          "message": 42640,
+          "choices": [
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23637] }
+          ]
+        }
+      ],
+      "why": "Rain jar (2198): emptying it gives Pluie de Pandala (23593) and the marker 23637 that hides the jar until the marker expires. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5908,
+      "map": 204997120,
+      "opening": 42640,
+      "lines": [
+        {
+          "message": 42640,
+          "choices": [
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23638] }
+          ]
+        }
+      ],
+      "why": "Rain jar (2198): emptying it gives Pluie de Pandala (23593) and the marker 23638 that hides the jar until the marker expires. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5908,
+      "map": 204998913,
+      "opening": 42640,
+      "lines": [
+        {
+          "message": 42640,
+          "choices": [
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23639] }
+          ]
+        }
+      ],
+      "why": "Rain jar (2198): emptying it gives Pluie de Pandala (23593) and the marker 23639 that hides the jar until the marker expires. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5908,
+      "map": 204997891,
+      "opening": 42640,
+      "lines": [
+        {
+          "message": 42640,
+          "choices": [
+            { "reply": 55531, "quest": 2198, "gives": 23593, "alsoGives": [23640] }
+          ]
+        }
+      ],
+      "why": "Rain jar (2198): emptying it gives Pluie de Pandala (23593) and the marker 23640 that hides the jar until the marker expires. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 3869,
+      "map": 201064960,
+      "opening": 38645,
+      "lines": [
+        {
+          "message": 38645,
+          "choices": [
+            { "reply": 50322, "criterion": "Qa=2097&Qo>15192&Qo<15193" },
+            { "reply": 50323, "next": 38645, "quest": 2097, "criterion": "Qa=2097&Qo>15192&Qo<15193", "marksReached": [-2097003, -2097001, 3], "completes": 15193, "params": [[30, 15193]] },
+            { "reply": 50324, "teleport": 173019657, "criterion": "Qa=2097&Qo>15193" }
+          ]
+        }
+      ],
+      "why": "Tusok (3869) at the entrance of his dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Rodak»): 38645, «Ir en busca de los esclavos uginaks» (50322); once the three slaves are escorted, «Los esclavos están sanos y salvos» (50323) closes 15193; «Salir de la pesadilla de Tusok» (50324) leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Tusok (3869) at the entrance of his dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Rodak»): 38645, «Ir en busca de los esclavos uginaks» (50322); once the three slaves are escorted, «Los esclavos están sanos y salvos» (50323) closes 15193; «Salir de la pesadilla de Tusok» (50324) leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5263,
+      "map": 201066497,
+      "opening": 38649,
+      "lines": [
+        {
+          "message": 38649,
+          "choices": [
+            { "reply": 50331, "criterion": "Qa=2097&Qo>15192&Qo<15193", "beforeElement": -2097011 },
+            { "reply": 50332, "next": 38650, "criterion": "Qa=2097&Qo>15192&Qo<15193", "afterElement": -2097011, "beforeElement": -2097001, "marks": -2097001 }
+          ]
+        },
+        {
+          "message": 38650,
+          "choices": []
+        }
+      ],
+      "why": "Ouginak slave 5263 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50331) starts the slavers' fight, the escort reply (50332) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ouginak slave 5263 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50331) starts the slavers' fight, the escort reply (50332) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5264,
+      "map": 201066498,
+      "opening": 38651,
+      "lines": [
+        {
+          "message": 38651,
+          "choices": [
+            { "reply": 50333, "criterion": "Qa=2097&Qo>15192&Qo<15193", "beforeElement": -2097012 },
+            { "reply": 50334, "next": 38652, "criterion": "Qa=2097&Qo>15192&Qo<15193", "afterElement": -2097012, "beforeElement": -2097002, "marks": -2097002 }
+          ]
+        },
+        {
+          "message": 38652,
+          "choices": []
+        }
+      ],
+      "why": "Ouginak slave 5264 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50333) starts the slavers' fight, the escort reply (50334) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ouginak slave 5264 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50333) starts the slavers' fight, the escort reply (50334) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5265,
+      "map": 201064450,
+      "opening": 38653,
+      "lines": [
+        {
+          "message": 38653,
+          "choices": [
+            { "reply": 50335, "criterion": "Qa=2097&Qo>15192&Qo<15193", "beforeElement": -2097013 },
+            { "reply": 50336, "next": 38654, "criterion": "Qa=2097&Qo>15192&Qo<15193", "afterElement": -2097013, "beforeElement": -2097003, "marks": -2097003 }
+          ]
+        },
+        {
+          "message": 38654,
+          "choices": []
+        }
+      ],
+      "why": "Ouginak slave 5265 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50335) starts the slavers' fight, the escort reply (50336) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ouginak slave 5265 in Tusok's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the free reply (50335) starts the slavers' fight, the escort reply (50336) once it is won notes the mark that Tusok's «sanos y salvos» counts. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 4644,
+      "map": 0,
+      "opening": 38655,
+      "lines": [
+        {
+          "message": 38655,
+          "choices": [
+            { "reply": 50343, "next": 38656, "criterion": "Qa=2097&Qo>15191&Qo<15195", "beforeElement": -2097030 },
+            { "reply": 50344, "teleport": 201065988, "criterion": "Qa=2097&Qo>15191&Qo<15195", "afterElement": -2097030, "quest": 2097, "completes": 15195, "params": [[30, 15195]] },
+            { "reply": 50346, "next": 38659, "criterion": "Qa=2097&Qo>15196&Qo<15197" }
+          ]
+        },
+        {
+          "message": 38656,
+          "choices": [
+            { "reply": 50342, "next": 38657 }
+          ]
+        },
+        {
+          "message": 38657,
+          "choices": [
+            { "reply": 50341, "next": 38658 }
+          ]
+        },
+        {
+          "message": 38658,
+          "choices": [
+            { "reply": 50340, "next": 38655, "marks": -2097030 }
+          ]
+        },
+        {
+          "message": 38659,
+          "choices": [
+            { "reply": 50345, "quest": 2097, "completes": 15197, "params": [[30, 15197]], "gives": 21902 }
+          ]
+        }
+      ],
+      "why": "Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi Vivaplata (4644) at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50343) -> 38656 -> 50342 -> 38657 -> 50341 -> 38658 -> «Pedirle que cierre los ojos» (50340, notes a mark) -> her vision 38655, then «Tocar la frente de Valdi» (50344) enters her dream and closes 15195; after leaving, «He puesto fin a la pesadilla» (50346) -> 38659 -> «Agarrar la piedra de pesadilla» (50345) closes 15197 and gives the red stone (21902). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 4644,
+      "map": 201065988,
+      "opening": 38655,
+      "lines": [
+        {
+          "message": 38655,
+          "choices": [
+            { "reply": 50337, "criterion": "Qa=2097&Qo>15195&Qo<15196" },
+            { "reply": 50338, "next": 38655, "criterion": "Qa=2097&Qo>15196&Qo<15197" },
+            { "reply": 50339, "teleport": 99352588, "criterion": "Qa=2097&Qo>15196&Qo<15197" }
+          ]
+        }
+      ],
+      "why": "Valdi in her dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Valdi Vivargent»): «Ir en busca del hijo de Valdi» (50337) before Ralag is safe; once 15196 is closed, «Ralag está fuera de peligro» (50338) and «Salir de la pesadilla de Valdi» (50339) leave. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi in her dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Valdi Vivargent»): «Ir en busca del hijo de Valdi» (50337) before Ralag is safe; once 15196 is closed, «Ralag está fuera de peligro» (50338) and «Salir de la pesadilla de Valdi» (50339) leave. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Valdi in her dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Valdi Vivargent»): «Ir en busca del hijo de Valdi» (50337) before Ralag is safe; once 15196 is closed, «Ralag está fuera de peligro» (50338) and «Salir de la pesadilla de Valdi» (50339) leave. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5266,
+      "map": 201064453,
+      "opening": 38660,
+      "openings": [
+        { "afterElement": -2097031, "message": 38662 }
+      ],
+      "lines": [
+        {
+          "message": 38660,
+          "choices": [
+            { "reply": 50349, "criterion": "Qa=2097&Qo>15195&Qo<15196", "beforeElement": -2097031 }
+          ]
+        },
+        {
+          "message": 38662,
+          "choices": [
+            { "reply": 50351, "next": 38663, "criterion": "Qa=2097&Qo>15195&Qo<15196", "afterElement": -2097031 }
+          ]
+        },
+        {
+          "message": 38663,
+          "choices": []
+        }
+      ],
+      "why": "Ralag Vivaplata (5266) at [-5,9] of Valdi's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): «Luchar contra los bworks junto a Ralag» (50349) starts the wave fight; after it, «Te felicito por tu valentía...» (50351) -> 38663. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ralag Vivaplata (5266) at [-5,9] of Valdi's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): «Luchar contra los bworks junto a Ralag» (50349) starts the wave fight; after it, «Te felicito por tu valentía...» (50351) -> 38663. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ralag Vivaplata (5266) at [-5,9] of Valdi's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): «Luchar contra los bworks junto a Ralag» (50349) starts the wave fight; after it, «Te felicito por tu valentía...» (50351) -> 38663. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5266,
+      "map": 201064964,
+      "opening": 38661,
+      "lines": [
+        {
+          "message": 38661,
+          "choices": [
+            { "reply": 50348, "next": 38663, "criterion": "Qa=2097&Qo>15195&Qo<15196", "teleport": 201065988, "quest": 2097, "completes": 15196, "params": [[30, 15196]], "marks": -2097032 },
+            { "reply": 50352, "criterion": "Qa=2097&Qo>15195&Qo<15196" }
+          ]
+        },
+        {
+          "message": 38663,
+          "choices": []
+        }
+      ],
+      "why": "Ralag at [-4,8] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Rester prudent et tenter de contourner le groupe»): 50348 goes round the group, closes 15196 and sends the character to the dream's entrance; 50352 is the optional new wave fight («une chance aléatoire»). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ralag at [-4,8] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Rester prudent et tenter de contourner le groupe»): 50348 goes round the group, closes 15196 and sends the character to the dream's entrance; 50352 is the optional new wave fight («une chance aléatoire»). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Ralag at [-4,8] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Rester prudent et tenter de contourner le groupe»): 50348 goes round the group, closes 15196 and sends the character to the dream's entrance; 50352 is the optional new wave fight («une chance aléatoire»). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 3704,
+      "map": 0,
+      "opening": 38678,
+      "lines": [
+        {
+          "message": 38678,
+          "choices": [
+            { "reply": 50357, "next": 38679, "criterion": "Qa=2097&Qo>15197&Qo<15199", "beforeElement": -2097040 },
+            { "reply": 50358, "teleport": 201068548, "criterion": "Qa=2097&Qo>15197&Qo<15199", "afterElement": -2097040, "quest": 2097, "completes": 15198, "params": [[30, 15198]] },
+            { "reply": 50360, "next": 38681, "criterion": "Qa=2097&Qo>15199&Qo<15200" }
+          ]
+        },
+        {
+          "message": 38679,
+          "choices": [
+            { "reply": 50356, "next": 38678, "marks": -2097040 }
+          ]
+        },
+        {
+          "message": 38681,
+          "choices": [
+            { "reply": 50359, "quest": 2097, "completes": 15200, "params": [[30, 15200]], "gives": 21901 }
+          ]
+        }
+      ],
+      "why": "Iz-To (3704) at Saharach [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Il faudra toucher son front pour entrer dans son rêve»): «¿Tu sueño se ve perturbado...?» (50357) -> 38679 -> «Tocar su frente apergaminada» (50356, notes a mark) -> «Tocar la frente del maldito» (50358) enters the dream and closes 15198; after leaving, «He puesto fin a la pesadilla» (50360) -> 38681 -> «Agarrar la piedra de pesadilla» (50359) closes 15200 and gives the black nightmare stone (21901). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Iz-To (3704) at Saharach [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Il faudra toucher son front pour entrer dans son rêve»): «¿Tu sueño se ve perturbado...?» (50357) -> 38679 -> «Tocar su frente apergaminada» (50356, notes a mark) -> «Tocar la frente del maldito» (50358) enters the dream and closes 15198; after leaving, «He puesto fin a la pesadilla» (50360) -> 38681 -> «Agarrar la piedra de pesadilla» (50359) closes 15200 and gives the black nightmare stone (21901). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 3704,
+      "map": 201068548,
+      "opening": 38680,
+      "lines": [
+        {
+          "message": 38680,
+          "choices": [
+            { "reply": 50353, "criterion": "Qa=2097&Qo>15198&Qo<15199", "beforeElement": -2097044 },
+            { "reply": 50354, "next": 38680, "criterion": "Qa=2097&Qo>15198&Qo<15199", "afterElement": -2097044, "quest": 2097, "completes": 15199, "params": [[30, 15199]] },
+            { "reply": 50355, "teleport": 173670912, "criterion": "Qa=2097&Qo>15199" }
+          ]
+        }
+      ],
+      "why": "Iz-To at the entrance of his dream, [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Retournez à l'entrée du cauchemar... parlez à Iz-To»): 50353 «Encontrar la manera de despejar el camino»; once the shaman has agreed, 50354 «Los troolgloditas han despejado el paso» closes 15199; 50355 leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Iz-To at the entrance of his dream, [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Retournez à l'entrée du cauchemar... parlez à Iz-To»): 50353 «Encontrar la manera de despejar el camino»; once the shaman has agreed, 50354 «Los troolgloditas han despejado el paso» closes 15199; 50355 leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5275,
+      "map": 201070594,
+      "opening": 38687,
+      "lines": [
+        {
+          "message": 38687,
+          "choices": [
+            { "reply": 50373, "next": 38688, "criterion": "Qa=2097&Qo>15197&Qo<15200", "beforeElement": -2097043 },
+            { "reply": 50369, "next": 38688, "criterion": "Qa=2097&Qo>15197&Qo<15200", "afterElement": -2097043 }
+          ]
+        },
+        {
+          "message": 38688,
+          "choices": [
+            { "reply": 50371, "next": 38689, "beforeElement": -2097043 },
+            { "reply": 50372, "next": 38687, "afterElement": -2097043 },
+            { "reply": 50374, "next": 38687 }
+          ]
+        },
+        {
+          "message": 38689,
+          "choices": [
+            { "reply": 50370, "next": 38687, "marks": -2097041 }
+          ]
+        }
+      ],
+      "why": "Sacred well (5275) at [13,-66] of Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «Se pencher pour examiner le fond du puits»; almost dry and full of mushrooms): lean over (50373) -> 38688 -> «Comprobar que el pozo está casi seco» (50371) -> 38689 -> «Darte cuenta de que los champiñones...» (50370, notes a mark); after the fight, «Lanzar un kama» (50369) and «Comprobar que el nivel del agua ha subido» (50372) show the full well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sacred well (5275) at [13,-66] of Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «Se pencher pour examiner le fond du puits»; almost dry and full of mushrooms): lean over (50373) -> 38688 -> «Comprobar que el pozo está casi seco» (50371) -> 38689 -> «Darte cuenta de que los champiñones...» (50370, notes a mark); after the fight, «Lanzar un kama» (50369) and «Comprobar que el nivel del agua ha subido» (50372) show the full well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5274,
+      "map": 201070594,
+      "opening": 38690,
+      "openings": [
+        { "afterElement": -2097043, "message": 38691 }
+      ],
+      "lines": [
+        {
+          "message": 38690,
+          "choices": [
+            { "reply": 50377, "next": 38693, "afterElement": -2097041, "criterion": "Qa=2097&Qo>15197&Qo<15200" }
+          ]
+        },
+        {
+          "message": 38693,
+          "choices": [
+            { "reply": 50378, "next": 38694, "marks": -2097042 }
+          ]
+        },
+        {
+          "message": 38694,
+          "choices": [
+            { "reply": 50380, "next": 38690 }
+          ]
+        },
+        {
+          "message": 38691,
+          "choices": [
+            { "reply": 50376, "next": 38692, "afterElement": -2097043 }
+          ]
+        },
+        {
+          "message": 38692,
+          "choices": [
+            { "reply": 50375, "next": 38692, "marks": -2097044 }
+          ]
+        }
+      ],
+      "why": "Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 3449,
+      "map": 0,
+      "opening": 38697,
+      "lines": [
+        {
+          "message": 38697,
+          "choices": [
+            { "reply": 50387, "next": 38697, "criterion": "Qa=2097&Qo>15200&Qo<15202", "beforeElement": -2097050, "marks": -2097050 },
+            { "reply": 50386, "next": 38697, "criterion": "Qa=2097&Qo>15200&Qo<15202", "afterElement": -2097050, "beforeElement": -2097051, "marks": -2097051 },
+            { "reply": 50388, "teleport": 201067015, "criterion": "Qa=2097&Qo>15200&Qo<15202", "afterElement": -2097051, "quest": 2097, "completes": 15201, "params": [[30, 15201]] },
+            { "reply": 50390, "next": 38698, "criterion": "Qa=2097&Qo>15202&Qo<15203" }
+          ]
+        },
+        {
+          "message": 38698,
+          "names": true,
+          "choices": [
+            { "reply": 50389, "quest": 2097, "completes": 15203, "params": [[30, 15203]], "gives": 21903 }
+          ]
+        }
+      ],
+      "why": "Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate (3449) at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»): «¿Tu sueño se ve perturbado...?» (50387), «Pedirle que cierre los ojos y tocar su frente» (50386), «Tocar la frente de Siluate» (50388) enters his dream and closes 15201; after leaving, «He puesto fin a la pesadilla» (50390) -> 38698 -> «Agarrar la piedra de pesadilla» (50389) closes 15203 and gives the dirty nightmare stone (21903). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 3449,
+      "map": 201067015,
+      "opening": 38695,
+      "lines": [
+        {
+          "message": 38695,
+          "choices": [
+            { "reply": 50383, "next": 38696, "criterion": "Qa=2097&Qo>15201&Qo<15202&(PO!21897|PO!21898|PO!21899)" },
+            { "reply": 50384, "next": 38695, "criterion": "Qa=2097&Qo>15201&Qo<15202", "marksReached": [-2097054, -2097052, 3], "quest": 2097, "completes": 15202, "params": [[30, 15202]] },
+            { "reply": 50385, "teleport": 164103168, "criterion": "Qa=2097&Qo>15202" }
+          ]
+        },
+        {
+          "message": 38696,
+          "choices": [
+            { "reply": 50382, "next": 38695, "gives": 21897, "alsoGives": [21898, 21899] }
+          ]
+        }
+      ],
+      "why": "The food can be asked again whenever one of the three foods is not carried (a lost fight consumes it): gate INFERRED, the guide does not say what the game does. Siluate at the entrance of his dream, [-27,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»): «Demander comment guérir les familiers malades» (50383) -> 38696 -> «Yo puedo alimentar a las mascotas» (50382) hands over the bamga, flower and seeds of Siluate (21897-21899); with the three pets healed, «Las mascotas se han curado» (50384) closes 15202; 50385 leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate at the entrance of his dream, [-27,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»): «Demander comment guérir les familiers malades» (50383) -> 38696 -> «Yo puedo alimentar a las mascotas» (50382) hands over the bamga, flower and seeds of Siluate (21897-21899); with the three pets healed, «Las mascotas se han curado» (50384) closes 15202; 50385 leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Siluate at the entrance of his dream, [-27,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»): «Demander comment guérir les familiers malades» (50383) -> 38696 -> «Yo puedo alimentar a las mascotas» (50382) hands over the bamga, flower and seeds of Siluate (21897-21899); with the three pets healed, «Las mascotas se han curado» (50384) closes 15202; 50385 leaves. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5279,
+      "map": 201067014,
+      "opening": 38699,
+      "lines": [
+        {
+          "message": 38699,
+          "choices": [
+            { "reply": 50392, "next": 38700, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097052 },
+            { "reply": 50394, "next": 38701, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097052, "takes": 21897, "marks": -2097152 },
+            { "reply": 50395, "next": 38700, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097052 },
+            { "reply": 50391, "criterion": "Qa=2097&Qo>15201&Qo<15202", "afterElement": -2097052 }
+          ]
+        },
+        {
+          "message": 38701,
+          "choices": [
+            { "reply": 50393, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097052 }
+          ]
+        },
+        {
+          "message": 38700,
+          "choices": []
+        }
+      ],
+      "why": "Sick pet 5279 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50393: the solo fight); the wrong ones make it flee; after the fight 50391 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5279 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50393: the solo fight); the wrong ones make it flee; after the fight 50391 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5279 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50393: the solo fight); the wrong ones make it flee; after the fight 50391 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5281,
+      "map": 201066502,
+      "opening": 38705,
+      "lines": [
+        {
+          "message": 38705,
+          "choices": [
+            { "reply": 50403, "next": 38707, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097053, "takes": 21899, "marks": -2097153 },
+            { "reply": 50404, "next": 38706, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097053 },
+            { "reply": 50405, "next": 38706, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097053 },
+            { "reply": 50401, "criterion": "Qa=2097&Qo>15201&Qo<15202", "afterElement": -2097053 }
+          ]
+        },
+        {
+          "message": 38707,
+          "choices": [
+            { "reply": 50402, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097053 }
+          ]
+        },
+        {
+          "message": 38706,
+          "choices": []
+        }
+      ],
+      "why": "Sick pet 5281 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50402: the solo fight); the wrong ones make it flee; after the fight 50401 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5281 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50402: the solo fight); the wrong ones make it flee; after the fight 50401 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5281 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50402: the solo fight); the wrong ones make it flee; after the fight 50401 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5280,
+      "map": 201065991,
+      "opening": 38702,
+      "lines": [
+        {
+          "message": 38702,
+          "choices": [
+            { "reply": 50400, "next": 38704, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097054, "takes": 21898, "marks": -2097154 },
+            { "reply": 50398, "next": 38703, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097054 },
+            { "reply": 50397, "next": 38703, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097054 },
+            { "reply": 50396, "criterion": "Qa=2097&Qo>15201&Qo<15202", "afterElement": -2097054 }
+          ]
+        },
+        {
+          "message": 38704,
+          "choices": [
+            { "reply": 50399, "criterion": "Qa=2097&Qo>15201&Qo<15202", "beforeElement": -2097054 }
+          ]
+        },
+        {
+          "message": 38703,
+          "choices": []
+        }
+      ],
+      "why": "Sick pet 5280 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50399: the solo fight); the wrong ones make it flee; after the fight 50396 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5280 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50399: the solo fight); the wrong ones make it flee; after the fight 50396 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Sick pet 5280 in Siluate's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): the right food (the guide's) is eaten and its krobes materialise («Ver cómo se materializan formas», 50399: the solo fight); the wrong ones make it flee; after the fight 50396 notes it is well. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5130,
+      "map": 200804356,
+      "opening": 38736,
+      "openings": [
+        { "criterion": "Qa=2099&Qo=15707", "message": 38836 },
+        { "criterion": "Qa=2099&Qo>15707&Qo=15708", "message": 38840 },
+        { "criterion": "Qf=2098&Qf!2099&Qa!2099", "message": 38814 },
+        { "criterion": "Qa=2099&Qo<15697", "message": 38743 },
+        { "criterion": "Qf=2097&Qf!2098&Qa!2098&Qa!2097", "message": 38743 },
+        { "criterion": "Qa=2098&Qo>15694&Qo<15695", "message": 38743 },
+        { "criterion": "Qa=2097&Qo>15205&Qo<15207", "message": 38736 }
+      ],
+      "lines": [
+        {
+          "message": 38726,
+          "choices": [
+            { "reply": 50426, "next": 38727, "criterion": "Qa=2097&Qo>15203&Qo<15206" },
+            { "reply": 50427, "teleport": 238553348, "criterion": "Qa=2097&Qo>15203&Qo<15206" }
+          ]
+        },
+        {
+          "message": 38727,
+          "choices": [
+            { "reply": 50428, "criterion": "Qa=2097&Qo>15203&Qo<15206" },
+            { "reply": 50429, "teleport": 238553348, "criterion": "Qa=2097&Qo>15203&Qo<15206" }
+          ]
+        },
+        {
+          "message": 38736,
+          "choices": [
+            { "reply": 50442, "next": 38737 }
+          ]
+        },
+        {
+          "message": 38737,
+          "choices": [
+            { "reply": 50441, "next": 38742 }
+          ]
+        },
+        {
+          "message": 38742,
+          "choices": [
+            { "reply": 50454, "next": 38743, "quest": 2097, "completes": 15207, "params": [[30, 15207]] }
+          ]
+        },
+        {
+          "message": 38743,
+          "choices": [
+            { "reply": 50453, "next": 38744, "criterion": "Qa!2098" },
+            { "reply": 50542, "next": 38814, "criterion": "Qa=2098&Qo>15694&Qo<15695", "quest": 2098, "completes": 15695, "params": [[30, 15695]] },
+            { "reply": 50561, "next": 38828, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
+          ]
+        },
+        {
+          "message": 38744,
+          "choices": [
+            { "reply": 50452, "next": 38745 }
+          ]
+        },
+        {
+          "message": 38745,
+          "choices": [
+            { "reply": 50451, "next": 38746 }
+          ]
+        },
+        {
+          "message": 38746,
+          "choices": [
+            { "reply": 50464, "teleport": 238553348 },
+            { "reply": 50450, "next": 38747, "criterion": "Qf=2097&Qf!2098&Qa!2098" }
+          ]
+        },
+        {
+          "message": 38747,
+          "choices": [
+            { "reply": 50449, "next": 38748 }
+          ]
+        },
+        {
+          "message": 38748,
+          "choices": [
+            { "reply": 50448, "next": 38749 }
+          ]
+        },
+        {
+          "message": 38749,
+          "choices": [
+            { "reply": 50457, "next": 38750, "startsQuest": 2098, "params": [[34, 2098]] }
+          ]
+        },
+        {
+          "message": 38750,
+          "choices": [
+            { "reply": 50456, "next": 38751 }
+          ]
+        },
+        {
+          "message": 38751,
+          "choices": [
+            { "reply": 50455, "teleport": 238553348 }
+          ]
+        },
+        {
+          "message": 38814,
+          "choices": [
+            { "reply": 50550, "next": 38815 }
+          ]
+        },
+        {
+          "message": 38815,
+          "choices": [
+            { "reply": 50549, "next": 38816 }
+          ]
+        },
+        {
+          "message": 38816,
+          "choices": [
+            { "reply": 50548, "next": 38817 }
+          ]
+        },
+        {
+          "message": 38817,
+          "choices": [
+            { "reply": 50547, "next": 38818 }
+          ]
+        },
+        {
+          "message": 38818,
+          "choices": [
+            { "reply": 50546, "next": 38819 }
+          ]
+        },
+        {
+          "message": 38819,
+          "choices": [
+            { "reply": 50545, "next": 38820 }
+          ]
+        },
+        {
+          "message": 38820,
+          "choices": [
+            { "reply": 50544, "next": 38821 }
+          ]
+        },
+        {
+          "message": 38821,
+          "choices": [
+            { "reply": 50543, "startsQuest": 2099, "params": [[34, 2099]], "gives": 21948, "criterion": "Qf=2098&Qf!2099&Qa!2099" }
+          ]
+        },
+        {
+          "message": 38828,
+          "choices": [
+            { "reply": 50554, "gives": 21948, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
+          ]
+        },
+        {
+          "message": 38836,
+          "choices": [
+            { "reply": 50573, "next": 38837, "criterion": "Qa=2099&Qo=15707&PO=21878", "takes": 21878, "quest": 2099, "completes": 15707, "params": [[30, 15707]] }
+          ]
+        },
+        {
+          "message": 38837,
+          "choices": [
+            { "reply": 50572, "next": 38838 }
+          ]
+        },
+        {
+          "message": 38838,
+          "choices": [
+            { "reply": 50571, "next": 38839 }
+          ]
+        },
+        {
+          "message": 38839,
+          "choices": [
+            { "reply": 50570, "next": 38840 }
+          ]
+        },
+        {
+          "message": 38840,
+          "choices": [
+            { "reply": 50576, "next": 38841, "criterion": "Qa=2099&Qo=15708", "quest": 2099, "completes": 15708, "params": [[30, 15708]] },
+            { "reply": 50989, "criterion": "Qa!2099" }
+          ]
+        },
+        {
+          "message": 38841,
+          "choices": [
+            { "reply": 50575, "next": 38842 }
+          ]
+        },
+        {
+          "message": 38842,
+          "choices": [
+            { "reply": 50574 }
+          ]
+        }
+      ],
+      "why": "Draconiros in the oneiric lands (Dofus pour les noobs, «Cauchemars prémonitoires»): before the Horlemar, 38726/38727 and «Acercarte al crisol» (50428); once the Horlemar has hurt the character, he turns dragon (38736 swirl of sand, 38737 roar), «No dejarte impresionar por la nueva apariencia... y darle las gracias» (50454) closes 15207 and the quest, then his answers about the apparition (38743-38746) and «Salir del plano del sueño» (50464). Message ids of 4638 (38726, 38727) are used by the dragon form 5130 here. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Draconiros in the oneiric lands (Dofus pour les noobs, «Cauchemars prémonitoires»): before the Horlemar, 38726/38727 and «Acercarte al crisol» (50428); once the Horlemar has hurt the character, he turns dragon (38736 swirl of sand, 38737 roar), «No dejarte impresionar por la nueva apariencia... y darle las gracias» (50454) closes 15207 and the quest, then his answers about the apparition (38743-38746) and «Salir del plano del sueño» (50464). Message ids of 4638 (38726, 38727) are used by the dragon form 5130 here. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Draconiros (5130) after 2097 (Dofus pour les noobs, «Partie de chasse»: «Draconiros ... donne du sable draconique et conseille de trouver un disciple de Krûnsh»): «Te ruego que intervengas para ponerle fin a las pesadillas» (50450) starts 2098; 38747 «Acerca tu mano» (50449), the rubbing (38748, 50448), the stone's imprint (38749, 50457), the sand (38750, 50456) and where to find the disciple (38751), «Gracias... me vuelvo a Astrub» (50455) out of the dream. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Back in the crucible dream with the Horlemar known to be alive (Dofus pour les noobs, «Partie de chasse»: «Reparlez à Draconiros sous sa forme de dragon «Informer Draconiros que le Horlemar n'a pas été détruit par le sable draconique»»): 50542 closes 15695 and the quest; the dragon greets with 38743 (INFERRED: the client holds no greeting for this state) and answers 38814. Draconiros (5130): once 2097 is over, talking to him again goes on with his words about the draconic sand and the disciple of Krunsh (Dofus pour les noobs, «Partie de chasse»), which leads to 2098. Opening INFERRED. Draconiros (5130) after 2098 (Dofus pour les noobs, «Quatre contre un»: «La quête se lance dans les Contrées oniriques de Draconiros à la suite de la précédente»): 38814 goes on through 38815-38821 (50550, 50549, 50548, 50547, 50546, 50545, 50544) and the last reply (50543) starts 2099 and gives his power (21948); 50554 on 38828 gives a new fragment when the sphere is lost (INFERRED from 50561 «Pedir un nuevo fragmento»). Back with the nightmare catcher (38836, «Dame el receptáculo»): 50573 takes it (closes 15707), the crucible (38837-38839) and the vision (38840): 50576 closes 15708, then 38841/38842. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Draconiros's openings while 2099 is under way: his old greeting (38743) until the sphere is made, «Dame el receptáculo» (38836) once the four are captured, and the vision's line (38840) after the hand-in (Dofus pour les noobs, «Quatre contre un»). Draconiros (5130): once 2098 is over and 2099 is not begun, talking to him goes on with 38814 (Dofus pour les noobs, «Quatre contre un»: «La quête se lance ... à la suite de la précédente auprès de Draconiros sous sa forme de dragon»)."
+    },
+    {
+      "npc": 5131,
+      "map": 200804356,
+      "opening": 38720,
+      "lines": [
+        {
+          "message": 38720,
+          "choices": [
+            { "reply": 50419, "next": 38721, "criterion": "Qa=2097&Qo>15204&Qo<15205" }
+          ]
+        },
+        {
+          "message": 38721,
+          "choices": [
+            { "reply": 50418, "next": 38722, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21900", "beforeElement": -2097060, "takes": 21900, "marks": -2097060, "quest": 2097, "completes": 15205, "params": [[30, 15205]], "marksReached": [-2097063, -2097060, 3] },
+            { "reply": 50418, "next": 38722, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21900", "beforeElement": -2097060, "takes": 21900, "marks": -2097060 },
+            { "reply": 50421, "next": 38723, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21901", "beforeElement": -2097061, "takes": 21901, "marks": -2097061, "quest": 2097, "completes": 15205, "params": [[30, 15205]], "marksReached": [-2097063, -2097060, 3] },
+            { "reply": 50421, "next": 38723, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21901", "beforeElement": -2097061, "takes": 21901, "marks": -2097061 },
+            { "reply": 50423, "next": 38724, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21902", "beforeElement": -2097062, "takes": 21902, "marks": -2097062, "quest": 2097, "completes": 15205, "params": [[30, 15205]], "marksReached": [-2097063, -2097060, 3] },
+            { "reply": 50423, "next": 38724, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21902", "beforeElement": -2097062, "takes": 21902, "marks": -2097062 },
+            { "reply": 50425, "next": 38725, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21903", "beforeElement": -2097063, "takes": 21903, "marks": -2097063, "quest": 2097, "completes": 15205, "params": [[30, 15205]], "marksReached": [-2097063, -2097060, 3] },
+            { "reply": 50425, "next": 38725, "criterion": "Qa=2097&Qo>15204&Qo<15205&PO=21903", "beforeElement": -2097063, "takes": 21903, "marks": -2097063 }
+          ]
+        },
+        {
+          "message": 38722,
+          "choices": [
+            { "reply": 50417, "next": 38721 }
+          ]
+        },
+        {
+          "message": 38723,
+          "choices": [
+            { "reply": 50420, "next": 38721 }
+          ]
+        },
+        {
+          "message": 38724,
+          "choices": [
+            { "reply": 50422, "next": 38721 }
+          ]
+        },
+        {
+          "message": 38725,
+          "choices": [
+            { "reply": 50424, "next": 38721 }
+          ]
+        }
+      ],
+      "why": "Oneiric crucible (5131) in the oneiric lands, map centre (Dofus pour les noobs, «Cauchemars prémonitoires»: «déposez une à une toutes les pierres de cauchemar (l'ordre n'a pas d'importance)»): «Elegir una de las piedras» (50419) -> 38721 -> «Arrojar la piedra X al crisol» (50418/50421/50423/50425, takes the stone, notes a mark; the fourth closes 15205) -> its dissolving line (38722-38725) -> «Elegir otra piedra». Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Oneiric crucible (5131) in the oneiric lands, map centre (Dofus pour les noobs, «Cauchemars prémonitoires»: «déposez une à une toutes les pierres de cauchemar (l'ordre n'a pas d'importance)»): «Elegir una de las piedras» (50419) -> 38721 -> «Arrojar la piedra X al crisol» (50418/50421/50423/50425, takes the stone, notes a mark; the fourth closes 15205) -> its dissolving line (38722-38725) -> «Elegir otra piedra». Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5132,
+      "map": 200804356,
+      "opening": 38728,
+      "lines": [
+        {
+          "message": 38728,
+          "choices": [
+            { "reply": 50434, "next": 38729, "criterion": "Qa=2097&Qo>15205&Qo<15206" }
+          ]
+        },
+        {
+          "message": 38729,
+          "choices": [
+            { "reply": 50438, "next": 38730 }
+          ]
+        },
+        {
+          "message": 38730,
+          "choices": [
+            { "reply": 50431, "next": 38731 }
+          ]
+        },
+        {
+          "message": 38731,
+          "choices": [
+            { "reply": 50432, "next": 38732 }
+          ]
+        },
+        {
+          "message": 38732,
+          "choices": [
+            { "reply": 50430, "quest": 2097, "completes": 15206, "params": [[30, 15206]] }
+          ]
+        }
+      ],
+      "why": "Horlemar / Pesadillorla (5132) that appears when the last stone is in the crucible (Dofus pour les noobs, «Cauchemars prémonitoires»: «Saluer la créature», «Interroger l'apparition sur ses motivations»; it does not answer and hurts: 50431, 50432; Draconiros growls, 50430, and closes 15206). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Horlemar / Pesadillorla (5132) that appears when the last stone is in the crucible (Dofus pour les noobs, «Cauchemars prémonitoires»: «Saluer la créature», «Interroger l'apparition sur ses motivations»; it does not answer and hurts: 50431, 50432; Draconiros growls, 50430, and closes 15206). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5848,
+      "map": 207619084,
+      "opening": 42638,
+      "lines": [
+        {
+          "message": 42638,
+          "choices": [
+            { "reply": 55527, "quest": 2198 },
+            { "reply": 55528, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Tanuki mort de fatigue (2198): «S'approcher» starts the solo fight; «Rester à l'écart» leaves. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5848,
+      "map": 207620108,
+      "opening": 42638,
+      "lines": [
+        {
+          "message": 42638,
+          "choices": [
+            { "reply": 55527, "quest": 2198 },
+            { "reply": 55528, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Tanuki mort de fatigue (2198): «S'approcher» starts the solo fight; «Rester à l'écart» leaves. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5848,
+      "map": 205259777,
+      "opening": 42638,
+      "lines": [
+        {
+          "message": 42638,
+          "choices": [
+            { "reply": 55527, "quest": 2198 },
+            { "reply": 55528, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Tanuki mort de fatigue (2198): «S'approcher» starts the solo fight; «Rester à l'écart» leaves. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5848,
+      "map": 205260800,
+      "opening": 42638,
+      "lines": [
+        {
+          "message": 42638,
+          "choices": [
+            { "reply": 55527, "quest": 2198 },
+            { "reply": 55528, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Tanuki mort de fatigue (2198): «S'approcher» starts the solo fight; «Rester à l'écart» leaves. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 4638,
+      "map": 200804356,
+      "opening": 38726,
+      "lines": [
+        {
+          "message": 38726,
+          "choices": [
+            { "reply": 50426, "next": 38727, "criterion": "Qa=2097&Qo>15203&Qo<15206" },
+            { "reply": 50427, "teleport": 238553348, "criterion": "Qa=2097&Qo>15203&Qo<15206" }
+          ]
+        },
+        {
+          "message": 38727,
+          "choices": [
+            { "reply": 50428, "criterion": "Qa=2097&Qo>15203&Qo<15206" },
+            { "reply": 50429, "teleport": 238553348, "criterion": "Qa=2097&Qo>15203&Qo<15206" }
+          ]
+        }
+      ],
+      "why": "Draconiros (human form, 4638) in the oneiric lands before the Horlemar (Dofus pour les noobs, «Cauchemars prémonitoires»): 38726 «No me esperaba esto», 38727 «Echa las piedras en el crisol», «Acercarte al crisol onírico» (50428) or «Salir del mundo del sueño». The dragon form 5130 stands on this map natively; 4638 is put beside it. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Draconiros (human form, 4638) in the oneiric lands before the Horlemar (Dofus pour les noobs, «Cauchemars prémonitoires»): 38726 «No me esperaba esto», 38727 «Echa las piedras en el crisol», «Acercarte al crisol onírico» (50428) or «Salir del mundo del sueño». The dragon form 5130 stands on this map natively; 4638 is put beside it. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5823,
+      "map": 206832133,
+      "opening": 42718,
+      "lines": [
+        {
+          "message": 42718,
+          "choices": [
+            { "reply": 55628, "quest": 2198, "afterObjective": 16784, "beforeObjective": 16785, "gives": 23596, "completes": 16785, "params": [[30, 16785]] }
+          ]
+        }
+      ],
+      "why": "«Prendre la lanterne» (55628): objective 16785 «Toma un farol de Externam» gives the Farol de Externam (23596). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5824,
+      "map": 207094272,
+      "opening": 42743,
+      "lines": [
+        {
+          "message": 42743,
+          "choices": [
+            { "reply": 55668, "next": 42744, "quest": 2198 },
+            { "reply": 55665, "quest": 2198, "afterObjective": 16788, "beforeObjective": 16789, "buyPrice": 4444, "completes": 16789, "params": [[30, 16789]], "teleport": 209453066 },
+            { "reply": 55667, "next": 42745, "quest": 2198 },
+            { "reply": 55671, "quest": 2198 },
+            { "reply": 56247, "quest": 2198, "criterion": "Qa=2198&Qo>16789", "teleport": 209453066 },
+            { "reply": 56248, "quest": 2198, "criterion": "Qa=2198&Qo>16789", "buyPrice": 4444, "teleport": 209453066 },
+            { "reply": 56249, "quest": 2198, "criterion": "Qa=2198&Qo>16789" }
+          ]
+        },
+        {
+          "message": 42744,
+          "choices": [
+            { "reply": 55665, "quest": 2198, "afterObjective": 16788, "beforeObjective": 16789, "buyPrice": 4444, "completes": 16789, "params": [[30, 16789]], "teleport": 209453066 },
+            { "reply": 55667, "next": 42745, "quest": 2198 },
+            { "reply": 55671, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42745,
+          "choices": [
+            { "reply": 55666, "quest": 2198, "afterObjective": 16788, "beforeObjective": 16789, "buyPrice": 4444, "completes": 16789, "params": [[30, 16789]], "teleport": 209453066 },
+            { "reply": 55669, "quest": 2198, "dies": true },
+            { "reply": 55670, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Karon (2198 16789): the fare is 4444 kamas, charged by the reply (buyPrice); short of kamas the dialogue closes. Reply 55669 (haggling, the character dies) is added when the engine has the field. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing. Insisting on a discount (55669) kills the character: the Reaper is not haggled with (Dofus pour les noobs, «Jusqu'à leur dernier soupir»).  Once the fare is paid (16789 done): «Decirle que ya has pagado y subir a bordo» boards for free, «Pagar 4444 kamas de nuevo» pays again, «Irte a mendigar» leaves (client texts of Karon)."
+    },
+    {
+      "npc": 5261,
+      "map": 192413704,
+      "opening": 38757,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15687&Qo<15692&((Ue=-2098001&Ue!-2098011)|(Ue=-2098002&Ue!-2098012)|(Ue=-2098003&Ue!-2098013)|(Ue=-2098004&Ue!-2098014))", "message": 38776 },
+        { "criterion": "Qa=2098&Qo>15209&Qo<15686", "message": 38762 }
+      ],
+      "lines": [
+        {
+          "message": 38757,
+          "choices": [
+            { "reply": 50470, "next": 38758, "criterion": "Qa=2098&Qo=15209", "quest": 2098, "completes": 15209, "params": [[30, 15209]] },
+            { "reply": 50486, "next": 38775, "criterion": "Qa=2098&Qo>15686&Qo<15687" }
+          ]
+        },
+        {
+          "message": 38758,
+          "choices": [
+            { "reply": 50469, "next": 38759 }
+          ]
+        },
+        {
+          "message": 38759,
+          "choices": [
+            { "reply": 50468, "next": 38760 }
+          ]
+        },
+        {
+          "message": 38760,
+          "choices": [
+            { "reply": 50467, "next": 38761 }
+          ]
+        },
+        {
+          "message": 38761,
+          "choices": [
+            { "reply": 50466, "next": 38762 }
+          ]
+        },
+        {
+          "message": 38762,
+          "choices": [
+            { "reply": 50465, "criterion": "Qa=2098&Qo=15683" }
+          ]
+        },
+        {
+          "message": 38775,
+          "choices": [
+            { "reply": 50485, "next": 38776 }
+          ]
+        },
+        {
+          "message": 38776,
+          "choices": [
+            { "reply": 50484, "quest": 2098, "completes": 15687, "params": [[30, 15687]] },
+            { "reply": 50484, "criterion": "Ue=-2098001&Ue!-2098011", "marks": -2098011 },
+            { "reply": 50484, "criterion": "Ue=-2098002&Ue!-2098012", "marks": -2098012 },
+            { "reply": 50484, "criterion": "Ue=-2098003&Ue!-2098013", "marks": -2098013 },
+            { "reply": 50484, "criterion": "Ue=-2098004&Ue!-2098014", "marks": -2098014 }
+          ]
+        }
+      ],
+      "why": "Nightmare hunter (5261) in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»: he cannot help yet, he must first rid the girl Yori Khas of her nightmare): the identity talk (50470 closes 15209, then 50469, 50468, 50467, 50466 and 38758-38762, ending in «Decidir interrogar a la niña» 50465); once the nightmare is gone, 50486 -> 38775 -> 50485 -> 38776 -> «Seguir las pistas que ha propuesto el cazador» (50484) closes 15687. 50487 is not used. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Nightmare hunter (5261) in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»: he cannot help yet, he must first rid the girl Yori Khas of her nightmare): the identity talk (50470 closes 15209, then 50469, 50468, 50467, 50466 and 38758-38762, ending in «Decidir interrogar a la niña» 50465); once the nightmare is gone, 50486 -> 38775 -> 50485 -> 38776 -> «Seguir las pistas que ha propuesto el cazador» (50484) closes 15687. 50487 is not used. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Fetching the hunter back after a lost search: the reply leaves the place's mark and he goes with you again (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). Wording INFERRED (the hunter's line 38776 and reply 50484 reused)."
+    },
+    {
+      "npc": 5260,
+      "map": 192413704,
+      "opening": 38764,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15683&Qo<15685", "message": 38766 },
+        { "criterion": "Qa=2098&Qo>15685&Qo<15686", "message": 38763 }
+      ],
+      "lines": [
+        {
+          "message": 38764,
+          "choices": [
+            { "reply": 50473, "next": 38765, "criterion": "Qa=2098&Qo=15683" }
+          ]
+        },
+        {
+          "message": 38765,
+          "choices": [
+            { "reply": 50472, "next": 38766 }
+          ]
+        },
+        {
+          "message": 38766,
+          "choices": [
+            { "reply": 50471, "criterion": "Qa=2098&Qo=15683", "quest": 2098, "completes": 15683, "params": [[30, 15683]] },
+            { "reply": 50476, "next": 38767, "criterion": "Qa=2098&Qo=15685&PO=21877", "quest": 2098, "completes": 15685, "params": [[30, 15685]] }
+          ]
+        },
+        {
+          "message": 38767,
+          "choices": [
+            { "reply": 50475, "next": 38768 }
+          ]
+        },
+        {
+          "message": 38768,
+          "choices": [
+            { "reply": 50477 }
+          ]
+        },
+        {
+          "message": 38763,
+          "choices": [
+            { "reply": 50474 }
+          ]
+        }
+      ],
+      "why": "Yori Khas (5260), the girl in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»: her plush jalató turned evil, she asks for a new plush from the Feria del Trool): 50473 -> 38765 -> 50472 -> 38766 -> «Haré lo que pueda para traerte un ángel guardián» (50471, 15683); with the singing plush (21877) «Darle el peluche de tofu» (50476) takes it and closes 15685 (type 3); 38767 -> 50475 -> 38768; «Respirar la fragancia» (50477, or 50474 on coming back, 38763) starts the fight with her nightmare, the plush as ally. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Yori Khas (5260), the girl in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»: her plush jalató turned evil, she asks for a new plush from the Feria del Trool): 50473 -> 38765 -> 50472 -> 38766 -> «Haré lo que pueda para traerte un ángel guardián» (50471, 15683); with the singing plush (21877) «Darle el peluche de tofu» (50476) takes it and closes 15685 (type 3); 38767 -> 50475 -> 38768; «Respirar la fragancia» (50477, or 50474 on coming back, 38763) starts the fight with her nightmare, the plush as ally. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 7516,
+      "map": 139724293,
+      "opening": 55816,
+      "lines": [
+        {
+          "message": 55816,
+          "choices": [
+            { "reply": 75215, "next": 55821 },
+            { "reply": 75211, "next": 55817, "criterion": "Qa=2098&Qo>15683&Qo=15684" },
+            { "reply": 75213, "next": 55820, "criterion": "Qa=2098&Qo=15714&PO=21923&PO=21924&PO=21925&PO=21926&PO=21927&PO=21928&PO=21929&PO=21930&PO=21931&PO=21932&PO=21933&PO=21934", "takesAll": [21923, 21924, 21925, 21926, 21927, 21928, 21929, 21930, 21931, 21932, 21933, 21934] }
+          ]
+        },
+        {
+          "message": 55821,
+          "choices": [
+            { "reply": 75214 }
+          ]
+        },
+        {
+          "message": 55817,
+          "choices": [
+            { "reply": 75210, "next": 55818 }
+          ]
+        },
+        {
+          "message": 55818,
+          "choices": [
+            { "reply": 75209, "next": 55819 }
+          ]
+        },
+        {
+          "message": 55819,
+          "choices": [
+            { "reply": 75208, "quest": 2098, "completes": 15684, "params": [[30, 15684]] }
+          ]
+        },
+        {
+          "message": 55820,
+          "choices": [
+            { "reply": 75212, "gives": 21877, "quest": 2098, "completes": 15714, "params": [[30, 15714]] }
+          ]
+        }
+      ],
+      "why": "Hinss Hert (7516, the collector of the Foire du Trool [-11,-37]) (Dofus pour les noobs, «Partie de chasse»: one musical plush only, offered for the twelve maleficent dopeul dolls 21923-21934, which the temple dopeuls drop): the prize question (75215, 55821), «¿Tienes peluches musicales?» (75211, 55817), the little girl (75210, 55818), 75209, 55819 and «Aceptar e irte a golpear dopeuls» (75208) closes 15684; with the twelve dolls, 75213 takes them (55820) and 75212 gives the singing plush 21877 and closes 15714. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Hinss Hert (7516, the collector of the Foire du Trool [-11,-37]) (Dofus pour les noobs, «Partie de chasse»: one musical plush only, offered for the twelve maleficent dopeul dolls 21923-21934, which the temple dopeuls drop): the prize question (75215, 55821), «¿Tienes peluches musicales?» (75211, 55817), the little girl (75210, 55818), 75209, 55819 and «Aceptar e irte a golpear dopeuls» (75208) closes 15684; with the twelve dolls, 75213 takes them (55820) and 75212 gives the singing plush 21877 and closes 15714. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5261,
+      "map": 220987907,
+      "opening": 38777,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15688&Qo!15692", "message": 38779 },
+        { "criterion": "Qa=2098&Qo>15688&Qo>15689&Qo>15690&Qo>15691&Qo=15692", "message": 38782 }
+      ],
+      "lines": [
+        {
+          "message": 38777,
+          "choices": [
+            { "reply": 50494, "next": 38778, "criterion": "Qa=2098&Qo=15688" }
+          ]
+        },
+        {
+          "message": 38778,
+          "choices": [
+            { "reply": 50493, "next": 38779 }
+          ]
+        },
+        {
+          "message": 38779,
+          "choices": [
+            { "reply": 50492, "criterion": "Qa=2098&Qo=15688&(Qo=15689|Qo=15690|Qo=15691)", "quest": 2098, "completes": 15688, "params": [[30, 15688]], "chance": 80, "otherwise": 38801 },
+            { "reply": 50491, "next": 38782, "criterion": "Qa=2098&Qo=15688&Qo>15689&Qo>15690&Qo>15691", "quest": 2098, "completes": 15688, "params": [[30, 15688]], "chance": 80, "otherwise": 38801 }
+          ]
+        },
+        {
+          "message": 38782,
+          "choices": [
+            { "reply": 50490, "next": 38780, "criterion": "Qa=2098&Qo>15688&Qo>15689&Qo>15690&Qo>15691&Qo=15692" }
+          ]
+        },
+        {
+          "message": 38780,
+          "choices": [
+            { "reply": 50489, "next": 38781 }
+          ]
+        },
+        {
+          "message": 38781,
+          "choices": [
+            { "reply": 50488, "quest": 2098, "completes": 15692, "params": [[30, 15692]] }
+          ]
+        },
+        {
+          "message": 38801,
+          "choices": [
+            { "reply": 50516 }
+          ]
+        }
+      ],
+      "why": "Nightmare hunter (5261) at the Forêt Maléfique [-4,16] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50492) closes 15688 with an 80 % draw; the other 20 % he goes mad (38801) and attacks (50516). Once the other three places are done the last visit has the vision of the mine (50491, 50490, 50489) and «Iré a echar un vistazo» (50488) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Nightmare hunter (5261) at the Forêt Maléfique [-4,16] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50492) closes 15688 with an 80 % draw; the other 20 % he goes mad (38801) and attacks (50516). Once the other three places are done the last visit has the vision of the mine (50491, 50490, 50489) and «Iré a echar un vistazo» (50488) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5261,
+      "map": 147850243,
+      "opening": 38783,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15689&Qo!15692", "message": 38785 },
+        { "criterion": "Qa=2098&Qo>15689&Qo>15688&Qo>15690&Qo>15691&Qo=15692", "message": 38788 }
+      ],
+      "lines": [
+        {
+          "message": 38783,
+          "choices": [
+            { "reply": 50501, "next": 38784, "criterion": "Qa=2098&Qo=15689" }
+          ]
+        },
+        {
+          "message": 38784,
+          "choices": [
+            { "reply": 50500, "next": 38785 }
+          ]
+        },
+        {
+          "message": 38785,
+          "choices": [
+            { "reply": 50499, "criterion": "Qa=2098&Qo=15689&(Qo=15688|Qo=15690|Qo=15691)", "quest": 2098, "completes": 15689, "params": [[30, 15689]], "chance": 80, "otherwise": 38802 },
+            { "reply": 50498, "next": 38788, "criterion": "Qa=2098&Qo=15689&Qo>15688&Qo>15690&Qo>15691", "quest": 2098, "completes": 15689, "params": [[30, 15689]], "chance": 80, "otherwise": 38802 }
+          ]
+        },
+        {
+          "message": 38788,
+          "choices": [
+            { "reply": 50497, "next": 38786, "criterion": "Qa=2098&Qo>15689&Qo>15688&Qo>15690&Qo>15691&Qo=15692" }
+          ]
+        },
+        {
+          "message": 38786,
+          "choices": [
+            { "reply": 50496, "next": 38787 }
+          ]
+        },
+        {
+          "message": 38787,
+          "choices": [
+            { "reply": 50495, "quest": 2098, "completes": 15692, "params": [[30, 15692]] }
+          ]
+        },
+        {
+          "message": 38802,
+          "choices": [
+            { "reply": 50517 }
+          ]
+        }
+      ],
+      "why": "Nightmare hunter (5261) at the Forêt Sombre [-12,-12] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50499) closes 15689 with an 80 % draw; the other 20 % he goes mad (38802) and attacks (50517). Once the other three places are done the last visit has the vision of the mine (50498, 50497, 50496) and «Iré a echar un vistazo» (50495) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Nightmare hunter (5261) at the Forêt Sombre [-12,-12] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50499) closes 15689 with an 80 % draw; the other 20 % he goes mad (38802) and attacks (50517). Once the other three places are done the last visit has the vision of the mine (50498, 50497, 50496) and «Iré a echar un vistazo» (50495) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5261,
+      "map": 178257922,
+      "opening": 38789,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15690&Qo!15692", "message": 38791 },
+        { "criterion": "Qa=2098&Qo>15690&Qo>15688&Qo>15689&Qo>15691&Qo=15692", "message": 38794 }
+      ],
+      "lines": [
+        {
+          "message": 38789,
+          "choices": [
+            { "reply": 50508, "next": 38790, "criterion": "Qa=2098&Qo=15690" }
+          ]
+        },
+        {
+          "message": 38790,
+          "choices": [
+            { "reply": 50507, "next": 38791 }
+          ]
+        },
+        {
+          "message": 38791,
+          "choices": [
+            { "reply": 50506, "criterion": "Qa=2098&Qo=15690&(Qo=15688|Qo=15689|Qo=15691)", "quest": 2098, "completes": 15690, "params": [[30, 15690]], "chance": 80, "otherwise": 38803 },
+            { "reply": 50505, "next": 38794, "criterion": "Qa=2098&Qo=15690&Qo>15688&Qo>15689&Qo>15691", "quest": 2098, "completes": 15690, "params": [[30, 15690]], "chance": 80, "otherwise": 38803 }
+          ]
+        },
+        {
+          "message": 38794,
+          "choices": [
+            { "reply": 50504, "next": 38792, "criterion": "Qa=2098&Qo>15690&Qo>15688&Qo>15689&Qo>15691&Qo=15692" }
+          ]
+        },
+        {
+          "message": 38792,
+          "choices": [
+            { "reply": 50503, "next": 38793 }
+          ]
+        },
+        {
+          "message": 38793,
+          "choices": [
+            { "reply": 50502, "quest": 2098, "completes": 15692, "params": [[30, 15692]] }
+          ]
+        },
+        {
+          "message": 38803,
+          "choices": [
+            { "reply": 50518 }
+          ]
+        }
+      ],
+      "why": "Nightmare hunter (5261) at the Cimetière des Torturés [-15,39] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50506) closes 15690 with an 80 % draw; the other 20 % he goes mad (38803) and attacks (50518). Once the other three places are done the last visit has the vision of the mine (50505, 50504, 50503) and «Iré a echar un vistazo» (50502) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Nightmare hunter (5261) at the Cimetière des Torturés [-15,39] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50506) closes 15690 with an 80 % draw; the other 20 % he goes mad (38803) and attacks (50518). Once the other three places are done the last visit has the vision of the mine (50505, 50504, 50503) and «Iré a echar un vistazo» (50502) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5261,
+      "map": 206831621,
+      "opening": 38795,
+      "openings": [
+        { "criterion": "Qa=2098&Qo>15691&Qo!15692", "message": 38797 },
+        { "criterion": "Qa=2098&Qo>15691&Qo>15688&Qo>15689&Qo>15690&Qo=15692", "message": 38800 }
+      ],
+      "lines": [
+        {
+          "message": 38795,
+          "choices": [
+            { "reply": 50515, "next": 38796, "criterion": "Qa=2098&Qo=15691" }
+          ]
+        },
+        {
+          "message": 38796,
+          "choices": [
+            { "reply": 50514, "next": 38797 }
+          ]
+        },
+        {
+          "message": 38797,
+          "choices": [
+            { "reply": 50513, "criterion": "Qa=2098&Qo=15691&(Qo=15688|Qo=15689|Qo=15690)", "quest": 2098, "completes": 15691, "params": [[30, 15691]], "chance": 80, "otherwise": 38804 },
+            { "reply": 50512, "next": 38800, "criterion": "Qa=2098&Qo=15691&Qo>15688&Qo>15689&Qo>15690", "quest": 2098, "completes": 15691, "params": [[30, 15691]], "chance": 80, "otherwise": 38804 }
+          ]
+        },
+        {
+          "message": 38800,
+          "choices": [
+            { "reply": 50511, "next": 38798, "criterion": "Qa=2098&Qo>15691&Qo>15688&Qo>15689&Qo>15690&Qo=15692" }
+          ]
+        },
+        {
+          "message": 38798,
+          "choices": [
+            { "reply": 50510, "next": 38799 }
+          ]
+        },
+        {
+          "message": 38799,
+          "choices": [
+            { "reply": 50509, "quest": 2098, "completes": 15692, "params": [[30, 15692]] }
+          ]
+        },
+        {
+          "message": 38804,
+          "choices": [
+            { "reply": 50519 }
+          ]
+        }
+      ],
+      "why": "Nightmare hunter (5261) at the île de Grobe [34,-40] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50513) closes 15691 with an 80 % draw; the other 20 % he goes mad (38804) and attacks (50519). Once the other three places are done the last visit has the vision of the mine (50512, 50511, 50510) and «Iré a echar un vistazo» (50509) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Nightmare hunter (5261) at the île de Grobe [34,-40] (Dofus pour les noobs, «Partie de chasse»: he comes along and notices nothing; a fight may start at random, and losing it still updates the quest). Waiting (50513) closes 15691 with an 80 % draw; the other 20 % he goes mad (38804) and attacks (50519). Once the other three places are done the last visit has the vision of the mine (50512, 50511, 50510) and «Iré a echar un vistazo» (50509) closes 15692. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5261,
+      "map": 188484106,
+      "opening": 38801,
+      "lines": [
+        {
+          "message": 38801,
+          "choices": [
+            { "reply": 50516 }
+          ]
+        }
+      ],
+      "why": "The nightmare hunter gone mad in the Astrub quarry [10,-19] (Dofus pour les noobs, «Partie de chasse»: «parlez au Chasseur de cauchemars qui est devenu fou ... Un combat se lance contre le chasseur, il s'effectue seul»): his madness line 38801 and «Defenderte del ataque repentino» (50516) start the fight; INFERRED: the client's four madness lines belong to the four places, the quarry reuses the first. The nightmare hunter gone mad in the Astrub quarry [10,-19] (Dofus pour les noobs, «Partie de chasse»: «parlez au Chasseur de cauchemars qui est devenu fou ... Un combat se lance contre le chasseur, il s'effectue seul»): his madness line 38801 and «Defenderte del ataque repentino» (50516) start the fight; INFERRED: the client's four madness lines belong to the four places, the quarry reuses the first."
+    },
+    {
+      "npc": 5132,
+      "map": 188484106,
+      "opening": 38805,
+      "lines": [
+        {
+          "message": 38805,
+          "choices": [
+            { "reply": 50520, "next": 38733 }
+          ]
+        },
+        {
+          "message": 38733,
+          "choices": [
+            { "reply": 50521, "quest": 2098, "completes": 15694, "params": [[30, 15694]] }
+          ]
+        }
+      ],
+      "why": "The Horlemar in the quarry (Dofus pour les noobs, «Partie de chasse»: «Libérer la magie du sable draconique»; the powder only splits it in four): 50520 -> 38733 -> «Ver el polvo luminiscente arremolinarse» (50521) closes 15694 and the four Pesadillorlas take its place. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). The Horlemar in the quarry (Dofus pour les noobs, «Partie de chasse»: «Libérer la magie du sable draconique»; the powder only splits it in four): 50520 -> 38733 -> «Ver el polvo luminiscente arremolinarse» (50521) closes 15694 and the four Pesadillorlas take its place. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5282,
+      "map": 188484106,
+      "opening": 38806,
+      "lines": [
+        {
+          "message": 38806,
+          "choices": [
+            { "reply": 50524, "next": 38807, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+          ]
+        },
+        {
+          "message": 38807,
+          "choices": [
+            { "reply": 50522 }
+          ]
+        }
+      ],
+      "why": "Pesadillorla pernicioso 5282, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla pernicioso 5282, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5283,
+      "map": 188484106,
+      "opening": 38808,
+      "lines": [
+        {
+          "message": 38808,
+          "choices": [
+            { "reply": 50529, "next": 38809, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+          ]
+        },
+        {
+          "message": 38809,
+          "choices": [
+            { "reply": 50527 }
+          ]
+        }
+      ],
+      "why": "Pesadillorla pernicioso 5283, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla pernicioso 5283, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5291,
+      "map": 188484106,
+      "opening": 38810,
+      "lines": [
+        {
+          "message": 38810,
+          "choices": [
+            { "reply": 50534, "next": 38811, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+          ]
+        },
+        {
+          "message": 38811,
+          "choices": [
+            { "reply": 50532 }
+          ]
+        }
+      ],
+      "why": "Pesadillorla pernicioso 5291, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla pernicioso 5291, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5292,
+      "map": 188484106,
+      "opening": 38812,
+      "lines": [
+        {
+          "message": 38812,
+          "choices": [
+            { "reply": 50539, "next": 38813, "criterion": "Qa=2098&Qo>15694&Qo<15695&PO!21947", "gives": 21947 }
+          ]
+        },
+        {
+          "message": 38813,
+          "choices": [
+            { "reply": 50537 }
+          ]
+        }
+      ],
+      "why": "Pesadillorla pernicioso 5292, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla pernicioso 5292, one of the four the Horlemar splits into (Dofus pour les noobs, «Partie de chasse»: «Constater que le sable draconique a disparu et sentir la terreur vous envahir» then «S'enfuir immédiatement pour avertir Draconiros», which gives the curse «Terreur nocturne», item 21947). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 4638,
+      "map": 238553348,
+      "opening": 32574,
+      "openings": [
+        { "criterion": "Qa=2099&Qo=15707", "message": 38836 },
+        { "criterion": "Qa=2099&Qo>15707&Qo=15708", "message": 38840 },
+        { "criterion": "Qa=2099&Qo<15697", "message": 38743 },
+        { "criterion": "Qa=2098&Qo>15694&Qo<15695", "message": 38743 },
+        { "criterion": "Qa=2097&Qo>15190&Qo<15191", "message": 38640 }
+      ],
+      "lines": [
+        {
+          "message": 32574,
+          "choices": [
+            { "reply": 50314, "next": 38640, "criterion": "Qa=2097&Qo>15190&Qo<15191" },
+            { "reply": 81733 }
+          ]
+        },
+        {
+          "message": 38640,
+          "choices": [
+            { "reply": 50318, "next": 38641 }
+          ]
+        },
+        {
+          "message": 38641,
+          "choices": [
+            { "reply": 50317, "next": 38642 }
+          ]
+        },
+        {
+          "message": 38642,
+          "choices": [
+            { "reply": 50316, "next": 38643 }
+          ]
+        },
+        {
+          "message": 38643,
+          "choices": [
+            { "reply": 50315, "quest": 2097, "completes": 15191, "params": [[30, 15191]] }
+          ]
+        },
+        {
+          "message": 38743,
+          "choices": [
+            { "reply": 50542, "next": 38814, "criterion": "Qa=2098&Qo>15694&Qo<15695", "quest": 2098, "completes": 15695, "params": [[30, 15695]] },
+            { "reply": 50561, "next": 38828, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
+          ]
+        },
+        {
+          "message": 38814,
+          "choices": [
+            { "reply": 50550, "next": 38815 }
+          ]
+        },
+        {
+          "message": 38815,
+          "choices": [
+            { "reply": 50549, "next": 38816 }
+          ]
+        },
+        {
+          "message": 38816,
+          "choices": [
+            { "reply": 50548, "next": 38817 }
+          ]
+        },
+        {
+          "message": 38817,
+          "choices": [
+            { "reply": 50547, "next": 38818 }
+          ]
+        },
+        {
+          "message": 38818,
+          "choices": [
+            { "reply": 50546, "next": 38819 }
+          ]
+        },
+        {
+          "message": 38819,
+          "choices": [
+            { "reply": 50545, "next": 38820 }
+          ]
+        },
+        {
+          "message": 38820,
+          "choices": [
+            { "reply": 50544, "next": 38821 }
+          ]
+        },
+        {
+          "message": 38821,
+          "choices": [
+            { "reply": 50543, "startsQuest": 2099, "params": [[34, 2099]], "gives": 21948, "criterion": "Qf=2098&Qf!2099&Qa!2099" }
+          ]
+        },
+        {
+          "message": 38828,
+          "choices": [
+            { "reply": 50554, "gives": 21948, "criterion": "Qa=2099&Qo<15697&PO!21948&PO!21878" }
+          ]
+        },
+        {
+          "message": 38836,
+          "choices": [
+            { "reply": 50573, "next": 38837, "criterion": "Qa=2099&Qo=15707&PO=21878", "takes": 21878, "quest": 2099, "completes": 15707, "params": [[30, 15707]] }
+          ]
+        },
+        {
+          "message": 38837,
+          "choices": [
+            { "reply": 50572, "next": 38838 }
+          ]
+        },
+        {
+          "message": 38838,
+          "choices": [
+            { "reply": 50571, "next": 38839 }
+          ]
+        },
+        {
+          "message": 38839,
+          "choices": [
+            { "reply": 50570, "next": 38840 }
+          ]
+        },
+        {
+          "message": 38840,
+          "choices": [
+            { "reply": 50576, "next": 38841, "criterion": "Qa=2099&Qo=15708", "quest": 2099, "completes": 15708, "params": [[30, 15708]] },
+            { "reply": 50989, "criterion": "Qa!2099" }
+          ]
+        },
+        {
+          "message": 38841,
+          "choices": [
+            { "reply": 50575, "next": 38842 }
+          ]
+        },
+        {
+          "message": 38842,
+          "choices": [
+            { "reply": 50574 }
+          ]
+        }
+      ],
+      "why": "Draconiros in his dream room, map 238553348 (the client data puts 2097's objective 15191 on 195559424, a map the 3.6 client has no MapsInformation entry for and cannot load): the 2097 talk, same lines as his general tree. Reply order INFERRED. Draconiros in the dragon's dream room (map 195559424, where the client data puts 2097's objective 15191): the 2097 talk, same lines as his general tree. Reply order INFERRED. 2098 end on the loadable dream map 238553348 (Dofus pour les noobs, «Partie de chasse»: «Informer Draconiros que le Horlemar n'a pas ete detruit par le sable draconique»): 2098's step line 38743 and the hand-in reply 50542 -> 38814 close 15695, as the 5130 tree of 200804356 does. Draconiros in his dream room (Dofus pour les noobs, «Quatre contre un»): after 2098's hand-in (38814) the talk goes on with the dragon's own lines 38815-38821 and the last reply starts 2099 and gives his power (21948); the hand-in of the nightmare catcher and the vision (38836-38842) as on the dragon's tree of the crucible room. Openings while 2099 is under way, as on the crucible room's tree."
+    },
+    {
+      "npc": 5262,
+      "map": 120061956,
+      "opening": 38829,
+      "lines": [
+        {
+          "message": 38829,
+          "choices": [
+            { "reply": 50565, "next": 38830, "criterion": "Qa=2099&Qo=15697" }
+          ]
+        },
+        {
+          "message": 38830,
+          "names": true,
+          "choices": [
+            { "reply": 50564, "next": 38831 }
+          ]
+        },
+        {
+          "message": 38831,
+          "choices": [
+            { "reply": 50563, "next": 38832 }
+          ]
+        },
+        {
+          "message": 38832,
+          "names": true,
+          "choices": [
+            { "reply": 50562, "quest": 2099, "completes": 15697, "params": [[30, 15697]] }
+          ]
+        }
+      ],
+      "why": "Pastora de los sueños (5262), the adept of Eiwech of Tainela [-1,-31] (Dofus pour les noobs, «Quatre contre un»: «Parlez à la Bergère des rêves qui va vous donner des indices pour trouver des lieux de repos»): the hello (50565), 38830, «Sí, así es» (50564), the hints (38831), 38832 and «Darle las gracias e irte a buscar lugares de descanso» (50562) closes 15697. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pastora de los sueños (5262), the adept of Eiwech of Tainela [-1,-31] (Dofus pour les noobs, «Quatre contre un»: «Parlez à la Bergère des rêves qui va vous donner des indices pour trouver des lieux de repos»): the hello (50565), 38830, «Sí, así es» (50564), the hints (38831), 38832 and «Darle las gracias e irte a buscar lugares de descanso» (50562) closes 15697. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5294,
+      "map": 95684099,
+      "opening": 38833,
+      "lines": [
+        {
+          "message": 38833,
+          "choices": [
+            { "reply": 50566, "next": 38834, "criterion": "Qa=2099&Qo=15702" }
+          ]
+        },
+        {
+          "message": 38834,
+          "choices": [
+            { "reply": 50567, "next": 38835 }
+          ]
+        },
+        {
+          "message": 38835,
+          "choices": [
+            { "reply": 50568, "quest": 2099, "completes": 15702, "params": [[30, 15702]] }
+          ]
+        }
+      ],
+      "why": "Jalatón onírico (5294) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Jalatón onírico (5294) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5292,
+      "map": 95684099,
+      "opening": 38813,
+      "lines": [
+        {
+          "message": 38813,
+          "choices": [
+            { "reply": 50541, "criterion": "Qa=2099&Qo=15703" }
+          ]
+        }
+      ],
+      "why": "Pesadillorla 5292 at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50541) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla 5292 at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50541) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5294,
+      "map": 88605700,
+      "opening": 38833,
+      "lines": [
+        {
+          "message": 38833,
+          "choices": [
+            { "reply": 50566, "next": 38834, "criterion": "Qa=2099&Qo=15702" }
+          ]
+        },
+        {
+          "message": 38834,
+          "choices": [
+            { "reply": 50567, "next": 38835 }
+          ]
+        },
+        {
+          "message": 38835,
+          "choices": [
+            { "reply": 50568, "quest": 2099, "completes": 15702, "params": [[30, 15702]] }
+          ]
+        }
+      ],
+      "why": "Jalatón onírico (5294) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Jalatón onírico (5294) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5283,
+      "map": 88605700,
+      "opening": 38809,
+      "lines": [
+        {
+          "message": 38809,
+          "choices": [
+            { "reply": 50531, "criterion": "Qa=2099&Qo=15704" }
+          ]
+        }
+      ],
+      "why": "Pesadillorla 5283 at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50531) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla 5283 at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50531) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5294,
+      "map": 54537239,
+      "opening": 38833,
+      "lines": [
+        {
+          "message": 38833,
+          "choices": [
+            { "reply": 50566, "next": 38834, "criterion": "Qa=2099&Qo=15702" }
+          ]
+        },
+        {
+          "message": 38834,
+          "choices": [
+            { "reply": 50567, "next": 38835 }
+          ]
+        },
+        {
+          "message": 38835,
+          "choices": [
+            { "reply": 50568, "quest": 2099, "completes": 15702, "params": [[30, 15702]] }
+          ]
+        }
+      ],
+      "why": "Jalatón onírico (5294) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Jalatón onírico (5294) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5291,
+      "map": 54537239,
+      "opening": 38811,
+      "lines": [
+        {
+          "message": 38811,
+          "choices": [
+            { "reply": 50536, "criterion": "Qa=2099&Qo=15705" }
+          ]
+        }
+      ],
+      "why": "Pesadillorla 5291 at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50536) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla 5291 at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50536) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5294,
+      "map": 183768074,
+      "opening": 38833,
+      "lines": [
+        {
+          "message": 38833,
+          "choices": [
+            { "reply": 50566, "next": 38834, "criterion": "Qa=2099&Qo=15702" }
+          ]
+        },
+        {
+          "message": 38834,
+          "choices": [
+            { "reply": 50567, "next": 38835 }
+          ]
+        },
+        {
+          "message": 38835,
+          "choices": [
+            { "reply": 50568, "quest": 2099, "completes": 15702, "params": [[30, 15702]] }
+          ]
+        }
+      ],
+      "why": "Jalatón onírico (5294) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Jalatón onírico (5294) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»: «parlez à l'un des quatre Boufton onirique pour «Dire que vous êtes prêt à déclencher les hostilités» et ainsi activer le pouvoir des runes»): scratching its head (50566), the far murmur (50567) and «Estoy dispuesto a declarar la guerra» (50568) closes 15702 (one of the four is enough). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5282,
+      "map": 183768074,
+      "opening": 38807,
+      "lines": [
+        {
+          "message": 38807,
+          "choices": [
+            { "reply": 50526, "criterion": "Qa=2099&Qo=15706" }
+          ]
+        }
+      ],
+      "why": "Pesadillorla 5282 at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50526) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Pesadillorla 5282 at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»: «Équipez votre Attrape Cauchemar ... puis parlez au Horlemar pour lancer le combat»): «Capturar al pesadillorla con el atrapapesadillas» (50526) starts the fight, alone. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5824,
+      "map": 209453066,
+      "opening": 42737,
+      "lines": [
+        {
+          "message": 42737,
+          "choices": [
+            { "reply": 55655, "quest": 2198, "afterObjective": 16789, "beforeObjective": 16790, "completes": 16790, "params": [[30, 16790]], "teleport": 209454090 },
+            { "reply": 55656, "quest": 2198, "teleport": 206831621 }
+          ]
+        }
+      ],
+      "why": "Karon on the junk (2198 16790): «Seguir con la travesía» closes «Navega sobre el río Akeranzu» and sails on to the Ether. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5824,
+      "map": 209454090,
+      "opening": 42741,
+      "openings": [
+        { "criterion": "Qa=2198&Qo>16791", "message": 42740 }
+      ],
+      "lines": [
+        {
+          "message": 42741,
+          "choices": [
+            { "reply": 55659, "quest": 2198 },
+            { "reply": 55660, "quest": 2198 },
+            { "reply": 55661, "quest": 2198, "teleport": 206831621 }
+          ]
+        },
+        {
+          "message": 42740,
+          "choices": [
+            { "reply": 55657, "quest": 2198, "teleport": 209455114 },
+            { "reply": 55658, "quest": 2198, "teleport": 206831621 }
+          ]
+        }
+      ],
+      "why": "Karon in the Ether (2198 16791): «Enfrentarte a los lémures» starts the fight; once won, «Navegar río abajo» sails on. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5824,
+      "map": 209455114,
+      "opening": 42742,
+      "lines": [
+        {
+          "message": 42742,
+          "choices": [
+            { "reply": 55663, "quest": 2198, "afterObjective": 16791, "beforeObjective": 16792, "completes": 16792, "params": [[30, 16792]], "teleport": 209456138 },
+            { "reply": 55664, "quest": 2198, "teleport": 206831621 }
+          ]
+        }
+      ],
+      "why": "Karon downstream (2198 16792): «Seguir con la travesía» closes «Retoma el viaje a lo largo del río». Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5824,
+      "map": 209456138,
+      "opening": 42739,
+      "lines": [
+        {
+          "message": 42739,
+          "choices": [
+            { "reply": 55653, "quest": 2198, "criterion": "Qo>16793", "afterObjective": 16793, "beforeObjective": 16794, "completes": 16794, "params": [[30, 16794]], "teleport": 209457162 },
+            { "reply": 55651, "quest": 2198, "teleport": 206831621 }
+          ]
+        }
+      ],
+      "why": "Karon at the ruins of lost dreams (2198 16794): once the visitor is greeted, «Continuar el viaje» sails to the shore of the Sea of Dust. The call to the visitor (55652) is not a separate step here: the visitor is already on the map. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5827,
+      "map": 209456138,
+      "opening": 42750,
+      "lines": [
+        {
+          "message": 42750,
+          "choices": [
+            { "reply": 55686, "next": 42751, "quest": 2198 },
+            { "reply": 55680, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42751,
+          "choices": [
+            { "reply": 55685, "next": 42752, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42752,
+          "choices": [
+            { "reply": 55684, "next": 42753, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42753,
+          "choices": [
+            { "reply": 55682, "next": 42755, "quest": 2198 },
+            { "reply": 55683, "next": 42754, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42754,
+          "choices": [
+            { "reply": 55682, "next": 42755, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42755,
+          "choices": [
+            { "reply": 55681, "quest": 2198, "afterObjective": 16792, "beforeObjective": 16793, "completes": 16793, "params": [[30, 16793]] }
+          ]
+        }
+      ],
+      "why": "The visitor passing through (2198 16793): he thinks the place is a creation of the character's mind; answering that it recalls the Domaine des Dieux closes «Saluda al visitante». Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5825,
+      "map": 209457162,
+      "opening": 42761,
+      "openings": [
+        { "criterion": "Qa=2198&Qo>16795&Qo<16797", "message": 42766 },
+        { "criterion": "Qa=2198&Qo>16796", "message": 42768 }
+      ],
+      "lines": [
+        {
+          "message": 42761,
+          "choices": [
+            { "reply": 55689, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42766,
+          "choices": [
+            { "reply": 55702, "next": 42767, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42767,
+          "choices": [
+            { "reply": 55701, "next": 42769, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42769,
+          "choices": [
+            { "reply": 55699, "next": 42770, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42770,
+          "choices": [
+            { "reply": 55709, "next": 42771, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42771,
+          "choices": [
+            { "reply": 55708, "next": 42772, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42772,
+          "choices": [
+            { "reply": 55707, "next": 42773, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42773,
+          "choices": [
+            { "reply": 55706, "next": 42774, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42774,
+          "choices": [
+            { "reply": 55703, "next": 42775, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42775,
+          "choices": [
+            { "reply": 55705, "next": 42776, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42776,
+          "choices": [
+            { "reply": 55704, "next": 42777, "quest": 2198, "gives": 23599 }
+          ]
+        },
+        {
+          "message": 42777,
+          "choices": [
+            { "reply": 55711, "next": 42778, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42778,
+          "choices": [
+            { "reply": 55710, "quest": 2198, "afterObjective": 16795, "beforeObjective": 16796, "completes": 16796, "params": [[30, 16796]] }
+          ]
+        },
+        {
+          "message": 42768,
+          "choices": []
+        }
+      ],
+      "why": "The wandering guide on the shore (2198 16795-16796): «Ayudar al guía errante a vencer a los lémures» starts the fight; afterwards he tells the ronin's story and hands over the hoshinotama globe (23599). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5826,
+      "map": 209457162,
+      "opening": 42759,
+      "openings": [
+        { "criterion": "Qa=2198&Qo>16795", "message": 42760 }
+      ],
+      "lines": [
+        {
+          "message": 42759,
+          "choices": []
+        },
+        {
+          "message": 42760,
+          "choices": []
+        }
+      ],
+      "why": "The adventurous soul, scared before the fight and thankful after it (2198 16795). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5911,
+      "map": 209191171,
+      "opening": 42667,
+      "lines": [
+        {
+          "message": 42667,
+          "choices": [
+            { "reply": 55562, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "The kitsou of the west wind (2198 16798): «Tratar de llevarte el secreto guardado por los kitsus» starts the fight. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5913,
+      "map": 209193217,
+      "opening": 42669,
+      "lines": [
+        {
+          "message": 42669,
+          "choices": [
+            { "reply": 55564, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "The kitsou of the east wind (2198 16799): «Tratar de llevarte el secreto guardado por los kitsus» starts the fight. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5914,
+      "map": 209192198,
+      "opening": 42670,
+      "lines": [
+        {
+          "message": 42670,
+          "choices": [
+            { "reply": 55565, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "The kitsou of the north wind (2198 16800): «Tratar de llevarte el secreto guardado por los kitsus» starts the fight. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5912,
+      "map": 209192193,
+      "opening": 42668,
+      "lines": [
+        {
+          "message": 42668,
+          "choices": [
+            { "reply": 55563, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "The kitsou of the south wind (2198 16801): «Tratar de llevarte el secreto guardado por los kitsus» starts the fight. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
+    },
+    {
+      "npc": 5907,
+      "map": 210243586,
+      "opening": 42616,
+      "lines": [
+        {
+          "message": 42616,
+          "choices": [
+            { "reply": 55517, "next": 42617, "quest": 2180 }
+          ]
+        },
+        {
+          "message": 42617,
+          "choices": [
+            { "reply": 55518, "quest": 2180, "afterObjective": 16871, "beforeObjective": 16900, "gives": 23577, "completes": 16900, "params": [[30, 16900]] }
+          ]
+        }
+      ],
+      "why": "The kitsunebi of Kumijo (2180 16900): «Acercar la mano al fuego» twice gives the flame (23577) and closes «Llévate una llama del kitsunebi de Kumijo». Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5841,
+      "map": 209453058,
+      "opening": 42853,
+      "lines": [
+        {
+          "message": 42853,
+          "choices": [
+            { "reply": 55803, "next": 42854, "quest": 2180, "afterObjective": 16905, "beforeObjective": 16922 },
+            { "reply": 56006, "next": 42961, "quest": 2180, "afterObjective": 16913, "beforeObjective": 16914 },
+            { "reply": 56008, "next": 42966, "quest": 2180, "afterObjective": 16914, "criterion": "PO!23705" }
+          ]
+        },
+        {
+          "message": 42854,
+          "choices": [
+            { "reply": 55802, "next": 42855, "quest": 2180, "afterObjective": 16905, "beforeObjective": 16922 }
+          ]
+        },
+        {
+          "message": 42855,
+          "choices": [
+            { "reply": 55805, "next": 42856, "quest": 2180, "completes": 16922, "params": [[30, 16922]], "afterObjective": 16905, "beforeObjective": 16922 }
+          ]
+        },
+        {
+          "message": 42856,
+          "choices": [
+            { "reply": 56107, "quest": 2180 }
+          ]
+        },
+        {
+          "message": 42961,
+          "choices": [
+            { "reply": 56005, "next": 42962, "quest": 2180, "afterObjective": 16913, "beforeObjective": 16914 }
+          ]
+        },
+        {
+          "message": 42962,
+          "choices": [
+            { "reply": 56004, "next": 42963, "quest": 2180, "afterObjective": 16913, "beforeObjective": 16914 }
+          ]
+        },
+        {
+          "message": 42963,
+          "choices": [
+            { "reply": 56003, "next": 42964, "quest": 2180, "afterObjective": 16913, "beforeObjective": 16914 }
+          ]
+        },
+        {
+          "message": 42964,
+          "choices": [
+            { "reply": 56002, "next": 42965, "quest": 2180, "afterObjective": 16913, "beforeObjective": 16914, "completes": 16914, "params": [[30, 16914]] }
+          ]
+        },
+        {
+          "message": 42965,
+          "choices": [
+            { "reply": 56001, "quest": 2180, "afterObjective": 16914, "gives": 23705, "criterion": "PO!23705" }
+          ]
+        },
+        {
+          "message": 42966,
+          "choices": [
+            { "reply": 56007, "quest": 2180, "afterObjective": 16914, "gives": 23705, "criterion": "PO!23705" }
+          ]
+        }
+      ],
+      "why": "Hakamori (2180 16922): her magic fights the curse but not the Cima Maldita; she asks for the soul thief's grimoire and sends the player to Melazutam. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. Hakamori (2180 16914): the grimoire is handed over, she ties the charm 23705 (30 minutes) and renews it on request. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts. The grimoire stays in the bag (the give-item objective 16914 needs it held when the reply completes); the charm 23705 is handed over on the closing reply."
+    },
+    {
+      "npc": 5839,
+      "map": 209454088,
+      "opening": 42891,
+      "lines": [
+        {
+          "message": 42891,
+          "choices": [
+            { "reply": 55853, "next": 42892, "quest": 2180, "afterObjective": 16922, "beforeObjective": 16906 },
+            { "reply": 55860, "next": 42900, "quest": 2180, "afterObjective": 16908, "beforeObjective": 16909 },
+            { "reply": 55863, "next": 42902, "quest": 2180, "afterObjective": 16909, "beforeObjective": 16910, "criterion": "PO=23578" }
+          ]
+        },
+        {
+          "message": 42892,
+          "choices": [
+            { "reply": 55852, "next": 42893, "quest": 2180, "afterObjective": 16922, "beforeObjective": 16906 }
+          ]
+        },
+        {
+          "message": 42893,
+          "choices": [
+            { "reply": 55851, "next": 42894, "quest": 2180, "afterObjective": 16922, "beforeObjective": 16906 }
+          ]
+        },
+        {
+          "message": 42894,
+          "choices": [
+            { "reply": 55850, "quest": 2180, "afterObjective": 16922, "beforeObjective": 16906, "completes": 16906, "params": [[30, 16906]] }
+          ]
+        },
+        {
+          "message": 42900,
+          "choices": [
+            { "reply": 55859, "next": 42901, "quest": 2180, "afterObjective": 16908, "beforeObjective": 16909 }
+          ]
+        },
+        {
+          "message": 42901,
+          "choices": [
+            { "reply": 55858, "quest": 2180, "afterObjective": 16908, "beforeObjective": 16909, "completes": 16909, "params": [[30, 16909]] }
+          ]
+        },
+        {
+          "message": 42902,
+          "choices": [
+            { "reply": 55862, "next": 42903, "quest": 2180, "afterObjective": 16909, "beforeObjective": 16910 }
+          ]
+        },
+        {
+          "message": 42903,
+          "choices": [
+            { "reply": 55861, "quest": 2180, "afterObjective": 16909, "beforeObjective": 16910, "completes": 16910, "params": [[30, 16910]] }
+          ]
+        }
+      ],
+      "why": "Melazutam (2180 16906, 16909, 16910): the three tombs, the grave for Tonam Etamwa and the engraving tool shown (kept: it is equipped later). Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5840,
+      "map": 207094785,
+      "opening": 42896,
+      "lines": [
+        {
+          "message": 42896,
+          "choices": [
+            { "reply": 55857, "next": 42897, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42897,
+          "choices": [
+            { "reply": 55856, "next": 42898, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42898,
+          "choices": [
+            { "reply": 55855, "next": 42899, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42899,
+          "choices": [
+            { "reply": 55854, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908, "completes": 16908, "params": [[30, 16908]] }
+          ]
+        }
+      ],
+      "why": "The tortured spirit of Tonam Etamwa (2180 16908): he wants a named grave before giving up his grimoire. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5840,
+      "map": 207095812,
+      "opening": 42896,
+      "lines": [
+        {
+          "message": 42896,
+          "choices": [
+            { "reply": 55857, "next": 42897, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42897,
+          "choices": [
+            { "reply": 55856, "next": 42898, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42898,
+          "choices": [
+            { "reply": 55855, "next": 42899, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42899,
+          "choices": [
+            { "reply": 55854, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908, "completes": 16908, "params": [[30, 16908]] }
+          ]
+        }
+      ],
+      "why": "The tortured spirit of Tonam Etamwa (2180 16908): he wants a named grave before giving up his grimoire. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5840,
+      "map": 207095302,
+      "opening": 42896,
+      "lines": [
+        {
+          "message": 42896,
+          "choices": [
+            { "reply": 55857, "next": 42897, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42897,
+          "choices": [
+            { "reply": 55856, "next": 42898, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42898,
+          "choices": [
+            { "reply": 55855, "next": 42899, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908 }
+          ]
+        },
+        {
+          "message": 42899,
+          "choices": [
+            { "reply": 55854, "quest": 2180, "afterObjective": 16907, "beforeObjective": 16908, "completes": 16908, "params": [[30, 16908]] }
+          ]
+        }
+      ],
+      "why": "The tortured spirit of Tonam Etamwa (2180 16908): he wants a named grave before giving up his grimoire. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5927,
+      "map": 206831618,
+      "opening": 42958,
+      "lines": [
+        {
+          "message": 42958,
+          "choices": [
+            { "reply": 56000, "next": 42959, "quest": 2180, "afterObjective": 16911, "beforeObjective": 16912 }
+          ]
+        },
+        {
+          "message": 42959,
+          "choices": [
+            { "reply": 55999, "next": 42960, "quest": 2180, "afterObjective": 16911, "beforeObjective": 16912 }
+          ]
+        },
+        {
+          "message": 42960,
+          "choices": [
+            { "reply": 55998, "quest": 2180, "afterObjective": 16911, "beforeObjective": 16912, "completes": 16912, "params": [[30, 16912]] }
+          ]
+        }
+      ],
+      "why": "The appeased spirit of Tonam Etamwa (2180 16912): he hid his grimoire in Pandala's library. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5920,
+      "map": 206831618,
+      "opening": 42904,
+      "lines": [
+        {
+          "message": 42904,
+          "choices": [
+            { "reply": 56274, "quest": 2180, "criterion": "POX23578" },
+            { "reply": 55880, "next": 42945, "quest": 2180, "criterion": "POE23578" },
+            { "reply": 55879, "next": 42905, "quest": 2180, "criterion": "POE23578" },
+            { "reply": 55881, "next": 42932, "quest": 2180, "criterion": "POE23578" }
+          ]
+        },
+        {
+          "message": 42945,
+          "choices": [
+            { "reply": 55970, "next": 42946, "quest": 2180, "criterion": "POE23578" }
+          ]
+        },
+        {
+          "message": 42946,
+          "choices": [
+            { "reply": 55969, "next": 42948, "quest": 2180, "criterion": "POE23578" }
+          ]
+        },
+        {
+          "message": 42948,
+          "choices": [
+            { "reply": 55966, "quest": 2180, "completes": 16911, "params": [[30, 16911]], "criterion": "POE23578", "afterObjective": 16910, "beforeObjective": 16911 }
+          ]
+        },
+        {
+          "message": 42905,
+          "choices": []
+        },
+        {
+          "message": 42932,
+          "choices": []
+        }
+      ],
+      "why": "The blank tomb (2180 16911): with the engraving tool worn the name is spelled TAL-MA-ES-MYA (the guide's TO/NAM/ETA/MWA is the older wording; the client texts spell Talma Esmya). Only the right path and the first-level dead ends are written. Dofus pour les noobs («Maudite disparition» / Cima Maldita). INFERRED: reply-to-line pairing follows the message order of the client texts."
     }
   ]
 }

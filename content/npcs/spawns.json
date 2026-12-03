@@ -7905,7 +7905,7 @@
       "npc": 5843,
       "cell": 205,
       "orientation": 3,
-      "criterion": "Qa!2180&Qa!2198",
+      "criterion": "(Qa!2180&Qa!2198)|(Qa=2180&Qf=2198)",
       "why": "Kumijo in the post-boss room of the Casa de los Espíritus (Dofus pour les noobs, «Quand les esprits s'échauffent»). INFERRED cell: beside the tent where the drawing of the map shows the kitsune."
     },
     {
@@ -11526,7 +11526,7 @@
       "criterion": "Qa=1598&Qo>9276&Qo<9392",
       "why": "Vintydós extralúcido (2712) at the outpost's first room [1,6] beside Buhospokus (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
     },
-  {"map": 210243586, "npc": 5830, "cell": 205, "orientation": 1, "criterion": "Qa=2180|Qa=2198", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."},
+  {"map": 210243586, "npc": 5830, "cell": 343, "orientation": 1, "criterion": "(Qa=2198&Qf!2198)|(Qa=2180&Qf!2198)", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."},
     {
       "map": 144443396,
       "npc": 2725,
@@ -11553,6 +11553,366 @@
     },
   {"map": 207624194, "npc": 5675, "cell": 301, "orientation": 1, "criterion": "Qa=2198&Qo<16780", "why": "Samurai Khu beside the Daimya in the bamboo palace [22,-29] (2198 16778, Dofus pour les noobs «Jusqu'à leur dernier soupir»). INFERRED cell."},
   {"map": 209457158, "npc": 5821, "cell": 259, "orientation": 1, "criterion": "Qa=2198", "why": "The old kozaru of the wind temple [23,-36] (2198 16781 and later). INFERRED cell."},
-  {"map": 209192707, "npc": 5822, "cell": 253, "orientation": 1, "criterion": "Qa=2198&Qo>16780&Qo<16783", "why": "The mountain woman of Airedala [22,-35] harassed by kozarus (2198 16782). INFERRED cell."}
+  {"map": 209192707, "npc": 5822, "cell": 253, "orientation": 1, "criterion": "Qa=2198&Qo>16780&Qo<16783", "why": "The mountain woman of Airedala [22,-35] harassed by kozarus (2198 16782). INFERRED cell."},
+  {"map": 209454082, "npc": 5854, "cell": 288, "orientation": 1, "criterion": "", "why": "Namabiru of the Cemetery Inn [36,-43]; she sells «Dernière pour la route» (23595) for 2000 kamas (2198). INFERRED cell."},
+  {"map": 207618062, "npc": 5909, "cell": 289, "orientation": 1, "criterion": "Qa=2198&Qo>16782", "why": "The Akwalique anonyme of the Osakwa Inn [20,-20] (2198 rain jars). INFERRED cell."},
+  {"map": 204999172, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23636", "why": "Rain jar of 2198 (marker 23636): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204998146, "npc": 5908, "cell": 289, "orientation": 1, "criterion": "PO=23641&PO!23637", "why": "Rain jar of 2198 (marker 23637): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204997120, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23638", "why": "Rain jar of 2198 (marker 23638): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204998913, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23639", "why": "Rain jar of 2198 (marker 23639): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204997891, "npc": 5908, "cell": 289, "orientation": 1, "criterion": "PO=23641&PO!23640", "why": "Rain jar of 2198 (marker 23640): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+    {
+      "map": 201066497,
+      "npc": 5263,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5263 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201066498,
+      "npc": 5264,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5264 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201064450,
+      "npc": 5265,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5265 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201064960,
+      "npc": 3869,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15191&Qo<15194",
+      "why": "Tusok at the entrance of his dream, [-34,30] (Dofus pour les noobs, «Cauchemars prémonitoires»: «devant Rodak»). INFERRED cell: open floor."
+    },
+    {
+      "map": 99352588,
+      "npc": 4644,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15191&Qo<15198",
+      "why": "Valdi Vivaplata at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201065988,
+      "npc": 4644,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15197",
+      "why": "Valdi at the entrance of her dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Valdi»). Map INFERRED (the far end of the dream's row of maps); INFERRED cell: open floor."
+    },
+    {
+      "map": 201064453,
+      "npc": 5266,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15196",
+      "why": "Ralag Vivaplata at [-5,9] of the dream, assailed by bworks (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201064964,
+      "npc": 5266,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15196",
+      "why": "Ralag Vivaplata at [-4,8] of the dream, facing a new group of bworks (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+  {"map": 204997891, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640) moved one cell: cell 289 never showed on this map. INFERRED cell. INFERRED cell."},
+  {"map": 204997891, "npc": 5908, "cell": 291, "orientation": 1, "criterion": "Qa=2198&PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640). The criterion names the quest because the map's official listing is empty and would erase a quest-less authored row. INFERRED cell. INFERRED cell."},
+    {
+      "map": 173670912,
+      "npc": 3704,
+      "cell": 359,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Iz-To at Saharach [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201068548,
+      "npc": 3704,
+      "cell": 359,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Iz-To at the entrance of his dream [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201070594,
+      "npc": 5275,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Sacred well at [13,-66] of the dream (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201070594,
+      "npc": 5274,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Troll shaman at [13,-66], same map as the well (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 164103168,
+      "npc": 3449,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15204",
+      "why": "Siluate at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201067015,
+      "npc": 3449,
+      "cell": 259,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15204",
+      "why": "Siluate at the entrance of his dream [-27,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201067014,
+      "npc": 5279,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick miaumiau at [-27,-38] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Familier chacha»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201066502,
+      "npc": 5281,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick bwak at [-28,-38] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201065991,
+      "npc": 5280,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick wabbit at [-29,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 200804356,
+      "npc": 5132,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15205&Qo<15207",
+      "why": "The Horlemar appears in the oneiric lands once the four stones are in the crucible (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor near the crucible."
+    },
+  {"map": 207619084, "npc": 5848, "cell": 328, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23631", "why": "Tanuki mort de fatigue of 2198 (marker 23631): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 207620108, "npc": 5848, "cell": 286, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23632", "why": "Tanuki mort de fatigue of 2198 (marker 23632): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 205259777, "npc": 5848, "cell": 331, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23633", "why": "Tanuki mort de fatigue of 2198 (marker 23633): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 205260800, "npc": 5848, "cell": 314, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23634", "why": "Tanuki mort de fatigue of 2198 (marker 23634): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+    {
+      "map": 200804356,
+      "npc": 4638,
+      "cell": 263,
+      "orientation": 3,
+      "criterion": "Qa=2097&Qo>15203&Qo<15206",
+      "why": "Draconiros in his human form beside his dragon form (5130, native at cell 262) before the Horlemar (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell."
+    },
+  {"map": 206832133, "npc": 5823, "cell": 288, "orientation": 1, "criterion": "Qa=2198&Qo>16784", "why": "Lantern of Externam at the start of the road of the dead [35,-40] (2198 16785). INFERRED cell. INFERRED cell."},
+  {"map": 207094272, "npc": 5824, "cell": 290, "orientation": 1, "criterion": "Qa=2198&Qo>16787", "why": "Karon le Trépasseur at the misty pontoon [37,-47] (2198 16789). INFERRED cell. INFERRED cell."},
+    {
+      "map": 192413704,
+      "npc": 5260,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo<15686",
+      "why": "Yori Khas in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 139724293,
+      "npc": 7516,
+      "cell": 410,
+      "orientation": 1,
+      "why": "Hinss Hert, the plush collector of the Foire du Trool [-11,-37] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5261,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15692&Qo<15693",
+      "why": "The mad nightmare hunter in the Astrub quarry [10,-19] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5132,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15693&Qo<15694",
+      "why": "The Horlemar in the Astrub quarry [10,-19] once the hunter is beaten (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5282,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5283,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5291,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5292,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 220987907,
+      "npc": 5261,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Foret Malefique [-4,16], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 147850243,
+      "npc": 5261,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Foret Sombre [-12,-12], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 178257922,
+      "npc": 5261,
+      "cell": 246,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Cimetiere des Tortures [-15,39], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 206831621,
+      "npc": 5261,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the ile de Grobe [34,-40], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 192413704,
+      "npc": 5261,
+      "cell": 386,
+      "orientation": 1,
+      "criterion": "Qa=2098&(Qo<15687|(Qo>15687&Qo<15692&((Ue=-2098001&Ue!-2098011)|(Ue=-2098002&Ue!-2098012)|(Ue=-2098003&Ue!-2098013)|(Ue=-2098004&Ue!-2098014))))",
+      "why": "The nightmare hunter in the florist's house [6,-21]: before the hunt, and again after a lost search until he is fetched (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 120061956,
+      "npc": 5262,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo<15698",
+      "why": "The dream shepherdess, adept of Eiwech, in Tainela [-1,-31] (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 95684099,
+      "npc": 5294,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 95684099,
+      "npc": 5292,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15703",
+      "why": "The Pesadillorla of the Amakna castle [4,-6] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 88605700,
+      "npc": 5294,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 88605700,
+      "npc": 5283,
+      "cell": 302,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15704",
+      "why": "The Pesadillorla of Otomai's house [-55,15] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 54537239,
+      "npc": 5294,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 54537239,
+      "npc": 5291,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15705",
+      "why": "The Pesadillorla of Frigost's town hall [-77,-42] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 183768074,
+      "npc": 5294,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 183768074,
+      "npc": 5282,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15706",
+      "why": "The Pesadillorla of the Sadida temple [-1,9] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+  {"map": 209453066, "npc": 5824, "cell": 327, "orientation": 1, "criterion": "Qa=2198&Qo>16788&Qo<16791", "why": "Karon aboard the junk at the start of the Akeranzu (2198 16790). INFERRED cell. INFERRED cell."},
+  {"map": 209454090, "npc": 5824, "cell": 192, "orientation": 1, "criterion": "Qa=2198&Qo>16790&Qo<16792", "why": "Karon aboard the junk in the Ether (2198 16791-16792). INFERRED cell. INFERRED cell."},
+  {"map": 209455114, "npc": 5824, "cell": 459, "orientation": 1, "criterion": "Qa=2198&Qo>16791&Qo<16793", "why": "Karon aboard the junk downstream (2198 16792). INFERRED cell. INFERRED cell."},
+  {"map": 209456138, "npc": 5824, "cell": 384, "orientation": 1, "criterion": "Qa=2198&Qo>16792&Qo<16795", "why": "Karon aboard the junk at the ruins of lost dreams (2198 16793-16794). INFERRED cell. INFERRED cell."},
+  {"map": 209456138, "npc": 5827, "cell": 398, "orientation": 1, "criterion": "Qa=2198&Qo>16792&Qo<16794", "why": "The visitor passing through the ruins of lost dreams (2198 16793). INFERRED cell. INFERRED cell."},
+  {"map": 209457162, "npc": 5825, "cell": 296, "orientation": 1, "criterion": "Qa=2198&Qo>16794&Qo<16797", "why": "The wandering guide on the shore of the Sea of Dust (2198 16795-16796). INFERRED cell."},
+  {"map": 209457162, "npc": 5826, "cell": 268, "orientation": 1, "criterion": "Qa=2198&Qo>16794&Qo<16796", "why": "The adventurous soul beside the guide (2198 16795). INFERRED cell."},
+  {"map": 209191171, "npc": 5911, "cell": 312, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16798", "why": "Kitsou de foudre, west wind [19,-35] (2198 16798). INFERRED cell."},
+  {"map": 209193217, "npc": 5913, "cell": 312, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16799", "why": "Kitsou de sable, east wind [23,-33] (2198 16799). INFERRED cell."},
+  {"map": 209192198, "npc": 5914, "cell": 344, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16800", "why": "Kitsou de nuee, north wind [21,-38] (2198 16800). INFERRED cell."},
+  {"map": 209192193, "npc": 5912, "cell": 327, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16801", "why": "Kitsou de pluie, south wind [21,-33] (2198 16801). INFERRED cell."},
+  {"map": 210243586, "npc": 5907, "cell": 219, "orientation": 1, "criterion": "Qa=2180&Qf=2198&Qo>16870&Qo<16900", "why": "The kitsunebi of Kumijo (2180 16900): the flame to take along. INFERRED cell."},
+  {"map": 209453058, "npc": 5841, "cell": 296, "orientation": 1, "criterion": "Qa=2180", "why": "Hakamori, the witch of the ruined hut of Grobe [37,-42] (2180 16922, 16914). INFERRED cell."},
+  {"map": 207094785, "npc": 5840, "cell": 310, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 207095812, "npc": 5840, "cell": 268, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 207095302, "npc": 5840, "cell": 269, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 206831618, "npc": 5920, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16910&Qo<16912", "why": "The blank tomb [34,-43] (2180 16911). INFERRED cell."},
+  {"map": 206831618, "npc": 5927, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16911&Qo<16913", "why": "The appeased spirit of Tonam Etamwa on the engraved tomb (2180 16912). INFERRED cell."}
   ]
 }

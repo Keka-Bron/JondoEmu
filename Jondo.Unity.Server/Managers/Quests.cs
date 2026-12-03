@@ -1346,7 +1346,19 @@ namespace Jondo.Unity.Server.Managers
         /// closes. The blank book of «Las primeras impresiones son engañosas», leafed through to its
         /// empty last page, sends the character back to complain to Primir.
         /// </summary>
-        public static async Task OnItemReadAsync(GameSession session, int itemId)
+        public static Task OnItemReadAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Read);
+
+        /// <summary>
+        /// An item of the bag has been used: an objective bound to using it («use» with an «item»)
+        /// closes. For the items that validate it with no effect 30: the Élixir des Trépasseurs of
+        /// «Jusqu'à leur dernier soupir», «Bebe el elixir de los barquerontes», only gives its
+        /// alteration.
+        /// </summary>
+        public static Task OnItemUsedAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Use);
+
+        private static async Task OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
         {
             using var context = SessionContext.Push(session);
             var log = Log;
@@ -1358,7 +1370,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Read || binding.ItemId != itemId) continue;
+                    if (binding == null || binding.Kind != kind || binding.ItemId != itemId) continue;
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!await CloseAsync(session, binding)) continue;
                     // And by the companions beside him who carry the book too, each his own copy: as the

@@ -1306,6 +1306,13 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public int WinMarks { get; set; }
 
+        /// <summary>
+        /// A mark a lost fight leaves on the character (npc_fights.json «loseMarks»): the nightmare
+        /// hunter of «Partida de caza», beaten at a search place, goes back to Astrub to be fetched.
+        /// Zero for every other fight.
+        /// </summary>
+        public int LoseMarks { get; set; }
+
         /// <summary>Items each winner is given, one of each (groups.json and npc_fights.json «winItems»).</summary>
         public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
 

@@ -1,0 +1,17 @@
+{
+  "_comment": [
+    "Spells a worn item lends for the fights it is worn in (Managers.ItemLentSpells). The item",
+    "carries 722, CharacterLearnSpellTemporary, whose value points at no spell level of this client;",
+    "each row names the spell from its guide, quoted in its why.",
+    "",
+    "  item      the item template, worn in one of the worn slots",
+    "  spell     the spell put on the wearer's fight bar",
+    "  grade     its grade (1 when left out)"
+  ],
+  "lent": [
+    {
+      "item": 21878, "spell": 14995, "grade": 1,
+      "why": "Atrapapesadillas, the weapon of «Quatre contre un» (2099): «équipez l'Attrape-Cauchemar en arme ... Il va vous donner un sort supplémentaire nommé « Attrape-cauchemar »» (Dofus pour les noobs). Spell 14995 has the item's name and kills «A,F5949,F5965,F5975,F5976,*E1527», the four Horlemar."
+    }
+  ]
+}

@@ -16,7 +16,9 @@ namespace Jondo.Unity.Server.Managers
     /// transformation, lost in the first fight («attention de ne pas lancer de combats afin de ne
     /// pas perdre l'apparence», Dofus pour les noobs). And the curses a conversation casts (type
     /// 30) to theirs: the Kama Baraka's «Fiebre del juego» for whoever wins («vous obtiendrez un lot
-    /// et la malédiction la Fièvre du Jeu», Dofus pour les noobs).
+    /// et la malédiction la Fièvre du Jeu», Dofus pour les noobs). And the blessings (type 29) a quest
+    /// hands over to theirs, where each fight counts one off: the big fumerole's «Souffle d'airgile»,
+    /// good for four fights («dure 4 combats», Dofus pour les noobs, «Jusqu'à leur dernier soupir»).
     /// </summary>
     /// <remarks>
     /// Anything else goes through <see cref="Equipment"/> as it always did. A follower the player
@@ -24,10 +26,10 @@ namespace Jondo.Unity.Server.Managers
     /// </remarks>
     public static class QuestFollowers
     {
-        /// <summary>Whether the item is a follower, a roleplay disguise or a curse.</summary>
+        /// <summary>Whether the item is a follower, a roleplay disguise, a curse or a blessing.</summary>
         public static bool IsFollower(int template)
             => Forgemagic.TemplateOf(template)?.Type is BonusSlots.FollowerType or BonusSlots.RoleplayBuffType
-                                                      or BonusSlots.CurseType;
+                                                      or BonusSlots.CurseType or BonusSlots.BlessingType;
 
         /// <summary>The item handed over: a follower to his slot when it is free, anything else to the bag.</summary>
         public static async Task<bool> GiveAsync(NetworkStream stream, int template, int count)

@@ -13776,6 +13776,135 @@
   },
   {"objective": 16777, "quest": 2198, "kind": "read", "elements": [{"map": 207623172, "element": 519677}], "why": "«Estudia las leyendas de Pandala»: reading the book upstairs in the library (document 628). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
   {"objective": 16779, "quest": 2198, "kind": "enter", "map": 209193220, "afterObjectives": [16778], "why": "«Ve a la montaña, cerca del templo del viento»: the mountain map of the wind temple [23,-36]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
-  {"objective": 16780, "quest": 2198, "kind": "click", "elements": [{"map": 209193220, "element": 518489}], "requires": [{"item": 23118, "count": 1}], "spends": true, "afterObjectives": [16779], "why": "«Entra en el templo del viento»: the offering to the Wind spirit (23118, crafted at the Moudre bench) left in the banana basket outside opens the temple door. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: element 518489 is the basket."}
+  {"objective": 16780, "quest": 2198, "kind": "click", "elements": [{"map": 209193220, "element": 518489}], "requires": [{"item": 23118, "count": 1}], "spends": true, "afterObjectives": [16779], "why": "«Entra en el templo del viento»: the offering to the Wind spirit (23118, crafted at the Moudre bench) left in the banana basket outside opens the temple door. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: element 518489 is the basket."},
+  {"objective": 16784, "quest": 2198, "kind": "use", "item": 23598, "afterObjectives": [16783], "why": "«Bebe el elixir de los barquerontes y ve al principio del camino de los muertos» (854190): the Élixir des Trépasseurs 23598 used on Grobe (its own conditions: zone, no other blessing). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16786, "quest": 2198, "kind": "enter", "map": 206832642, "afterObjectives": [16785], "why": "«Sigue el camino hasta la taberna del cementerio»: stepping onto [36,-43]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16787, "quest": 2198, "kind": "enter", "map": 206833153, "afterObjectives": [16786], "why": "«Sigue el camino hasta los pies del monte de las Tumbas»: [37,-44]. The Tofugawa tomb monsters there are the map's own groups (they drop the Étoffe de Samouraï fantôme, 7384). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16788, "quest": 2198, "kind": "enter", "map": 207094272, "afterObjectives": [16787], "why": "«Sigue el camino hasta el pontón brumoso»: Karon's landing [37,-47]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {
+   "objective": 15686,
+   "quest": 2098,
+   "kind": "beat",
+   "monster": 5972,
+   "map": 192413704,
+   "afterObjectives": [15685],
+   "why": "«Deshazte de la pesadilla de Yori Khas»: closes on winning against the Pesadilla de Yori Khas (5972) (Dofus pour les noobs, «Partie de chasse»)."
+  },
+  {
+   "objective": 15693,
+   "quest": 2098,
+   "kind": "beat",
+   "monster": 5974,
+   "map": 188484106,
+   "afterObjectives": [15692],
+   "why": "«Vence al cazador que se ha vuelto loco»: closes on beating the mad Cazador de pesadillas (5974) in the quarry (Dofus pour les noobs, «Partie de chasse»)."
+  },
+  {
+   "objective": 15688,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15689,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15690,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15691,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15703,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5976,
+   "map": 95684099,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5976) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15704,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5949,
+   "map": 88605700,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5949) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15705,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5975,
+   "map": 54537239,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5975) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15706,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5965,
+   "map": 183768074,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5965) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15698,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 95684099, "element": 517760}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the king's bed in the castle's bedroom [4,-6] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15699,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 183768074, "element": 517757}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the root that sticks out of the floor in the Sadida temple [-1,9] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15700,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 88605700, "element": 517759}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking Otomai's bed upstairs in his house [-55,15] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15701,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 54537239, "element": 517758}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the bed in the right room of Frigost's town hall [-77,-42] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {"objective": 16791, "quest": 2198, "kind": "beat", "monster": 6424, "map": 209454090, "afterObjectives": [16790], "why": "«Vence a los lémures en el Éter»: winning the fight against the three Lémures. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16798, "quest": 2198, "kind": "beat", "monster": 6428, "map": 209191171, "afterObjectives": [16797], "why": "Kitsou of the west wind beaten (2198 16798). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16799, "quest": 2198, "kind": "beat", "monster": 6432, "map": 209193217, "afterObjectives": [16797], "why": "Kitsou of the east wind beaten (2198 16799). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16800, "quest": 2198, "kind": "beat", "monster": 6434, "map": 209192198, "afterObjectives": [16797], "why": "Kitsou of the north wind beaten (2198 16800). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16801, "quest": 2198, "kind": "beat", "monster": 6430, "map": 209192193, "afterObjectives": [16797], "why": "Kitsou of the south wind beaten (2198 16801). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16795, "quest": 2198, "kind": "beat", "monster": 6426, "map": 209457162, "afterObjectives": [16794], "why": "«Ayuda al guía y al alma aventurera»: the Gran lemur beaten beside the guide. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16904, "quest": 2180, "kind": "click", "elements": [{"map": 207095298, "element": 520367}], "afterObjectives": [16902], "why": "«Trata de entrar en el Antro del Peki Lobo»: the stairs of [39,-45] (element 520367) repel the player at first (the black fire of the curse); the click closes the step. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16907, "quest": 2180, "kind": "beat", "monster": 3583, "afterObjectives": [16906], "why": "«Encuentra el lugar en el que descansa Talma Esmya»: the spirit beaten at the tomb closes the search. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16913, "quest": 2180, "kind": "click", "elements": [{"map": 207623172, "element": 520349}, {"map": 207623172, "element": 518646}, {"map": 207623172, "element": 519677}], "afterObjectives": [16912], "gives": [{"item": 23579}], "why": "«Encuentra el grimorio de Talma Esmya»: the enchanted grimoire hides among the books of the Pandala library [21,-27]; brushing the works with the hand (any of the three bookcase elements without a skill) reveals it (item 23579). INFERRED: the exact element is not in the sources. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16915, "quest": 2180, "kind": "enter", "map": 209458186, "afterObjectives": [16914], "why": "«Entra en el Antro del Peki Lobo»: the skull cave of the Cima Maldita (element 520373, world graph) leads to the cave map 209458186, the one with the way back out. The client's objective names 209453064 ([39,-46] indoor), which no passage reaches, so the enter is tied to the cave map that does. INFERRED map. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16916, "quest": 2180, "kind": "beat", "monster": 6382, "map": 209458186, "afterObjectives": [16915], "why": "«Vence al Peki Garou» (6382): the group waits in the cave while the objective is in hand. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."}
   ]
 }

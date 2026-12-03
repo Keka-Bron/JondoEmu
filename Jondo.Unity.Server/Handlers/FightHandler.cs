@@ -64,7 +64,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                long alliesPlayedBy = 0, bool? soulStoneFight = false,
                                                                bool defeatFree = false, bool? solo = false,
                                                                long loseMapId = 0, int loseCellId = 0,
-                                                               Managers.NpcFights.StartCells? startCells = null)
+                                                               Managers.NpcFights.StartCells? startCells = null,
+                                                               int loseMarks = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -220,6 +221,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.LoseMapId = loseMapId;
             fight.LoseCellId = loseCellId;
             fight.WinMarks = winMarks;
+            fight.LoseMarks = loseMarks;
             fight.WinItems = mobGroup.WinItems ?? Array.Empty<int>();
 
             // All of an ordinary group; of a dungeon room's, the first clamp(players, 4, 8).
@@ -3649,6 +3651,9 @@ namespace Jondo.Unity.Server.Handlers
                     if (quien.Buffs.TieneEstado(caido.Estado) || !yaSalto.Add((quien.Id, caido.Estado))) continue;
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(caido.Estado));
                 }
+                foreach (var deUno in caducados.GroupBy(c => c.Quien))
+                    foreach (var vuelve in EstadosQueVuelven(deUno.Key, deUno.Select(c => c.Caido)))
+                        await DispararAsync(stream, fight, deUno.Key, vuelve);
             }
 
             // A row of vitality that ran out may have taken more life than was left.
@@ -4660,6 +4665,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (!quien.Buffs.TieneEstado(estado))
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(estado));
             }
+            foreach (var vuelve in EstadosQueVuelven(quien, quitados))
+                await DispararAsync(stream, fight, quien, vuelve);
             Program.LogDebug($"[Fight] {quien.Id} leaves aura {aura.Id}: {quitados.Count} buff(s) removed.");
         }
 
@@ -8760,6 +8767,8 @@ namespace Jondo.Unity.Server.Handlers
                     // The client drops the rows that fell off this frame by itself; what they gave
                     // goes out again, as for a dispel: the sheet here, the spell modifiers' hnd or
                     // hnk after the cast (BuffsQuitados).
+                    foreach (var vuelve in EstadosQueVuelven(c.Sobre, c.BuffsQuitados))
+                        Disparo(c.Sobre, vuelve, quienLanza);
                     foreach (var caido in c.BuffsQuitados)
                     {
                         if (caido.Estado != 0 && caido.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
@@ -9284,6 +9293,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Apaisement/Affection.
                 bool quitaApariencia = false;
                 bool quitaInvisibilidad = false;
+                foreach (var vuelve in EstadosQueVuelven(c.Sobre, c.BuffsQuitados))
+                    Disparo(c.Sobre, vuelve, quienLanza);
                 foreach (var quitado in c.BuffsQuitados)
                 {
                     await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, quitado.Numero));
@@ -9433,6 +9444,14 @@ namespace Jondo.Unity.Server.Handlers
                     await ChallengeWatcher.MidSpecialStateAddedAsync(stream, fight, c.Sobre, c.Buff.Estado);
                     await ChallengeWatcher.LateSpecialStateAddedAsync(stream, fight, c.Sobre, c.Buff.Estado);
                 }
+
+                // A 952 switching off a state that is put takes it away as far as anything waiting
+                // on it goes (EOFF), the first such row only; EstadosQueVuelven gives it back.
+                if (c.Buff.Estado != 0 && c.Efecto.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState
+                    && !c.Buff.Pendiente && c.Sobre.Buffs.EstaPuesto(c.Buff.Estado)
+                    && c.Sobre.Buffs.Puestos.Count(b => b.Estado == c.Buff.Estado && !b.Pendiente
+                                                      && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState) == 1)
+                    Disparo(c.Sobre, Managers.EffectEngine.AlQuitarseElEstado(c.Buff.Estado), quienLanza);
 
                 if (Managers.ForgelanceCombat.Is(c.Sobre)
                     && c.Buff.Estado == Managers.ForgelanceCombat.Disarmed
@@ -9975,6 +9994,49 @@ namespace Jondo.Unity.Server.Handlers
         private const int TopeDeDisparosEncadenados = 6;
 
         /// <summary>
+        /// Whether the trigger is a state's being put (EON/EACT) while a 952 holds that state off.
+        /// </summary>
+        /// <remarks>
+        /// A state switched off does not count, so its being put sets off nothing: the Sadida
+        /// temple's Horlemar (5965) is put vulnerable (1552) at the start and its glyphs switch that
+        /// off at once (15073); the EON1552 queued behind them handed the player the state the
+        /// Atrapapesadillas asks for (1527) in the first round. It goes off when the 952 falls
+        /// (<see cref="EstadosQueVuelven"/>).
+        /// </remarks>
+        internal static bool EstadoApagado(Fighter quien, string disparador)
+        {
+            int estado;
+            if (disparador.StartsWith("EON", StringComparison.Ordinal))
+            {
+                if (!int.TryParse(disparador.Substring(3), out estado)) return false;
+            }
+            else if (disparador.StartsWith("EACT", StringComparison.Ordinal))
+            {
+                if (!int.TryParse(disparador.Substring(4), out estado)) return false;
+            }
+            else return false;
+            return estado != 0 && quien.Buffs.Desactivado(estado);
+        }
+
+        /// <summary>
+        /// The triggers of the states the fallen rows give back: a 952 that held a state off, gone
+        /// while the state is still put, lets it count again, as if put now (EON and EACT).
+        /// </summary>
+        internal static List<string> EstadosQueVuelven(Fighter quien, IEnumerable<Buff> caidos)
+        {
+            var disparos = new List<string>();
+            foreach (int estado in caidos.Where(b => b.Estado != 0 && !b.Pendiente
+                                                    && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState)
+                                         .Select(b => b.Estado).Distinct())
+            {
+                if (!quien.Buffs.TieneEstado(estado)) continue;
+                disparos.Add(Managers.EffectEngine.AlPonerseElEstado(estado));
+                disparos.Add(Managers.EffectEngine.AlActivarseElEstado(estado));
+            }
+            return disparos;
+        }
+
+        /// <summary>
         /// Fires one trigger on a fighter: what his attitudes and his hooked spells hold for it.
         /// The triggers a trigger sets off go the same way, and past a few levels deep they stop.
         /// </summary>
@@ -9982,6 +10044,11 @@ namespace Jondo.Unity.Server.Handlers
                                                 Fighter quien, string disparador)
         {
             if (quien == null || !quien.IsAlive || string.IsNullOrEmpty(disparador)) return;
+            if (EstadoApagado(quien, disparador))
+            {
+                Program.LogDebug($"[Fight] Trigger {disparador} on {quien.Id} skipped: a 952 holds its state off.");
+                return;
+            }
             if (fight.TriggerDepth >= TopeDeDisparosEncadenados)
             {
                 Program.LogDebug($"[Fight] Trigger {disparador} on {quien.Id} discarded: " +
@@ -11384,6 +11451,8 @@ namespace Jondo.Unity.Server.Handlers
                         if (!otro.Buffs.TieneEstado(estado))
                             await DispararAsync(stream, fight, otro, Managers.EffectEngine.AlQuitarseElEstado(estado));
                     }
+                    foreach (var vuelve in EstadosQueVuelven(otro, quitados))
+                        await DispararAsync(stream, fight, otro, vuelve);
                 }
             }
 
@@ -12870,6 +12939,9 @@ namespace Jondo.Unity.Server.Handlers
             // the moguis of a heap of filings beaten, the heap lets its handful be taken.
             if (won && fight.WinMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.WinMarks))
                 DatabaseManager.RememberElement(GameState.CharacterId, fight.WinMarks);
+            // Or the one a lost fight leaves («loseMarks»): the hunter gone back to be fetched.
+            if (!won && fight.LoseMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.LoseMarks))
+                DatabaseManager.RememberElement(GameState.CharacterId, fight.LoseMarks);
 
             // And the items a win hands each winner (groups.json and npc_fights.json «winItems»): the
             // markers of a per-player respawn, which hide the group from him until they wear off

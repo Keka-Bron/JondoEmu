@@ -1286,6 +1286,10 @@
       "toMap": 206831619,
       "toCell": 282,
       "what": "A magic slab of the Lenald maze [35,-45] (gfx 5987). Dofus pour les noobs («Maudite disparition») (Zoyo 42683: 57 slabs: 17 the normal way, 13 to the starting point, 14 to the cemetery, 13 decoys). A trapped slab that sends to the cemetery [34,-42]. INFERRED which of the 40 off-way slabs it is (the guide only gives the counts) and the arrival cell."
-    }
+    },
+  {"map": 209454086, "element": 520250, "message": 0, "gives": [{"item": 23635, "count": 1}], "criterion": "Qa=2198&Qo>16782", "what": "Quest 2198 (DPLN): the big fumerole of the Breath of Airgil cavern [25,-23] gives the blessing Souffle d'airgile (23635), good for the four ghost tanuki fights. INFERRED element (the only non-teleport element of the cave)."},
+  {"map": 207623172, "element": 520349, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."},
+  {"map": 207623172, "element": 518646, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."},
+  {"map": 207623172, "element": 519677, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."}
   ]
 }

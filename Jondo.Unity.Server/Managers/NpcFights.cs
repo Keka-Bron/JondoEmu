@@ -72,6 +72,9 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public int Marks { get; init; }
 
+            /// <summary>A mark a lost fight leaves on the character («loseMarks»), as «marks» does for a win.</summary>
+            public int LoseMarks { get; init; }
+
             /// <summary>
             /// Items each winner is given, one of each («winItems»): the markers of a per-player
             /// respawn, which the NPC's criterion asks <c>PO!</c> and items/lifetimes.json wears off.
@@ -311,6 +314,7 @@ namespace Jondo.Unity.Server.Managers
                 LoseMapId = Long(row, "loseMap"),
                 LoseCellId = (int)Long(row, "loseCell"),
                 Marks = (int)Long(row, "marks"),
+                LoseMarks = (int)Long(row, "loseMarks"),
                 WinItems = ItemList(row, "winItems"),
                 ByLevel = row.TryGetProperty("byLevel", out var byLevel) && byLevel.ValueKind == JsonValueKind.True,
                 Incarnates = incarnates ? (int)Long(incarnation, "monster") : 0,

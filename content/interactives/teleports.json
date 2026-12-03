@@ -2456,6 +2456,7 @@
       "criterion": "PT=17295",
       "why": "The crypt's entrance west of the Mount of Tombs [35,-45] (element 520129, no skill in the data): bewitched so that neither the living nor the dead may enter; the Lantern of the spirit-assassins (17295) opens it. Dofus pour les noobs («Maudite disparition») («Pour entrer dans la crypte, apprenez le sortilège de la Lanterne»). INFERRED: the landing cell 532, the floor cell beside slab 1 at the lower-left corner where the guide's picture starts (the walkable cells come from map_fight_cells.json, the untrimmed grid)."
     },
-  {"map": 209193220, "element": 520115, "cell": 290, "gfx": 302986, "type": -1, "skill": 114, "toMap": 209457158, "toCell": 296, "criterion": "(Qa=2198&Qo>16780)|Qf=2198", "why": "The wind temple door [23,-36]: it opens once the offering has been left in the basket (2198 16780). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: landing cell 296."}
+  {"map": 209193220, "element": 520115, "cell": 290, "gfx": 302986, "type": -1, "skill": 114, "toMap": 209457158, "toCell": 296, "criterion": "(Qa=2198&Qo>16780)|Qf=2198", "why": "The wind temple door [23,-36]: it opens once the offering has been left in the basket (2198 16780). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: landing cell 296."},
+  {"map": 207095298, "element": 520367, "cell": 47, "gfx": 303004, "type": 0, "skill": 114, "toMap": 207095297, "toCell": 510, "criterion": "PO=23705", "why": "The stairs of [39,-45] to the Cima Maldita [39,-46]: the black fire repels whoever lacks the witch's charm 23705 (2180 16904). Dofus pour les noobs («Maudite disparition» / Cima Maldita)."}
   ]
 }
