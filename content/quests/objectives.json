@@ -13478,27 +13478,23 @@
   {
    "objective": 9352,
    "quest": 1602,
-   "kind": "enter",
-   "map": 144573698,
+   "kind": "order",
    "afterObjectives": [9351],
-   "why": "«Sigue al sapo» (481309): [2,-5] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+   "why": "«Sigue al sapo» (481309): [2,-5] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
   },
   {
    "objective": 9354,
    "quest": 1602,
-   "kind": "beat",
-   "monsters": [3916],
-   "map": 144573698,
+   "kind": "order",
    "afterObjectives": [9353],
-   "why": "9354: the Sapo temporal beaten (survived) as the Destymo (Dofus pour les noobs, «Demain ne meurt jamais»)."
+   "why": "9354: the Sapo temporal beaten (survived) as the Destymo (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
   },
   {
    "objective": 9356,
    "quest": 1602,
-   "kind": "enter",
-   "map": 145491968,
+   "kind": "order",
    "afterObjectives": [9355],
-   "why": "«Sigue al sapo» (481312): [4,1] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+   "why": "«Sigue al sapo» (481312): [4,1] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
   },
   {
    "objective": 9358,
@@ -13512,19 +13508,16 @@
   {
    "objective": 9359,
    "quest": 1602,
-   "kind": "enter",
-   "map": 144968704,
+   "kind": "order",
    "afterObjectives": [9358],
-   "why": "«Sigue al sapo» (481311): [6,6] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+   "why": "«Sigue al sapo» (481311): [6,6] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
   },
   {
    "objective": 9361,
    "quest": 1602,
-   "kind": "beat",
-   "monsters": [3916],
-   "map": 144968704,
+   "kind": "order",
    "afterObjectives": [9360],
-   "why": "9361: the last fight, as the Falsantigua (Dofus pour les noobs, «Demain ne meurt jamais»)."
+   "why": "9361: the last fight, as the Falsantigua (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
   },
   {
    "objective": 9156,
