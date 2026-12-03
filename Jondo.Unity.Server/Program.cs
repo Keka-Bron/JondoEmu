@@ -239,6 +239,7 @@ namespace Jondo.Unity.Server
             // Ankama's and does not change: it is read once and all the sessions share it.
             Managers.Quests.Load();
             Managers.Readables.Load();
+            Managers.HourItems.Load();
             Managers.InteractiveMessages.Load();
             Managers.FloorRiddles.Load();
             Managers.DungeonExitRooms.Load();

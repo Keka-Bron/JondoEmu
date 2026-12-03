@@ -38,6 +38,22 @@ namespace Jondo.Unity.Server.Handlers
             if (compass == null) return false;
             if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
 
+            // A flower of another part of the day has had its time: it is swapped for the one of
+            // the hour, and that one points.
+            if (HourItems.CurrentFor(item.Template, Almanax.Clock()) is int current && current != item.Template)
+            {
+                if (!await Equipment.TakeAsync(stream, item.Template, 1)) return true;
+                if (!await Equipment.GiveAsync(stream, current, 1))
+                {
+                    Program.LogDebug($"[Items] Compass {item.Template}: could not hand over {current}.");
+                    return true;
+                }
+                Program.LogDebug($"[Items] Compass {item.Template} has had its hours: now {current}.");
+                compass = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(current))
+                    .FirstOrDefault(e => e.EffectId == CompassByReferenceEffect);
+                if (compass == null) return true;
+            }
+
             int reference = compass.DiceSide != 0 ? compass.DiceSide : compass.Value;
             if (!TravelData.TryMapReference(reference, out long mapId, out _)
                 || MapManager.GetMapInfo(mapId) is not { } map)

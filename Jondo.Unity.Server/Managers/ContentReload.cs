@@ -54,6 +54,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.MonsterLentSpells.Reload();
             Managers.MonsterPartyGrades.Reload();
             Managers.Readables.Forget();
+            Managers.HourItems.Forget();
             Managers.InteractiveMessages.Forget();
             Managers.FloorRiddles.Forget();
             Managers.InteractiveWays.Forget();
