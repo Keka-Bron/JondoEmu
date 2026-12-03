@@ -1,115 +1,93 @@
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Numerics;
 using System.Security.Cryptography;
 using System.Text;
+using System.Numerics;
 
 namespace Jondo.Fm;
 
+/// <summary>MT19937 avec l'initialisation entière et les tirages de random.Random de CPython.</summary>
 internal sealed class PythonRandom
 {
-	private readonly uint[] state = new uint[624];
+    private readonly uint[] state = new uint[624];
+    private int index = 624;
+    private double? nextGaussian;
 
-	private int index = 624;
+    internal PythonRandom(string seed)
+    {
+        byte[] digest = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
+        Span<uint> key = stackalloc uint[4];
+        for (int i = 0; i < key.Length; i++)
+            key[i] = BinaryPrimitives.ReadUInt32BigEndian(digest.AsSpan(12 - i * 4));
+        int keyLength = key.Length;
+        while (keyLength > 1 && key[keyLength - 1] == 0) keyLength--;
 
-	private double? nextGaussian;
+        state[0] = 19650218;
+        for (int i = 1; i < state.Length; i++)
+            state[i] = unchecked(1812433253u * (state[i - 1] ^ (state[i - 1] >> 30)) + (uint)i);
+        int slot = 1;
+        int word = 0;
+        for (int count = 0; count < state.Length; count++)
+        {
+            state[slot] = unchecked((state[slot] ^ ((state[slot - 1] ^ (state[slot - 1] >> 30)) * 1664525u))
+                + key[word] + (uint)word);
+            Advance(ref slot);
+            word = (word + 1) % keyLength;
+        }
+        for (int count = state.Length - 1; count > 0; count--)
+        {
+            state[slot] = unchecked((state[slot] ^ ((state[slot - 1] ^ (state[slot - 1] >> 30)) * 1566083941u)) - (uint)slot);
+            Advance(ref slot);
+        }
+        state[0] = 0x80000000u;
+    }
 
-	internal PythonRandom(string seed)
-	{
-		byte[] array = SHA256.HashData(Encoding.UTF8.GetBytes(seed));
-		Span<uint> span = stackalloc uint[4];
-		for (int i = 0; i < span.Length; i++)
-		{
-			span[i] = BinaryPrimitives.ReadUInt32BigEndian(array.AsSpan(12 - i * 4));
-		}
-		int num = span.Length;
-		while (num > 1 && span[num - 1] == 0)
-		{
-			num--;
-		}
-		state[0] = 19650218u;
-		for (int j = 1; j < state.Length; j++)
-		{
-			state[j] = 1812433253 * (state[j - 1] ^ (state[j - 1] >> 30)) + (uint)j;
-		}
-		int slot = 1;
-		int num2 = 0;
-		for (int k = 0; k < state.Length; k++)
-		{
-			state[slot] = (state[slot] ^ ((state[slot - 1] ^ (state[slot - 1] >> 30)) * 1664525)) + span[num2] + (uint)num2;
-			Advance(ref slot);
-			num2 = (num2 + 1) % num;
-		}
-		for (int num3 = state.Length - 1; num3 > 0; num3--)
-		{
-			state[slot] = (state[slot] ^ ((state[slot - 1] ^ (state[slot - 1] >> 30)) * 1566083941)) - (uint)slot;
-			Advance(ref slot);
-		}
-		state[0] = 2147483648u;
-	}
+    private void Advance(ref int slot)
+    {
+        if (++slot != state.Length) return;
+        state[0] = state[^1];
+        slot = 1;
+    }
 
-	private void Advance(ref int slot)
-	{
-		if (++slot == state.Length)
-		{
-			state[0] = state[^1];
-			slot = 1;
-		}
-	}
+    private uint NextWord()
+    {
+        if (index == state.Length)
+        {
+            for (int i = 0; i < state.Length; i++)
+            {
+                uint combined = (state[i] & 0x80000000u) | (state[(i + 1) % state.Length] & 0x7fffffffu);
+                state[i] = state[(i + 397) % state.Length] ^ (combined >> 1) ^ ((combined & 1) == 0 ? 0u : 0x9908b0dfu);
+            }
+            index = 0;
+        }
+        uint word = state[index++];
+        word ^= word >> 11;
+        word ^= (word << 7) & 0x9d2c5680u;
+        word ^= (word << 15) & 0xefc60000u;
+        return word ^ (word >> 18);
+    }
 
-	private uint NextWord()
-	{
-		if (index == state.Length)
-		{
-			for (int i = 0; i < state.Length; i++)
-			{
-				uint num = (state[i] & 0x80000000u) | (state[(i + 1) % state.Length] & 0x7FFFFFFF);
-				state[i] = state[(i + 397) % state.Length] ^ (num >> 1) ^ (uint)(((num & 1) != 0) ? (-1727483681) : 0);
-			}
-			index = 0;
-		}
-		uint num2 = state[index++];
-		uint num3 = num2 ^ (num2 >> 11);
-		uint num4 = num3 ^ ((num3 << 7) & 0x9D2C5680u);
-		uint num5 = num4 ^ ((num4 << 15) & 0xEFC60000u);
-		return num5 ^ (num5 >> 18);
-	}
+    internal double NextDouble() => ((NextWord() >> 5) * 67108864.0 + (NextWord() >> 6)) / 9007199254740992.0;
 
-	internal double NextDouble()
-	{
-		return ((double)(NextWord() >> 5) * 67108864.0 + (double)(NextWord() >> 6)) / 9007199254740992.0;
-	}
+    internal double Uniform(double low, double high) => low + (high - low) * NextDouble();
 
-	internal double Uniform(double low, double high)
-	{
-		return low + (high - low) * NextDouble();
-	}
+    internal T Choice<T>(IReadOnlyList<T> choices)
+    {
+        int bits = BitOperations.Log2((uint)choices.Count) + 1;
+        uint index;
+        do { index = NextWord() >> (32 - bits); } while (index >= choices.Count);
+        return choices[(int)index];
+    }
 
-	internal T Choice<T>(IReadOnlyList<T> choices)
-	{
-		int num = BitOperations.Log2((uint)choices.Count) + 1;
-		uint num2;
-		do
-		{
-			num2 = NextWord() >> 32 - num;
-		}
-		while (num2 >= choices.Count);
-		return choices[(int)num2];
-	}
-
-	internal double Gaussian(double sigma)
-	{
-		double? num = nextGaussian;
-		if (num.HasValue)
-		{
-			double valueOrDefault = num.GetValueOrDefault();
-			nextGaussian = null;
-			return valueOrDefault * sigma;
-		}
-		double num2 = NextDouble() * (Math.PI * 2.0);
-		double num3 = Math.Sqrt(-2.0 * Math.Log(1.0 - NextDouble()));
-		nextGaussian = Math.Sin(num2) * num3;
-		return Math.Cos(num2) * num3 * sigma;
-	}
+    internal double Gaussian(double sigma)
+    {
+        if (nextGaussian is { } cached)
+        {
+            nextGaussian = null;
+            return cached * sigma;
+        }
+        double angle = NextDouble() * (2 * Math.PI);
+        double radius = Math.Sqrt(-2 * Math.Log(1 - NextDouble()));
+        nextGaussian = Math.Sin(angle) * radius;
+        return Math.Cos(angle) * radius * sigma;
+    }
 }
