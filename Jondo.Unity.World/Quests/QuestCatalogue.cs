@@ -173,8 +173,15 @@ namespace Jondo.Unity.World.Quests
         public int LevelMin { get; init; }
         public int LevelMax { get; init; }
 
-        /// <summary>Whether a character of that level gets this reward.</summary>
-        public bool For(int level) => (LevelMin <= 0 || level >= LevelMin) && (LevelMax <= 0 || level <= LevelMax);
+        /// <summary>
+        /// Whether a character of that level gets this reward. The brackets end at 200: a character
+        /// past it is paid the last one (the Almanax offering's 190-200 tokens at any higher level).
+        /// </summary>
+        public bool For(int level)
+        {
+            level = Math.Min(level, RewardFormula.LevelCap);
+            return (LevelMin <= 0 || level >= LevelMin) && (LevelMax <= 0 || level <= LevelMax);
+        }
 
         /// <summary>Item id and how many of it.</summary>
         public IReadOnlyList<(int Item, int Count)> Items { get; init; } = Array.Empty<(int, int)>();
