@@ -11447,10 +11447,10 @@
     {
       "map": 144967680,
       "npc": 2727,
-      "cell": 259,
+      "cell": 217,
       "orientation": 1,
       "criterion": "Qa=1590&Qo>9139&Qo<9142",
-      "why": "Dofus pour les noobs («Déchirures temporelles»): the creature of another time on the past [5,6]. INFERRED cell: open floor."
+      "why": "Dofus pour les noobs («Déchirures temporelles»): the creature of another time on the past [5,6], at the top of the tree pool beside the plinth in the guide's dialogue picture. Cell 217 INFERRED from that picture (about one cell)."
     }
   ]
 }

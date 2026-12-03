@@ -13550,7 +13550,7 @@
    "elements": [{"map": 144441346, "element": 486712}],
    "gives": [{"item": 15895, "count": 1}],
    "afterObjectives": [9132],
-   "why": "«Recupera un cristal de madera en los Futuros Inciertos» (885396): the tree at the top right of [3,-3] (Dofus pour les noobs, «Déchirures temporelles»). Element 486712 INFERRED from its gfx (805122) and place."
+   "why": "«Recupera un cristal de madera en los Futuros Inciertos» (885396): the tree at the top right of [3,-3] (Dofus pour les noobs, «Déchirures temporelles»). Element 486712 (cell 83, gfx 805122) matches the guide's picture of the map (circled tree at the top right)."
   },
   {
    "objective": 9134,
@@ -13559,7 +13559,7 @@
    "elements": [{"map": 144575746, "element": 486713}],
    "gives": [{"item": 15896, "count": 1}],
    "afterObjectives": [9132],
-   "why": "«Recupera una llama temporal en los Futuros Inciertos» (885397): the will-o'-the-wisp at the top of [0,-5] (Dofus pour les noobs, «Déchirures temporelles»). Element 486713 INFERRED from its place."
+   "why": "«Recupera una llama temporal en los Futuros Inciertos» (885397): the will-o'-the-wisp at the top of [0,-5] (Dofus pour les noobs, «Déchirures temporelles»). Element 486713 (cell 333, gfx 48002) matches the guide's picture of the map (circled wisp at the right)."
   },
   {
    "objective": 9137,
