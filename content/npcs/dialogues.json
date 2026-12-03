@@ -49806,6 +49806,10 @@
       "map": 207618048,
       "opening": 40967,
       "openings": [
+        { "criterion": "Qf=2180&PL>179&PO=23237&PO=23408&Qa!2200&Qf!2200", "message": 43598 },
+        { "criterion": "Qa=2200&Qo>16977&Qo<16978", "message": 43600 },
+        { "criterion": "Qa=2200&Qo<16974", "message": 43599 },
+        { "criterion": "Qa=2200", "message": 43599 },
         { "quest": 2150, "pending": 16368, "message": 40963 }
       ],
       "lines": [
@@ -49851,9 +49855,47 @@
           "choices": [
             { "reply": 53343 }
           ]
+        },
+        {
+          "message": 43598,
+          "choices": [
+            { "reply": 56976, "startsQuest": 2200, "params": [[34, 2200]], "next": 43599 }
+          ]
+        },
+        {
+          "message": 43599,
+          "choices": [
+            { "reply": 56975, "next": 43600, "quest": 2200, "beforeObjective": 16974 }
+          ]
+        },
+        {
+          "message": 43600,
+          "choices": [
+            { "reply": 56974, "next": 43602, "quest": 2200, "beforeObjective": 16974 },
+            { "reply": 56980, "next": 43603, "quest": 2200, "afterObjective": 16977, "beforeObjective": 16978 }
+          ]
+        },
+        {
+          "message": 43602,
+          "choices": [
+            { "reply": 56977, "next": 43601, "quest": 2200, "beforeObjective": 16974 }
+          ]
+        },
+        {
+          "message": 43601,
+          "choices": [
+            { "reply": 56979, "next": 43601, "quest": 2200, "beforeObjective": 16974 },
+            { "reply": 56973, "quest": 2200, "completes": 16974, "params": [[30, 16974]], "beforeObjective": 16974 }
+          ]
+        },
+        {
+          "message": 43603,
+          "choices": [
+            { "reply": 56978, "quest": 2200, "afterObjective": 16977, "beforeObjective": 16978, "completes": 16978, "params": [[30, 16978]] }
+          ]
         }
       ],
-      "why": "Pandawelo in the Ether, the crossing of the worlds, in «En la encrucijada de los mundos» (2150). The vision (16368 pending): absorbed in talk with the two flames (40963); «Aguzar el oído» (53342): an envoy of the goddess is coming (40964); he ignores whoever tries to be noticed (53341, 40965; 53340, 40966) and «Notar que la voz de Pandawelo se aleja.» (53339) ends the vision, back in the tavern (passage 557001). After the drink: the breaths of the wukin and the wukang (40967); «¿Dónde estoy exactamente?» (53345): the Ether (40968); «¿Por qué estoy aquí?» (53344): Imagiro and Orukam want to speak (40969), «Girarte hacia los dragones.» (53343); «Volver al Mundo de los Doce.» (53346) takes the character back to the Pandassembly hall (passage 557003). Dofus pour les noobs («À la croisée des mondes»): «Malgré vos tentatives de vous faire remarquer par Le Grandapan, celui-ci ne vous voit pas» and «« Demander où vous êtes exactement ». Il vous apprend que ce lieu est un endroit où se rencontrent les contraires»."
+      "why": "Pandawelo in the Ether, the crossing of the worlds, in «En la encrucijada de los mundos» (2150). The vision (16368 pending): absorbed in talk with the two flames (40963); «Aguzar el oído» (53342): an envoy of the goddess is coming (40964); he ignores whoever tries to be noticed (53341, 40965; 53340, 40966) and «Notar que la voz de Pandawelo se aleja.» (53339) ends the vision, back in the tavern (passage 557001). After the drink: the breaths of the wukin and the wukang (40967); «¿Dónde estoy exactamente?» (53345): the Ether (40968); «¿Por qué estoy aquí?» (53344): Imagiro and Orukam want to speak (40969), «Girarte hacia los dragones.» (53343); «Volver al Mundo de los Doce.» (53346) takes the character back to the Pandassembly hall (passage 557003). Dofus pour les noobs («À la croisée des mondes»): «Malgré vos tentatives de vous faire remarquer par Le Grandapan, celui-ci ne vous voit pas» and «« Demander où vous êtes exactement ». Il vous apprend que ce lieu est un endroit où se rencontrent les contraires». Pandawelo in the Ether (2200 16974 and 16978): before the quest he asks the character to listen (43598) and the first visit ends with «Salir del Éter e ir a la Taberna Prohibida» (56973); the second visit (the priests cannot wake him, 56980) sends the character for a Limo d'Grobe (56978). Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
     },
   {
       "npc": 5570,
@@ -69966,7 +70008,8 @@
             { "reply": 53572, "quest": 2183, "criterion": "Qo>16478&Qo<16479", "completes": 16479, "params": [[30, 16479]], "next": 41113 },
             { "reply": 55361, "quest": 2183, "criterion": "Qo>16479&Qo<16480&(PO=23312|PO=23313|PO=23314|PO=23315|PO=23316)", "completes": 16480, "params": [[30, 16480]], "next": 41131 },
             { "reply": 53577, "quest": 2183, "criterion": "Qo>16776&Qo<16482", "completes": 16482, "params": [[30, 16482]], "next": 41132 },
-            { "reply": 53572, "quest": 2183, "criterion": "Qo>16479&Qo<16480", "next": 41113 }
+            { "reply": 53572, "quest": 2183, "criterion": "Qo>16479&Qo<16480", "next": 41113 },
+            { "reply": 57020, "next": 43631, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975, "criterion": "PO!23735" }
           ]
         },
         {
@@ -70176,9 +70219,28 @@
           "choices": [
             { "reply": 53566 }
           ]
+        },
+        {
+          "message": 43631,
+          "choices": [
+            { "reply": 57019, "next": 43632, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43632,
+          "choices": [
+            { "reply": 57018, "next": 43633, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43633,
+          "choices": [
+            { "reply": 57016, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 },
+            { "reply": 57017, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. «Au nom de l'Art» (2152): «Vengo de parte de la daimia.» (52873) opens the forge talk (40591, the ore has not arrived), «Puedo ir a buscar lo que necesitas» (52872) is answered by 40786 (only Terrdala ore will do) and «Pedir disculpas e ir en busca de Mira Hagata.» (53139) closes 16431 (Dofus pour les noobs («Au nom de l'Art»)). Yonkwa 2183 chain (Dofus pour les noobs, «Yonkwa : Voie du sabre»): 53543 -> 41101..41108 asks for the alloy; 53549 shows it (16477); 53572 after the quench (16479) -> 41113 -> 41115 style question (five replies, 41116/41119/41122/41125/41128, each gives the handle 23106); 55361 shows the katana (16480) -> 41131; 53577 shows the sharpened katana (16482) -> 41132..41134. Reply-to-line order INFERRED. Each style reply also gives the style mark item (23371-23375, 'Marca de la tempestad' 893742 etc.) that the katana recipes require (craftConditionalCriterion PO=mark); style-to-mark order INFERRED."
+      "why": "As the official server says it, with no quest under way. «Au nom de l'Art» (2152): «Vengo de parte de la daimia.» (52873) opens the forge talk (40591, the ore has not arrived), «Puedo ir a buscar lo que necesitas» (52872) is answered by 40786 (only Terrdala ore will do) and «Pedir disculpas e ir en busca de Mira Hagata.» (53139) closes 16431 (Dofus pour les noobs («Au nom de l'Art»)). Yonkwa 2183 chain (Dofus pour les noobs, «Yonkwa : Voie du sabre»): 53543 -> 41101..41108 asks for the alloy; 53549 shows it (16477); 53572 after the quench (16479) -> 41113 -> 41115 style question (five replies, 41116/41119/41122/41125/41128, each gives the handle 23106); 55361 shows the katana (16480) -> 41131; 53577 shows the sharpened katana (16482) -> 41132..41134. Reply-to-line order INFERRED. Each style reply also gives the style mark item (23371-23375, 'Marca de la tempestad' 893742 etc.) that the katana recipes require (craftConditionalCriterion PO=mark); style-to-mark order INFERRED. Anatake (2200): «Necesitaría una jarra grabada para entrar en la Taberna Prohibida» (57020); no order in her name (43631), the yokai in love with her engraving hammers (43632); «Estoy listo» (57016) starts the fight; the mug 23735 is her prize. Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
     },
   {
       "npc": 4330,
@@ -105772,6 +105834,187 @@
         }
       ],
       "why": "Zoyo wakes in the dream and names the player the dorigami's guardian (2180 16920). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+    },
+    {
+      "npc": 5960,
+      "map": 206308353,
+      "opening": 43623,
+      "lines": [
+        {
+          "message": 43623,
+          "choices": [
+            { "reply": 58559, "next": 44790, "criterion": "Qa!2200&Qf!2200" },
+            { "reply": 57008, "next": 43624, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975, "criterion": "PO!23735" },
+            { "reply": 57010, "next": 43628, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975, "criterion": "PO!23735" },
+            { "reply": 57013, "next": 43629, "criterion": "(Qa=2200|Qf=2200)&PO=23735" }
+          ]
+        },
+        {
+          "message": 43624,
+          "choices": [
+            { "reply": 57007, "next": 43625, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43625,
+          "choices": [
+            { "reply": 57006, "next": 43626, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43626,
+          "choices": [
+            { "reply": 57005, "next": 43627, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43627,
+          "choices": [
+            { "reply": 57004, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43628,
+          "choices": [
+            { "reply": 57009, "quest": 2200, "afterObjective": 16974, "beforeObjective": 16975 }
+          ]
+        },
+        {
+          "message": 43629,
+          "choices": [
+            { "reply": 57011, "passage": 596001, "criterion": "(Qa=2200|Qf=2200)&PO=23735" }
+          ]
+        },
+        {
+          "message": 44790,
+          "choices": [
+            { "reply": 58558 }
+          ]
+        }
+      ],
+      "why": "The guard of the Forbidden Tavern [21,-30] (2200): no name on his list (43624-43627) and no metal beer mug (43628) until Anatake has engraved one; shown the mug (57013) he opens (43629, 57011). The official opening (58559 / 44790) stays for whoever has no 2200. Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
+    },
+    {
+      "npc": 5955,
+      "map": 211294208,
+      "opening": 43604,
+      "lines": [
+        {
+          "message": 43604,
+          "choices": [
+            { "reply": 56983, "next": 43605, "quest": 2200, "afterObjective": 16976, "beforeObjective": 16977 },
+            { "reply": 56993, "next": 43608, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979, "criterion": "PO=23731" },
+            { "reply": 56995, "next": 43613, "quest": 2200, "afterObjective": 16980, "beforeObjective": 17078 }
+          ]
+        },
+        {
+          "message": 43605,
+          "choices": [
+            { "reply": 56982, "next": 43606, "quest": 2200, "afterObjective": 16976, "beforeObjective": 16977 }
+          ]
+        },
+        {
+          "message": 43606,
+          "choices": [
+            { "reply": 56981, "quest": 2200, "afterObjective": 16976, "beforeObjective": 16977, "completes": 16977, "params": [[30, 16977]] }
+          ]
+        },
+        {
+          "message": 43608,
+          "choices": [
+            { "reply": 56992, "next": 43609, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979 }
+          ]
+        },
+        {
+          "message": 43609,
+          "choices": [
+            { "reply": 56991, "next": 43610, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979 }
+          ]
+        },
+        {
+          "message": 43610,
+          "choices": [
+            { "reply": 56989, "next": 43611, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979 },
+            { "reply": 56990, "next": 43612, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979 }
+          ]
+        },
+        {
+          "message": 43611,
+          "choices": [
+            { "reply": 56988, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979, "completes": 16979, "params": [[30, 16979]] }
+          ]
+        },
+        {
+          "message": 43612,
+          "choices": [
+            { "reply": 56986, "next": 43610, "quest": 2200, "afterObjective": 16978, "beforeObjective": 16979 }
+          ]
+        },
+        {
+          "message": 43613,
+          "choices": [
+            { "reply": 56994, "quest": 2200, "afterObjective": 16980, "beforeObjective": 17078, "completes": 17078, "params": [[30, 17078]] }
+          ]
+        }
+      ],
+      "why": "The priest of Pandawa in the prayer room [23,-32] (2200 16977, 16979, 17078): Pandawelo is in a trance (43605/43606: see him in his astral form); the Limo d'Grobe must be justified (43608-43611) and the strong beer recipe asked for (43613). Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
+    },
+    {
+      "npc": 5796,
+      "map": 211294208,
+      "opening": 43920,
+      "lines": [
+        {
+          "message": 43920,
+          "choices": [
+            { "reply": 57371, "next": 43922, "quest": 2200, "afterObjective": 16975, "beforeObjective": 16976 },
+            { "reply": 56987, "next": 43923, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980, "criterion": "PO=23731", "takes": 23731 }
+          ]
+        },
+        {
+          "message": 43922,
+          "choices": [
+            { "reply": 57370, "next": 43921, "quest": 2200, "afterObjective": 16975, "beforeObjective": 16976 }
+          ]
+        },
+        {
+          "message": 43921,
+          "choices": [
+            { "reply": 57368, "quest": 2200, "afterObjective": 16975, "beforeObjective": 16976, "completes": 16976, "params": [[30, 16976]] }
+          ]
+        },
+        {
+          "message": 43923,
+          "choices": [
+            { "reply": 57375, "next": 43927, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980 }
+          ]
+        },
+        {
+          "message": 43927,
+          "choices": [
+            { "reply": 57378, "next": 43924, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980 }
+          ]
+        },
+        {
+          "message": 43924,
+          "choices": [
+            { "reply": 57374, "next": 43925, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980 }
+          ]
+        },
+        {
+          "message": 43925,
+          "choices": [
+            { "reply": 57373, "next": 43926, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980 }
+          ]
+        },
+        {
+          "message": 43926,
+          "choices": [
+            { "reply": 57372, "quest": 2200, "afterObjective": 16979, "beforeObjective": 16980, "completes": 16980, "params": [[30, 16980]] }
+          ]
+        }
+      ],
+      "why": "Pandawelo in the trance (5796, prayer room; 2200 16976 and 16980): he ignores the character (43920-43922) until the priest signals (57368); then the Limo d'Grobe (23731) is dripped into his mouth (56987) and he wakes up asking for strong beer (43923-43926). The quest-2201 lines go in a later pass. Dofus pour les noobs («Main dans la main»). INFERRED: reply-to-line pairing follows the message order and the descending reply ids of the client texts."
     }
   ]
 }

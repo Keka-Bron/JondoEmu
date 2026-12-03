@@ -5267,7 +5267,7 @@
       "npc": 5570,
       "cell": 330,
       "orientation": 1,
-      "criterion": "(Qa=2150&Qo<16368)|(Qa=2150&Qo>16512&Qo<16385)",
+      "criterion": "(Qa=2150&Qo<16368)|(Qa=2150&Qo>16512&Qo<16385)|(Qa=2200&Qo<16975)|(Qa=2200&Qo>16977&Qo<16979)|(Qf=2180&PL>179&PO=23237&PO=23408&Qa!2200&Qf!2200)",
       "why": "Pandawelo in the Ether, the crossing of the worlds [21,-33], during «En la encrucijada de los mundos» (2150): in the vision until heard (16368), and again after the Pandasahi or Pandaporo (16512) until Orukam has spoken (16385). Dofus pour les noobs («À la croisée des mondes»). INFERRED cell: the walkable middle of the Ether's rock, between the two flames."
     },
     {
