@@ -616,15 +616,15 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `████░░░░░░` **37%** | 84/228 |
-| World Quests | `█████░░░░░` **48%** | 69/145 |
+| World Quests | `█████░░░░░` **51%** | 74/145 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Sufokia | `████████░░` **77%** | 44/57 |
 | Class Temple | `██████████` **100%** | 39/39 |
 | Kingdom of Amakna | `█████████░` **89%** | 34/38 |
-| Srambad | `█████████░` **91%** | 30/33 |
+| Srambad | `█████████░` **94%** | 31/33 |
 | Pandala Island | `█████░░░░░` **49%** | 27/55 |
 | Wanted Notices | `███░░░░░░░` **32%** | 26/82 |
-| Enurado | `███████░░░` **73%** | 24/33 |
+| Enurado | `████████░░` **76%** | 25/33 |
 | Incarnam | `██████████` **100%** | 24/24 |
 | Wabbit Islands | `██████████` **100%** | 23/23 |
 | Cania | `█████████░` **88%** | 23/26 |
@@ -633,6 +633,7 @@ played through.
 | Towers of the Brotherhood of the Forgotten | `█████████░` **94%** | 17/18 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
+| Xelorium | `████░░░░░░` **39%** | 11/28 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
@@ -642,10 +643,9 @@ played through.
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
-| Xelorium | `█░░░░░░░░░` **11%** | 3/28 |
 | Eliocalypse | `█░░░░░░░░░` **10%** | 3/30 |
 | Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **32.7%** | **647/1976** |
+| **All quests** | **33.5%** | **662/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs
