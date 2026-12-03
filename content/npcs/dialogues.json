@@ -105678,8 +105678,8 @@
         {
           "message": 42986,
           "choices": [
-            { "reply": 56027, "next": 43589, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL<200" },
-            { "reply": 56960, "next": 43590, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL>199" }
+            { "reply": 56027, "next": 43589, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL<180" },
+            { "reply": 56960, "next": 43590, "quest": 2180, "afterObjective": 16920, "beforeObjective": 16921, "criterion": "PL>179" }
           ]
         },
         {
@@ -105699,7 +105699,7 @@
           "choices": []
         }
       ],
-      "why": "Imagiro in the dream of the dead (2180 16919-16921): scolds the Shogun, then purifies the dorigami; two endings by level (43589 asks the player to grow, 43590 invites them to the Ether). INFERRED: the PL threshold of 200. Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
+      "why": "Imagiro in the dream of the dead (2180 16919-16921): scolds the Shogun, then purifies the dorigami; two endings by level (43589 asks the player to grow, 43590 invites them to the Ether). The client data holds no reply criterion (server side); the split is the 2200 prerequisite PL>179 (INFERRED), the old 56027 vs the new 56960 stare reply (same text, 855800 / 872584). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED."
     },
     {
       "npc": 5828,
