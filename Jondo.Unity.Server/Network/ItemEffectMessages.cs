@@ -10,10 +10,10 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
 {
     internal static ItemEffectMessages FromCatalogue { get; } = new(EffectFields.Shape);
 
-    internal IReadOnlyList<ObjectEffect> Effects(IEnumerable<Equipment.ItemEffect> stored, string? language = null)
+    internal IReadOnlyList<ObjectEffect> Effects(IEnumerable<Equipment.ItemEffect> stored, string? language = null, int itemId = 0)
     {
         var hooks = ServerModHooks.All<IItemEffectPresentation>();
-        if (hooks.Count == 0) return stored.Select(Effect).OfType<ObjectEffect>().ToArray();
+        if (hooks.Count == 0) return stored.Select(effect => Effect(effect, itemId)).OfType<ObjectEffect>().ToArray();
 
         string audience = language ?? SessionContext.Actual?.State.Language ?? "en";
         var effects = new List<ObjectEffect>();
@@ -23,7 +23,7 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
             var display = Present(hooks, effect, audience);
             if (display == null)
             {
-                if (Effect(effect) is { } native) effects.Add(native);
+                if (Effect(effect, itemId) is { } native) effects.Add(native);
                 continue;
             }
             if (display.Action <= 0 || string.IsNullOrEmpty(display.Text)) continue;
@@ -49,7 +49,9 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
         return null;
     }
 
-    internal ObjectEffect? Effect(Equipment.ItemEffect effect)
+    internal ObjectEffect? Effect(Equipment.ItemEffect effect) => Effect(effect, 0);
+
+    private ObjectEffect? Effect(Equipment.ItemEffect effect, int itemId)
     {
         // Internal smithmagic metadata is never a client effect.
         if (effect.Effect <= 0) return null;
@@ -57,6 +59,20 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
             return new(ItemBinding.Account, new ObjectEffectCaseNone());
         if (!string.IsNullOrEmpty(effect.Text))
             return new(effect.Effect, new ObjectEffectCaseValueString(effect.Text));
+
+        if (itemId > 0 && effect.Effect == Pets.Level && Pets.IsPet(itemId)
+            && Forgemagic.TemplateOf(itemId) is { } template)
+        {
+            // Le libellé du niveau utilise le type de l'objet (18 ou 121).
+            return new(effect.Effect, new ObjectEffectCaseValueDice(new(checked((int)effect.Value), template.Type, 0)));
+        }
+
+        if (itemId > 0 && effect.Effect == Pets.Experience && Pets.IsPet(itemId))
+        {
+            // Le paquet natif d'XP contient seulement l'expérience actuelle et le prochain palier.
+            int next = checked((int)Pets.ExperienceAt(Pets.LevelFor(effect.Value) + 1));
+            return new(effect.Effect, new ObjectEffectCaseValueDice(new(checked((int)effect.Value), 0, next)));
+        }
 
         var (field, first, second, third) = shape(effect.Effect, effect.Value, effect.DiceNum, effect.DiceSide);
         if (field == EffectFields.Skip) return null;

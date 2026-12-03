@@ -231,7 +231,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var ride = Breeding.RideByItem(gid);
             var message = Pb.New().Var(1, ExperienceOf(effects));
-            Network.ConnectionProtocol.AddEffects(message, 2, effects.Where(e => !IsRideEffect(e.Effect)));
+            Network.ConnectionProtocol.AddEffects(message, 2, effects.Where(e => !IsRideEffect(e.Effect)), gid);
             message.Var(3, LevelOf(effects));
             if (IsMale(effects)) message.Var(4, 1);
             string? name = NameOf(effects);

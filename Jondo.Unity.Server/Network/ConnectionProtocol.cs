@@ -942,7 +942,7 @@ namespace Jondo.Unity.Server.Network
             {
                 if (Managers.InvisibleItems.Conceal(item.Gid, item.Uid)) continue;
 
-                var body = AddEffects(Pb.New().Var(1, item.Gid), 2, Managers.Equipment.ParseEffects(item.Effects))
+                var body = AddEffects(Pb.New().Var(1, item.Gid), 2, Managers.Equipment.ParseEffects(item.Effects), item.Gid)
                     .Var(3, Math.Max(1, item.Quantity)).Var(4, item.Uid);
 
                 iwb.Msg(1, Pb.New().Var(1, Managers.Equipment.Bag).Msg(5, body));
@@ -953,7 +953,7 @@ namespace Jondo.Unity.Server.Network
         /// <summary>An item going into a place (iua for the chest, itd for the bag).</summary>
         public static byte[] BuildItemArrived(int field, Managers.HavenBagStore.StoredItem item)
         {
-            var body = AddEffects(Pb.New().Var(1, item.Gid), 2, Managers.Equipment.ParseEffects(item.Effects))
+            var body = AddEffects(Pb.New().Var(1, item.Gid), 2, Managers.Equipment.ParseEffects(item.Effects), item.Gid)
                 .Var(3, Math.Max(1, item.Quantity)).Var(4, item.Uid);
 
             return Pb.New()
@@ -967,16 +967,16 @@ namespace Jondo.Unity.Server.Network
         /// does.
         /// </summary>
         internal static Pb ItemBody(int gid, IEnumerable<Managers.Equipment.ItemEffect> effects, int quantity, long uid)
-            => AddEffects(Pb.New().Var(1, gid), 2, effects).Var(3, Math.Max(1, quantity)).VarIfNotZero(4, uid);
+            => AddEffects(Pb.New().Var(1, gid), 2, effects, gid).Var(3, Math.Max(1, quantity)).VarIfNotZero(4, uid);
 
         /// <summary>
         /// An item's effects, one entry each under the field given, the way <see cref="ItemBody"/>
         /// writes them under f2. The marketplace's offers carry them under f4 (kbt, kgp) and f1
         /// (kfi), with nothing else of the item around them.
         /// </summary>
-        internal static Pb AddEffects(Pb target, int field, IEnumerable<Managers.Equipment.ItemEffect> effects)
+        internal static Pb AddEffects(Pb target, int field, IEnumerable<Managers.Equipment.ItemEffect> effects, int itemId)
         {
-            foreach (var effect in ItemEffectMessages.FromCatalogue.Effects(effects))
+            foreach (var effect in ItemEffectMessages.FromCatalogue.Effects(effects, itemId: itemId))
                 target.Msg(field, ItemEffectMessages.Write(effect));
             return target;
         }
