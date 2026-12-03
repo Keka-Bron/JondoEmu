@@ -43325,7 +43325,8 @@
             { "reply": 53364, "next": 40981, "quest": 2150, "afterObjective": 16372, "beforeObjective": 16373 },
             { "reply": 53368, "next": 40983, "quest": 2150, "afterObjective": 16373, "beforeObjective": 16374 },
             { "reply": 53019, "next": 40704, "quest": 2152, "afterObjective": 16439, "beforeObjective": 16440 },
-            { "reply": 53856, "quest": 2156, "criterion": "Qa=2156&Qo<16565", "next": 41358 }
+            { "reply": 53856, "quest": 2156, "criterion": "Qa=2156&Qo<16565", "next": 41358 },
+            { "reply": 55492, "next": 42593, "quest": 2198, "beforeObjective": 16777 }
           ]
         },
         {
@@ -43381,9 +43382,15 @@
           "choices": [
             { "reply": 53855, "gives": 23207, "quest": 2156, "completes": 16565, "params": [[30, 16565]] }
           ]
+        },
+        {
+          "message": 42593,
+          "choices": [
+            { "reply": 55491, "quest": 2198 }
+          ]
         }
       ],
-      "why": "Narber Rihen Levihawa, Pandala's librarian: «Buenas, amigo de la cultura» (2926). «Le livre des Taures», Pandala's library [21,-27] («Parlez à Narber Rihen Levihawa ... Narber n'a malheureusement pas le livre ni idée de l'endroit ou il pourrait se trouver»): 21800, 18190, 21799, 18191, and «Adiós» (21798) is objective 8651. «En la encrucijada de los mundos» (2150): «Vengo a solucionar el problema de los yokais.» (53364): not to kill them (40981, 53363), the noisy yokais upstairs (40982), «Dirigirte hacia las risas y las voces.» (53362) leaves the mark -2150001 that shows them; once they are quiet (16373), «Los espíritus se han marchado.» (53368), the sound of silence (40983, 53367, 40984), «El pandarín me ha exigido una serie de recomendaciones...» (53366), the document (40985), «Gracias, ¡hasta luego!» (53365) does 16374 and gives his recommendation (23136). Dofus pour les noobs («À la croisée des mondes»): «rencontrer Narber Rihen Levihawa et lui annoncer que vous êtes là pour mettre un terme au brouhaha» and «annoncer à Narber Rihen Levihawa que les esprits sont partis … vous remet donc 1 x Recommandation de Narber Rihen Levihawa». «Au nom de l'Art»: «¿Tienes el libro ese de los geoglifos?» (53019) -> 40704 (a thousand kamas); «Comprar el libro» (53018) charges 1000 kamas, hands «Los geoglifos para torpes» (23127) and closes 16440 (Dofus pour les noobs («Au nom de l'Art»)). Pandawushu paths (2156): 53856 -> 41358, 53855 = 16565 hands the book 23207. Reply-to-line order INFERRED from the client's lines and the walkthrough; Dofus pour les noobs («Les voies du Pandawushu»)."
+      "why": "Narber Rihen Levihawa, Pandala's librarian: «Buenas, amigo de la cultura» (2926). «Le livre des Taures», Pandala's library [21,-27] («Parlez à Narber Rihen Levihawa ... Narber n'a malheureusement pas le livre ni idée de l'endroit ou il pourrait se trouver»): 21800, 18190, 21799, 18191, and «Adiós» (21798) is objective 8651. «En la encrucijada de los mundos» (2150): «Vengo a solucionar el problema de los yokais.» (53364): not to kill them (40981, 53363), the noisy yokais upstairs (40982), «Dirigirte hacia las risas y las voces.» (53362) leaves the mark -2150001 that shows them; once they are quiet (16373), «Los espíritus se han marchado.» (53368), the sound of silence (40983, 53367, 40984), «El pandarín me ha exigido una serie de recomendaciones...» (53366), the document (40985), «Gracias, ¡hasta luego!» (53365) does 16374 and gives his recommendation (23136). Dofus pour les noobs («À la croisée des mondes»): «rencontrer Narber Rihen Levihawa et lui annoncer que vous êtes là pour mettre un terme au brouhaha» and «annoncer à Narber Rihen Levihawa que les esprits sont partis … vous remet donc 1 x Recommandation de Narber Rihen Levihawa». «Au nom de l'Art»: «¿Tienes el libro ese de los geoglifos?» (53019) -> 40704 (a thousand kamas); «Comprar el libro» (53018) charges 1000 kamas, hands «Los geoglifos para torpes» (23127) and closes 16440 (Dofus pour les noobs («Au nom de l'Art»)). Pandawushu paths (2156): 53856 -> 41358, 53855 = 16565 hands the book 23207. Reply-to-line order INFERRED from the client's lines and the walkthrough; Dofus pour les noobs («Les voies du Pandawushu»). 2198 16777: «Estudia las leyendas de Pandala»: 55492 asks about the kitsu book, 42593 points to the anthology upstairs, 55491 leaves toward the stairs. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."
     },
   {
       "npc": 783,
@@ -75019,7 +75026,10 @@
             { "reply": 22949, "next": 19252, "criterion": "PL>99&Qf=1591&Qa!1592&Qf!1592" },
             { "reply": 22949, "next": 19252, "criterion": "PL>99&Qf=1591&Qa!1592&Qf!1592" },
             { "reply": 22958, "next": 19260, "criterion": "PL>99&Qf=1592&Qf=1588&Qa!1593&Qf!1593" },
-            { "reply": 22961, "next": 19264, "quest": 1597, "beforeObjective": 9230, "completes": 9229, "params": [[30, 9229]] }
+            { "reply": 22961, "next": 19264, "quest": 1597, "beforeObjective": 9230, "completes": 9229, "params": [[30, 9229]] },
+            { "reply": 23072, "next": 19349, "quest": 1599, "afterObjective": 9292, "beforeObjective": 9293, "completes": 9293, "params": [[30, 9293]] },
+            { "reply": 23073, "next": 19350, "quest": 1599, "afterObjective": 9293, "beforeObjective": 9294, "completes": 9294, "params": [[30, 9294]], "gives": 15891 },
+            { "reply": 23077, "next": 19351, "quest": 1599, "afterObjective": 9300, "beforeObjective": 9302, "completes": 9302, "params": [[30, 9302]] }
           ]
         },
         {
@@ -75262,9 +75272,40 @@
         {
           "message": 19264,
           "choices": []
+        },
+        {
+          "message": 19349,
+          "names": true,
+          "choices": []
+        },
+        {
+          "message": 19350,
+          "choices": []
+        },
+        {
+          "message": 19351,
+          "choices": [
+            { "reply": 23076, "next": 19352 }
+          ]
+        },
+        {
+          "message": 19352,
+          "choices": [
+            { "reply": 23075, "next": 19353 }
+          ]
+        },
+        {
+          "message": 19353,
+          "choices": [
+            { "reply": 23074, "next": 19354, "quest": 1599, "afterObjective": 9302, "beforeObjective": 9303, "gives": 15933, "alsoGives": [15938, 15942, 15945] }
+          ]
+        },
+        {
+          "message": 19354,
+          "choices": []
         }
       ],
-      "why": "Doctor Emeterio Braun at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Emeterio Braun (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Emeterio Braun (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order."
+      "why": "Doctor Emeterio Braun at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Emeterio Braun (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Emeterio Braun (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Emeterio Braun (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «¿Qué tal va la fabricación del detector?» (23073) -> 19350 gives the detector 15891 and closes 9294; «Darle la información sobre los cubos» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Agarrar los detonadores» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
   {
       "npc": 2652,
@@ -102812,6 +102853,231 @@
         }
       ],
       "why": "Kumijo in the post-boss room of the Casa de los Espiritus (2180 16870, start of 2198): her reason for being on Grobe, the Inali brooch shown, the lost hoshinotama; 55391 starts «Hasta su ultimo suspiro» (2198, step dialog 42523). Dofus pour les noobs («Requiem pour un Yokai»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 2725,
+      "map": 0,
+      "opening": 19337,
+      "lines": [
+        {
+          "message": 19337,
+          "names": true,
+          "choices": [
+            { "reply": 23064, "next": 19338, "criterion": "PL>179&Qf=1598&Qa!1599&Qf!1599" },
+            { "reply": 23061, "criterion": "Qa=1599&Qo<9289", "teleport": 144443396 }
+          ]
+        },
+        {
+          "message": 19338,
+          "choices": [
+            { "reply": 23065, "startsQuest": 1599, "params": [[34, 1599]], "teleport": 144443396 },
+            { "reply": 23063, "next": 19339 }
+          ]
+        },
+        {
+          "message": 19339,
+          "choices": [
+            { "reply": 23062, "startsQuest": 1599, "params": [[34, 1599]], "teleport": 144443396 }
+          ]
+        }
+      ],
+      "why": "Silikarisko (2725) at [4,-4] (Dofus pour les noobs, «L'étendue Gödelique»): «¿Qué quieres?» (23064) -> 19338, the quest's step line; «Seguir a los idos» (23065, or 23062 after a refusal) starts 1599 after 1598 and takes the character to the Malhechor's room. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Silikarisko (2725) at [4,-4] (Dofus pour les noobs, «L'étendue Gödelique»): «¿Qué quieres?» (23064) -> 19338, the quest's step line; «Seguir a los idos» (23065, or 23062 after a refusal) starts 1599 after 1598 and takes the character to the Malhechor's room. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2725,
+      "map": 144443396,
+      "opening": 19340,
+      "lines": [
+        {
+          "message": 19340,
+          "choices": [
+            { "reply": 23066, "quest": 1599, "afterObjective": 9291, "teleport": 145229323 }
+          ]
+        }
+      ],
+      "why": "Silikarisko (2725) in the Malhechor's room (Dofus pour les noobs, «L'étendue Gödelique»: «reparlez au Silikargn qui vous ramènera directement à l'avant-poste»): «Irte» (23066) once the bag is taken. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Silikarisko (2725) in the Malhechor's room (Dofus pour les noobs, «L'étendue Gödelique»: «reparlez au Silikargn qui vous ramènera directement à l'avant-poste»): «Irte» (23066) once the bag is taken. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2723,
+      "map": 0,
+      "opening": 19341,
+      "openings": [
+        { "quest": 1599, "objective": 9292, "message": 19346 },
+        { "quest": 1599, "objective": 9291, "message": 19345 }
+      ],
+      "lines": [
+        {
+          "message": 19341,
+          "names": true,
+          "choices": [
+            { "reply": 23069, "next": 19342 }
+          ]
+        },
+        {
+          "message": 19342,
+          "choices": [
+            { "reply": 23068, "next": 19343 }
+          ]
+        },
+        {
+          "message": 19343,
+          "choices": [
+            { "reply": 23067, "next": 19344, "quest": 1599, "completes": 9290, "params": [[30, 9290]] }
+          ]
+        },
+        {
+          "message": 19344,
+          "choices": []
+        },
+        {
+          "message": 19345,
+          "choices": []
+        },
+        {
+          "message": 19346,
+          "choices": []
+        }
+      ],
+      "why": "Malhechor del futuro (2723) (Dofus pour les noobs, «L'étendue Gödelique»): 19341 -> 23069 -> 19342 -> 23068 -> 19343 -> 23067 -> 19344 closes 9290; 19345/19346 afterwards. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Malhechor del futuro (2723) (Dofus pour les noobs, «L'étendue Gödelique»): 19341 -> 23069 -> 19342 -> 23068 -> 19343 -> 23067 -> 19344 closes 9290; 19345/19346 afterwards. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 5675,
+      "map": 207624194,
+      "opening": 41181,
+      "lines": [
+        {
+          "message": 41181,
+          "choices": [
+            { "reply": 55497, "next": 42595, "quest": 2198, "afterObjective": 16777, "beforeObjective": 16778, "completes": 16778, "params": [[30, 16778]] }
+          ]
+        },
+        {
+          "message": 42595,
+          "choices": [
+            { "reply": 55496, "next": 42596, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42596,
+          "choices": [
+            { "reply": 55495, "next": 42597, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42597,
+          "choices": [
+            { "reply": 55494, "next": 42598, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42598,
+          "choices": [
+            { "reply": 55493, "quest": 2198 }
+          ]
+        }
+      ],
+      "why": "Samurai Khu (2198 16778): the ronin nicknamed the wandering guide, his story and the advice to go to Airedala's wind temple (client messages 42595-42598). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5821,
+      "map": 209457158,
+      "opening": 42603,
+      "lines": [
+        {
+          "message": 42603,
+          "choices": [
+            { "reply": 55504, "next": 42604, "quest": 2198, "afterObjective": 16780, "beforeObjective": 16781 }
+          ]
+        },
+        {
+          "message": 42604,
+          "choices": [
+            { "reply": 55503, "next": 42605, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42605,
+          "choices": [
+            { "reply": 55502, "next": 42606, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42606,
+          "choices": [
+            { "reply": 55501, "next": 42607, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42607,
+          "choices": [
+            { "reply": 55500, "next": 42608, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42608,
+          "choices": [
+            { "reply": 55499, "next": 42609, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42609,
+          "choices": [
+            { "reply": 55498, "quest": 2198, "completes": 16781, "params": [[30, 16781]] }
+          ]
+        }
+      ],
+      "why": "The old kozaru (2198 16781): he knew the ronin and sends the player to his descendant's mountain kin (client messages 42604-42609). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
+    },
+    {
+      "npc": 5822,
+      "map": 209192707,
+      "opening": 42610,
+      "lines": [
+        {
+          "message": 42610,
+          "choices": [
+            { "reply": 55505, "quest": 2198, "afterObjective": 16781, "beforeObjective": 16782, "beforeElement": -2198001 },
+            { "reply": 55526, "next": 42631, "quest": 2198, "afterElement": -2198001, "beforeObjective": 16782 }
+          ]
+        },
+        {
+          "message": 42631,
+          "choices": [
+            { "reply": 55525, "next": 42632, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42632,
+          "choices": [
+            { "reply": 55524, "next": 42633, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42633,
+          "choices": [
+            { "reply": 55523, "next": 42634, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42634,
+          "choices": [
+            { "reply": 55522, "next": 42635, "quest": 2198, "gives": 23582 }
+          ]
+        },
+        {
+          "message": 42635,
+          "choices": [
+            { "reply": 55521, "next": 42636, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 42636,
+          "choices": [
+            { "reply": 55520, "quest": 2198, "completes": 16782, "params": [[30, 16782]] }
+          ]
+        }
+      ],
+      "why": "The mountain woman (2198 16782): «Interponerte entre la pandawa y sus agresores» starts the kozaru fight; afterwards she tells the guide's story and gives the araknawa lily (23582). Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     }
   ]
 }

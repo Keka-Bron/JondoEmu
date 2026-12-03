@@ -11526,6 +11526,33 @@
       "criterion": "Qa=1598&Qo>9276&Qo<9392",
       "why": "Vintydós extralúcido (2712) at the outpost's first room [1,6] beside Buhospokus (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
     },
-  {"map": 210243586, "npc": 5830, "cell": 205, "orientation": 1, "criterion": "Qa=2180|Qa=2198", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."}
+  {"map": 210243586, "npc": 5830, "cell": 205, "orientation": 1, "criterion": "Qa=2180|Qa=2198", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."},
+    {
+      "map": 144443396,
+      "npc": 2725,
+      "cell": 373,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9289&Qo<9292",
+      "why": "Silikarisko (2725) in the Malhechor's room, beside him (Dofus pour les noobs, «L'étendue Gödelique»). INFERRED cell: open floor."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9291&Qo<9293",
+      "why": "Agent Daniels (2702) at the outpost [1,6] (Dofus pour les noobs, «L'étendue Gödelique»: «Rendez-vous en [1,6] à l'avant-poste pour parler à l'Agent Daniels»). INFERRED cell: open floor next to the Doc."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9306&Qo<9307",
+      "why": "Agent Daniels (2702) at the outpost [1,6] for the last talk of 1599 (Dofus pour les noobs, «L'étendue Gödelique»). INFERRED cell as above."
+    },
+  {"map": 207624194, "npc": 5675, "cell": 301, "orientation": 1, "criterion": "Qa=2198&Qo<16780", "why": "Samurai Khu beside the Daimya in the bamboo palace [22,-29] (2198 16778, Dofus pour les noobs «Jusqu'à leur dernier soupir»). INFERRED cell."},
+  {"map": 209457158, "npc": 5821, "cell": 259, "orientation": 1, "criterion": "Qa=2198", "why": "The old kozaru of the wind temple [23,-36] (2198 16781 and later). INFERRED cell."},
+  {"map": 209192707, "npc": 5822, "cell": 253, "orientation": 1, "criterion": "Qa=2198&Qo>16780&Qo<16783", "why": "The mountain woman of Airedala [22,-35] harassed by kozarus (2198 16782). INFERRED cell."}
   ]
 }

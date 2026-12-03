@@ -13710,6 +13710,72 @@
    "afterObjectives": [9305],
    "marks": -1599306,
    "why": "«Vence a los guardianes xeloformes y activa el detonador» (Dofus pour les noobs, «L'étendue godélique»): the guardians come out at [5,-4] on the first explosive (content/quests/time_explosives.json); the win only leaves the mark, and the detonator used again on the place sets the explosive off and ticks this (TimeExplosivesHandler)."
-  }
+  },
+  {
+   "objective": 9291,
+   "quest": 1599,
+   "kind": "click",
+   "elements": [{"map": 144443396, "element": 488023}, {"map": 144443396, "element": 488024}, {"map": 144443396, "element": 488025}],
+   "afterObjectives": [9290],
+   "gives": [{"item": 15890, "count": 1}],
+   "why": "«Agarra los materiales» (885425): the bags of materials in the Malhechor's room (elements 488023-488025, gfx 48002) put the Bolsa de materiales (15890) in the quest bag (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9295,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 145097728,
+   "afterObjectives": [9294],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "«Repera» scan (481286) at [2,6] Caminos del Ayer, with the Cube Detector (15891) carried (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9296,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144966916,
+   "afterObjectives": [9295],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481285) at [4,4] Caminos del Ayer (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9297,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144703490,
+   "afterObjectives": [9296],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481284) at [3,2] Día Presente (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9298,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144705794,
+   "afterObjectives": [9297],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481283) at [5,0] Día Presente (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9299,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144574464,
+   "afterObjectives": [9298],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481282) at [1,-4] Futuros Inciertos (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9300,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144443650,
+   "afterObjectives": [9299],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481293) at [5,-5] Futuros Inciertos (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {"objective": 16777, "quest": 2198, "kind": "read", "elements": [{"map": 207623172, "element": 519677}], "why": "«Estudia las leyendas de Pandala»: reading the book upstairs in the library (document 628). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16779, "quest": 2198, "kind": "enter", "map": 209193220, "afterObjectives": [16778], "why": "«Ve a la montaña, cerca del templo del viento»: the mountain map of the wind temple [23,-36]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16780, "quest": 2198, "kind": "click", "elements": [{"map": 209193220, "element": 518489}], "requires": [{"item": 23118, "count": 1}], "spends": true, "afterObjectives": [16779], "why": "«Entra en el templo del viento»: the offering to the Wind spirit (23118, crafted at the Moudre bench) left in the banana basket outside opens the temple door. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: element 518489 is the basket."}
   ]
 }
