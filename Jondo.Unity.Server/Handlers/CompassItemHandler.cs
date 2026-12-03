@@ -41,8 +41,8 @@ namespace Jondo.Unity.Server.Handlers
             // the hour, and that one points.
             if (HourItems.CurrentFor(item.Template, Almanax.Clock()) is int current && current != item.Template)
             {
-                if (!await Equipment.TakeAsync(stream, item.Template, 1)) return true;
-                if (!await Equipment.GiveAsync(stream, current, 1))
+                if (!await Equipment.TakeAsync(session.Stream!, item.Template, 1)) return true;
+                if (!await Equipment.GiveAsync(session.Stream!, current, 1))
                 {
                     Program.LogDebug($"[Items] Compass {item.Template}: could not hand over {current}.");
                     return true;

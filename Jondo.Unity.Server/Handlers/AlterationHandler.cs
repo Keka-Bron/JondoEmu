@@ -181,7 +181,7 @@ namespace Jondo.Unity.Server.Handlers
                 var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
                 foreach (var item in worn)
                 {
-                    if (!TakeSlotItem(me.CharacterId, item)) continue;
+                    if (!TakeSlotItem(session, item)) continue;
                     await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
                 }
                 if (worn.Count > 0)

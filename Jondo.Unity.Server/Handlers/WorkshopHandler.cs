@@ -535,7 +535,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (created != null) arrived.Add(created);
             }
             if (arrived.Count == 0) return (Array.Empty<Equipment.ItemEffect>(), 0);
-            await session.SendAsync(new Game.ObjectsAddedEvent(arrived.Select(InventoryMessages.FromCatalogue.InventoryItem).ToArray()));
+            await session.SendAsync(new Game.ObjectsAddedEvent(arrived.Select(item => InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)).ToArray()));
             return (arrived[0].Effects, arrived[0].Uid);
         }
 

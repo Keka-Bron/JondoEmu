@@ -970,7 +970,7 @@ namespace Jondo.Unity.Tests.Economy
                 await ChangePrice(seller, listing.Id, 800, 1);
                 Assert.Equal((listing.Id, 800L, 999L), (heard.Changed.Single().Listing.Id, heard.Changed[0].Listing.Price, heard.Changed[0].Previous));
 
-                await As(buyer, () => MarketplaceHandler.OpenAsync(522691, Marketplaces.Skill));
+                await MarketplaceHandler.OpenAsync(buyer, 522691, Marketplaces.Skill);
                 await Follow(buyer, 853);
                 var offer = MarketplaceListings.OffersOf(House(EquipmentHouse), 853).Single(o => o.Prices[0] == 800);
                 await Buy(buyer, offer.Id, 800, 1);

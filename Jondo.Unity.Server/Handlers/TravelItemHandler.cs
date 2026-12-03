@@ -72,7 +72,7 @@ namespace Jondo.Unity.Server.Handlers
             var clock = effects.FirstOrDefault(e => TimeClocks.StepOf(e.EffectId) != 0);
             if (clock != null)
             {
-                await TimeTravelAsync(stream, item, TimeClocks.StepOf(clock.EffectId));
+                await TimeTravelAsync(session, item, TimeClocks.StepOf(clock.EffectId));
                 return true;
             }
             var travel = TravelOf(effects);
@@ -164,21 +164,21 @@ namespace Jondo.Unity.Server.Handlers
         /// the cell the holder stands on, and the watch kept for the next jump. Where it leads
         /// nowhere it is refused.
         /// </summary>
-        private static async Task TimeTravelAsync(NetworkStream stream, Equipment.Item item, int step)
+        private static async Task TimeTravelAsync(GameSession session, Equipment.Item item, int step)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return;
 
             long to = TimeClocks.Destination(MapManager.GetMapInfo(me.MapId), step, MapManager.Maps.Values);
             if (to == 0)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
                     ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
                 return;
             }
             long from = me.MapId;
-            int landed = await TeleportHandler.ToMapAsync(stream, to, me.CellId);
+            int landed = await TeleportHandler.ToMapAsync(session, to, me.CellId);
             if (landed >= 0)
                 Console.WriteLine($"[Travel] {me.CharacterName}: watch {item.Template} {from} -> {to}, cell {landed}.");
         }
