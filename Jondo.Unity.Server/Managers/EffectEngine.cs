@@ -6386,9 +6386,16 @@ namespace Jondo.Unity.Server.Managers
             if (efecto.EffectId == CuraPorElDanoOcasionado || efecto.EffectId == CuraPorElDanoSufrido)
             {
                 int porciento = DelDado(efecto.DiceNum, efecto.DiceSide, efecto.Value);
-                if (sobre == null || !sobre.IsAlive || porciento <= 0 || combate.DanoDelDisparo <= 0) return null;
+                // "Sufridos" is the life the blow took, not what it would have: the yokai of «De la
+                // mano» heals 150% of each hit behind his 1-life threshold, «plus le Yokai aura de PV,
+                // plus vous pourrez taper et plus vous pourrez soigner». The whole blow healed him
+                // to his maximum, and so dead, from the first hit.
+                int sufrido = efecto.EffectId == CuraPorElDanoSufrido
+                    ? combate.VidaQuitadaPorElDisparo ?? combate.DanoDelDisparo
+                    : combate.DanoDelDisparo;
+                if (sobre == null || !sobre.IsAlive || porciento <= 0 || sufrido <= 0) return null;
                 return ApplyHealing(combate, quienLanza, sobre, hechizo, grado, efecto, ronda,
-                                    combate.DanoDelDisparo * porciento / 100);
+                                    sufrido * porciento / 100);
             }
 
             if (efecto.EffectId == EffectSupport.ProposesChoice)

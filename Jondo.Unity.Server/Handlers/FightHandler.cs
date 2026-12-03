@@ -8768,7 +8768,8 @@ namespace Jondo.Unity.Server.Handlers
                     int sePierde = absorcion.Remaining;
                     var umbralDelPorcentaje = UmbralQueFrena(fight, c.Sobre, ref sePierde);
                     c.Sobre.LoseLife(sePierde, (c.Caster ?? quienLanza).Id);
-                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
+                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && SeVaAlCruzarlo(umbralDelPorcentaje)
+                        && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
                     {
                         await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, umbralDelPorcentaje.Numero));
                         await DispararAsync(stream, fight, c.Sobre, Managers.EffectEngine.AlCruzarElUmbral(umbralDelPorcentaje.HechizoOrigen));
@@ -10077,6 +10078,40 @@ namespace Jondo.Unity.Server.Handlers
         /// or null. Blows and the «-N% HP» that is no blow both stop there: the yokai of «De la
         /// mano» puts one on himself and then loses all his life, and stays standing.
         /// </summary>
+        /// <summary>
+        /// Does a threshold crossed go? Only when somebody waits on its crossing: a "TR" and the
+        /// spell that put it, in some row of the game. Guerra's Arsenal and Miseria change at theirs
+        /// (and those spells take theirs off themselves, 406 or 1406). One nobody waits on is a
+        /// floor that lasts: the yokai's 18789, «se laisse un seuil de 1PV (infini)», dies only
+        /// when healed up to its maximum (18790, "141 *v100").
+        /// </summary>
+        private static bool SeVaAlCruzarlo(Jondo.Unity.World.Fights.Buff umbral)
+            => AlguienEsperaElUmbral.GetOrAdd(umbral.HechizoOrigen, spell =>
+            {
+                try
+                {
+                    string tr = Managers.EffectEngine.AlCruzarElUmbral(spell);
+                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                    connection.Open();
+                    using var command = connection.CreateCommand();
+                    command.CommandText = "SELECT EffectsJson FROM SpellLevels WHERE EffectsJson LIKE $p;";
+                    command.Parameters.AddWithValue("$p", "%" + tr + "%");
+                    using var reader = command.ExecuteReader();
+                    while (reader.Read())
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                                     reader.GetString(0), "\"triggers\"\\s*:\\s*\"([^\"]*)\""))
+                            if (m.Groups[1].Value.Split('|').Contains(tr)) return true;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    Program.LogDebug($"[Fight] Could not look up who waits on threshold {spell}: {ex.Message}");
+                    return true;
+                }
+            });
+
+        private static readonly ConcurrentDictionary<int, bool> AlguienEsperaElUmbral = new();
+
         private static Jondo.Unity.World.Fights.Buff UmbralQueFrena(FightInstance fight, Fighter target, ref int pierde)
         {
             if (pierde <= 0) return null;
@@ -10085,7 +10120,10 @@ namespace Jondo.Unity.Server.Handlers
                          .OrderByDescending(b => b.Cuanto).ToList())
             {
                 int suelo = Math.Max(1, (int)Math.Ceiling(target.MaxHP * umbral.Cuanto / 100.0));
-                if (target.CurrentHP <= suelo || target.CurrentHP - pierde > suelo) continue;
+                // Already at the floor, the threshold still holds it there: the yokai of «De la mano»
+                // sits at 1 life of 2700 behind his own, «un seuil de 1PV (infini)», and the blows
+                // that found him there went through it and killed him.
+                if (target.CurrentHP < suelo || target.CurrentHP - pierde > suelo) continue;
                 pierde = target.CurrentHP - suelo;
                 Program.LogDebug($"[Fight] {target.Id} stays at its {umbral.Cuanto}% threshold ({suelo} life).");
                 return umbral;
@@ -11060,8 +11098,10 @@ namespace Jondo.Unity.Server.Handlers
             var danoDelDisparoAntes = fight.DanoDelDisparo;
             var inicialDelDisparoAntes = fight.DanoInicialDelDisparo;
             var elementoDelDisparoAntes = fight.ElementoDelDisparo;
+            var vidaQuitadaAntes = fight.VidaQuitadaPorElDisparo;
             fight.DanoDelDisparo = damage;
             fight.DanoInicialDelDisparo = null;
+            fight.VidaQuitadaPorElDisparo = aplicado;
             fight.ElementoDelDisparo = elemento;
             fight.TriggeringAttacker = caster;
             if (target.LeHanPegado)
@@ -11095,7 +11135,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (aplicado > 0 && !fulmina)
                 await DispararLosDelGolpeAsync(stream, fight, caster, target, elemento, deCerca, damage,
                                                deHechizo: spell != 0);
-            if (umbralCruzado != null && target.IsAlive && target.Buffs.QuitarFila(umbralCruzado))
+            if (umbralCruzado != null && target.IsAlive && SeVaAlCruzarlo(umbralCruzado) && target.Buffs.QuitarFila(umbralCruzado))
             {
                 await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbralCruzado.Numero));
                 await DispararAsync(stream, fight, target, Managers.EffectEngine.AlCruzarElUmbral(umbralCruzado.HechizoOrigen));
@@ -11103,6 +11143,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.TriggeringAttacker = null;
             fight.DanoDelDisparo = danoDelDisparoAntes;
             fight.DanoInicialDelDisparo = inicialDelDisparoAntes;
+            fight.VidaQuitadaPorElDisparo = vidaQuitadaAntes;
             fight.ElementoDelDisparo = elementoDelDisparoAntes;
 
             Program.LogDebug($"[Fight] {aplicado} damage to {target.Id} (computed {damage}); " +

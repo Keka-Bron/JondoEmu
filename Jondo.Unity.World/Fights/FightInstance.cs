@@ -1379,6 +1379,12 @@ namespace Jondo.Unity.World.Fights
         public int? DanoInicialDelDisparo { get; set; }
 
         /// <summary>
+        /// The life that blow really took, past the life left and any threshold: what "Cura #1% de
+        /// los daños sufridos" (2020) heals a share of. Null outside a blow, and the damage stands.
+        /// </summary>
+        public int? VidaQuitadaPorElDisparo { get; set; }
+
+        /// <summary>
         /// What «Castigo» (788) has already given each fighter in a round, by (fighter, round):
         /// the blows he takes add to it until the effect's cap for the round.
         /// </summary>
