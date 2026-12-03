@@ -63,13 +63,13 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
         if (itemId > 0 && effect.Effect == Pets.Level && Pets.IsPet(itemId)
             && Forgemagic.TemplateOf(itemId) is { } template)
         {
-            // Le libellé du niveau utilise le type de l'objet (18 ou 121).
+            // The level line is labelled by the item type (18 or 121).
             return new(effect.Effect, new ObjectEffectCaseValueDice(new(checked((int)effect.Value), template.Type, 0)));
         }
 
         if (itemId > 0 && effect.Effect == Pets.Experience && Pets.IsPet(itemId))
         {
-            // Le paquet natif d'XP contient seulement l'expérience actuelle et le prochain palier.
+            // The native XP effect carries only the current experience and the next threshold.
             int next = checked((int)Pets.ExperienceAt(Pets.LevelFor(effect.Value) + 1));
             return new(effect.Effect, new ObjectEffectCaseValueDice(new(checked((int)effect.Value), 0, next)));
         }
