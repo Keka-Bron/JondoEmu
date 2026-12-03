@@ -200,6 +200,14 @@
     "type": -1,
     "skills": [279],
     "why": "The workshop at the back of the Xelorium outpost [1,6], where the giant soap is made (1588 9113, Dofus pour les noobs, «Anomalies temporelles»: «Allez au fond de l'avant-poste pour fabriquer la savonnette... Ensuite cliquez sur l'atelier»). Skill 279 «Fabricar una pastilla de jabón» holds the one recipe (15828: rose petal 309, sunflower oil 389, kokoko nut 997). Element 486770 is the map's only one without a skill."
-  }
+  },
+    {
+      "map": 145228299,
+      "element": 486769,
+      "gfx": 48650,
+      "type": -1,
+      "skills": [278],
+      "why": "The clockmaker's bench of the Xelorium outpost [1,6] (map 145228299): the only interactive element of that room, a worktable with a microscope. Skill 278 «Fabricar un reloj» holds the two recipes 15909 (retarded watch: kaxaco + trasgolog pixels) and 15910 (advanced watch: cublak + recixel pixels). The client keeps no skill per element, so the station is INFERRED from the map drawing; no capture shows it."
+    }
   ]
 }

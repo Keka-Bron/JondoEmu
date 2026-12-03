@@ -11340,6 +11340,117 @@
       "orientation": 3,
       "criterion": "Qa=2518&Qo>19406&Qo<19407",
       "why": "Grimaslan freed of the Black Fire (7771) at the Circle of Strife after the duel (2518 19407, Dofus pour les noobs, «Trois cœurs, un roi»): same place as the fighting one. Cell inferred."
+    },
+    {
+      "map": 145228295,
+      "npc": 2689,
+      "cell": 370,
+      "orientation": 1,
+      "why": "Agente de seguridad (2689) guarding the workshop of the outpost [2,6] (1596 9180, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144966658,
+      "npc": 2692,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9189&Qo<9190)|(Qo>9193&Qo<9195))",
+      "why": "Trentytres de avanzadilla (2692, the guide's Trantroa) at the stabiliser [4,7] (1596 9189/9193, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144965634,
+      "npc": 2691,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9185&Qo<9186)|(Qo>9187&Qo<9188)|(Qo>9191&Qo<9192))",
+      "why": "Sieth de avanzadilla (2691) waiting at [3,7] (1596 9186, 9188, 9192, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED, on the open floor beside the arrival cell."
+    },
+    {
+      "map": 144965634,
+      "npc": 2688,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9188&Qo<9189)|(Qo>9192&Qo<9193))",
+      "why": "Rita Fulmetal (2688) after the fight at [3,7] (19147, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144441344,
+      "npc": 2758,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo<9351",
+      "why": "Sapo temporal (2758) the character chases (1602 9351, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9351&Qo<9356",
+      "why": "Sapo temporal (2758) the character chases (1602 9353/9355, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 145491968,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9355&Qo<9359",
+      "why": "Sapo temporal (2758) the character chases (1602 9357/9358, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144968704,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9358&Qo<9362",
+      "why": "Sapo temporal (2758) the character chases (1602 9360/9361, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144704772,
+      "npc": 2685,
+      "cell": 554,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh<6",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144705794,
+      "npc": 2685,
+      "cell": 551,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>5&Sh<12",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144706560,
+      "npc": 2685,
+      "cell": 364,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>11&Sh<18",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144837636,
+      "npc": 2685,
+      "cell": 167,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>17",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144703488,
+      "npc": 2685,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa!1589",
+      "why": "Agent Laurelén's native cell of the Present Day [3,1]; while «Disfunción espaciotemporal» (1589) is under way she moves every six hours instead."
+    },
+    {
+      "map": 144967680,
+      "npc": 2727,
+      "cell": 259,
+      "orientation": 1,
+      "criterion": "Qa=1590&Qo>9139&Qo<9142",
+      "why": "Dofus pour les noobs («Déchirures temporelles»): the creature of another time on the past [5,6]. INFERRED cell: open floor."
     }
   ]
 }

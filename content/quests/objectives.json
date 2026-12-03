@@ -13370,6 +13370,225 @@
    "kind": "order",
    "anyOrder": true,
    "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 9123,
+   "quest": 1589,
+   "kind": "reply",
+   "replies": [22776],
+   "afterObjectives": [9122],
+   "why": "«Defiende al agente Valérian y habla con él después»: «¿Dónde está agente Laurelén?» once the fight is won (Sesenth's hair in hand) (Dofus pour les noobs, «Failles spatio-temporelles»)."
+  },
+  {
+   "objective": 9124,
+   "quest": 1589,
+   "kind": "reply",
+   "replies": [22778],
+   "afterObjectives": [9123],
+   "why": "«Busca a la agente Laurelén en el Día Presente»: speaking to her about the strange devices (Dofus pour les noobs, «Failles spatio-temporelles»)."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144704514, "element": 486709}],
+   "onlyGives": true,
+   "gives": [{"item": 15837, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "«Llévale 7 piezas tecnomágicas estropeadas diferentes»: one of the three pieces picked up in the zone (Dofus pour les noobs, «Failles spatio-temporelles»: «Les 3 autres pièces technomagiques se ramassent dans la zone»), [4,2]. Element and map INFERRED from the item's graphic."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144706820, "element": 486710}],
+   "onlyGives": true,
+   "gives": [{"item": 15838, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "Second picked-up piece, [6,-1] (Dofus pour les noobs, «Failles spatio-temporelles»). Element and map INFERRED."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144703746, "element": 486711}],
+   "onlyGives": true,
+   "gives": [{"item": 15839, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "Third picked-up piece, [3,0] (Dofus pour les noobs, «Failles spatio-temporelles»). Element and map INFERRED."
+  },
+  {
+   "objective": 9183,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 145228303,
+   "afterObjectives": [9182],
+   "why": "«Ve a la cocina» (885435): back into the kitchen (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9184,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 145098752,
+   "afterObjectives": [9183],
+   "why": "«Sigue la silueta» (885436): the map [3,6] (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9185,
+   "quest": 1596,
+   "kind": "click",
+   "elements": [{"map": 145098752, "element": 486655}],
+   "afterObjectives": [9184],
+   "why": "«Busca huellas» (885437): the stone slab sticking out of the ground (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). INFERRED: element 486655 is the slab."
+  },
+  {
+   "objective": 9188,
+   "quest": 1596,
+   "kind": "beat",
+   "monsters": [3872, 3873, 3874, 3875],
+   "map": 144965634,
+   "afterObjectives": [9187],
+   "why": "«Sigue la silueta» (885439): the first won fight against Sieth (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9189,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 144966658,
+   "afterObjectives": [9188],
+   "why": "«Retoma el rastreo» (885440): the map to the right (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9192,
+   "quest": 1596,
+   "kind": "beat",
+   "monsters": [3872, 3873, 3874, 3875],
+   "map": 144965634,
+   "afterObjectives": [9191],
+   "why": "«Sigue la silueta» (885441): the second won fight (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9193,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 144966658,
+   "afterObjectives": [9192],
+   "why": "«Retoma el rastreo» (885442): the map to the right again (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9352,
+   "quest": 1602,
+   "kind": "enter",
+   "map": 144573698,
+   "afterObjectives": [9351],
+   "why": "«Sigue al sapo» (481309): [2,-5] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9354,
+   "quest": 1602,
+   "kind": "beat",
+   "monsters": [3916],
+   "map": 144573698,
+   "afterObjectives": [9353],
+   "why": "9354: the Sapo temporal beaten (survived) as the Destymo (Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9356,
+   "quest": 1602,
+   "kind": "enter",
+   "map": 145491968,
+   "afterObjectives": [9355],
+   "why": "«Sigue al sapo» (481312): [4,1] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9358,
+   "quest": 1602,
+   "kind": "beat",
+   "monsters": [3935, 3936, 3937],
+   "map": 145491968,
+   "afterObjectives": [9357],
+   "why": "«Impide que los horademonios devoren el sapo» (885394, Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9359,
+   "quest": 1602,
+   "kind": "enter",
+   "map": 144968704,
+   "afterObjectives": [9358],
+   "why": "«Sigue al sapo» (481311): [6,6] (Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9361,
+   "quest": 1602,
+   "kind": "beat",
+   "monsters": [3916],
+   "map": 144968704,
+   "afterObjectives": [9360],
+   "why": "9361: the last fight, as the Falsantigua (Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9156,
+   "quest": 1593,
+   "kind": "use",
+   "afterObjectives": [9155],
+   "why": "«Utiliza el detector portatil» (885430): the portable detector (15874; its own condition Qo=9156, the exit map and the fragment) used on the dungeon's end map (Dofus pour les noobs, «Prisonniers du temps»)."
+  },
+  {
+   "objective": 9152,
+   "quest": 1593,
+   "kind": "click",
+   "elements": [{"map": 145489920, "element": 475976}],
+   "gives": [{"item": 15873, "count": 1}],
+   "afterObjectives": [9151],
+   "why": "«Recupera la hoja de leyenda» (885431): «cliquez sur l'appareil au fond du temple» (Dofus pour les noobs, «Prisonniers du temps»); the device 475976 (the element 9151 names; 9151 itself is the visit to the Temple of Time at [4,2], closed on arrival) hands over the Lame de Legende (15873) and closes the objective."
+  },
+  {
+   "objective": 9131,
+   "quest": 1590,
+   "kind": "reply",
+   "replies": [22790],
+   "afterObjectives": [9130],
+   "why": "«Lucha junto al sargento Zetroc y habla con él después» (885395): «Jactarse de la victoria» once the fight is won and Brazortón's feather is in hand (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9133,
+   "quest": 1590,
+   "kind": "click",
+   "elements": [{"map": 144441346, "element": 486712}],
+   "gives": [{"item": 15895, "count": 1}],
+   "afterObjectives": [9132],
+   "why": "«Recupera un cristal de madera en los Futuros Inciertos» (885396): the tree at the top right of [3,-3] (Dofus pour les noobs, «Déchirures temporelles»). Element 486712 INFERRED from its gfx (805122) and place."
+  },
+  {
+   "objective": 9134,
+   "quest": 1590,
+   "kind": "click",
+   "elements": [{"map": 144575746, "element": 486713}],
+   "gives": [{"item": 15896, "count": 1}],
+   "afterObjectives": [9132],
+   "why": "«Recupera una llama temporal en los Futuros Inciertos» (885397): the will-o'-the-wisp at the top of [0,-5] (Dofus pour les noobs, «Déchirures temporelles»). Element 486713 INFERRED from its place."
+  },
+  {
+   "objective": 9137,
+   "quest": 1590,
+   "kind": "use",
+   "afterObjectives": [9136],
+   "why": "«Rastrea las criaturas de otro tiempo» (885398): the tracker 15897 used in the Present Day (its own condition PB=838 and effect 30) points at [2,1] (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9139,
+   "quest": 1590,
+   "kind": "use",
+   "afterObjectives": [9138],
+   "why": "«Rastrea las criaturas de otro tiempo» (885399): the second tracker 15899 used in the past (its own condition PB=837 and effect 30) points at [5,6] (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9141,
+   "quest": 1590,
+   "kind": "reply",
+   "replies": [23104],
+   "afterObjectives": [9140],
+   "why": "«Envía las criaturas de otro tiempo de vuelta a su época» (885400): speaking to the creature again once the waves are beaten and the vestige 15901 is in hand (Dofus pour les noobs, «Déchirures temporelles»)."
   }
   ]
 }
