@@ -1290,11 +1290,28 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
         {
+            // The objective a reply completes can be the last one of the quest it is written in
+            // (handing over to the next quest) or one of the quest it starts.
+            var book = Quests.Book;
+            var objective = choice.Completes == 0 ? null : book?.Objective(choice.Completes);
+            int owner = objective == null ? 0 : book!.Step(objective.StepId)?.QuestId ?? 0;
+            if (owner != 0 && owner != choice.StartsQuest)
+            {
+                await CompleteQuestFromReplyAsync(session, npcId, choice, choice.Completes);
+                if (await Quests.StartAsync(session, choice.StartsQuest))
+                    await StartSharedQuestAsync(session, npcId, choice, completed: false);
+                return;
+            }
+
             bool started = await Quests.StartAsync(session, choice.StartsQuest);
             bool completed = choice.Completes != 0
                 && await Quests.CompleteByReplyAsync(session, choice.StartsQuest, choice.Completes);
             if (!started) return;
+            await StartSharedQuestAsync(session, npcId, choice, completed);
+        }
 
+        private static async Task StartSharedQuestAsync(GameSession session, int npcId, DialogueChoice choice, bool completed)
+        {
             await QuestSharing.ShareQuestActionAsync(async companion =>
             {
                 if (!CanShareQuestReply(npcId, choice) || !await Quests.StartAsync(companion, choice.StartsQuest)) return;

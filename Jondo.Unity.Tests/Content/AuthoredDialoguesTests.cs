@@ -375,6 +375,37 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void A_reply_that_starts_a_quest_completes_its_objective_in_the_quest_that_owns_it()
+        {
+            if (!Available) return;
+
+            // A reply can close the quest it is written in and hand over the next one: Pandawelo's
+            // last reply in «Main dans la main» completes 16994 and starts 2201. The objective is
+            // completed in the quest it belongs to, which the reply must name.
+            var book = new QuestCatalogue();
+            if (!book.Ready) return;
+
+            var wrong = new List<string>();
+            foreach (var tree in Trees())
+            {
+                foreach (var line in tree.Lines)
+                {
+                    foreach (var choice in line.Choices)
+                    {
+                        if (choice.Completes == 0 || choice.StartsQuest == 0) continue;
+                        var objective = book.Objective(choice.Completes);
+                        int owner = objective == null ? 0 : book.Step(objective.StepId)?.QuestId ?? 0;
+                        if (owner == 0 || owner == choice.StartsQuest || owner == choice.Quest) continue;
+                        wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} completes {choice.Completes} of quest {owner}, " +
+                                  $"but names quest {choice.Quest}");
+                    }
+                }
+            }
+
+            Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+        }
+
+        [Fact]
         public void A_reply_is_never_both_the_way_in_and_gated_behind_the_quest()
         {
             if (!Available) return;
