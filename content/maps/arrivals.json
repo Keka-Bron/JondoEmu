@@ -185,6 +185,12 @@
       "cell": 289,
       "orientation": 1,
       "measured": "inferred: back from Kwismas Island, the boat lands at the Madrestam port [8,-6] on the quay beside Hector's spot (275)"
+    },
+    {
+      "map": 203689218,
+      "from": 203688196,
+      "cell": 70,
+      "measured": "the movement capture of the Sanctuary of Last Hope: crossing the right border of Martalo's room (walk ending on 419) loads the library, and the next walk starts on 70"
     }
   ]
 }

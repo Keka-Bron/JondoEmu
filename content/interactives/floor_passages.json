@@ -450,18 +450,11 @@
       "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." },
   {"map": 209453064, "cell": 484, "toMap": 207095297, "toCell": 398, "why": "Way out of the Peki's cave back to the skull mouth (no element in the client's map data; the cell, at the cave's lower edge beside the arrival, is INFERRED). Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."},
   {
-   "map": 203688196,
-   "cell": 152,
-   "toMap": 203689218,
-   "toCell": 128,
-   "why": "Sanctuary of Last Hope, Martalo's room: the way on to the right, to the library (203689218, its right neighbour in MapScrolls). Dofus pour les noobs («Rêves translucides»): «Allez sur la droite et cliquez sur le livre à droite». INFERRED cells: 152, the walkway of the pond on its right side (the data's walkable list misses it but the client walks it), the library's left strip."
-  },
-  {
    "map": 203689218,
-   "cell": 70,
+   "cell": 57,
    "toMap": 203688196,
-   "toCell": 136,
-   "why": "Sanctuary of Last Hope, library: the left strip leads back to Martalo's room (203688196, its left neighbour in MapScrolls). Dofus pour les noobs: «retournez à gauche et parlez de nouveau à Martalo». INFERRED cells: 70, the foot of the stairs at the top left, the nearest cell the client walks to on that side."
+   "toCell": 251,
+   "why": "Sanctuary of Last Hope, library: the way back to Martalo's room (Dofus pour les noobs («Rêves translucides»): «retournez à gauche et parlez de nouveau à Martalo»). Measured in the movement capture of the Sanctuary of Last Hope: the walk ends on cell 57 and the server loads 203688196 with no jqk, the character on 251 (where its next walk starts)."
   },
     {
       "map": 144965632,
