@@ -2585,6 +2585,10 @@
       "toMap": 185861122,
       "toCell": 487,
       "why": "The Cracklers' Mountain [-4,-6], at the foot of the stairs down the cliff from [-4,-7]: the stairs (511463, gfx 12221) are drawn over both maps, on 185861122's bottom-right path (559) and over this map's cliff (52, the same column as this doorway), and nothing of the cliff can be walked. The 2.73 graph does not know these maps, so the doorway led nowhere, and a player who came down the stairs (landing on the meadow) only had its left border, onto the ledge 185860611 and back: stuck. Up the stairs to the top of 185861122's path. Type -1 and skill 114 as the world's other sun passages. INFERRED way and landing (487, the walkable cell nearest to where a player measured walking down, 543)."
-    }
+    },
+  {"map": 211291140, "element": 520629, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210764546, "toCell": 286, "criterion": "PO=23904", "why": "The door of the Wukang temple into the realm of paper opens only with the Symbol of the Iroru (23904) that Daoh gives (2201 17033, «Everything starts and ends here in the temples that lead to the Celestial Kingdoms of Ink and Paper.», 43800). Dofus pour les noobs."},
+  {"map": 211291142, "element": 520650, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210501634, "toCell": 342, "criterion": "PO=23904", "why": "The door of the Wukin temple into the realm of ink opens only with the Symbol of the Iroru (23904) (2201 17033). Dofus pour les noobs."},
+  {"map": 211291140, "element": 597001, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 206047751, "toCell": 316, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukang temple back to the Pandala side, the cave door 520771 (2201: «to return to Pandala, talk to Daoh again»). Dofus pour les noobs."},
+  {"map": 211291142, "element": 597002, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 209191177, "toCell": 286, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukin temple back to the Pandala side, the door 520649. Dofus pour les noobs."}
   ]
 }

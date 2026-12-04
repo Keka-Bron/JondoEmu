@@ -625,7 +625,7 @@ played through.
 | Pandala Island | `█████░░░░░` **55%** | 30/55 |
 | Wanted Notices | `███░░░░░░░` **32%** | 26/82 |
 | Enurado | `████████░░` **76%** | 25/33 |
-| Xelorium | `█████████░` **86%** | 24/28 |
+| Xelorium | `█████████░` **89%** | 25/28 |
 | Incarnam | `██████████` **100%** | 24/24 |
 | Wabbit Islands | `██████████` **100%** | 23/23 |
 | Cania | `█████████░` **88%** | 23/26 |
@@ -645,7 +645,7 @@ played through.
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
 | Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
 | Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **34.4%** | **679/1976** |
+| **All quests** | **34.4%** | **680/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

@@ -12295,6 +12295,107 @@
       "orientation": 3,
       "criterion": "Qa=1581&Qo>9101&Qo<9335",
       "why": "Agent Coal at the entrance of the Eye of Vortex while 1581 is under way (Dofus pour les noobs, «L'armée des 12 dingues»); moved off the monster group and Tessie Hood to the path near the arrival cell, cell INFERRED."
-    }
+    },
+    {
+      "map": 145229323,
+      "npc": 2668,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=1582",
+      "why": "Krosmoglob of Doc Boing Boing (2668) beside the Doctor, while 1582 is under way (Dofus pour les noobs, «La vérité est au fond du puits»: «Parlez maintenant au Krosmoglob du Docteur Gaw sur la même map»). Cell 370 from datos/npc_spawns_derived.json."
+    },
+    {
+      "map": 205259778,
+      "npc": 6016,
+      "cell": 425,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17024",
+      "why": "The talkable ancient vase (6016, the decorative 6073 stands at the same cell [24,-24]) while 2201 asks to examine it (17025-17029). Dofus pour les noobs: «Parlez alors au Vase antique». INFERRED: cell 425 of the official decorative vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 411,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 439,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 410,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 440,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 424,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 211291140,
+      "npc": 6019,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Daoh in the Wukang temple [15,-31] (2201 17033). INFERRED cell 343, on the walkable floor in front of the emblem (map drawing): no captured position."
+    },
+    {
+      "map": 211291142,
+      "npc": 6019,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Daoh in the Wukin temple [20,-40] (2201 17033). INFERRED cell 343, on the walkable floor in front of the emblem (map drawing): no captured position."
+    },
+  {"map": 211550208, "npc": 6023, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6023 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6023, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6023 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6026, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6026 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6026, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6026 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6024, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6024 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6024, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6024 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6022, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6022 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6022, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6022 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6025, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6025 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6025, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6025 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6027, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6027 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6027, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo>17035", "why": "Yokianzhi 6027 of the last room, spoken to again after the fight (2201 17036/17044); it stays after 17036 is ticked because its reply 57540 is the way out to the keeper (a player was trapped in the room otherwise). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6028, "cell": 230, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "The last yokianzhi, not in the first room (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6030, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6030 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6030, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6030 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6033, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6033 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6033, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6033 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6031, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6031 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6031, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6031 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6029, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6029 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6029, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6029 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6032, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6032 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6032, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6032 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6034, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6034 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6034, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo>17043", "why": "Amirukam 6034 of the last room, spoken to again after the fight (2201 17036/17044); it stays after 17044 is ticked because its reply 57547 is the way out to the keeper (the player was trapped otherwise). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6035, "cell": 230, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "The last yokianzhi, not in the first room (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 210633218, "npc": 6036, "cell": 357, "orientation": 1, "criterion": "Qa=2201&Qo>17037&Qo<17038", "why": "The Wukin yokianzhi beside the Black Fire Well, shown once its thirst is quenched (2201 17037/17038). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 210765058, "npc": 6037, "cell": 273, "orientation": 1, "criterion": "Qa=2201&Qo>17044&Qo<17046", "why": "The Wukang yokianzhi beside the White Fire Well, shown once the offering is made (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211290118, "npc": 6017, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17038&Qo<17040", "why": "Orukam 6017 in his cave (2201 17039); he stays only until the three Wukin forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211293184, "npc": 6051, "cell": 190, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17045", "why": "Itamawe 6051 in the Forbidden Inn upper room, who sells the Pwimen (24056) for the Offering to the Wukang (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»): 10 Pwimen from Itamawe at the tavern. INFERRED cell."},
+  {"map": 211290116, "npc": 6018, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17045&Qo<17047", "why": "Imagiro 6018 in his cave (2201 17046); he stays until the three Wukang forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."}
   ]
 }

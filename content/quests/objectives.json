@@ -14358,6 +14358,45 @@
    "afterObjectives": [9335],
    "why": "«Neutralise the Erotomaniac Fugitive» (9347): winning the fight against monster 3912 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
    "anyOrder": true
-  }
+  },
+  {
+   "objective": 9365,
+   "quest": 1582,
+   "kind": "walk",
+   "map": 143395329,
+   "cells": [465],
+   "afterObjectives": [9364],
+   "why": "«Jump in the Well of Souls» (481307): the well on the Well of Souls map; walking onto cell 465 is the floor passage to 143396353 (datos/floor_passages_worldgraph_2.73.json), Dofus pour les noobs «La vérité est au fond du puits»: «Il faudra avancer pour plonger dans celui-ci»."
+  },
+  {
+   "objective": 17023,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6546, 6547, 6548, 6549],
+   "map": 211293190,
+   "afterObjectives": [17022],
+   "why": "«Defeat the spectres brought down by Musashwan» (871188): the four waves of Tareo Dokodo's ritual fight in the crypt of Grobe. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {
+   "objective": 17026,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6550],
+   "map": 205259778,
+   "afterObjectives": [17025],
+   "why": "«Get the Tsukomogami away from the antique vase» (880779): the fight against the five tsukumogamis. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {
+   "objective": 17028,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6551, 6552, 6553],
+   "map": 205259778,
+   "afterObjectives": [17027],
+   "why": "«Survive the Shinobi ambush» (871244): the shinobi fight at the ancient vase. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {"objective": 17037, "quest": 2201, "kind": "click", "elements": [{"map": 210633218, "element": 520854}], "lots": {"token": 24004, "count": 6, "each": 5, "anyOf": [23825, 23824, 23903, 23902]}, "showsNpc": 6036, "why": "«Find the Wukin Yokianzhi in the Kingdom of Ink» (871365): the Black Fire Well [-2,-3]: six Wukin's Thirst (24004) on the first look, then six lots of five gatherables of the realm and one Thirst each; the Wukin yokianzhi comes out when the thirst is quenched. Dofus pour les noobs («Deux souffles, une inspiration»)."},
+  {"objective": 17038, "quest": 2201, "kind": "beat", "monsters": [6488, 6555, 6556, 6557], "map": 210633218, "afterObjectives": [17037], "gives": [{"item": 23815, "count": 1}], "why": "«Survive the attack by the Chtiger's Fist to get the Wukin silhouette» (876320): the fight against Imorok and the three Black Palma beings, alone with two protective yokianzhi; the Wukin's silhouette (23815) is the reward («Une fois le combat terminé, vous obtenez 1 x Silhouette du Wukin»). Dofus pour les noobs («Deux souffles, une inspiration»)."},
+  {"objective": 17045, "quest": 2201, "kind": "click", "elements": [{"map": 210765058, "element": 520853}], "requires": [{"item": 23794, "count": 1}], "spends": true, "showsNpc": 6037, "why": "«Find the Wukang Yokianzhi in the Kingdom of Paper» (871437): the White Fire Well [1,2] takes the Offering to the Wukang (23794) made by hand; the Wukang yokianzhi appears. Dofus pour les noobs («Deux souffles, une inspiration»)."}
   ]
 }

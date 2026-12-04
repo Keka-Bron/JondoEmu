@@ -171,5 +171,30 @@ namespace Jondo.Unity.Tests.Quests
             run.DoneAt[16732] = System.DateTime.Now.AddMinutes(-61);
             Assert.True(Jondo.Unity.Server.Managers.Quests.WaitedEnough(vat, log));
         }
+
+        /// <summary>
+        /// The Black Fire Well of «Deux souffles, une inspiration»: six Wukin's Thirst on the first
+        /// look, then a lot of five gatherables of any of the realm's four kinds per click.
+        /// </summary>
+        [Fact]
+        public void An_element_can_be_fed_lot_by_lot()
+        {
+            var book = Read(@"{
+              ""bindings"": [
+                { ""objective"": 17037, ""quest"": 2201, ""kind"": ""click"",
+                  ""elements"": [ { ""map"": 210633218, ""element"": 520854 } ],
+                  ""lots"": { ""token"": 24004, ""count"": 6, ""each"": 5, ""anyOf"": [ 23825, 23824, 23903, 23902 ] },
+                  ""why"": ""The well."" },
+                { ""objective"": 9895, ""quest"": 1633, ""kind"": ""enter"", ""map"": 153358340,
+                  ""lots"": { ""count"": 6 }, ""why"": ""No token: no lots."" }
+              ]
+            }");
+
+            var lots = book.Of(17037)!.Lots;
+            Assert.NotNull(lots);
+            Assert.Equal((24004, 6, 5), (lots!.Token, lots.Count, lots.Each));
+            Assert.Equal(new[] { 23825, 23824, 23903, 23902 }, lots.AnyOf);
+            Assert.Null(book.Of(9895)!.Lots);
+        }
     }
 }

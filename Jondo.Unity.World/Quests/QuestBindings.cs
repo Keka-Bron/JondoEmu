@@ -444,6 +444,14 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public int SpawnsChance { get; init; }
 
+        /// <summary>
+        /// Lots fed to the element one click at a time, or null: the Black Fire Well of «Deux souffles,
+        /// une inspiration» hands six Wukin's Thirst on the first look, then each click takes a lot of
+        /// five gatherables of any of the realm's four kinds and one Thirst; the objective closes with
+        /// the last Thirst («six fois un lot de 5 ressources récoltables au choix», DPLN).
+        /// </summary>
+        public QuestBindingLots? Lots { get; init; }
+
         /// <summary>Why this row says what it says. Never read by the server; read by people.</summary>
         public string Why { get; init; } = "";
 
@@ -462,6 +470,13 @@ namespace Jondo.Unity.World.Quests
     public sealed record QuestBindingFight(long ArenaMapId, int Incarnates, int IncarnationGrade,
                                            bool DefeatFree, long WinMapId, int WinCellId,
                                            long LoseMapId = 0, int LoseCellId = 0);
+
+    /// <summary>
+    /// A row's «lots»: the token handed over <paramref name="Count"/> at a time on a first click
+    /// without one, then one token and <paramref name="Each"/> items of any of
+    /// <paramref name="AnyOf"/> taken per click, the objective closing with the last token.
+    /// </summary>
+    public sealed record QuestBindingLots(int Token, int Count, int Each, IReadOnlyList<int> AnyOf);
 
     /// <summary>Every binding there is, indexed the two ways the server asks for them.</summary>
     public sealed class QuestBindingBook
@@ -766,6 +781,11 @@ namespace Jondo.Unity.World.Quests
                 SaysCarrying = row.TryGetProperty("saysCarrying", out var carrying) && carrying.ValueKind == JsonValueKind.Object
                     ? (Int(carrying, "item"), Int(carrying, "says"))
                     : (0, 0),
+                Lots = row.TryGetProperty("lots", out var lots) && lots.ValueKind == JsonValueKind.Object
+                       && Int(lots, "token") != 0 && Ints(lots, "anyOf").Count > 0
+                    ? new QuestBindingLots(Int(lots, "token"), Math.Max(1, Int(lots, "count")),
+                        Math.Max(1, Int(lots, "each")), Ints(lots, "anyOf"))
+                    : null,
                 OnlyGives = row.TryGetProperty("onlyGives", out var only) && only.ValueKind == JsonValueKind.True,
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,

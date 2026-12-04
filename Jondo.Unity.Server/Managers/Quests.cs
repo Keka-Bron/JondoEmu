@@ -994,6 +994,9 @@ namespace Jondo.Unity.Server.Managers
             if (team != null && binding.SpendsRequired && binding.Requires.Count > 0 && !await team()) return false;
             if (!await CarriesWhatItAsksAsync()) return false;
 
+            // A well fed lot by lot: the last lot falls through and closes the objective.
+            if (binding.Lots != null && !await FeedLotAsync(session, binding)) return true;
+
             int says = binding.SaysFor(Equipment.HowMany);
             if (says != 0)
             {
@@ -1518,6 +1521,61 @@ namespace Jondo.Unity.Server.Managers
             }
             if (binding.SpendsRequired) await SpendAsync(session, binding);
             return true;
+        }
+
+        /// <summary>
+        /// One click on an element fed by lots (<see cref="QuestBinding.Lots"/>). Without a token
+        /// it hands the tokens over; with one it takes a lot of any of the kinds asked for and a
+        /// token, as many of the most plentiful kind first. True only when that was the last token,
+        /// so the objective closes; a click without a full lot takes nothing.
+        /// </summary>
+        private static async Task<bool> FeedLotAsync(GameSession session, QuestBinding binding)
+        {
+            var stream = session.Stream;
+            var lots = binding.Lots!;
+            int tokens = Equipment.HowMany(lots.Token);
+            if (tokens == 0)
+            {
+                if (await QuestFollowers.GiveAsync(stream, lots.Token, lots.Count))
+                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                            InfoMessages.ItemGained, lots.Count.ToString(CultureInfo.InvariantCulture),
+                            lots.Token.ToString(CultureInfo.InvariantCulture))));
+                return false;
+            }
+
+            var held = lots.AnyOf.Distinct()
+                .Select(item => (Item: item, Count: Equipment.HowMany(item)))
+                .Where(h => h.Count > 0)
+                .OrderByDescending(h => h.Count)
+                .ToList();
+            if (held.Sum(h => h.Count) < lots.Each)
+            {
+                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} takes a lot of {lots.Each} " +
+                                  $"of {string.Join("/", lots.AnyOf)} and fewer are carried.");
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
+                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                return false;
+            }
+
+            int left = lots.Each;
+            foreach (var (item, count) in held)
+            {
+                if (left == 0) break;
+                int take = Math.Min(left, count);
+                if (!await QuestFollowers.TakeAsync(stream, item, take)) continue;
+                left -= take;
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                        InfoMessages.ItemLost, take.ToString(CultureInfo.InvariantCulture),
+                        item.ToString(CultureInfo.InvariantCulture))));
+            }
+            if (left > 0 || !await QuestFollowers.TakeAsync(stream, lots.Token, 1)) return false;
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                    InfoMessages.ItemLost, "1", lots.Token.ToString(CultureInfo.InvariantCulture))));
+            return Equipment.HowMany(lots.Token) == 0;
         }
 
         /// <summary>

@@ -49597,7 +49597,9 @@
           "choices": [
             { "reply": 54239, "next": 41666, "quest": 2164, "afterObjective": 16264, "beforeObjective": 16265 },
             { "quest": 2164, "completes": 16265, "params": [[30, 16265]], "takes": 32275, "takesCount": 3, "gives": 23020, "afterObjective": 16264, "beforeObjective": 16265, "next": 41671, "reply": 54234 },
-            { "reply": 52944, "next": 40646, "quest": 2152, "afterObjective": 16432, "beforeObjective": 16433 }
+            { "reply": 52944, "next": 40646, "quest": 2152, "afterObjective": 16432, "beforeObjective": 16433 },
+            { "reply": 57490, "next": 44013, "quest": 2201, "afterObjective": 17024, "beforeObjective": 17025 },
+            { "reply": 57493, "next": 44014, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 }
           ]
         },
         {
@@ -49661,9 +49663,19 @@
           "choices": [
             { "reply": 52941 }
           ]
+        },
+        {
+          "message": 44013,
+          "choices": [
+            { "reply": 57489, "quest": 2201, "afterObjective": 17024, "beforeObjective": 17025, "completes": 17025, "params": [[30, 17025]] }
+          ]
+        },
+        {
+          "message": 44014,
+          "choices": []
         }
       ],
-      "why": "Tanuha Ping, the potter of the Alfar [24,-24]: «Obtén un recipiente de los tanukis» (16265). 40645, «¿De qué hablas?» 54239, 41666, «Pues yo estoy buscando un recipiente mágico» 54238, 41667, «Se trataría, concretamente, de una maceta» 54237, 41668, «Puedo pagarte» 54236, 41669 (the magic pot), «¿Cuál sería el precio?» 54235, 41670 (three bunches of desert roses), «¿Dónde puedo encontrar ese tipo de flores minerales?» 81753 -> 59734 (under sandstone blocks near Plantala). «Darle las rosas minerales que has encontrado» (54234, DPLN's quote) takes 3 roses (32275), gives the Maceta mágica tanuki (23020) and closes 16265 (41671, «Agarrar el recipiente y marcharte» 54233). Order of the first replies INFERRED from the reply texts. «Au nom de l'Art»: Tanuha Ping, asked about the stolen ore: 52944 -> 40646 -> 52943 -> 40647 -> 52942 -> 40648 -> 52941. He says the tokapes (the Kaskoui) take the ore back (Dofus pour les noobs («Au nom de l'Art»))."
+      "why": "Tanuha Ping, the potter of the Alfar [24,-24]: «Obtain a pot from some Tanukis» (16265). 40645, «Ask what he's talking about.» 54239, 41666, «Say that you're looking for a magic pot.» 54238, 41667, «Say that you're particularly interested in a flowerpot.» 54237, 41668, «Puedo pagarte» 54236, 41669 (the magic pot), «Ask what his price is.» 54235, 41670 (three bunches of desert roses), «Once again ask where to find that kind of mineral flower.» 81753 -> 59734 (under sandstone blocks near Plantala). «Hand over the mineral roses you found.» (54234, DPLN's quote) takes 3 roses (32275), gives the Maceta mágica tanuki (23020) and closes 16265 (41671, «Take the pot and leave.» 54233). Order of the first replies INFERRED from the reply texts. «Au nom de l'Art»: Tanuha Ping, asked about the stolen ore: 52944 -> 40646 -> 52943 -> 40647 -> 52942 -> 40648 -> 52941. He says the tokapes (the Kaskoui) take the ore back (Dofus pour les noobs («Au nom de l'Art»)). 2201 (17025, 17026): «Estoy buscando una obra de Tanukang Jei» (57490, 44013) and «Search the Earthenwarehouse for the vase.» (57489) close 17025; asked about the tsukumogamis (57493) he refuses to break one (44014). The flower route (Campanule timide from Fleurawa, needs «Dites-le avec des fleurs») is not authored. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
     },
   {
       "npc": 184,
@@ -50233,7 +50245,8 @@
             { "reply": 52868, "next": 40587, "beforeQuest": 2155, "criterion": "Qf=2154&PL>119" },
             { "reply": 53908, "next": 41397, "quest": 2155, "afterObjective": 16503, "beforeObjective": 16504, "completes": 16504, "params": [[30, 16504]] },
             { "reply": 53912, "next": 41401, "beforeQuest": 2197, "criterion": "Qf=2155&PL>119" },
-            { "reply": 53915, "next": 41404, "quest": 2197, "afterObjective": 16572, "beforeObjective": 16573, "completes": 16573, "params": [[30, 16573]] }
+            { "reply": 53915, "next": 41404, "quest": 2197, "afterObjective": 16572, "beforeObjective": 16573, "completes": 16573, "params": [[30, 16573]] },
+            { "reply": 57504, "next": 44018, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031 }
           ]
         },
         {
@@ -50680,9 +50693,39 @@
         {
           "message": 41404,
           "choices": []
+        },
+        {
+          "message": 44018,
+          "choices": [
+            { "reply": 57503, "next": 44019, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031 }
+          ]
+        },
+        {
+          "message": 44019,
+          "choices": [
+            { "reply": 57502, "next": 44020, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031 }
+          ]
+        },
+        {
+          "message": 44020,
+          "choices": [
+            { "reply": 57501, "next": 44021, "gives": 23984, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031 }
+          ]
+        },
+        {
+          "message": 44021,
+          "choices": [
+            { "reply": 57500, "next": 44022, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031 }
+          ]
+        },
+        {
+          "message": 44022,
+          "choices": [
+            { "reply": 57499, "quest": 2201, "afterObjective": 17030, "beforeObjective": 17031, "completes": 17031, "params": [[30, 17031]] }
+          ]
         }
       ],
-      "why": "Daimia Hikomi in the audience room (207624194) in «En la encrucijada de los mundos» (2150). Her greeting (40581); «Inclinarte ante la Daimia.» (53440), once the Pandarin has let the character in (16379): «¿Por qué estás aquí?» (41025); the shaman's advice (53439, 41026); «Deseo encarecidamente hablar con Pandawelo.» (53438): he lives on the astral plane (41027) and in the sacred precinct (41028); she will bring the meeting about (41029, «Así es.», 53435); first the test of the Pandasiman (41030, 53434); Master Kuatinbe in the dojo (41031); «Darle las gracias e inclinarte antes de despedirte.» (53433) does 16380. Back from the Ether: «Tratar de resumir lo acontecido en la encrucijada de los mundos.» (53444): «¿La cumplirás…?» (41032); «Cumpliré la misión de principio a fin.» (53442) does 16386 and ends the quest, then the old spirits to find (41033, «La verdad es que no sé por dónde empezar.», 53441, where 2151 «Sous le bois de sa colère» follows); «Voy a pensármelo.» (53443) leaves it for later. Dofus pour les noobs («À la croisée des mondes»): «Enfin parlez à la Daimya Hikomi et inclinez-vous devant elle « S'incliner devant la Daimya »» and «« Répondre que vous accomplirez cette quête jusqu'au bout »». «Claro como el aguardiente» (2170, Dofus pour les noobs («Les habitudes ont l'eau-de-vie dure»)): «Darle la botella de shake a la daimia explicándole la situación.» (55301) hands over the exceptional shake (16734) -> 42465, 55300 -> 42466, 55299 -> 42467, 55298 leaves; after the raid «Explicar los eventos más recientes.» (55310) -> 42470 ... 42475 and «Prepararte para volver a Akwadala.» (55304) is 16740, with her decree (23055). Chain order INFERRED from the descending ids. «Más leña al fuego» (2151): at the end of 2150 «La verdad es que no sé por dónde empezar.» (53441, to whoever may take 2151) and, from her greeting, «Todo listo por mi parte para ir en busca de la primera garra elemental.» (53711) lead to the same talk: explore Plantala (41234/41240, «Cuéntame más.» 53704/53710), bamboo (41235/41241, «¿Qué es lo que os preocupa?» 53703/53709), the attacks and the ranger lost to the spirit (41236/41242, «Seguir escuchando.» 53702/53708), the shortage (41237/41243, «¿A qué se debe la ira del Espíritu?» 53701/53707), speak to the spirit (41238/41244); «Aceptar esta misión que te permitirá ver al Espíritu del Bosque.» (53700/53706) starts 2151 and its step line «Ve a ver a Kykori al taller de leñadores.» (41239/41245, «Seguiré tu sugerencia.» 53699/53705). With the register (23414) after the fight (16400): «Contarle lo que has averiguado de la sobreexplotación del bambú y enseñarle el registro de Kykori.» (53717): consternation (41246), «Tú intentaste arreglarlo enviando a la guardabosques.» (53716), 41247, «Puede que la ira del protector del bosque se acabe calmando con el tiempo.» (53715), soften the guardian (41248), «Ver al pandawa salir de la sala.» (53714), a blessed shoot for Kodámade (41249), «Me parece una buena iniciativa.» (53713), you will give it (41250), «Agradecerle su ayuda y esperar al sirviente.» (53712) takes the register, calls the servant (5674) and does 16401. With the claw (16408): «Kodámade ha aceptado el brote de bambú sagrado.» (53843), her prayer (41344), «Mostrarle la garra del bosque con cierto orgullo.» (53842), how was it (41345), «Tuve que hacer un pacto con el espíritu.» (53841) does 16409 and ends the quest, «Siempre hay un coste» (41346), «¿Cuál es el siguiente viaje?» (53840), Tierradala (41347), «¿Qué sabes de la región?» (53839) closes until «En nombre del Arte» (2152) is written. Dofus pour les noobs («Sous le bois de sa colère»): «La quête se lance à la suite de la précédente … auprès de Daimya Hikomi», «montrez ce registre à la Daimya Hikomi» and «La quête se termine mais en continuant votre conversation avec la Daimya, vous obtenez la prochaine quête». INFERRED: the register is taken. «Au nom de l'Art» (2152): 52867 -> 40585 -> 52866 -> 40586 -> 52865 'Mostrarle la garra de la roca' closes 16456 (Dofus pour les noobs («Au nom de l'Art»)). The offer of 2152 runs through 40782, the line its step declares, which says the same words as 41350. INFERRED: reply-to-line pairing follows the message order of the client texts. «La jetée des enfants perdus» (2153): Daimia Hikomi starts it after 2152 (53891..53887, or 53886..53882 from the opening) and closes 16430 (53892..53893, then 53897). INFERRED: the reply pairing follows message order. Dofus pour les noobs («La jetée des enfants perdus») «El festival del farol» (2154): Daimia Hikomi starts it from 2153's farewell (53898 on 41391, or from the opening) through 40861..40864 (53901, 53902, 53900, 53899) and closes 16563 with 53361 (40979), 53360 (40980) and 53359. Dofus pour les noobs («Le festival de la lanterne»). INFERRED: reply-to-line pairing follows the message order of the client texts. «El equilibrio de fuerzas» (2155): the question about the Wind Spirit (52868, from the opening or the farewell of 2154) leads to 40587 and «Me gustaría conocerlo» (52871) starts it; «Enseñarle la garra...» (53908) closes 16504 and leads to 41397. Dofus pour les noobs («L'équilibre des forces»). INFERRED: reply-to-line pairing follows the message order of the client texts. Dofus pour les noobs («Sang d'encre»): after 2155 (41397 -> 53907 -> 41401, 53906 starts «Sudando tinta» on its step line 41400; 53912 offers it again from the menu), and the ink dofus reported (53915 -> 41404, 16573). INFERRED: reply-to-line pairing follows the message order of the client texts."
+      "why": "Daimia Hikomi in the audience room (207624194) in «Under the Northern Lights» (2150). Her greeting (40581); «Bow before the Daimya.» (53440), once the Pandarin has let the character in (16379): «Find out what he's doing here.» (41025); the shaman's advice (53439, 41026); «Say that you fervently wish to speak with the Grandapan.» (53438): he lives on the astral plane (41027) and in the sacred precinct (41028); she will bring the meeting about (41029, «\"Yes indeed.\"», 53435); first the test of the Pandasiman (41030, 53434); Master Kuatinbe in the dojo (41031); «Say thank you and bow, then leave.» (53433) does 16380. Back from the Ether: «Try to summarise what happened under the northern lights.» (53444): «Will you complete it...?» (41032); «Say that you will complete the quest to the very end.» (53442) does 16386 and ends the quest, then the old spirits to find (41033, «Admit that you don't know where to start.», 53441, where 2151 «Sous le bois de sa colère» follows); «Give this some serious thought.» (53443) leaves it for later. Dofus pour les noobs («À la croisée des mondes»): «Enfin parlez à la Daimya Hikomi et inclinez-vous devant elle « S'incliner devant la Daimya »» and «« Répondre que vous accomplirez cette quête jusqu'au bout »». «Habits Go Down Hard» (2170, Dofus pour les noobs («Les habitudes ont l'eau-de-vie dure»)): «Give the bottle of shaké to the Daimya and explain the situation.» (55301) hands over the exceptional shake (16734) -> 42465, 55300 -> 42466, 55299 -> 42467, 55298 leaves; after the raid «Explain the recent happenings.» (55310) -> 42470 ... 42475 and «Get ready to head to Akwadala.» (55304) is 16740, with her decree (23055). Chain order INFERRED from the descending ids. «Caught in a Thicket of Wrath» (2151): at the end of 2150 «Admit that you don't know where to start.» (53441, to whoever may take 2151) and, from her greeting, «Say that you're ready to head out in search of the first elemental claw.» (53711) lead to the same talk: explore Plantala (41234/41240, «Demand to know more.» 53704/53710), bamboo (41235/41241, «Ask what they're worrying about.» 53703/53709), the attacks and the ranger lost to the spirit (41236/41242, «Keep listening.» 53702/53708), the shortage (41237/41243, «Ask what could have made the spirit angry.» 53701/53707), speak to the spirit (41238/41244); «Agree to the mission that will allow you to meet the Wood Spirit.» (53700/53706) starts 2151 and its step line «Go and find Kykori at the lumberjacks' workshop. She was in charge of the Bamboo Grove foreman. She should be able to tell you more. Her information could be...» (41239/41245, «Follow his suggestion.» 53699/53705). With the register (23414) after the fight (16400): «Reveal what you've discovered about excessive bamboo harvesting and show Kykori's register.» (53717): consternation (41246), «Say that she had tried to fix things by sending the forester there.» (53716), 41247, «Say that the protector of the forest's anger may fade over time.» (53715), soften the guardian (41248), «Watch the Pandawa leave the room.» (53714), a blessed shoot for Kodámade (41249), «Say that you think it's a good start.» (53713), you will give it (41250), «Say thank you for the help and wait for the servant to return.» (53712) takes the register, calls the servant (5674) and does 16401. With the claw (16408): «Say that Damadrya accepted the sacred bamboo shoot.» (53843), her prayer (41344), «Show the Wood Claw proudly.» (53842), how was it (41345), «Say that you had to agree to a pact with the spirit.» (53841) does 16409 and ends the quest, «Siempre hay un coste» (41346), «Mention the next stage of your odyssey.» (53840), Tierradala (41347), «Find out more about the region.» (53839) closes until «In the Name of Art» (2152) is written. Dofus pour les noobs («Sous le bois de sa colère»): «La quête se lance à la suite de la précédente … auprès de Daimya Hikomi», «montrez ce registre à la Daimya Hikomi» and «La quête se termine mais en continuant votre conversation avec la Daimya, vous obtenez la prochaine quête». INFERRED: the register is taken. «Au nom de l'Art» (2152): 52867 -> 40585 -> 52866 -> 40586 -> 52865 'Mostrarle la garra de la roca' closes 16456 (Dofus pour les noobs («Au nom de l'Art»)). The offer of 2152 runs through 40782, the line its step declares, which says the same words as 41350. INFERRED: reply-to-line pairing follows the message order of the client texts. «La jetée des enfants perdus» (2153): Daimia Hikomi starts it after 2152 (53891..53887, or 53886..53882 from the opening) and closes 16430 (53892..53893, then 53897). INFERRED: the reply pairing follows message order. Dofus pour les noobs («La jetée des enfants perdus») «Lantern Festival» (2154): Daimia Hikomi starts it from 2153's farewell (53898 on 41391, or from the opening) through 40861..40864 (53901, 53902, 53900, 53899) and closes 16563 with 53361 (40979), 53360 (40980) and 53359. Dofus pour les noobs («Le festival de la lanterne»). INFERRED: reply-to-line pairing follows the message order of the client texts. «The Balance of Power» (2155): the question about the Wind Spirit (52868, from the opening or the farewell of 2154) leads to 40587 and «Say that you would like to meet him.» (52871) starts it; «Show the claw and offer the Daimya reassurances as to the Wind Spirit's attitude.» (53908) closes 16504 and leads to 41397. Dofus pour les noobs («L'équilibre des forces»). INFERRED: reply-to-line pairing follows the message order of the client texts. Dofus pour les noobs («Sang d'encre»): after 2155 (41397 -> 53907 -> 41401, 53906 starts «Bleeding Ink» on its step line 41400; 53912 offers it again from the menu), and the ink dofus reported (53915 -> 41404, 16573). INFERRED: reply-to-line pairing follows the message order of the client texts. 2201 (17031): Hikomi hears of the shinobi attacks, recognises the claw amulet as the Palm of the Chtigre's and hands over a folded paper protection (44021); 57504 opens, 57499 closes the objective. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids; the paper-protection item is not given (the item id of the later escort fight is not identified)."
     },
   {
       "npc": 5600,
@@ -75242,6 +75285,7 @@
       "map": 145229323,
       "opening": 19251,
       "openings": [
+        { "quest": 1582, "message": 19542 },
         { "quest": 1581, "step": 2201, "message": 19479 },
         { "quest": 1580, "step": 2200, "message": 19457 },
         { "quest": 1579, "step": 2199, "message": 19437 },
@@ -75278,7 +75322,8 @@
             { "reply": 23187, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" },
             { "reply": 23187, "next": 19396, "criterion": "Qf=1585&Qa!1586&Qf!1586" },
             { "reply": 23214, "next": 19455, "criterion": "Qf=1579&Qa!1580&Qf!1580" },
-            { "reply": 23248, "next": 19477, "criterion": "Qf=1580&Qa!1581&Qf!1581", "startsQuest": 1581, "params": [[34, 1581]] }
+            { "reply": 23248, "next": 19477, "criterion": "Qf=1580&Qa!1581&Qf!1581", "startsQuest": 1581, "params": [[34, 1581]] },
+            { "reply": 23356, "next": 19542, "startsQuest": 1582, "params": [[34, 1582]], "criterion": "Qf=1581&Qa!1582&Qf!1582" }
           ]
         },
         {
@@ -75747,9 +75792,24 @@
         {
           "message": 19478,
           "choices": []
+        },
+        {
+          "message": 19542,
+          "choices": [
+            { "reply": 23355, "quest": 1582, "beforeObjective": 9107 },
+            { "reply": 23366, "next": 19549, "quest": 1582, "afterObjective": 9107, "beforeObjective": 9349, "completes": 9349, "params": [[30, 9349]] },
+            { "reply": 23403, "quest": 1582, "afterObjective": 9366, "beforeObjective": 9367, "completes": 9367, "params": [[30, 9367]] }
+          ]
+        },
+        {
+          "message": 19549,
+          "choices": [
+            { "reply": 23365, "quest": 1582 },
+            { "reply": 23364, "quest": 1582 }
+          ]
         }
       ],
-      "why": "Doc Ettem Bworn at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Relate what happened to the Master of Zaaps.» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Take the electrobolt.» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Ettem Bworn (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Ettem Bworn (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «Get news of the detector.» (23073) -> 19350 gives the detector 15891 and closes 9294; «Report the information about the cubes.» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Take the detonators.» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Ask questions about the creatures living in the dimension.» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Aceptar» (23007) starts 1583 and shows the step line (19294). After the four talks «Announce that you've interrogated several Altdemons.» (23037) closes 9286 (19309), «Respond that it's what an idle Thirtree claimed.» (23036) -> 19310 and «Head to the Museum.» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Sum up what you read by reading the Compendium.» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Leave to look for the place mentioned in the Compendium.» (23086, 9301); with the tear and the horademon met «Say that you found the rip.» (23092, 9310 ends 1584) -> 19361, «Relate your unfortunate meeting with the Altdemon.» (23091) -> 19362, «¿No hay forma de solucionar...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn, the end of «De fil en aiguille» (Dofus pour les noobs, «De fil en aiguille»): «Announce that the temporal rip is closed.» (23139) closes 9318 (19395 «the Altdemons are still there... their boss is more wound up than ever»), «Learn more about the mission he wants to give you.» (23187) -> 19396 (the step line of 1586), «Head to XLII's Metronomicon.» (23137) starts it. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the end of «La Vie, l'Hormonde et le Reste» (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Mention your difficult interview with XLII.» (23155) closes 9322 (19407). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the start of «Juste une illusion» (Dofus pour les noobs, «Juste une illusion»): after the end of 1586 «Seguir escuchando» (23186) or the hub reply «Learn more about the mission he wants to give you.» (23187) -> the stray travellers (19438) -> the dimensional disease and Vortex (19439) -> Doctor Wélibel (19440); «Aceptar» (23216) starts 1579 and shows the step line 19437 (the veil of the arraca); 19441 is kept unreached until its place is known, «Refuse and leave.» (23217) leaves. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Braun's report (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Relate your meeting with Doctor Lebb» (23213) completes 9331 and ends «Juste une illusion»; the talk goes on through his disbelief (19578-19581) to «Leave» (23399). The follow-up request (Maboul de cristal) is not started here. Doctor Braun, «Maboul de cristal» (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): «Learn more about the difficult mission he spoke of» (23214) after 1579 -> the enraged Voyager request (19455), «Accept» (23210) starts 1580; step line 19457: «Show the empty vial» (23224, takes 15919, completes 9332) -> the Hystairkal's veil (19462/19463, 23222 gives 15804); «Give the stolen phial to Doctor Lebb» (23246, takes 15920) completes 9334 and ends the quest (19476). The bring replies carry no explicit «takes»: the objective itself takes 15919 / 15920. Doctor Braun (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).): «I am available» (23248) starts 1581 with the news of the suicide commando (19477); step line 19479."
+      "why": "Doc Ettem Bworn at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Relate what happened to the Master of Zaaps.» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Take the electrobolt.» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Ettem Bworn (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «What is your role?» (22944, 19248) then «Confirm» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Ettem Bworn (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «Get news of the detector.» (23073) -> 19350 gives the detector 15891 and closes 9294; «Report the information about the cubes.» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Take the detonators.» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Ask questions about the creatures living in the dimension.» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Confirm» (23007) starts 1583 and shows the step line (19294). After the four talks «Announce that you've interrogated several Altdemons.» (23037) closes 9286 (19309), «Respond that it's what an idle Thirtree claimed.» (23036) -> 19310 and «Head to the Museum.» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Sum up what you read by reading the Compendium.» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Leave to look for the place mentioned in the Compendium.» (23086, 9301); with the tear and the horademon met «Say that you found the rip.» (23092, 9310 ends 1584) -> 19361, «Relate your unfortunate meeting with the Altdemon.» (23091) -> 19362, «Is there no way to fix this...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn, the end of «De fil en aiguille» (Dofus pour les noobs, «De fil en aiguille»): «Announce that the temporal rip is closed.» (23139) closes 9318 (19395 «the Altdemons are still there... their boss is more wound up than ever»), «Learn more about the mission he wants to give you.» (23187) -> 19396 (the step line of 1586), «Head to XLII's Metronomicon.» (23137) starts it. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the end of «La Vie, l'Hormonde et le Reste» (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Mention your difficult interview with XLII.» (23155) closes 9322 (19407). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the start of «Juste une illusion» (Dofus pour les noobs, «Juste une illusion»): after the end of 1586 «Seguir escuchando» (23186) or the hub reply «Learn more about the mission he wants to give you.» (23187) -> the stray travellers (19438) -> the dimensional disease and Vortex (19439) -> Doctor Wélibel (19440); «Confirm» (23216) starts 1579 and shows the step line 19437 (the veil of the arraca); 19441 is kept unreached until its place is known, «Refuse and leave.» (23217) leaves. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Braun's report (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Relate your meeting with Doctor Lebb» (23213) completes 9331 and ends «Juste une illusion»; the talk goes on through his disbelief (19578-19581) to «Leave» (23399). The follow-up request (Maboul de cristal) is not started here. Doctor Braun, «Maboul de cristal» (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): «Learn more about the difficult mission he spoke of» (23214) after 1579 -> the enraged Voyager request (19455), «Accept» (23210) starts 1580; step line 19457: «Show the empty vial» (23224, takes 15919, completes 9332) -> the Hystairkal's veil (19462/19463, 23222 gives 15804); «Give the stolen phial to Doctor Lebb» (23246, takes 15920) completes 9334 and ends the quest (19476). The bring replies carry no explicit «takes»: the objective itself takes 15919 / 15920. Doctor Braun (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).): «I am available» (23248) starts 1581 with the news of the suicide commando (19477); step line 19479. «Truth at Bottom» (1582): 23356 starts it and gets the step line 19542; once the Krosmoglob of Doc Boing Boing was heard (9107) 23366 gets 19549 and ticks 9349; after the god Xelor (9366) 23403 «Transmitirle el mensaje del dios Xelor» hands the message over (9367). Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide."
     },
   {
       "npc": 2652,
@@ -93714,7 +93774,8 @@
           "message": 17954,
           "choices": [
             { "reply": 21586, "next": 17955, "quest": 1500, "afterObjective": 8434, "beforeObjective": 8437, "completes": 8437, "params": [[30, 8437]] },
-            { "reply": 21537, "next": 17955, "criterion": "Qa!1500" }
+            { "reply": 21537, "next": 17955, "criterion": "Qa!1500" },
+            { "reply": 21537, "next": 17955, "criterion": "Qo>8437" }
           ]
         },
         {
@@ -107444,7 +107505,8 @@
           "choices": [
             { "reply": 23386, "next": 19564 },
             { "reply": 23382 },
-            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 },
+            { "reply": 23381, "next": 19567, "quest": 1582, "afterObjective": 9363, "beforeObjective": 9364 }
           ]
         },
         {
@@ -107453,9 +107515,45 @@
             { "reply": 23383 },
             { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
           ]
+        },
+        {
+          "message": 19567,
+          "choices": [
+            { "reply": 23392, "next": 19568, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19568,
+          "choices": [
+            { "reply": 23391, "next": 19569, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19569,
+          "choices": [
+            { "reply": 23389, "next": 19570, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19570,
+          "choices": [
+            { "reply": 23390, "next": 19571, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19571,
+          "choices": [
+            { "reply": 23388, "next": 19572, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19572,
+          "choices": [
+            { "reply": 23387, "quest": 1582, "completes": 9364, "params": [[30, 9364]], "teleport": 143395329 }
+          ]
         }
       ],
-      "why": "Vórtex (2659) in «Ojo de Vórtex - Sortie» (143394305), where the winners stand (content/world/dungeon_exits.json): «Abandonar el Ojo de Vórtex» (23382/23383) leaves; «Ignorar a Vórtex y seguir a los rastreadores idos» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Vórtex (2659) in «Ojo de Vórtex - Sortie» (143394305), where the winners stand (content/world/dungeon_exits.json): «Abandonar el Ojo de Vórtex» (23382/23383) leaves; «Ignorar a Vórtex y seguir a los rastreadores idos» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Vórtex (2659) in «Vortex Eye - Exit» (143394305), where the winners stand (content/world/dungeon_exits.json): «Leave the Eye of Vortex.» (23382/23383) leaves; «Ignore Vortex and follow the Fugitive trackers.» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Vórtex (2659) in «Vortex Eye - Exit» (143394305), where the winners stand (content/world/dungeon_exits.json): «Leave the Eye of Vortex.» (23382/23383) leaves; «Ignore Vortex and follow the Fugitive trackers.» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). «Truth at Bottom» (1582): «Ask questions about their ties with Doctor William Lebb.» (23381) after the dungeon, then 19567-19572, and «Run to the edge of the well.» (23387) ticks 9364 and drops the character at the Well of Souls. Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide."
     },
     {
       "npc": 646,
@@ -107664,8 +107762,8 @@
             { "reply": 23354 },
             { "reply": 29562 },
             { "reply": 23351 },
-            { "reply": 23393 },
-            { "reply": 23520, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+            { "reply": 23520, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 },
+            { "reply": 23393, "quest": 1582, "afterObjective": 9364, "beforeObjective": 9366, "teleport": 143395329 }
           ]
         },
         {
@@ -108293,6 +108391,1330 @@
         }
       ],
       "why": "Agent Coal (2665) (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).): «Say that you've been sent by Corporal Tart to neutralise the suicide commando.» (23257) -> positions (19485) -> «Start your tracking.» (23256) closes «Habla con Col» (9335). Agent Coal (2665) (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).): «Say that you've been sent by Corporal Tart to neutralise the suicide commando.» (23257) -> positions (19485) -> «Start your tracking.» (23256) closes «Habla con Col» (9335)."
+    },
+    {
+      "npc": 2668,
+      "map": 145229323,
+      "opening": 19543,
+      "lines": [
+        {
+          "message": 19543,
+          "choices": [
+            { "reply": 23362, "next": 19544, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19544,
+          "choices": [
+            { "reply": 23361, "next": 19545, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19545,
+          "choices": [
+            { "reply": 23359, "next": 19546, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19546,
+          "choices": [
+            { "reply": 23358, "next": 19547, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19547,
+          "choices": [
+            { "reply": 23360, "next": 19548, "quest": 1582 }
+          ]
+        },
+        {
+          "message": 19548,
+          "choices": [
+            { "reply": 23357, "quest": 1582, "completes": 9107, "params": [[30, 9107]] }
+          ]
+        }
+      ],
+      "why": "Krosmoglob of Doc Boing Boing (2668), «Truth at Bottom»: the oricortex story (19543-19548), the last reply 23357 «Girarte hacia Doc Emeterio Braun» ticks 9107. Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide. Krosmoglob of Doc Boing Boing (2668), «Truth at Bottom»: the oricortex story (19543-19548), the last reply 23357 «Girarte hacia Doc Emeterio Braun» ticks 9107. Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide."
+    },
+    {
+      "npc": 2657,
+      "map": 143396353,
+      "opening": 19573,
+      "lines": [
+        {
+          "message": 19573,
+          "choices": [
+            { "reply": 23398, "next": 19574 }
+          ]
+        },
+        {
+          "message": 19574,
+          "choices": [
+            { "reply": 23397, "next": 19575 }
+          ]
+        },
+        {
+          "message": 19575,
+          "choices": [
+            { "reply": 23396, "next": 19576 }
+          ]
+        },
+        {
+          "message": 19576,
+          "names": true,
+          "choices": [
+            { "reply": 23395, "next": 19577 }
+          ]
+        },
+        {
+          "message": 19577,
+          "choices": [
+            { "reply": 23394, "quest": 1582, "completes": 9366, "params": [[30, 9366]], "teleport": 145100034 }
+          ]
+        }
+      ],
+      "why": "God Xelor (2657) at the bottom of the Well of Souls, «Truth at Bottom»: 19573-19577; the last reply 23394 ticks 9366 and sends the character to the Xelorium portal map (145100034, the map outside the outpost portal; INFERRED). Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide. God Xelor (2657) at the bottom of the Well of Souls, «Truth at Bottom»: 19573-19577; the last reply 23394 ticks 9366 and sends the character to the Xelorium portal map (145100034, the map outside the outpost portal; INFERRED). Dofus pour les noobs, «La vérité est au fond du puits» (Truth at Bottom); reply wiring INFERRED from the client line order and the guide."
+    },
+    {
+      "npc": 5995,
+      "map": 211293186,
+      "opening": 43580,
+      "lines": [
+        {
+          "message": 43580,
+          "choices": [
+            { "reply": 57452, "next": 43975, "quest": 2201, "beforeObjective": 17021 },
+            { "reply": 57462, "next": 43983, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43975,
+          "choices": [
+            { "reply": 57451, "next": 43976, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43976,
+          "choices": [
+            { "reply": 57449, "next": 43977, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43977,
+          "choices": [
+            { "reply": 57448, "next": 43978, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43978,
+          "choices": [
+            { "reply": 57447, "next": 43979, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43979,
+          "choices": [
+            { "reply": 57446, "next": 43980, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43980,
+          "choices": [
+            { "reply": 57450, "next": 43981, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43981,
+          "choices": [
+            { "reply": 57444, "next": 43982, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43982,
+          "choices": [
+            { "reply": 57443, "quest": 2201, "beforeObjective": 17021 }
+          ]
+        },
+        {
+          "message": 43983,
+          "choices": [
+            { "reply": 57461, "next": 43984, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43984,
+          "choices": [
+            { "reply": 57460, "next": 43985, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43985,
+          "choices": [
+            { "reply": 57459, "next": 43986, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43986,
+          "choices": [
+            { "reply": 57458, "next": 43987, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43987,
+          "choices": [
+            { "reply": 57457, "next": 43988, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43988,
+          "choices": [
+            { "reply": 57456, "next": 43989, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43989,
+          "choices": [
+            { "reply": 57455, "next": 43990, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43990,
+          "choices": [
+            { "reply": 57454, "next": 43991, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43991,
+          "choices": [
+            { "reply": 57453, "next": 43992, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030 }
+          ]
+        },
+        {
+          "message": 43992,
+          "choices": [
+            { "reply": 57463, "quest": 2201, "afterObjective": 17029, "beforeObjective": 17030, "completes": 17030, "params": [[30, 17030]], "gives": 23812, "alsoGives": [23813] }
+          ]
+        }
+      ],
+      "why": "Shufamukin, the calligrapher (2201 17020): the kianzhis, the dragon's breath, Musashwan's last manuscript (library) and Tanukang Jei's work (Terrdala). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids. 2201 (17030): the page of the testament and the copied pandagram shown (57462); she retouches them, copies them on a clean sheet and sends the character to the daimya. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids. 57463 also hands over her clean copies: the Wukin Character (23812) and the Wukang Character (23813), two of the three forms Orukam and Imagiro ask to see."
+    },
+    {
+      "npc": 5603,
+      "map": 207623172,
+      "opening": 43994,
+      "lines": [
+        {
+          "message": 43994,
+          "choices": [
+            { "reply": 57469, "next": 43995, "quest": 2201, "afterObjective": 17020, "beforeObjective": 17021, "completes": 17021, "params": [[30, 17021]] },
+            { "reply": 57468, "next": 43995, "quest": 2201, "afterObjective": 17021, "beforeObjective": 17022 }
+          ]
+        },
+        {
+          "message": 43995,
+          "choices": [
+            { "reply": 57467, "next": 43996, "quest": 2201, "afterObjective": 17020, "beforeObjective": 17022 }
+          ]
+        },
+        {
+          "message": 43996,
+          "choices": [
+            { "reply": 57466, "next": 43997, "quest": 2201, "afterObjective": 17020, "beforeObjective": 17022 }
+          ]
+        },
+        {
+          "message": 43997,
+          "choices": [
+            { "reply": 57465, "next": 43998, "quest": 2201, "afterObjective": 17020, "beforeObjective": 17022 }
+          ]
+        },
+        {
+          "message": 43998,
+          "choices": [
+            { "reply": 57464, "quest": 2201, "afterObjective": 17020, "beforeObjective": 17022, "completes": 17022, "params": [[30, 17022]] }
+          ]
+        }
+      ],
+      "why": "Shoshy, the scribe of the library (2201 17021-17022): he read Musashwan's last manuscript thanks to Tareo Dokodo, who commemorates him on Grobe (43998). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 6013,
+      "map": 211293190,
+      "opening": 43999,
+      "lines": [
+        {
+          "message": 43999,
+          "choices": [
+            { "reply": 57475, "next": 44000, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 },
+            { "reply": 57479, "next": 44004, "quest": 2201, "afterObjective": 17023, "beforeObjective": 17024 }
+          ]
+        },
+        {
+          "message": 44000,
+          "choices": [
+            { "reply": 57474, "next": 44001, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 }
+          ]
+        },
+        {
+          "message": 44001,
+          "choices": [
+            { "reply": 57473, "next": 44002, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 }
+          ]
+        },
+        {
+          "message": 44002,
+          "choices": [
+            { "reply": 57472, "next": 44003, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 }
+          ]
+        },
+        {
+          "message": 44003,
+          "choices": [
+            { "reply": 57471, "next": 44003, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 },
+            { "reply": 57470, "quest": 2201, "afterObjective": 17022, "beforeObjective": 17023 }
+          ]
+        },
+        {
+          "message": 44004,
+          "choices": [
+            { "reply": 57478, "next": 44005, "quest": 2201, "afterObjective": 17023, "beforeObjective": 17024 }
+          ]
+        },
+        {
+          "message": 44005,
+          "choices": [
+            { "reply": 57477, "quest": 2201, "afterObjective": 17023, "beforeObjective": 17024, "completes": 17024, "params": [[30, 17024]] }
+          ]
+        }
+      ],
+      "why": "Tareo Dokodo, the samurai of the crypt of Grobe (2201 17023-17024): he lets the character read the testament, asks for the ritual fight against the spectres (57470) and gives the transcribed page «No te alejes nunca del Camino» (44004). Reply 57476 is not placed. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 6016,
+      "map": 205259778,
+      "opening": 44006,
+      "lines": [
+        {
+          "message": 44006,
+          "choices": [
+            { "reply": 57481, "next": 44007, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 },
+            { "reply": 57483, "next": 44008, "quest": 2201, "afterObjective": 17026, "beforeObjective": 17027, "completes": 17027, "params": [[30, 17027]] },
+            { "reply": 57482, "quest": 2201, "afterObjective": 17027, "beforeObjective": 17028 },
+            { "reply": 57485, "quest": 2201, "afterObjective": 17028, "beforeObjective": 17029, "completes": 17029, "params": [[30, 17029]] }
+          ]
+        },
+        {
+          "message": 44007,
+          "choices": [
+            { "reply": 57480, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 }
+          ]
+        },
+        {
+          "message": 44008,
+          "choices": [
+            { "reply": 57482, "quest": 2201, "afterObjective": 17027, "beforeObjective": 17028 }
+          ]
+        }
+      ],
+      "why": "The ancient vase of the Alfar [24,-24] (2201 17026-17029): examining it brings the tsukumogamis (57481, 57480); once they are gone the pandagram glitters at its base (57483 closes 17027); starting to copy it (57482) brings the shinobi ambush (17028); the quiet copy (57485) closes 17029. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 6014,
+      "map": 205259778,
+      "opening": 44010,
+      "lines": [
+        {
+          "message": 44010,
+          "choices": [
+            { "reply": 57487, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 },
+            { "reply": 57486, "next": 44011, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 },
+            { "reply": 57488, "next": 44012, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 }
+          ]
+        },
+        {
+          "message": 44011,
+          "choices": [
+            { "reply": 57487, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 }
+          ]
+        },
+        {
+          "message": 44012,
+          "choices": [
+            { "reply": 57487, "quest": 2201, "afterObjective": 17025, "beforeObjective": 17026 }
+          ]
+        }
+      ],
+      "why": "A tsukumogami of the old vase (2201 17026): «Tirar para adelante, incluso siendo uno contra cinco» (57487) fights the five of them alone. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the message order and the client text ids."
+    },
+    {
+      "npc": 6019,
+      "map": 211291140,
+      "opening": 43796,
+      "lines": [
+        {
+          "message": 43796,
+          "choices": [
+            { "reply": 57226, "next": 43819, "criterion": "PO!23904", "quest": 2201, "afterObjective": 17031, "beforeObjective": 17032, "completes": 17032, "params": [[30, 17032]] },
+            { "reply": 57226, "next": 43962, "criterion": "PO=23904", "quest": 2201, "afterObjective": 17031, "beforeObjective": 17032, "completes": 17032, "params": [[30, 17032]] },
+            { "reply": 57227, "next": 43818 },
+            { "reply": 57211, "next": 43800, "criterion": "PO=23904" }
+          ]
+        },
+        {
+          "message": 43800,
+          "choices": [
+            { "reply": 57210, "passage": 597001 }
+          ]
+        },
+        {
+          "message": 43818,
+          "choices": []
+        },
+        {
+          "message": 43819,
+          "choices": [
+            { "reply": 57219 },
+            { "reply": 57220, "next": 43820 },
+            { "reply": 57222, "next": 43821 },
+            { "reply": 57224, "next": 43822 },
+            { "reply": 57221, "next": 43825, "criterion": "(PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16)" },
+            { "reply": 57221, "next": 43824, "criterion": "PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18|PG=17|PG=19" },
+            { "reply": 57223, "next": 43828, "criterion": "(PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18)" },
+            { "reply": 57223, "next": 43827, "criterion": "PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16|PG=17|PG=19" },
+            { "reply": 57225, "next": 43830, "criterion": "(PG=17|PG=19)" },
+            { "reply": 57225, "next": 43829, "criterion": "PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16|PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18" }
+          ]
+        },
+        {
+          "message": 43820,
+          "choices": [
+            { "reply": 57228 }
+          ]
+        },
+        {
+          "message": 43821,
+          "choices": [
+            { "reply": 57229 }
+          ]
+        },
+        {
+          "message": 43822,
+          "choices": [
+            { "reply": 57230 }
+          ]
+        },
+        {
+          "message": 43824,
+          "choices": []
+        },
+        {
+          "message": 43827,
+          "choices": []
+        },
+        {
+          "message": 43829,
+          "choices": []
+        },
+        {
+          "message": 43825,
+          "choices": [
+            { "reply": 57237, "next": 43831 },
+            { "reply": 57241, "next": 43834 },
+            { "reply": 57243, "next": 43835 },
+            { "reply": 57245, "next": 43837 },
+            { "reply": 57247, "next": 43838 },
+            { "reply": 57248, "next": 43840 },
+            { "reply": 57250, "next": 43839 }
+          ]
+        },
+        {
+          "message": 43828,
+          "choices": [
+            { "reply": 57237, "next": 43831 },
+            { "reply": 57241, "next": 43834 },
+            { "reply": 57243, "next": 43835 },
+            { "reply": 57245, "next": 43837 },
+            { "reply": 57247, "next": 43838 },
+            { "reply": 57248, "next": 43840 },
+            { "reply": 57250, "next": 43839 }
+          ]
+        },
+        {
+          "message": 43830,
+          "choices": [
+            { "reply": 57237, "next": 43831 },
+            { "reply": 57241, "next": 43834 },
+            { "reply": 57243, "next": 43835 },
+            { "reply": 57245, "next": 43837 },
+            { "reply": 57247, "next": 43838 },
+            { "reply": 57248, "next": 43840 },
+            { "reply": 57250, "next": 43839 }
+          ]
+        },
+        {
+          "message": 43831,
+          "choices": []
+        },
+        {
+          "message": 43834,
+          "choices": []
+        },
+        {
+          "message": 43835,
+          "choices": []
+        },
+        {
+          "message": 43837,
+          "choices": []
+        },
+        {
+          "message": 43838,
+          "choices": []
+        },
+        {
+          "message": 43839,
+          "choices": []
+        },
+        {
+          "message": 43840,
+          "choices": [
+            { "reply": 57251, "next": 43962, "gives": 23904 }
+          ]
+        },
+        {
+          "message": 43962,
+          "choices": [
+            { "reply": 57430, "quest": 2201, "afterObjective": 17032, "beforeObjective": 17033, "completes": 17033, "params": [[30, 17033]] },
+            { "reply": 57429, "next": 43963 }
+          ]
+        },
+        {
+          "message": 43963,
+          "choices": [
+            { "reply": 57428, "next": 43964 }
+          ]
+        },
+        {
+          "message": 43964,
+          "choices": [
+            { "reply": 57427, "quest": 2201, "afterObjective": 17032, "beforeObjective": 17033, "completes": 17033, "params": [[30, 17033]] }
+          ]
+        }
+      ],
+      "why": "Daoh at the Wukang temple [15,-31] (2201 17032-17033): the sanctuary question about the fire that burns in the character (white: Ecaflip, Eniripsa, Iop, Cra, Feca, Sacrieur, Eliotrope; black: the other classes; both: Huppermage, Forgelance) and the creator of the realm of paper (the dragon of Pandala, 57248); the right answers give the Symbol of the Iroru (23904) that opens the temple door. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data."
+    },
+    {
+      "npc": 6019,
+      "map": 211291142,
+      "opening": 43796,
+      "lines": [
+        {
+          "message": 43796,
+          "choices": [
+            { "reply": 58154, "next": 44457, "criterion": "PO!23904", "quest": 2201, "afterObjective": 17031, "beforeObjective": 17032, "completes": 17032, "params": [[30, 17032]] },
+            { "reply": 58154, "next": 44467, "criterion": "PO=23904", "quest": 2201, "afterObjective": 17031, "beforeObjective": 17032, "completes": 17032, "params": [[30, 17032]] },
+            { "reply": 58155, "next": 44456 },
+            { "reply": 57211, "next": 43800, "criterion": "PO=23904" }
+          ]
+        },
+        {
+          "message": 43800,
+          "choices": [
+            { "reply": 57210, "passage": 597002 }
+          ]
+        },
+        {
+          "message": 44456,
+          "choices": []
+        },
+        {
+          "message": 44457,
+          "choices": [
+            { "reply": 58087 },
+            { "reply": 58089, "next": 44458 },
+            { "reply": 58111, "next": 44471 },
+            { "reply": 58133, "next": 44484 },
+            { "reply": 58109, "next": 44460, "criterion": "(PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16)" },
+            { "reply": 58109, "next": 44459, "criterion": "PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18|PG=17|PG=19" },
+            { "reply": 58131, "next": 44473, "criterion": "(PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18)" },
+            { "reply": 58131, "next": 44472, "criterion": "PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16|PG=17|PG=19" },
+            { "reply": 58153, "next": 44486, "criterion": "(PG=17|PG=19)" },
+            { "reply": 58153, "next": 44485, "criterion": "PG=1|PG=6|PG=7|PG=8|PG=9|PG=11|PG=16|PG=2|PG=3|PG=4|PG=5|PG=10|PG=12|PG=13|PG=14|PG=15|PG=18" }
+          ]
+        },
+        {
+          "message": 44458,
+          "choices": [
+            { "reply": 58088 }
+          ]
+        },
+        {
+          "message": 44471,
+          "choices": [
+            { "reply": 58110 }
+          ]
+        },
+        {
+          "message": 44484,
+          "choices": [
+            { "reply": 58132 }
+          ]
+        },
+        {
+          "message": 44459,
+          "choices": []
+        },
+        {
+          "message": 44472,
+          "choices": []
+        },
+        {
+          "message": 44485,
+          "choices": []
+        },
+        {
+          "message": 44460,
+          "choices": [
+            { "reply": 58092, "next": 44461 },
+            { "reply": 58094, "next": 44462 },
+            { "reply": 58096, "next": 44463 },
+            { "reply": 58098, "next": 44464 },
+            { "reply": 58100, "next": 44465 },
+            { "reply": 58106, "next": 44466 },
+            { "reply": 58108, "next": 44470 }
+          ]
+        },
+        {
+          "message": 44473,
+          "choices": [
+            { "reply": 58092, "next": 44461 },
+            { "reply": 58094, "next": 44462 },
+            { "reply": 58096, "next": 44463 },
+            { "reply": 58098, "next": 44464 },
+            { "reply": 58100, "next": 44465 },
+            { "reply": 58106, "next": 44466 },
+            { "reply": 58108, "next": 44470 }
+          ]
+        },
+        {
+          "message": 44486,
+          "choices": [
+            { "reply": 58092, "next": 44461 },
+            { "reply": 58094, "next": 44462 },
+            { "reply": 58096, "next": 44463 },
+            { "reply": 58098, "next": 44464 },
+            { "reply": 58100, "next": 44465 },
+            { "reply": 58106, "next": 44466 },
+            { "reply": 58108, "next": 44470 }
+          ]
+        },
+        {
+          "message": 44461,
+          "choices": []
+        },
+        {
+          "message": 44462,
+          "choices": []
+        },
+        {
+          "message": 44463,
+          "choices": []
+        },
+        {
+          "message": 44464,
+          "choices": []
+        },
+        {
+          "message": 44465,
+          "choices": []
+        },
+        {
+          "message": 44470,
+          "choices": []
+        },
+        {
+          "message": 44466,
+          "choices": [
+            { "reply": 58101, "next": 44467, "gives": 23904 }
+          ]
+        },
+        {
+          "message": 44467,
+          "choices": [
+            { "reply": 58105, "quest": 2201, "afterObjective": 17032, "beforeObjective": 17033, "completes": 17033, "params": [[30, 17033]] },
+            { "reply": 58104, "next": 44468 }
+          ]
+        },
+        {
+          "message": 44468,
+          "choices": [
+            { "reply": 58103, "next": 44469 }
+          ]
+        },
+        {
+          "message": 44469,
+          "choices": [
+            { "reply": 58102, "quest": 2201, "afterObjective": 17032, "beforeObjective": 17033, "completes": 17033, "params": [[30, 17033]] }
+          ]
+        }
+      ],
+      "why": "Daoh at the Wukin temple [20,-40] (2201 17032-17033): same sanctuary quiz as the Wukang one; the creator of the realm of ink is answered like the one of paper (the dragon of Pandala, 58106). INFERRED: the guide only names the paper-realm answer. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data."
+    },
+    {
+      "npc": 6023,
+      "map": 211550208,
+      "opening": 44027,
+      "lines": [
+        {
+          "message": 44027,
+          "choices": [
+            { "reply": 57511, "next": 44028, "beforeElement": -2201001, "marks": -2201001 },
+            { "reply": 57512, "next": 44028, "beforeElement": -2201001, "marks": -2201001 }
+          ]
+        },
+        {
+          "message": 44028,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6023 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6023,
+      "map": 211552256,
+      "opening": 44027,
+      "lines": [
+        {
+          "message": 44027,
+          "choices": [
+            { "reply": 57513, "next": 44028, "beforeElement": -2201011, "marks": -2201011 }
+          ]
+        },
+        {
+          "message": 44028,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6023 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6026,
+      "map": 211550208,
+      "opening": 44036,
+      "lines": [
+        {
+          "message": 44036,
+          "choices": [
+            { "reply": 57524, "next": 44037, "beforeElement": -2201002, "marks": -2201002 },
+            { "reply": 57525, "next": 44037, "beforeElement": -2201002, "marks": -2201002 }
+          ]
+        },
+        {
+          "message": 44037,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6026 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6026,
+      "map": 211552256,
+      "opening": 44036,
+      "lines": [
+        {
+          "message": 44036,
+          "choices": [
+            { "reply": 57526, "next": 44037, "beforeElement": -2201012, "marks": -2201012 }
+          ]
+        },
+        {
+          "message": 44037,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6026 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6024,
+      "map": 211550208,
+      "opening": 44032,
+      "lines": [
+        {
+          "message": 44032,
+          "choices": [
+            { "reply": 57518, "next": 44033, "beforeElement": -2201003, "marks": -2201003 },
+            { "reply": 57519, "next": 44033, "beforeElement": -2201003, "marks": -2201003 }
+          ]
+        },
+        {
+          "message": 44033,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6024 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6024,
+      "map": 211552256,
+      "opening": 44032,
+      "lines": [
+        {
+          "message": 44032,
+          "choices": [
+            { "reply": 57520, "next": 44033, "beforeElement": -2201013, "marks": -2201013 }
+          ]
+        },
+        {
+          "message": 44033,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6024 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6022,
+      "map": 211550208,
+      "opening": 44023,
+      "lines": [
+        {
+          "message": 44023,
+          "choices": [
+            { "reply": 57505, "next": 44024, "beforeElement": -2201004, "marks": -2201004 },
+            { "reply": 57506, "next": 44024, "beforeElement": -2201004, "marks": -2201004 }
+          ]
+        },
+        {
+          "message": 44024,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6022 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6022,
+      "map": 211552256,
+      "opening": 44023,
+      "lines": [
+        {
+          "message": 44023,
+          "choices": [
+            { "reply": 57507, "next": 44024, "beforeElement": -2201014, "marks": -2201014 }
+          ]
+        },
+        {
+          "message": 44024,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6022 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6025,
+      "map": 211550208,
+      "opening": 44040,
+      "lines": [
+        {
+          "message": 44040,
+          "choices": [
+            { "reply": 57530, "next": 44041, "beforeElement": -2201005, "marks": -2201005 },
+            { "reply": 57531, "next": 44041, "beforeElement": -2201005, "marks": -2201005 }
+          ]
+        },
+        {
+          "message": 44041,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6025 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6025,
+      "map": 211552256,
+      "opening": 44040,
+      "lines": [
+        {
+          "message": 44040,
+          "choices": [
+            { "reply": 57532, "next": 44041, "beforeElement": -2201015, "marks": -2201015 }
+          ]
+        },
+        {
+          "message": 44041,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6025 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6027,
+      "map": 211550208,
+      "opening": 44044,
+      "lines": [
+        {
+          "message": 44044,
+          "choices": [
+            { "reply": 58334, "next": 44046, "marksBelow": [-2201005, -2201001, 5] },
+            { "reply": 57539, "next": 44047, "marksReached": [-2201005, -2201001, 5] },
+            { "reply": 57538, "next": 44045, "marksReached": [-2201005, -2201001, 5] },
+            { "reply": 57541, "next": 44047, "marksReached": [-2201005, -2201001, 5] }
+          ]
+        },
+        {
+          "message": 44046,
+          "choices": []
+        },
+        {
+          "message": 44047,
+          "choices": [
+            { "reply": 57536, "quest": 2201, "completes": 17034, "params": [[30, 17034]], "teleport": 211551232 },
+            { "reply": 57537, "quest": 2201, "completes": 17034, "params": [[30, 17034]], "teleport": 211551232 }
+          ]
+        },
+        {
+          "message": 44045,
+          "choices": [
+            { "reply": 57536, "quest": 2201, "completes": 17034, "params": [[30, 17034]], "teleport": 211551232 },
+            { "reply": 57537, "quest": 2201, "completes": 17034, "params": [[30, 17034]], "teleport": 211551232 }
+          ]
+        }
+      ],
+      "why": "Imagami in the first room (2201 17034): while the five others are not all spoken to he offers only the reply to talk to the other yokianzhis (the guide: a boss that suggests it means one was forgotten); then the way into the fight room, which ticks the objective. The understanding replies are the guide's talk with the boss. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6027,
+      "map": 211552256,
+      "opening": 44044,
+      "lines": [
+        {
+          "message": 44044,
+          "choices": [
+            { "reply": 57542, "next": 44047, "beforeElement": -2201016, "marks": -2201016 },
+            { "reply": 57540, "teleport": 210633732 }
+          ]
+        },
+        {
+          "message": 44047,
+          "choices": [
+            { "reply": 57540, "teleport": 210633732 }
+          ]
+        }
+      ],
+      "why": "Imagami in the last room (2201 17036): the link reply the guide asks of every yokianzhi before the last one, then the way out to the dungeon's keeper. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6028,
+      "map": 211552256,
+      "opening": 44053,
+      "lines": [
+        {
+          "message": 44053,
+          "choices": [
+            { "reply": 57553, "next": 44054 },
+            { "reply": 57551, "next": 44055 },
+            { "reply": 57552, "next": 44056, "marksReached": [-2201016, -2201011, 6] }
+          ]
+        },
+        {
+          "message": 44054,
+          "choices": []
+        },
+        {
+          "message": 44055,
+          "choices": []
+        },
+        {
+          "message": 44056,
+          "choices": [
+            { "reply": 57550, "quest": 2201, "gives": 23814, "completes": 17036, "params": [[30, 17036]] }
+          ]
+        }
+      ],
+      "why": "The last yokianzhi of the last room (2201 17036): only once the six others were spoken to again does he open and offer the form to take. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6030,
+      "map": 211812352,
+      "opening": 44029,
+      "lines": [
+        {
+          "message": 44029,
+          "choices": [
+            { "reply": 57514, "next": 44030, "beforeElement": -2201021, "marks": -2201021 },
+            { "reply": 57516, "next": 44030, "beforeElement": -2201021, "marks": -2201021 },
+            { "reply": 57515, "next": 44030, "beforeElement": -2201021, "marks": -2201021 }
+          ]
+        },
+        {
+          "message": 44030,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6030 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6030,
+      "map": 211814400,
+      "opening": 44029,
+      "lines": [
+        {
+          "message": 44029,
+          "choices": [
+            { "reply": 57517, "next": 44030, "beforeElement": -2201031, "marks": -2201031 }
+          ]
+        },
+        {
+          "message": 44030,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6030 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6033,
+      "map": 211812352,
+      "opening": 44038,
+      "lines": [
+        {
+          "message": 44038,
+          "choices": [
+            { "reply": 57527, "next": 44039, "beforeElement": -2201022, "marks": -2201022 },
+            { "reply": 57528, "next": 44039, "beforeElement": -2201022, "marks": -2201022 }
+          ]
+        },
+        {
+          "message": 44039,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6033 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6033,
+      "map": 211814400,
+      "opening": 44038,
+      "lines": [
+        {
+          "message": 44038,
+          "choices": [
+            { "reply": 57529, "next": 44039, "beforeElement": -2201032, "marks": -2201032 }
+          ]
+        },
+        {
+          "message": 44039,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6033 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6031,
+      "map": 211812352,
+      "opening": 44034,
+      "lines": [
+        {
+          "message": 44034,
+          "choices": [
+            { "reply": 57521, "next": 44035, "beforeElement": -2201023, "marks": -2201023 },
+            { "reply": 57522, "next": 44035, "beforeElement": -2201023, "marks": -2201023 }
+          ]
+        },
+        {
+          "message": 44035,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6031 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6031,
+      "map": 211814400,
+      "opening": 44034,
+      "lines": [
+        {
+          "message": 44034,
+          "choices": [
+            { "reply": 57523, "next": 44035, "beforeElement": -2201033, "marks": -2201033 }
+          ]
+        },
+        {
+          "message": 44035,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6031 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6029,
+      "map": 211812352,
+      "opening": 44025,
+      "lines": [
+        {
+          "message": 44025,
+          "choices": [
+            { "reply": 57508, "next": 44026, "beforeElement": -2201024, "marks": -2201024 },
+            { "reply": 57509, "next": 44026, "beforeElement": -2201024, "marks": -2201024 }
+          ]
+        },
+        {
+          "message": 44026,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6029 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6029,
+      "map": 211814400,
+      "opening": 44025,
+      "lines": [
+        {
+          "message": 44025,
+          "choices": [
+            { "reply": 57510, "next": 44026, "beforeElement": -2201034, "marks": -2201034 }
+          ]
+        },
+        {
+          "message": 44026,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6029 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6032,
+      "map": 211812352,
+      "opening": 44042,
+      "lines": [
+        {
+          "message": 44042,
+          "choices": [
+            { "reply": 57533, "next": 44043, "beforeElement": -2201025, "marks": -2201025 },
+            { "reply": 57535, "next": 44043, "beforeElement": -2201025, "marks": -2201025 }
+          ]
+        },
+        {
+          "message": 44043,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6032 in the first room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6032,
+      "map": 211814400,
+      "opening": 44042,
+      "lines": [
+        {
+          "message": 44042,
+          "choices": [
+            { "reply": 57534, "next": 44043, "beforeElement": -2201035, "marks": -2201035 }
+          ]
+        },
+        {
+          "message": 44043,
+          "choices": []
+        }
+      ],
+      "why": "Yokianzhi 6032 in the last room (2201 17034/17036): its greeting, and the replies that mark it as spoken to so that the king lets the quest on (only the player's own marks count). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6034,
+      "map": 211812352,
+      "opening": 44049,
+      "lines": [
+        {
+          "message": 44049,
+          "choices": [
+            { "reply": 58335, "next": 44051, "marksBelow": [-2201025, -2201021, 5] },
+            { "reply": 57544, "next": 44050, "marksReached": [-2201025, -2201021, 5] },
+            { "reply": 57546, "next": 44052, "marksReached": [-2201025, -2201021, 5] },
+            { "reply": 57548, "next": 44050, "marksReached": [-2201025, -2201021, 5] }
+          ]
+        },
+        {
+          "message": 44051,
+          "choices": []
+        },
+        {
+          "message": 44050,
+          "choices": [
+            { "reply": 57543, "quest": 2201, "completes": 17042, "params": [[30, 17042]], "teleport": 211813376 },
+            { "reply": 57545, "quest": 2201, "completes": 17042, "params": [[30, 17042]], "teleport": 211813376 }
+          ]
+        },
+        {
+          "message": 44052,
+          "choices": [
+            { "reply": 57543, "quest": 2201, "completes": 17042, "params": [[30, 17042]], "teleport": 211813376 },
+            { "reply": 57545, "quest": 2201, "completes": 17042, "params": [[30, 17042]], "teleport": 211813376 }
+          ]
+        }
+      ],
+      "why": "Amirukam in the first room (2201 17042): while the five others are not all spoken to he offers only the reply to talk to the other yokianzhis (the guide: a boss that suggests it means one was forgotten); then the way into the fight room, which ticks the objective. The understanding replies are the guide's talk with the boss. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6034,
+      "map": 211814400,
+      "opening": 44049,
+      "lines": [
+        {
+          "message": 44049,
+          "choices": [
+            { "reply": 57549, "next": 44050, "beforeElement": -2201036, "marks": -2201036 },
+            { "reply": 57547, "teleport": 210765572 }
+          ]
+        },
+        {
+          "message": 44050,
+          "choices": [
+            { "reply": 57547, "teleport": 210765572 }
+          ]
+        }
+      ],
+      "why": "Amirukam in the last room (2201 17044): the link reply the guide asks of every yokianzhi before the last one, then the way out to the dungeon's keeper. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6035,
+      "map": 211814400,
+      "opening": 44057,
+      "lines": [
+        {
+          "message": 44057,
+          "choices": [
+            { "reply": 57557, "next": 44058 },
+            { "reply": 57555, "next": 44059 },
+            { "reply": 57556, "next": 44060, "marksReached": [-2201036, -2201031, 6] }
+          ]
+        },
+        {
+          "message": 44058,
+          "choices": []
+        },
+        {
+          "message": 44059,
+          "choices": []
+        },
+        {
+          "message": 44060,
+          "choices": [
+            { "reply": 57554, "quest": 2201, "gives": 23818, "completes": 17044, "params": [[30, 17044]] }
+          ]
+        }
+      ],
+      "why": "The last yokianzhi of the last room (2201 17044): only once the six others were spoken to again does he open and offer the form to take. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data; cells chosen on the map's walkable diamond."
+    },
+    {
+      "npc": 6036,
+      "map": 210633218,
+      "opening": 44061,
+      "lines": [
+        {
+          "message": 44061,
+          "choices": [
+            { "reply": 57561, "next": 44062 }
+          ]
+        },
+        {
+          "message": 44062,
+          "choices": [
+            { "reply": 57560, "next": 44063 }
+          ]
+        },
+        {
+          "message": 44063,
+          "choices": [
+            { "reply": 57559 },
+            { "reply": 57558, "quest": 2201 }
+          ]
+        }
+      ],
+      "why": "The Wukin yokianzhi at the Black Fire Well (2201 17038): the approach, the sense of danger, and «Notice that the paper protection is unfolding, and draw your weapon.» (57558) that starts the fight. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data."
+    },
+    {
+      "npc": 6037,
+      "map": 210765058,
+      "opening": 44073,
+      "lines": [
+        {
+          "message": 44073,
+          "choices": [
+            { "reply": 57572, "next": 44074 }
+          ]
+        },
+        {
+          "message": 44074,
+          "choices": [
+            { "reply": 57571, "next": 44075 }
+          ]
+        },
+        {
+          "message": 44075,
+          "choices": [
+            { "reply": 57570, "quest": 2201, "afterObjective": 17045, "beforeObjective": 17046, "criterion": "PO!23817", "gives": 23817 }
+          ]
+        }
+      ],
+      "why": "The Wukang yokianzhi at the White Fire Well (2201 17045): thanks for the offering made by hand and the origami of the Wukang (23817). The well click already ticks 17045 (requires and spends the offering), so the reply only hands over the origami, once. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text-id order of the client data."
+    },
+    {
+      "npc": 6017,
+      "map": 211290118,
+      "opening": 44076,
+      "lines": [
+        {
+          "message": 44076,
+          "choices": [
+            { "reply": 57577, "next": 44077, "quest": 2201, "afterObjective": 17038, "beforeObjective": 17039, "criterion": "PO=23812&PO=23814&PO=23815", "completes": 17039, "params": [[30, 17039]] },
+            { "reply": 57573, "next": 44082 }
+          ]
+        },
+        {
+          "message": 44077,
+          "choices": []
+        },
+        {
+          "message": 44082,
+          "choices": []
+        }
+      ],
+      "why": "Orukam in his cave (2201 17039): showing the three Wukin forms (character 23812, origami 23814, silhouette 23815) completes the objective. Texts 44076-44082 from the client dialog 10989. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text order."
+    },
+    {
+      "npc": 6051,
+      "map": 211293184,
+      "opening": 44126,
+      "lines": [
+        {
+          "message": 44126,
+          "choices": [
+            { "reply": 58157, "shop": true }
+          ]
+        }
+      ],
+      "why": "Itamawe in the Forbidden Inn upper room: reply 58157 («Say thank you and take a look at the goods for sale.») opens his shop, which sells the Pwimen for the Offering (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»)."
+    },
+    {
+      "npc": 6018,
+      "map": 211290116,
+      "opening": 44083,
+      "lines": [
+        {
+          "message": 44083,
+          "choices": [
+            { "reply": 57585, "next": 44084, "quest": 2201, "afterObjective": 17045, "beforeObjective": 17046, "criterion": "PO=23813&PO=23817&PO=23818", "completes": 17046, "params": [[30, 17046]] },
+            { "reply": 57581, "next": 44089 }
+          ]
+        },
+        {
+          "message": 44084,
+          "choices": []
+        },
+        {
+          "message": 44089,
+          "choices": []
+        }
+      ],
+      "why": "Imagiro in his cave (2201 17046): showing the three Wukang forms (character 23813, origami 23817, silhouette 23818) completes the objective. Texts 44083-44089 from the client dialog 10990. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text order."
     }
   ]
 }
