@@ -66,6 +66,9 @@ namespace Jondo.Unity.Server.Managers
             // that declares them is built again.
             Managers.Workshops.Initialize();
             Managers.TimeExplosives.Forget();
+            // The gatherables, so one placed by hand (content/interactives/gatherables.json) is
+            // declared below without a restart. Depleted ones come back full.
+            Managers.Resources.Initialize();
             // The passages are declared to the client from here: a door written since the start was
             // reloaded above and still answered "Unknown use" until this was built again.
             Managers.InteractiveRegistry.Initialize();

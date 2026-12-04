@@ -164,6 +164,7 @@ namespace Jondo.Unity.Server.Managers
             }
 
             int learned = LearnDrawingsFromElements();
+            int written = ReadWritten();
 
             foreach (long mapId in Interactives.MapIds)
             {
@@ -171,7 +172,8 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var element in Interactives.ElementsOf(mapId))
                 {
                     if (element.Cell == 0) continue;
-                    if (!_byElementKind.TryGetValue((mapId, element.Id), out var kind)
+                    if (!_written.TryGetValue((mapId, element.Id), out var kind)
+                        && !_byElementKind.TryGetValue((mapId, element.Id), out kind)
                         && !_byGfx.TryGetValue(element.Gfx, out kind)) continue;
                     // A passage hung off it makes it a door, whatever its graphic says: the GM
                     // island's chest, 479462, has the placeholder graphic 682 every olivioleta
@@ -219,9 +221,75 @@ namespace Jondo.Unity.Server.Managers
                 oficios[r.JobId] = n + 1;
             }
 
+            if (written > 0) Console.WriteLine($"[Resources] {written} gatherable(s) placed by hand.");
             Console.WriteLine($"[Resources] {_byElement.Count} gatherables on {_byMap.Count} " +
                               $"maps, {_byGfx.Count} graphics ({learned} learned from declared elements), " +
                               $"{oficios.Count} jobs.");
+        }
+
+        /// <summary>
+        /// The gatherables placed by hand (content/interactives/gatherables.json): elements no packet
+        /// capture declared, such as the Pandala realm's ink and paper. Each row names the element,
+        /// the client's interactive type and the gathering skill; the job, the item and the level come
+        /// from the client's skills table. They win over the captured kinds and teach no drawing:
+        /// the realm's bushes share their graphics with plain scenery elsewhere.
+        /// </summary>
+        private static readonly Dictionary<(long, int), Kind> _written = new();
+
+        private static int ReadWritten()
+        {
+            _written.Clear();
+            string path = Paths.ContentFile("interactives/gatherables.json");
+            if (!File.Exists(path)) return 0;
+            try
+            {
+                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                if (!doc.RootElement.TryGetProperty("gatherables", out var list)) return 0;
+                foreach (var row in list.EnumerateArray())
+                {
+                    int skill = row.GetProperty("skill").GetInt32();
+                    var (job, item, level) = SkillOf(skill);
+                    if (job == 0)
+                    {
+                        Console.WriteLine($"[Resources] Gatherable with unknown skill {skill} left out.");
+                        continue;
+                    }
+                    _written[(row.GetProperty("map").GetInt64(), row.GetProperty("element").GetInt32())] = new Kind
+                    {
+                        Type = row.GetProperty("type").GetInt32(),
+                        SkillId = skill,
+                        JobId = job,
+                        ItemId = item,
+                        LevelMin = level,
+                    };
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Resources] Could not read {Path.GetFileName(path)}: {ex.Message}");
+            }
+            return _written.Count;
+        }
+
+        /// <summary>A skill's job, the item it gathers and the level it asks, from the client's
+        /// catalogue; job 0 when the skill is unknown.</summary>
+        private static (int Job, int Item, int Level) SkillOf(int skill)
+        {
+            try
+            {
+                using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                connection.Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "SELECT ParentJobId, GatheredResourceItem, LevelMin FROM Skills WHERE Id = $id;";
+                command.Parameters.AddWithValue("$id", skill);
+                using var reader = command.ExecuteReader();
+                if (reader.Read()) return (reader.GetInt32(0), reader.GetInt32(1), Math.Max(1, reader.GetInt32(2)));
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Resources] Could not read skill {skill}: {ex.Message}");
+            }
+            return (0, 0, 1);
         }
 
         /// <summary>
