@@ -75242,6 +75242,7 @@
       "map": 145229323,
       "opening": 19251,
       "openings": [
+        { "quest": 1580, "step": 2200, "message": 19455 },
         { "quest": 1579, "step": 2199, "message": 19437 },
         { "quest": 1584, "step": 2204, "message": 19309 },
         { "quest": 1583, "step": 2203, "message": 19294 },
@@ -75274,7 +75275,8 @@
             { "reply": 23139, "next": 19395, "quest": 1585, "afterObjective": 9317, "beforeObjective": 9318, "completes": 9318, "params": [[30, 9318]] },
             { "reply": 23155, "next": 19407, "quest": 1586, "afterObjective": 9321, "beforeObjective": 9322, "completes": 9322, "params": [[30, 9322]] },
             { "reply": 23187, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" },
-            { "reply": 23187, "next": 19396, "criterion": "Qf=1585&Qa!1586&Qf!1586" }
+            { "reply": 23187, "next": 19396, "criterion": "Qf=1585&Qa!1586&Qf!1586" },
+            { "reply": 23214, "next": 19457, "criterion": "Qf=1579&Qa!1580&Qf!1580" }
           ]
         },
         {
@@ -75680,11 +75682,52 @@
         {
           "message": 19581,
           "choices": [
-            { "reply": 23399 }
+            { "reply": 23399 },
+            { "reply": 23214, "next": 19457, "criterion": "Qf=1579&Qa!1580&Qf!1580" }
+          ]
+        },
+        {
+          "message": 19457,
+          "choices": [
+            { "reply": 23210, "next": 19456, "startsQuest": 1580, "params": [[34, 1580]] },
+            { "reply": 23211 }
+          ]
+        },
+        {
+          "message": 19456,
+          "choices": [
+            { "reply": 23209 }
+          ]
+        },
+        {
+          "message": 19455,
+          "choices": [
+            { "reply": 23215 },
+            { "reply": 23224, "next": 19462, "quest": 1580, "afterObjective": 9100, "beforeObjective": 9332, "completes": 9332, "params": [[30, 9332]], "holds": 15919, "holdsCount": 1 },
+            { "reply": 23223, "next": 19463, "criterion": "Qa=1580&Qo>9332&Qo<9333&PO!15804&PO!15800" },
+            { "reply": 23246, "next": 19476, "quest": 1580, "afterObjective": 9333, "beforeObjective": 9334, "completes": 9334, "params": [[30, 9334]], "holds": 15920, "holdsCount": 1 }
+          ]
+        },
+        {
+          "message": 19462,
+          "choices": [
+            { "reply": 23223, "next": 19463 }
+          ]
+        },
+        {
+          "message": 19463,
+          "choices": [
+            { "reply": 23222, "gives": 15804 }
+          ]
+        },
+        {
+          "message": 19476,
+          "choices": [
+            { "reply": 23245 }
           ]
         }
       ],
-      "why": "Doc Ettem Bworn at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Ettem Bworn (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Ettem Bworn (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «Get news of the detector.» (23073) -> 19350 gives the detector 15891 and closes 9294; «Darle la información sobre los cubos» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Agarrar los detonadores» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Háblame de las criaturas que viven en la dimensión» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Aceptar» (23007) starts 1583 and shows the step line (19294). After the four talks «He interrogado a algunos horademonios» (23037) closes 9286 (19309), «Eso es lo que decía un trentytrés ocioso» (23036) -> 19310 and «Ir al museo» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Hacerle un resumen de lo que has aprendido leyendo el compendio» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Ir en busca del lugar citado en el compendio» (23086, 9301); with the tear and the horademon met «He encontrado el desgarrón» (23092, 9310 ends 1584) -> 19361, «Hablarle de tu inesperado encuentro con el horademonio» (23091) -> 19362, «¿No hay forma de solucionar...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn, the end of «De fil en aiguille» (Dofus pour les noobs, «De fil en aiguille»): «El desgarrón temporal se ha cerrado» (23139) closes 9318 (19395 «los horademonios siguen aquí... su jefe está más cabreado que nunca»), «Háblame de la misión que querías encomendarme» (23187) -> 19396 (the step line of 1586), «Partir en dirección del Relojarium de XLII» (23137) starts it. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the end of «La Vie, l'Hormonde et le Reste» (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Contarle la acalorada entrevista que has tenido con XLII» (23155) closes 9322 (19407). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the start of «Juste une illusion» (Dofus pour les noobs, «Juste une illusion»): after the end of 1586 «Seguir escuchando» (23186) or the hub reply «Háblame de la misión que querías encomendarme» (23187) -> the stray travellers (19438) -> the dimensional disease and Vortex (19439) -> Doctor Wélibel (19440); «Aceptar» (23216) starts 1579 and shows the step line 19437 (the veil of the arraca); 19441 is kept unreached until its place is known, «Rechazar e irte» (23217) leaves. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Braun's report (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Relate your meeting with Doctor Lebb» (23213) completes 9331 and ends «Juste une illusion»; the talk goes on through his disbelief (19578-19581) to «Leave» (23399). The follow-up request (Maboul de cristal) is not started here."
+      "why": "Doc Ettem Bworn at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Ettem Bworn (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «Ask if it worked.» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Ettem Bworn (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «Get news of the detector.» (23073) -> 19350 gives the detector 15891 and closes 9294; «Darle la información sobre los cubos» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Agarrar los detonadores» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Háblame de las criaturas que viven en la dimensión» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Aceptar» (23007) starts 1583 and shows the step line (19294). After the four talks «He interrogado a algunos horademonios» (23037) closes 9286 (19309), «Eso es lo que decía un trentytrés ocioso» (23036) -> 19310 and «Ir al museo» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Hacerle un resumen de lo que has aprendido leyendo el compendio» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Ir en busca del lugar citado en el compendio» (23086, 9301); with the tear and the horademon met «He encontrado el desgarrón» (23092, 9310 ends 1584) -> 19361, «Hablarle de tu inesperado encuentro con el horademonio» (23091) -> 19362, «¿No hay forma de solucionar...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Ettem Bworn, the end of «De fil en aiguille» (Dofus pour les noobs, «De fil en aiguille»): «El desgarrón temporal se ha cerrado» (23139) closes 9318 (19395 «los horademonios siguen aquí... su jefe está más cabreado que nunca»), «Háblame de la misión que querías encomendarme» (23187) -> 19396 (the step line of 1586), «Partir en dirección del Relojarium de XLII» (23137) starts it. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the end of «La Vie, l'Hormonde et le Reste» (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Contarle la acalorada entrevista que has tenido con XLII» (23155) closes 9322 (19407). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Ettem Bworn, the start of «Juste une illusion» (Dofus pour les noobs, «Juste une illusion»): after the end of 1586 «Seguir escuchando» (23186) or the hub reply «Háblame de la misión que querías encomendarme» (23187) -> the stray travellers (19438) -> the dimensional disease and Vortex (19439) -> Doctor Wélibel (19440); «Aceptar» (23216) starts 1579 and shows the step line 19437 (the veil of the arraca); 19441 is kept unreached until its place is known, «Rechazar e irte» (23217) leaves. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Braun's report (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Relate your meeting with Doctor Lebb» (23213) completes 9331 and ends «Juste une illusion»; the talk goes on through his disbelief (19578-19581) to «Leave» (23399). The follow-up request (Maboul de cristal) is not started here. Doctor Braun, «Maboul de cristal» (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): «Learn more about the difficult mission he spoke of» (23214) after 1579 -> the enraged Voyager request (19457), «Accept» (23210) starts 1580; step line 19455: «Show the empty vial» (23224, takes 15919, completes 9332) -> the Hystairkal's veil (19462/19463, 23222 gives 15804); «Give the stolen phial to Doctor Lebb» (23246, takes 15920) completes 9334 and ends the quest (19476). The bring replies carry no explicit «takes»: the objective itself takes 15919 / 15920."
     },
   {
       "npc": 2652,
@@ -107611,8 +107654,9 @@
         {
           "message": 19442,
           "choices": [
-            { "reply": 23190, "next": 19443, "criterion": "Qo<9329" },
-            { "reply": 23208, "next": 19453, "criterion": "Qo>9329" },
+            { "reply": 23190, "next": 19443, "criterion": "Qa=1579&Qo<9329" },
+            { "reply": 23208, "next": 19453, "criterion": "Qa=1579&Qo>9329" },
+            { "reply": 23221, "next": 19460, "criterion": "Qa=1580&Qo>9332&Qo<9333" },
             { "reply": 23192 },
             { "reply": 23188 }
           ]
@@ -107628,9 +107672,15 @@
           "choices": [
             { "reply": 23207, "teleport": 145752577, "params": [[30, 9099]] }
           ]
+        },
+        {
+          "message": 19460,
+          "choices": [
+            { "reply": 23220, "teleport": 145752577 }
+          ]
         }
       ],
-      "why": "Crushmore Guards: without the disguise (19444) they turn the player away; wearing the Hystairkal Eidolon veil (PO=15800) they let through to the lab (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.). Crushmore Guards: without the disguise (19444) they turn the player away; wearing the Hystairkal Eidolon veil (PO=15800) they let through to the lab (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.). Guard replies gated by the doctor's request: «Pretend that you were sent by Vortex» (23190) before 9329, «Respond that you're taking roots to the doctor» (23208) after it (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.). Guards' «force your way» replies (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.) start a fight against the Crushmore Guard; which message carries 23191 and 23192 is INFERRED."
+      "why": "Crushmore Guards: without the disguise (19444) they turn the player away; wearing the Hystairkal Eidolon veil (PO=15800) they let through to the lab (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.). Crushmore Guards: without the disguise (19444) they turn the player away; wearing the Hystairkal Eidolon veil (PO=15800) they let through to the lab (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.). Guard replies gated by the doctor's request: «Pretend that you were sent by Vortex» (23190) before 9329, «Respond that you're taking roots to the doctor» (23208) after it (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.). Guards' «force your way» replies (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.) start a fight against the Crushmore Guard; which message carries 23191 and 23192 is INFERRED. Guard reply «Say that you have news regarding a Fugitive healed by the doctor» (23221) -> 19460 -> «Pass through the door» (23220) into the lab, offered after the flask was handed over (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     },
     {
       "npc": 2664,
@@ -107640,7 +107690,8 @@
         {
           "message": 19445,
           "choices": [
-            { "reply": 23199, "next": 19447, "params": [[30, 9329]] },
+            { "reply": 23199, "next": 19447, "criterion": "Qa=1579", "params": [[30, 9329]] },
+            { "reply": 23234, "next": 19464, "quest": 1580, "criterion": "Qa=1580&Qo>9332&PO!15920", "completes": 9333, "params": [[30, 9333]] },
             { "reply": 23196, "next": 19446 }
           ]
         },
@@ -107697,9 +107748,101 @@
           "choices": [
             { "reply": 23201, "teleport": 144442370 }
           ]
+        },
+        {
+          "message": 19464,
+          "choices": [
+            { "reply": 23232, "next": 19465 },
+            { "reply": 23227, "next": 19467 }
+          ]
+        },
+        {
+          "message": 19467,
+          "choices": [
+            { "reply": 23226, "teleport": 144442370 }
+          ]
+        },
+        {
+          "message": 19465,
+          "choices": [
+            { "reply": 23233, "next": 19466 },
+            { "reply": 23229, "next": 19469 },
+            { "reply": 23228, "next": 19475 }
+          ]
+        },
+        {
+          "message": 19469,
+          "choices": [
+            { "reply": 23235, "teleport": 144442370 }
+          ]
+        },
+        {
+          "message": 19475,
+          "choices": [
+            { "reply": 23242, "teleport": 144442370 }
+          ]
+        },
+        {
+          "message": 19466,
+          "choices": [
+            { "reply": 23231, "next": 19470 },
+            { "reply": 23230, "next": 19468 }
+          ]
+        },
+        {
+          "message": 19468,
+          "choices": [
+            { "reply": 23243, "teleport": 144442370 }
+          ]
+        },
+        {
+          "message": 19470,
+          "choices": [
+            { "reply": 23239, "next": 19471 },
+            { "reply": 23240, "next": 19474 }
+          ]
+        },
+        {
+          "message": 19474,
+          "choices": [
+            { "reply": 23241, "next": 19475 }
+          ]
+        },
+        {
+          "message": 19471,
+          "choices": [
+            { "reply": 23238, "next": 19472, "gives": 15920 }
+          ]
+        },
+        {
+          "message": 19472,
+          "choices": [
+            { "reply": 23237, "next": 19473 }
+          ]
+        },
+        {
+          "message": 19473,
+          "choices": [
+            { "reply": 23236, "teleport": 144442370 }
+          ]
         }
       ],
-      "why": "Doctor William Lebb (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.): talking ticks 9329; the root hand-over is added once the five roots are held. Doctor William Lebb (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.): talking ticks 9329; the root hand-over is added once the five roots are held. Lebb's talk (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Say that you've come on behalf of Vortex» (23199) -> «Do you have the roots?» (19447); «Say you lost them on the way» (23198) -> bring more (19448) and «Leave to look for the roots in the Uncertain Future» (23197) walks out of the lab (teleportBack to the gate, the lab has no door element); «Hand over the roots» (23206, offered only with 5 Tomorroots, takes them) completes 9330 -> 19450, then the doctor's talk of calming the Fugitives (19451) and of the Voyagers (19452); every «Leave» walks out the same way. Lebb's talk (Dofus pour les noobs, «Juste une illusion»; ids from the client's NPC templates, order INFERRED.): «Say that you've come on behalf of Vortex» (23199) -> «Do you have the roots?» (19447); «Say you lost them on the way» (23198) -> bring more (19448) and «Leave to look for the roots in the Uncertain Future» (23197) walks out of the lab (a teleport to the gate map, the lab has no door element); «Hand over the roots» (23206, offered only with 5 Tomorroots, takes them) completes 9330 -> 19450, then the doctor's talk of calming the Fugitives (19451) and of the Voyagers (19452); every «Leave» walks out the same way. Lebb's insist branch (23200 -> 19449 -> 23201) after 19451; placement INFERRED."
+      "why": "Doctor William Lebb (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.): talking ticks 9329; the root hand-over is added once the five roots are held. Doctor William Lebb (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.): talking ticks 9329; the root hand-over is added once the five roots are held. Lebb's talk (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.): «Say that you've come on behalf of Vortex» (23199) -> «Do you have the roots?» (19447); «Say you lost them on the way» (23198) -> bring more (19448) and «Leave to look for the roots in the Uncertain Future» (23197) walks out of the lab (teleportBack to the gate, the lab has no door element); «Hand over the roots» (23206, offered only with 5 Tomorroots, takes them) completes 9330 -> 19450, then the doctor's talk of calming the Fugitives (19451) and of the Voyagers (19452); every «Leave» walks out the same way. Lebb's talk (Dofus pour les noobs, «Juste une illusion»; ids from the client's NPC templates, order INFERRED.): «Say that you've come on behalf of Vortex» (23199) -> «Do you have the roots?» (19447); «Say you lost them on the way» (23198) -> bring more (19448) and «Leave to look for the roots in the Uncertain Future» (23197) walks out of the lab (a teleport to the gate map, the lab has no door element); «Hand over the roots» (23206, offered only with 5 Tomorroots, takes them) completes 9330 -> 19450, then the doctor's talk of calming the Fugitives (19451) and of the Voyagers (19452); every «Leave» walks out the same way. Lebb's insist branch (23200 -> 19449 -> 23201) after 19451; placement INFERRED. Lebb's questionnaire (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): «Announce that the Voyagers have just defeated an Enraged Fugitive» (23234, completes 9333) -> Ikargn? (19464) -> assisted? (19465) -> behaviour (19466) -> endurance (19470) -> he writes (19471) where «steal a vial» (23238) gives 15920 -> 19472/19473 and «Leave with the stolen vial» (23236); wrong answers end in a leave."
+    },
+    {
+      "npc": 2734,
+      "map": 144441346,
+      "opening": 19459,
+      "lines": [
+        {
+          "message": 19459,
+          "choices": [
+            { "reply": 23219 },
+            { "reply": 23218 }
+          ]
+        }
+      ],
+      "why": "The Enraged Fugitive's talk (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): either reply starts the fight against him. The Enraged Fugitive's talk (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).): either reply starts the fight against him."
     }
   ]
 }

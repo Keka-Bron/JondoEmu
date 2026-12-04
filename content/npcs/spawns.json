@@ -12161,28 +12161,36 @@
       "why": "Collector Ahextra (2666, shop in shops.json: item 15810 «Pelo de horademonio» for 2 oricor). Dofus pour les noobs, «Horologium de XLII»: «Le Poils d'Hordemon s'achete contre 2 x Orichor aupres du PNJ Collecteur Sup qui se trouve en [1,6] dans la dimension Xelorium» = the outpost 145229323. INFERRED cell: the page gives no picture of his spot; chosen free cell beside the other outpost NPCs."
     },
     {
+      "map": 144441346,
+      "npc": 2734,
+      "cell": 245,
+      "orientation": 3,
+      "criterion": "Qa=1580&Qo<9100",
+      "why": "Enraged Fugitive (2734) in the south of the Uncertain Future on [3,-3] (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).) until the fight is won; cell INFERRED."
+    },
+    {
       "map": 144442370,
       "npc": 2733,
       "cell": 274,
       "orientation": 3,
-      "criterion": "Qa=1579",
-      "why": "Crushmore Guard of the gate (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+      "criterion": "Qa=1580",
+      "why": "First Crushmore Guard of the gate while 1580 is under way, as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     },
     {
       "map": 144442370,
       "npc": 2733,
       "cell": 288,
       "orientation": 3,
-      "criterion": "Qa=1579",
-      "why": "Second Crushmore Guard of the gate (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+      "criterion": "Qa=1580",
+      "why": "Second Crushmore Guard of the gate while 1580 is under way, as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     },
     {
       "map": 145752577,
       "npc": 2664,
       "cell": 356,
       "orientation": 1,
-      "criterion": "Qa=1579",
-      "why": "Doctor William Lebb in his lab on the cell the quest data derives (356, visible beside the central machine), shown while 1579 is under way (Dofus pour les noobs, «Juste une illusion»)."
+      "criterion": "Qa=1580",
+      "why": "Doctor Lebb in his lab while 1580 is under way, same cell as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     }
   ]
 }
