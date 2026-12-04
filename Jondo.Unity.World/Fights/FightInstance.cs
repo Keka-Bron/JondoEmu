@@ -1986,8 +1986,10 @@ namespace Jondo.Unity.World.Fights
             // spot, so in practice this is a belt on top of the braces.
             // Nor does one turned to the other side (Domi Reversi): "si l'ennemi ciblé est le seul
             // monstre en vie, vous gagnez automatiquement le combat".
-            bool team0Alive = Azul.Any(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
-            bool team1Alive = Rojo.Any(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
+            // A side with players on it falls with its last player: the allied monsters of a quest
+            // fight (the protective Yokianzhi of the Chtiger's Fist) do not keep it going alone.
+            bool team0Alive = SideStands(Azul);
+            bool team1Alive = SideStands(Rojo);
 
             if (!team1Alive)
             {
@@ -2003,6 +2005,13 @@ namespace Jondo.Unity.World.Fights
                 State = FightState.Ended;
                 WinnerTeamId = 1; // Monsters won!
             }
+        }
+
+        private static bool SideStands(IEnumerable<Fighter> side)
+        {
+            var standing = side.Where(f => !f.EsInvocado && f.TurnsOnTheOtherSide <= 0).ToList();
+            var players = standing.Where(f => !f.IsMonster).ToList();
+            return (players.Count > 0 ? players : standing).Any(f => f.IsAlive);
         }
     }
 }
