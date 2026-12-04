@@ -11,7 +11,7 @@ public sealed class MapPresenceServiceTests
     [InlineData(null)]
     [InlineData(0)]
     [InlineData(6)]
-    public async Task Travel_notifies_captured_old_map_then_followers_then_new_map_excluding_the_mover(int? direction)
+    public async Task Travel_notifies_captured_old_map_then_followers_then_new_map_excluding_the_mover_then_the_party(int? direction)
     {
         const long mapId = 91_000_001;
         var ownCodec = new Codec();
@@ -40,7 +40,7 @@ public sealed class MapPresenceServiceTests
             Assert.Equal((2, 1), await service.TravelAsync(own.Session, oldMap, direction).WaitAsync(TimeSpan.FromSeconds(5)));
             Assert.Same(elsewhere.Session, SessionContext.Actual);
         }
-        Assert.Equal(new[] { "follow", "find", "actor" }, backend.Calls);
+        Assert.Equal(new[] { "follow", "find", "actor", "member" }, backend.Calls);
         if (direction.HasValue)
         {
             Assert.Equal(new MapChangeOrientationEvent(own.Session.CharacterId, direction == 0 ? Direction.East : Direction.North), mateCodec.Frames[0].Content);
@@ -177,6 +177,7 @@ public sealed class MapPresenceServiceTests
         }
         public Parties.Party? PartyOf(long id) => id == owner.CharacterId || id == mate ? _party : null;
         public Task LeaderMovedAsync(GameSession session) { Calls.Add("follow"); OnFollow?.Invoke(); return Task.CompletedTask; }
+        public Task MemberMovedAsync(GameSession session) { Assert.Same(owner, session); Calls.Add("member"); return Task.CompletedTask; }
     }
 
     private sealed class Codec : IGameCodec

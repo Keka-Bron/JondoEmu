@@ -51,6 +51,7 @@ public sealed class TypedMapSnapshotTests
             Assert.Empty(delivered[mover]);
             Assert.Empty(delivered[unrelated.CharacterId]);
             Assert.Equal(0, backend.FollowUpdates);
+            Assert.Equal(0, backend.MemberUpdates);
         }
         finally
         {
@@ -131,10 +132,12 @@ public sealed class TypedMapSnapshotTests
     private sealed class PresenceBackend(GameSession owner) : IMapPresenceBackend
     {
         internal int FollowUpdates;
+        internal int MemberUpdates;
         public DbCharacter? FindCharacter(long id) => new() { Id = id, Name = "Bag visitor" };
         public GameRolePlayShowActorsEvent Refreshed(GameSession session, DbCharacter character)
             => new([MapActorMessages.Player(character, 51, 1, session.AccountId, new([], 3, 1, [], [], []), null, null, [])]);
         public Parties.Party? PartyOf(long characterId) => null;
         public Task LeaderMovedAsync(GameSession session) { Assert.Same(owner, session); FollowUpdates++; return Task.CompletedTask; }
+        public Task MemberMovedAsync(GameSession session) { Assert.Same(owner, session); MemberUpdates++; return Task.CompletedTask; }
     }
 }

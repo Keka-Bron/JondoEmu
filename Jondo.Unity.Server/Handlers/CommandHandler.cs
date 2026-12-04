@@ -661,6 +661,9 @@ namespace Jondo.Unity.Server.Handlers
             string spellNote = await RefreshSpellsAsync(stream, before);
             await FightHandler.RefreshPlayerSpellBarAsync(stream);
 
+            // And the party's lines.
+            if (newLevel != oldLevel) await PartyHandler.MemberLevelledAsync(SessionContext.Current);
+
             Console.WriteLine($"[Commands] Level {oldLevel} -> {newLevel}, experience " +
                               $"{GameState.Experience}, points {GameState.CharacterRemainingPoints}.");
             return new LevelChange

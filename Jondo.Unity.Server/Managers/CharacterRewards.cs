@@ -80,6 +80,9 @@ namespace Jondo.Unity.Server.Managers
 
                 // And what the new level opens, in the book and on the bar.
                 await Handlers.SpellHandler.SendSpellsAndBarAsync(session);
+
+                // And the party's lines.
+                await Handlers.PartyHandler.MemberLevelledAsync(session);
             }
 
             await CharacteristicsMessages.Live.SendAsync(session);

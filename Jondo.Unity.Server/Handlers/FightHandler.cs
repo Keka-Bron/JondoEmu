@@ -13182,6 +13182,9 @@ namespace Jondo.Unity.Server.Handlers
 
                     // And what the new level opens, in the book and on the bar.
                     await SpellHandler.SendSpellsAndBarAsync(SessionContext.Current);
+
+                    // And the party's lines.
+                    await PartyHandler.MemberLevelledAsync(SessionContext.Current);
                 }
             }
             if (kamas > 0) GameState.Kamas += kamas;

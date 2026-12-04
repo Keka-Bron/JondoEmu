@@ -10,6 +10,7 @@ internal interface IMapPresenceBackend
     GameRolePlayShowActorsEvent Refreshed(GameSession session, DbCharacter character);
     Parties.Party? PartyOf(long characterId);
     Task LeaderMovedAsync(GameSession session);
+    Task MemberMovedAsync(GameSession session);
 }
 
 /// <summary>Typed roleplay presence, with explicitly captured source/destination instances.</summary>
@@ -45,6 +46,8 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
         int arrived = character == null ? 0 : await AnnounceAsync(session, character);
         if (left > 0 || arrived > 0)
             Program.LogDebug($"[Move] {character?.Name}: {previousMap.MapId} -> {session.MapId}. Told {left} on the map left and {arrived} on the one found.");
+        // The party's maps show where he is now (PartyHandler.MemberMovedAsync).
+        if (previousMap.MapId > 0 && previousMap.MapId != session.MapId) await backend.MemberMovedAsync(session);
         return (left, arrived);
     }
 
@@ -79,5 +82,6 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
             => MapActorMessages.Refreshed(character, session.State.CellId, session.State.Orientation, session.AccountId);
         public Parties.Party? PartyOf(long characterId) => Parties.Of(characterId);
         public Task LeaderMovedAsync(GameSession session) => PartyFollowHandler.LeaderMovedAsync(session);
+        public Task MemberMovedAsync(GameSession session) => PartyHandler.MemberMovedAsync(session);
     }
 }

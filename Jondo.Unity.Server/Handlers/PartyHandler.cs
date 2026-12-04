@@ -633,6 +633,43 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>A member has changed maps: his sheet again to the others, for where he now is.</summary>
+        internal static Task MemberMovedAsync(GameSession member) => SendSheetAsync(member, toHimself: false);
+
+        /// <summary>
+        /// A member has gone up a level: his sheet again to the whole party, him included, whose
+        /// own line in the party shows the level of the sheet too.
+        /// </summary>
+        internal static Task MemberLevelledAsync(GameSession member) => SendSheetAsync(member, toHimself: true);
+
+        /// <summary>
+        /// A member's sheet again (ilw { f1: the party, f2: the member, as in the ink }).
+        /// </summary>
+        /// <remarks>
+        /// The sheet is the only thing that carries a member's level and place (PartyMemberInformation's
+        /// coordinates, the f4 of <see cref="PartyInfo"/>) outside following, which only tells the
+        /// followers where the leader is. Sent with the ing and the ink alone, it was the member as
+        /// the party saw him when it formed, for good: the party's lines kept the levels of then, and
+        /// the world map and the minimap drew a member where he stood then, or not at all, even on the
+        /// same map as the one looking. INFERRED: the koliseo and party search captures show the ilw,
+        /// but none records the real server's after a map change or a level.
+        /// </remarks>
+        private static async Task SendSheetAsync(GameSession member, bool toHimself)
+        {
+            if (member == null || member.CharacterId <= 0) return;
+            var party = Parties.Of(member.CharacterId);
+            if (party == null) return;
+
+            byte[] update = ConnectionProtocol.Push(Op.Ilw,
+                Pb.New().Var(1, party.Id).Msg(2, BuildMember(member.CharacterId)).Build());
+            foreach (long other in Parties.MembersOf(party))
+            {
+                if (other == member.CharacterId && !toHimself) continue;
+                var session = SessionRegistry.FindByCharacter(other);
+                if (session != null) await session.SendAsync(update);
+            }
+        }
+
         /// <summary>A companion let go: out of the party he was in, the others told as of any member put out.</summary>
         internal static async Task RemoveMemberAsync(long memberId)
         {
