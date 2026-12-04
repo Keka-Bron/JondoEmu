@@ -1767,6 +1767,26 @@ namespace Jondo.Unity.Server.Managers
         private static long _siguienteDeMision;
 
         /// <summary>
+        /// The grade a quest brings a monster out at: its last one that has spells of its own.
+        /// </summary>
+        /// <remarks>
+        /// The last grade is the strongest, but in 33 templates the client gives it no spell at all
+        /// (spellGrades "0,…" on every spell): the Zombified Chafers of «Visitors from the Future» (3876)
+        /// have their spells on grades 1 to 4 and none on 5, and brought out at 5 they stood still for
+        /// the whole fight. A template with no spells on any grade keeps its last one.
+        /// </remarks>
+        internal static int QuestGrade(MonsterData datos)
+        {
+            int last = Math.Clamp(datos.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+            for (int grade = last; grade >= 0; grade--)
+            {
+                var stats = DatabaseManager.GetMonsterGradeStats(datos.Id, grade);
+                if (stats != null && stats.SpellIds.Any(s => !stats.SpellsAbsentAtGrade.Contains(s))) return grade;
+            }
+            return last;
+        }
+
+        /// <summary>
         /// Places on the map a group of one specific monster, the one a quest asks for.
         /// </summary>
         /// <remarks>
@@ -1803,7 +1823,7 @@ namespace Jondo.Unity.Server.Managers
                     mapId, Handlers.TeleportHandler.MapCentre);
                 if (celda == 0) return null;
 
-                int grado = Math.Clamp(datos.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+                int grado = QuestGrade(datos);
                 var miembros = new List<MobMember>();
                 for (int i = 0; i < Math.Max(1, howMany); i++)
                 {
@@ -1820,7 +1840,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (int alsoMonster in alsoMonsters ?? Array.Empty<int>())
                 {
                     if (alsoMonster == 0 || !_monsters.TryGetValue(alsoMonster, out var otro)) continue;
-                    int suyo = Math.Clamp(otro.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+                    int suyo = QuestGrade(otro);
                     miembros.Add(new MobMember
                     {
                         Monster = otro,
