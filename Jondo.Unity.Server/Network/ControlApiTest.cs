@@ -230,10 +230,33 @@ namespace Jondo.Unity.Server.Network
         {
             long account = DatabaseManager.AccountIdOf(TestLoginNow);
             var own = SessionRegistry.All().FirstOrDefault(s => s.AccountId == account && s.IsInWorld);
-            if (own == null || _testCompanion == null) return own;
-            return CompanionSessions.Of(own.CharacterId).FirstOrDefault(h =>
-                h.CharacterId.ToString(System.Globalization.CultureInfo.InvariantCulture) == _testCompanion
-                || string.Equals(h.Session.CharacterName, _testCompanion, StringComparison.OrdinalIgnoreCase))?.Session as GameSession;
+            if (own != null && _testCompanion != null)
+                own = CompanionSessions.Of(own.CharacterId).FirstOrDefault(h =>
+                    h.CharacterId.ToString(System.Globalization.CultureInfo.InvariantCulture) == _testCompanion
+                    || string.Equals(h.Session.CharacterName, _testCompanion, StringComparison.OrdinalIgnoreCase))?.Session as GameSession;
+            if (own != null) NoteDriven(own.State.CharacterId);
+            return own;
+        }
+
+        /// <summary>When each character's own slot last called this API.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTime> LastDriven = new();
+
+        /// <summary>How long a call keeps a character counted as driven by its own slot.</summary>
+        internal static readonly TimeSpan DrivenFor = TimeSpan.FromMinutes(2);
+
+        internal static void NoteDriven(long characterId, DateTime? at = null) => LastDriven[characterId] = at ?? DateTime.UtcNow;
+
+        /// <summary>
+        /// The session that hands on <paramref name="fighter"/>'s turn for this slot's harness, or null.
+        /// Another character's turn is handed on only while nothing drives that character: two
+        /// slots of one party each played by its own script ended each other's turns as they
+        /// began, and the quest character never got a spell in.
+        /// </summary>
+        internal static GameSession? HandsOnFor(GameSession session, Fighter fighter)
+        {
+            var driver = DriverOf(session, fighter);
+            if (driver == null || driver == session) return driver;
+            return LastDriven.TryGetValue(driver.State.CharacterId, out var at) && DateTime.UtcNow - at < DrivenFor ? null : driver;
         }
 
         /// <summary>How far the slot's client got: connected to the game, and in the world.</summary>
@@ -357,7 +380,7 @@ namespace Jondo.Unity.Server.Network
                 var current = fight.CurrentFighter;
                 if (current == fighter) { WaitTillItBegins(fight, fighter); return true; }
                 var mark = (fight.RoundNumber, fight.CurrentTurnIndex, current);
-                var driver = current == null ? null : DriverOf(session, current);
+                var driver = current == null ? null : HandsOnFor(session, current);
                 WaitTillItBegins(fight, current);
                 if (driver != null && fight.CurrentFighter == current) RunFightRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
                 var until = DateTime.UtcNow.AddSeconds(90);
@@ -1119,7 +1142,7 @@ namespace Jondo.Unity.Server.Network
                     // JondoBots' -- is handed on at once, as their player would, not left to its clock.
                     var current = fight.CurrentFighter;
                     if (current != null && current != me && handedOn.Add((fight.RoundNumber, fight.CurrentTurnIndex))
-                        && DriverOf(session, current) is { } driver)
+                        && HandsOnFor(session, current) is { } driver)
                     {
                         WaitTillItBegins(fight, current);
                         // Still its turn: one that died as it began (an offering of the miaumiau
