@@ -6986,6 +6986,21 @@ namespace Jondo.Unity.Server.Handlers
             if (donde < 0) return;
 
             fight.Muertos.Remove(muerto);
+            // The states death does not take come back with him: a 3 or a 4 of the catalogue
+            // (Buffs.DispellableByStrongDispelOnly), where his death takes the 1s and 2s. Vortex's
+            // Eye keeps its clock so: the dying monster's 5001 has the Auroraire (3833) cast 5000,
+            // «950 22x on a,E233» -- the state of the hour it fell at, a 3 --, the Auroraire's
+            // 4996 puts the star (234, a 3) on whoever fell at the hour it reaches, and the
+            // behaviour 5002, cast on the revived monster again, reads the hour for its buff
+            // («Les monstres réanimés obtiennent le buff de l'heure à laquelle ils ont été
+            // éliminés», Dofus pour les noobs) and the star for the second death, which brings him
+            // back as an inert corpse (6611). Wiped with the rest, no revived monster had either.
+            var delCadaver = muerto.Buffs.Puestos
+                .Where(b => b.Estado != 0 && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
+                            && b.Dispellable >= Jondo.Unity.World.Fights.Buffs.DispellableByStrongDispelOnly
+                            && (b.CaducaEnRonda < 0 || b.CaducaEnRonda > fight.RoundNumber))
+                .GroupBy(b => b.Estado).Select(g => g.Last())
+                .ToList();
             muerto.Buffs.Vaciar();
             // And the spells hooked on him: they died with him. Sylargh's Chambranle hooks a
             // Nécromignon on each ally at the start, and the one revived gets his own again from
@@ -7017,8 +7032,18 @@ namespace Jondo.Unity.Server.Handlers
                 muerto.Id, quien.Id, zombi.Numero, Jondo.Unity.World.Combat.EffectSupport.AddState, 0, EstadoZombi, 0,
                 0, hechizo, Managers.EffectEngine.AlLanzar, -1, 0, 2, grado));
 
+            foreach (var estado in delCadaver)
+            {
+                var puesto = muerto.Buffs.Poner(estado, fight.SiguienteEmbrujo);
+                muerto.Buffs.PonerEstado(estado.Estado);
+                await ATodosAsync(fight, CombatActions.Buff(
+                    muerto.Id, estado.Quien, puesto.Numero, puesto.EffectId, puesto.EffectUid, estado.Estado, 0,
+                    0, estado.HechizoOrigen, puesto.Disparador, puesto.CaducaEnRonda, 0, 2, Math.Max(1, estado.NivelOrigen)));
+            }
+
             Program.LogDebug($"[Fight] {quien.Id} revives {muerto.Id} (template {muerto.MonsterId}) on cell " +
-                             $"{donde} with {muerto.CurrentHP}/{muerto.MaxHP}.");
+                             $"{donde} with {muerto.CurrentHP}/{muerto.MaxHP}" +
+                             (delCadaver.Count > 0 ? $", keeping states {string.Join(",", delCadaver.Select(b => b.Estado))}." : "."));
 
             await DispararAsync(stream, fight, muerto, Managers.EffectEngine.AlPonerseElEstado(EstadoZombi));
             // Brought back by its reviver's behaviour (Sylargh's Nécromignon, off his Chambranle),
