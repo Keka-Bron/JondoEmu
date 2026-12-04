@@ -12191,6 +12191,110 @@
       "orientation": 1,
       "criterion": "Qa=1580",
       "why": "Doctor Lebb in his lab while 1580 is under way, same cell as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
+    },
+    {
+      "map": 144444416,
+      "npc": 2738,
+      "cell": 278,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9336",
+      "why": "Apathetic Fugitive (2738) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144574466,
+      "npc": 2739,
+      "cell": 278,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9337",
+      "why": "Maniacal Fugitive (2739) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144575746,
+      "npc": 2740,
+      "cell": 270,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9338",
+      "why": "Dofusophobic Fugitive (2740) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144442368,
+      "npc": 2741,
+      "cell": 297,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9339",
+      "why": "Suicidal Fugitive (2741) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2742,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9340",
+      "why": "Anxious Fugitive (2742) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2743,
+      "cell": 276,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9341",
+      "why": "Paranoid Fugitive (2743) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144442628,
+      "npc": 2744,
+      "cell": 313,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9342",
+      "why": "Claustrophobic Fugitive (2744) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144443650,
+      "npc": 2745,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9343",
+      "why": "Xelomorphobic Fugitive (2745) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144441346,
+      "npc": 2746,
+      "cell": 258,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9344",
+      "why": "Hypochondriac Fugitive (2746) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144575492,
+      "npc": 2747,
+      "cell": 276,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9345",
+      "why": "Psychopath Fugitive (2747) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573440,
+      "npc": 2748,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9346",
+      "why": "Araknophobic Fugitive (2748) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144441602,
+      "npc": 2749,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9347",
+      "why": "Erotomaniac Fugitive (2749) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144445702,
+      "npc": 2665,
+      "cell": 259,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9101&Qo<9335",
+      "why": "Agent Coal at the entrance of the Eye of Vortex while 1581 is under way (Dofus pour les noobs, «L'armée des 12 dingues»); moved off the monster group and Tessie Hood to the path near the arrival cell, cell INFERRED."
     }
   ]
 }

@@ -14238,6 +14238,126 @@
    "afterObjectives": [9329],
    "elements": [{"map": 144574466, "element": 486679}, {"map": 144574464, "element": 486736}, {"map": 144443392, "element": 486672}, {"map": 144573698, "element": 486676}, {"map": 144443650, "element": 486671}],
    "why": "The five root nodes each give one root; item id 15915 INFERRED (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+  },
+  {
+   "objective": 9336,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3900,
+   "map": 144444416,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Apathetic Fugitive» (9336): winning the fight against monster 3900 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9337,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3901,
+   "map": 144574466,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Maniacal Fugitive» (9337): winning the fight against monster 3901 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9338,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3902,
+   "map": 144575746,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Dofusophobic Fugitive» (9338): winning the fight against monster 3902 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9339,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3903,
+   "map": 144442368,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Suicidal Fugitive» (9339): winning the fight against monster 3903 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9340,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3905,
+   "map": 144573698,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Anxious Fugitive» (9340): winning the fight against monster 3905 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9341,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3908,
+   "map": 144573698,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Paranoid Fugitive» (9341): winning the fight against monster 3908 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9342,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3909,
+   "map": 144442628,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Claustrophobic Fugitive» (9342): winning the fight against monster 3909 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9343,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3911,
+   "map": 144443650,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Xelomorphobic Fugitive» (9343): winning the fight against monster 3911 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9344,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3913,
+   "map": 144441346,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Hypochondriac Fugitive» (9344): winning the fight against monster 3913 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9345,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3914,
+   "map": 144575492,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Psychopath Fugitive» (9345): winning the fight against monster 3914 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9346,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3915,
+   "map": 144573440,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Araknophobic Fugitive» (9346): winning the fight against monster 3915 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9347,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3912,
+   "map": 144441602,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Erotomaniac Fugitive» (9347): winning the fight against monster 3912 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
   }
   ]
 }
