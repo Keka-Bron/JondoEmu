@@ -12017,6 +12017,78 @@
       "orientation": 1,
       "criterion": "(PL>179&Qf=2200)|Qa=2202|Qf=2202|Qa=2200|Qf=2200",
       "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200 end, 2201 end, 2202): the same criterion as the derived row. INFERRED cell: the dais centre; the guide only says she appears in front of the character."
+    },
+    {
+      "map": 144706560,
+      "npc": 2722,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: idle Trentytrés (Trantroa Désoeuvré) at the Present Day [6,1] (reached with the watch from the past [6,6]). INFERRED cell."
+    },
+    {
+      "map": 144704770,
+      "npc": 2720,
+      "cell": 282,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Trezz on the way after Trantroa. INFERRED place (the guide shows pictures) and cell."
+    },
+    {
+      "map": 144835584,
+      "npc": 2721,
+      "cell": 282,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Vintydés two maps after Trezz. INFERRED place and cell."
+    },
+    {
+      "map": 144836610,
+      "npc": 2719,
+      "cell": 269,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Sieth at the Present Day [1,2], reached from the past [1,7] with the watch. INFERRED cell."
+    },
+    {
+      "map": 144442628,
+      "npc": 2650,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "(Qa!1600&Qf!1600)|(Qa=1600&Qo<9198)",
+      "why": "Florin (2650) at Futuros Inciertos [4,-6], where 1600 starts (Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144574464,
+      "npc": 2650,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9197&Qo<9200",
+      "why": "Florin (2650) follows to [1,-4] (Dofus pour les noobs, «Les visiteurs du futur», 9199 is a talk with him on map 144574464). INFERRED cell."
+    },
+    {
+      "map": 144573442,
+      "npc": 2650,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9199&Qo<9202",
+      "why": "Florin (2650) at [2,-3] where the will-o'-the-wisp's figurine is shown to him (9201, Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell."
+    },
+    {
+      "map": 144835586,
+      "npc": 2650,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9203&Qo<9206",
+      "why": "Florin (2650) at the present's [2,2] after the fight (9205, Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell."
+    },
+    {
+      "map": 99094027,
+      "npc": 646,
+      "cell": 298,
+      "orientation": 3,
+      "criterion": "Qa=1585",
+      "why": "Henual, the Time Watcher, in his clock room of the Amakna time building [2,1] (Dofus pour les noobs, «De fil en aiguille»). INFERRED cell and criterion; the two tile rooms before it are not wired (see the quest result)."
     }
   ]
 }

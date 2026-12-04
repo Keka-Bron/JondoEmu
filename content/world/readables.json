@@ -822,6 +822,7 @@
    "element": 488059,
    "document": 618,
    "why": "«Lee la transcripción de la profecía selotrop» (2120, 15937): the transcription the bibliomancy leaves, document 618. Dofus pour les noobs («Rêves translucides»): «Félicitations le sortilège a fonctionné et vous pouvez enfin lire correctement la suite des notes». INFERRED: the lectern 488059 (graphic 48817, cell 191) carries it; the guide names no element."
-  }
+  },
+    {"map": 146146562, "element": 486831, "document": 389, "why": "The Historibúho Compendium (document 389, client documents data) of the museum's Hall of the Past: 1584 «Lee el compendio en el museo» (Dofus pour les noobs, «Les origines du mal»)."}
   ]
 }

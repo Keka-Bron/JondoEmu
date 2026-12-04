@@ -14025,6 +14025,99 @@
    "elements": [{"map": 211295234, "element": 520706}],
    "afterObjectives": [16990],
    "why": "«Repara la máquina de la cervecería» (871040): back in the brewery [23,-32] with the piece the suspect carried (23734, dropped by monster 6516); the click on the brewing machine mends it. Dofus pour les noobs («Main dans la main»): «Retournez dans la taverne interdite en [23,-32!] pour réparer la machine»."
+  },
+  {
+   "objective": 9285,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23032],
+   "why": "«Interroga a un horademonio trentytrés» (481275): asking how long he has been here (23032, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9283,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23020],
+   "why": "«Interroga a un horademonio trezz» (481273): answering that the character does not like adventurers either (23020, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9284,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23027],
+   "why": "«Interroga a un horademonio vintydés» (481274): asking who his chief is (23027, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9103,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23014],
+   "why": "«Interroga a un horademonio sieth» (481296): complimenting his club (23014, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9197,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144573698, "element": 486702}, {"map": 144443650, "element": 486700}, {"map": 144443392, "element": 486701}],
+   "why": "«Busca huellas del paso de Hael» (885422): the traces on one of [2,-5], [5,-5], [5,-4] of Futuros Inciertos (graphic 48003; the guide says one of the three at random, any of them counts here) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9198,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144574464, "element": 486703}],
+   "afterObjectives": [9197],
+   "why": "«Busca huellas del paso de Hael» (885423): the traces at [1,-4] (element 486703, graphic 48003) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9200,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144573442, "element": 486843}],
+   "afterObjectives": [9199],
+   "gives": [{"item": 15908, "count": 1}],
+   "why": "«Busca huellas del paso de Hael» (885424): the will-o'-the-wisp at the bottom right of [2,-3] (element 486843, graphic 3030) gives the Figurita extraña (15908) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9203,
+   "quest": 1600,
+   "kind": "beat",
+   "monster": 3876,
+   "map": 144835586,
+   "spawns": {"monster": 3876, "count": 8},
+   "afterObjectives": [9202],
+   "why": "Beat the zombified chafers (3876 x8) at the present's [2,2] (Dofus pour les noobs, «Les visiteurs du futur»: «regroupement de chafers zombifiés»)."
+  },
+  {
+   "objective": 9301,
+   "quest": 1584,
+   "kind": "reply",
+   "replies": [23086],
+   "afterObjectives": [9288],
+   "why": "«Encuentra el lugar citado en el compendio» (481294): «Ir en busca del lugar citado en el compendio» (23086) (Dofus pour les noobs, «Les origines du mal»)."
+  },
+  {
+   "objective": 9308,
+   "quest": 1584,
+   "kind": "click",
+   "elements": [{"map": 145228291, "element": 486698}],
+   "afterObjectives": [9301],
+   "why": "«Examina el desgarrón temporal» (481278): the tear in the wall behind the waterfall of the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»). Element 486698 is the map's only one."
+  },
+  {
+   "objective": 9287,
+   "quest": 1584,
+   "kind": "read",
+   "elements": [{"map": 146146562, "element": 486831}],
+   "afterObjectives": [9104],
+   "why": "«Lee el compendio en el museo» (481271): the compendium of the Hall of the Past, a reading: its first click sets the four horademons on the reader (the fight row) and the second, once they are beaten, reads it (Dofus pour les noobs, «Les origines du mal»). Element 486831 is the one the 1612 binding uses in the same hall."
+  },
+  {
+   "objective": 9105,
+   "quest": 1585,
+   "kind": "enter",
+   "map": 99094027,
+   "why": "«Encuentra al vigilante del tiempo» (481295): reaching Henual's room (Dofus pour les noobs, «De fil en aiguille»). On the official server the way is through the two tile rooms; here the player may arrive on foot only through the rooms that are wired (see the quest result)."
   }
   ]
 }
