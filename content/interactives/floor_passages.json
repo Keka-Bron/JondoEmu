@@ -477,6 +477,13 @@
       "toMap": 144965632,
       "toCell": 184,
       "why": "Closed-tear twin of the cave of the past [3,6]: same way back out as 145228291. INFERRED cells."
+    },
+    {
+      "map": 192675846,
+      "cell": 410,
+      "toMap": 191105028,
+      "toCell": 177,
+      "why": "Astrub [5,-17], the room door 537304 opens on (it lands on 397): its way back to the street. The 2.73 graph's way out, 414, leads to the street's cell 201 -- the door of Fifi de Lificha's room in Dofus 3 -- and a player going out stopped on 410, under 397 at the left, again and again; the room's other door only leads to Piuta Rosa's room and back. INFERRED cell; landing on 177, under door 537304's cell 163, as Fifi's room lands on 215 under its door's 201."
     }
   ]
 }
