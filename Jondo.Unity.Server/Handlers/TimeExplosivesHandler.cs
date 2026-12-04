@@ -26,6 +26,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (TimeExplosives.IsWorkshop(interactive.MapId, interactive.Element.Id))
             {
+                // A quest that asks for the workshop itself sees all of it.
+                if (Quests.ClickWaits(interactive.MapId, interactive.Element.Id)) return interactive.Actions;
                 // The workshop's other skills (the soap) stay; of the explosives, only the rolled one.
                 int rolled = Wanted() ? TimeExplosives.RolledFor(characterId) : 0;
                 return interactive.Actions.Where(a => !TimeExplosives.IsCraftSkill(a.SkillId) || a.SkillId == rolled).ToList();
@@ -59,6 +61,8 @@ namespace Jondo.Unity.Server.Handlers
             if (TimeExplosives.IsWorkshop(mapId, elementId) && TimeExplosives.IsCraftSkill(action.SkillId))
             {
                 if (Wanted() && action.SkillId == TimeExplosives.RolledFor(state.CharacterId)) return false;
+                // A quest that asks for the workshop itself is heard first.
+                if (Quests.ClickWaits(mapId, elementId)) return false;
                 Console.WriteLine($"[TimeExplosives] The workshop does not make skill {action.SkillId}'s explosives now.");
                 await TeleportHandler.RefuseAsync(stream, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
                 return true;

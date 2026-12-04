@@ -1138,6 +1138,18 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Whether a click this character's quests still wait for is written on this element:
+        /// the arms crates of «Edge of Tomorrow» are the time explosives' workshop, which a quest
+        /// may ask to look at while no explosive is wanted.
+        /// </summary>
+        public static bool ClickWaits(long mapId, int elementId)
+        {
+            var log = Log;
+            return log != null && _book != null
+                && Bindings.At(mapId, elementId).Any(b => b.Kind == QuestBindingKind.Click && log.ObjectivePending(b.ObjectiveId));
+        }
+
+        /// <summary>
         /// Whether this character should be shown a quest element on this map at all.
         /// </summary>
         /// <remarks>
