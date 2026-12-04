@@ -143,6 +143,33 @@
       "openSeconds": 300,
       "drawsState": false,
       "why": "Quest 26 step 3, the cave at [-2,-6]: Dofus pour les noobs, «Manuscrit de Terra Cogita»: «Placez un personnage en haut de la colline sur la dalle pour ouvrir la grille à tous vos autres personnages (le personnage en haut de la colline n'aura pas le temps de revenir en bas pour entrer)» -- the slab on the hill, 319. The hill is its own walking zone (the client's linked zone 32, entered from the neighbouring maps), so whoever stands on it must go round to come down: five minutes open, so he may go in himself, a CHOICE (the game wants a second character). The grille is 511509 (graphic 1071) on 240 at the cave mouth, drawn and clicked as the [-2,2] cave's; it is itself the way in (teleports.json) and refuses while shut. The sun 511487 beside it is invisible and could not be clicked in the client."
+    },
+    {
+      "map": 99091979,
+      "lever": 474861,
+      "elements": [474860, 474910],
+      "drawn": [474910],
+      "obstacles": [243],
+      "plates": [301, 315, 316, 328, 330, 342, 345, 355, 357, 359, 370, 373, 384, 386, 399, 400, 413],
+      "shape": [299, 340, 344, 371, 383],
+      "inside": [243],
+      "outside": 244,
+      "openSeconds": 60,
+      "why": "Quest 1585 «De fil en aiguille», Henual's building at Amakna [2,1]: Dofus pour les noobs -- at least seven characters; in each room some stand on the slabs so as to reproduce the shape the barrels draw, and one more pulls the lever. First room (99091979). From the client's map data (tools/volcar_celdas.py): the slabs are the 17 graphic-4153 background tiles, the ring of a 5x5 board plus its centre; the barrels are the five graphic-8887 sortables on 299, 340, 344, 371, 383, whose box is the same 5x5. The one translation of the barrels onto the slabs is 315, 355, 359, 386, 399: five characters there, a sixth on the lever 474861 (graphic 857 on 368, skill 179). The door is 474910 (graphic 1981 on 243, drawn open with state 1, its cell freed); the passage 474860 (graphic 37749 on 242) to the second room lets through only while it is open (PlateGates.MayPass). INFERRED: the shape counts by translation only (no rotation or mirror, which the board's symmetry would also fit); no other slab may be held; the puller does not count; sixty seconds open; 244 as the cell in front of the door; the graphic-13569 squares on 328, 330, 357, 384, 386 as decor, not the answer."
+    },
+    {
+      "map": 99093003,
+      "lever": 474862,
+      "elements": [474857, 474911],
+      "drawn": [474911],
+      "obstacles": [243],
+      "plates": [245, 259, 299, 300, 316, 327, 331, 340, 343, 353, 360, 370, 386, 401, 412, 441],
+      "shape": [287, 344, 355, 359, 414, 469],
+      "inside": [243],
+      "outside": 244,
+      "openSeconds": 60,
+      "marks": -1585001,
+      "why": "Quest 1585 «De fil en aiguille», Henual's building at Amakna [2,1]: Dofus pour les noobs -- at least seven characters; in each room some stand on the slabs so as to reproduce the shape the barrels draw, and one more pulls the lever. Second room (99093003). From the client's map data: the slabs are the 16 graphic-4153 background tiles, the barrels the six graphic-8887 sortables on 287, 344, 355, 359, 414, 469. The one translation of the barrels onto the slabs is 259, 316, 327, 331, 386, 441 (a chance fit is about 4 in 10,000): six characters there, a seventh on the lever 474862 (graphic 857 on 326, skill 179). The door is 474911 (graphic 1981 on 243); the passage 474857 to Henual's room lets through only while it is open. Everyone on the map when it opens keeps the mark -1585001 (criterion Ue) as having solved the building. INFERRED: translation only (a mirror would also fit 300, 340, 360, 370, 386, 412); no other slab may be held; the puller does not count; sixty seconds open; 244 as the cell in front of the door. The guide's «Cadran d'Henual» at the entrance is not in the client's data (no such element on 99090955, no such text), so it is not made."
     }
   ]
 }

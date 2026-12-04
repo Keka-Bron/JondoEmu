@@ -152,6 +152,13 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
                     ConnectionProtocol.BuildElementInUse(elementId, said.Skill, SessionContext.State.CharacterId)));
+                // The lever of a plate gate (gates.json "lever"): it opens the door only while the others
+                // stand on the slabs in the room's shape, and says so when they do not.
+                if (await Managers.PlateGates.PulledAsync(stream, mapId, elementId, SessionContext.State.CharacterId))
+                {
+                    Console.WriteLine($"[PlateGates] Lever {elementId} on {mapId} pulled.");
+                    return;
+                }
                 // A puzzle's element answers by what the character carries and has done: the prison's
                 // padlock rattles without the lockpick and opens with it (PuzzleCase). With no case
                 // that holds it says what the row says.
