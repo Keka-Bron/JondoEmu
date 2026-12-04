@@ -2727,6 +2727,8 @@
     { "npc": 2719, "map": 144836610, "reply": 23015,
       "monsters": [ { "monster": 3886, "grade": 0 } ] },
     { "npc": 2719, "map": 144836610, "reply": 23011,
-      "monsters": [ { "monster": 3886, "grade": 0 } ] }
+      "monsters": [ { "monster": 3886, "grade": 0 } ] },
+    {"npc": 2733, "map": 144442370, "reply": 23191, "solo": true, "monsters": [{"monster": 3898, "grade": 0}], "why": "«Try to force the passage.» (23191) at the Crushmore gate: the guard (Crushmore Guard, monster 3898) fights; the disguise is lost on starting a fight, as the guide says (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.)."},
+    {"npc": 2733, "map": 144442370, "reply": 23192, "solo": true, "monsters": [{"monster": 3898, "grade": 0}], "why": "«Try to force the passage.» (23192), the same fight from the disguised greeting (Dofus pour les noobs, «Juste une illusion»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order INFERRED.)."}
   ]
 }

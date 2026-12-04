@@ -14220,6 +14220,24 @@
    "map": 145228291,
    "afterObjectives": [9308],
    "why": "«Habla con el vintydés timorato» (9309): he crossed the tear to fetch his friends and the character stops him by fighting him alone (Dofus pour les noobs, «Les origines du mal»), so the won fight against the timorous Vintydés (3894) closes it, not the hello; reply 23093 starts that fight and stays offered until it is won."
+  },
+  {
+   "objective": 9099,
+   "quest": 1579,
+   "kind": "enter",
+   "map": 145752577,
+   "why": "Entering Lebb's lab closes the objective (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+  },
+  {
+   "objective": 9330,
+   "quest": 1579,
+   "kind": "click",
+   "givesEach": true,
+   "onlyGives": true,
+   "gives": [{"item": 15915, "count": 5}],
+   "afterObjectives": [9329],
+   "elements": [{"map": 144574466, "element": 486679}, {"map": 144574464, "element": 486736}, {"map": 144443392, "element": 486672}, {"map": 144573698, "element": 486676}, {"map": 144443650, "element": 486671}],
+   "why": "The five root nodes each give one root; item id 15915 INFERRED (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
   }
   ]
 }
