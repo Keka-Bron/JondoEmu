@@ -75273,7 +75273,8 @@
             { "reply": 23089, "next": 19364, "criterion": "Qf=1584&Qa!1585&Qf!1585" },
             { "reply": 23139, "next": 19395, "quest": 1585, "afterObjective": 9317, "beforeObjective": 9318, "completes": 9318, "params": [[30, 9318]] },
             { "reply": 23155, "next": 19407, "quest": 1586, "afterObjective": 9321, "beforeObjective": 9322, "completes": 9322, "params": [[30, 9322]] },
-            { "reply": 23187, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" }
+            { "reply": 23187, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" },
+            { "reply": 23187, "next": 19396, "criterion": "Qf=1585&Qa!1586&Qf!1586" }
           ]
         },
         {

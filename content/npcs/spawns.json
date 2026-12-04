@@ -12152,6 +12152,13 @@
       "orientation": 3,
       "criterion": "Qa=1583",
       "why": "Dofus pour les noobs, «Les démons de midi»: Seith Psychologue at the Present Day [1,2], south of the hourglass tower (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 145229323,
+      "npc": 2666,
+      "cell": 357,
+      "orientation": 3,
+      "why": "Collector Ahextra (2666, shop in shops.json: item 15810 «Pelo de horademonio» for 2 oricor). Dofus pour les noobs, «Horologium de XLII»: «Le Poils d'Hordemon s'achete contre 2 x Orichor aupres du PNJ Collecteur Sup qui se trouve en [1,6] dans la dimension Xelorium» = the outpost 145229323. INFERRED cell: the page gives no picture of his spot; chosen free cell beside the other outpost NPCs."
     }
   ]
 }
