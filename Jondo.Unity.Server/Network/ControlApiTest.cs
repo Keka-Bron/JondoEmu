@@ -132,6 +132,9 @@ namespace Jondo.Unity.Server.Network
                 "headless/send" => TestHeadlessSend(cuerpo),
                 "headless/frames" => TestHeadlessFrames(cuerpo),
                 "logs" => TestLogs(cuerpo),
+                // Simulated players called to stand on cells: a gate's plates held (Bots.SimulatedPlayers.Call).
+                "bots" => TestBots(cuerpo),
+                "bots/dismiss" => Bien(new { dismissed = Bots.SimulatedPlayers.Dismiss() }),
                 _ => Mal(404, "ruta"),
             };
         }
@@ -634,6 +637,31 @@ namespace Jondo.Unity.Server.Network
             });
             if (!task.Wait(TestTimeoutMs)) capture.Add("[JondoPlay] The server took too long.");
             lock (capture) return capture.ToList();
+        }
+
+        /// <summary>
+        /// { map, cells: [...] }: one simulated player called to stand on each cell of the map, the
+        /// ones called before dismissed. With no map: where the called ones stand now.
+        /// </summary>
+        private static Respuesta TestBots(string cuerpo)
+        {
+            if (cuerpo.Contains("\"map\""))
+            {
+                long map = Numero(cuerpo, "map");
+                if (MapManager.GetMapInfo(map) == null) return Mal(404, $"map {map}");
+                var list = System.Text.RegularExpressions.Regex.Match(cuerpo, @"""cells""\s*:\s*\[([^\]]*)\]");
+                var cells = list.Success
+                    ? list.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList()
+                    : new List<int>();
+                if (cells.Count == 0 || cells.Count > 20) return Mal(422, "cells: 1 to 20");
+                return Bien(new { called = Bots.SimulatedPlayers.Call(map, cells) });
+            }
+            var standing = Bots.SimulatedPlayers.Called().Select(b =>
+            {
+                var at = SessionRegistry.FindByName(b.Name);
+                return new { name = b.Name, post = new[] { b.Map, b.Cell }, map = at?.State.MapId ?? 0, cell = at?.State.CellId ?? -1 };
+            }).ToList();
+            return Bien(new { standing });
         }
 
         /// <summary>A fighter put on a cell (or the free one nearest), as a teleport the board sees: { fighter?, cell }.</summary>

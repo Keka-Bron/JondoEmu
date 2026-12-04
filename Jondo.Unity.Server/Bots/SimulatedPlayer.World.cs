@@ -41,12 +41,18 @@ namespace Jondo.Unity.Server.Bots
             {
                 var session = Session;
                 if (session == null || !session.IsInWorld) return;
-                if (DateTime.UtcNow >= _leaveAt) _leaving = true;
+                if (DateTime.UtcNow >= _leaveAt && Post == null) _leaving = true;
 
                 // A fight plays itself from what the server sends (SimulatedPlayer.Fight).
                 if (session.State.IsInFight)
                 {
                     await Task.Delay(1000, stop);
+                    continue;
+                }
+                if (Post is { } post)
+                {
+                    await StandAsync(session, post, stop);
+                    await Task.Delay(1500, stop);
                     continue;
                 }
                 if (_leaving)
@@ -93,6 +99,22 @@ namespace Jondo.Unity.Server.Bots
             if (roll < 48 && free && await ChallengeAsync(session)) return;
             if (roll < 68 && await ChangeMapAsync(session, stop)) return;
             if (roll < 92) await WanderAsync(session, stop);
+        }
+
+        /// <summary>
+        /// To its post and no further: put on the map as an administrator's teleport puts a
+        /// character, then on the cell, walked to when the landing missed it.
+        /// </summary>
+        private async Task StandAsync(GameSession session, (long Map, int Cell) post, CancellationToken stop)
+        {
+            if (session.State.MapId != post.Map)
+            {
+                using (await session.EnterTurnAsync())
+                using (SessionContext.Push(session))
+                    await TeleportHandler.ToMapAsync(session.Stream!, post.Map, post.Cell);
+                return;
+            }
+            if (session.State.CellId != post.Cell) await WalkToAsync(session, post.Cell, stop);
         }
 
         // ─── Walking ─────────────────────────────────────────────────────────────────────────

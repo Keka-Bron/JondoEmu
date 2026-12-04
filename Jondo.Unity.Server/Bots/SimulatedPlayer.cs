@@ -42,6 +42,12 @@ namespace Jondo.Unity.Server.Bots
         private NetworkStream? _stream;
         private long _characterId;
         private DateTime _leaveAt = DateTime.MaxValue;
+
+        /// <summary>
+        /// Where it was called to stand (SimulatedPlayers.Call): it goes there and stays, doing
+        /// nothing else and never leaving of itself, until it is dismissed.
+        /// </summary>
+        internal (long Map, int Cell)? Post { get; init; }
         private volatile bool _leaving;
         private volatile bool _closed;
 

@@ -51,6 +51,10 @@ namespace Jondo.Unity.Server.Bots
         private static readonly ConcurrentDictionary<int, byte> _ports = new();
         private static CancellationTokenSource? _stop;
 
+        /// <summary>The bots called to a post (Call), by number, outside the population's coming and going.</summary>
+        private static readonly ConcurrentDictionary<int, SimulatedPlayer> _called = new();
+        private static CancellationTokenSource _dismissed = new();
+
         /// <summary>How often the window hears how many are in, at most.</summary>
         private static readonly TimeSpan Summary = TimeSpan.FromMinutes(5);
 
@@ -157,6 +161,7 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Takes them all out of the world, on the way down.</summary>
         public static void Stop()
         {
+            Dismiss();
             var stop = Interlocked.Exchange(ref _stop, null);
             if (stop == null) return;
             stop.Cancel();
@@ -194,7 +199,7 @@ namespace Jondo.Unity.Server.Bots
 
                     if (_online.Count < wanted)
                     {
-                        var free = Enumerable.Range(1, most).Where(n => !_online.ContainsKey(n)).ToList();
+                        var free = Enumerable.Range(1, most).Where(n => !_online.ContainsKey(n) && !_called.ContainsKey(n)).ToList();
                         if (free.Count > 0) Connect(free[dice.Next(free.Count)], token);
                     }
                     else if (_online.Count > wanted)
@@ -212,6 +217,50 @@ namespace Jondo.Unity.Server.Bots
                 catch (OperationCanceledException) { return; }
             }
         }
+
+        /// <summary>
+        /// Bots called to stand on cells of a map, one a cell, whatever the settings say: the ones
+        /// called before are dismissed, and the free numbers from the top down come in, each to its
+        /// post (SimulatedPlayer.Post). What several characters must do together -- a gate's plates
+        /// held while somebody pulls its lever -- can then be played with one person.
+        /// </summary>
+        /// <returns>The names of the bots called, in the order of the cells.</returns>
+        internal static List<string> Call(long map, IReadOnlyList<int> cells)
+        {
+            Dismiss();
+            var token = _dismissed.Token;
+            var names = new List<string>();
+            int number = Most;
+            foreach (int cell in cells)
+            {
+                while (number > 0 && _online.ContainsKey(number)) number--;
+                if (number == 0) break;
+                long account = AccountOf(number);
+                if (account <= 0) break;
+                var bot = new SimulatedPlayer(number, account) { Post = (map, cell) };
+                _called[number] = bot;
+                _ = Task.Run(() => bot.RunAsync(token));
+                names.Add(NameOf(number));
+                number--;
+            }
+            Console.WriteLine($"[Bots] {names.Count} called to {map}: cells {string.Join(", ", cells.Take(names.Count))}.");
+            return names;
+        }
+
+        /// <summary>The called bots go: out of the world, as a player logs off.</summary>
+        internal static int Dismiss()
+        {
+            var old = Interlocked.Exchange(ref _dismissed, new CancellationTokenSource());
+            old.Cancel();
+            int gone = 0;
+            foreach (var bot in _called.Values) { bot.Disconnect(); gone++; }
+            _called.Clear();
+            return gone;
+        }
+
+        /// <summary>The called bots' names, the way each was called to stand.</summary>
+        internal static IEnumerable<(string Name, long Map, int Cell)> Called()
+            => _called.OrderByDescending(b => b.Key).Select(b => (NameOf(b.Key), b.Value.Post?.Map ?? 0, b.Value.Post?.Cell ?? 0));
 
         /// <summary>Bot number <paramref name="number"/> comes in: its account, then its own connection.</summary>
         private static void Connect(int number, CancellationToken token)
