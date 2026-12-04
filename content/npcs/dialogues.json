@@ -75242,6 +75242,7 @@
       "map": 145229323,
       "opening": 19251,
       "openings": [
+        { "quest": 1579, "step": 2199, "message": 19437 },
         { "quest": 1584, "step": 2204, "message": 19309 },
         { "quest": 1583, "step": 2203, "message": 19294 },
         { "quest": 1593, "step": 2213, "message": 19261 },
@@ -75269,7 +75270,10 @@
             { "reply": 23077, "next": 19351, "quest": 1599, "afterObjective": 9300, "beforeObjective": 9302, "completes": 9302, "params": [[30, 9302]] },
             { "reply": 23010, "next": 19292, "criterion": "PL>149&Qf=1593&Qa!1583&Qf!1583" },
             { "reply": 23036, "next": 19310, "criterion": "Qf=1583&Qa!1584&Qf!1584" },
-            { "reply": 23089, "next": 19364, "criterion": "Qf=1584&Qa!1585&Qf!1585" }
+            { "reply": 23089, "next": 19364, "criterion": "Qf=1584&Qa!1585&Qf!1585" },
+            { "reply": 23139, "next": 19395, "quest": 1585, "afterObjective": 9317, "beforeObjective": 9318, "completes": 9318, "params": [[30, 9318]] },
+            { "reply": 23155, "next": 19407, "quest": 1586, "afterObjective": 9321, "beforeObjective": 9322, "completes": 9322, "params": [[30, 9322]] },
+            { "reply": 23187, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" }
           ]
         },
         {
@@ -75606,9 +75610,54 @@
           "choices": [
             { "reply": 23088, "startsQuest": 1585, "params": [[34, 1585]] }
           ]
+        },
+        {
+          "message": 19395,
+          "choices": [
+            { "reply": 23187, "next": 19396, "criterion": "Qf=1585&Qa!1586&Qf!1586" }
+          ]
+        },
+        {
+          "message": 19396,
+          "choices": [
+            { "reply": 23137, "startsQuest": 1586, "params": [[34, 1586]] }
+          ]
+        },
+        {
+          "message": 19407,
+          "choices": [
+            { "reply": 23186, "next": 19438, "criterion": "PL>179&Qf=1586&Qa!1579&Qf!1579" }
+          ]
+        },
+        {
+          "message": 19438,
+          "choices": [
+            { "reply": 23212, "next": 19439 }
+          ]
+        },
+        {
+          "message": 19439,
+          "choices": [
+            { "reply": 23186, "next": 19440 }
+          ]
+        },
+        {
+          "message": 19440,
+          "choices": [
+            { "reply": 23216, "next": 19437, "startsQuest": 1579, "params": [[34, 1579]], "gives": 15804 },
+            { "reply": 23217 }
+          ]
+        },
+        {
+          "message": 19441,
+          "choices": []
+        },
+        {
+          "message": 19437,
+          "choices": []
         }
       ],
-      "why": "Doctor Emeterio Braun at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Emeterio Braun (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Emeterio Braun (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Emeterio Braun (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «¿Qué tal va la fabricación del detector?» (23073) -> 19350 gives the detector 15891 and closes 9294; «Darle la información sobre los cubos» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Agarrar los detonadores» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Háblame de las criaturas que viven en la dimensión» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Aceptar» (23007) starts 1583 and shows the step line (19294). After the four talks «He interrogado a algunos horademonios» (23037) closes 9286 (19309), «Eso es lo que decía un trentytrés ocioso» (23036) -> 19310 and «Ir al museo» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Hacerle un resumen de lo que has aprendido leyendo el compendio» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Ir en busca del lugar citado en el compendio» (23086, 9301); with the tear and the horademon met «He encontrado el desgarrón» (23092, 9310 ends 1584) -> 19361, «Hablarle de tu inesperado encuentro con el horademonio» (23091) -> 19362, «¿No hay forma de solucionar...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+      "why": "Doctor Emeterio Braun at the Xelorium outpost [1,6] (Dofus pour les noobs («Traitement de choc»): «Parlez au Doc Emiette Borgne à la suite de la quête précédente»): «Contarle lo que le ha ocurrido a la encargada de los zaaps» (22939) leads to his answers (19243 a century or two, 19244 the electro-ray, 19245 it only tickles) and, with the reservations (22936), 19265 sends a krosmoglob to the Temple; «Agarrar el electrorrayo» (22937) starts the quest and hands the electro-ray over. INFERRED order of the replies: the client carries sentences and answers but not which go together. 2062 (Cada cosa a su tiempo): the pixel is broken with a hammer and rebuilds itself (34385-34391; handed over and given back because the objective takes it), then Fraktal's megalith; later Entropix is presented (34392-34394). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the Doc analyses the Dofus vulbis (47010 -> 35566-35575, closes 14987+14988) and hands out the two airtight boxes (47011); after the two balls 47015 -> 35576, 47014 closes the quest. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2079 (La madre de los dragohuevos): after 2078 the Doc suggests the temple of Osamodas (35577); 47013 starts the quest (offered also from the opening for whoever left the dialogue). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). Doc Emeterio Braun (2652) at [1,6] (Dofus pour les noobs, «Failles spatio-temporelles»: «Demandez au Doc une caisse à outils. Expliquez le pourquoi de votre besoin»): 22941 asks, 22940 explains and he hands over the toolbox 15832 (19247), which closes 9125. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Emeterio Braun (2652), [1,6] (Dofus pour les noobs, «C'est ton destin»): «Cual es tu funcion» (22944, 19248) then «Aceptar» (22942) starts 1591 (19249, the step line); the five temparak eggs are handed over with 22945 (9144, 19250). Reply wiring INFERRED from the DPLN order and the client's message and reply ids (the client holds no dialogue graph). Fix: the in-hand line 19249 is bound to the step (2211), not to a done objective. Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Retour vers le présent»): 22949 starts the talk about the outpost (19252/19253), 22946/22947 accept (19254, the step line, starts 1592); the bag of loose parts (22953, 9147), the ten memory fragments with the sonic screwdriver (22954, 9148) and «¿Ha funcionado?» (22955, 9149). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) (Dofus pour les noobs, «Prisonniers du temps»): 22958 asks how the search for a way to bring the lost travellers back goes (19260, the power problem), accepting starts 1593 (19261, the step line sends the player to the Museum Keeper); the Lame de Legende shown (22959, 9153) brings the portable detector (15874, 19262); the detector handed back after use (22960, 9157, 19263) ends it, and Doc keeps the blade (19263). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652): the line answering the traces of explosives (22961 -> 19264, 1597 9229; Dofus pour les noobs, «Futur antérieur»). Reply wiring INFERRED from the client's message order. Doc Emeterio Braun (2652) in 1599 (Dofus pour les noobs, «L'étendue Gödelique»): «Explicarle la urgencia» (23072) hands over the materials bag (19349, closes 9293); «¿Qué tal va la fabricación del detector?» (23073) -> 19350 gives the detector 15891 and closes 9294; «Darle la información sobre los cubos» (23077) -> 19351 takes the detector (9302); 23076 -> 19352 -> 23075 -> 19353 -> «Agarrar los detonadores» (23074) -> 19354 gives the four detonators. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Doc Emeterio Braun (2652) in the outpost (Dofus pour les noobs, «Les démons de midi»): «Háblame de las criaturas que viven en la dimensión» (23010) -> the xeloforms, strays and horademons (19292), «Seguir escuchando» (23009) -> the colonel's report and the request to interrogate some of them (19293), «Aceptar» (23007) starts 1583 and shows the step line (19294). After the four talks «He interrogado a algunos horademonios» (23037) closes 9286 (19309), «Eso es lo que decía un trentytrés ocioso» (23036) -> 19310 and «Ir al museo» (23035) starts 1584 («Aux origines du mal»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doc Braun (Dofus pour les noobs, «Les origines du mal»): «Hacerle un resumen de lo que has aprendido leyendo el compendio» (23087, 9288) -> the invasion began in the Yesterday's Paths and the tear must be found (19360), «Ir en busca del lugar citado en el compendio» (23086, 9301); with the tear and the horademon met «He encontrado el desgarrón» (23092, 9310 ends 1584) -> 19361, «Hablarle de tu inesperado encuentro con el horademonio» (23091) -> 19362, «¿No hay forma de solucionar...?» (23090) -> 19363, 19364 and «Ir al pueblo de Amakna» (23088) starts 1585 («De fil en aiguille»). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Doctor Emeterio Braun, the end of «De fil en aiguille» (Dofus pour les noobs, «De fil en aiguille»): «El desgarrón temporal se ha cerrado» (23139) closes 9318 (19395 «los horademonios siguen aquí... su jefe está más cabreado que nunca»), «Háblame de la misión que querías encomendarme» (23187) -> 19396 (the step line of 1586), «Partir en dirección del Relojarium de XLII» (23137) starts it. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Emeterio Braun, the end of «La Vie, l'Hormonde et le Reste» (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Contarle la acalorada entrevista que has tenido con XLII» (23155) closes 9322 (19407). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Doctor Emeterio Braun, the start of «Juste une illusion» (Dofus pour les noobs, «Juste une illusion»): after the end of 1586 «Seguir escuchando» (23186) or the hub reply «Háblame de la misión que querías encomendarme» (23187) -> the stray travellers (19438) -> the dimensional disease and Vortex (19439) -> Doctor Wélibel (19440); «Aceptar» (23216) starts 1579 and shows the step line 19437 (the veil of the arraca); 19441 is kept unreached until its place is known, «Rechazar e irte» (23217) leaves. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
   {
       "npc": 2652,
@@ -102181,7 +102230,8 @@
             { "reply": 22800, "next": 19119, "quest": 1595, "afterObjective": 9160, "beforeObjective": 9161 },
             { "reply": 22803, "next": 19121, "quest": 1595, "afterObjective": 9162, "beforeObjective": 9163, "completes": 9163, "params": [[30, 9163]] },
             { "reply": 22808, "next": 19125, "quest": 1595, "afterObjective": 9168, "beforeObjective": 9169, "completes": 9169, "params": [[30, 9169]] },
-            { "reply": 22794 }
+            { "reply": 22794 },
+            { "reply": 23165, "next": 19419, "quest": 1601, "afterObjective": 9214, "beforeObjective": 9215 }
           ]
         },
         {
@@ -102226,9 +102276,19 @@
           "choices": [
             { "reply": 22810, "quest": 1595, "afterObjective": 9171, "beforeObjective": 9172, "completes": 9172, "params": [[30, 9172]] }
           ]
+        },
+        {
+          "message": 19419,
+          "choices": [
+            { "reply": 23164, "next": 19420, "quest": 1601, "afterObjective": 9214, "beforeObjective": 9215, "completes": 9215, "params": [[30, 9215]] }
+          ]
+        },
+        {
+          "message": 19420,
+          "choices": []
         }
       ],
-      "why": "Elvis Hir (2687) at [1,6] (Dofus pour les noobs, «Aujourd'hui à jamais»): 22795 starts 1595; the report 22798/22797 ends in the scripted death (9160); after it he thinks the character drunk (22801, 22799, 19120) and sends it to the jail (9161); 22803/22808 are the offers after each rewind (9163, 9169); 22811/22810 the third report (9172). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir (2687) at [1,6] (Dofus pour les noobs, «Aujourd'hui à jamais»): 22795 starts 1595; the report 22798/22797 ends in the scripted death (9160); after it he thinks the character drunk (22801, 22799, 19120) and sends it to the jail (9161); 22803/22808 are the offers after each rewind (9163, 9169); 22811/22810 the third report (9172). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir (2687): the last report of 1596 (22838, 9196, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Elvis Hir (2687) at [1,6] (Dofus pour les noobs, «Aujourd'hui à jamais»): 22795 starts 1595; the report 22798/22797 ends in the scripted death (9160); after it he thinks the character drunk (22801, 22799, 19120) and sends it to the jail (9161); 22803/22808 are the offers after each rewind (9163, 9169); 22811/22810 the third report (9172). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir (2687) at [1,6] (Dofus pour les noobs, «Aujourd'hui à jamais»): 22795 starts 1595; the report 22798/22797 ends in the scripted death (9160); after it he thinks the character drunk (22801, 22799, 19120) and sends it to the jail (9161); 22803/22808 are the offers after each rewind (9163, 9169); 22811/22810 the third report (9172). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir (2687): the last report of 1596 (22838, 9196, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir at the outpost's right-hand map (Dofus pour les noobs, «Les sables du temps»: «Faire un rapport sur l'échec de la mission»): 23165 -> 19419 «¿Qué me prueba a mí que no trabajas para nuestros enemigos?...» -> «Escapar antes de que te detenga» (23164) closes 9215 -> 19420 «¡Viajeros, detened a este individuo!». Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
     },
     {
       "npc": 2688,
@@ -106789,7 +106849,6 @@
         {
           "message": 19306,
           "choices": [
-            { "reply": 23032, "next": 19308 },
             { "reply": 23033, "next": 19307 },
             { "reply": 23034 }
           ]
@@ -106797,7 +106856,9 @@
         {
           "message": 19307,
           "choices": [
-            { "reply": 23030 }
+            { "reply": 23032, "next": 19308 },
+            { "reply": 23031 },
+            { "reply": 23034 }
           ]
         },
         {
@@ -106807,74 +106868,7 @@
           ]
         }
       ],
-      "why": "Idle Trentytrés (2722, DPLN: Trantroa Désoeuvré) at the Present Day [6,1] (Dofus pour les noobs, «Les démons de midi»): «¿Cuánto tiempo hace que estás aquí?» (23032) -> «Puedes ir a preguntarle a la guardiana del museo» (19308). The optional fight (23031, «Pensándolo mejor, sí que acepto luchar contra ti») is not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Idle Trentytrés (2722, DPLN: Trantroa Désoeuvré) at the Present Day [6,1] (Dofus pour les noobs, «Les démons de midi»): «¿Cuánto tiempo hace que estás aquí?» (23032) -> «Puedes ir a preguntarle a la guardiana del museo» (19308). The optional fight (23031, «Pensándolo mejor, sí que acepto luchar contra ti») is not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
-    },
-    {
-      "npc": 2720,
-      "map": 144704770,
-      "opening": 19298,
-      "lines": [
-        {
-          "message": 19298,
-          "choices": [
-            { "reply": 23020, "next": 19299 },
-            { "reply": 23022 }
-          ]
-        },
-        {
-          "message": 19299,
-          "choices": [
-            { "reply": 23019, "next": 19300 },
-            { "reply": 23017 }
-          ]
-        },
-        {
-          "message": 19300,
-          "choices": [
-            { "reply": 23022 }
-          ]
-        }
-      ],
-      "why": "Grumpy Trezz (2720) at the Present Day (Dofus pour les noobs, «Les démons de midi»): «A mí tampoco me gustan los aventureros» (23020) starts his loop (19299, 19300), «Hasta luego» / «Y a mí no me gusta perder el tiempo» cut it short. Attack replies (23021, 23018) not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Grumpy Trezz (2720) at the Present Day (Dofus pour les noobs, «Les démons de midi»): «A mí tampoco me gustan los aventureros» (23020) starts his loop (19299, 19300), «Hasta luego» / «Y a mí no me gusta perder el tiempo» cut it short. Attack replies (23021, 23018) not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
-    },
-    {
-      "npc": 2721,
-      "map": 144835584,
-      "opening": 19301,
-      "lines": [
-        {
-          "message": 19301,
-          "choices": [
-            { "reply": 23028, "next": 19302 },
-            { "reply": 23029 }
-          ]
-        },
-        {
-          "message": 19302,
-          "choices": [
-            { "reply": 23027, "next": 19303 }
-          ]
-        },
-        {
-          "message": 19303,
-          "choices": [
-            { "reply": 23024, "next": 19304 }
-          ]
-        },
-        {
-          "message": 19304,
-          "choices": [
-            { "reply": 23023, "next": 19305 }
-          ]
-        },
-        {
-          "message": 19305,
-          "choices": [
-            { "reply": 23025 }
-          ]
-        }
-      ],
-      "why": "Affable Vintydés (2721) at the Present Day (Dofus pour les noobs, «Les démons de midi»): the weather (23028, 19302), «¿Quién es tu jefe?» (23027) -> XLII (19303), then he thinks he has seen the character before (19304, 19305). Attack reply 23026 not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Affable Vintydés (2721) at the Present Day (Dofus pour les noobs, «Les démons de midi»): the weather (23028, 19302), «¿Quién es tu jefe?» (23027) -> XLII (19303), then he thinks he has seen the character before (19304, 19305). Attack reply 23026 not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+      "why": "Idle Trentytrés (2722, DPLN: Trantroa Désoeuvré) at the Present Day [6,1] (Dofus pour les noobs, «Les démons de midi»): «¿Cuánto tiempo hace que estás aquí?» (23032) -> «Puedes ir a preguntarle a la guardiana del museo» (19308). The optional fight (23031, «Pensándolo mejor, sí que acepto luchar contra ti») is not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Idle Trentytrés (2722, DPLN: Trantroa Désoeuvré) at the Present Day [6,1] (Dofus pour les noobs, «Les démons de midi»): «¿Cuánto tiempo hace que estás aquí?» (23032) -> «Puedes ir a preguntarle a la guardiana del museo» (19308). The optional fight (23031, «Pensándolo mejor, sí que acepto luchar contra ti») is not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Rewired to the guide's screenshots: first line offers «No, gracias» (23033) and leaving (23034); after refusing (19307) he is surprised, and the character can still fight (23031) or ask «¿Cuánto tiempo hace que estás aquí?» (23032, ticks 9285) which sends the character to the museum keeper (19308)."
     },
     {
       "npc": 2719,
@@ -106885,6 +106879,7 @@
           "message": 19295,
           "choices": [
             { "reply": 23014, "next": 19296 },
+            { "reply": 23015 },
             { "reply": 23016 }
           ]
         },
@@ -106898,11 +106893,12 @@
         {
           "message": 19297,
           "choices": [
+            { "reply": 23011 },
             { "reply": 23012 }
           ]
         }
       ],
-      "why": "Sieth the psychologist (2719) at the Present Day [1,2] (Dofus pour les noobs, «Les démons de midi»): «¡Oh, pero qué porra más grande y bonita tienes!» (23014) delights him (19296) and he wants to demonstrate (19297); the fight replies (23011, 23015) are not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Sieth the psychologist (2719) at the Present Day [1,2] (Dofus pour les noobs, «Les démons de midi»): «¡Oh, pero qué porra más grande y bonita tienes!» (23014) delights him (19296) and he wants to demonstrate (19297); the fight replies (23011, 23015) are not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+      "why": "Sieth the psychologist (2719) at the Present Day [1,2] (Dofus pour les noobs, «Les démons de midi»): «¡Oh, pero qué porra más grande y bonita tienes!» (23014) delights him (19296) and he wants to demonstrate (19297); the fight replies (23011, 23015) are not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Sieth the psychologist (2719) at the Present Day [1,2] (Dofus pour les noobs, «Les démons de midi»): «¡Oh, pero qué porra más grande y bonita tienes!» (23014) delights him (19296) and he wants to demonstrate (19297); the fight replies (23011, 23015) are not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). The guide's screenshot offers complimenting the club (23014), attacking (23015) and leaving (23016); the demonstration (19297) ends in «Defenderte» (23011) or «Huir» (23012)."
     },
     {
       "npc": 2650,
@@ -107064,11 +107060,11 @@
         {
           "message": 19366,
           "choices": [
-            { "reply": 23093, "quest": 1584, "afterObjective": 9308, "beforeObjective": 9309, "completes": 9309, "params": [[30, 9309]] }
+            { "reply": 23093, "quest": 1584, "afterObjective": 9308, "beforeObjective": 9309 }
           ]
         }
       ],
-      "why": "Timorous Vintydés (2726) beside the tear in the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»): «Comprender que, quizá, hayas metido la pata» (23094) -> «Voy a decírselo a los otros» (19366), «Intentar retener al demonio por la fuerza» (23093) fights him alone and closes 9309. The fight is not required for the tick (the reply closes it). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Timorous Vintydés (2726) beside the tear in the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»): «Comprender que, quizá, hayas metido la pata» (23094) -> «Voy a decírselo a los otros» (19366), «Intentar retener al demonio por la fuerza» (23093) fights him alone and closes 9309. The fight is not required for the tick (the reply closes it). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph)."
+      "why": "Timorous Vintydés (2726) beside the tear in the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»): «Comprender que, quizá, hayas metido la pata» (23094) -> «Voy a decírselo a los otros» (19366), «Intentar retener al demonio por la fuerza» (23093) fights him alone and closes 9309. The fight is not required for the tick (the reply closes it). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Timorous Vintydés (2726) beside the tear in the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»): «Comprender que, quizá, hayas metido la pata» (23094) -> «Voy a decírselo a los otros» (19366), «Intentar retener al demonio por la fuerza» (23093) fights him alone and closes 9309. The fight is not required for the tick (the reply closes it). Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Reply 23093 now only starts the solo fight; 9309 ticks when the fight against him is won (Dofus pour les noobs, «Les origines du mal»: «Empêchez-le de procéder en le combattant! Le combat s'effectue seul»)."
     },
     {
       "npc": 646,
@@ -107115,6 +107111,460 @@
         }
       ],
       "why": "Henual (646) in the Time Watcher's room (Dofus pour les noobs, «De fil en aiguille»): busy with his clocks (2660), the player insists there is a serious problem (23098 -> 19375), tells him of the temporal tear (23124 -> 19376 'Horamundo demons on the Master Chronometer's grounds?'), 19377 'and you have nothing to do with it...', 17584 -> 19378 (needs silk thread and dimensional weft, to be brought to the tear), 17588 -> 19379 (weft from the Travellers' order, silkworms attracted by ephemera leaves in front of the Xelor temple; ticks 9312). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Henual (646) in the Time Watcher's room (Dofus pour les noobs, «De fil en aiguille»): busy with his clocks (2660), the player insists there is a serious problem (23098 -> 19375), tells him of the temporal tear (23124 -> 19376 'Horamundo demons on the Master Chronometer's grounds?'), 19377 'and you have nothing to do with it...', 17584 -> 19378 (needs silk thread and dimensional weft, to be brought to the tear), 17588 -> 19379 (weft from the Travellers' order, silkworms attracted by ephemera leaves in front of the Xelor temple; ticks 9312). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2693,
+      "map": 145229323,
+      "opening": 19411,
+      "openings": [
+        { "message": 19431, "quest": 1601, "criterion": "Qa=1601&Qo>9226&Qo<9227" },
+        { "message": 19432, "quest": 1601, "criterion": "Qa=1601&Qo>9227&Qo<9228" }
+      ],
+      "lines": [
+        {
+          "message": 19411,
+          "choices": [
+            { "reply": 23158, "next": 19412, "criterion": "PL>179&Qf=1596&Qa!1601&Qf!1601" },
+            { "reply": 23163, "next": 19418, "quest": 1601, "afterObjective": 9213, "beforeObjective": 9214, "completes": 9214, "params": [[30, 9214]] }
+          ]
+        },
+        {
+          "message": 19412,
+          "choices": [
+            { "reply": 23157, "startsQuest": 1601, "params": [[34, 1601]] }
+          ]
+        },
+        {
+          "message": 19418,
+          "choices": []
+        },
+        {
+          "message": 19431,
+          "choices": [
+            { "reply": 23177, "next": 19431 },
+            { "reply": 23176, "next": 19432, "quest": 1601, "afterObjective": 9226, "beforeObjective": 9227, "completes": 9227, "params": [[30, 9227]] }
+          ]
+        },
+        {
+          "message": 19432,
+          "choices": [
+            { "reply": 23178, "next": 19433, "quest": 1601, "afterObjective": 9227, "beforeObjective": 9228, "completes": 9228, "params": [[30, 9228]] }
+          ]
+        },
+        {
+          "message": 19433,
+          "choices": []
+        }
+      ],
+      "why": "Chamaran (2693) at the outpost [1,6] (Dofus pour les noobs, «Les sables du temps»): «Háblame de los peligros» (23158) -> 19412, the quest's step line -> «Vale» (23157) starts 1601; 23163 «La misión ha fracasado» -> 19418 (9214); after the fight 19431 «Tengo como una impresión de haber vivido todo esto antes» (23177) and 23176 denouncing Elvis (9227) -> 19432, then 23178 -> 19433 (9228). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Chamaran (2693) at the outpost [1,6] (Dofus pour les noobs, «Les sables du temps»): «Háblame de los peligros» (23158) -> 19412, the quest's step line -> «Vale» (23157) starts 1601; 23163 «La misión ha fracasado» -> 19418 (9214); after the fight 19431 «Tengo como una impresión de haber vivido todo esto antes» (23177) and 23176 denouncing Elvis (9227) -> 19432, then 23178 -> 19433 (9228). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2694,
+      "map": 145229323,
+      "opening": 19413,
+      "lines": [
+        {
+          "message": 19413,
+          "names": true,
+          "choices": [
+            { "reply": 23159, "next": 19414, "quest": 1601, "beforeObjective": 9209 }
+          ]
+        },
+        {
+          "message": 19414,
+          "choices": [
+            { "reply": 23449, "quest": 1601, "beforeObjective": 9209, "completes": 9208, "params": [[30, 9208]] }
+          ]
+        }
+      ],
+      "why": "Farah Villosa (2694) at the outpost (Dofus pour les noobs, «Les sables du temps»): «¿A dónde vamos?» (23159) -> 19414 -> «Prepararte» (23449) closes 9208. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Farah Villosa (2694) at the outpost (Dofus pour les noobs, «Les sables du temps»): «¿A dónde vamos?» (23159) -> 19414 -> «Prepararte» (23449) closes 9208. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2694,
+      "map": 144442368,
+      "opening": 19415,
+      "openings": [
+        { "message": 19598, "quest": 1601, "criterion": "Qa=1601&Qo>9210&Qo<9213" }
+      ],
+      "lines": [
+        {
+          "message": 19415,
+          "choices": [
+            { "reply": 23160, "next": 19416, "quest": 1601, "afterObjective": 9209, "beforeObjective": 9210 }
+          ]
+        },
+        {
+          "message": 19416,
+          "choices": []
+        },
+        {
+          "message": 19598,
+          "choices": []
+        }
+      ],
+      "why": "Farah Villosa (2694) in the Futuros Inciertos [4,-4] building (Dofus pour les noobs, «Les sables du temps»): «¡No, no te abandonaré!» (23160) closes 9210 (bound as a reply); she holds the guards back. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Farah Villosa (2694) in the Futuros Inciertos [4,-4] building (Dofus pour les noobs, «Les sables du temps»): «¡No, no te abandonaré!» (23160) closes 9210 (bound as a reply); she holds the guards back. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Farah's 23160 also sends the player into the lair (145753601): the client holds no door to it; INFERRED from the guide's Rentrez dans le repere. 19598 «Hay más guardias de lo que había previsto» is her line when talked to again after 9210."
+    },
+    {
+      "npc": 2695,
+      "map": 144442368,
+      "opening": 19599,
+      "lines": [
+        {
+          "message": 19599,
+          "choices": [
+            { "reply": 23450 }
+          ]
+        }
+      ],
+      "why": "The guard (2695, «Surveillant Buboxor» in the guide) in the building (Dofus pour les noobs, «Les sables du temps»): «¡Por aquí no pasa nadie!» (19599), «Preguntarle a Farah Villosa qué opina ella» (23450) sends the player back to her. The guard (2695, «Surveillant Buboxor» in the guide) in the building (Dofus pour les noobs, «Les sables du temps»): «¡Por aquí no pasa nadie!» (19599), «Preguntarle a Farah Villosa qué opina ella» (23450) sends the player back to her. After Farah holds the guards, the guard's 23450 lets the player into the lair (145753601): the client holds no door; INFERRED from the guide's Rentrez dans le repere. The inferred guard teleport is gone: the way into the lair is the doorway element 486724 (see teleports.json), as the guide's screenshot shows."
+    },
+    {
+      "npc": 2695,
+      "map": 145753601,
+      "opening": 19417,
+      "lines": [
+        {
+          "message": 19417,
+          "choices": [
+            { "reply": 23161, "quest": 1601, "afterObjective": 9212, "beforeObjective": 9213, "completes": 9213, "params": [[30, 9213]], "teleport": 144442368 }
+          ]
+        }
+      ],
+      "why": "Vigilante bubotente (2695) in the dagger's room [4,-4] (Dofus pour les noobs, «Les sables du temps»): after the empty pedestal «¡Te he pillado robándonos la daga del tiempo!» (19417); «Huir» (23161) closes 9213. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Vigilante bubotente (2695) in the dagger's room [4,-4] (Dofus pour les noobs, «Les sables du temps»): after the empty pedestal «¡Te he pillado robándonos la daga del tiempo!» (19417); «Huir» (23161) closes 9213. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). «Huir» (23161) now also carries the player out of the dagger's room (it has no exit of its own) back to the [4,-4] building, as the guide's «s'enfuir» then «Retournez voir Chamaran» implies."
+    },
+    {
+      "npc": 2687,
+      "map": 143397377,
+      "opening": 19426,
+      "openings": [
+        { "message": 19430, "quest": 1601, "criterion": "Qa=1601&Qo>9225&Qo<9226" }
+      ],
+      "lines": [
+        {
+          "message": 19426,
+          "choices": [
+            { "reply": 23173, "next": 19427, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224 }
+          ]
+        },
+        {
+          "message": 19427,
+          "choices": [
+            { "reply": 23172, "next": 19428 }
+          ]
+        },
+        {
+          "message": 19428,
+          "choices": [
+            { "reply": 23174, "next": 19429 }
+          ]
+        },
+        {
+          "message": 19429,
+          "choices": [
+            { "reply": 23175, "quest": 1601, "afterObjective": 9223, "beforeObjective": 9224, "completes": 9224, "params": [[30, 9224]] }
+          ]
+        },
+        {
+          "message": 19430,
+          "choices": [
+            { "reply": 23171, "quest": 1601, "afterObjective": 9225, "beforeObjective": 9226, "completes": 9226, "params": [[30, 9226]], "teleport": 145229323 }
+          ]
+        }
+      ],
+      "why": "Elvis Hir in the Eye of Vortex report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «¿Pero qué haces tú aquí?» (23173) -> 19427 -> «No lo entiendo, ¿por qué has hecho todo esto?» (23172) -> 19428 -> «Oponerte al plan de Elvis Hir» (23174) -> 19429 -> «Luchar contra el desencadenamiento de las arenas del tiempo» (23175) starts the fight (9224/9225); after it 19430 «¡Te denunciaré!» (23171) closes 9226 and sends the player back to the outpost («Vous êtes téléporté à l'avant-poste»). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Elvis Hir in the Eye of Vortex report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «¿Pero qué haces tú aquí?» (23173) -> 19427 -> «No lo entiendo, ¿por qué has hecho todo esto?» (23172) -> 19428 -> «Oponerte al plan de Elvis Hir» (23174) -> 19429 -> «Luchar contra el desencadenamiento de las arenas del tiempo» (23175) starts the fight (9224/9225); after it 19430 «¡Te denunciaré!» (23171) closes 9226 and sends the player back to the outpost («Vous êtes téléporté à l'avant-poste»). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2697,
+      "map": 144965632,
+      "opening": 19422,
+      "lines": [
+        {
+          "message": 19422,
+          "choices": [
+            { "reply": 23167, "next": 19423, "quest": 1601, "afterObjective": 9217, "beforeObjective": 9218 }
+          ]
+        },
+        {
+          "message": 19423,
+          "choices": [
+            { "reply": 23166, "quest": 1601, "afterObjective": 9217, "beforeObjective": 9218 }
+          ]
+        }
+      ],
+      "why": "Jefa arraca (the guide's Chef Méjaire, 2697) at the Chemins d'hier hideout [3,6] (Dofus pour les noobs, «Les sables du temps»): «Observar el combate» (23167) -> 19423 -> «Seguir a los idos a buena distancia» (23166) closes 9218 (bound as a reply). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Jefa arraca (the guide's Chef Méjaire, 2697) at the Chemins d'hier hideout [3,6] (Dofus pour les noobs, «Les sables du temps»): «Observar el combate» (23167) -> 19423 -> «Seguir a los idos a buena distancia» (23166) closes 9218 (bound as a reply). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2697,
+      "map": 143397377,
+      "opening": 19424,
+      "lines": [
+        {
+          "message": 19424,
+          "names": true,
+          "choices": [
+            { "reply": 23169, "next": 19425, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223 }
+          ]
+        },
+        {
+          "message": 19425,
+          "names": true,
+          "choices": [
+            { "reply": 23168, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223 }
+          ]
+        }
+      ],
+      "why": "Jefa arraca (Chef Méjaire, 2697) in the report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «Seguir escuchando» (23169) -> 19425 -> «Esperar a que los idos se vayan» (23168) closes 9223 (bound as a reply). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Jefa arraca (Chef Méjaire, 2697) in the report room [7,-7] (Dofus pour les noobs, «Les sables du temps»): «Seguir escuchando» (23169) -> 19425 -> «Esperar a que los idos se vayan» (23168) closes 9223 (bound as a reply). Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2659,
+      "map": 143394305,
+      "opening": 19563,
+      "lines": [
+        {
+          "message": 19563,
+          "choices": [
+            { "reply": 23386, "next": 19564 },
+            { "reply": 23382 },
+            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+          ]
+        },
+        {
+          "message": 19564,
+          "choices": [
+            { "reply": 23383 },
+            { "reply": 23521, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+          ]
+        }
+      ],
+      "why": "Vórtex (2659) in «Ojo de Vórtex - Sortie» (143394305), where the winners stand (content/world/dungeon_exits.json): «Abandonar el Ojo de Vórtex» (23382/23383) leaves; «Ignorar a Vórtex y seguir a los rastreadores idos» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph). Vórtex (2659) in «Ojo de Vórtex - Sortie» (143394305), where the winners stand (content/world/dungeon_exits.json): «Abandonar el Ojo de Vórtex» (23382/23383) leaves; «Ignorar a Vórtex y seguir a los rastreadores idos» (23521) takes 1601's player to the report room (Dofus pour les noobs, «Les sables du temps»). Only the exit and the 1601 replies are wired. Reply wiring INFERRED from the guide's screenshots and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 646,
+      "map": 145228291,
+      "opening": 19386,
+      "openings": [
+        { "quest": 1585, "message": 19388, "criterion": "Qa=1585&Qo>9315&Qo<9316" },
+        { "quest": 1585, "message": 19387, "criterion": "Qa=1585&Qo>9314&Qo<9315" }
+      ],
+      "lines": [
+        {
+          "message": 19386,
+          "choices": [
+            { "reply": 17589, "next": 19387, "quest": 1585, "completesAll": [9313, 9314], "params": [[30, 9314]] }
+          ]
+        },
+        {
+          "message": 19387,
+          "choices": [
+            { "reply": 23130, "quest": 1585, "afterObjective": 9314, "beforeObjective": 9315 }
+          ]
+        },
+        {
+          "message": 19388,
+          "choices": []
+        }
+      ],
+      "why": "Henual (646) at the tear of the cave of the past (Dofus pour les noobs, «De fil en aiguille»): 19386 «I cannot keep this singularity for long», «Aquí tienes los objetos que me pediste» (17589) hands over the Trama (15219) and the four threads (15894) -> 19387 «Me voy a poner manos a la obra... los demonios de Horamundo se manifiesten», «Estoy dispuesto a hacerles frente a esos demonios» (23130) starts the wave fight (npc_fights); 19388 once it is won. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Henual (646) at the tear of the cave of the past (Dofus pour les noobs, «De fil en aiguille»): 19386 «I cannot keep this singularity for long», «Aquí tienes los objetos que me pediste» (17589) hands over the Trama (15219) and the four threads (15894) -> 19387 «Me voy a poner manos a la obra... los demonios de Horamundo se manifiesten», «Estoy dispuesto a hacerles frente a esos demonios» (23130) starts the wave fight (npc_fights); 19388 once it is won. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2731,
+      "map": 145228291,
+      "opening": 19390,
+      "lines": [
+        {
+          "message": 19390,
+          "choices": [
+            { "reply": 23134, "next": 19391, "criterion": "Qa=1585&Qo>9315&Qo<9316" }
+          ]
+        },
+        {
+          "message": 19391,
+          "choices": [
+            { "reply": 23133, "next": 19392 }
+          ]
+        },
+        {
+          "message": 19392,
+          "choices": [
+            { "reply": 23132, "quest": 1585, "afterObjective": 9315, "beforeObjective": 9316, "completes": 9316, "params": [[30, 9316]], "teleport": 145229315 }
+          ]
+        }
+      ],
+      "why": "Kuarentydés (2731), the minute demon that comes out of the tear once the waves are beaten (Dofus pour les noobs, «De fil en aiguille»): 19390 «¿Cuándo acabará el maltrato a mis demonios de los segundos?», «¡Te ordeno que vuelvas al Horamundo!» (23134) -> 19391, Henual points his needle (23133) -> 19392 «¡Nos volveremos a ver!», he sinks into the tear (23132) closes 9316 and the player is taken to the closed-tear map. The NPC stands on the map always (the client's map data). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Kuarentydés (2731), the minute demon that comes out of the tear once the waves are beaten (Dofus pour les noobs, «De fil en aiguille»): 19390 «¿Cuándo acabará el maltrato a mis demonios de los segundos?», «¡Te ordeno que vuelvas al Horamundo!» (23134) -> 19391, Henual points his needle (23133) -> 19392 «¡Nos volveremos a ver!», he sinks into the tear (23132) closes 9316 and the player is taken to the closed-tear map. The NPC stands on the map always (the client's map data). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 646,
+      "map": 145229315,
+      "opening": 19393,
+      "lines": [
+        {
+          "message": 19393,
+          "choices": [
+            { "reply": 23136, "next": 19394 }
+          ]
+        },
+        {
+          "message": 19394,
+          "names": true,
+          "choices": [
+            { "reply": 23135, "quest": 1585, "afterObjective": 9316, "beforeObjective": 9317, "completes": 9317, "params": [[30, 9317]] }
+          ]
+        }
+      ],
+      "why": "Henual (646) once the tear is closed (Dofus pour les noobs, «De fil en aiguille»): 19393 «El desgarrón está cerrado... por ahora», thanks (23136) -> 19394 «Mi tiempo aquí ha terminado», «Despedirte antes de que desaparezca» (23135) closes 9317. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). Henual (646) once the tear is closed (Dofus pour les noobs, «De fil en aiguille»): 19393 «El desgarrón está cerrado... por ahora», thanks (23136) -> 19394 «Mi tiempo aquí ha terminado», «Despedirte antes de que desaparezca» (23135) closes 9317. Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2658,
+      "map": 143918593,
+      "opening": 19400,
+      "lines": [
+        {
+          "message": 19400,
+          "choices": [
+            { "reply": 23152, "next": 19401 },
+            { "reply": 23145 }
+          ]
+        },
+        {
+          "message": 19401,
+          "choices": [
+            { "reply": 23151, "next": 19402 }
+          ]
+        },
+        {
+          "message": 19402,
+          "choices": [
+            { "reply": 23150, "next": 19403 }
+          ]
+        },
+        {
+          "message": 19403,
+          "choices": [
+            { "reply": 23149, "next": 19404 }
+          ]
+        },
+        {
+          "message": 19404,
+          "choices": [
+            { "reply": 23148, "next": 19405, "quest": 1586, "afterObjective": 9320, "beforeObjective": 9321, "completes": 9321, "params": [[30, 9321]] }
+          ]
+        },
+        {
+          "message": 19405,
+          "choices": [
+            { "reply": 23147, "next": 19406 }
+          ]
+        },
+        {
+          "message": 19406,
+          "choices": [
+            { "reply": 23146 }
+          ]
+        }
+      ],
+      "why": "XLII (2658) after the Relojarium fight (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Exijo que me cuentes cómo has entrado en Xelorium» (19400) -> «¿Cómo has conseguido volver a abrir el pasaje?» -> he was thrown into the past of the Horamundo and scratched through the thin wall (19402) -> «Te exijo que vuelvas al Horamundo» -> 19403 (he wants to rule Xelorium) -> «¡Eres un megalómano!» -> 19404 -> «Le hablaré de esto al Gran Cronometrador» (23148, the threat: closes 9321) -> 19405 -> 23147 -> 19406 -> leave (23146). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph). XLII (2658) after the Relojarium fight (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»): «Exijo que me cuentes cómo has entrado en Xelorium» (19400) -> «¿Cómo has conseguido volver a abrir el pasaje?» -> he was thrown into the past of the Horamundo and scratched through the thin wall (19402) -> «Te exijo que vuelvas al Horamundo» -> 19403 (he wants to rule Xelorium) -> «¡Eres un megalómano!» -> 19404 -> «Le hablaré de esto al Gran Cronometrador» (23148, the threat: closes 9321) -> 19405 -> 23147 -> 19406 -> leave (23146). Reply wiring INFERRED from the DPLN order and the order of the client's message and reply ids (the client holds no dialogue graph)."
+    },
+    {
+      "npc": 2721,
+      "map": 144703490,
+      "opening": 19301,
+      "lines": [
+        {
+          "message": 19301,
+          "choices": [
+            { "reply": 23028, "next": 19302 },
+            { "reply": 23029 }
+          ]
+        },
+        {
+          "message": 19302,
+          "choices": [
+            { "reply": 23027, "next": 19303 },
+            { "reply": 23026 }
+          ]
+        },
+        {
+          "message": 19303,
+          "choices": [
+            { "reply": 23024, "next": 19304 }
+          ]
+        },
+        {
+          "message": 19304,
+          "choices": [
+            { "reply": 23023, "next": 19305 }
+          ]
+        },
+        {
+          "message": 19305,
+          "choices": [
+            { "reply": 23025 }
+          ]
+        }
+      ],
+      "why": "Affable Vintydés (2721) at the Present Day (Dofus pour les noobs, «Les démons de midi»): the weather (23028, 19302), «¿Quién es tu jefe?» (23027) -> XLII (19303), then he thinks he has seen the character before (19304, 19305). Attack reply 23026 not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Affable Vintydés (2721) at the Present Day (Dofus pour les noobs, «Les démons de midi»): the weather (23028, 19302), «¿Quién es tu jefe?» (23027) -> XLII (19303), then he thinks he has seen the character before (19304, 19305). Attack reply 23026 not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Moved to the Present Day [3,2] where the guide's screenshots show him (Dofus pour les noobs, «Les démons de midi»). Attack reply 23026 added next to the question about his chief."
+    },
+    {
+      "npc": 2720,
+      "map": 144835584,
+      "opening": 19298,
+      "lines": [
+        {
+          "message": 19298,
+          "choices": [
+            { "reply": 23020, "next": 19299 },
+            { "reply": 23021 },
+            { "reply": 23022 }
+          ]
+        },
+        {
+          "message": 19299,
+          "choices": [
+            { "reply": 23019, "next": 19300 },
+            { "reply": 23018 },
+            { "reply": 23017 }
+          ]
+        },
+        {
+          "message": 19300,
+          "choices": [
+            { "reply": 23022 }
+          ]
+        }
+      ],
+      "why": "Grumpy Trezz (2720) at the Present Day (Dofus pour les noobs, «Les démons de midi»): «A mí tampoco me gustan los aventureros» (23020) starts his loop (19299, 19300), «Hasta luego» / «Y a mí no me gusta perder el tiempo» cut it short. Attack replies (23021, 23018) not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Grumpy Trezz (2720) at the Present Day (Dofus pour les noobs, «Les démons de midi»): «A mí tampoco me gustan los aventureros» (23020) starts his loop (19299, 19300), «Hasta luego» / «Y a mí no me gusta perder el tiempo» cut it short. Attack replies (23021, 23018) not wired. Reply wiring INFERRED from the guide and the client's message order (the client holds no dialogue graph). Moved to the Present Day [2,1] where the guide's screenshots show him (Dofus pour les noobs, «Les démons de midi»). Attack replies 23021 / 23018 added: the guide's screenshot offers «Atacarle para que deje de quejarse» beside the answer and leaving."
+    },
+    {
+      "npc": 2662,
+      "map": 144445702,
+      "opening": 19539,
+      "lines": [
+        {
+          "message": 19539,
+          "choices": [
+            { "reply": 23354 },
+            { "reply": 29562 },
+            { "reply": 23351 },
+            { "reply": 23393 },
+            { "reply": 23520, "quest": 1601, "afterObjective": 9222, "beforeObjective": 9223, "teleport": 143397377 }
+          ]
+        },
+        {
+          "message": 19541,
+          "choices": [
+            { "reply": 23352 },
+            { "reply": 23353 }
+          ]
+        },
+        {
+          "message": 19540,
+          "names": true,
+          "choices": [
+            { "reply": 23350 }
+          ]
+        }
+      ],
+      "why": "Tessie Oude (2662) at the entrance of Vortex's Eye: the keeper's own replies and, once the dungeon is won, «Seguir a los rastreadores idos» (23520) into the report room (Dofus pour les noobs, «Les sables du temps»: «Parlez à Tessie Oude ... Poursuivre les traqueurs Égarés»; the client holds no graph, wiring INFERRED). Tessie Oude (2662) at the entrance of Vortex's Eye: the keeper's own replies and, once the dungeon is won, «Seguir a los rastreadores idos» (23520) into the report room (Dofus pour les noobs, «Les sables du temps»: «Parlez à Tessie Oude ... Poursuivre les traqueurs Égarés»; the client holds no graph, wiring INFERRED)."
     }
   ]
 }

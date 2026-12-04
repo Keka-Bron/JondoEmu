@@ -14118,6 +14118,99 @@
    "kind": "enter",
    "map": 99094027,
    "why": "«Encuentra al vigilante del tiempo» (481295): reaching Henual's room (Dofus pour les noobs, «De fil en aiguille»). On the official server the way is through the two tile rooms; here the player may arrive on foot only through the rooms that are wired (see the quest result)."
+  },
+  {
+   "objective": 9209,
+   "quest": 1601,
+   "kind": "enter",
+   "map": 144442368,
+   "afterObjectives": [9208],
+   "why": "«Infíltrate en el edificio de los idos» (885415): arriving at [4,-4] Futuros Inciertos (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9210,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23160],
+   "afterObjectives": [9209],
+   "why": "«Encuentra el modo de deshacerte de los guardias» (885416): Farah's «¡No, no te abandonaré!» (23160) as she holds the guards (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9212,
+   "quest": 1601,
+   "kind": "click",
+   "elements": [{"map": 145753601, "element": 486726}],
+   "afterObjectives": [9211],
+   "why": "«Busca la daga del tiempo» (885417): the pedestal of the room [4,-4] (element 486726, graphic 48271, its only interactive) (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9216,
+   "quest": 1601,
+   "kind": "enter",
+   "map": 145098752,
+   "afterObjectives": [9215],
+   "why": "«Líbrate de los viajeros» (885418): leaving the outpost, the map [1,6] outside (145098752) (Dofus pour les noobs, «Les sables du temps»: «Sortez donc de l'avant-poste»)."
+  },
+  {
+   "objective": 9217,
+   "quest": 1601,
+   "kind": "click",
+   "elements": [{"map": 144965632, "element": 486728}],
+   "afterObjectives": [9216],
+   "why": "«Encuentra el escondite» (885419): the stone block at the lower left of [3,6] Caminos del Ayer (element 486728, graphic 47602, ringed on the guide's screenshot) (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9218,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23166],
+   "afterObjectives": [9217],
+   "why": "«Espera el final del enfrentamiento» (885420): the Égaré chief's «Seguir a los idos a buena distancia» (23166) after watching the fight (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9223,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23168],
+   "afterObjectives": [9222],
+   "why": "«Escucha el informe de los idos» (885421): Chef Méjaire's «Esperar a que los idos se vayan» (23168) in the report room (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9319,
+   "quest": 1585,
+   "kind": "click",
+   "elements": [{"map": 88081686, "element": 486699}],
+   "gives": [{"item": 15893, "count": 1}],
+   "why": "«Recupera hojas de efimorera» (481349): «Cliquez sur la plante prêt du temple Xelor afin de ramasser des Feuille d'Ephémûrier» (Dofus pour les noobs, «De fil en aiguille»), Amakna [3,1]. Element 486699 (graphic 7408, cell 344, no client skill) is INFERRED as that plant: the only unnamed prop of the map; the leaf is 15893."
+  },
+  {
+   "objective": 9314,
+   "quest": 1585,
+   "kind": "click",
+   "afterObjectives": [9319],
+   "anyOrder": true,
+   "elements": [{"map": 144836608, "element": 486824}, {"map": 144703490, "element": 486825}, {"map": 144704512, "element": 486827}, {"map": 144704512, "element": 486828}, {"map": 144704770, "element": 486830}, {"map": 144704772, "element": 486826}, {"map": 144837636, "element": 486823}, {"map": 144837890, "element": 486822}],
+   "requires": [{"item": 15893, "count": 1}],
+   "onlyGives": true,
+   "givesEach": true,
+   "gives": [{"item": 15894, "count": 4}],
+   "spawns": {"monster": 3847, "count": 1, "attacks": true, "chance": 50},
+   "why": "«Trouvez 4 Vers à Soie du temps» (Dofus pour les noobs, «De fil en aiguille»): «arrachez un fil de soie au ver, vous aurez une chance sur 2 de vous faire agresser par le ver (valable pour les 4 vers)»; the leaf 15893 attracts them. The client's Xelorium Present has the worm prop (graphic 3029) on eight elements of seven maps (1,1), (3,2), (4,1) twice, (4,0), (4,-1), (0,3), (0,0); the guide's four are [1,1], [2,2], [3,1], [4,1] and the client's coordinates only match two of them, so any four of the eight give the four threads (15894). The worm is 3847. The threads are handed to Henual (objective 9314 closes with that hand-over)."
+  },
+  {
+   "objective": 9315,
+   "quest": 1585,
+   "kind": "beat",
+   "monster": 3840,
+   "map": 145228291,
+   "why": "«Haz frente a la oleada de horademonios» (481281): the wave fight Henual's reply 23130 starts in the cave of the past [3,6] (Dofus pour les noobs, «De fil en aiguille»); beating it does the objective."
+  },
+  {
+   "objective": 9313,
+   "quest": 1585,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "Hand-over objective of the dimensional weft (15219), given to Henual with the worms' threads in one reply (De fil en aiguille). Marked anyOrder so the catalogue's order (hand-overs first) does not hide the worm threads' elements."
   }
   ]
 }

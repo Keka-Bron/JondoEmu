@@ -622,7 +622,7 @@ played through.
 | Class Temple | `██████████` **100%** | 39/39 |
 | Kingdom of Amakna | `█████████░` **89%** | 34/38 |
 | Srambad | `█████████░` **94%** | 31/33 |
-| Pandala Island | `█████░░░░░` **53%** | 29/55 |
+| Pandala Island | `█████░░░░░` **55%** | 30/55 |
 | Wanted Notices | `███░░░░░░░` **32%** | 26/82 |
 | Enurado | `████████░░` **76%** | 25/33 |
 | Incarnam | `██████████` **100%** | 24/24 |
@@ -630,8 +630,8 @@ played through.
 | Cania | `█████████░` **88%** | 23/26 |
 | Vigilantes | `██████████` **100%** | 21/21 |
 | Krosmoz | `██████████` **100%** | 18/18 |
+| Xelorium | `██████░░░░` **61%** | 17/28 |
 | Towers of the Brotherhood of the Forgotten | `█████████░` **94%** | 17/18 |
-| Xelorium | `██████░░░░` **57%** | 16/28 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
@@ -643,9 +643,9 @@ played through.
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
-| Eliocalypse | `█░░░░░░░░░` **10%** | 3/30 |
+| Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
 | Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **33.9%** | **669/1976** |
+| **All quests** | **34.0%** | **672/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

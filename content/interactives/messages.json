@@ -329,7 +329,11 @@
       "element": 474861,
       "message": 0,
       "skill": 179,
-      "what": "the lever «Acionar» of 99091979: offered on the official server; pressed three times, it answered nothing else"
+      "opens": 474910,
+      "opensCell": 243,
+      "opensState": 1,
+      "frees": [243],
+      "what": "the lever «Acionar» of 99091979 (the first tile room): opens the door 474910 on the way to the next room. Quest 1585 (DPLN, De fil en aiguille): the tile rooms before Henual's room. The guide wants five characters on the plates and one on the lever; here the lever alone opens it (a lone character cannot stand on five plates: not the game's rule)."
     },
     {
       "map": 118228992,
@@ -1292,6 +1296,17 @@
   {"map": 209454086, "element": 520250, "message": 0, "gives": [{"item": 23635, "count": 1}], "criterion": "Qa=2198&Qo>16782", "what": "Quest 2198 (DPLN): the big fumerole of the Breath of Airgil cavern [25,-23] gives the blessing Souffle d'airgile (23635), good for the four ghost tanuki fights. INFERRED element (the only non-teleport element of the cave)."},
   {"map": 207623172, "element": 520349, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."},
   {"map": 207623172, "element": 518646, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."},
-  {"map": 207623172, "element": 519677, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."}
+  {"map": 207623172, "element": 519677, "message": 0, "gives": [{"item": 23579, "count": 1}], "criterion": "Qa=2180&Qo>16912&Qo<16914", "what": "Quest 2180 (DPLN, Maudite disparition): the enchanted grimoire of Talma Esmya among the books of the Pandala library [21,-27] (2180 16913/16914): brushing the works hands it over while the step is in hand, one at a time. INFERRED element (the bookcase elements without a skill)."},
+    {
+      "map": 99093003,
+      "element": 474862,
+      "message": 0,
+      "skill": 179,
+      "opens": 474911,
+      "opensCell": 243,
+      "opensState": 1,
+      "frees": [243],
+      "what": "the lever of 99093003 (the second tile room): opens the door 474911 towards Henual's room. Quest 1585 (DPLN, De fil en aiguille): the tile rooms before Henual's room. The guide wants six characters on the plates; here the lever alone opens it. INFERRED from the twin room 99091979."
+    }
   ]
 }

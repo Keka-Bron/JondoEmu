@@ -12019,38 +12019,6 @@
       "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200 end, 2201 end, 2202): the same criterion as the derived row. INFERRED cell: the dais centre; the guide only says she appears in front of the character."
     },
     {
-      "map": 144706560,
-      "npc": 2722,
-      "cell": 300,
-      "orientation": 3,
-      "criterion": "Qa=1583",
-      "why": "Dofus pour les noobs, «Les démons de midi»: idle Trentytrés (Trantroa Désoeuvré) at the Present Day [6,1] (reached with the watch from the past [6,6]). INFERRED cell."
-    },
-    {
-      "map": 144704770,
-      "npc": 2720,
-      "cell": 282,
-      "orientation": 3,
-      "criterion": "Qa=1583",
-      "why": "Dofus pour les noobs, «Les démons de midi»: Trezz on the way after Trantroa. INFERRED place (the guide shows pictures) and cell."
-    },
-    {
-      "map": 144835584,
-      "npc": 2721,
-      "cell": 282,
-      "orientation": 3,
-      "criterion": "Qa=1583",
-      "why": "Dofus pour les noobs, «Les démons de midi»: Vintydés two maps after Trezz. INFERRED place and cell."
-    },
-    {
-      "map": 144836610,
-      "npc": 2719,
-      "cell": 269,
-      "orientation": 3,
-      "criterion": "Qa=1583",
-      "why": "Dofus pour les noobs, «Les démons de midi»: Sieth at the Present Day [1,2], reached from the past [1,7] with the watch. INFERRED cell."
-    },
-    {
       "map": 144442628,
       "npc": 2650,
       "cell": 343,
@@ -12089,6 +12057,101 @@
       "orientation": 3,
       "criterion": "Qa=1585",
       "why": "Henual, the Time Watcher, in his clock room of the Amakna time building [2,1] (Dofus pour les noobs, «De fil en aiguille»). INFERRED cell and criterion; the two tile rooms before it are not wired (see the quest result)."
+    },
+    {
+      "map": 144442368,
+      "npc": 2694,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9208&Qo<9215",
+      "why": "Farah Villosa (2694) holds the guards in the building (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144442368,
+      "npc": 2695,
+      "cell": 385,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9208&Qo<9211",
+      "why": "The guard (2695) in the building (Dofus pour les noobs, «Les sables du temps»: «Surveillant Buboxor»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144965632,
+      "npc": 2697,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9217&Qo<9219",
+      "why": "Chef Méjaire (2697) appears with the Égarés once the player hides on the stone block (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+    },
+    {
+      "map": 143397377,
+      "npc": 2697,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9222&Qo<9224",
+      "why": "Chef Méjaire (2697) giving his report in the Eye of Vortex room (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+    },
+    {
+      "map": 143397377,
+      "npc": 2687,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9223&Qo<9227",
+      "why": "Elvis Hir (2687) in the report room, where the fight against him takes place (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+    },
+    {
+      "map": 145228291,
+      "npc": 646,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1585&Qo>9312&Qo<9316",
+      "why": "Henual waits in front of the tear of the cave of the past [3,6] («Me encontrarás allí en el momento oportuno», 19382; Dofus pour les noobs, «De fil en aiguille»). INFERRED cell, next to the tear (element 486698, cell 329)."
+    },
+    {
+      "map": 145229315,
+      "npc": 646,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1585&Qo>9316&Qo<9317",
+      "why": "Henual after the tear is closed, same cave, the map of the closed tear (objective 9317 is on 145229315; Dofus pour les noobs, «De fil en aiguille»). INFERRED cell."
+    },
+    {
+      "map": 143918593,
+      "npc": 2658,
+      "cell": 287,
+      "orientation": 3,
+      "why": "XLII after the fight (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»). INFERRED cell: where his group stood in the boss room."
+    },
+    {
+      "map": 144706560,
+      "npc": 2722,
+      "cell": 221,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: idle Trentytres (Trantroa Desoeuvre) at the Present Day [6,1], right of the hourglass tower (screenshot of the talk and overview picture; cell read off the picture against the map drawing, about one cell of error)."
+    },
+    {
+      "map": 144835584,
+      "npc": 2720,
+      "cell": 186,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Trezz Grognon at the Present Day [2,1], beside the left clock (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 144703490,
+      "npc": 2721,
+      "cell": 345,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Vindeux Affable at the Present Day [3,2], on the ring beside the tree (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 144836610,
+      "npc": 2719,
+      "cell": 275,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Seith Psychologue at the Present Day [1,2], south of the hourglass tower (picture of the talk). Cell read off the picture."
     }
   ]
 }

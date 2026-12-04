@@ -2474,6 +2474,106 @@
    "toCell": 371,
    "criterion": "Qa=2120&Qo>15937&Qo<15941",
    "why": "«Entrar en la faille de la izquierda» (Dofus pour les noobs, «Rêves translucides»): the crack of the Dyna Mine's second map leads to the Arch of Vili (202899464). INFERRED: element 518002 (the cyan crack seen in the client) and the arrival cell; not captured."
-  }
+  },
+    {
+      "map": 99091979,
+      "element": 474860,
+      "cell": 242,
+      "gfx": 37749,
+      "type": -1,
+      "skill": 184,
+      "toMap": 99093003,
+      "toCell": 401,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): the tile rooms before Henual's room. Door of the first tile room into the second. INFERRED: the landing cell copies the first passage's (99090955 -> 99091979 lands on 401)."
+    },
+    {
+      "map": 99093003,
+      "element": 474857,
+      "cell": 242,
+      "gfx": 37749,
+      "type": -1,
+      "skill": 184,
+      "toMap": 99094027,
+      "toCell": 399,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): the tile rooms before Henual's room. Door of the second tile room into Henual's room (99094027). INFERRED landing cell."
+    },
+    {
+      "map": 99091979,
+      "element": 505807,
+      "cell": 402,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99090955,
+      "toCell": 300,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 99091979,
+      "element": 505808,
+      "cell": 415,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99090955,
+      "toCell": 300,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 99093003,
+      "element": 504551,
+      "cell": 415,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99091979,
+      "toCell": 244,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 99093003,
+      "element": 504552,
+      "cell": 429,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99091979,
+      "toCell": 244,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 99094027,
+      "element": 504562,
+      "cell": 345,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99093003,
+      "toCell": 244,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 99094027,
+      "element": 504563,
+      "cell": 358,
+      "gfx": 3518,
+      "type": -1,
+      "skill": 114,
+      "toMap": 99093003,
+      "toCell": 244,
+      "why": "Quest 1585 (DPLN, De fil en aiguille): way BACK through the tile rooms. The 2.73 world graph has floor passages 99091979 cell 402 -> 99090955, 99093003 cell 415 -> 99091979, 99094027 cell 345 -> 99093003; the 3.6 client has them as the pitchfork elements (gfx 3518). Both forks of a room lead to the same place; the landing cell is INFERRED (a walkable cell by the door: the graph's cell 280 is not walkable in these maps). "
+    },
+    {
+      "map": 144442368,
+      "element": 486724,
+      "cell": 254,
+      "gfx": 48688,
+      "type": 0,
+      "skill": 114,
+      "toMap": 145753601,
+      "toCell": 246,
+      "criterion": "Qa=1601&Qo>9210&Qo<9212",
+      "why": "1601 9211: after Farah holds the guards (9210) the doorway of the [4,-4] building (circled in the guide's picture, Dofus pour les noobs, «Les sables du temps»: «Rentrez dans le repère et cliquez sur la sorte de piédestal») opens into the dagger's room 145753601; otherwise the element keeps the world graph's link to [3,-4]. Landing cell 246 is a walkable cell by the room's left side, INFERRED."
+    }
   ]
 }

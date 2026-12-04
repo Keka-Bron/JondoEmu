@@ -462,6 +462,28 @@
    "toMap": 203688196,
    "toCell": 136,
    "why": "Sanctuary of Last Hope, library: the left strip leads back to Martalo's room (203688196, its left neighbour in MapScrolls). Dofus pour les noobs: «retournez à gauche et parlez de nouveau à Martalo». INFERRED cells: 70, the foot of the stairs at the top left, the nearest cell the client walks to on that side."
-  }
+  },
+    {
+      "map": 144965632,
+      "cell": 170,
+      "toMap": 145228291,
+      "toCell": 343,
+      "criterion": "Qa=1585",
+      "why": "Chemins d'hier [3,6]: the foot of the waterfall (cells 142-170 of the drawing) hides the secret passage to Henual's cave (Dofus pour les noobs, De fil en aiguille: take the secret passage behind the waterfall). The waterfall has no interactive element in the client map. INFERRED: the cell (the one right under the fall) and the landing cell 343, Henual's cell. Only while quest 1585 is under way."
+    },
+    {
+      "map": 145228291,
+      "cell": 478,
+      "toMap": 144965632,
+      "toCell": 184,
+      "why": "Cave of the past [3,6]: the open lower-left edge of the cave leads back out to Chemins d'hier [3,6], below the waterfall. INFERRED cells (no neighbour links in the client data)."
+    },
+    {
+      "map": 145229315,
+      "cell": 478,
+      "toMap": 144965632,
+      "toCell": 184,
+      "why": "Closed-tear twin of the cave of the past [3,6]: same way back out as 145228291. INFERRED cells."
+    }
   ]
 }
