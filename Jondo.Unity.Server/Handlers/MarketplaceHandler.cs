@@ -246,9 +246,11 @@ namespace Jondo.Unity.Server.Handlers
             // Nothing past its time is shown: a lot can run out while the window is open.
             await SweepExpiredAsync();
             var offers = MarketplaceListings.OffersOf(house, gid);
-            await me.SendAsync(new Game.ExchangeBidHouseItemListEvent(type, gid, offers.Select(o =>
-                new Game.BidExchangerObject(o.Id, Effects(o.Effects, o.Gid), o.Gid, o.Prices)).ToArray()));
+            await me.SendAsync(ItemOffers(type, gid, offers));
         }
+
+        internal static Game.ExchangeBidHouseItemListEvent ItemOffers(int type, int gid, IEnumerable<MarketplaceListings.OfferView> offers)
+            => new(type, gid, offers.Select(o => new Game.BidExchangerObject(o.Id, Effects(o.Effects, o.Gid), o.Gid, o.Prices)).ToArray());
 
         /// <summary>kbz: an item's prices for whoever is about to sell it (kcq).</summary>
         public static async Task PriceAsync(GameSession me, Game.ExchangeBidHousePriceRequest request)

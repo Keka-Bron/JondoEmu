@@ -111,7 +111,7 @@ namespace Jondo.Unity.Server.Bots
             {
                 using (await session.EnterTurnAsync())
                 using (SessionContext.Push(session))
-                    await TeleportHandler.ToMapAsync(session.Stream!, post.Map, post.Cell);
+                    await TeleportHandler.ToMapAsync(session, post.Map, post.Cell);
                 return;
             }
             if (session.State.CellId != post.Cell) await WalkToAsync(session, post.Cell, stop);

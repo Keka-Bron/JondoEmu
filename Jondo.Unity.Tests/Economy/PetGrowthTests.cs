@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -84,7 +85,8 @@ namespace Jondo.Unity.Tests.Economy
             {
                 Id = 1, Gid = gid, ItemType = itemType, Effects = pet.Effects, Prices = [1]
             };
-            var offers = ProtoMessage.Parse(MarketplaceProtocol.BuildItemOffers(itemType, gid, [offer]));
+            var packet = new GameCodec().Encode(new GameFrame(MarketplaceHandler.ItemOffers(itemType, gid, [offer])));
+            var offers = ProtoMessage.Parse(ConnectionProtocol.ReadPayload(packet, Op.Kbt)!);
             var parsedOffer = ProtoMessage.Parse(offers.Fields.Single(field => field.FieldNumber == 3).BytesValue);
             var effects = parsedOffer.Fields.Where(field => field.FieldNumber == 4)
                 .Select(field => ProtoMessage.Parse(field.BytesValue)).ToArray();
