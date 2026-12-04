@@ -2574,6 +2574,17 @@
       "toCell": 246,
       "criterion": "Qa=1601&Qo>9210&Qo<9212",
       "why": "1601 9211: after Farah holds the guards (9210) the doorway of the [4,-4] building (circled in the guide's picture, Dofus pour les noobs, «Les sables du temps»: «Rentrez dans le repère et cliquez sur la sorte de piédestal») opens into the dagger's room 145753601; otherwise the element keeps the world graph's link to [3,-4]. Landing cell 246 is a walkable cell by the room's left side, INFERRED."
+    },
+    {
+      "map": 185861123,
+      "element": 511464,
+      "cell": 262,
+      "gfx": 3507,
+      "type": -1,
+      "skill": 114,
+      "toMap": 185861122,
+      "toCell": 487,
+      "why": "The Cracklers' Mountain [-4,-6], at the foot of the stairs down the cliff from [-4,-7]: the stairs (511463, gfx 12221) are drawn over both maps, on 185861122's bottom-right path (559) and over this map's cliff (52, the same column as this doorway), and nothing of the cliff can be walked. The 2.73 graph does not know these maps, so the doorway led nowhere, and a player who came down the stairs (landing on the meadow) only had its left border, onto the ledge 185860611 and back: stuck. Up the stairs to the top of 185861122's path. Type -1 and skill 114 as the world's other sun passages. INFERRED way and landing (487, the walkable cell nearest to where a player measured walking down, 543)."
     }
   ]
 }
