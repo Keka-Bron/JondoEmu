@@ -314,6 +314,9 @@ namespace Jondo.Unity.Tests.Quests
                         // Nor another alignment's errand, closed by a criterion when it is not the
                         // character's («¡Maldición!»): the engine would never close that one.
                         bringsOut |= binding.Kind == QuestBindingKind.Objectives && binding.Criterion.Length > 0;
+                        // Nor a talk the guide makes a fight (1584's timorous Vintydés): the hello
+                        // leaves it to the won fight (Quests.CompleteNpcObjectiveAsync).
+                        bringsOut |= binding.Kind == QuestBindingKind.Beat && objective.NpcId != 0;
                         if (objective.TypeId != QuestCatalogue.FreeText && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
                         {

@@ -14211,6 +14211,15 @@
    "kind": "order",
    "anyOrder": true,
    "why": "Hand-over objective of the dimensional weft (15219), given to Henual with the worms' threads in one reply (De fil en aiguille). Marked anyOrder so the catalogue's order (hand-overs first) does not hide the worm threads' elements."
+  },
+  {
+   "objective": 9309,
+   "quest": 1584,
+   "kind": "beat",
+   "monster": 3894,
+   "map": 145228291,
+   "afterObjectives": [9308],
+   "why": "«Habla con el vintydés timorato» (9309): he crossed the tear to fetch his friends and the character stops him by fighting him alone (Dofus pour les noobs, «Les origines du mal»), so the won fight against the timorous Vintydés (3894) closes it, not the hello; reply 23093 starts that fight and stays offered until it is won."
   }
   ]
 }

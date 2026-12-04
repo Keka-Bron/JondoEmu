@@ -300,6 +300,9 @@ namespace Jondo.Unity.Server.Managers
             // Authored replies and the Almanax offering handle their own hand-ins.
             if (tree?.HasReplyFor(objective.Id) == true || NpcDialogues.AnyHasReplyFor(npcId, objective.Id)) return false;
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Reply) return false;
+            // «Go and see #1» that the guide makes a fight: the win closes it, not the hello
+            // (1584's timorous Vintydes, 9309, is stopped by fighting him alone).
+            if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Beat) return false;
             if (Almanax.IsOffering(run.QuestId)
                 && (npcId == Almanax.Giver || !Handlers.AlmanaxOfferingHandler.MaySeeTheSaint(run.QuestId))) return false;
             if (objective.MapId != 0 && objective.MapId != mapId && StandsOn(npcId, objective.MapId)) return false;
