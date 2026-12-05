@@ -49,6 +49,62 @@
   ],
   "passages": [
     {
+      "map": 54658069,
+      "cell": 423,
+      "toMap": 54176556,
+      "toCell": 260,
+      "why": "Frigost village [-85,-44], Fifi de Lificha's room, the room door 538592 opens on (measured: it lands on 424): its way back out. Its two doorway elements (538584, 538585, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 260, next to door 538592's cell 246, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 54658069,
+      "cell": 437,
+      "toMap": 54176556,
+      "toCell": 260,
+      "why": "As 423: the room's other doorway cell."
+    },
+    {
+      "map": 207625216,
+      "cell": 414,
+      "toMap": 206307332,
+      "toCell": 259,
+      "why": "Pandala village [19,-27], Fifi de Lificha's room, the room door 538730 opens on (measured: it lands on 400): its way back out. Its two doorway elements (538713, 538714, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 259, next to door 538730's cell 244, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 207625216,
+      "cell": 401,
+      "toMap": 206307332,
+      "toCell": 259,
+      "why": "As 414: the room's other doorway cell."
+    },
+    {
+      "map": 207627264,
+      "cell": 386,
+      "toMap": 206307332,
+      "toCell": 164,
+      "why": "Pandala village [19,-27], the room next door, the room door 538731 opens on (measured: it lands on 358): its way back out. Its two doorway elements (538718, 538719, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 164, next to door 538731's cell 150, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 207627264,
+      "cell": 373,
+      "toMap": 206307332,
+      "toCell": 164,
+      "why": "As 386: the room's other doorway cell."
+    },
+    {
+      "map": 91752961,
+      "cell": 430,
+      "toMap": 95422466,
+      "toCell": 218,
+      "why": "Sufokia [12,24], Ripata's tavern, the room door 472525 opens on (measured: it lands on 415): its way back out. Its two doorway elements (505909, 505910, gfx 36293), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 218, next to door 472525's cell 204, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 91752961,
+      "cell": 443,
+      "toMap": 95422466,
+      "toCell": 218,
+      "why": "As 430: the room's other doorway cell."
+    },
+    {
       "map": 203685888,
       "cell": 221,
       "toMap": 203687170,
