@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -11604,14 +11604,16 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Whether a fighter stands in the way of sight on that cell: anybody alive but the one
         /// whose turn it is, who is planning where it will be and has left where it stood. In the
-        /// game a fighter blocks sight like a pillar does; without this a JondoBot shot through
+        /// game a non-invisible fighter blocks sight like a pillar does; without this a JondoBot shot through
         /// a summon or an ally as if the cell were empty.
         /// </summary>
         private static bool BlocksSight(FightInstance fight, int cell)
         {
             long planning = fight.CurrentFighter?.Id ?? 0;
             foreach (var fighter in TodosLosCombatientes(fight))
-                if (fighter.IsAlive && fighter.Id != planning && fighter.Occupies(cell)) return true;
+                if (fighter.IsAlive && fighter.Id != planning && fighter.Occupies(cell)
+                    && !Managers.MonsterTactics.IsInvisible(fighter))
+                    return true;
             return false;
         }
 
