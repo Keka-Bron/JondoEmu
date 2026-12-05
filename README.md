@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://discord.gg/NMtXeTnkr"><img src="https://img.shields.io/badge/Discord-Join%20the%20Jondo%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Jondo Discord server"></a>
+</p>
+
+> 💬 **Want to test or contribute?** Join the [Jondo Discord server](https://discord.gg/NMtXeTnkr) to report bugs, try new builds and talk about development.
+
 High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11)** written in C# (**.NET 10**), with decoupled modular projects, a SQLite data layer, a combat engine driven entirely by client data — PvM, duels and Koliseo — a cross-platform launcher and a world editor.
 
 > ⚠️ **Runs against Dofus 3 clients 3.6.10.11 and 3.6.10.10.** The live game is on 3.6.11.12, so the
