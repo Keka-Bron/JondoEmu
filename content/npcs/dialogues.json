@@ -64751,7 +64751,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Jailer Liejo (3856), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): «Ofrecerle una cerveza» (33064) then «¿Quieres que te releve?» (33059) and the beer (2044) is handed over by 33058. INFERRED chain. NOT DONE: the Bontarian variant (33061) needs the alignment criterion."
+      "why": "As the official server says it, with no quest under way. Jailer Liejo (3856), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): «Hold out a beer.» (33064) then «Offer to take over.» (33059) and the beer (2044) is handed over by 33058. INFERRED chain. NOT DONE: the Bontarian variant (33061) needs the alignment criterion."
     },
   {
       "npc": 4044,
@@ -66749,7 +66749,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. Yaimes Kooc (1600) (Dofus pour les noobs, «Collier de perles en vinaigrette» / «Pattes aux œufs frais»): «Entregarle los objetos que te pidieron» (13487) hands over the 10 Sand Pearls (941) or the 5 scarab-bug eggs (942) and ends in 12009. The pearls come from the shore shells (skill 215, graphic 1953 elements of the Sufokian gulf shore, INFERRED as the shells)."
+      "why": "As the official server says it, with no quest under way. Yaimes Kooc (1600) (Dofus pour les noobs, «Collier de perles en vinaigrette» / «Pattes aux œufs frais»): «Hand over the desired items.» (13487) hands over the 10 Sand Pearls (941) or the 5 scarab-bug eggs (942) and ends in 12009. The pearls come from the shore shells (skill 215, graphic 1953 elements of the Sufokian gulf shore, INFERRED as the shells)."
     },
   {
       "npc": 1601,
@@ -66905,7 +66905,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. Mage Llanes (1601) (Dofus pour les noobs, «Comment se mettre au jus»): «Darle el jugo de gelatina» (13515) hands over the 10 Concentrated Jelly Juice (13294) and ends in 12022."
+      "why": "As the official server says it, with no quest under way. Mage Llanes (1601) (Dofus pour les noobs, «Comment se mettre au jus»): «Hand over the Jelly Juice.» (13515) hands over the 10 Concentrated Jelly Juice (13294) and ends in 12022."
     },
   {"npc": 711, "map": 0, "opening": 4557, "lines": [{"message": 4557, "choices": [{"reply": 23658, "next": 19748}, {"reply": 23661, "next": 19750}, {"reply": 28970, "next": 24582, "buyItem": 7517, "buyPrice": 20}, {"reply": 29160, "next": 24263, "quest": 1752, "holds": 7517}, {"reply": 28972, "quest": 1746, "next": 24075, "beforeObjective": 11126}]}, {"message": 19748, "choices": [{"reply": 23657}]}, {"message": 19750, "choices": [{"reply": 23660, "next": 19751}]}, {"message": 19751, "choices": []}, {"message": 24582, "choices": []}, {"message": 24263, "choices": [{"reply": 29159, "next": 24264}]}, {"message": 24264, "choices": [{"reply": 29158, "next": 24265}]}, {"message": 24265, "choices": [{"reply": 29157, "next": 24266, "completes": 11202, "params": [[30, 11202]]}]}, {"message": 24266, "choices": []}, {"message": 24075, "choices": [{"reply": 28970, "quest": 1746, "next": 24076, "buyItem": 7517, "buyPrice": 5}, {"reply": 28971, "quest": 1746}]}, {"message": 24076, "choices": [{"reply": 28969, "quest": 1746, "next": 24077}]}, {"message": 24077, "choices": [{"reply": 28968, "quest": 1746}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
@@ -68932,7 +68932,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. 1804: «¿Qué te trae por aquí?» (30209) -> 25158; the reply chain 30207, 30206, 30208, 30205 and «De acuerdo. Me pongo al servicio de Otomai» (30204) starts it (25163); «Informar sobre la especia» (30240) is the final report (25190). Dofus pour les noobs («L'Épice rit») Fix: only «De acuerdo. Me pongo al servicio de Otomai» (30204) starts 1804. Fix: the intro chain 30206, 30208, 30205 carries no quest gate."
+      "why": "As the official server says it, with no quest under way. 1804: «Ask her what she's doing here.» (30209) -> 25158; the reply chain 30207, 30206, 30208, 30205 and «Agree to enter Otomai's service.» (30204) starts it (25163); «Make your report about Spice.» (30240) is the final report (25190). Dofus pour les noobs («L'Épice rit») Fix: only «Agree to enter Otomai's service.» (30204) starts 1804. Fix: the intro chain 30206, 30208, 30205 carries no quest gate."
     },
   {
       "npc": 3556,
@@ -68966,7 +68966,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. 1804: «Me envía Idarfen Madjika» (30214) -> 25169, «Vale, voy a ver a Bashar Daukar» (30213) closes 11755; «Hablar de los experimentos de la corporación Parafrascos» (31555) -> 26307 -> 26308, closes 11761. Dofus pour les noobs («L'Épice rit»)"
+      "why": "As the official server says it, with no quest under way. 1804: «Explain that Idarfen Madjika sent you.» (30214) -> 25169, «Go and find Bashar Daukar.» (30213) closes 11755; «Discuss the Umphialla Corporation's experiments.» (31555) -> 26307 -> 26308, closes 11761. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3538,
@@ -69019,7 +69019,7 @@
           "choices": []
         }
       ],
-      "why": "Charlot Darvin (1797): «¿Qué quieres?» (30120, 'Lui demander ce qu'il veut') -> the spice (25103); «Voy a ayudarte» (30119) starts it; «Comunicarle tus observaciones» (30122) ends it (25105). Dofus pour les noobs («Faune pimentée») 1804: «Hablar de los experimentos de la corporación Parafrascos» (31549) -> 26301 -> 26302, «Gracias por la información» (31547) closes 11762 (26303). Dofus pour les noobs («L'Épice rit»)"
+      "why": "Charlot Darvin (1797): «What do you want?» (30120, 'Lui demander ce qu'il veut') -> the spice (25103); «Agree to help.» (30119) starts it; «Report your observations.» (30122) ends it (25105). Dofus pour les noobs («Faune pimentée») 1804: «Discuss the Umphialla Corporation's experiments.» (31549) -> 26301 -> 26302, «Thanks for the information.» (31547) closes 11762 (26303). Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3533,
@@ -69055,7 +69055,7 @@
           "choices": []
         }
       ],
-      "why": "Tom Dapi, Saharach [14,-56] (1798): «Para ser vendedor de manzanas, tienes muy pocas» (30178) -> his lost cargo (25141); «Yo te ayudo, hombre» (30177) starts it; «Aquí tienes la mercancía perdida» (30181) hands the crate over (25143). Dofus pour les noobs («Chargement déserté»)"
+      "why": "Tom Dapi, Saharach [14,-56] (1798): «Say that for an Api seller, he doesn't have very many Apis.» (30178) -> his lost cargo (25141); «Offer to help.» (30177) starts it; «Give him the lost merchandise.» (30181) hands the crate over (25143). Dofus pour les noobs («Chargement déserté»)"
     },
   {
       "npc": 3537,
@@ -69161,7 +69161,7 @@
           "choices": []
         }
       ],
-      "why": "Ovée Hache, Sabloon [15,-57]: the capture's no-quest line plus the contract of 1810 (Carl Eric's water trade): «Te propongo un trato» (30952) -> 25822, «Explicar maliciosamente que es una oferta temporal» (30980), «Claro que sí. Yo la aceptaría» (30981), «Aquí tienes el contrato» (30983) signs it (25825, objective 11841). The lines of 1794 and 1800 are to be added with extend(). Dofus pour les noobs («L'eau douce ou l'eau dure») 1794: «Ask about her recent promotion» (29986) -> Bab Morone's disappearance (25001); «Offer to help find Bab» (29988) starts it; «Tell them that Bab is fine» (29990) closes 11710. Dofus pour les noobs («L'allégorie de la taverne»)."
+      "why": "Ovée Hache, Sabloon [15,-57]: the capture's no-quest line plus the contract of 1810 (Carl Eric's water trade): «Te propongo un trato» (30952) -> 25822, «Cunningly explain that it is a limited-time offer.» (30980), «Encourage them to accept it.» (30981), «Show the contract to be signed.» (30983) signs it (25825, objective 11841). The lines of 1794 and 1800 are to be added with extend(). Dofus pour les noobs («L'eau douce ou l'eau dure») 1794: «Ask about her recent promotion» (29986) -> Bab Morone's disappearance (25001); «Offer to help find Bab» (29988) starts it; «Tell them that Bab is fine» (29990) closes 11710. Dofus pour les noobs («L'allégorie de la taverne»)."
     },
   {
       "npc": 3578,
@@ -69210,7 +69210,7 @@
           "choices": [
             { "reply": 30210, "next": 25165 },
             { "reply": 30270, "next": 25215 },
-            { "reply": 30212, "next": 25166, "quest": 1804, "criterion": "Qa=1804&Qo>0&Qo<11754" },
+            { "reply": 30212, "next": 25166, "quest": 1804, "criterion": "Qa=1804&Qo<11754" },
             { "reply": 30226, "next": 25177, "quest": 1804, "criterion": "Qa=1804&Qo>11763&Qo<11764" },
             { "reply": 30237, "next": 25188, "quest": 1804, "criterion": "Qa=1804&Qo>11768&PO=18346", "takes": 18346 }
           ]
@@ -69288,7 +69288,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. 1804: «Te ofrezco mis servicios» (30212) -> 25166, «Hablarle de tus logros» (30211) -> 25167 closes 11754; «¿Qué me puedes decir de la especia?» (30226) -> 25177 -> 25178, «Me voy a buscar al entomólogo» (30224) closes 11764; «Ben Tomos ya está a salvo» (30237) -> 25188 takes the follower item. Dofus pour les noobs («L'Épice rit»)"
+      "why": "As the official server says it, with no quest under way. 1804: «Offer your services.» (30212) -> 25166, «Relate your adventure.» (30211) -> 25167 closes 11754; «Find out more about Spice.» (30226) -> 25177 -> 25178, «Go find the entomologist.» (30224) closes 11764; «Announce the rescue of Bento Mology.» (30237) -> 25188 takes the follower item. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3516,
@@ -69336,7 +69336,7 @@
           "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. 1804: «Hablar de los experimentos de la corporación Parafrascos» (31552) -> 26304 -> 26305, «Tratar de ponerle fin a su diatriba» (31550) closes 11763 (26306). Dofus pour les noobs («L'Épice rit»)"
+      "why": "As the official server says it, with no quest under way. 1804: «Discuss the Umphialla Corporation's experiments.» (31552) -> 26304 -> 26305, «Try to stop their diatribe.» (31550) closes 11763 (26306). Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3635,
@@ -69378,7 +69378,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. 1804: «Me envía Bárbara Kis» (30216) -> 25171, «Me presento voluntario» (30215) -> 25172 closes 11756; after the fight «Contarle el combate contra las yenapardas» (30223) -> 25176, «Aprovechar el descanso...» (30222) closes 11760. Dofus pour les noobs («L'Épice rit»)"
+      "why": "As the official server says it, with no quest under way. 1804: «Explain that Barbara Kis sent you.» (30216) -> 25171, «Volunteer.» (30215) -> 25172 closes 11756; after the fight «Talk about the battle with the Leopenas.» (30223) -> 25176, «Take advantage of the short reprieve to speak with the members of the Corporation.» (30222) closes 11760. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3524,
@@ -69561,7 +69561,7 @@
           ]
         }
       ],
-      "why": "Carl Eric, Saharach [17,-58] (1810): ¿Qué te trae aquí? (30256) -> his water trade (25795); «Vale» (30943) starts it; traces found (30944) -> the springs (25797); the sample (30946) -> the offer (25798-25801): declining (30949) ends it, accepting (30951) gives the contract (30986) for Ovée Hache; the contract handed back (30989) -> 25829/25830 and the 10,000 kamas (30991). Dofus pour les noobs («L'eau douce ou l'eau dure»)"
+      "why": "Carl Eric, Saharach [17,-58] (1810): ¿Qué te trae aquí? (30256) -> his water trade (25795); «Accept.» (30943) starts it; traces found (30944) -> the springs (25797); the sample (30946) -> the offer (25798-25801): declining (30949) ends it, accepting (30951) gives the contract (30986) for Ovée Hache; the contract handed back (30989) -> 25829/25830 and the 10,000 kamas (30991). Dofus pour les noobs («L'eau douce ou l'eau dure»)"
     },
   {
       "npc": 3560,
@@ -69932,7 +69932,7 @@
           "choices": []
         }
       ],
-      "why": "Sydney Fax at the Pikantina [15,-64] (1799): «Y cómo es que no tienes nada que hacer» (30185) -> her lost amulet (25145-25146); «Puedo ir a buscar un amuleto yo» (30183) -> the bone piles (25147); «Ir en busca del hueso de la buena suerte» (30182) starts it, «Toma: el hueso de la buena suerte» (30186) hands it over (25148). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"
+      "why": "Sydney Fax at the Pikantina [15,-64] (1799): «And how come you have nothing to do?» (30185) -> her lost amulet (25145-25146); «Offer to go find a lucky charm for them.» (30183) -> the bone piles (25147); «Begin looking for the lucky bone charm.» (30182) starts it, «Give them the lucky bone charm.» (30186) hands it over (25148). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"
     },
   {
       "npc": 3521,
@@ -110425,7 +110425,7 @@
           ]
         }
       ],
-      "why": "The apple crate (1798 11736): taking it (31696) draws the desert fauna (26414), «Defenderte» (31695) starts the fight with the crate (4673) at your side. Dofus pour les noobs («Chargement déserté»)"
+      "why": "The apple crate (1798 11736): taking it (31696) draws the desert fauna (26414), «Relax.» (31695) starts the fight with the crate (4673) at your side. Dofus pour les noobs («Chargement déserté»)"
     },
     {
       "npc": 3597,
@@ -110439,7 +110439,7 @@
           ]
         }
       ],
-      "why": "Droopica at his culture [14,-58] spot: «Creo haber encontrado el lugar ...» (31857) ticks objective 12162. Dofus pour les noobs («Sur la piste de Droupik»)"
+      "why": "Droopica at his culture [14,-58] spot: «Say you think you found the place...» (31857) ticks objective 12162. Dofus pour les noobs («Sur la piste de Droupik»)"
     },
     {
       "npc": 3597,
@@ -110453,7 +110453,7 @@
           ]
         }
       ],
-      "why": "Droopica at his view [12,-65] spot: «Creo haber encontrado el lugar ...» (31858) ticks objective 12163. Dofus pour les noobs («Sur la piste de Droupik»)"
+      "why": "Droopica at his view [12,-65] spot: «Say you think you found the place...» (31858) ticks objective 12163. Dofus pour les noobs («Sur la piste de Droupik»)"
     },
     {
       "npc": 3597,
@@ -110467,7 +110467,7 @@
           ]
         }
       ],
-      "why": "Droopica at his green [5,-69] spot: «Creo haber encontrado el lugar ...» (31859) ticks objective 12164. Dofus pour les noobs («Sur la piste de Droupik»)"
+      "why": "Droopica at his green [5,-69] spot: «Say you think you found the place...» (31859) ticks objective 12164. Dofus pour les noobs («Sur la piste de Droupik»)"
     },
     {
       "npc": 3527,
@@ -110505,7 +110505,7 @@
           "choices": []
         }
       ],
-      "why": "Bill Ikid, Sabloon [15,-57] (1795): «Vale. Oye, ¿quién eres?» (30013) -> the bandits' club (25023) -> Alí has not come (25024, the step dialog); «Haré todo lo que esté en mi mano» (30011) starts it, «He detenido a Alí a tiempo» (30033) hands it in (25034). The 1794 lines (Ovée Hache's clue quest) are to be added to this tree later. Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+      "why": "Bill Ikid, Sabloon [15,-57] (1795): «Accept, and ask them who they are.» (30013) -> the bandits' club (25023) -> Alí has not come (25024, the step dialog); «Tell him that you will do everything in your power.» (30011) starts it, «Tell them that you stopped Ali Babaorom in time.» (30033) hands it in (25034). The 1794 lines (Ovée Hache's clue quest) are to be added to this tree later. Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
     },
     {
       "npc": 3535,
@@ -110532,7 +110532,7 @@
           "choices": []
         }
       ],
-      "why": "Chus Pachups (1795): the stolen lollipop (25026, objective 11750 on 30015); «Toma: tu piruleta» (30029) hands it back (25033). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+      "why": "Chus Pachups (1795): the stolen lollipop (25026, objective 11750 on 30015); «Give them back their lolly.» (30029) hands it back (25033). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
     },
     {
       "npc": 3536,
@@ -110565,7 +110565,7 @@
           "choices": []
         }
       ],
-      "why": "Don Pepe Enjeé (1795): the stolen lucky shovel (25028), «Voy a ayudarte» (30019) ticks 11713 and sends the character north (25029); «Toma: tu pala» (30026) hands it back (25032). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+      "why": "Don Pepe Enjeé (1795): the stolen lucky shovel (25028), «Agree to help.» (30019) ticks 11713 and sends the character north (25029); «Give them back their shovel.» (30026) hands it back (25032). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
     },
     {
       "npc": 3531,
@@ -110603,7 +110603,7 @@
           ]
         }
       ],
-      "why": "Alí Babalrón at [16,-59] (1795): challenged (30022), «¡Devuelve lo que has robado!» (30050) starts the fight; after it he surrenders (25046) and returns the lollipop and shovel (25047). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») Reply 30049 closes 11716 and hands over the lollipop (18328) and the shovel (18329)."
+      "why": "Alí Babalrón at [16,-59] (1795): challenged (30022), «Ask them to return the stolen items.» (30050) starts the fight; after it he surrenders (25046) and returns the lollipop and shovel (25047). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») Reply 30049 closes 11716 and hands over the lollipop (18328) and the shovel (18329)."
     },
     {
       "npc": 3519,
@@ -110863,7 +110863,7 @@
           "choices": []
         }
       ],
-      "why": "Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «Acepto» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («Te voy a indicar dónde...») follows the acceptance. Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «Acepto» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («Te voy a indicar dónde...») follows the acceptance."
+      "why": "Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «I accept.» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («I will show you where...») follows the acceptance. Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «I accept.» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («I will show you where...») follows the acceptance."
     },
     {
       "npc": 3846,
@@ -110922,7 +110922,7 @@
           ]
         }
       ],
-      "why": "Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «¡En cuadro!/¡En T!/¡En L!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists. Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «¡En cuadro!/¡En T!/¡En L!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists."
+      "why": "Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «In a square!/In a T-shape!/In an L-shape!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists. Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «In a square!/In a T-shape!/In an L-shape!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists."
     },
     {
       "npc": 3851,
@@ -110937,7 +110937,7 @@
           ]
         }
       ],
-      "why": "Trouble-making chafer (3851) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32848) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3851) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32848) starts the fight of the four chafers (DPLN); the other reply waits."
+      "why": "Trouble-making chafer (3851) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32848) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3851) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32848) starts the fight of the four chafers (DPLN); the other reply waits."
     },
     {
       "npc": 3852,
@@ -110952,7 +110952,7 @@
           ]
         }
       ],
-      "why": "Trouble-making chafer (3852) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32850) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3852) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32850) starts the fight of the four chafers (DPLN); the other reply waits."
+      "why": "Trouble-making chafer (3852) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32850) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3852) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32850) starts the fight of the four chafers (DPLN); the other reply waits."
     },
     {
       "npc": 3853,
@@ -110967,7 +110967,7 @@
           ]
         }
       ],
-      "why": "Trouble-making chafer (3853) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32852) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3853) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32852) starts the fight of the four chafers (DPLN); the other reply waits."
+      "why": "Trouble-making chafer (3853) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32852) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3853) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32852) starts the fight of the four chafers (DPLN); the other reply waits."
     },
     {
       "npc": 3854,
@@ -110982,7 +110982,7 @@
           ]
         }
       ],
-      "why": "Trouble-making chafer (3854) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32854) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3854) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32854) starts the fight of the four chafers (DPLN); the other reply waits."
+      "why": "Trouble-making chafer (3854) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32854) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3854) at the ceremony: «Put an end to any and all desires to disturb the ceremony.» (32854) starts the fight of the four chafers (DPLN); the other reply waits."
     },
     {
       "npc": 3855,
@@ -111053,7 +111053,7 @@
           ]
         }
       ],
-      "why": "Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Hacerse el muerto» with 32876. INFERRED: every link, one reply per message as in the client's lists. Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Hacerse el muerto» with 32876. INFERRED: every link, one reply per message as in the client's lists."
+      "why": "Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Little Death» with 32876. INFERRED: every link, one reply per message as in the client's lists. Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Little Death» with 32876. INFERRED: every link, one reply per message as in the client's lists."
     },
     {
       "npc": 3857,
@@ -111092,7 +111092,7 @@
           ]
         }
       ],
-      "why": "Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «Acepto» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves. Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «Acepto» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves."
+      "why": "Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «I accept.» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves. Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «I accept.» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves."
     },
     {
       "npc": 3558,
@@ -111125,7 +111125,7 @@
           ]
         }
       ],
-      "why": "Francisco Secha (en: Guillaume Oisson), the convoy chief at [15,-59] (1804): «¿Cómo es que esas criaturas están bloqueando el convoy?» (30219) -> 25174 closes 11758; «Repeler a las yenapardas» (30217) starts the fight of 8 yenapardas; «Vía libre» (30221) after it (25175). Dofus pour les noobs («L'Épice rit»)"
+      "why": "Francisco Secha (en: Guillaume Oisson), the convoy chief at [15,-59] (1804): «Ask how these creatures manage to block the convoy.» (30219) -> 25174 closes 11758; «Repel the Leopenas.» (30217) starts the fight of 8 yenapardas; «Show the unobstructed path.» (30221) after it (25175). Dofus pour les noobs («L'Épice rit»)"
     },
     {
       "npc": 3559,
@@ -111194,7 +111194,7 @@
           ]
         }
       ],
-      "why": "Bento Mology (es Ben Tomos) at [19,-60] (1804): the thirsty scientist (25179-25182); «Forzarlo a beber para que se recupere» (30235) hands over 5 drinking water and the fairy potion (11766, 11767); «Asegurar su regreso» (30231/30236) gives the follower item 18346 for the escort (11768). Dofus pour les noobs («L'Épice rit»)"
+      "why": "Bento Mology (es Ben Tomos) at [19,-60] (1804): the thirsty scientist (25179-25182); «Force them to drink to help them get back on their feet.» (30235) hands over 5 drinking water and the fairy potion (11766, 11767); «Make sure they return safely.» (30231/30236) gives the follower item 18346 for the escort (11768). Dofus pour les noobs («L'Épice rit»)"
     }
   ]
 }

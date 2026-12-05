@@ -14398,49 +14398,49 @@
   {"objective": 17037, "quest": 2201, "kind": "click", "elements": [{"map": 210633218, "element": 520854}], "lots": {"token": 24004, "count": 6, "each": 5, "anyOf": [23825, 23824, 23903, 23902]}, "showsNpc": 6036, "why": "«Find the Wukin Yokianzhi in the Kingdom of Ink» (871365): the Black Fire Well [-2,-3]: six Wukin's Thirst (24004) on the first look, then six lots of five gatherables of the realm and one Thirst each; the Wukin yokianzhi comes out when the thirst is quenched. Dofus pour les noobs («Deux souffles, une inspiration»)."},
   {"objective": 17038, "quest": 2201, "kind": "beat", "monsters": [6488, 6555, 6556, 6557], "map": 210633218, "afterObjectives": [17037], "gives": [{"item": 23815, "count": 1}], "why": "«Survive the attack by the Chtiger's Fist to get the Wukin silhouette» (876320): the fight against Imorok and the three Black Palma beings, alone with two protective yokianzhi; the Wukin's silhouette (23815) is the reward («Une fois le combat terminé, vous obtenez 1 x Silhouette du Wukin»). Dofus pour les noobs («Deux souffles, une inspiration»)."},
   {"objective": 17045, "quest": 2201, "kind": "click", "elements": [{"map": 210765058, "element": 520853}], "requires": [{"item": 23794, "count": 1}], "spends": true, "showsNpc": 6037, "why": "«Find the Wukang Yokianzhi in the Kingdom of Paper» (871437): the White Fire Well [1,2] takes the Offering to the Wukang (23794) made by hand; the Wukang yokianzhi appears. Dofus pour les noobs («Deux souffles, une inspiration»)."},
-  {"objective": 11727, "quest": 1797, "kind": "beat", "monster": 4663, "why": "«Prueba la especia» (1797 objective 11727): beating the three spiced animals of test subject 3539. Dofus pour les noobs («Faune pimentée»)"},
-  {"objective": 11728, "quest": 1797, "kind": "beat", "monster": 4664, "why": "«Prueba la especia» (1797 objective 11728): beating the three spiced animals of test subject 3540. Dofus pour les noobs («Faune pimentée»)"},
-  {"objective": 11730, "quest": 1797, "kind": "beat", "monster": 4665, "why": "«Prueba la especia» (1797 objective 11730): beating the three spiced animals of test subject 3541. Dofus pour les noobs («Faune pimentée»)"},
-  {"objective": 11732, "quest": 1797, "kind": "beat", "monster": 4666, "why": "«Prueba la especia» (1797 objective 11732): beating the three spiced animals of test subject 3542. Dofus pour les noobs («Faune pimentée»)"},
-  {"objective": 11736, "quest": 1798, "kind": "beat", "monster": 4619, "gives": [{"item": 18332, "count": 1}], "why": "«Defiende la caja de manzanas» (886692): the fight won, the crate (18332) is in the bag. Dofus pour les noobs («Chargement déserté»)"},
-  {"objective": 11822, "quest": 1799, "kind": "click", "elements": [{"map": 173279745, "element": 509350}], "why": "«Inspecciona el primer montón de huesos» (886752): the pile at [18,-59]. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
-  {"objective": 11824, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11822], "why": "«Inspecciona el segundo montón» (886753): the scordions of the pile at [19,-60] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
-  {"objective": 11826, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11824], "why": "«Inspecciona el tercer montón» (886754): the scordions of the pile at [19,-61] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
-  {"objective": 11827, "quest": 1799, "kind": "click", "elements": [{"map": 174326272, "element": 509353}], "afterObjectives": [11826], "gives": [{"item": 18333, "count": 1}], "why": "«Inspecciona el último montón de huesos en la mazmorra» (886755): the pile of the first room of the Cementerio de los Mastodontes hands the lucky bone (18333). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11727, "quest": 1797, "kind": "beat", "monster": 4663, "why": "«Test the spice» (1797 objective 11727): beating the three spiced animals of test subject 3539. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11728, "quest": 1797, "kind": "beat", "monster": 4664, "why": "«Test the spice» (1797 objective 11728): beating the three spiced animals of test subject 3540. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11730, "quest": 1797, "kind": "beat", "monster": 4665, "why": "«Test the spice» (1797 objective 11730): beating the three spiced animals of test subject 3541. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11732, "quest": 1797, "kind": "beat", "monster": 4666, "why": "«Test the spice» (1797 objective 11732): beating the three spiced animals of test subject 3542. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11736, "quest": 1798, "kind": "beat", "monster": 4619, "gives": [{"item": 18332, "count": 1}], "why": "«Defend the Crate of Apis from the desert fauna» (886692): the fight won, the crate (18332) is in the bag. Dofus pour les noobs («Chargement déserté»)"},
+  {"objective": 11822, "quest": 1799, "kind": "click", "elements": [{"map": 173279745, "element": 509350}], "why": "«Search the first pile of bones» (886752): the pile at [18,-59]. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11824, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11822], "why": "«Search the second pile of bones» (886753): the scordions of the pile at [19,-60] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11826, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11824], "why": "«Search the third pile of bones» (886754): the scordions of the pile at [19,-61] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11827, "quest": 1799, "kind": "click", "elements": [{"map": 174326272, "element": 509353}], "afterObjectives": [11826], "gives": [{"item": 18333, "count": 1}], "why": "«Search the last pile of bones in the dungeon» (886755): the pile of the first room of the Cementerio de los Mastodontes hands the lucky bone (18333). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
   {
    "objective": 12039,
    "quest": 1825,
    "elements": [{"map": 88086273, "element": 509573}],
    "anyOrder": true,
-   "why": "«Inspecciona una de las barcas de la bahía de Sufokia» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
   },
   {
    "objective": 12040,
    "quest": 1825,
    "elements": [{"map": 88084225, "element": 509567}],
    "anyOrder": true,
-   "why": "«Inspecciona una de las barcas de la bahía de Sufokia» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
   },
   {
    "objective": 12041,
    "quest": 1825,
    "elements": [{"map": 88083456, "element": 509568}],
    "anyOrder": true,
-   "why": "«Inspecciona una de las barcas de la bahía de Sufokia» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
   },
   {
    "objective": 12042,
    "quest": 1825,
    "elements": [{"map": 88082944, "element": 509568}],
    "anyOrder": true,
-   "why": "«Inspecciona una de las barcas de la bahía de Sufokia» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
   },
   {
    "objective": 12044,
    "quest": 1825,
    "elements": [{"map": 88081921, "element": 509570}],
    "anyOrder": true,
-   "why": "«Inspecciona una de las barcas de la bahía de Sufokia» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
   },
   {
    "objective": 12043,
@@ -14453,15 +14453,15 @@
   {"objective": 12162, "quest": 1838, "kind": "reply", "replies": [31857], "why": "1838 objective 12162: the reply 31857 to Droopica at his culture [14,-58] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
   {"objective": 12163, "quest": 1838, "kind": "reply", "replies": [31858], "why": "1838 objective 12163: the reply 31858 to Droopica at his view [12,-65] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
   {"objective": 12164, "quest": 1838, "kind": "reply", "replies": [31859], "why": "1838 objective 12164: the reply 31859 to Droopica at his green [5,-69] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
-  {"objective": 12165, "quest": 1838, "kind": "walk", "map": 176163840, "why": "1838 «Encuentra el lugar en el que Droopica no se halla» (712108): the fourth room of the Camara de Tal Kasha [12,-77], where he is not; the guide: just pass through the map. Dofus pour les noobs («Sur la piste de Droupik»)"},
-  {"objective": 11750, "quest": 1795, "kind": "reply", "replies": [30015], "why": "«Ve a buscar dónde puede estar Alí» (886690): Chus tells of the theft and Alí's way east (30015). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
-  {"objective": 11713, "quest": 1795, "kind": "reply", "replies": [30019], "afterObjectives": [11750], "why": "«Sigue buscando» (886691): Don Pepe's story and the way north (30019). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
-  {"objective": 11833, "quest": 1810, "kind": "enter", "map": 173541379, "overridesMap": true, "why": "«Encuentra las huellas de una fuente de agua» (886733): map [17,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 12165, "quest": 1838, "kind": "walk", "map": 176163840, "why": "1838 «Find where Droopik isn't» (712108): the fourth room of the Camara de Tal Kasha [12,-77], where he is not; the guide: just pass through the map. Dofus pour les noobs («Sur la piste de Droupik»)"},
+  {"objective": 11750, "quest": 1795, "kind": "reply", "replies": [30015], "why": "«Look for where Ali Babaorom might have gone» (886690): Chus tells of the theft and Alí's way east (30015). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
+  {"objective": 11713, "quest": 1795, "kind": "reply", "replies": [30019], "afterObjectives": [11750], "why": "«Keep looking» (886691): Don Pepe's story and the way north (30019). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
+  {"objective": 11833, "quest": 1810, "kind": "enter", "map": 173541379, "overridesMap": true, "why": "«Find traces of a water spring» (886733): map [17,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
   {"objective": 11834, "quest": 1810, "kind": "enter", "map": 173541891, "overridesMap": true, "why": "Same (886734): map [18,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
   {"objective": 11835, "quest": 1810, "kind": "enter", "map": 173542403, "overridesMap": true, "why": "Same (886735): map [19,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
-  {"objective": 11837, "quest": 1810, "kind": "enter", "map": 173938176, "overridesMap": true, "afterObjectives": [11836], "why": "«Fuente subterránea» (696677): the cave of [20,-61] (DPLN: «entrant dans la grotte»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
-  {"objective": 11838, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11837], "why": "«Inspecciona la fuente de agua» (696669): first click on the bone in the water hole (DPLN: «cliquez deux fois sur l'os»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
-  {"objective": 11839, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11838], "gives": [{"item": 18394, "count": 1}], "why": "«Consigue una muestra de agua» (696683): second click, the strange water sample (18394). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11837, "quest": 1810, "kind": "enter", "map": 173938176, "overridesMap": true, "afterObjectives": [11836], "why": "«Underwater spring» (696677): the cave of [20,-61] (DPLN: «entrant dans la grotte»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11838, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11837], "why": "«Inspect the water spring» (696669): first click on the bone in the water hole (DPLN: «cliquez deux fois sur l'os»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11839, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11838], "gives": [{"item": 18394, "count": 1}], "why": "«Collect a sample of water» (696683): second click, the strange water sample (18394). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
   {"objective": 11700, "quest": 1794, "kind": "enter", "map": 173939200, "why": "«Follow the trace» (699726): reaching the White Shadow's lair ([15,-60], world graph 2.73 passage 173278208 cell 106) while the Second Clue is fresh. Dofus pour les noobs («L'allégorie de la taverne»)."},
   {"objective": 11700, "quest": 1794, "onlyGives": true, "givesEach": true, "within": 2, "requires": [{"item": 18320, "count": 1}], "elements": [{"map": 173278721, "element": 509358, "item": 18321}, {"map": 173278721, "element": 509519, "item": 18321}, {"map": 173278720, "element": 509381, "item": 18322}, {"map": 173278720, "element": 509440, "item": 18322}], "why": "«Follow the trace»: the tuft of grass at [16,-59] gives the First Clue (18321) and the tree at [16,-60] the Second Clue (18322), each while the previous clue is under two minutes old; the 2 is the cave passage's «DM<2,18322» (world graph 2.73), carried back to the earlier legs. INFERRED elements. Dofus pour les noobs («L'allégorie de la taverne»)."},
   {"objective": 11702, "quest": 1794, "afterObjectives": [11701], "showsNpc": 3518, "elements": [{"map": 173939200, "element": 509371}, {"map": 173939200, "element": 509372}], "why": "«Search the cave» (699797): the bone brings Bab Morone out. INFERRED elements. Dofus pour les noobs («L'allégorie de la taverne»)."},
@@ -14473,7 +14473,7 @@
    "kind": "beat",
    "monsters": [4888, 4889, 4890, 4891],
    "afterObjectives": [12357],
-   "why": "«Vence a los aguafiestas chafers» (725614): the four trouble-making chafers (lancero, arquero, de élite, draugr: monsters 4888-4891) beaten after the priest's briefing (DPLN)."
+   "why": "«Defeat the Chafer killjoys» (725614): the four trouble-making chafers (lancero, arquero, de élite, draugr: monsters 4888-4891) beaten after the priest's briefing (DPLN)."
   },
   {
    "objective": 12365,
@@ -14481,10 +14481,10 @@
    "kind": "click",
    "elements": [{"map": 216530950, "element": 522471}],
    "afterObjectives": [12364],
-   "why": "«Busca el mecanismo» (725641): the skull sign of the map to the right of the jail (DPLN: «cliquez sur le panneau avec une tête de mort»). INFERRED element: the type -1 sign 522471 (gfx 303942), seen in the client."
+   "why": "«Look for the mechanism» (725641): the skull sign of the map to the right of the jail (DPLN: «cliquez sur le panneau avec une tête de mort»). INFERRED element: the type -1 sign 522471 (gfx 303942), seen in the client."
   },
-  {"objective": 11765, "quest": 1804, "kind": "enter", "map": 173280256, "overridesMap": true, "afterObjectives": [11764], "why": "«Busca a Ben Tomos en las Dunas de los Huesos» (886740): map [19,-60]. Dofus pour les noobs («L'Épice rit»)"},
-  {"objective": 11768, "quest": 1804, "kind": "enter", "map": 173936128, "overridesMap": true, "afterObjectives": [11767], "why": "«Escolta a Ben Tomos hasta Idarfen Madjika» (886741): the sabloon floor of Idarfen, with the follower 18346 (Bento Mology) walking along. Dofus pour les noobs («L'Épice rit»)"},
-  {"objective": 11759, "quest": 1804, "kind": "beat", "monster": 4619, "afterObjectives": [11758], "why": "«Espanta a las yenapardas» (886736): the convoy fight won. Dofus pour les noobs («L'Épice rit»)"}
+  {"objective": 11765, "quest": 1804, "kind": "enter", "map": 173280256, "overridesMap": true, "afterObjectives": [11764], "why": "«Look for Bento Mology in the Dunes of Bones» (886740): map [19,-60]. Dofus pour les noobs («L'Épice rit»)"},
+  {"objective": 11768, "quest": 1804, "kind": "enter", "map": 173936128, "overridesMap": true, "afterObjectives": [11767], "why": "«Escort Bento Mology to Idarfen Madjika» (886741): the sabloon floor of Idarfen, with the follower 18346 (Bento Mology) walking along. Dofus pour les noobs («L'Épice rit»)"},
+  {"objective": 11759, "quest": 1804, "kind": "beat", "monster": 4619, "afterObjectives": [11758], "why": "«Scare off the Leopenas» (886736): the convoy fight won. Dofus pour les noobs («L'Épice rit»)"}
   ]
 }
