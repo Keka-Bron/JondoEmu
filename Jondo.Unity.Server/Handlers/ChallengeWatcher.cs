@@ -291,6 +291,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 return;
             }
+            
+            // Summons do not fail challenges
+            if (quien.EsInvocado) return;
 
             // Zombi: exactly one MP a turn. The MP lost getting out of a tackle do not count, its
             // description says (1008205), so they are taken off what he spent.
