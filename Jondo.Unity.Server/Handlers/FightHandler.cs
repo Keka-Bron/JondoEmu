@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -4995,6 +4995,9 @@ namespace Jondo.Unity.Server.Handlers
                 glifo.SoloParaSuBando = false;
             }
             await ATodosAsync(fight, CombatActions.GlyphTriggered(dueno.Id, glifo.Id, celda, quien.Id, walkedIn: alPisar));
+
+            // Trap spent right after being triggered
+            if (glifo.SeGastaAlDispararse) await MarcaQuitadaAsync(fight, glifo);
 
             // Whatever it does counts as glyph damage on its owner's end screen, and a trap's
             // blows are a trap's (DT).
