@@ -12644,6 +12644,10 @@
   {"map": 173540352, "npc": 3603, "cell": 299, "orientation": 1, "criterion": "Qa=1813&Qo>11857&Qo<11937", "why": "Cactana anciano at [15,-65] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
   {"map": 173539844, "npc": 3604, "cell": 301, "orientation": 1, "criterion": "Qa=1813&Qo>11937&Qo<11939", "why": "Pampactus joven at [14,-61] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
   {"map": 173540352, "npc": 3568, "cell": 285, "orientation": 1, "criterion": "Qf=1806&Qf=1811&Qa!1807&Qf!1807", "why": "Laury Hion at the cavern entrance [15,-65], giver of 1807. Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."},
-  {"map": 174071808, "npc": 3568, "cell": 298, "orientation": 1, "criterion": "Qa=1807&Qo>11963&Qo<11964", "why": "Laury Hion in the cavern's last room after El Piko (1807, 11964). Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."}
+  {"map": 174071808, "npc": 3568, "cell": 298, "orientation": 1, "criterion": "Qa=1807&Qo>11963&Qo<11964", "why": "Laury Hion in the cavern's last room after El Piko (1807, 11964). Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."},
+  {"map": 135270145, "npc": 2551, "cell": 330, "orientation": 1, "criterion": "Qa=1534&Qo<8646", "why": "Weak Scoliopode [8,6] waits here (1534 objective 8646). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135268865, "npc": 2552, "cell": 300, "orientation": 1, "criterion": "Qa=1534&Qo<8797", "why": "Weak Sculucanus [7,7] waits here (1534 objective 8797). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135271169, "npc": 2553, "cell": 301, "orientation": 1, "criterion": "Qa=1534&Qo<8798", "why": "Weak Amorphid [9,6] waits here (1534 objective 8798). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135268097, "npc": 2554, "cell": 299, "orientation": 1, "criterion": "Qa=1534&Qo<8799", "why": "Weak Trechepeira [6,6] waits here (1534 objective 8799). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."}
   ]
 }

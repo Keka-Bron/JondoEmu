@@ -14203,7 +14203,30 @@
       "npc": 4351,
       "map": 188743686,
       "opening": 31542,
+      "openings": [
+        { "quest": 1963, "objective": 14149, "pending": 14161, "message": 31539 },
+        { "quest": 1963, "message": 31540 },
+        { "quest": 2470, "message": 31521 }
+      ],
       "lines": [
+        {
+          "message": 31540,
+          "choices": [
+            { "reply": 38109, "next": 31541, "quest": 1963 }
+          ]
+        },
+        {
+          "message": 31541,
+          "choices": [
+            { "reply": 38108, "quest": 1963, "beforeObjective": 14149 }
+          ]
+        },
+        {
+          "message": 31539,
+          "choices": [
+            { "reply": 38107 }
+          ]
+        },
         {
           "message": 31521,
           "choices": [
@@ -14241,12 +14264,12 @@
             { "reply": 69068 }
           ]
         },
-        { "message": 31542, "choices": [] }
+        {
+          "message": 31542,
+          "choices": []
+        }
       ],
-      "why": "The Astrub mercenary before the grocery [1,-16]: nothing unusual (31521). «La routine anodine du chevalier citadin» of Dofus pour les noobs: a new recruit of the order (51469), «a rich and influential hero» (51470: 18692); the suspicious barrels «perfectly regulation» (51473), a Sram gang paid him (51474), the vilinsekts' share, the bulk of the cargo for a barrel (51475). Official 2026-11-20 opening, for a character on no quest.",
-      "openings": [
-        { "quest": 2470, "message": 31521 }
-      ]
+      "why": "The Astrub mercenary before the grocery [1,-16]: nothing unusual (31521). «La routine anodine du chevalier citadin» of Dofus pour les noobs: a new recruit of the order (51469), «a rich and influential hero» (51470: 18692); the suspicious barrels «perfectly regulation» (51473), a Sram gang paid him (51474), the vilinsekts' share, the bulk of the cargo for a barrel (51475). Official 2026-11-20 opening, for a character on no quest. «Tournée d'inspection» (Dofus pour les noobs): gazette-reading guard (31540), told to watch instead of reading (38109, 31541), the newspaper snatched: the solo fight (38108, npc_fights.json), afterwards he gets to work (31539)."
     },
   {
       "npc": 4352,
@@ -76818,7 +76841,8 @@
           "message": 17743,
           "choices": [
             { "reply": 21262, "next": 17744, "criterion": "PL>179&(Qf=1484|(Qa=1484&Qo>8349))&Qa!1491&Qf!1491" },
-            { "reply": 21264, "quest": 1491, "completes": 8388, "params": [[30, 8388]], "next": 17746 }
+            { "reply": 21264, "quest": 1491, "completes": 8388, "params": [[30, 8388]], "next": 17746 },
+            { "reply": 22276, "next": 18635, "criterion": "PL>159&(Qf=1484|(Qa=1484&Qo>8349))&Qa!1534&Qf!1534" }
           ]
         },
         {
@@ -76852,9 +76876,20 @@
           "choices": [
             { "reply": 21263 }
           ]
+        },
+        {
+          "message": 18635,
+          "choices": [
+            { "reply": 22274, "startsQuest": 1534, "params": [[34, 1534]], "gives": 15505, "next": 18636 },
+            { "reply": 22275 }
+          ]
+        },
+        {
+          "message": 18636,
+          "choices": []
         }
       ],
-      "why": "Doctor Boing Boing in the laboratory (Dofus pour les noobs («Le maître des zaaps»): «Donnez le flacon au Docteur Gaw»): «Darle el frasco» (22907) hands over the lubricant flask (9245; 19216 his thanks and 19217 the missing corporal). INFERRED order of the replies: the client carries sentences and answers but not which go together. «Sampling» (1491, Dofus pour les noobs «Échantillonnage»): «¿Cuál es tu especialidad?» (21262) -> 17744, «¿Necesitas ayuda?» (21261) -> 17745, «Acepto la misión» (21259) starts it; «Aquí tienes las muestras» (21264) is the bring objective's hand-over (17746). Reply order INFERRED."
+      "why": "Doctor Boing Boing in the laboratory (Dofus pour les noobs («Le maître des zaaps»): «Donnez le flacon au Docteur Gaw»): «Darle el frasco» (22907) hands over the lubricant flask (9245; 19216 his thanks and 19217 the missing corporal). INFERRED order of the replies: the client carries sentences and answers but not which go together. «Sampling» (1491, Dofus pour les noobs «Échantillonnage»): «¿Cuál es tu especialidad?» (21262) -> 17744, «¿Necesitas ayuda?» (21261) -> 17745, «Acepto la misión» (21259) starts it; «Aquí tienes las muestras» (21264) is the bring objective's hand-over (17746). Reply order INFERRED. 1534: «Tell him that you were planning to take a tour of Srambad» (22276) -> 18635 (the assistant sent to catch necroticks), «Accept the mission» (22274) starts it and hands the Necrotick Capturing Net (15505), 18636 (catacombs, bring them to the outpost). Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
     },
   {
       "npc": 6720,
@@ -114230,6 +114265,85 @@
         }
       ],
       "why": "1807 Scytus, the treasurer, in the cavern's last room. First talk (11965): «¿Cuáles son las intenciones de El Piko?» (31583) -> 26334 (he says nothing) -> «Irte y ver con el rabillo del ojo dónde desemboca el pasaje...» (31578) closes it and leaves; the wrong tries 31582 -> 26335 -> 31581 -> 26336 and 31579 -> 26338 end the talk; asking again gives 26337. The dish (31588, with 18446 carried, engine takes it, 11974) -> 26339 -> 31587 -> 26340 -> 31586 -> 26341 (it burns) -> 31585 -> 26342 (bring water). The 10 waters (31595, 11975) -> 26343 -> 31594 -> 26344: the gold fever (31580 -> 26345), the cure (31593 -> 26346), what he gains (31592 -> 26347); the threat (31591) -> 26348 (10%) -> 31590 (20%) -> 26349 -> 31589 leaves. Reply order INFERRED from the message ids and DPLN. Dofus pour les noobs («Le monde entier est un cactus»)"
+    },
+    {
+      "npc": 2551,
+      "map": 0,
+      "opening": 18645,
+      "lines": [
+        {
+          "message": 18645,
+          "choices": [
+            { "reply": 22285, "quest": 1534, "criterion": "Qa=1534&Qo<8646&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1 },
+            { "reply": 22286, "quest": 1534, "criterion": "Qa=1534&Qo<8646&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1, "gives": 15510 }
+          ]
+        }
+      ],
+      "why": "Weak Scoliopode [8,6] (1534, objective 8646): «Use the capture net» is offered only with the net worn and no necrotick of this quest held (one at a time, Dofus pour les noobs («Nécrotiques, tiques, tiques»)); half the time the creature gives in (follower 15510), half the time it attacks (fight on reply 22285). Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
+    },
+    {
+      "npc": 2552,
+      "map": 0,
+      "opening": 18643,
+      "lines": [
+        {
+          "message": 18643,
+          "choices": [
+            { "reply": 22283, "quest": 1534, "criterion": "Qa=1534&Qo<8797&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1 },
+            { "reply": 22284, "quest": 1534, "criterion": "Qa=1534&Qo<8797&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1, "gives": 15512 }
+          ]
+        }
+      ],
+      "why": "Weak Sculucanus [7,7] (1534, objective 8797): «Use the capture net» is offered only with the net worn and no necrotick of this quest held (one at a time, Dofus pour les noobs («Nécrotiques, tiques, tiques»)); half the time the creature gives in (follower 15512), half the time it attacks (fight on reply 22283). Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
+    },
+    {
+      "npc": 2553,
+      "map": 0,
+      "opening": 18641,
+      "lines": [
+        {
+          "message": 18641,
+          "choices": [
+            { "reply": 22281, "quest": 1534, "criterion": "Qa=1534&Qo<8798&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1 },
+            { "reply": 22282, "quest": 1534, "criterion": "Qa=1534&Qo<8798&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1, "gives": 15515 }
+          ]
+        }
+      ],
+      "why": "Weak Amorphid [9,6] (1534, objective 8798): «Use the capture net» is offered only with the net worn and no necrotick of this quest held (one at a time, Dofus pour les noobs («Nécrotiques, tiques, tiques»)); half the time the creature gives in (follower 15515), half the time it attacks (fight on reply 22281). Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
+    },
+    {
+      "npc": 2554,
+      "map": 0,
+      "opening": 18639,
+      "lines": [
+        {
+          "message": 18639,
+          "choices": [
+            { "reply": 22279, "quest": 1534, "criterion": "Qa=1534&Qo<8799&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1 },
+            { "reply": 22280, "quest": 1534, "criterion": "Qa=1534&Qo<8799&POE15505&PO!15510&PO!15512&PO!15515&PO!15516", "random": 1, "gives": 15516 }
+          ]
+        }
+      ],
+      "why": "Weak Trechepeira [6,6] (1534, objective 8799): «Use the capture net» is offered only with the net worn and no necrotick of this quest held (one at a time, Dofus pour les noobs («Nécrotiques, tiques, tiques»)); half the time the creature gives in (follower 15516), half the time it attacks (fight on reply 22279). Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
+    },
+    {
+      "npc": 2550,
+      "map": 0,
+      "opening": 18637,
+      "lines": [
+        {
+          "message": 18637,
+          "choices": [
+            { "reply": 22278, "quest": 1534, "completes": 8800, "params": [[30, 8800]], "next": 18638, "criterion": "Qa=1534&Qo>8646&Qo>8797&Qo>8798&Qo>8799" },
+            { "reply": 22277 }
+          ]
+        },
+        {
+          "message": 18638,
+          "choices": []
+        }
+      ],
+      "why": "Doctor B'boing's Assistant at the outpost (1534): «Announce that you've captured several Necroticks» (22278) closes 8800 once the four are handed in; 18638 his thanks. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
     }
   ]
 }

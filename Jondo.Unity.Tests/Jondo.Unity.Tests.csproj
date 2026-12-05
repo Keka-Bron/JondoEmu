@@ -30,4 +30,9 @@
     <ProjectReference Include="..\Jondo.Unity.Deobfuscator\Jondo.Unity.Deobfuscator.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- The rows each played quest was played with, checked by PlayedQuestContentTests. -->
+    <None Include="Content\played_quest_rows.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
