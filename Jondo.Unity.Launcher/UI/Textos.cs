@@ -708,36 +708,36 @@ namespace Jondo.Unity.Launcher.UI
             _ => "Lo que acaba de llegar, lo que está en marcha y lo que viene.",
         };
 
-        public static string VerEnGitHub(Language i) => i switch
+        public static string VerVersion(Language i) => i switch
         {
-            Language.En => "View on GitHub",
-            Language.Fr => "Voir sur GitHub",
-            Language.Pt => "Ver no GitHub",
-            _ => "Ver en GitHub",
+            Language.En => "View release",
+            Language.Fr => "Voir la version",
+            Language.Pt => "Ver versão",
+            _ => "Ver versión",
         };
 
         public static string PidiendoNotas(Language i) => i switch
         {
-            Language.En => "Asking GitHub for the latest release…",
-            Language.Fr => "Demande de la dernière version à GitHub…",
-            Language.Pt => "Pedindo a última versão ao GitHub…",
-            _ => "Pidiendo a GitHub la última versión…",
+            Language.En => "Checking for the latest release…",
+            Language.Fr => "Recherche de la dernière version…",
+            Language.Pt => "Buscando a última versão…",
+            _ => "Buscando la última versión…",
         };
 
         public static string NotasGuardadas(Language i) => i switch
         {
-            Language.En => "GitHub could not be reached: this is the copy saved last time.",
-            Language.Fr => "GitHub est injoignable : voici la copie gardée la dernière fois.",
-            Language.Pt => "Não foi possível falar com o GitHub: esta é a cópia guardada da última vez.",
-            _ => "No se pudo hablar con GitHub: es la copia guardada la última vez.",
+            Language.En => "The update repository could not be reached: this is the copy saved last time.",
+            Language.Fr => "Le dépôt de mises à jour est injoignable : voici la copie gardée la dernière fois.",
+            Language.Pt => "Não foi possível acessar o repositório de atualizações: esta é a cópia guardada da última vez.",
+            _ => "No se pudo acceder al repositorio de actualizaciones: es la copia guardada la última vez.",
         };
 
         public static string SinNotas(Language i) => i switch
         {
-            Language.En => "GitHub could not be reached and there is no saved copy yet. Try again in a while.",
-            Language.Fr => "GitHub est injoignable et aucune copie n'est encore gardée. Réessayez plus tard.",
-            Language.Pt => "Não foi possível falar com o GitHub e ainda não há cópia guardada. Tente de novo mais tarde.",
-            _ => "No se pudo hablar con GitHub y aún no hay copia guardada. Prueba dentro de un rato.",
+            Language.En => "The update repository could not be reached and there is no saved copy yet. Try again in a while.",
+            Language.Fr => "Le dépôt de mises à jour est injoignable et aucune copie n'est encore gardée. Réessayez plus tard.",
+            Language.Pt => "Não foi possível acessar o repositório de atualizações e ainda não há cópia guardada. Tente de novo mais tarde.",
+            _ => "No se pudo acceder al repositorio de actualizaciones y aún no hay copia guardada. Prueba dentro de un rato.",
         };
 
         public static string NotasVacias(Language i) => i switch
