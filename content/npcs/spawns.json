@@ -12396,6 +12396,72 @@
   {"map": 210765058, "npc": 6037, "cell": 273, "orientation": 1, "criterion": "Qa=2201&Qo>17044&Qo<17046", "why": "The Wukang yokianzhi beside the White Fire Well, shown once the offering is made (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 211290118, "npc": 6017, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17038&Qo<17040", "why": "Orukam 6017 in his cave (2201 17039); he stays only until the three Wukin forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
   {"map": 211293184, "npc": 6051, "cell": 190, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17045", "why": "Itamawe 6051 in the Forbidden Inn upper room, who sells the Pwimen (24056) for the Offering to the Wukang (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»): 10 Pwimen from Itamawe at the tavern. INFERRED cell."},
-  {"map": 211290116, "npc": 6018, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17045&Qo<17047", "why": "Imagiro 6018 in his cave (2201 17046); he stays until the three Wukang forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."}
+  {"map": 211290116, "npc": 6018, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17045&Qo<17047", "why": "Imagiro 6018 in his cave (2201 17046); he stays until the three Wukang forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 173277700, "npc": 3538, "cell": 331, "orientation": 1, "criterion": "PL>59", "why": "Charlot Darvin, Saharach [14,-56] (1797). Dofus pour les noobs («Faune pimentée») INFERRED cell."},
+  {"map": 173277697, "npc": 3539, "cell": 355, "orientation": 1, "criterion": "Qa=1797&Qo<11727", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3539 (1797 objective 11727). INFERRED cell."},
+  {"map": 173279233, "npc": 3540, "cell": 176, "orientation": 1, "criterion": "Qa=1797&Qo<11728", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3540 (1797 objective 11728). INFERRED cell."},
+  {"map": 173279744, "npc": 3541, "cell": 374, "orientation": 1, "criterion": "Qa=1797&Qo<11730", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3541 (1797 objective 11730). INFERRED cell."},
+  {"map": 173280001, "npc": 3542, "cell": 303, "orientation": 1, "criterion": "Qa=1797&Qo<11732", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3542 (1797 objective 11732). INFERRED cell."},
+  {"map": 173277696, "npc": 3669, "cell": 270, "orientation": 1, "criterion": "Qa=1798&Qo<11736", "why": "The Caja de manzanas (3669) at the attack site [14,-60] (1798). Dofus pour les noobs («Chargement déserté») INFERRED cell."},
+  {"map": 173277698, "npc": 3597, "cell": 331, "orientation": 1, "criterion": "Qa=1838&Qo<12162", "why": "Droopica at his culture [14,-58] spot (1838 objective 12162). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 173670912, "npc": 3597, "cell": 359, "orientation": 1, "criterion": "Qa=1838&Qo<12163", "why": "Droopica at his view [12,-65] spot (1838 objective 12163). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 175112198, "npc": 3597, "cell": 283, "orientation": 1, "criterion": "Qa=1838&Qo<12164", "why": "Droopica at his green [5,-69] spot (1838 objective 12164). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 173278211, "npc": 3535, "cell": 356, "orientation": 1, "criterion": "Qa=1795", "why": "Chus Pachups outside the Sabloon (1795 11750). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173278723, "npc": 3536, "cell": 272, "orientation": 1, "criterion": "Qa=1795", "why": "Don Pepe Enjeé at [16,-57] (1795 11713). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173278721, "npc": 3531, "cell": 355, "orientation": 1, "criterion": "Qa=1795", "why": "Alí Babalrón at [16,-59] (1795 11714-11716). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173277699, "npc": 3519, "cell": 300, "orientation": 1, "criterion": "Qa=1794&Qo<11698", "why": "1794: Ave Centura at [14,-57] until 11698. INFERRED cell."},
+  {"map": 173279234, "npc": 3519, "cell": 315, "orientation": 1, "criterion": "Qa=1794&Qo>11698&Qo<11701", "why": "1794: Ave Centura at [17,-58], where the trail starts and starts over. INFERRED cell."},
+  {"map": 173939200, "npc": 3519, "cell": 343, "orientation": 1, "criterion": "Qa=1794&Qo>11700", "why": "1794: Ave Centura in the White Shadow's lair once the trail is followed. INFERRED cell."},
+  {"map": 173939200, "npc": 3518, "cell": 371, "orientation": 1, "criterion": "Qa=1794&Qo>11702", "why": "1794: Bab Morone, out of hiding once the big bone is searched. INFERRED cell."},
+  {"map": 173939200, "npc": 3525, "cell": 315, "orientation": 1, "criterion": "Qa=1794&Qo>11706&Qo<11707", "why": "1794: the White Shadow, lured by the potion on the bone. INFERRED cell."},
+    {
+      "map": 172360196,
+      "npc": 3846,
+      "cell": 311,
+      "orientation": 1,
+      "why": "1858: the ghostly priest at the Cementerio de los Torturados [-33,33] who gives the quest (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3846,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=1858",
+      "why": "1858: the priest at the ceremony place [-10,38] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3851,
+      "cell": 325,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3852,
+      "cell": 326,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3853,
+      "cell": 339,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3854,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+  {"map": 173278209, "npc": 3558, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11756&Qo<11760", "why": "Francisco Secha / Guillaume Oisson, the convoy chief at [15,-59] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."},
+  {"map": 173280256, "npc": 3559, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11764&Qo<11768&PO!18346", "why": "Bento Mology (client es name Ben Tomos), the dehydrated scientist at [19,-60] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."}
   ]
 }

@@ -588,6 +588,13 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: element {elementId} of map {mapId} pressed with monsters still there.");
                     continue;
                 }
+                // A trail («within»): each map's clue only while the previous one is fresh, the
+                // tuft of grass and the tree of «L'allégorie de la taverne».
+                if (binding.Within > 0)
+                {
+                    if (await FollowTrailAsync(session, binding, mapId, elementId)) { moved = true; break; }
+                    continue;
+                }
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
@@ -719,6 +726,65 @@ namespace Jondo.Unity.Server.Managers
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(0, says)));
             }
             return gave;
+        }
+
+        /// <summary>
+        /// One press on an element of a trail («within»): its clue handed over when it is the next map
+        /// of the trail and the previous clue is fresh; nothing at all when the trail has gone cold,
+        /// until a reply rearms it (<see cref="RearmTrailAsync"/>).
+        /// </summary>
+        private static async Task<bool> FollowTrailAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
+        {
+            if (!InHand(binding)) return false;
+            var verdict = binding.Trail(mapId, elementId, Equipment.HowMany, Fresh);
+            if (verdict != QuestTrail.Next)
+            {
+                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail element {elementId} of map {mapId} is {verdict}.");
+                return false;
+            }
+            if (!await GiveEachAsync(session, binding, mapId, elementId)) return false;
+            SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+            Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail followed at element {elementId} of map {mapId}.");
+            // Without «onlyGives» the last clue is the objective; with it, something else closes it
+            // (the arrival in the cave of «L'allégorie de la taverne»).
+            if (!binding.OnlyGives && binding.TrailWarm(Equipment.HowMany, Fresh))
+                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+            return true;
+        }
+
+        /// <summary>Whole minutes since the latest item of that template came in, as «DM» counts them.</summary>
+        private static long Fresh(int template) => Equipment.MinutesSinceReceived(template, DateTimeOffset.UtcNow);
+
+        /// <summary>
+        /// Starts the trail of that objective over: its clues are taken back, the session forgets the
+        /// elements pressed, and what it starts from (the row's «requires») is handed over new, so its
+        /// minutes count from now. Ave Centura's «It seems you took too long» (25043) and her new
+        /// sheets of paper in «L'allégorie de la taverne».
+        /// </summary>
+        public static async Task<bool> RearmTrailAsync(GameSession session, int objectiveId)
+        {
+            using var context = SessionContext.Push(session);
+            var binding = Bindings.TrailOf(objectiveId);
+            if (binding == null || !InHand(binding)) return false;
+            var stream = session.Stream;
+            for (int step = 0; step < binding.TrailMaps.Count; step++)
+            {
+                int clue = binding.TrailItem(step);
+                int carried = clue == 0 ? 0 : Equipment.HowMany(clue);
+                if (carried > 0) await QuestFollowers.TakeAsync(stream, clue, carried);
+            }
+            SessionContext.State.QuestElementsTaken.RemoveWhere(taken => taken.Objective == objectiveId);
+            foreach (var (item, count) in binding.Requires)
+            {
+                int carried = Equipment.HowMany(item);
+                if (carried > 0) await QuestFollowers.TakeAsync(stream, item, carried);
+                if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                        InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+            }
+            Console.WriteLine($"[Quests] Objective {objectiveId}: trail rearmed.");
+            return true;
         }
 
         /// <summary>Whether a row's «waited» objective is done and its minutes have gone by; true without one.</summary>
@@ -1276,6 +1342,9 @@ namespace Jondo.Unity.Server.Managers
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
                         if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                        // An arrival at the end of a trail counts only with its last clue fresh: the
+                        // White Shadow's cave, reached with the Second Clue under two minutes old.
+                        if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(Equipment.HowMany, Fresh)) continue;
 
                         await CloseSharedAsync(session, binding);
                     }

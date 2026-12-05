@@ -28335,7 +28335,7 @@
      "npc": 3855,
      "cell": 301,
      "orientation": 1,
-     "criterion": "(Qf=1858)|Qa=1859|Qf=1859",
+     "criterion": "(Qf=1858)|Qa=1858|Qa=1859|Qf=1859",
      "name": "Carlos Max",
      "kept": "gives quest [1859] here; shown once it can be started (its start criterion), under way or done"
     }

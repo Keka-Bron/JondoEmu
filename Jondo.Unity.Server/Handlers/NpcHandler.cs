@@ -1828,6 +1828,10 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int alteration in elegidaAhora.TakesAlterations)
                     await AlterationHandler.LoseAsync(stream, alteration);
 
+            // The trail the reply starts over: Ave Centura's new sheets of paper (25043).
+            if (elegidaAhora != null && elegidaAhora.Rearms != 0 && !sinPagar)
+                await Managers.Quests.RearmTrailAsync(session, elegidaAhora.Rearms);
+
             // The spell the reply teaches for good: the Sadida priestess's Nécronyx.
             if (elegidaAhora != null && elegidaAhora.TeachesSpell != 0 && !sinPagar)
                 await SpellItemHandler.TeachAsync(stream, elegidaAhora.TeachesSpell);

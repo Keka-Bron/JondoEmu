@@ -46891,7 +46891,7 @@
           "message": 26385,
           "choices": [
             { "reply": 31649, "startsQuest": 1821, "params": [[34, 1821]], "minLevel": 20 },
-            { "reply": 31653, "quest": 1821, "next": 26386, "completes": 12031, "completesAll": [12031, 12032, 12033, 12034, 12035], "params": [[30, 12031]] },
+            { "reply": 31653, "quest": 1821, "next": 26386, "completes": 12035, "completesAll": [12031, 12032, 12033, 12034, 12035], "params": [[30, 12035]], "partial": true },
             { "reply": 31654 }
           ]
         },
@@ -64730,11 +64730,28 @@
       "npc": 3856,
       "map": 0,
       "opening": 27544,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 27544, "choices": [] }
+        {
+          "message": 27544,
+          "choices": [
+            { "reply": 33064, "next": 27545, "quest": 1858, "afterObjective": 12361, "beforeObjective": 12362 }
+          ]
+        },
+        {
+          "message": 27545,
+          "choices": [
+            { "reply": 33059, "next": 27546 }
+          ]
+        },
+        {
+          "message": 27546,
+          "choices": [
+            { "reply": 33058, "quest": 1858, "completes": 12362, "params": [[30, 12362]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Jailer Liejo (3856), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): «Ofrecerle una cerveza» (33064) then «¿Quieres que te releve?» (33059) and the beer (2044) is handed over by 33058. INFERRED chain. NOT DONE: the Bontarian variant (33061) needs the alignment criterion."
     },
   {
       "npc": 4044,
@@ -66700,11 +66717,14 @@
       "npc": 1600,
       "map": 0,
       "opening": 11930,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 11930,
           "choices": [
-            { "reply": 13484, "next": 12006 }
+            { "reply": 13484, "next": 12006 },
+            { "reply": 13487, "next": 12009, "quest": 941, "completes": 5731, "params": [[30, 5731]] },
+            { "reply": 13487, "next": 12009, "quest": 942, "completes": 5732, "params": [[30, 5732]] }
           ]
         },
         {
@@ -66715,13 +66735,178 @@
             { "reply": 13483 }
           ]
         },
-        { "message": 12007, "choices": [] },
-        { "message": 12008, "choices": [] }
+        {
+          "message": 12007,
+          "choices": []
+        },
+        {
+          "message": 12008,
+          "choices": []
+        },
+        {
+          "message": 12009,
+          "names": true,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Yaimes Kooc (1600) (Dofus pour les noobs, «Collier de perles en vinaigrette» / «Pattes aux œufs frais»): «Entregarle los objetos que te pidieron» (13487) hands over the 10 Sand Pearls (941) or the 5 scarab-bug eggs (942) and ends in 12009. The pearls come from the shore shells (skill 215, graphic 1953 elements of the Sufokian gulf shore, INFERRED as the shells)."
     },
-  {"npc": 1601, "map": 0, "opening": 11918, "lines": [{"message": 11918, "choices": [{"reply": 13511, "next": 12020}, {"reply": 28397, "next": 23640}, {"reply": 29489, "quest": 1758, "next": 24544}]}, {"message": 12020, "choices": [{"reply": 13513, "next": 12021}]}, {"message": 12021, "choices": [{"reply": 13512, "startsQuest": 949, "params": [[34, 949]], "next": 12020}, {"reply": 13514}]}, {"message": 23640, "choices": [{"reply": 28396, "next": 23641}]}, {"message": 23641, "choices": [{"reply": 28391, "next": 23642, "buyItem": 17810, "buyPrice": 1}, {"reply": 28392}, {"reply": 28395}]}, {"message": 23642, "choices": [{"reply": 28390}]}, {"message": 24172, "choices": [{"reply": 29087, "quest": 1749, "next": 24173}]}, {"message": 24173, "choices": [{"reply": 29086, "quest": 1749, "next": 24174}]}, {"message": 24174, "choices": [{"reply": 29085, "quest": 1749, "next": 24175}]}, {"message": 24175, "choices": [{"reply": 29084, "quest": 1749, "next": 24176}]}, {"message": 24176, "choices": [{"reply": 29083, "quest": 1749}]}, {"message": 24317, "choices": [{"reply": 29221, "quest": 1756, "next": 24318}]}, {"message": 24318, "choices": [{"reply": 29220, "quest": 1756, "next": 24319}]}, {"message": 24319, "choices": [{"reply": 29219, "quest": 1756, "next": 24320}]}, {"message": 24320, "choices": [{"reply": 29218, "quest": 1756, "next": 24321}]}, {"message": 24321, "choices": [{"reply": 29217, "quest": 1756, "next": 24322}]}, {"message": 24322, "choices": [{"reply": 29216, "quest": 1756}]}, {"message": 24544, "choices": [{"reply": 29488, "quest": 1758, "next": 24545}]}, {"message": 24545, "choices": [{"reply": 29487, "quest": 1758, "next": 24546}]}, {"message": 24546, "choices": [{"reply": 29486, "quest": 1758, "next": 24547}]}, {"message": 24547, "choices": [{"reply": 29484, "quest": 1758, "next": 24548, "buyPrice": 5000}]}, {"message": 24548, "choices": [{"reply": 29483, "quest": 1758, "gives": 18086}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1758&Qo<11246", "message": 11918}, {"criterion": "Qa=1749&Qo>11148&Qo<11150", "message": 24172}, {"criterion": "Qa=1756&Qo<11229", "message": 24317}]},
+  {
+      "npc": 1601,
+      "map": 0,
+      "opening": 11918,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Qa=1758&Qo<11246", "message": 11918 },
+        { "criterion": "Qa=1749&Qo>11148&Qo<11150", "message": 24172 },
+        { "criterion": "Qa=1756&Qo<11229", "message": 24317 }
+      ],
+      "lines": [
+        {
+          "message": 11918,
+          "choices": [
+            { "reply": 13511, "next": 12020 },
+            { "reply": 28397, "next": 23640 },
+            { "reply": 29489, "quest": 1758, "next": 24544 },
+            { "reply": 13515, "next": 12022, "quest": 949, "completes": 5739, "params": [[30, 5739]] }
+          ]
+        },
+        {
+          "message": 12020,
+          "choices": [
+            { "reply": 13513, "next": 12021 }
+          ]
+        },
+        {
+          "message": 12021,
+          "choices": [
+            { "reply": 13512, "startsQuest": 949, "params": [[34, 949]], "next": 12020 },
+            { "reply": 13514 }
+          ]
+        },
+        {
+          "message": 23640,
+          "choices": [
+            { "reply": 28396, "next": 23641 }
+          ]
+        },
+        {
+          "message": 23641,
+          "choices": [
+            { "reply": 28391, "next": 23642, "buyItem": 17810, "buyPrice": 1 },
+            { "reply": 28392 },
+            { "reply": 28395 }
+          ]
+        },
+        {
+          "message": 23642,
+          "choices": [
+            { "reply": 28390 }
+          ]
+        },
+        {
+          "message": 24172,
+          "choices": [
+            { "reply": 29087, "quest": 1749, "next": 24173 }
+          ]
+        },
+        {
+          "message": 24173,
+          "choices": [
+            { "reply": 29086, "quest": 1749, "next": 24174 }
+          ]
+        },
+        {
+          "message": 24174,
+          "choices": [
+            { "reply": 29085, "quest": 1749, "next": 24175 }
+          ]
+        },
+        {
+          "message": 24175,
+          "choices": [
+            { "reply": 29084, "quest": 1749, "next": 24176 }
+          ]
+        },
+        {
+          "message": 24176,
+          "choices": [
+            { "reply": 29083, "quest": 1749 }
+          ]
+        },
+        {
+          "message": 24317,
+          "choices": [
+            { "reply": 29221, "quest": 1756, "next": 24318 }
+          ]
+        },
+        {
+          "message": 24318,
+          "choices": [
+            { "reply": 29220, "quest": 1756, "next": 24319 }
+          ]
+        },
+        {
+          "message": 24319,
+          "choices": [
+            { "reply": 29219, "quest": 1756, "next": 24320 }
+          ]
+        },
+        {
+          "message": 24320,
+          "choices": [
+            { "reply": 29218, "quest": 1756, "next": 24321 }
+          ]
+        },
+        {
+          "message": 24321,
+          "choices": [
+            { "reply": 29217, "quest": 1756, "next": 24322 }
+          ]
+        },
+        {
+          "message": 24322,
+          "choices": [
+            { "reply": 29216, "quest": 1756 }
+          ]
+        },
+        {
+          "message": 24544,
+          "choices": [
+            { "reply": 29488, "quest": 1758, "next": 24545 }
+          ]
+        },
+        {
+          "message": 24545,
+          "choices": [
+            { "reply": 29487, "quest": 1758, "next": 24546 }
+          ]
+        },
+        {
+          "message": 24546,
+          "choices": [
+            { "reply": 29486, "quest": 1758, "next": 24547 }
+          ]
+        },
+        {
+          "message": 24547,
+          "choices": [
+            { "reply": 29484, "quest": 1758, "next": 24548, "buyPrice": 5000 }
+          ]
+        },
+        {
+          "message": 24548,
+          "choices": [
+            { "reply": 29483, "quest": 1758, "gives": 18086 }
+          ]
+        },
+        {
+          "message": 12022,
+          "choices": []
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Mage Llanes (1601) (Dofus pour les noobs, «Comment se mettre au jus»): «Darle el jugo de gelatina» (13515) hands over the 10 Concentrated Jelly Juice (13294) and ends in 12022."
+    },
   {"npc": 711, "map": 0, "opening": 4557, "lines": [{"message": 4557, "choices": [{"reply": 23658, "next": 19748}, {"reply": 23661, "next": 19750}, {"reply": 28970, "next": 24582, "buyItem": 7517, "buyPrice": 20}, {"reply": 29160, "next": 24263, "quest": 1752, "holds": 7517}, {"reply": 28972, "quest": 1746, "next": 24075, "beforeObjective": 11126}]}, {"message": 19748, "choices": [{"reply": 23657}]}, {"message": 19750, "choices": [{"reply": 23660, "next": 19751}]}, {"message": 19751, "choices": []}, {"message": 24582, "choices": []}, {"message": 24263, "choices": [{"reply": 29159, "next": 24264}]}, {"message": 24264, "choices": [{"reply": 29158, "next": 24265}]}, {"message": 24265, "choices": [{"reply": 29157, "next": 24266, "completes": 11202, "params": [[30, 11202]]}]}, {"message": 24266, "choices": []}, {"message": 24075, "choices": [{"reply": 28970, "quest": 1746, "next": 24076, "buyItem": 7517, "buyPrice": 5}, {"reply": 28971, "quest": 1746}]}, {"message": 24076, "choices": [{"reply": 28969, "quest": 1746, "next": 24077}]}, {"message": 24077, "choices": [{"reply": 28968, "quest": 1746}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
       "npc": 1591,
@@ -66740,12 +66925,14 @@
       "npc": 3667,
       "map": 0,
       "opening": 26399,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 26399,
           "choices": [
             { "reply": 31675, "next": 26400 },
-            { "reply": 31678 }
+            { "reply": 31678 },
+            { "reply": 31677, "next": 26402, "quest": 1825, "completes": 12022, "params": [[30, 12022]] }
           ]
         },
         {
@@ -66759,10 +66946,13 @@
           "choices": [
             { "reply": 31673, "startsQuest": 1825, "params": [[34, 1825]] }
           ]
+        },
+        {
+          "message": 26402,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Flo Under (3667) (Dofus pour les noobs, «Investigation embarquée»): 31677 hands over the fishing bag (18471) and ends in 26402."
     },
   {
       "npc": 3310,
@@ -68558,11 +68748,41 @@
       "npc": 3523,
       "map": 0,
       "opening": 25012,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 25012, "choices": [] }
+        {
+          "message": 25012,
+          "choices": [
+            { "reply": 30002, "next": 25013, "quest": 1794, "criterion": "Qa=1794&Qo=11696" }
+          ]
+        },
+        {
+          "message": 25013,
+          "choices": [
+            { "reply": 30001, "next": 25014, "quest": 1794, "criterion": "Qa=1794&Qo<11697" },
+            { "reply": 30001, "next": 25015, "quest": 1794, "criterion": "Qa=1794&Qo>11697" }
+          ]
+        },
+        {
+          "message": 25014,
+          "choices": [
+            { "reply": 29999, "quest": 1794, "completes": 11696, "params": [[30, 11696]] }
+          ]
+        },
+        {
+          "message": 25015,
+          "choices": [
+            { "reply": 30000, "next": 25016, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25016,
+          "choices": [
+            { "reply": 30003, "quest": 1794, "completes": 11696, "params": [[30, 11696]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1794 11696: «Question them about the White Shadow» (30002); the second of the two witnesses names Ave Centura (25016). INFERRED order from the two near-identical lines. Dofus pour les noobs («L'allégorie de la taverne»)."
     },
   {
       "npc": 3597,
@@ -68662,58 +68882,180 @@
       "npc": 3511,
       "map": 0,
       "opening": 25062,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 25062,
           "choices": [
             { "reply": 30209, "next": 25158 },
+            { "reply": 30077 },
+            { "reply": 30240, "next": 25190, "quest": 1804, "criterion": "Qa=1804&Qo>11768&Qo<11769", "completes": 11769, "params": [[30, 11769]] }
+          ]
+        },
+        {
+          "message": 25158,
+          "choices": [
+            { "reply": 30207, "next": 25159, "criterion": "PL>59&Qa!1804&Qf!1804" },
             { "reply": 30077 }
           ]
         },
-        { "message": 25158, "choices": [] }
+        {
+          "message": 25159,
+          "choices": [
+            { "reply": 30206, "next": 25160 }
+          ]
+        },
+        {
+          "message": 25160,
+          "choices": [
+            { "reply": 30208, "next": 25161 }
+          ]
+        },
+        {
+          "message": 25161,
+          "choices": [
+            { "reply": 30205, "next": 25162 }
+          ]
+        },
+        {
+          "message": 25162,
+          "choices": [
+            { "reply": 30204, "startsQuest": 1804, "params": [[34, 1804]], "next": 25163, "criterion": "PL>59&Qa!1804&Qf!1804" }
+          ]
+        },
+        {
+          "message": 25163,
+          "choices": []
+        },
+        {
+          "message": 25190,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1804: «¿Qué te trae por aquí?» (30209) -> 25158; the reply chain 30207, 30206, 30208, 30205 and «De acuerdo. Me pongo al servicio de Otomai» (30204) starts it (25163); «Informar sobre la especia» (30240) is the final report (25190). Dofus pour les noobs («L'Épice rit») Fix: only «De acuerdo. Me pongo al servicio de Otomai» (30204) starts 1804. Fix: the intro chain 30206, 30208, 30205 carries no quest gate."
     },
   {
       "npc": 3556,
       "map": 0,
       "opening": 25168,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 25168, "choices": [] }
+        {
+          "message": 25168,
+          "choices": [
+            { "reply": 30214, "next": 25169, "quest": 1804, "criterion": "Qa=1804&Qo>11754&Qo<11755" },
+            { "reply": 31555, "next": 26307, "quest": 1804, "criterion": "Qa=1804&Qo>11760&Qo<11761" }
+          ]
+        },
+        {
+          "message": 25169,
+          "choices": [
+            { "reply": 30213, "quest": 1804, "completes": 11755, "params": [[30, 11755]] }
+          ]
+        },
+        {
+          "message": 26307,
+          "choices": [
+            { "reply": 31554, "next": 26308, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 26308,
+          "choices": [
+            { "reply": 31553, "quest": 1804, "completes": 11761, "params": [[30, 11761]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1804: «Me envía Idarfen Madjika» (30214) -> 25169, «Vale, voy a ver a Bashar Daukar» (30213) closes 11755; «Hablar de los experimentos de la corporación Parafrascos» (31555) -> 26307 -> 26308, closes 11761. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3538,
       "map": 0,
       "opening": 25102,
+      "openings": [
+        { "quest": 1797, "pending": 11734, "message": 25103 }
+      ],
       "lines": [
         {
           "message": 25102,
           "choices": [
-            { "reply": 30123 }
+            { "reply": 30120, "next": 25103, "criterion": "PL>59&Qa!1797&Qf!1797" },
+            { "reply": 30123 },
+            { "reply": 31549, "next": 26301, "quest": 1804, "criterion": "Qa=1804&Qo>11761&Qo<11762" }
           ]
+        },
+        {
+          "message": 25103,
+          "choices": [
+            { "reply": 30119, "startsQuest": 1797, "params": [[34, 1797]], "next": 25104, "criterion": "Qa!1797&Qf!1797" },
+            { "reply": 30122, "quest": 1797, "completes": 11734, "params": [[30, 11734]], "next": 25105, "criterion": "Qa=1797&Qo=11734" },
+            { "reply": 30121 }
+          ]
+        },
+        {
+          "message": 25104,
+          "choices": [
+            { "reply": 30118 }
+          ]
+        },
+        {
+          "message": 25105,
+          "choices": []
+        },
+        {
+          "message": 26301,
+          "choices": [
+            { "reply": 31548, "next": 26302, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 26302,
+          "choices": [
+            { "reply": 31547, "next": 26303, "quest": 1804, "completes": 11762, "params": [[30, 11762]] }
+          ]
+        },
+        {
+          "message": 26303,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "Charlot Darvin (1797): «¿Qué quieres?» (30120, 'Lui demander ce qu'il veut') -> the spice (25103); «Voy a ayudarte» (30119) starts it; «Comunicarle tus observaciones» (30122) ends it (25105). Dofus pour les noobs («Faune pimentée») 1804: «Hablar de los experimentos de la corporación Parafrascos» (31549) -> 26301 -> 26302, «Gracias por la información» (31547) closes 11762 (26303). Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3533,
       "map": 0,
       "opening": 25140,
+      "openings": [
+        { "quest": 1798, "pending": 11735, "message": 25142 }
+      ],
       "lines": [
         {
           "message": 25140,
           "choices": [
+            { "reply": 30178, "next": 25141, "criterion": "PL>59&Qa!1798&Qf!1798" },
             { "reply": 30179 }
           ]
+        },
+        {
+          "message": 25141,
+          "choices": [
+            { "reply": 30177, "startsQuest": 1798, "params": [[34, 1798]], "next": 25142, "criterion": "Qa!1798&Qf!1798" },
+            { "reply": 30180 }
+          ]
+        },
+        {
+          "message": 25142,
+          "choices": [
+            { "reply": 30181, "quest": 1798, "completes": 11735, "params": [[30, 11735]], "next": 25143, "criterion": "Qa=1798&Qo=11735" },
+            { "reply": 30176 }
+          ]
+        },
+        {
+          "message": 25143,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "Tom Dapi, Saharach [14,-56] (1798): «Para ser vendedor de manzanas, tienes muy pocas» (30178) -> his lost cargo (25141); «Yo te ayudo, hombre» (30177) starts it; «Aquí tienes la mercancía perdida» (30181) hands the crate over (25143). Dofus pour les noobs («Chargement déserté»)"
     },
   {
       "npc": 3537,
@@ -68765,10 +69107,61 @@
       "map": 0,
       "opening": 25000,
       "lines": [
-        { "message": 25000, "choices": [] }
+        {
+          "message": 25000,
+          "choices": [
+            { "reply": 30952, "next": 25822, "criterion": "Qa=1810&Qo>11840&Qo<11841&PO=18393" },
+            { "reply": 29986, "next": 25001, "quest": 1794, "criterion": "PL>59&Qa!1794&Qf!1794" },
+            { "reply": 29990, "next": 25004, "quest": 1794, "criterion": "Qa=1794&Qo=11710", "completes": 11710, "params": [[30, 11710]] }
+          ]
+        },
+        {
+          "message": 25822,
+          "choices": [
+            { "reply": 30980, "next": 25823 }
+          ]
+        },
+        {
+          "message": 25823,
+          "choices": [
+            { "reply": 30981, "next": 25824 }
+          ]
+        },
+        {
+          "message": 25824,
+          "choices": [
+            { "reply": 30983, "next": 25825, "quest": 1810, "completes": 11841, "params": [[30, 11841]] }
+          ]
+        },
+        {
+          "message": 25825,
+          "choices": []
+        },
+        {
+          "message": 25001,
+          "choices": [
+            { "reply": 29988, "startsQuest": 1794, "params": [[34, 1794]], "next": 25002 },
+            { "reply": 29989 }
+          ]
+        },
+        {
+          "message": 25002,
+          "choices": [
+            { "reply": 29987, "next": 25003, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25003,
+          "choices": [
+            { "reply": 29991 }
+          ]
+        },
+        {
+          "message": 25004,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "Ovée Hache, Sabloon [15,-57]: the capture's no-quest line plus the contract of 1810 (Carl Eric's water trade): «Te propongo un trato» (30952) -> 25822, «Explicar maliciosamente que es una oferta temporal» (30980), «Claro que sí. Yo la aceptaría» (30981), «Aquí tienes el contrato» (30983) signs it (25825, objective 11841). The lines of 1794 and 1800 are to be added with extend(). Dofus pour les noobs («L'eau douce ou l'eau dure») 1794: «Ask about her recent promotion» (29986) -> Bab Morone's disappearance (25001); «Offer to help find Bab» (29988) starts it; «Tell them that Bab is fine» (29990) closes 11710. Dofus pour les noobs («L'allégorie de la taverne»)."
     },
   {
       "npc": 3578,
@@ -68810,15 +69203,22 @@
       "npc": 3555,
       "map": 0,
       "opening": 25164,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 25164,
           "choices": [
             { "reply": 30210, "next": 25165 },
-            { "reply": 30270, "next": 25215 }
+            { "reply": 30270, "next": 25215 },
+            { "reply": 30212, "next": 25166, "quest": 1804, "criterion": "Qa=1804&Qo>0&Qo<11754" },
+            { "reply": 30226, "next": 25177, "quest": 1804, "criterion": "Qa=1804&Qo>11763&Qo<11764" },
+            { "reply": 30237, "next": 25188, "quest": 1804, "criterion": "Qa=1804&Qo>11768&PO=18346", "takes": 18346 }
           ]
         },
-        { "message": 25165, "choices": [] },
+        {
+          "message": 25165,
+          "choices": []
+        },
         {
           "message": 25215,
           "choices": [
@@ -68860,10 +69260,35 @@
           "choices": [
             { "reply": 31572, "startsQuest": 1806, "params": [[34, 1806]], "next": 25217 }
           ]
+        },
+        {
+          "message": 25166,
+          "choices": [
+            { "reply": 30211, "next": 25167, "quest": 1804, "completes": 11754, "params": [[30, 11754]] }
+          ]
+        },
+        {
+          "message": 25167,
+          "choices": []
+        },
+        {
+          "message": 25177,
+          "choices": [
+            { "reply": 30225, "next": 25178, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 25178,
+          "choices": [
+            { "reply": 30224, "quest": 1804, "completes": 11764, "params": [[30, 11764]] }
+          ]
+        },
+        {
+          "message": 25188,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1804: «Te ofrezco mis servicios» (30212) -> 25166, «Hablarle de tus logros» (30211) -> 25167 closes 11754; «¿Qué me puedes decir de la especia?» (30226) -> 25177 -> 25178, «Me voy a buscar al entomólogo» (30224) closes 11764; «Ben Tomos ya está a salvo» (30237) -> 25188 takes the follower item. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3516,
@@ -68886,11 +69311,32 @@
       "npc": 3658,
       "map": 0,
       "opening": 26235,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 26235, "choices": [] }
+        {
+          "message": 26235,
+          "choices": [
+            { "reply": 31552, "next": 26304, "quest": 1804, "criterion": "Qa=1804&Qo>11762&Qo<11763" }
+          ]
+        },
+        {
+          "message": 26304,
+          "choices": [
+            { "reply": 31551, "next": 26305, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 26305,
+          "choices": [
+            { "reply": 31550, "next": 26306, "quest": 1804, "completes": 11763, "params": [[30, 11763]] }
+          ]
+        },
+        {
+          "message": 26306,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1804: «Hablar de los experimentos de la corporación Parafrascos» (31552) -> 26304 -> 26305, «Tratar de ponerle fin a su diatriba» (31550) closes 11763 (26306). Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3635,
@@ -68906,21 +69352,73 @@
       "npc": 3557,
       "map": 0,
       "opening": 25170,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 25170, "choices": [] }
+        {
+          "message": 25170,
+          "choices": [
+            { "reply": 30216, "next": 25171, "quest": 1804, "criterion": "Qa=1804&Qo>11755&Qo<11756" },
+            { "reply": 30223, "next": 25176, "quest": 1804, "criterion": "Qa=1804&Qo>11759&Qo<11760" }
+          ]
+        },
+        {
+          "message": 25171,
+          "choices": [
+            { "reply": 30215, "next": 25172, "quest": 1804, "completes": 11756, "params": [[30, 11756]] }
+          ]
+        },
+        {
+          "message": 25172,
+          "choices": []
+        },
+        {
+          "message": 25176,
+          "choices": [
+            { "reply": 30222, "quest": 1804, "completes": 11760, "params": [[30, 11760]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1804: «Me envía Bárbara Kis» (30216) -> 25171, «Me presento voluntario» (30215) -> 25172 closes 11756; after the fight «Contarle el combate contra las yenapardas» (30223) -> 25176, «Aprovechar el descanso...» (30222) closes 11760. Dofus pour les noobs («L'Épice rit»)"
     },
   {
       "npc": 3524,
       "map": 0,
       "opening": 25005,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 25005, "choices": [] }
+        {
+          "message": 25005,
+          "choices": [
+            { "reply": 29992, "next": 25007, "quest": 1794, "criterion": "Qa=1794&Qo=11697" }
+          ]
+        },
+        {
+          "message": 25007,
+          "choices": [
+            { "reply": 29997, "next": 25008, "quest": 1794, "criterion": "Qa=1794&Qo<11696" },
+            { "reply": 29997, "next": 25010, "quest": 1794, "criterion": "Qa=1794&Qo>11696" }
+          ]
+        },
+        {
+          "message": 25008,
+          "choices": [
+            { "reply": 29995, "quest": 1794, "completes": 11697, "params": [[30, 11697]] }
+          ]
+        },
+        {
+          "message": 25010,
+          "choices": [
+            { "reply": 29996, "next": 25011, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25011,
+          "choices": [
+            { "reply": 29998, "quest": 1794, "completes": 11697, "params": [[30, 11697]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. 1794 11697: «Ask them if they have recently encountered problems» (29992); the second of the two witnesses names Ave Centura (25011). INFERRED order. Dofus pour les noobs («L'allégorie de la taverne»)."
     },
   {"npc": 3606, "map": 0, "opening": 25728, "lines": [{"message": 25728, "choices": [{"reply": 30871, "next": 25729}, {"reply": 30872, "next": 25730}, {"reply": 34850, "next": 29053, "quest": 1909, "beforeObjective": 13071}]}, {"message": 25729, "choices": []}, {"message": 25730, "choices": []}, {"message": 29053, "choices": [{"reply": 34849, "next": 29054}]}, {"message": 29054, "choices": [{"reply": 34848, "next": 29055}]}, {"message": 29055, "choices": [{"reply": 34847, "quest": 1909, "completes": 13071, "params": [[30, 13071]]}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
@@ -68984,6 +69482,11 @@
       "npc": 3548,
       "map": 0,
       "opening": 25207,
+      "openings": [
+        { "criterion": "Qa=1810&Qo>11841&Qo<11842", "message": 25828 },
+        { "criterion": "Qa=1810&Qo>11840&Qo<11841", "message": 25828 },
+        { "quest": 1810, "message": 25796 }
+      ],
       "lines": [
         {
           "message": 25207,
@@ -68991,10 +69494,74 @@
             { "reply": 30256, "next": 25795 }
           ]
         },
-        { "message": 25795, "choices": [] }
+        {
+          "message": 25795,
+          "choices": [
+            { "reply": 30943, "startsQuest": 1810, "params": [[34, 1810]], "next": 25796, "criterion": "PL>59&Qa!1810&Qf!1810" },
+            { "reply": 30861 }
+          ]
+        },
+        {
+          "message": 25796,
+          "choices": [
+            { "reply": 30944, "next": 25797, "quest": 1810, "criterion": "Qa=1810&Qo>11835&Qo<11836", "completes": 11836, "params": [[30, 11836]] },
+            { "reply": 30946, "next": 25798, "quest": 1810, "criterion": "Qa=1810&Qo=11840", "completes": 11840, "params": [[30, 11840]] },
+            { "reply": 30861 }
+          ]
+        },
+        {
+          "message": 25797,
+          "choices": [
+            { "reply": 30943 }
+          ]
+        },
+        {
+          "message": 25798,
+          "choices": [
+            { "reply": 30947, "next": 25799 }
+          ]
+        },
+        {
+          "message": 25799,
+          "choices": [
+            { "reply": 30948, "next": 25800 }
+          ]
+        },
+        {
+          "message": 25800,
+          "choices": [
+            { "reply": 30949, "completesAll": [11841, 11842], "quest": 1810, "params": [[30, 11842]] },
+            { "reply": 30950, "next": 25801 }
+          ]
+        },
+        {
+          "message": 25801,
+          "choices": [
+            { "reply": 30951, "next": 25828 }
+          ]
+        },
+        {
+          "message": 25828,
+          "choices": [
+            { "reply": 30986, "gives": 18393, "criterion": "Qa=1810&Qo>11840&Qo<11841&PO!18393" },
+            { "reply": 30989, "takes": 18393, "next": 25829, "criterion": "Qa=1810&Qo>11841&Qo<11842&PO=18393" },
+            { "reply": 30861 }
+          ]
+        },
+        {
+          "message": 25829,
+          "choices": [
+            { "reply": 30990, "next": 25830 }
+          ]
+        },
+        {
+          "message": 25830,
+          "choices": [
+            { "reply": 30991, "quest": 1810, "givesKamas": 10000, "completes": 11842, "params": [[30, 11842]] }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "Carl Eric, Saharach [17,-58] (1810): ¿Qué te trae aquí? (30256) -> his water trade (25795); «Vale» (30943) starts it; traces found (30944) -> the springs (25797); the sample (30946) -> the offer (25798-25801): declining (30949) ends it, accepting (30951) gives the contract (30986) for Ovée Hache; the contract handed back (30989) -> 25829/25830 and the 10,000 kamas (30991). Dofus pour les noobs («L'eau douce ou l'eau dure»)"
     },
   {
       "npc": 3560,
@@ -69328,16 +69895,44 @@
       "npc": 3534,
       "map": 0,
       "opening": 25144,
+      "openings": [
+        { "quest": 1799, "pending": 11828, "message": 25147 }
+      ],
       "lines": [
         {
           "message": 25144,
           "choices": [
+            { "reply": 30185, "next": 25145, "criterion": "PL>59&Qa!1799&Qf!1799" },
             { "reply": 30188 }
           ]
+        },
+        {
+          "message": 25145,
+          "choices": [
+            { "reply": 30184, "next": 25146 }
+          ]
+        },
+        {
+          "message": 25146,
+          "choices": [
+            { "reply": 30183, "next": 25147 },
+            { "reply": 30187 }
+          ]
+        },
+        {
+          "message": 25147,
+          "choices": [
+            { "reply": 30182, "startsQuest": 1799, "params": [[34, 1799]], "criterion": "Qa!1799&Qf!1799" },
+            { "reply": 30186, "quest": 1799, "completes": 11828, "params": [[30, 11828]], "next": 25148, "criterion": "Qa=1799&Qo=11828" },
+            { "reply": 30188 }
+          ]
+        },
+        {
+          "message": 25148,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "Sydney Fax at the Pikantina [15,-64] (1799): «Y cómo es que no tienes nada que hacer» (30185) -> her lost amulet (25145-25146); «Puedo ir a buscar un amuleto yo» (30183) -> the bone piles (25147); «Ir en busca del hueso de la buena suerte» (30182) starts it, «Toma: el hueso de la buena suerte» (30186) hands it over (25148). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"
     },
   {
       "npc": 3521,
@@ -109715,6 +110310,891 @@
         }
       ],
       "why": "Imagiro in his cave (2201 17046): showing the three Wukang forms (character 23813, origami 23817, silhouette 23818) completes the objective. Texts 44083-44089 from the client dialog 10990. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED: message-to-reply pairing follows the text order."
+    },
+    {
+      "npc": 3539,
+      "map": 173277697,
+      "opening": 25124,
+      "lines": [
+        {
+          "message": 25124,
+          "choices": [
+            { "reply": 30149, "next": 25125, "criterion": "Qa=1797&Qo<11727" },
+            { "reply": 30150 }
+          ]
+        },
+        {
+          "message": 25125,
+          "choices": [
+            { "reply": 30148, "next": 59661 }
+          ]
+        },
+        {
+          "message": 59661,
+          "choices": [
+            { "reply": 81589 }
+          ]
+        }
+      ],
+      "why": "Test subject 3539 of Charlot Darvin (1797 objective 11727): spice spread, then the animals attack (client dialog texts). Dofus pour les noobs («Faune pimentée»)"
+    },
+    {
+      "npc": 3540,
+      "map": 173279233,
+      "opening": 25132,
+      "lines": [
+        {
+          "message": 25132,
+          "choices": [
+            { "reply": 30165, "next": 25133, "criterion": "Qa=1797&Qo<11728" },
+            { "reply": 30166 }
+          ]
+        },
+        {
+          "message": 25133,
+          "choices": [
+            { "reply": 30164, "next": 59662 }
+          ]
+        },
+        {
+          "message": 59662,
+          "choices": [
+            { "reply": 81590 }
+          ]
+        }
+      ],
+      "why": "Test subject 3540 of Charlot Darvin (1797 objective 11728): spice spread, then the animals attack (client dialog texts). Dofus pour les noobs («Faune pimentée»)"
+    },
+    {
+      "npc": 3541,
+      "map": 173279744,
+      "opening": 25136,
+      "lines": [
+        {
+          "message": 25136,
+          "choices": [
+            { "reply": 30171, "next": 25137, "criterion": "Qa=1797&Qo<11730" },
+            { "reply": 30172 }
+          ]
+        },
+        {
+          "message": 25137,
+          "choices": [
+            { "reply": 30170 }
+          ]
+        }
+      ],
+      "why": "Test subject 3541 of Charlot Darvin (1797 objective 11730): spice spread, then the animals attack (client dialog texts). Dofus pour les noobs («Faune pimentée»)"
+    },
+    {
+      "npc": 3542,
+      "map": 173280001,
+      "opening": 25138,
+      "lines": [
+        {
+          "message": 25138,
+          "choices": [
+            { "reply": 30174, "next": 25139, "criterion": "Qa=1797&Qo<11732" },
+            { "reply": 30175 }
+          ]
+        },
+        {
+          "message": 25139,
+          "choices": [
+            { "reply": 30173 }
+          ]
+        }
+      ],
+      "why": "Test subject 3542 of Charlot Darvin (1797 objective 11732): spice spread, then the animals attack (client dialog texts). Dofus pour les noobs («Faune pimentée»)"
+    },
+    {
+      "npc": 3669,
+      "map": 173277696,
+      "opening": 26413,
+      "lines": [
+        {
+          "message": 26413,
+          "choices": [
+            { "reply": 31696, "next": 26414, "criterion": "Qa=1798&Qo<11736" }
+          ]
+        },
+        {
+          "message": 26414,
+          "choices": [
+            { "reply": 31695 }
+          ]
+        }
+      ],
+      "why": "The apple crate (1798 11736): taking it (31696) draws the desert fauna (26414), «Defenderte» (31695) starts the fight with the crate (4673) at your side. Dofus pour les noobs («Chargement déserté»)"
+    },
+    {
+      "npc": 3597,
+      "map": 173277698,
+      "opening": 25061,
+      "lines": [
+        {
+          "message": 25061,
+          "choices": [
+            { "reply": 31857, "criterion": "Qa=1838&Qo<12162" }
+          ]
+        }
+      ],
+      "why": "Droopica at his culture [14,-58] spot: «Creo haber encontrado el lugar ...» (31857) ticks objective 12162. Dofus pour les noobs («Sur la piste de Droupik»)"
+    },
+    {
+      "npc": 3597,
+      "map": 173670912,
+      "opening": 25061,
+      "lines": [
+        {
+          "message": 25061,
+          "choices": [
+            { "reply": 31858, "criterion": "Qa=1838&Qo<12163" }
+          ]
+        }
+      ],
+      "why": "Droopica at his view [12,-65] spot: «Creo haber encontrado el lugar ...» (31858) ticks objective 12163. Dofus pour les noobs («Sur la piste de Droupik»)"
+    },
+    {
+      "npc": 3597,
+      "map": 175112198,
+      "opening": 25061,
+      "lines": [
+        {
+          "message": 25061,
+          "choices": [
+            { "reply": 31859, "criterion": "Qa=1838&Qo<12164" }
+          ]
+        }
+      ],
+      "why": "Droopica at his green [5,-69] spot: «Creo haber encontrado el lugar ...» (31859) ticks objective 12164. Dofus pour les noobs («Sur la piste de Droupik»)"
+    },
+    {
+      "npc": 3527,
+      "map": 0,
+      "opening": 25022,
+      "openings": [
+        { "quest": 1795, "pending": 11719, "message": 25024 },
+        { "quest": 1795, "message": 25024 }
+      ],
+      "lines": [
+        {
+          "message": 25022,
+          "choices": [
+            { "reply": 30013, "next": 25023, "criterion": "PL>59&Qa!1795&Qf!1795" },
+            { "reply": 30014 }
+          ]
+        },
+        {
+          "message": 25023,
+          "choices": [
+            { "reply": 30012, "next": 25024, "criterion": "Qa!1795&Qf!1795" },
+            { "reply": 30032 }
+          ]
+        },
+        {
+          "message": 25024,
+          "choices": [
+            { "reply": 30011, "startsQuest": 1795, "params": [[34, 1795]], "criterion": "Qa!1795&Qf!1795" },
+            { "reply": 30033, "quest": 1795, "completes": 11719, "params": [[30, 11719]], "next": 25034, "criterion": "Qa=1795&Qo=11719" },
+            { "reply": 31691 }
+          ]
+        },
+        {
+          "message": 25034,
+          "choices": []
+        }
+      ],
+      "why": "Bill Ikid, Sabloon [15,-57] (1795): «Vale. Oye, ¿quién eres?» (30013) -> the bandits' club (25023) -> Alí has not come (25024, the step dialog); «Haré todo lo que esté en mi mano» (30011) starts it, «He detenido a Alí a tiempo» (30033) hands it in (25034). The 1794 lines (Ovée Hache's clue quest) are to be added to this tree later. Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+    },
+    {
+      "npc": 3535,
+      "map": 173278211,
+      "opening": 25025,
+      "lines": [
+        {
+          "message": 25025,
+          "choices": [
+            { "reply": 30016, "next": 25026, "criterion": "Qa=1795&Qo<11750" },
+            { "reply": 30029, "quest": 1795, "completes": 11717, "params": [[30, 11717]], "next": 25033, "criterion": "Qa=1795&Qo=11717" },
+            { "reply": 30017 }
+          ]
+        },
+        {
+          "message": 25026,
+          "choices": [
+            { "reply": 30015 },
+            { "reply": 30030 }
+          ]
+        },
+        {
+          "message": 25033,
+          "choices": []
+        }
+      ],
+      "why": "Chus Pachups (1795): the stolen lollipop (25026, objective 11750 on 30015); «Toma: tu piruleta» (30029) hands it back (25033). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+    },
+    {
+      "npc": 3536,
+      "map": 173278723,
+      "opening": 25027,
+      "lines": [
+        {
+          "message": 25027,
+          "choices": [
+            { "reply": 30020, "next": 25028, "criterion": "Qa=1795&Qo>11750&Qo<11713" },
+            { "reply": 30026, "quest": 1795, "completes": 11718, "params": [[30, 11718]], "next": 25032, "criterion": "Qa=1795&Qo=11718" },
+            { "reply": 30021 }
+          ]
+        },
+        {
+          "message": 25028,
+          "choices": [
+            { "reply": 30019, "next": 25029 },
+            { "reply": 30027 }
+          ]
+        },
+        {
+          "message": 25029,
+          "choices": [
+            { "reply": 30018 }
+          ]
+        },
+        {
+          "message": 25032,
+          "choices": []
+        }
+      ],
+      "why": "Don Pepe Enjeé (1795): the stolen lucky shovel (25028), «Voy a ayudarte» (30019) ticks 11713 and sends the character north (25029); «Toma: tu pala» (30026) hands it back (25032). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"
+    },
+    {
+      "npc": 3531,
+      "map": 173278721,
+      "opening": 25030,
+      "openings": [
+        { "criterion": "Qa=1795&Qo>11715&Qo<11716", "message": 25046 }
+      ],
+      "lines": [
+        {
+          "message": 25030,
+          "choices": [
+            { "reply": 30022, "next": 25031, "criterion": "Qa=1795&Qo<11715" },
+            { "reply": 30023 },
+            { "reply": 30025 }
+          ]
+        },
+        {
+          "message": 25031,
+          "choices": [
+            { "reply": 30050 },
+            { "reply": 30023 }
+          ]
+        },
+        {
+          "message": 25046,
+          "choices": [
+            { "reply": 30049, "next": 25047, "quest": 1795, "completes": 11716, "params": [[30, 11716]], "gives": 18328, "alsoGives": [18329] }
+          ]
+        },
+        {
+          "message": 25047,
+          "choices": [
+            { "reply": 30189 }
+          ]
+        }
+      ],
+      "why": "Alí Babalrón at [16,-59] (1795): challenged (30022), «¡Devuelve lo que has robado!» (30050) starts the fight; after it he surrenders (25046) and returns the lollipop and shovel (25047). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») Reply 30049 closes 11716 and hands over the lollipop (18328) and the shovel (18329)."
+    },
+    {
+      "npc": 3519,
+      "map": 173277699,
+      "opening": 25017,
+      "lines": [
+        {
+          "message": 25017,
+          "choices": [
+            { "reply": 30006, "next": 25018, "quest": 1794, "criterion": "Qa=1794&Qo=11698" }
+          ]
+        },
+        {
+          "message": 25018,
+          "choices": [
+            { "reply": 30005, "next": 25019, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25019,
+          "choices": [
+            { "reply": 30004, "quest": 1794, "completes": 11698, "params": [[30, 11698]] }
+          ]
+        }
+      ],
+      "why": "1794 11698: Ave Centura at [14,-57] hears of the White Shadow's attacks. Dofus pour les noobs («L'allégorie de la taverne»)."
+    },
+    {
+      "npc": 3519,
+      "map": 173279234,
+      "opening": 25043,
+      "openings": [
+        { "quest": 1794, "objective": 11699, "message": 25038 }
+      ],
+      "lines": [
+        {
+          "message": 25038,
+          "choices": [
+            { "reply": 30041, "next": 25039, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25039,
+          "choices": [
+            { "reply": 30039, "next": 25041, "quest": 1794 },
+            { "reply": 30040, "next": 25040, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25040,
+          "choices": [
+            { "reply": 30037, "quest": 1794, "gives": 18320, "completes": 11699, "params": [[30, 11699]] }
+          ]
+        },
+        {
+          "message": 25041,
+          "choices": [
+            { "reply": 30043, "quest": 1794, "gives": 18320, "completes": 11699, "params": [[30, 11699]] }
+          ]
+        },
+        {
+          "message": 25043,
+          "choices": [
+            { "reply": 30042, "quest": 1794, "criterion": "Qa=1794&Qo=11700", "rearms": 11700 },
+            { "reply": 30044, "next": 25044, "quest": 1794, "criterion": "Qa=1794&Qo=11700" }
+          ]
+        },
+        {
+          "message": 25044,
+          "choices": [
+            { "reply": 30045, "quest": 1794, "rearms": 11700 },
+            { "reply": 30047, "next": 25042, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25042,
+          "choices": [
+            { "reply": 30046, "quest": 1794, "rearms": 11700 }
+          ]
+        }
+      ],
+      "why": "1794 11699-11700: Ave Centura at [17,-58] hands the Pile of Sheets (18320) and sends the character on the White Shadow's trail; «It seems you took too long» (25043, one of the template's own openings) hands new sheets and starts the trail over (rearms 11700). Dofus pour les noobs («L'allégorie de la taverne»)."
+    },
+    {
+      "npc": 3519,
+      "map": 173939200,
+      "opening": 25045,
+      "openings": [
+        { "quest": 1794, "objective": 11708, "message": 25059 }
+      ],
+      "lines": [
+        {
+          "message": 25045,
+          "choices": [
+            { "reply": 30048, "quest": 1794, "criterion": "Qa=1794&Qo=11701", "completes": 11701, "params": [[30, 11701]] },
+            { "reply": 30058, "next": 25053, "quest": 1794, "criterion": "Qa=1794&Qo=11704" },
+            { "reply": 30061, "next": 25056, "quest": 1794, "criterion": "Qa=1794&Qo=11705", "completes": 11705, "params": [[30, 11705]] }
+          ]
+        },
+        {
+          "message": 25053,
+          "choices": [
+            { "reply": 30059, "next": 25055, "quest": 1794 },
+            { "reply": 30057, "next": 25054, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25055,
+          "choices": [
+            { "reply": 30060, "quest": 1794, "completes": 11704, "params": [[30, 11704]] }
+          ]
+        },
+        {
+          "message": 25054,
+          "choices": [
+            { "reply": 30056, "quest": 1794, "completes": 11704, "params": [[30, 11704]] }
+          ]
+        },
+        {
+          "message": 25056,
+          "choices": [
+            { "reply": 30062, "next": 25232, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25232,
+          "choices": [
+            { "reply": 30282, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25059,
+          "choices": [
+            { "reply": 30066, "next": 25060, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25060,
+          "choices": [
+            { "reply": 30065, "quest": 1794, "completes": 11708, "params": [[30, 11708]] }
+          ]
+        }
+      ],
+      "why": "1794 11701-11708: Ave Centura in the White Shadow's lair: the presence he senses (30048), the rotten fish (30058, 30061 takes the Fishticky 18323), the potion for the big bone (25232), and the end of the beast (25059). Dofus pour les noobs («L'allégorie de la taverne»)."
+    },
+    {
+      "npc": 3518,
+      "map": 173939200,
+      "opening": 25048,
+      "openings": [
+        { "quest": 1794, "objective": 11709, "message": 25057 }
+      ],
+      "lines": [
+        {
+          "message": 25048,
+          "choices": [
+            { "reply": 30055, "next": 25049, "quest": 1794, "criterion": "Qa=1794&Qo=11703" }
+          ]
+        },
+        {
+          "message": 25049,
+          "choices": [
+            { "reply": 30054, "next": 25050, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25050,
+          "choices": [
+            { "reply": 30053, "next": 25051, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25051,
+          "choices": [
+            { "reply": 30052, "next": 25052, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25052,
+          "choices": [
+            { "reply": 30051, "quest": 1794, "completes": 11703, "params": [[30, 11703]] }
+          ]
+        },
+        {
+          "message": 25057,
+          "choices": [
+            { "reply": 30064, "next": 25058, "quest": 1794 }
+          ]
+        },
+        {
+          "message": 25058,
+          "choices": [
+            { "reply": 30063, "quest": 1794, "completes": 11709, "params": [[30, 11709]] }
+          ]
+        }
+      ],
+      "why": "1794 11703 and 11709: Bab Morone, hidden in the cave waiting for the White Shadow. Dofus pour les noobs («L'allégorie de la taverne»)."
+    },
+    {
+      "npc": 3525,
+      "map": 173939200,
+      "opening": 25648,
+      "lines": [
+        {
+          "message": 25648,
+          "choices": [
+            { "reply": 30780, "quest": 1794, "criterion": "Qa=1794&Qo>11706&Qo<11707" }
+          ]
+        }
+      ],
+      "why": "1794 11707: the White Shadow fallen into the trap; «Attack before she can escape» (30780) starts the fight (npc_fights). Dofus pour les noobs («L'allégorie de la taverne»)."
+    },
+    {
+      "npc": 3846,
+      "map": 172360196,
+      "opening": 27345,
+      "lines": [
+        {
+          "message": 27345,
+          "choices": [
+            { "reply": 32842, "next": 27346 }
+          ]
+        },
+        {
+          "message": 27346,
+          "choices": [
+            { "reply": 32841, "next": 27347 }
+          ]
+        },
+        {
+          "message": 27347,
+          "choices": [
+            { "reply": 32840, "next": 27348 }
+          ]
+        },
+        {
+          "message": 27348,
+          "choices": [
+            { "reply": 32839, "next": 27349 },
+            { "reply": 32836 }
+          ]
+        },
+        {
+          "message": 27349,
+          "choices": [
+            { "reply": 32838, "next": 27350 }
+          ]
+        },
+        {
+          "message": 27350,
+          "choices": [
+            { "reply": 32837, "next": 27351, "startsQuest": 1858, "params": [[34, 1858]] }
+          ]
+        },
+        {
+          "message": 27351,
+          "choices": []
+        }
+      ],
+      "why": "Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «Acepto» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («Te voy a indicar dónde...») follows the acceptance. Ghostly priest (3846) at [-33,33] (Dofus pour les noobs, «Le mort dort»): 27345 -> ... -> 27350 (the step line of 1858) and «Acepto» (32837) starts the quest; 32836 leaves. INFERRED: the order of the replies is read off the order of the client's reply list; 27351 («Te voy a indicar dónde...») follows the acceptance."
+    },
+    {
+      "npc": 3846,
+      "map": 171445763,
+      "opening": 27352,
+      "openings": [
+        { "criterion": "Qa=1858&Qo>12358", "message": 27365 }
+      ],
+      "lines": [
+        {
+          "message": 27352,
+          "choices": [
+            { "reply": 32847, "next": 27353 }
+          ]
+        },
+        {
+          "message": 27353,
+          "choices": [
+            { "reply": 32846, "next": 27354 }
+          ]
+        },
+        {
+          "message": 27354,
+          "choices": [
+            { "reply": 32845, "next": 27355 }
+          ]
+        },
+        {
+          "message": 27355,
+          "choices": [
+            { "reply": 32844, "next": 27356 }
+          ]
+        },
+        {
+          "message": 27356,
+          "choices": [
+            { "reply": 32843, "quest": 1858, "completes": 12357, "params": [[30, 12357]] }
+          ]
+        },
+        {
+          "message": 27365,
+          "choices": [
+            { "reply": 32858, "next": 27366 }
+          ]
+        },
+        {
+          "message": 27366,
+          "choices": [
+            { "reply": 32857, "next": 27367 }
+          ]
+        },
+        {
+          "message": 27367,
+          "choices": [
+            { "reply": 32856, "quest": 1858, "completes": 12359, "params": [[30, 12359]] }
+          ]
+        }
+      ],
+      "why": "Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «¡En cuadro!/¡En T!/¡En L!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists. Priest at the ceremony [-10,38] (Dofus pour les noobs, «Le mort dort»): 27352 -> 27353 -> «¡En cuadro!/¡En T!/¡En L!» 27354-27356 ends the briefing (32843 completes 12357); after the fight 27365 -> 27366 -> 27367 sends the player to Karl Groucho (32856 completes 12359). INFERRED: reply order, one reply per message as in the client's lists."
+    },
+    {
+      "npc": 3851,
+      "map": 171445763,
+      "opening": 27361,
+      "lines": [
+        {
+          "message": 27361,
+          "choices": [
+            { "reply": 32848, "quest": 1858 },
+            { "reply": 32849 }
+          ]
+        }
+      ],
+      "why": "Trouble-making chafer (3851) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32848) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3851) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32848) starts the fight of the four chafers (DPLN); the other reply waits."
+    },
+    {
+      "npc": 3852,
+      "map": 171445763,
+      "opening": 27362,
+      "lines": [
+        {
+          "message": 27362,
+          "choices": [
+            { "reply": 32850, "quest": 1858 },
+            { "reply": 32851 }
+          ]
+        }
+      ],
+      "why": "Trouble-making chafer (3852) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32850) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3852) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32850) starts the fight of the four chafers (DPLN); the other reply waits."
+    },
+    {
+      "npc": 3853,
+      "map": 171445763,
+      "opening": 27363,
+      "lines": [
+        {
+          "message": 27363,
+          "choices": [
+            { "reply": 32852, "quest": 1858 },
+            { "reply": 32853 }
+          ]
+        }
+      ],
+      "why": "Trouble-making chafer (3853) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32852) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3853) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32852) starts the fight of the four chafers (DPLN); the other reply waits."
+    },
+    {
+      "npc": 3854,
+      "map": 171445763,
+      "opening": 27364,
+      "lines": [
+        {
+          "message": 27364,
+          "choices": [
+            { "reply": 32854, "quest": 1858 },
+            { "reply": 32855 }
+          ]
+        }
+      ],
+      "why": "Trouble-making chafer (3854) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32854) starts the fight of the four chafers (DPLN); the other reply waits. Trouble-making chafer (3854) at the ceremony: «Acabar con esta veleidad de perturbar la ceremonia» (32854) starts the fight of the four chafers (DPLN); the other reply waits."
+    },
+    {
+      "npc": 3855,
+      "map": 0,
+      "opening": 27368,
+      "openings": [
+        { "criterion": "Qf=1858&Qa!1859&Qf!1859", "message": 27383 }
+      ],
+      "lines": [
+        {
+          "message": 27368,
+          "choices": [
+            { "reply": 32862, "next": 27369, "quest": 1858, "beforeObjective": 12361 },
+            { "reply": 32863, "next": 27372, "quest": 1858, "afterObjective": 12362, "beforeObjective": 12363, "completes": 12363, "params": [[30, 12363]] },
+            { "reply": 32874, "next": 27379, "quest": 1858, "afterObjective": 12365, "beforeObjective": 12366 }
+          ]
+        },
+        {
+          "message": 27369,
+          "choices": [
+            { "reply": 32861, "next": 27370 }
+          ]
+        },
+        {
+          "message": 27370,
+          "choices": [
+            { "reply": 32860, "next": 27371 }
+          ]
+        },
+        {
+          "message": 27371,
+          "choices": [
+            { "reply": 32859, "quest": 1858, "completes": 12361, "params": [[30, 12361]] }
+          ]
+        },
+        {
+          "message": 27372,
+          "choices": []
+        },
+        {
+          "message": 27379,
+          "choices": [
+            { "reply": 32872, "next": 27380 }
+          ]
+        },
+        {
+          "message": 27380,
+          "choices": [
+            { "reply": 32871, "next": 27381 }
+          ]
+        },
+        {
+          "message": 27381,
+          "choices": [
+            { "reply": 32873, "next": 27382 }
+          ]
+        },
+        {
+          "message": 27382,
+          "choices": [
+            { "reply": 32870, "quest": 1858, "completes": 12366, "params": [[30, 12366]] }
+          ]
+        },
+        {
+          "message": 27383,
+          "choices": [
+            { "reply": 32876, "startsQuest": 1859, "params": [[34, 1859]] }
+          ]
+        }
+      ],
+      "why": "Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Hacerse el muerto» with 32876. INFERRED: every link, one reply per message as in the client's lists. Karl Groucho (3855), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): first talk 32862 -> 27369 -> 27370 -> 27371 (bring a beer to the guard) ends with 32859; second talk 32863 -> 27372; last talk 32874 -> history 27379-27382 ends the quest; then 27383 (step line of 1859) starts «Hacerse el muerto» with 32876. INFERRED: every link, one reply per message as in the client's lists."
+    },
+    {
+      "npc": 3857,
+      "map": 0,
+      "opening": 27373,
+      "lines": [
+        {
+          "message": 27373,
+          "choices": [
+            { "reply": 32869, "next": 27374, "quest": 1858, "afterObjective": 12363, "beforeObjective": 12364 },
+            { "reply": 32864 }
+          ]
+        },
+        {
+          "message": 27374,
+          "choices": [
+            { "reply": 32868, "next": 27375 }
+          ]
+        },
+        {
+          "message": 27375,
+          "choices": [
+            { "reply": 32867, "next": 27376 }
+          ]
+        },
+        {
+          "message": 27376,
+          "choices": [
+            { "reply": 32866, "next": 27377 }
+          ]
+        },
+        {
+          "message": 27377,
+          "choices": [
+            { "reply": 32865, "quest": 1858, "completes": 12364, "params": [[30, 12364]] }
+          ]
+        }
+      ],
+      "why": "Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «Acepto» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves. Chafer militant (3857), jail [-25,33] (Dofus pour les noobs, «Le mort dort»): 27373 -> 27374 -> 27375 -> 27376 (he asks to be freed) -> «Acepto» 32866 -> 27377 (look for a switch) and 32865 completes 12364. INFERRED chain. 32864 leaves."
+    },
+    {
+      "npc": 3558,
+      "map": 0,
+      "opening": 25173,
+      "openings": [
+        { "criterion": "Qa=1804&Qo>11758&Qo<11759", "message": 25174 },
+        { "criterion": "Qa=1804&Qo>11759&Qo<11760", "message": 25175 }
+      ],
+      "lines": [
+        {
+          "message": 25173,
+          "choices": [
+            { "reply": 30219, "next": 25174, "quest": 1804, "criterion": "Qa=1804&Qo>11757&Qo<11758", "completes": 11758, "params": [[30, 11758]] },
+            { "reply": 30220 }
+          ]
+        },
+        {
+          "message": 25174,
+          "choices": [
+            { "reply": 30217, "criterion": "Qa=1804&Qo>11758&Qo<11759" },
+            { "reply": 30218 },
+            { "reply": 30220 }
+          ]
+        },
+        {
+          "message": 25175,
+          "choices": [
+            { "reply": 30221 }
+          ]
+        }
+      ],
+      "why": "Francisco Secha (en: Guillaume Oisson), the convoy chief at [15,-59] (1804): «¿Cómo es que esas criaturas están bloqueando el convoy?» (30219) -> 25174 closes 11758; «Repeler a las yenapardas» (30217) starts the fight of 8 yenapardas; «Vía libre» (30221) after it (25175). Dofus pour les noobs («L'Épice rit»)"
+    },
+    {
+      "npc": 3559,
+      "map": 0,
+      "opening": 25179,
+      "openings": [
+        { "criterion": "Qa=1804&Qo>11766&Qo<11768", "message": 25187 }
+      ],
+      "lines": [
+        {
+          "message": 25179,
+          "choices": [
+            { "reply": 30230, "next": 25180, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 25180,
+          "choices": [
+            { "reply": 30229, "next": 25181, "quest": 1804 },
+            { "reply": 30228, "next": 25182, "quest": 1804 },
+            { "reply": 30235, "next": 25183, "quest": 1804, "criterion": "Qa=1804&Qo>11765&Qo<11766", "completes": 11767, "params": [[30, 11767]], "completesAll": [11766, 11767] },
+            { "reply": 30227 }
+          ]
+        },
+        {
+          "message": 25181,
+          "choices": [
+            { "reply": 30227 }
+          ]
+        },
+        {
+          "message": 25182,
+          "choices": [
+            { "reply": 30227 }
+          ]
+        },
+        {
+          "message": 25183,
+          "choices": [
+            { "reply": 30234, "next": 25184, "quest": 1804 },
+            { "reply": 30236, "quest": 1804, "criterion": "PO!18346", "gives": 18346 }
+          ]
+        },
+        {
+          "message": 25184,
+          "choices": [
+            { "reply": 30233, "next": 25185, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 25185,
+          "choices": [
+            { "reply": 30232, "next": 25186, "quest": 1804 }
+          ]
+        },
+        {
+          "message": 25186,
+          "choices": [
+            { "reply": 30231, "quest": 1804, "criterion": "PO!18346", "gives": 18346 }
+          ]
+        },
+        {
+          "message": 25187,
+          "choices": [
+            { "reply": 30236, "quest": 1804, "criterion": "PO!18346", "gives": 18346 }
+          ]
+        }
+      ],
+      "why": "Bento Mology (es Ben Tomos) at [19,-60] (1804): the thirsty scientist (25179-25182); «Forzarlo a beber para que se recupere» (30235) hands over 5 drinking water and the fairy potion (11766, 11767); «Asegurar su regreso» (30231/30236) gives the follower item 18346 for the escort (11768). Dofus pour les noobs («L'Épice rit»)"
     }
   ]
 }

@@ -477,6 +477,13 @@ namespace Jondo.Unity.World.Content
         public int Completes { get; init; }
 
         /// <summary>
+        /// The objective whose trail («within» in the quest bindings) this reply starts over, or zero:
+        /// Ave Centura's new sheets of paper once the White Shadow's trail has gone cold, «It seems
+        /// you took too long» (25043) in «L'allégorie de la taverne».
+        /// </summary>
+        public int Rearms { get; init; }
+
+        /// <summary>
         /// An NPC who comes into the map once <see cref="Completes"/> is done, or zero: Al Etsop
         /// breaks off at «¿Qué pasa, Abel?» and Abel Hoz is there («Ça tombe à l'eau»). His own
         /// placement holds the criterion that keeps him there afterwards.
@@ -1314,6 +1321,7 @@ namespace Jondo.Unity.World.Content
                             ThenNpc = (int)Number(choice, "thenNpc"),
                             ThenLine = Number(choice, "thenLine"),
                             Completes = (int)Number(choice, "completes"),
+                            Rearms = (int)Number(choice, "rearms"),
                             ShowsNpc = (int)Number(choice, "showsNpc"),
                             AlsoShows = Numbers(choice, "alsoShows").Select(o => (int)o).ToArray(),
                             AlsoLeaves = Numbers(choice, "alsoLeaves").Select(o => (int)o).ToArray(),
@@ -1567,6 +1575,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.ThenLine != 0) writer.WriteNumber("thenLine", choice.ThenLine);
                             if (choice.Completes != 0) writer.WriteNumber("completes", choice.Completes);
                             if (choice.ShowsNpc != 0) writer.WriteNumber("showsNpc", choice.ShowsNpc);
+                            if (choice.Rearms != 0) writer.WriteNumber("rearms", choice.Rearms);
                             if (choice.AlsoShows.Count > 0)
                             {
                                 writer.WriteStartArray("alsoShows");
@@ -1734,7 +1743,7 @@ namespace Jondo.Unity.World.Content
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "refused", "reply", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"

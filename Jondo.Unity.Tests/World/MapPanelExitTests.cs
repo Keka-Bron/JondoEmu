@@ -37,5 +37,26 @@ namespace Jondo.Unity.Tests.World
                 Assert.Equal(Exit, pipe.Session.State.MapId);
             }
         }
+
+        /// <summary>The Mastodon Cemetery (dungeon 100): its rooms, and its entrance that is also its exit.</summary>
+        [Theory]
+        [InlineData(174326272)]
+        [InlineData(174327296)]
+        [InlineData(174330368)]
+        public async Task Leaving_the_mastodon_cemetery_from_any_room_goes_to_its_exterior_exit(long room)
+        {
+            const long MastodonExit = 173280513;
+            if (MapManager.GetMapInfo(room) == null) MapManager.Initialize();
+            DungeonManager.Initialize();
+            Assert.Equal(100, DungeonManager.OfRoom(room)?.Id);
+
+            await using var pipe = await ClientPipe.OpenAsync(8_920_000_002, 8_920_100_002, MastodonExit, "Sale-Ya-Dos");
+            using (SessionContext.Push(pipe.Session))
+            {
+                pipe.Session.State.MapId = room;
+                Assert.True(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.Equal(MastodonExit, pipe.Session.State.MapId);
+            }
+        }
     }
 }

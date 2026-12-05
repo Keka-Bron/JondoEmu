@@ -1299,6 +1299,13 @@
       "message": 0,
       "skill": 179,
       "what": "the lever of 99093003, the second tile room of quest 1585 (DPLN, De fil en aiguille): a plate gate's lever (content/maps/gates.json, PlateGates.PulledAsync). It opens the door 474911 towards Henual's room only while six characters stand on the slabs in the barrels' shape; this row only declares the element and its skill."
-    }
+    },
+    {"map": 88081921, "element": 509570, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 88082944, "element": 509568, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 88083456, "element": 509568, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 88083461, "element": 509571, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 88084225, "element": 509567, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 88086273, "element": 509573, "message": 0, "criterion": "Qa=1825", "what": "Quest 1825 (Dofus pour les noobs, «Investigation embarquée»): a boat of the bay of Sufokia; listed so the client lets the type -1 element be pressed; the objective takes the click first."},
+    {"map": 216530950, "element": 522471, "message": 0, "criterion": "Qa=1858", "what": "Quest 1858 (Dofus pour les noobs, «Le mort dort»): the skull sign that lifts the containment field; listed so the client lets the type -1 element be pressed."}
   ]
 }
