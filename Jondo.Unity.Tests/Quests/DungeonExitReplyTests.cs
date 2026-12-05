@@ -26,6 +26,8 @@ namespace Jondo.Unity.Tests.Quests
             QuestEngine.Load();
             DatabaseManager.EnsureProgressionTables();
             DungeonManager.Initialize();
+            // The way out is checked against the world data, which another test may or may not have read yet.
+            if (MapManager.Maps.Count == 0) MapManager.Initialize();
             ClearCharacter();
 
             await using var pipe = await ClientPipe.OpenAsync(Character, Character, altar);
