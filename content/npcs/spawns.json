@@ -12462,6 +12462,158 @@
       "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
     },
   {"map": 173278209, "npc": 3558, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11756&Qo<11760", "why": "Francisco Secha / Guillaume Oisson, the convoy chief at [15,-59] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."},
-  {"map": 173280256, "npc": 3559, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11764&Qo<11768&PO!18346", "why": "Bento Mology (client es name Ben Tomos), the dehydrated scientist at [19,-60] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."}
+  {"map": 173280256, "npc": 3559, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11764&Qo<11768&PO!18346", "why": "Bento Mology (client es name Bento Mology), the dehydrated scientist at [19,-60] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."},
+    {
+      "map": 171445763,
+      "npc": 3847,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3848,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3849,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3850,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171969554,
+      "npc": 3929,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo<12496",
+      "why": "1870: Tangfatic's guard beside him. INFERRED cell."
+    },
+    {
+      "map": 171969554,
+      "npc": 3930,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo<12496",
+      "why": "1870: Tangfatic's other guard. INFERRED cell."
+    },
+    {
+      "map": 171967497,
+      "npc": 3931,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12498&Qo<12499",
+      "why": "1870: the Brakmarian dragoturkey of the relay [-25,3] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171967502,
+      "npc": 3934,
+      "cell": 398,
+      "orientation": 1,
+      "why": "1870: the sentinel of [-25,8] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171966474,
+      "npc": 3934,
+      "cell": 455,
+      "orientation": 1,
+      "why": "1870: the sentinel of [-27,4] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171967508,
+      "npc": 3858,
+      "cell": 467,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12500&Qo<12503",
+      "why": "1870: the placed balloon beside the first sentinel. INFERRED cell."
+    },
+    {
+      "map": 171967502,
+      "npc": 3932,
+      "cell": 399,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12501&Qo<12503",
+      "why": "1870: the placed balloon beside the second sentinel. INFERRED cell."
+    },
+    {
+      "map": 171966474,
+      "npc": 3858,
+      "cell": 456,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12502&Qo<12503",
+      "why": "1870: the third balloon (the client has only two balloon NPC templates, 3858 and 3932). INFERRED cell."
+    },
+    {
+      "map": 171442694,
+      "npc": 3863,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859: the Bitter Ghost (3863) that appears once a clue is found at the cemetery [-16,41] (Dofus pour les noobs, «Faire le mort»). INFERRED cell and map (it appears where the clue was found; both clue maps get it)."
+    },
+    {
+      "map": 171443718,
+      "npc": 3863,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859: the Bitter Ghost (3863) that appears once a clue is found at the cemetery [-14,41] (Dofus pour les noobs, «Faire le mort»). INFERRED cell and map."
+    },
+    {
+      "map": 171445249,
+      "npc": 3864,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12373&Qo<12374",
+      "why": "1859: the Vampire Omaniac (3864) on the map right of Clikorn [-11,36] (Dofus pour les noobs, «Faire le mort»). INFERRED cell."
+    },
+    {"map": 173937152, "npc": 3568, "cell": 300, "orientation": 1, "criterion": "Qa=1806&Qo<11791", "why": "Laura Yon in the Pikantina (1806, objective 11790 map 173937152; «dans la taverne»). INFERRED cell."},
+    {"map": 173540865, "npc": 3568, "cell": 301, "orientation": 1, "criterion": "Qa=1806&Qo>11790&Qo<11800", "why": "Laura Yon at her mine [16,-64] (1806, objectives 11792 and 11799 map 173540865). INFERRED cell."},
+    {
+      "map": 172755456,
+      "npc": 3878,
+      "cell": 200,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12540&Qo<12543",
+      "why": "1862: the Bwork Mercenary (3878) at [-14,22], right of the satchel (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820229,
+      "npc": 3879,
+      "cell": 173,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12571&Qo<12601",
+      "why": "1862: the Discreet Sectarian (3879) who appears after the lever of the tower hall, with the trapdoor behind him (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820227,
+      "npc": 3879,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12601&Qo<12572",
+      "why": "1862: a Discreet Sectarian (3879) of the ritual room (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820227,
+      "npc": 3879,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12601&Qo<12572",
+      "why": "1862: a Discreet Sectarian (3879) of the ritual room (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    }
   ]
 }

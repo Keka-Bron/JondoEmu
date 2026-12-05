@@ -59,6 +59,8 @@ namespace Jondo.Unity.Server.Managers
             var worn = Equipment.All.Where(i => BonusSlots.IsBonusSlot(i.Position))
                                     .Select(i => new Worn(i.Uid, i.Position, i.Effects.ToList()))
                                     .ToList();
+            worn.AddRange(Equipment.All.Where(i => !BonusSlots.IsBonusSlot(i.Position) && CarriedFollowers.IsCarried(i.Template))
+                                       .Select(i => Carried(i.Uid, i.Template)));
             if (me != 0) _known[me] = worn;
             return worn;
         }
@@ -128,6 +130,10 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        /// <summary>A carried follower (<see cref="CarriedFollowers"/>) as if it walked in the follower's slot.</summary>
+        private static Worn Carried(long uid, int template)
+            => new(uid, Follower, new[] { CarriedFollowers.EffectOf(CarriedFollowers.All[template]) });
+
         private static IReadOnlyList<Worn> Read(long characterId)
         {
             try
@@ -135,17 +141,22 @@ namespace Jondo.Unity.Server.Managers
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
                 connection.Open();
                 var command = connection.CreateCommand();
-                command.CommandText = "SELECT Uid, Position, Effects FROM CharacterItems " +
-                                      "WHERE CharacterId = $id AND Position BETWEEN $first AND $last;";
+                command.CommandText = "SELECT Uid, Position, Effects, Gid FROM CharacterItems " +
+                                      "WHERE CharacterId = $id;";
                 command.Parameters.AddWithValue("$id", characterId);
-                command.Parameters.AddWithValue("$first", BonusSlots.First);
-                command.Parameters.AddWithValue("$last", BonusSlots.Last);
                 var worn = new List<Worn>();
                 using var reader = command.ExecuteReader();
                 while (reader.Read())
                 {
-                    string effects = reader.IsDBNull(2) ? "[]" : reader.GetString(2);
-                    worn.Add(new Worn(reader.GetInt64(0), reader.GetInt32(1), Equipment.ParseEffects(effects)));
+                    int position = reader.GetInt32(1);
+                    int template = reader.GetInt32(3);
+                    if (BonusSlots.IsBonusSlot(position))
+                    {
+                        string effects = reader.IsDBNull(2) ? "[]" : reader.GetString(2);
+                        worn.Add(new Worn(reader.GetInt64(0), position, Equipment.ParseEffects(effects)));
+                    }
+                    else if (CarriedFollowers.IsCarried(template))
+                        worn.Add(Carried(reader.GetInt64(0), template));
                 }
                 return worn;
             }

@@ -11591,6 +11591,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // The last of the Reina's jail monsters opens her jails.
             await Managers.GuildRaidReina.OnDeathAsync(stream, fight, muerto);
+            // Monsters bound to the one that fell take their row (the Sectarians' resistance).
+            await Managers.DeathBonds.OnDeathAsync(stream, fight, muerto);
 
             // An ally the players were there to protect has fallen: the fight is lost.
             if (fight.AlliesMustLive && muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }

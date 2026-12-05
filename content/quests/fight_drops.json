@@ -383,6 +383,7 @@
     {"item": 15983, "percent": 100, "monsters": [3929, 3933], "criterion": "Qa=1598&Qo>9273&Qo<9275", "why": "1598 (Dofus pour les noobs, «Guerre temporelle»): the Old Hystairkal Cloth goes to the quest bag at the end of the fight."},
     {"item": 15929, "percent": 100, "monsters": [3904], "criterion": "Qa=1599&Qo>9305&Qo<9307", "why": "1599 (Dofus pour les noobs, «L'étendue Gödelique»: «A la fin du combat, vous droperez un Pixel mort»): Pixel mort (15929, dropMonsterIds 3904) goes to the quest bag at the end of the guardians' fight."},
   {"item": 23592, "percent": 25, "monsters": [6421], "criterion": "Qa=2198&Qo>16782&PO=23635", "why": "Pierre de Sélénite (23592): each ghost tanuki fight drops one at 25% while the Souffle d'airgile blessing is held (Dofus pour les noobs, «Jusqu'à leur dernier soupir»)."},
-    {"item": 15892, "percent": 100, "monsters": [3890, 3891, 3892, 3893], "criterion": "Qa=1584&Qo>9104&Qo<9287", "why": "1584: «A la fin du combat, vous droperez une Dent d'Hordémon dans votre inventaire de quête» (Dofus pour les noobs, «Les origines du mal»); Diente de horademonio (15892)."}
+    {"item": 15892, "percent": 100, "monsters": [3890, 3891, 3892, 3893], "criterion": "Qa=1584&Qo>9104&Qo<9287", "why": "1584: «A la fin du combat, vous droperez une Dent d'Hordémon dans votre inventaire de quête» (Dofus pour les noobs, «Les origines du mal»); Diente de horademonio (15892)."},
+    {"item": 18856, "percent": 100, "monsters": [4913], "criterion": "Qa=1870&Qo>12498&Qo<12499", "why": "1870 (DPLN «Le casse-bonbon»): the fight against the Brakmarian dragoturkey at the relay gives its hair (18856, Pelos de dragopavo brakmariano), which Walter asks for."}
   ]
 }

@@ -636,17 +636,18 @@ played through.
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
+| Ohwymi | `███░░░░░░░` **28%** | 10/36 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
 | Bonta Alignment | `█░░░░░░░░░` **5%** | 6/115 |
 | Osavora | `███░░░░░░░` **29%** | 6/21 |
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
+| Sidimote | `██░░░░░░░░` **21%** | 5/24 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
 | Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
-| Ohwymi | `█░░░░░░░░░` **11%** | 4/36 |
 | Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **35.0%** | **692/1976** |
+| **All quests** | **35.6%** | **703/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

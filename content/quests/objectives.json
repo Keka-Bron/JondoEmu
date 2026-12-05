@@ -14485,6 +14485,241 @@
   },
   {"objective": 11765, "quest": 1804, "kind": "enter", "map": 173280256, "overridesMap": true, "afterObjectives": [11764], "why": "«Look for Bento Mology in the Dunes of Bones» (886740): map [19,-60]. Dofus pour les noobs («L'Épice rit»)"},
   {"objective": 11768, "quest": 1804, "kind": "enter", "map": 173936128, "overridesMap": true, "afterObjectives": [11767], "why": "«Escort Bento Mology to Idarfen Madjika» (886741): the sabloon floor of Idarfen, with the follower 18346 (Bento Mology) walking along. Dofus pour les noobs («L'Épice rit»)"},
-  {"objective": 11759, "quest": 1804, "kind": "beat", "monster": 4619, "afterObjectives": [11758], "why": "«Scare off the Leopenas» (886736): the convoy fight won. Dofus pour les noobs («L'Épice rit»)"}
+  {"objective": 11759, "quest": 1804, "kind": "beat", "monster": 4619, "afterObjectives": [11758], "why": "«Scare off the Leopenas» (886736): the convoy fight won. Dofus pour les noobs («L'Épice rit»)"},
+  {
+   "objective": 12381,
+   "quest": 1860,
+   "kind": "reply",
+   "replies": [33087],
+   "afterObjectives": [12380],
+   "why": "«Interroga a la tribu de los pániels» (725839): Pikardee's answer about the matas' camp (33087) after the remembered conversation (DPLN: Pikar at the camp [-20,24])."
+  },
+  {
+   "objective": 12383,
+   "quest": 1860,
+   "kind": "beat",
+   "monsters": [4894, 4895, 4896, 4897],
+   "afterObjectives": [12382],
+   "why": "«Vence a los agresores» (725903): the four ruffians that jump the player on entering the matas' camp (DPLN: «un combat se lance contre 4 classes», alone)."
+  },
+  {
+   "objective": 12493,
+   "quest": 1870,
+   "kind": "talk",
+   "npc": 3927,
+   "map": 171966484,
+   "why": "«Encuentra al fabricante de caramelos» (725340): reaching Walter Whyte's caravan [-27,14] (DPLN)."
+  },
+  {
+   "objective": 12496,
+   "quest": 1870,
+   "kind": "beat",
+   "monsters": [4911, 4912],
+   "afterObjectives": [12495],
+   "why": "«Vence a los esbirros de Gradibus» (725347): the two guards beaten after the first talk to Tangfatic (DPLN)."
+  },
+  {
+   "objective": 12500,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33677],
+   "afterObjectives": [12499],
+   "why": "«Coloca el globo divertido» (725356): the reply that places the first balloon beside the sentinel of [-25,14] (DPLN)."
+  },
+  {
+   "objective": 12501,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33679],
+   "afterObjectives": [12500],
+   "why": "«Coloca el globo gracioso» (725357): the reply that places the second balloon beside the sentinel of [-25,8] (DPLN)."
+  },
+  {
+   "objective": 12502,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33681],
+   "afterObjectives": [12501],
+   "why": "«Coloca el globo hilarante» (725358): the reply that places the third balloon beside the sentinel of [-27,4] (DPLN)."
+  },
+  {
+   "objective": 12504,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33668],
+   "afterObjectives": [12503],
+   "why": "«Dale el globo gracioso a Gradibus» (726919): the high five that hands the balloon over (33668, DPLN)."
+  },
+  {"objective": 11807, "quest": 1796, "afterObjectives": [11721], "elements": [{"map": 173278211, "element": 509348}], "why": "The sand heap of map 173278211 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11808, "quest": 1796, "afterObjectives": [11807], "elements": [{"map": 173278208, "element": 509349}], "why": "The sand heap of map 173278208 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11809, "quest": 1796, "afterObjectives": [11808], "elements": [{"map": 173277184, "element": 509347}], "why": "The sand heap of map 173277184 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11810, "quest": 1796, "afterObjectives": [11809], "elements": [{"map": 173539331, "element": 509356}], "why": "The sand heap of map 173539331 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11811, "quest": 1796, "afterObjectives": [11810], "elements": [{"map": 173542403, "element": 509357}], "why": "The sand heap of map 173542403 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {
+   "objective": 12369,
+   "quest": 1859,
+   "kind": "click",
+   "elements": [{"map": 171442694, "element": 510458}, {"map": 171443718, "element": 510459}],
+   "afterObjectives": [12368],
+   "why": "«Busca pistas que indiquen la presencia de fantasmas en el cementerio» (747467): the glowing skull of [-16,41] (510458) or the black tofu on a grave of [-14,41] (510459) (Dofus pour les noobs, «Faire le mort»: only one of them works for the real quest and nobody knows how it is chosen). INFERRED: either element counts here."
+  },
+  {
+   "objective": 12390,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176947200, "element": 510387}],
+   "afterObjectives": [12389],
+   "why": "«Roba pócimas» (client text): room 1 of Brumen Tinctorias's laboratory, steal potions (before the fight) (Dofus pour les noobs, «Les morts vivants»). Element 510387 of map 176947200 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12391,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176948224, "element": 510388}],
+   "afterObjectives": [12390],
+   "why": "«Extrae líquido» (client text): room 2, extract liquid (Dofus pour les noobs, «Les morts vivants»). Element 510388 of map 176948224 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12392,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176949248, "element": 510389}],
+   "afterObjectives": [12391],
+   "why": "«Copia notas» (client text): room 3, copy notes (Dofus pour les noobs, «Les morts vivants»). Element 510389 of map 176949248 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12393,
+   "quest": 1861,
+   "kind": "beat",
+   "monsters": [298, 299, 300, 301, 3096],
+   "map": 176949248,
+   "afterObjectives": [12392],
+   "why": "«Extrae muestras de los matas» (725703): the samples are taken from the monsters of the room-3 fight (Dofus pour les noobs, «Les morts vivants»: «prélever des échantillons sur les Maciens dans le combat de la salle 3», picture «Drop combat de la salle 3»). INFERRED: the beat of the room's group closes it; the sample item of the drop is not known."
+  },
+  {
+   "objective": 12394,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176950272, "element": 510390}],
+   "afterObjectives": [12393],
+   "why": "«Roba pócimas» (client text): room 4, steal potions (Dofus pour les noobs, «Les morts vivants»). Element 510390 of map 176950272 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12395,
+   "quest": 1861,
+   "kind": "beat",
+   "monster": 3100,
+   "map": 176951296,
+   "afterObjectives": [12394],
+   "why": "«Extrae muestras de Nelwynn» (725705): the samples come from the boss of the laboratory (Dofus pour les noobs, «Les morts vivants»: «combattez le boss Nelween afin de prélever des échantillons», picture «Drop sur le Boss»). INFERRED: beating the boss (3100) closes it; the room has no element to click and the sample item of the drop is not known."
+  },
+  {
+   "objective": 12396,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176952320, "element": 510391}],
+   "afterObjectives": [12395],
+   "why": "«Copia notas» (client text): the way-out room of the laboratory, copy notes (before leaving) (Dofus pour les noobs, «Les morts vivants»). Element 510391 of map 176952320 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12398,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173017603, "element": 510392}],
+   "afterObjectives": [12397],
+   "why": "«Extrae una muestra de líquido» (client text): liquid sample at [-25,19] (Dofus pour les noobs, «Les morts vivants»). Element 510392 of map 173017603 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12399,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173020161, "element": 510393}],
+   "afterObjectives": [12398],
+   "why": "«Extrae una muestra de plantas» (client text): plant sample at [-20,17] (Dofus pour les noobs, «Les morts vivants»). Element 510393 of map 173020161 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12400,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173018119, "element": 510394}],
+   "afterObjectives": [12399],
+   "why": "«Extrae muestras de cenizas» (client text): ash sample at [-24,23] (Dofus pour les noobs, «Les morts vivants»). Element 510394 of map 173018119 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+    {"objective": 11783, "quest": 1806, "kind": "reply", "replies": [30271], "afterObjectives": [11782], "why": "«Convence a unos bandidos»: Bill Lelong in the Pikantina, closed by «Ir a avisar al agente de la corporación» (30271) after the deal. Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11788, "quest": 1806, "kind": "enter", "map": 173937152, "overridesMap": true, "afterObjectives": [11787], "why": "«Busca a los bandidos»: back to the Pikantina where Billy waits (walkthrough: «retournez à la Pikantina»). Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11789, "quest": 1806, "kind": "beat", "monster": 4678, "afterObjectives": [11788], "why": "«Vence a los bandidos para recuperar parte del botín»: the fight of reply 30283 (Bill Lelong, Will Johnson, Sick Danders). Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11794, "quest": 1806, "kind": "beat", "monster": 4681, "afterObjectives": [11793], "why": "«Vence al grupo de Chistolero Parlatón»: the fight of reply 30292. Dofus pour les noobs («Ne pas payer de mine»)"},
+  {
+   "objective": 12535,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176685313, "element": 510864}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la primera pista» (client text): the plans in the house at [-16,20] (objective map 172492293) (Dofus pour les noobs, «L'entrée des artistes»). Element 510864 of map 176685313 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12536,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176685315, "element": 510865}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la segunda pista» (client text): the plans in the house at [-15,18] (objective map 172492803) (Dofus pour les noobs, «L'entrée des artistes»). Element 510865 of map 176685315 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12537,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176817413, "element": 510866}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la tercera pista» (client text): the plans in the house at [-17,18] (objective map 172491779) (Dofus pour les noobs, «L'entrée des artistes»). Element 510866 of map 176817413 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12571,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176820229, "element": 510408}],
+   "afterObjectives": [12552],
+   "why": "«Encuentra dónde se esconden los sectarios» (725597): the lever in the top corner of the tower hall (510408) (Dofus pour les noobs, «L'entrée des artistes»: «cliquez sur le levier dans le coin du haut de la salle»); a Discreet Sectarian appears."
+  },
+  {
+   "objective": 12572,
+   "quest": 1862,
+   "kind": "beat",
+   "monsters": [4886, 4887],
+   "map": 176820227,
+   "afterObjectives": [12601],
+   "why": "«Detén a los sectarios» (886800): the fight against 3 Sectarians (4886) and 3 Shushu Rav (4887) in the ritual room (Dofus pour les noobs, «L'entrée des artistes»)."
+  },
+  {
+   "objective": 12539,
+   "quest": 1862,
+   "kind": "objectives",
+   "anyOrder": true,
+   "afterObjectives": [12540, 12541],
+   "why": "«Encuentra pistas que te permitan seguir un camino hacia el pasaje» (886797): the header of the south and east clues, closed when both are done. anyOrder because an unfinished header would hold back its own clues (Quests.Revealed)."
+  },
+  {
+   "objective": 12540,
+   "quest": 1862,
+   "kind": "click",
+   "all": true,
+   "anyOrder": true,
+   "afterObjectives": [12538],
+   "elements": [{"map": 172492293, "element": 510495}, {"map": 172754432, "element": 510496}],
+   "why": "«Sigue la pista hacia el pasaje del sur» (886798): Dofus pour les noobs, «L'entrée des artistes»: the book on the ground at [-16,20] (510495), then the satchel at [-16,22] (510496). INFERRED: both elements belong to this objective. anyOrder: the header 12539 stands before it."
+  },
+  {
+   "objective": 12541,
+   "quest": 1862,
+   "kind": "beat",
+   "anyOrder": true,
+   "monsters": [484, 485, 486, 487],
+   "map": 172755456,
+   "afterObjectives": [12540],
+   "why": "«Sigue la pista hacia el pasaje del este» (886799): the fight against the four elemental Bworks (484-487) the Bwork Mercenary starts at [-14,22] (Dofus pour les noobs, «L'entrée des artistes»). INFERRED: the beat closes it."
+  }
   ]
 }

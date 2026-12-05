@@ -111,6 +111,36 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
+        [Fact]
+        public void A_carried_quest_item_walks_behind_as_its_content_says()
+        {
+            // «Rad, Bad, and Totally Mad» (1803): Rad Max (18342) is a quest item in the bag, not a
+            // follower's; content/quests/followers.json draws him as monster 4675 walking behind.
+            MobSpawnManager.EnsureMonsterData();
+            if (MobSpawnManager.GetMonsterData(4675) == null) return;   // no world base to read
+            var carried = Assert.Contains(18342, CarriedFollowers.All);
+            Assert.Equal(SlotLooks.FollowerMonster, carried.Kind);
+            Assert.Equal(4675, carried.Id);
+
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = 9_400_200_002;
+            var max = new Equipment.Item { Uid = 9_400_200_103, Template = 18342, Position = Equipment.Bag };
+            var bread = new Equipment.Item { Uid = 9_400_200_104, Template = 468, Position = Equipment.Bag };
+            session.State.EquipmentItems[max.Uid] = max;
+            session.State.EquipmentItems[bread.Uid] = bread;
+
+            using (SessionContext.Push(session))
+            {
+                var walking = Assert.Single(SlotLooks.Current());
+                Assert.Equal(SlotLooks.Follower, walking.Position);
+                var follows = Assert.Single(walking.Effects);
+                Assert.Equal((SlotLooks.Follows, 4675L, (long)SlotLooks.FollowerMonster),
+                             (follows.Effect, follows.Value, follows.DiceNum));
+                Assert.NotNull(SlotLooks.LookOfFollower(SlotLooks.FollowerMonster, 4675));
+                Assert.Single(SlotLooks.FollowerLooks(SlotLooks.Current()));
+            }
+        }
+
         private static long Varint(ProtoMessage message, int field)
             => message.Fields.First(f => f.FieldNumber == field && f.WireType == 0).VarIntValue;
     }

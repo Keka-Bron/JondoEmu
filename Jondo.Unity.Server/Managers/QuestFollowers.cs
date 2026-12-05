@@ -52,7 +52,10 @@ namespace Jondo.Unity.Server.Managers
                 }
                 Console.WriteLine($"[QuestFollowers] Item {template}: its slot is {(free ? "refused" : "taken")}, to the bag.");
             }
-            return await Equipment.GiveAsync(stream, template, count);
+            bool given = await Equipment.GiveAsync(stream, template, count);
+            // A quest item that walks behind whoever carries it (CarriedFollowers): drawn with him now.
+            if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(stream);
+            return given;
         }
 
         /// <summary>The item taken back: a follower out of his slot and the character drawn without him.</summary>
@@ -68,7 +71,9 @@ namespace Jondo.Unity.Server.Managers
                     return true;
                 }
             }
-            return await Equipment.TakeAsync(stream, template, count);
+            bool taken = await Equipment.TakeAsync(stream, template, count);
+            if (taken && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(stream);
+            return taken;
         }
     }
 }
