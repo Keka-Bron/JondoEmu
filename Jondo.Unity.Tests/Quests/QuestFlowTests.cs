@@ -137,6 +137,32 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
+        public void A_row_can_ask_for_bare_hands_and_for_several_presses()
+        {
+            var book = Read(@"{ ""bindings"": [
+                { ""objective"": 8522, ""quest"": 1509, ""kind"": ""beat"", ""monster"": 3708, ""unarmed"": true, ""alone"": true },
+                { ""objective"": 8509, ""quest"": 1508, ""times"": 3,
+                  ""elements"": [ { ""map"": 128974852, ""element"": 484974 } ] } ] }");
+
+            Assert.True(book.Of(8522)!.Unarmed);
+            Assert.True(book.Of(8522)!.Alone);
+            Assert.False(book.Of(8509)!.Alone);
+            Assert.False(book.Of(8509)!.Unarmed);
+            Assert.Equal(3, book.Of(8509)!.Times);
+        }
+
+        [Fact]
+        public void A_fight_is_alone_with_summons_but_not_with_a_companion()
+        {
+            var fight = new Jondo.Unity.World.Fights.FightInstance(1, 1);
+            fight.Azul.Add(new Jondo.Unity.World.Fights.Fighter { Id = 1 });
+            fight.Azul.Add(new Jondo.Unity.World.Fights.Fighter { Id = -2, Invocador = 1 });
+            Assert.True(Jondo.Unity.Server.Handlers.QuestWatcher.FoughtAlone(fight));
+            fight.Azul.Add(new Jondo.Unity.World.Fights.Fighter { Id = -3 });
+            Assert.False(Jondo.Unity.Server.Handlers.QuestWatcher.FoughtAlone(fight));
+        }
+
+        [Fact]
         public void A_walk_row_can_name_the_cells_it_ends_on()
         {
             // Pandawelo comes in when the Pandasamblea's carpet is stepped on, not on any step.

@@ -73,11 +73,12 @@ namespace Jondo.Unity.Server.Handlers
             long mapId = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : SessionContext.State.MapId;
 
             var shared = new HashSet<(int QuestId, int StepId, int ObjectiveId)>();
-            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false);
+            bool alone = FoughtAlone(fight);
+            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false, alone);
             if (shared.Count == 0) return;
 
             await QuestSharing.ShareQuestActionAsync(
-                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true),
+                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true, alone),
                 companion => companion.Session is GameSession participant
                     && participant.State.FightId == fight.FightId && fight.HaGanado(companion.CharacterId),
                 quests: shared.Select(key => key.QuestId).Distinct().ToList());
@@ -88,6 +89,13 @@ namespace Jondo.Unity.Server.Handlers
         /// The quest that wants the character overpowered -- caught and thrown into a cell -- goes
         /// on from the defeat; every other objective still counts losing as nothing.
         /// </summary>
+        /// <summary>
+        /// Whether the character's side held nobody but the character and what it summoned:
+        /// no other player, no companion, no ally played for it.
+        /// </summary>
+        internal static bool FoughtAlone(FightInstance fight)
+            => fight.Azul.Count(f => !f.EsInvocado) <= 1;
+
         private static async Task CreditDefeatAsync(GameSession session, FightInstance fight)
         {
             var log = Quests.Log;
@@ -126,7 +134,8 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         private static async Task CreditKillsAsync(GameSession session, Dictionary<int, int> beaten, long mapId,
-                                                   HashSet<(int QuestId, int StepId, int ObjectiveId)> shared, bool isCompanion)
+                                                   HashSet<(int QuestId, int StepId, int ObjectiveId)> shared, bool isCompanion,
+                                                   bool alone)
         {
             var log = Quests.Log;
             var book = Quests.Book;
@@ -201,6 +210,16 @@ namespace Jondo.Unity.Server.Handlers
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
+                    if (binding.Unarmed && Equipment.HoldsWeapon)
+                    {
+                        System.Console.WriteLine($"[Quests] Objective {objective.Id}: won with a weapon in hand; it wants bare hands.");
+                        continue;
+                    }
+                    if (binding.Alone && !alone)
+                    {
+                        System.Console.WriteLine($"[Quests] Objective {objective.Id}: won with others on the side; it wants the character alone.");
+                        continue;
+                    }
 
                     if (!CanCredit(run, step, objective)) continue;
 

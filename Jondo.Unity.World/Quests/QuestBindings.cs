@@ -261,9 +261,22 @@ namespace Jondo.Unity.World.Quests
 
         /// <summary>
         /// How many fights against <see cref="MonsterId"/> a beat binding asks for: the three
-        /// library rats of «Verdaderas ratas de biblioteca», one objective written as prose.
+        /// library rats of «Verdaderas ratas de biblioteca», one objective written as prose. On a
+        /// click binding, how many presses: the droppings of the gold quarry balled up three times.
         /// </summary>
         public int Times { get; init; } = 1;
+
+        /// <summary>
+        /// Whether a beat binding's fight only counts won with no weapon in hand: «Vaincre seul et à
+        /// mains nues» of «Cursed Generosity».
+        /// </summary>
+        public bool Unarmed { get; init; }
+
+        /// <summary>
+        /// Whether a beat binding's fight only counts won with nobody else on the character's side,
+        /// its own summons aside: «all by yourself».
+        /// </summary>
+        public bool Alone { get; init; }
 
         /// <summary>
         /// A fight the quest wants LOST («lost»): the beat binding ticks when the character loses
@@ -860,6 +873,8 @@ namespace Jondo.Unity.World.Quests
                 SpawnsAlone = spawnAlone,
                 SpawnsChance = spawnChance,
                 Times = Math.Max(1, Int(row, "times")),
+                Unarmed = row.TryGetProperty("unarmed", out var unarmed) && unarmed.ValueKind == JsonValueKind.True,
+                Alone = row.TryGetProperty("alone", out var aloneRow) && aloneRow.ValueKind == JsonValueKind.True,
                 Lost = row.TryGetProperty("lost", out var lost) && lost.ValueKind == JsonValueKind.True,
                 Starts = Int(row, "starts"),
                 ThenStarts = Int(row, "thenStarts"),

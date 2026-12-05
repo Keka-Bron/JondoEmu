@@ -642,6 +642,20 @@ namespace Jondo.Unity.Server.Managers
                         break;
                     }
                 }
+                // Several presses for one objective («hazlo tres veces»): each one counted, the last
+                // one ticks it.
+                if (binding.Times > 1)
+                {
+                    if (!InHand(binding)) continue;
+                    var counting = Log?.Run(binding.QuestId);
+                    if (counting == null) continue;
+                    if (!CountTowards(counting, binding.ObjectiveId, binding.Times))
+                    {
+                        Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: element {elementId} of map {mapId} pressed, {counting.Counted[binding.ObjectiveId]} of {binding.Times}.");
+                        moved = true;
+                        break;
+                    }
+                }
                 if (await CloseSharedAsync(session, binding,
                     () => binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement)))
                 {

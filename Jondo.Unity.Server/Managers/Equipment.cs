@@ -94,6 +94,12 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool IsWorn(int position) => position >= 0 && position <= LastWornSlot;
 
+        /// <summary>The weapon's slot of the sheet.</summary>
+        public const int WeaponSlot = 1;
+
+        /// <summary>Whether the character in session holds a weapon.</summary>
+        public static bool HoldsWeapon => Items.Values.Any(i => i.Position == WeaponSlot);
+
         /// <summary>
         /// The companion's slot, past the worn ones: the client sends iuk { f3: 28 } when one is
         /// dropped on the sheet's «Compagnon». It adds nothing to the sheet, but holds one, as a worn

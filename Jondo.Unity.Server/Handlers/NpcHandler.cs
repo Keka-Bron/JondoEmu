@@ -1063,12 +1063,14 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Whether a reply does an objective its quest has not come to yet. A «completesAll» reply hands
         /// over several, the rest opening one after another as it marks them, and its «completes» names
-        /// the last of them: it is offered once any of them is the character's to do.
+        /// the last of them: it is offered once any of them is the character's to do. A «completes» left out
+        /// of «completesAll» counts as one of them too.
         /// </summary>
         internal static bool NotItsTurnYet(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (choice.CompletesAll.Count > 0)
-                return choice.CompletesAll.All(Managers.Quests.NotYetRevealed);
+                return choice.CompletesAll.All(Managers.Quests.NotYetRevealed)
+                    && (choice.Completes == 0 || Managers.Quests.NotYetRevealed(choice.Completes));
             return Managers.Quests.NotYetRevealed(choice.Completes);
         }
 
@@ -1382,6 +1384,7 @@ namespace Jondo.Unity.Server.Handlers
             long reply = request.ReplyId;
 
             if (await DungeonHandler.TryResumeAsync(stream, reply)) return;
+            if (await DungeonHandler.TryCallPartyAsync(stream, reply)) return;
 
             // A dimension's portal: its one reply goes through it.
             if (await DimensionPortalHandler.ReplyAsync(stream, reply)) return;

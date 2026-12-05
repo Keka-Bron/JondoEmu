@@ -13813,7 +13813,7 @@
      "npc": 3520,
      "cell": 191,
      "orientation": 1,
-     "criterion": "Qa=1803",
+     "criterion": "Qa=1803&Qo>11753&Qo<11802",
      "name": "Max Louco",
      "kept": "quest [1803] sends the player to it on this map"
     }

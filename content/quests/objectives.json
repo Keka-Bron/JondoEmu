@@ -11554,8 +11554,9 @@
    "quest": 1508,
    "kind": "click",
    "afterObjectives": [8508],
+   "times": 3,
    "elements": [{"map": 128974852, "element": 484974}, {"map": 128974852, "element": 484975}, {"map": 128975876, "element": 484976}, {"map": 128976898, "element": 484977}, {"map": 128976896, "element": 484978}, {"map": 128976896, "element": 484979}],
-   "why": "«Ocúpate de los excrementos en la cantera aurífera»: ball up the droppings lying around the quarry (17543, «hazlo tres veces»): the six «Utilizar» props of gfx 45655-45659 in the quarry. Any of them counts; the three repetitions are not counted."
+   "why": "«Take care of the waste in the Auriferous Quarry»: Sivago asks for it three times (17543); the six Use props of gfx 45655-45659 in the quarry, any of them, three presses."
   },
   {
    "objective": 8510,
@@ -11646,7 +11647,9 @@
    "monster": 3708,
    "map": 128977922,
    "afterObjectives": [8521],
-   "why": "«Vence solo y desarmado a un perfidotroz agresivo»: the fight alone; «desarmado» is not enforced."
+   "unarmed": true,
+   "alone": true,
+   "why": "«Defeat a Perfidhius all by yourself, unarmed»: won with nobody else on the side and no weapon in hand."
   },
   {
    "objective": 8524,
@@ -11654,8 +11657,10 @@
    "kind": "click",
    "afterObjectives": [8523],
    "elements": [{"map": 128976900, "element": 485027}],
+   "requires": [{"item": 15331, "count": 5}],
+   "spends": true,
    "gives": [{"item": 15315, "count": 1}],
-   "why": "«Fabrica un gofre de oro»: the oven prop at [2,-4] (type 57, skill 20). The data carries no recipe for the golden waffle (15315), so the click makes it. STAND-IN: ingredients unknown."
+   "why": "«Craft a golden waffle»: Williamwadui (17712) asks for 5 Auriferous Nuggets (15331, dropped by the Drhellers) melted down in a waffle mould; the mould prop at [2,-4] (type 57, skill 20) takes the five and gives the Golden Waffle (15315), which has no recipe."
   },
   {
    "objective": 8526,
@@ -14720,6 +14725,45 @@
    "map": 172755456,
    "afterObjectives": [12540],
    "why": "«Sigue la pista hacia el pasaje del este» (886799): the fight against the four elemental Bworks (484-487) the Bwork Mercenary starts at [-14,22] (Dofus pour les noobs, «L'entrée des artistes»). INFERRED: the beat closes it."
-  }
+  },
+  {"objective": 11947, "quest": 1819, "kind": "click", "elements": [{"map": 173279232, "element": 509440}], "gives": [{"item": 18398, "count": 1}], "why": "«Obtén una muestra de costilla huesuda»: the bone rib at [17,-60] (element 509440, graphic 54652, cell 283) hands the rib sample. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11948, "quest": 1819, "kind": "click", "elements": [{"map": 173279745, "element": 509441}], "gives": [{"item": 18399, "count": 1}], "why": "«Obtén una muestra de fémur huesudo»: the femur at [18,-59] (element 509441, graphic 54654, cell 429). Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11949, "quest": 1819, "kind": "click", "elements": [{"map": 173280001, "element": 509442}], "gives": [{"item": 18400, "count": 1}], "why": "«Obtén una muestra de columna huesuda»: the spine at [18,-61] (element 509442, graphic 54482, cell 200). Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11951, "quest": 1819, "kind": "click", "elements": [{"map": 174328320, "element": 509447}], "gives": [{"item": 18401, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de vértebra huesuda»: Mastodon Cemetery room 3 (element 509447, cell 79), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11952, "quest": 1819, "kind": "click", "elements": [{"map": 174329344, "element": 511190}], "gives": [{"item": 18402, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de colmillo huesudo»: room 4 (element 511190, cell 423), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11953, "quest": 1819, "kind": "click", "elements": [{"map": 174330368, "element": 509445}], "gives": [{"item": 18403, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de rótula huesuda»: room 5 (element 509445, cell 408), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11959, "quest": 1819, "kind": "beat", "monster": 4619, "afterObjectives": [11958], "why": "«Protege a Mayko Zouzoo de sí mismo» (886765): the two yenapardas of the fight 31097 won. Dofus pour les noobs («Sans chair et en os»)"},
+  {
+   "objective": 11737,
+   "quest": 1800,
+   "kind": "reply",
+   "replies": [30466],
+   "afterObjectives": [11738],
+   "why": "«Go to Pandala and buy strong alcohol» (699691): done when Rubishwa the Merchant (671, DPLN «Camelotawa») gives the Bottle of Strong Liquor (18336) of objective 11739 on «Say that it's for some friends.» (30466). Dofus pour les noobs («Demande anonyme urgente»)"
+  },
+  {
+   "objective": 11749,
+   "quest": 1800,
+   "kind": "beat",
+   "monster": 4667,
+   "afterObjectives": [11740],
+   "why": "«Defeat the gang of bandits» (886693): the fight of reply 30193 against Ali Babaorom, Marcel Lupin, Bill Ikid, Johny Linger and Jean Calamity (4667-4671); beating Ali, who leads it, closes it. Dofus pour les noobs («Demande anonyme urgente»)"
+  },
+  {"objective": 11862, "quest": 1814, "kind": "click", "elements": [{"map": 173277698, "element": 540297}], "why": "«Inspecciona la plantación de cactus» (886695): the cactus plantation of [14,-58] (element 540297, type 16). Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11863, "quest": 1814, "kind": "enter", "map": 173277186, "overridesMap": true, "afterObjectives": [11862], "why": "«Sigue al urobolo» (886696): map [13,-58]. Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11864, "quest": 1814, "kind": "click", "elements": [{"map": 173277185, "element": 509355}], "afterObjectives": [11863], "why": "«Busca al urobolo» (886697): the bag at [13,-59] (DPLN: «pour cliquer sur le sac»). Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11890, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509419}], "why": "«Entra en el faro oeste» (886715): click the door of the lighthouse (blocked). Element 509419 (gfx 54737, cell 395) INFERRED from the map picture. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11891, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509420}], "afterObjectives": [11890], "why": "«Toma un gran bloque de piedra» (886716): the stones left of the entrance (element 509420, cell 351). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11892, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509419}], "afterObjectives": [11891], "why": "«Echa abajo la puerta» (886717): click the door again with the stone. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11893, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509421}], "afterObjectives": [11892], "why": "«Abre el cofre» (886718): the chest left of the door (element 509421, cell 323). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11894, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509469}], "afterObjectives": [11893], "why": "«Amontona los bloques de piedra» (891302): stack the stones on the ones right of the entrance (element 509469, cell 390). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11895, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509422}], "afterObjectives": [11894], "why": "«Sube sobre los bloques de piedra para entrar por el agujero» (886720): the hole (teleport element 509422, cell 438) into the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11896, "quest": 1816, "kind": "click", "elements": [{"map": 173934082, "element": 509468}], "afterObjectives": [11895], "why": "«Inspecciona el faro oeste» (886721): the crate of bottles inside (element 509468, cell 241). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11897, "quest": 1816, "kind": "enter", "map": 173409283, "overridesMap": true, "afterObjectives": [11896], "why": "«Busca otra entrada en el exterior» (886722): leaving the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11898, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 540624}], "afterObjectives": [11897], "gives": [{"item": 18414, "count": 1}], "why": "«Busca huellas de la silueta» (886723): the tuft of grass where the silhouette stood (quest element 540624, cell 409) gives the used daggers 18414 (INFERRED item, objective 11900 shows it). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11902, "quest": 1816, "kind": "enter", "map": 173409283, "overridesMap": true, "afterObjectives": [11901], "why": "«Retoma la investigación en el faro oeste» (886725): back at the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11849, "quest": 1812, "kind": "use", "afterObjectives": [11848], "why": "«Utiliza el látigo ante Cactuchón»: the Powerful Whip (18374, criterion Qo=11849&Pm=173670916, its effect 30 is this objective) used before Cactool at [12,-61]; the creature is not tamed. Dofus pour les noobs («Donner l'amour, pas le fouet»)"},
+  {"objective": 11848, "quest": 1812, "kind": "enter", "map": 173670916, "overridesMap": true, "afterObjectives": [11847], "why": "«Ve a ver de nuevo a Cactuchón»: arriving on the creature's map, Picahari [12,-61]; Dofus pour les noobs («Donner l'amour, pas le fouet»): «Retournez auprès du Cactoule en [12,-61]»."},
+  {"objective": 11972, "quest": 1807, "kind": "click", "elements": [{"map": 173934340, "element": 509521}], "afterObjectives": [11971], "gives": [{"item": 18445, "count": 1}], "why": "«Consigue una tormenta» (886707; DPLN: the bag of oranges at the back of the house [14,-64]): element 509521 (gfx 30540, cell 261) INFERRED, gives the orange 18445. Dofus pour les noobs («Le monde entier est un cactus»)"}
   ]
 }

@@ -260,6 +260,43 @@ namespace Jondo.Unity.Server.Handlers
             return reply != 0 && dungeon != null && ResumeRoom(dungeon, characterId) != 0 ? reply : 0;
         }
 
+        /// <summary>
+        /// «Teletransportar a los miembros del grupo.»: the guardian brings every other member of the
+        /// speaker's party to his door (<see cref="DungeonDoor.PartyCallWording"/>).
+        /// </summary>
+        /// <remarks>
+        /// Each member still goes in by his own key or keyring, as at any door. A member in a fight,
+        /// already at the door, held in jail or barred from the territory -- the level Frigost asks,
+        /// <see cref="ZaapTravelHandler.ClosedToLevel"/> -- stays where he is.
+        /// </remarks>
+        internal static async Task<bool> TryCallPartyAsync(NetworkStream stream, long reply)
+        {
+            var state = SessionContext.State;
+            if (reply == 0 || state.OpenDialogueNpcId == 0) return false;
+            if (reply != DungeonDoor.For(state.OpenDialogueNpcId).PartyCall) return false;
+            long door = state.OpenDialogueMapId != 0 ? state.OpenDialogueMapId : state.MapId;
+            if (DungeonManager.AtEntrance(door, state.OpenDialogueNpcId) == null) return false;
+
+            await NpcHandler.CloseAsync(stream);
+            var party = Parties.Of(state.CharacterId);
+            int subArea = DatabaseManager.SubAreaOfMap(door);
+            int called = 0;
+            foreach (long member in party == null ? Array.Empty<long>() : Parties.MembersOf(party))
+            {
+                if (member == state.CharacterId) continue;
+                var session = SessionRegistry.FindByCharacter(member);
+                if (session?.Stream == null || session.State.IsInFight || session.State.MapId == door) continue;
+                if (ZaapTravelHandler.ClosedToLevel(subArea, session.State.CharacterLevel)) continue;
+                using (SessionContext.Push(session))
+                    if (await TeleportHandler.ToMapAsync(session, door, state.CellId) >= 0) called++;
+            }
+            Console.WriteLine($"[Dungeon] Party call at {door}: {called} member(s) brought to the door.");
+            await TellAsync(stream, called > 0
+                ? CommandTexts.Get("dungeon.party_called", (object)called)
+                : CommandTexts.Get("dungeon.party_none"));
+            return true;
+        }
+
         // A resume reply is handled here even if the checkpoint disappeared after the window opened.
         internal static async Task<bool> TryResumeAsync(NetworkStream stream, long reply)
         {

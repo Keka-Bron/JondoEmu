@@ -42,6 +42,26 @@ namespace Jondo.Unity.Tests.Quests
             });
         }
 
+        [Fact]
+        public async Task A_reply_whose_completes_is_left_out_of_its_list_is_offered_when_that_one_is_due()
+        {
+            await WithQuestAsync(async () =>
+            {
+                var run = QuestEngine.Log!.Run(Quest)!;
+                run.Done.UnionWith(new[] { 4557, 4558 });
+                var reply = new DialogueChoice
+                {
+                    Quest = Quest,
+                    Completes = FirstBring,
+                    CompletesAll = new[] { LastBring },
+                };
+
+                Assert.False(QuestEngine.NotYetRevealed(FirstBring));
+                Assert.False(NpcHandler.NotItsTurnYet(reply));
+                await Task.CompletedTask;
+            });
+        }
+
         private static async Task WithQuestAsync(Func<Task> test)
         {
             if (!File.Exists(Paths.WorldDb)) return;

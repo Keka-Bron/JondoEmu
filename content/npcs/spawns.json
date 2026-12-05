@@ -12614,6 +12614,36 @@
       "orientation": 1,
       "criterion": "Qa=1862&Qo>12601&Qo<12572",
       "why": "1862: a Discreet Sectarian (3879) of the ritual room (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
-    }
+    },
+  {"map": 173277701, "npc": 3520, "cell": 191, "orientation": 1, "criterion": "Qa=1803&Qo>11753&Qo<11802", "why": "Rad Max stands on Shool Suk's map once presented to him (11753) and until he leaves for the Pikantina (11802); the official placement kept him there for the whole quest. Dofus pour les noobs («Le fou rit et rôde»)"},
+  {"map": 173937152, "npc": 3520, "cell": 342, "orientation": 1, "criterion": "Qa=1803&Qo>11804&Qo<11805", "why": "Rad Max (1803, objective 11805): after the fight against Immortano Piko at the Pikantina he waits next to the spot where it was fought, to be reminded of his promise (Dofus pour les noobs («Le fou rit et rôde»): «parlez à Max le Fou pour lui rappeler le marché»). INFERRED cell."},
+    {
+      "map": 173938178,
+      "npc": 3531,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qf!1800&Qo<11740",
+      "why": "Ali Babaorom celebrating in the tavern (1800 start). Dofus pour les noobs («Demande anonyme urgente») INFERRED cell."
+    },
+    {
+      "map": 173278211,
+      "npc": 3531,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=1800&Qo>11739",
+      "why": "Ali Babaorom outside the tavern (1800 objectives 11740-11829). Dofus pour les noobs («Demande anonyme urgente») INFERRED cell."
+    },
+  {"map": 173277185, "npc": 3577, "cell": 427, "orientation": 1, "criterion": "Qa=1814&Qo>11864&Qo<11868", "why": "Osman Ito beside the bag at [13,-59] (1814). Dofus pour les noobs («Désert de revanche») INFERRED cell."},
+  {"map": 173936130, "npc": 3577, "cell": 262, "orientation": 1, "criterion": "Qa=1814&Qo>11868&Qo<11870", "why": "Osman Ito in the jail of Walker Tolker at [15,-56] (1814). Dofus pour les noobs («Désert de revanche») INFERRED cell."},
+  {"map": 173409283, "npc": 3593, "cell": 408, "orientation": 1, "criterion": "Qa=1816&Qo>11901&Qo<11940", "why": "Ectoplasm of Rayo Sicentellas outside the West Lighthouse at [11,-57] (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 173409283, "npc": 3594, "cell": 422, "orientation": 1, "criterion": "Qa=1816&Qo>11940&Qo<11942", "why": "Milo after the ghost fight (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 173409283, "npc": 3595, "cell": 424, "orientation": 1, "criterion": "Qa=1816&Qo>11940&Qo<11942", "why": "Vanila after the ghost fight (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 188746247, "npc": 3553, "cell": 255, "orientation": 1, "criterion": "Qa=1812&Qo>11850&Qo<11852", "why": "Richard Torres at Astrub [6,-15] (1812), before the rings are handed over; DPLN. INFERRED cell."},
+  {"map": 88083220, "npc": 3553, "cell": 268, "orientation": 1, "criterion": "Qa=1812&Qo>11852&Qo<11855", "why": "Richard Torres at the church exit [6,3] (1812) after the wedding; DPLN. INFERRED cell."},
+  {"map": 173539841, "npc": 3599, "cell": 317, "orientation": 1, "criterion": "Qa=1813&Qo<11857", "why": "Cactoblongo erudito at [14,-64] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173540352, "npc": 3603, "cell": 299, "orientation": 1, "criterion": "Qa=1813&Qo>11857&Qo<11937", "why": "Cactana anciano at [15,-65] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173539844, "npc": 3604, "cell": 301, "orientation": 1, "criterion": "Qa=1813&Qo>11937&Qo<11939", "why": "Pampactus joven at [14,-61] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173540352, "npc": 3568, "cell": 285, "orientation": 1, "criterion": "Qf=1806&Qf=1811&Qa!1807&Qf!1807", "why": "Laury Hion at the cavern entrance [15,-65], giver of 1807. Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."},
+  {"map": 174071808, "npc": 3568, "cell": 298, "orientation": 1, "criterion": "Qa=1807&Qo>11963&Qo<11964", "why": "Laury Hion in the cavern's last room after El Piko (1807, 11964). Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."}
   ]
 }
