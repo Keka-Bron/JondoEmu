@@ -52,7 +52,7 @@ dishonour washed, 155 not this time. The sheet's honour block is
 
 ## The Headhunters
 
-`Headhunters.Server/HeadHunts.cs` owns the rules, and `Headhunters.Server/HeadhuntersMod.cs` handles the package's control routes. The bundled package loads by default and handles chapeuvepé trades. Set its `Enabled` gameplay setting to true to allow hunt orders. See the [Headhunters server package settings](server-mod-migration.md#headhunters).
+`ModSources/Headhunters.Server/HeadHunts.cs` owns the rules, and `ModSources/Headhunters.Server/HeadhuntersMod.cs` handles the package's control routes. The bundled package loads by default and handles chapeuvepé trades. Set its `Enabled` gameplay setting to true to allow hunt orders. See the [Headhunters server package settings](server-mod-migration.md#headhunters).
 
 **Taking an order.** From level 50, sworn, PvP on and no dishonour. The board lists the enemies within
 reach: the other city, PvP on, level 30 or more, from 20 levels below the hunter to 50 above, seen
@@ -91,7 +91,7 @@ scrolls 2, 3, 5 or 16 by size, Alicha 1 or 5, and the gems.
 
 ## The mod
 
-`Headhunters/` is a MelonLoader mod built like JondoFix's windows, out of the client's own pieces
+`ModSources/Headhunters/` is a MelonLoader mod built like JondoFix's windows, out of the client's own pieces
 (`WindowFigma`, `DofusTabGroup`, `DofusLabel`). It opens with **F7** or the button it puts beside the
 honour bar of the alignment tab (`pb_honour`), and asks the control API on `8888` with the account's
 own session, which the launcher passes as `JONDO_PLAYER_TOKEN` to every client:

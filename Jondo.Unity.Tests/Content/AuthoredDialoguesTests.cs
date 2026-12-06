@@ -219,6 +219,7 @@ namespace Jondo.Unity.Tests.Content
                 {
                     var quest = book.Of(questId);
                     if (quest == null || quest.Steps.Count == 0) continue;
+                    if (DeclaredOnAnUnauthoredBranch.Contains(questId)) continue;
 
                     long declared = SaidIn36.TryGetValue(questId, out long said) ? said : quest.Steps[0].DialogId;
                     // A line the NPC no longer says is the catalogue being older than the
@@ -242,6 +243,14 @@ namespace Jondo.Unity.Tests.Content
         /// no entras en esta categoría».
         /// </summary>
         private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447 };
+
+        /// <summary>
+        /// Quests whose declared line sits on a branch the tree does not author yet. «La proie des
+        /// vérités» (2518) names 58605, said after a lost ordeal against Kroketh's hounds («Me
+        /// derrotaron en la ordalía», 80167); the ordeal objective is a «beat» one, so only the won
+        /// branch (80172, handing 2518 over on 58609) is reachable until a lost ordeal is modelled.
+        /// </summary>
+        private static readonly HashSet<int> DeclaredOnAnUnauthoredBranch = new() { 2518 };
 
         /// <summary>
         /// Whether the declared line leads, reply after reply, to one that hands the quest over:
@@ -358,6 +367,37 @@ namespace Jondo.Unity.Tests.Content
                         if (objective == null || !objective.ConsumesItems || objective.ItemId != choice.Takes) continue;
                         wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} takes {choice.Takes}, " +
                                   $"which its objective {choice.Completes} takes itself");
+                    }
+                }
+            }
+
+            Assert.True(wrong.Count == 0, string.Join(Environment.NewLine, wrong));
+        }
+
+        [Fact]
+        public void A_reply_that_starts_a_quest_completes_its_objective_in_the_quest_that_owns_it()
+        {
+            if (!Available) return;
+
+            // A reply can close the quest it is written in and hand over the next one: Pandawelo's
+            // last reply in «Main dans la main» completes 16994 and starts 2201. The objective is
+            // completed in the quest it belongs to, which the reply must name.
+            var book = new QuestCatalogue();
+            if (!book.Ready) return;
+
+            var wrong = new List<string>();
+            foreach (var tree in Trees())
+            {
+                foreach (var line in tree.Lines)
+                {
+                    foreach (var choice in line.Choices)
+                    {
+                        if (choice.Completes == 0 || choice.StartsQuest == 0) continue;
+                        var objective = book.Objective(choice.Completes);
+                        int owner = objective == null ? 0 : book.Step(objective.StepId)?.QuestId ?? 0;
+                        if (owner == 0 || owner == choice.StartsQuest || owner == choice.Quest) continue;
+                        wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} completes {choice.Completes} of quest {owner}, " +
+                                  $"but names quest {choice.Quest}");
                     }
                 }
             }

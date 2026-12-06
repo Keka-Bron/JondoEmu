@@ -7,6 +7,14 @@
   ],
   "stations": [
     {
+      "map": 211295234,
+      "element": 520706,
+      "gfx": 303539,
+      "type": 298,
+      "skills": [390],
+      "why": "The brewing machine of the Forbidden Inn brewery (2200 16992): skill 390 «Fabricar cerveza fuerte» (job 1) has the one recipe 23733, the strong beer (Pandasahi 23179, Pandneken 7055, Spice 1977, Alcohol 99% 23482). Dofus pour les noobs («Main dans la main»): «cliquez de nouveau sur la machine de brassage». INFERRED: type 298 is borrowed from another single-skill station declared here; the real type of this machine is unknown."
+    },
+    {
       "map": 156762631,
       "element": 500694,
       "gfx": 49504,
@@ -192,6 +200,22 @@
    "type": -1,
    "skills": [388],
    "why": "The workshop behind Stayfun Bonnawa [23,-27] (cell 330, the only skill-less prop of the map): «cliquez sur l'atelier qui se trouve derrière Stayfun Bonnawa et fabriquez une dizaine de chaque Wanchio» (Dofus pour les noobs («Le festival de la lanterne»)). Skill 388 makes only the two wanchiaos (23167 with sesame, 23175 with beans); INFERRED which element."
-  }
+  },
+  {
+    "map": 145228295,
+    "element": 486770,
+    "gfx": 48697,
+    "type": -1,
+    "skills": [279],
+    "why": "The workshop at the back of the Xelorium outpost [1,6], where the giant soap is made (1588 9113, Dofus pour les noobs, «Anomalies temporelles»: «Allez au fond de l'avant-poste pour fabriquer la savonnette... Ensuite cliquez sur l'atelier»). Skill 279 «Fabricar una pastilla de jabón» holds the one recipe (15828: rose petal 309, sunflower oil 389, kokoko nut 997). Element 486770 is the map's only one without a skill."
+  },
+    {
+      "map": 145228299,
+      "element": 486769,
+      "gfx": 48650,
+      "type": -1,
+      "skills": [278],
+      "why": "The clockmaker's bench of the Xelorium outpost [1,6] (map 145228299): the only interactive element of that room, a worktable with a microscope. Skill 278 «Fabricar un reloj» holds the two recipes 15909 (retarded watch: kaxaco + trasgolog pixels) and 15910 (advanced watch: cublak + recixel pixels). The client keeps no skill per element, so the station is INFERRED from the map drawing; no capture shows it."
+    }
   ]
 }

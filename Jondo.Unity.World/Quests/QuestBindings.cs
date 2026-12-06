@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Json;
 
 namespace Jondo.Unity.World.Quests
@@ -260,9 +261,22 @@ namespace Jondo.Unity.World.Quests
 
         /// <summary>
         /// How many fights against <see cref="MonsterId"/> a beat binding asks for: the three
-        /// library rats of «Verdaderas ratas de biblioteca», one objective written as prose.
+        /// library rats of «Verdaderas ratas de biblioteca», one objective written as prose. On a
+        /// click binding, how many presses: the droppings of the gold quarry balled up three times.
         /// </summary>
         public int Times { get; init; } = 1;
+
+        /// <summary>
+        /// Whether a beat binding's fight only counts won with no weapon in hand: «Vaincre seul et à
+        /// mains nues» of «Cursed Generosity».
+        /// </summary>
+        public bool Unarmed { get; init; }
+
+        /// <summary>
+        /// Whether a beat binding's fight only counts won with nobody else on the character's side,
+        /// its own summons aside: «all by yourself».
+        /// </summary>
+        public bool Alone { get; init; }
 
         /// <summary>
         /// A fight the quest wants LOST («lost»): the beat binding ticks when the character loses
@@ -337,6 +351,76 @@ namespace Jondo.Unity.World.Quests
         /// aguardiente» the vat is opened an hour after the brew was put to ferment.
         /// </summary>
         public IReadOnlyList<int> Waited { get; init; } = Array.Empty<int>();
+
+        /// <summary>
+        /// Minutes a trail stays warm («within»), or zero for no trail. With it the row's elements
+        /// are a trail followed map after map, in the order the row lists the maps: each map's element
+        /// hands over its item (<see cref="ElementItems"/>) only while the previous clue is fresh --
+        /// the row's <see cref="Requires"/> for the first map, the previous map's item after that --
+        /// received less than this many minutes ago, as the client's «DM&lt;2,18322» says it. A
+        /// trail gone cold gives nothing more, and a reply's «rearms» starts it over.
+        /// </summary>
+        /// <remarks>
+        /// «L'allégorie de la taverne» (1794): the sheets of paper, the tuft of grass, the tree, and
+        /// the White Shadow's cave, whose passage only opens on the Second Clue under two minutes old
+        /// (world graph 2.73: «Qo&gt;11699&amp;Qo&lt;11700&amp;PO=18322,1&amp;DM&lt;2,18322»).
+        /// </remarks>
+        public int Within { get; init; }
+
+        /// <summary>The maps of a trail, in the order they are followed: the order of <see cref="Elements"/>.</summary>
+        public IReadOnlyList<long> TrailMaps
+            => Elements.Select(e => e.MapId).Distinct().ToArray();
+
+        /// <summary>The item a trail's map hands over: the one its elements carry in <see cref="ElementItems"/>.</summary>
+        public int TrailItem(int step)
+        {
+            var maps = TrailMaps;
+            if (step < 0 || step >= maps.Count) return 0;
+            foreach (var (mapId, elementId) in Elements)
+            {
+                if (mapId == maps[step] && ElementItems.TryGetValue((mapId, elementId), out int item)) return item;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// What pressing that element does to the trail, given how many of a template are carried and
+        /// how many whole minutes ago the latest one was received.
+        /// </summary>
+        public QuestTrail Trail(long mapId, int elementId, Func<int, int> howMany, Func<int, long> minutesSince)
+        {
+            if (Within <= 0 || !Elements.Contains((mapId, elementId))) return QuestTrail.Off;
+            var maps = TrailMaps;
+            int step = -1;
+            for (int i = 0; i < maps.Count; i++)
+                if (maps[i] == mapId) step = i;
+            int next = 0;
+            while (next < maps.Count && TrailItem(next) != 0 && howMany(TrailItem(next)) > 0) next++;
+            if (step < next) return QuestTrail.Followed;
+            if (step > next) return QuestTrail.Ahead;
+            if (step == 0)
+            {
+                if (Requires.Count == 0) return QuestTrail.Next;
+                foreach (var (item, count) in Requires)
+                    if (howMany(item) < count) return QuestTrail.Ahead;
+                return Requires.Any(r => minutesSince(r.Item) < Within) ? QuestTrail.Next : QuestTrail.Cold;
+            }
+            int clue = TrailItem(step - 1);
+            return minutesSince(clue) < Within ? QuestTrail.Next : QuestTrail.Cold;
+        }
+
+        /// <summary>
+        /// Whether the whole trail has been followed and its last clue is still fresh: what an «enter»
+        /// row with a trail waits for before the arrival counts.
+        /// </summary>
+        public bool TrailWarm(Func<int, int> howMany, Func<int, long> minutesSince)
+        {
+            if (Within <= 0) return true;
+            var maps = TrailMaps;
+            for (int i = 0; i < maps.Count; i++)
+                if (TrailItem(i) == 0 || howMany(TrailItem(i)) <= 0) return false;
+            return maps.Count == 0 || minutesSince(TrailItem(maps.Count - 1)) < Within;
+        }
 
         /// <summary>The replies that close it, for <see cref="QuestBindingKind.Reply"/>.</summary>
         public IReadOnlyList<int> Replies { get; init; } = Array.Empty<int>();
@@ -444,6 +528,14 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public int SpawnsChance { get; init; }
 
+        /// <summary>
+        /// Lots fed to the element one click at a time, or null: the Black Fire Well of «Deux souffles,
+        /// une inspiration» hands six Wukin's Thirst on the first look, then each click takes a lot of
+        /// five gatherables of any of the realm's four kinds and one Thirst; the objective closes with
+        /// the last Thirst («six fois un lot de 5 ressources récoltables au choix», DPLN).
+        /// </summary>
+        public QuestBindingLots? Lots { get; init; }
+
         /// <summary>Why this row says what it says. Never read by the server; read by people.</summary>
         public string Why { get; init; } = "";
 
@@ -463,6 +555,28 @@ namespace Jondo.Unity.World.Quests
                                            bool DefeatFree, long WinMapId, int WinCellId,
                                            long LoseMapId = 0, int LoseCellId = 0);
 
+    /// <summary>
+    /// A row's «lots»: the token handed over <paramref name="Count"/> at a time on a first click
+    /// without one, then one token and <paramref name="Each"/> items of any of
+    /// <paramref name="AnyOf"/> taken per click, the objective closing with the last token.
+    /// </summary>
+    public sealed record QuestBindingLots(int Token, int Count, int Each, IReadOnlyList<int> AnyOf);
+
+    /// <summary>What pressing an element of a trail («within») does.</summary>
+    public enum QuestTrail
+    {
+        /// <summary>Not a trail element: the row's other rules apply.</summary>
+        Off,
+        /// <summary>Its map was followed already: its clue is carried.</summary>
+        Followed,
+        /// <summary>A map further on than the trail has got: nothing to find there yet.</summary>
+        Ahead,
+        /// <summary>The previous clue is too old: the trail has gone cold until it is rearmed.</summary>
+        Cold,
+        /// <summary>The next map of the trail, followed in time: its clue is handed over.</summary>
+        Next,
+    }
+
     /// <summary>Every binding there is, indexed the two ways the server asks for them.</summary>
     public sealed class QuestBindingBook
     {
@@ -481,6 +595,12 @@ namespace Jondo.Unity.World.Quests
 
         public QuestBinding? Of(int objectiveId)
             => _byObjective.TryGetValue(objectiveId, out var row) ? row : null;
+
+        /// <summary>The trail row («within») of an objective, or null.</summary>
+        public QuestBinding? TrailOf(int objectiveId)
+            => _trails.TryGetValue(objectiveId, out var row) ? row : null;
+
+        private readonly Dictionary<int, QuestBinding> _trails = new Dictionary<int, QuestBinding>();
 
         /// <summary>
         /// The bindings a click on that element could close. More than one is allowed on purpose:
@@ -512,6 +632,9 @@ namespace Jondo.Unity.World.Quests
             // tótems y sopla en la caracola» is the conch's to close. Reached by its element.
             if (!binding.OnlyGives || !_byObjective.ContainsKey(binding.ObjectiveId))
                 _byObjective[binding.ObjectiveId] = binding;
+            // A trail («within») may be the row that only hands the clues over, the arrival closing
+            // the objective: it is found by its objective all the same, for the reply that rearms it.
+            if (binding.Within > 0) _trails[binding.ObjectiveId] = binding;
 
             if (binding.Kind == QuestBindingKind.Enter && binding.Starts != 0 && binding.MapId != 0)
             {
@@ -750,6 +873,8 @@ namespace Jondo.Unity.World.Quests
                 SpawnsAlone = spawnAlone,
                 SpawnsChance = spawnChance,
                 Times = Math.Max(1, Int(row, "times")),
+                Unarmed = row.TryGetProperty("unarmed", out var unarmed) && unarmed.ValueKind == JsonValueKind.True,
+                Alone = row.TryGetProperty("alone", out var aloneRow) && aloneRow.ValueKind == JsonValueKind.True,
                 Lost = row.TryGetProperty("lost", out var lost) && lost.ValueKind == JsonValueKind.True,
                 Starts = Int(row, "starts"),
                 ThenStarts = Int(row, "thenStarts"),
@@ -759,6 +884,7 @@ namespace Jondo.Unity.World.Quests
                     : "",
                 Cells = Ints(row, "cells"),
                 Waited = Ints(row, "waited"),
+                Within = Int(row, "within"),
                 Replies = Ints(row, "replies"),
                 AnyOrder = row.TryGetProperty("anyOrder", out var anyOrder) && anyOrder.ValueKind == JsonValueKind.True,
                 ShowsNpc = Int(row, "showsNpc"),
@@ -766,6 +892,11 @@ namespace Jondo.Unity.World.Quests
                 SaysCarrying = row.TryGetProperty("saysCarrying", out var carrying) && carrying.ValueKind == JsonValueKind.Object
                     ? (Int(carrying, "item"), Int(carrying, "says"))
                     : (0, 0),
+                Lots = row.TryGetProperty("lots", out var lots) && lots.ValueKind == JsonValueKind.Object
+                       && Int(lots, "token") != 0 && Ints(lots, "anyOf").Count > 0
+                    ? new QuestBindingLots(Int(lots, "token"), Math.Max(1, Int(lots, "count")),
+                        Math.Max(1, Int(lots, "each")), Ints(lots, "anyOf"))
+                    : null,
                 OnlyGives = row.TryGetProperty("onlyGives", out var only) && only.ValueKind == JsonValueKind.True,
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
@@ -1307,6 +1307,16 @@ namespace Jondo.Unity.World.Fights
         public int WinMarks { get; set; }
 
         /// <summary>
+        /// A mark a lost fight leaves on the character (npc_fights.json «loseMarks»): the nightmare
+        /// hunter of «Partida de caza», beaten at a search place, goes back to Astrub to be fetched.
+        /// Zero for every other fight.
+        /// </summary>
+        public int LoseMarks { get; set; }
+
+        /// <summary>Items each winner is given, one of each (groups.json and npc_fights.json «winItems»).</summary>
+        public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+
+        /// <summary>
         /// How deep the triggers set off by other triggers go right now. A hit fires "D", "D"
         /// casts a spell that hits, and that hit fires "D" again: past a few levels it is a loop
         /// in the data, not a mechanic, and it stops there.
@@ -1325,6 +1335,12 @@ namespace Jondo.Unity.World.Fights
         /// spell on another bearer: each zombie Sylargh's Zombidule kills explodes in its turn.
         /// </summary>
         public Dictionary<(int Spell, string Trigger, long Bearer), int> HooksResolving { get; } = new();
+
+        /// <summary>
+        /// How many times each armed "cast a spell" row with a cap of its own has gone off, and in
+        /// which turn (round and slot): its value caps it per turn. See FightHandler.WithinTheTurnCap.
+        /// </summary>
+        public Dictionary<(long Bearer, int Spell, int Grade, int Row), ((int Round, int Slot) Turn, int Times)> CappedHookGoOffs { get; } = new();
 
         /// <summary>
         /// The telefrags of the spell being resolved: who swapped cells with whom through a
@@ -1361,6 +1377,12 @@ namespace Jondo.Unity.World.Fights
         /// sufridos" (1123-1128) reads. Null, and <see cref="DanoDelDisparo"/> stands, unless a shield ate it.
         /// </summary>
         public int? DanoInicialDelDisparo { get; set; }
+
+        /// <summary>
+        /// The life that blow really took, past the life left and any threshold: what "Cura #1% de
+        /// los daños sufridos" (2020) heals a share of. Null outside a blow, and the damage stands.
+        /// </summary>
+        public int? VidaQuitadaPorElDisparo { get; set; }
 
         /// <summary>
         /// What «Castigo» (788) has already given each fighter in a round, by (fighter, round):
@@ -1964,8 +1986,10 @@ namespace Jondo.Unity.World.Fights
             // spot, so in practice this is a belt on top of the braces.
             // Nor does one turned to the other side (Domi Reversi): "si l'ennemi ciblé est le seul
             // monstre en vie, vous gagnez automatiquement le combat".
-            bool team0Alive = Azul.Any(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
-            bool team1Alive = Rojo.Any(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
+            // A side with players on it falls with its last player: the allied monsters of a quest
+            // fight (the protective Yokianzhi of the Chtiger's Fist) do not keep it going alone.
+            bool team0Alive = SideStands(Azul);
+            bool team1Alive = SideStands(Rojo);
 
             if (!team1Alive)
             {
@@ -1981,6 +2005,13 @@ namespace Jondo.Unity.World.Fights
                 State = FightState.Ended;
                 WinnerTeamId = 1; // Monsters won!
             }
+        }
+
+        private static bool SideStands(IEnumerable<Fighter> side)
+        {
+            var standing = side.Where(f => !f.EsInvocado && f.TurnsOnTheOtherSide <= 0).ToList();
+            var players = standing.Where(f => !f.IsMonster).ToList();
+            return (players.Count > 0 ? players : standing).Any(f => f.IsAlive);
         }
     }
 }

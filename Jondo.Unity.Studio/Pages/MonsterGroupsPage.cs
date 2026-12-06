@@ -1,4 +1,4 @@
-using Jondo.Unity.Sprites;
+﻿using Jondo.Unity.Sprites;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -301,12 +301,19 @@ namespace Jondo.Unity.Studio.Pages
                     draft.FromAnkama = false;
                 }
 
+                // What the page does not edit is kept: who sees the group, what a win gives, why.
+                _placed.TryGetValue(key, out var before);
                 _placed[key] = new MobGroupSpawn
                 {
                     MapId = draft.MapId,
                     GroupId = key.GroupId,
                     Cell = draft.Cell,
                     Members = draft.Members.ToArray(),
+                    Orientation = before?.Orientation ?? 1,
+                    PlayerTurn = before?.PlayerTurn ?? 0,
+                    Criterion = before?.Criterion ?? "",
+                    WinItems = before?.WinItems ?? Array.Empty<int>(),
+                    Why = before?.Why ?? "",
                 };
 
                 Touch();

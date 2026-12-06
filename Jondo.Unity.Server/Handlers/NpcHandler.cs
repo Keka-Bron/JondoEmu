@@ -350,10 +350,12 @@ namespace Jondo.Unity.Server.Handlers
             respuestas = respuestas.Where(r => !DungeonHandler.KeyringOfferedForNothing(npc.NpcId, mapId, r)
                                                && !DungeonHandler.KeyOfferedForNothing(npc.NpcId, mapId, r)).ToArray();
 
-            // A post-boss room's NPC with no written tree offers its way out up front: the template's
-            // last reply was all that showed, and Demena's «Dejarla tranquila...» left the winners with
-            // no «Abandonar el bastión.» to pick. One exit reply, not every copy of it (Kardorim has four).
-            long[] exits = escrito == null ? DungeonHandler.ExitReplies(npc.NpcId, mapId) : Array.Empty<long>();
+            // A post-boss room's NPC offers its way out up front: the template's last reply was all that
+            // showed, and Demena's «Dejarla tranquila...» left the winners with no «Abandonar el bastión.»
+            // to pick. A written tree does not change that: Funoroshi's offers his «leave» only to a
+            // character on his quest, and every other winner was shut in. One exit reply, not every copy
+            // of it (Kardorim has four), and none when the tree already offers one.
+            long[] exits = DungeonHandler.ExitReplies(npc.NpcId, mapId);
             if (exits.Length > 0 && !respuestas.Any(exits.Contains)) respuestas = respuestas.Prepend(exits[0]).ToArray();
 
             long resume = DungeonHandler.ResumeReply(npc.NpcId, mapId, SessionContext.State.CharacterId);
@@ -1063,12 +1065,14 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Whether a reply does an objective its quest has not come to yet. A «completesAll» reply hands
         /// over several, the rest opening one after another as it marks them, and its «completes» names
-        /// the last of them: it is offered once any of them is the character's to do.
+        /// the last of them: it is offered once any of them is the character's to do. A «completes» left out
+        /// of «completesAll» counts as one of them too.
         /// </summary>
         internal static bool NotItsTurnYet(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (choice.CompletesAll.Count > 0)
-                return choice.CompletesAll.All(Managers.Quests.NotYetRevealed);
+                return choice.CompletesAll.All(Managers.Quests.NotYetRevealed)
+                    && (choice.Completes == 0 || Managers.Quests.NotYetRevealed(choice.Completes));
             return Managers.Quests.NotYetRevealed(choice.Completes);
         }
 
@@ -1141,17 +1145,18 @@ namespace Jondo.Unity.Server.Handlers
         /// item as a gift; this way, the worst that can happen is that it is charged and the delivery
         /// fails, and that is said on the console instead of kept quiet.
         /// </remarks>
-        private static async Task<bool> ComprarAsync(NetworkStream stream, DialogueChoice choice)
+        internal static async Task<bool> ComprarAsync(NetworkStream stream, DialogueChoice choice)
         {
             if (GameState.Kamas < choice.BuysPrice)
             {
                 Console.WriteLine($"[NPC] Not enough for {choice.BuysItem}: it costs " +
                                   $"{choice.BuysPrice} and they have {GameState.Kamas}.");
-                // There is no measured «you cannot afford it» message, so the generic one about something
-                // missing is used. Making up an id with no capture behind it is worse than over-explaining.
+                // No capture refuses a payment to an NPC; the client's own «No tienes suficientes
+                // kamas para poder realizar esta acción.» says it, where «No tienes el objeto
+                // necesario.» used to.
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                        InfoMessages.Warning, InfoMessages.NotEnoughKamas)));
                 return false;
             }
 
@@ -1198,6 +1203,22 @@ namespace Jondo.Unity.Server.Handlers
             Console.WriteLine($"[NPC] Sold {choice.BuysCount}x{choice.BuysItem} for " +
                               $"{choice.BuysPrice} kamas; {GameState.Kamas} left.");
             return true;
+        }
+
+        /// <summary>
+        /// The death a reply deals (DialogueChoice.Dies), as a fight lost against monsters
+        /// (FightDefeat.cs): the energy and half the life taken, the sheet (kub), «Has perdido N
+        /// puntos de energía.», then the saved position. A jailed character stays where he is.
+        /// </summary>
+        internal static async Task DieAsync(GameSession session)
+        {
+            var defeat = FightHandler.ApplyDefeat();
+            await CharacteristicsMessages.Live.SendAsync(session);
+            if (defeat.EnergyLost > 0)
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    InfoMessages.EnergyLost, [defeat.EnergyLost.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
+            if (Managers.Jail.IsJailed(session.CharacterId) || MapManager.GetMapInfo(defeat.SavePointMap) == null) return;
+            await TeleportHandler.ToMapAsync(session, defeat.SavePointMap, defeat.SavePointCell);
         }
 
         /// <summary>What a reply takes all at once (DialogueChoice.TakesAll), each with the chat's «Has perdido».</summary>
@@ -1256,7 +1277,7 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.Marks != 0) effects |= QuestReplyEffects.Marks;
             if (choice.Door.Length != 0) effects |= QuestReplyEffects.DungeonDoor;
             if (choice.ReturnsHome) effects |= QuestReplyEffects.ReturnsHome;
-            if (choice.PhantomPhoenix != 0) effects |= QuestReplyEffects.Phoenix;
+            if (choice.PhantomPhoenix != 0 || choice.Dies) effects |= QuestReplyEffects.Phoenix;
             if (choice.GivesMutation != 0 || choice.EndsMutation) effects |= QuestReplyEffects.Mutation;
             return QuestSharing.Policy?.CanShareQuestReply(npcId, effects, () => SeLeOfrece(choice)) == true;
         }
@@ -1273,11 +1294,28 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task StartQuestFromReplyAsync(GameSession session, int npcId, DialogueChoice choice)
         {
+            // The objective a reply completes can be the last one of the quest it is written in
+            // (handing over to the next quest) or one of the quest it starts.
+            var book = Quests.Book;
+            var objective = choice.Completes == 0 ? null : book?.Objective(choice.Completes);
+            int owner = objective == null ? 0 : book!.Step(objective.StepId)?.QuestId ?? 0;
+            if (owner != 0 && owner != choice.StartsQuest)
+            {
+                await CompleteQuestFromReplyAsync(session, npcId, choice, choice.Completes);
+                if (await Quests.StartAsync(session, choice.StartsQuest))
+                    await StartSharedQuestAsync(session, npcId, choice, completed: false);
+                return;
+            }
+
             bool started = await Quests.StartAsync(session, choice.StartsQuest);
             bool completed = choice.Completes != 0
                 && await Quests.CompleteByReplyAsync(session, choice.StartsQuest, choice.Completes);
             if (!started) return;
+            await StartSharedQuestAsync(session, npcId, choice, completed);
+        }
 
+        private static async Task StartSharedQuestAsync(GameSession session, int npcId, DialogueChoice choice, bool completed)
+        {
             await QuestSharing.ShareQuestActionAsync(async companion =>
             {
                 if (!CanShareQuestReply(npcId, choice) || !await Quests.StartAsync(companion, choice.StartsQuest)) return;
@@ -1348,6 +1386,7 @@ namespace Jondo.Unity.Server.Handlers
             long reply = request.ReplyId;
 
             if (await DungeonHandler.TryResumeAsync(stream, reply)) return;
+            if (await DungeonHandler.TryCallPartyAsync(stream, reply)) return;
 
             // A dimension's portal: its one reply goes through it.
             if (await DimensionPortalHandler.ReplyAsync(stream, reply)) return;
@@ -1538,8 +1577,19 @@ namespace Jondo.Unity.Server.Handlers
                 // to read it from.
                 var exitChoice = NpcDialogues.For(dialogueState.OpenDialogueNpcId, dialogueState.OpenDialogueMapId)
                                              ?.Line(dialogueState.OpenDialogueMessage)?.Choice(reply, SeLeOfrece);
-                if (exitChoice != null && exitChoice.Completes != 0 && SeLeOfrece(exitChoice))
-                    await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
+                if (exitChoice != null && SeLeOfrece(exitChoice))
+                {
+                    // What it takes and hands over goes with it too: the Despedazadora's «leave» is
+                    // also the one that gives her scarlet tablet. A gift tied to an objective comes
+                    // only with that objective, so leaving twice does not give it twice.
+                    if (exitChoice.Takes != 0) await TakeFromReplyAsync(stream, exitChoice);
+                    if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(stream, exitChoice);
+                    bool earned = exitChoice.Completes == 0
+                        || await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
+                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0
+                                   || exitChoice.GivesOneOf.Count > 0 || exitChoice.GivesKamas > 0))
+                        await GiveFromReplyAsync(stream, exitChoice);
+                }
                 await CloseAsync(session);
                 await TeleportHandler.ToMapAsync(stream, dungeonExit);
                 return;
@@ -1783,6 +1833,10 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int alteration in elegidaAhora.TakesAlterations)
                     await AlterationHandler.LoseAsync(stream, alteration);
 
+            // The trail the reply starts over: Ave Centura's new sheets of paper (25043).
+            if (elegidaAhora != null && elegidaAhora.Rearms != 0 && !sinPagar)
+                await Managers.Quests.RearmTrailAsync(session, elegidaAhora.Rearms);
+
             // The spell the reply teaches for good: the Sadida priestess's Nécronyx.
             if (elegidaAhora != null && elegidaAhora.TeachesSpell != 0 && !sinPagar)
                 await SpellItemHandler.TeachAsync(stream, elegidaAhora.TeachesSpell);
@@ -1880,6 +1934,16 @@ namespace Jondo.Unity.Server.Handlers
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+
+            // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
+            // haggling. The conversation ends and the death is a lost fight's.
+            if (elegidaAhora is { Dies: true })
+            {
+                await CloseAsync(session);
+                await DieAsync(session);
+                Console.WriteLine($"[NPC] Reply {reply}: the character dies.");
+                return;
+            }
 
             // Does this answer move the player? It goes BEFORE following the conversation because an
             // answer that teleports ends it: in the capture the server sends the kld and right after

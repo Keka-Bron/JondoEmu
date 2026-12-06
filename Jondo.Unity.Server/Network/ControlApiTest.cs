@@ -108,6 +108,7 @@ namespace Jondo.Unity.Server.Network
                 "align" => TestAlign(cuerpo),
                 "finish" => TestFinish(cuerpo),
                 "crit" => TestCrit(cuerpo),
+                "challenge" => TestChallenge(cuerpo),
                 "kill" => TestKill(cuerpo),
                 "world" => TestWorld(),
                 "talk" => TestTalk(cuerpo),
@@ -122,6 +123,7 @@ namespace Jondo.Unity.Server.Network
                 "quests" => TestQuests(),
                 "quest" => TestQuest(cuerpo),
                 "achievement" => TestAchievement(cuerpo),
+                "unalter" => TestLoseAlteration(cuerpo),
                 "season" => TestSeason(cuerpo),
                 "events" => TestEvents(cuerpo),
                 "reload" => TestReload(),
@@ -131,6 +133,9 @@ namespace Jondo.Unity.Server.Network
                 "headless/send" => TestHeadlessSend(cuerpo),
                 "headless/frames" => TestHeadlessFrames(cuerpo),
                 "logs" => TestLogs(cuerpo),
+                // Simulated players called to stand on cells: a gate's plates held (Bots.SimulatedPlayers.Call).
+                "bots" => TestBots(cuerpo),
+                "bots/dismiss" => Bien(new { dismissed = Bots.SimulatedPlayers.Dismiss() }),
                 _ => Mal(404, "ruta"),
             };
         }
@@ -226,10 +231,33 @@ namespace Jondo.Unity.Server.Network
         {
             long account = DatabaseManager.AccountIdOf(TestLoginNow);
             var own = SessionRegistry.All().FirstOrDefault(s => s.AccountId == account && s.IsInWorld);
-            if (own == null || _testCompanion == null) return own;
-            return CompanionSessions.Of(own.CharacterId).FirstOrDefault(h =>
-                h.CharacterId.ToString(System.Globalization.CultureInfo.InvariantCulture) == _testCompanion
-                || string.Equals(h.Session.CharacterName, _testCompanion, StringComparison.OrdinalIgnoreCase))?.Session as GameSession;
+            if (own != null && _testCompanion != null)
+                own = CompanionSessions.Of(own.CharacterId).FirstOrDefault(h =>
+                    h.CharacterId.ToString(System.Globalization.CultureInfo.InvariantCulture) == _testCompanion
+                    || string.Equals(h.Session.CharacterName, _testCompanion, StringComparison.OrdinalIgnoreCase))?.Session as GameSession;
+            if (own != null) NoteDriven(own.State.CharacterId);
+            return own;
+        }
+
+        /// <summary>When each character's own slot last called this API.</summary>
+        private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTime> LastDriven = new();
+
+        /// <summary>How long a call keeps a character counted as driven by its own slot.</summary>
+        internal static readonly TimeSpan DrivenFor = TimeSpan.FromMinutes(2);
+
+        internal static void NoteDriven(long characterId, DateTime? at = null) => LastDriven[characterId] = at ?? DateTime.UtcNow;
+
+        /// <summary>
+        /// The session that hands on <paramref name="fighter"/>'s turn for this slot's harness, or null.
+        /// Another character's turn is handed on only while nothing drives that character: two
+        /// slots of one party each played by its own script ended each other's turns as they
+        /// began, and the quest character never got a spell in.
+        /// </summary>
+        internal static GameSession? HandsOnFor(GameSession session, Fighter fighter)
+        {
+            var driver = DriverOf(session, fighter);
+            if (driver == null || driver == session) return driver;
+            return LastDriven.TryGetValue(driver.State.CharacterId, out var at) && DateTime.UtcNow - at < DrivenFor ? null : driver;
         }
 
         /// <summary>How far the slot's client got: connected to the game, and in the world.</summary>
@@ -353,7 +381,7 @@ namespace Jondo.Unity.Server.Network
                 var current = fight.CurrentFighter;
                 if (current == fighter) { WaitTillItBegins(fight, fighter); return true; }
                 var mark = (fight.RoundNumber, fight.CurrentTurnIndex, current);
-                var driver = current == null ? null : DriverOf(session, current);
+                var driver = current == null ? null : HandsOnFor(session, current);
                 WaitTillItBegins(fight, current);
                 if (driver != null && fight.CurrentFighter == current) RunFightRequest(driver, new Jondo.Unity.Protocol.Game.FightTurnFinishRequest(false));
                 var until = DateTime.UtcNow.AddSeconds(90);
@@ -633,6 +661,31 @@ namespace Jondo.Unity.Server.Network
             });
             if (!task.Wait(TestTimeoutMs)) capture.Add("[JondoPlay] The server took too long.");
             lock (capture) return capture.ToList();
+        }
+
+        /// <summary>
+        /// { map, cells: [...] }: one simulated player called to stand on each cell of the map, the
+        /// ones called before dismissed. With no map: where the called ones stand now.
+        /// </summary>
+        private static Respuesta TestBots(string cuerpo)
+        {
+            if (cuerpo.Contains("\"map\""))
+            {
+                long map = Numero(cuerpo, "map");
+                if (MapManager.GetMapInfo(map) == null) return Mal(404, $"map {map}");
+                var list = System.Text.RegularExpressions.Regex.Match(cuerpo, @"""cells""\s*:\s*\[([^\]]*)\]");
+                var cells = list.Success
+                    ? list.Groups[1].Value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(int.Parse).ToList()
+                    : new List<int>();
+                if (cells.Count == 0 || cells.Count > 20) return Mal(422, "cells: 1 to 20");
+                return Bien(new { called = Bots.SimulatedPlayers.Call(map, cells) });
+            }
+            var standing = Bots.SimulatedPlayers.Called().Select(b =>
+            {
+                var at = SessionRegistry.FindByName(b.Name);
+                return new { name = b.Name, post = new[] { b.Map, b.Cell }, map = at?.State.MapId ?? 0, cell = at?.State.CellId ?? -1 };
+            }).ToList();
+            return Bien(new { standing });
         }
 
         /// <summary>A fighter put on a cell (or the free one nearest), as a teleport the board sees: { fighter?, cell }.</summary>
@@ -1090,7 +1143,7 @@ namespace Jondo.Unity.Server.Network
                     // JondoBots' -- is handed on at once, as their player would, not left to its clock.
                     var current = fight.CurrentFighter;
                     if (current != null && current != me && handedOn.Add((fight.RoundNumber, fight.CurrentTurnIndex))
-                        && DriverOf(session, current) is { } driver)
+                        && HandsOnFor(session, current) is { } driver)
                     {
                         WaitTillItBegins(fight, current);
                         // Still its turn: one that died as it began (an offering of the miaumiau

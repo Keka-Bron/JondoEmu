@@ -9,6 +9,7 @@ publish/
 runtimes/
 /host-artifacts/
 /mods/*/
+/mods/*.dll
 .avalonia-build-tasks/
 *.pdb
 *.deps.json

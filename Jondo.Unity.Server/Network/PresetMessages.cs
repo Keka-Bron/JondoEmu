@@ -35,7 +35,7 @@ internal sealed class PresetMessages(IPresetMessagesBackend backend, ItemEffectM
                     placed.Add((position, item));
 
             var equipment = placed.ToDictionary(row => row.Position, row => new PresetEquipment(row.Item.Template,
-                checked((int)row.Item.Uid), row.Item.Effects.Select(effects.Effect).OfType<ObjectEffect>().ToArray()));
+                checked((int)row.Item.Uid), effects.Effects(row.Item.Effects, itemId: row.Item.Template)));
             var spells = new SpellPreset(preset.Spells.ToDictionary(row => row.Key, row => new SpellPositions(row.Value.ToArray())));
             // Created is the only stored date. Retain its exact text at the reviewed
             // last-modification field; do not invent a new timestamp or storage policy.

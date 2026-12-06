@@ -122,7 +122,7 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Bank] {Accounts()} account(s) with something in the bank.");
         }
 
-        private static void EnsureTables()
+        internal static void EnsureTables()
         {
             if (_tablesReady) return;
             lock (_tablesLock)
@@ -299,19 +299,7 @@ namespace Jondo.Unity.Server.Managers
                 using var connection = Open();
                 using var transaction = connection.BeginTransaction();
 
-                long had = KamasOf(connection, transaction, accountId);
-                long now;
-                try
-                {
-                    now = checked(had + amount);
-                }
-                catch (OverflowException)
-                {
-                    return false;
-                }
-                if (now < 0) return false;
-
-                WriteKamas(connection, transaction, accountId, now);
+                if (!TryAddKamas(connection, transaction, accountId, amount)) return false;
                 transaction.Commit();
             }
             catch (Exception ex)
@@ -325,6 +313,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             await Handlers.BankHandler.RefreshWindowsAsync(accountId, null).ConfigureAwait(false);
+            return true;
+        }
+
+        /// <summary>Updates the persisted balance inside the caller's SQLite write transaction.</summary>
+        internal static bool TryAddKamas(SqliteConnection connection, SqliteTransaction transaction, long accountId, long amount)
+        {
+            long now;
+            try { now = checked(KamasOf(connection, transaction, accountId) + amount); }
+            catch (OverflowException) { return false; }
+            if (accountId <= 0 || now < 0) return false;
+            WriteKamas(connection, transaction, accountId, now);
             return true;
         }
 

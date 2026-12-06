@@ -148,15 +148,18 @@ namespace Jondo.Unity.Server.Managers
                     int skill = (int)Number(row, "skill");
                     var gives = Gifts(row);
                     var cases = PuzzleCase.Read(row);
+                    // A row that only takes somewhere (a maze's slab that sends back to its start)
+                    // still does something, though it says nothing.
+                    long toMap = Number(row, "toMap");
                     if (map == 0 || element == 0
-                        || (message == 0 && opens == 0 && skill == 0 && gives.Length == 0 && cases.Length == 0)) continue;
+                        || (message == 0 && opens == 0 && skill == 0 && toMap == 0 && gives.Length == 0 && cases.Length == 0)) continue;
                     var frees = Cells(row, "frees");
                     var blocks = Cells(row, "blocks");
                     var names = new List<string>();
                     if (row.TryGetProperty("params", out var ps) && ps.ValueKind == JsonValueKind.Array)
                         foreach (var p in ps.EnumerateArray())
                             if (p.ValueKind == JsonValueKind.String) names.Add(p.GetString() ?? "");
-                    fresh[(map, element)] = new Said(message, Number(row, "toMap"), (int)Number(row, "toCell"),
+                    fresh[(map, element)] = new Said(message, toMap, (int)Number(row, "toCell"),
                                                      opens, (int)Number(row, "opensCell"), (int)Number(row, "opensState"),
                                                      frees.ToArray(), names.ToArray(), blocks.ToArray(),
                                                      (int)Number(row, "closesAfter"), skill == 0 ? Skill : skill,

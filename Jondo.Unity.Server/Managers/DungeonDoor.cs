@@ -109,6 +109,16 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public const string YesWording = "Sí";
 
+        /// <summary>
+        /// What the client draws for the reply that brings the speaker's party to the door:
+        /// «Teletransportar a los miembros del grupo.» -- every member is taken to the dungeon's
+        /// entrance, as long as he could reach that territory himself (JeuxOnline, «Les donjons et
+        /// monstres en liberté»: the guardian «vous permettra de téléporter tous les membres de votre
+        /// équipe à l'entrée du donjon»; the members «devront avoir réalisé toutes les quêtes
+        /// nécessaires pour accéder au territoire»).
+        /// </summary>
+        public const string PartyCallWording = "Teletransportar a los miembros del grupo";
+
         public sealed class Options
         {
             /// <summary>"Utilizar el manojo de llaves.", or zero if this guardian has no such reply.</summary>
@@ -118,6 +128,9 @@ namespace Jondo.Unity.Server.Managers
             public long Key { get; init; }
 
             public long Resume { get; init; }
+
+            /// <summary>"Teletransportar a los miembros del grupo.", or zero.</summary>
+            public long PartyCall { get; init; }
 
             /// <summary>Whether the guardian declared more than one of either, so the pick is a guess.</summary>
             public bool Ambiguous { get; init; }
@@ -208,6 +221,7 @@ namespace Jondo.Unity.Server.Managers
             // «Sí.» and «Sí, ...», not every sentence that opens with those letters («Sígueme»).
             var yes = TextKeysSaying(YesWording + ".");
             yes.UnionWith(TextKeysSaying(YesWording + ","));
+            var partyCall = TextKeysSaying(PartyCallWording);
             var resume = TextKeysSaying("Retomar % donde % dejaste");
             // «Retomar la expedición donde la dejaste.» resumes an Expedición, which no door here opens.
             resume.ExceptWith(TextKeysSaying("Retomar la expedición"));
@@ -218,7 +232,7 @@ namespace Jondo.Unity.Server.Managers
             int ambiguos = 0;
             foreach (var template in Npcs.Templates)
             {
-                var options = Pick(template.Replies, template.ReplyTexts, keyring, key, yes, resume);
+                var options = Pick(template.Replies, template.ReplyTexts, keyring, key, yes, resume, partyCall);
                 if (options == null) continue;
 
                 if (options.Ambiguous) ambiguos++;
@@ -259,10 +273,11 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static Options? Pick(long[] replies, long[] texts,
                                     ISet<long> keyringTexts, ISet<long> keyTexts,
-                                    ISet<long>? yesTexts = null, ISet<long>? resumeTexts = null)
+                                    ISet<long>? yesTexts = null, ISet<long>? resumeTexts = null,
+                                    ISet<long>? partyCallTexts = null)
         {
             long conManojo = 0, conLlave = 0;
-            long resume = 0;
+            long resume = 0, partyCall = 0;
             int cuantosManojo = 0, cuantasLlaves = 0;
             var yes = new HashSet<long>();
 
@@ -279,6 +294,8 @@ namespace Jondo.Unity.Server.Managers
                 long text = texts![i];
                 if (yesTexts != null && yesTexts.Contains(text)) yes.Add(reply);
                 bool newer = reply >= Expedition;
+                if (partyCallTexts?.Contains(text) == true && (partyCall == 0 || (!newer && reply < partyCall)))
+                    partyCall = reply;
 
                 if (resumeTexts?.Contains(text) == true)
                 {
@@ -309,6 +326,7 @@ namespace Jondo.Unity.Server.Managers
                 Keyring = conManojo,
                 Key = conLlave,
                 Resume = resume,
+                PartyCall = partyCall,
                 Ambiguous = cuantosManojo > 1 || cuantasLlaves > 1,
                 Yes = yes,
             };

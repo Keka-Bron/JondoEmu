@@ -49,6 +49,76 @@
   ],
   "passages": [
     {
+      "map": 54658069,
+      "cell": 423,
+      "toMap": 54176556,
+      "toCell": 260,
+      "why": "Frigost village [-85,-44], Fifi de Lificha's room, the room door 538592 opens on (measured: it lands on 424): its way back out. Its two doorway elements (538584, 538585, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 260, next to door 538592's cell 246, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 54658069,
+      "cell": 437,
+      "toMap": 54176556,
+      "toCell": 260,
+      "why": "As 423: the room's other doorway cell."
+    },
+    {
+      "map": 207625216,
+      "cell": 414,
+      "toMap": 206307332,
+      "toCell": 259,
+      "why": "Pandala village [19,-27], Fifi de Lificha's room, the room door 538730 opens on (measured: it lands on 400): its way back out. Its two doorway elements (538713, 538714, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 259, next to door 538730's cell 244, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 207625216,
+      "cell": 401,
+      "toMap": 206307332,
+      "toCell": 259,
+      "why": "As 414: the room's other doorway cell."
+    },
+    {
+      "map": 207627264,
+      "cell": 386,
+      "toMap": 206307332,
+      "toCell": 164,
+      "why": "Pandala village [19,-27], the room next door, the room door 538731 opens on (measured: it lands on 358): its way back out. Its two doorway elements (538718, 538719, gfx 3507), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 164, next to door 538731's cell 150, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 207627264,
+      "cell": 373,
+      "toMap": 206307332,
+      "toCell": 164,
+      "why": "As 386: the room's other doorway cell."
+    },
+    {
+      "map": 91752961,
+      "cell": 430,
+      "toMap": 95422466,
+      "toCell": 218,
+      "why": "Sufokia [12,24], Ripata's tavern, the room door 472525 opens on (measured: it lands on 415): its way back out. Its two doorway elements (505909, 505910, gfx 36293), next to the landing cell, lead nowhere, and the room has no other way out. INFERRED cells; landing on 218, next to door 472525's cell 204, as Fifi de Lificha's room of Astrub lands next to its own."
+    },
+    {
+      "map": 91752961,
+      "cell": 443,
+      "toMap": 95422466,
+      "toCell": 218,
+      "why": "As 430: the room's other doorway cell."
+    },
+    {
+      "map": 203685888,
+      "cell": 221,
+      "toMap": 203687170,
+      "toCell": 469,
+      "why": "Sanctuary of Last Hope of the Eliocalypse, first room: its walkway ends under the stone arch at the top right (221), the way on; the map has no border cells and the next room, 203687170, is its right neighbour in MapScrolls. Dofus pour les noobs («Rêves translucides»): «Allez sur la droite deux fois». INFERRED landing cell, next to the stepping stones the second room is entered by."
+    },
+    {
+      "map": 203687170,
+      "cell": 482,
+      "toMap": 203685888,
+      "toCell": 235,
+      "why": "Sanctuary of Last Hope of the Eliocalypse, second room: the stepping stones at the bottom left (482) lead back to the first room, 203685888, its left neighbour in MapScrolls; the way on is element 517922. INFERRED landing cell, next to the first room's arch."
+    },
+    {
       "map": 106959872,
       "cell": 357,
       "toMap": 106959874,
@@ -433,6 +503,50 @@
     { "map": 187695104, "cell": 310, "toMap": 187695106, "toCell": 326,
       "why": "Cave top floor of [-10,-30]: the way back down to the first floor (no element in the client; the cell is INFERRED, beside the arrival)." },
     { "map": 187957518, "cell": 188, "toMap": 187957516, "toCell": 297,
-      "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." }
+      "why": "Solar tower, the god's room: the way back down to the room of the livid heart (no element for it in the client; the cell is INFERRED), so the dungeon's exit stays reachable from the first room above the boss." },
+  {"map": 209453064, "cell": 484, "toMap": 207095297, "toCell": 398, "why": "Way out of the Peki's cave back to the skull mouth (no element in the client's map data; the cell, at the cave's lower edge beside the arrival, is INFERRED). Cima Maldita (2180 16915-16916). Dofus pour les noobs («Requiem pour un Yokai»): the skull cave of [39,-46]. The client's objective names map 209453064 (Cursed Summit [39,-46], indoor, subarea 955): that is the cave; 209458186 is the 'Dream of the Dead' [37,-47] of 16919-16921."},
+  {
+   "map": 203689218,
+   "cell": 57,
+   "toMap": 203688196,
+   "toCell": 251,
+   "why": "Sanctuary of Last Hope, library: the way back to Martalo's room (Dofus pour les noobs («Rêves translucides»): «retournez à gauche et parlez de nouveau à Martalo»). Measured in the movement capture of the Sanctuary of Last Hope: the walk ends on cell 57 and the server loads 203688196 with no jqk, the character on 251 (where its next walk starts)."
+  },
+    {
+      "map": 144965632,
+      "cell": 170,
+      "toMap": 145228291,
+      "toCell": 343,
+      "criterion": "Qa=1585",
+      "why": "Chemins d'hier [3,6]: the foot of the waterfall (cells 142-170 of the drawing) hides the secret passage to Henual's cave (Dofus pour les noobs, De fil en aiguille: take the secret passage behind the waterfall). The waterfall has no interactive element in the client map. INFERRED: the cell (the one right under the fall) and the landing cell 343, Henual's cell. Only while quest 1585 is under way."
+    },
+    {
+      "map": 145228291,
+      "cell": 478,
+      "toMap": 144965632,
+      "toCell": 184,
+      "why": "Cave of the past [3,6]: the open lower-left edge of the cave leads back out to Chemins d'hier [3,6], below the waterfall. INFERRED cells (no neighbour links in the client data)."
+    },
+    {
+      "map": 145229315,
+      "cell": 478,
+      "toMap": 144965632,
+      "toCell": 184,
+      "why": "Closed-tear twin of the cave of the past [3,6]: same way back out as 145228291. INFERRED cells."
+    },
+    {
+      "map": 192675846,
+      "cell": 410,
+      "toMap": 191105028,
+      "toCell": 177,
+      "why": "Astrub [5,-17], the room door 537304 opens on (it lands on 397): its way back to the street. The 2.73 graph's way out, 414, leads to the street's cell 201 -- the door of Fifi de Lificha's room in Dofus 3 -- and a player going out stopped on 410, under 397 at the left, again and again; the room's other door only leads to Piuta Rosa's room and back. INFERRED cell; landing on 177, under door 537304's cell 163, as Fifi's room lands on 215 under its door's 201."
+    },
+  {
+   "map": 203688196,
+   "cell": 419,
+   "toMap": 203689218,
+   "toCell": 70,
+   "why": "Sanctuary of Last Hope, Martalo's room: the right border (cell 419) leads to the library (Dofus pour les noobs («Rêves translucides»): «Allez sur la droite»). Measured in the movement capture: the walk ends on 419 and the library loads with the next walk starting on 70. In the live client a walk onto 419 sends no border request (no jqk), so the border is also a floor passage."
+  }
   ]
 }

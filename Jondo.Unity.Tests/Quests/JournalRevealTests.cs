@@ -28,6 +28,17 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
+        public void Things_to_hand_one_person_are_listed_together()
+        {
+            // «Le repos est dans le champ» (2008): five lots for Nistracolamus, then the first spirit.
+            QuestEngine.Load();
+            var step = QuestEngine.Book!.Step(2651)!;
+            var shown = Shown(step);
+            Assert.Equal(new[] { 14177, 14176, 14146, 14147, 14148 }, shown.Take(5));
+            Assert.DoesNotContain(14178, shown);
+        }
+
+        [Fact]
         public void Fights_side_by_side_are_all_listed()
         {
             QuestEngine.Load();

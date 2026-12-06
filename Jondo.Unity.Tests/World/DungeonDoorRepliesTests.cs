@@ -54,6 +54,18 @@ namespace Jondo.Unity.Tests.World
                                 KeyringTexts, KeyTexts);
 
         [Fact]
+        public void Mawy_offers_to_bring_the_party_to_her_door()
+        {
+            var options = DungeonDoor.Pick(Mawy.Select(r => r.Reply).ToArray(),
+                                           Mawy.Select(r => r.Text).ToArray(),
+                                           KeyringTexts, KeyTexts, partyCallTexts: new HashSet<long> { 27151 });
+
+            Assert.NotNull(options);
+            Assert.Equal(11162, options!.PartyCall);
+            Assert.Equal(0, PickFrom(Mawy)!.PartyCall);
+        }
+
+        [Fact]
         public void Mawy_offers_the_keyring_and_the_key_of_her_own_dungeon()
         {
             var options = PickFrom(Mawy);

@@ -180,6 +180,13 @@ namespace Jondo.Unity.World.Content
         /// </remarks>
         public int BuysItem { get; init; }
         public int BuysCount { get; init; } = 1;
+
+        /// <summary>
+        /// The kamas the reply takes («buyPrice»). Without <see cref="BuysItem"/> it is a fee: Karon's
+        /// 4444 kamas to board his junk. Charged with the kamas update and «Has perdido N kamas.»;
+        /// short of it, nothing is taken and the reply leads to <see cref="RefusedNext"/>, or the
+        /// conversation closes.
+        /// </summary>
         public long BuysPrice { get; init; }
 
         /// <summary>The map this reply moves the player to, or zero when it moves nobody.</summary>
@@ -303,6 +310,14 @@ namespace Jondo.Unity.World.Content
         /// (Managers.Phantoms). Applied with the reply's map change.
         /// </summary>
         public long PhantomPhoenix { get; init; }
+
+        /// <summary>
+        /// True when the reply gets the character killed («dies»): the same death as a fight lost
+        /// against monsters (FightHandler.ApplyDefeat) -- the energy lost, half the life missing,
+        /// and back to the saved position. Karon le Trépasseur's «Insister pour avoir un rabais»
+        /// in «Jusqu'à leur dernier soupir»: "si vous marchandez il vous tue" (the guides).
+        /// </summary>
+        public bool Dies { get; init; }
 
         /// <summary>
         /// With <see cref="CompletesAll"/>: the reply hands over whatever of its objectives' items is
@@ -460,6 +475,13 @@ namespace Jondo.Unity.World.Content
         /// objective a reply does is not done on opening the conversation.
         /// </summary>
         public int Completes { get; init; }
+
+        /// <summary>
+        /// The objective whose trail («within» in the quest bindings) this reply starts over, or zero:
+        /// Ave Centura's new sheets of paper once the White Shadow's trail has gone cold, «It seems
+        /// you took too long» (25043) in «L'allégorie de la taverne».
+        /// </summary>
+        public int Rearms { get; init; }
 
         /// <summary>
         /// An NPC who comes into the map once <see cref="Completes"/> is done, or zero: Al Etsop
@@ -1299,6 +1321,7 @@ namespace Jondo.Unity.World.Content
                             ThenNpc = (int)Number(choice, "thenNpc"),
                             ThenLine = Number(choice, "thenLine"),
                             Completes = (int)Number(choice, "completes"),
+                            Rearms = (int)Number(choice, "rearms"),
                             ShowsNpc = (int)Number(choice, "showsNpc"),
                             AlsoShows = Numbers(choice, "alsoShows").Select(o => (int)o).ToArray(),
                             AlsoLeaves = Numbers(choice, "alsoLeaves").Select(o => (int)o).ToArray(),
@@ -1315,6 +1338,7 @@ namespace Jondo.Unity.World.Content
                             EndsMutation = choice.TryGetProperty("endsMutation", out var ends)
                                            && ends.ValueKind == JsonValueKind.True,
                             PhantomPhoenix = Number(choice, "phantom"),
+                            Dies = choice.TryGetProperty("dies", out var dies) && dies.ValueKind == JsonValueKind.True,
                             Partial = choice.TryGetProperty("partial", out var partial)
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
@@ -1551,6 +1575,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.ThenLine != 0) writer.WriteNumber("thenLine", choice.ThenLine);
                             if (choice.Completes != 0) writer.WriteNumber("completes", choice.Completes);
                             if (choice.ShowsNpc != 0) writer.WriteNumber("showsNpc", choice.ShowsNpc);
+                            if (choice.Rearms != 0) writer.WriteNumber("rearms", choice.Rearms);
                             if (choice.AlsoShows.Count > 0)
                             {
                                 writer.WriteStartArray("alsoShows");
@@ -1585,6 +1610,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.Gives != 0 && choice.GivesCount != 1) writer.WriteNumber("givesCount", choice.GivesCount);
                             if (choice.EndsMutation) writer.WriteBoolean("endsMutation", true);
                             if (choice.PhantomPhoenix != 0) writer.WriteNumber("phantom", choice.PhantomPhoenix);
+                            if (choice.Dies) writer.WriteBoolean("dies", true);
                             if (choice.Partial) writer.WriteBoolean("partial", true);
                             if (choice.Forfeits != 0) writer.WriteNumber("forfeits", choice.Forfeits);
                             if (choice.AlsoGives.Count > 0)
@@ -1713,11 +1739,11 @@ namespace Jondo.Unity.World.Content
         {
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
-            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "door",
+            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "refused", "reply", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"

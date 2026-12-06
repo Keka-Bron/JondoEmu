@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -58,6 +59,46 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(1500, Pets.ExperienceOfFood(EnrichedBiscuit, 3));
             double worth = Recycling.PetFoodWorth(RecyclingTests.Resource);
             if (worth > 0) Assert.Equal(2 * worth * 10, Pets.ExperienceOfFood(RecyclingTests.Resource, 2), 6);
+        }
+
+        [Theory]
+        [InlineData(8153, 18, 0, 0, 1)]
+        [InlineData(8153, 18, 7800, 65, 8103)]
+        [InlineData(8153, 18, 179592, 100, 179592)]
+        [InlineData(12541, 121, 7800, 65, 8103)]
+        public void Pet_status_uses_separate_native_level_and_experience_fields(int gid, int itemType, int experience, int level, int threshold)
+        {
+            Assert.True(Pets.IsPet(gid));
+            var pet = new Equipment.Item { Uid = 1, Template = gid, Position = Equipment.Bag, Quantity = 1 };
+            pet.Effects.AddRange(Pets.Fed(gid, Pets.Fresh(gid), experience, out _, out _));
+            Assert.Equal(0L, pet.Effects.Single(effect => effect.Effect == Pets.Level).DiceNum);
+            Assert.Equal(0L, pet.Effects.Single(effect => effect.Effect == Pets.Experience).DiceSide);
+
+            var inventory = InventoryMessages.FromCatalogue.InventoryItem(pet).Item.Effects;
+            Assert.Equal(new ObjectEffectCaseValueDice(new(level, itemType, 0)),
+                inventory.Single(effect => effect.Action == Pets.Level).EffectCase);
+            Assert.Equal(new ObjectEffectCaseValueDice(new(experience, 0, threshold)),
+                inventory.Single(effect => effect.Action == Pets.Experience).EffectCase);
+
+            var offer = new MarketplaceListings.OfferView
+            {
+                Id = 1, Gid = gid, ItemType = itemType, Effects = pet.Effects, Prices = [1]
+            };
+            var offers = ProtoMessage.Parse(MarketplaceProtocol.BuildItemOffers(itemType, gid, [offer]));
+            var parsedOffer = ProtoMessage.Parse(offers.Fields.Single(field => field.FieldNumber == 3).BytesValue);
+            var effects = parsedOffer.Fields.Where(field => field.FieldNumber == 4)
+                .Select(field => ProtoMessage.Parse(field.BytesValue)).ToArray();
+
+            Assert.Equal((level, (long)itemType, 0), DiceOf(Pets.Level));
+            Assert.Equal((experience, 0L, threshold), DiceOf(Pets.Experience));
+
+            (int Value, long TypeId, int Threshold) DiceOf(int action)
+            {
+                var effect = effects.Single(line => line.Fields.Any(field => field.FieldNumber == 11 && field.VarIntValue == action));
+                var dice = ProtoMessage.Parse(effect.Fields.Single(field => field.FieldNumber == 6).BytesValue);
+                long Number(int field) => dice.Fields.SingleOrDefault(value => value.FieldNumber == field)?.VarIntValue ?? 0;
+                return ((int)Number(1), Number(2), (int)Number(3));
+            }
         }
 
         [Fact]

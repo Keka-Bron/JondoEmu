@@ -136,7 +136,12 @@ namespace Jondo.Unity.Server.Managers
         private static readonly object _loadLock = new object();
 
         /// <summary>The server's clock. Replaceable so the tests can pick a day.</summary>
-        public static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        /// <remarks>The same clock the quest criteria read for <c>Sh</c>, the server's hour.</remarks>
+        public static Func<DateTime> Clock
+        {
+            get => Jondo.Unity.World.Quests.QuestCriterion.Clock;
+            set => Jondo.Unity.World.Quests.QuestCriterion.Clock = value;
+        }
 
         /// <summary>Reads the calendar. Once, at startup, after the quests.</summary>
         public static void Load()

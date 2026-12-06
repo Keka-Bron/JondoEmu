@@ -1,3 +1,9 @@
+<p align="center">
+  <a href="https://discord.gg/NMtXeTnkr"><img src="https://img.shields.io/badge/Discord-Join%20the%20Jondo%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Jondo Discord server"></a>
+</p>
+
+> 💬 **Want to test or contribute?** Join the [Jondo Discord server](https://discord.gg/NMtXeTnkr) to report bugs, try new builds and talk about development.
+
 High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11)** written in C# (**.NET 10**), with decoupled modular projects, a SQLite data layer, a combat engine driven entirely by client data — PvM, duels and Koliseo — a cross-platform launcher and a world editor.
 
 > ⚠️ **Runs against Dofus 3 clients 3.6.10.11 and 3.6.10.10.** The live game is on 3.6.11.12, so the
@@ -118,9 +124,11 @@ For client mods, see [Mods on Linux](docs/linux-desktop.md#mods-on-linux).
 
 When it is done the launcher opens on its sign-in screen with the server online. Sign in or **CREATE ACCOUNT**, tick one or several accounts of the team and press play. Up to eight Dofus clients can run at once.
 
-**Updates.** Each time it starts, the launcher looks at the releases of its GitHub repository. When a newer one is out, the game cannot be played until you press **UPDATE TO vX.Y.Z**: it stops the server, downloads only the files that changed (the whole release when most did) and puts them in place. Accounts, characters and settings stay: `bases/`, `config/` and `logs/` are never touched. The mods reach the client the next time it starts.
+**Updates.** Each time it starts, the launcher checks its configured GitHub or GitLab repository for releases. When a newer one is out, the game cannot be played until you press **UPDATE TO vX.Y.Z**: it stops the server, downloads only the files that changed (the whole release when most did) and puts them in place. Accounts, characters and settings stay: `bases/`, `config/` and `logs/` are never touched. The mods reach the client the next time it starts.
 
-**Settings** holds the same choices for later: the server (this computer or another machine's address), the update repository (`owner/name`, this one by default, for forks), the installed version with **Check for updates**, and **Uninstall**, which can take the client along or leave it.
+**Settings** holds the same choices for later: the server (this computer or another machine's address), the update repository (GitHub `owner/name` or a full HTTPS GitLab project URL), the installed version with **Check for updates**, and **Uninstall**, which can take the client along or leave it.
+
+A GitLab project needs public releases whose links carry the same asset names and manifest as the GitHub ones.
 
 The launcher speaks Spanish, English, French and Portuguese and starts in the system's language; the game's own language is chosen apart in **Settings**.
 
@@ -188,10 +196,7 @@ bases/                        writable databases and backups
 docs/                         technical documentation
 launcher_assets/              launcher artwork and music
 JondoFix/                     source for the MelonLoader redirect mod
-Headhunters/                  the head hunters' client mod
-Headhunters.Server/           the optional head hunters' server package
-Heroes/                       the hero mode's client mod
-Heroes.Server/                the optional hero mode server package
+ModSources/                   source for the optional mods (Heroes, Headhunters, DynamicEconomy)
 Jondo.Unity.*/                source code
 ```
 
@@ -619,19 +624,21 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `████░░░░░░` **37%** | 84/228 |
-| World Quests | `█████░░░░░` **48%** | 69/145 |
+| World Quests | `█████░░░░░` **52%** | 75/145 |
 | Astrub | `██████████` **100%** | 51/51 |
-| Sufokia | `████████░░` **77%** | 44/57 |
+| Sufokia | `█████████░` **89%** | 51/57 |
 | Class Temple | `██████████` **100%** | 39/39 |
 | Kingdom of Amakna | `█████████░` **89%** | 34/38 |
-| Srambad | `█████████░` **91%** | 30/33 |
-| Pandala Island | `█████░░░░░` **49%** | 27/55 |
+| Srambad | `█████████░` **94%** | 31/33 |
+| Pandala Island | `█████░░░░░` **55%** | 30/55 |
 | Wanted Notices | `███░░░░░░░` **32%** | 26/82 |
-| Enurado | `███████░░░` **73%** | 24/33 |
+| Xelorium | `█████████░` **93%** | 26/28 |
+| Enurado | `████████░░` **76%** | 25/33 |
 | Incarnam | `██████████` **100%** | 24/24 |
 | Wabbit Islands | `██████████` **100%** | 23/23 |
 | Cania | `█████████░` **88%** | 23/26 |
 | Vigilantes | `██████████` **100%** | 21/21 |
+| Ohwymi | `█████░░░░░` **53%** | 19/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `█████████░` **94%** | 17/18 |
 | Otomai Island | `██████████` **100%** | 14/14 |
@@ -644,11 +651,11 @@ played through.
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
+| Sidimote | `██░░░░░░░░` **21%** | 5/24 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
-| Xelorium | `█░░░░░░░░░` **11%** | 3/28 |
-| Eliocalypse | `█░░░░░░░░░` **10%** | 3/30 |
+| Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
 | Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **32.7%** | **647/1976** |
+| **All quests** | **36.1%** | **713/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

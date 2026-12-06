@@ -5,7 +5,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $root = Resolve-Path (Join-Path $PSScriptRoot '../..')
-foreach ($module in Get-ChildItem -LiteralPath $root -Directory -Filter '*.Server') {
+foreach ($module in Get-ChildItem -LiteralPath (Join-Path $root 'ModSources') -Directory -Filter '*.Server') {
     $project = Join-Path $module.FullName "Tests/$($module.Name).Tests.csproj"
     if (-not (Test-Path -LiteralPath $project -PathType Leaf)) { continue }
 

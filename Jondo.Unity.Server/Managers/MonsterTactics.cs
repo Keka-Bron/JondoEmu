@@ -353,6 +353,16 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlyList<SpellEffect> Strips { get; init; } = Array.Empty<SpellEffect>();
 
             /// <summary>
+            /// The same rows when a spell the cast throws (792) carries them, with the mask the throw
+            /// asks of the one aimed at. Artand's The Dice Are Cast (10287) hurts nobody: thrown at
+            /// the Bear-Man's summon (5271) it casts its own second grade, which takes the Bear-Man's
+            /// invulnerability (952 56) for four turns. Weighed by its own rows it was worth nothing,
+            /// and the Bear-Man of «Woodcutters in Distress» stayed invulnerable.
+            /// </summary>
+            public IReadOnlyList<(string AimMask, SpellEffect Row)> StripsThroughChild { get; init; }
+                = Array.Empty<(string, SpellEffect)>();
+
+            /// <summary>
             /// Whether one of its rows summons -- a double too: it is then aimed at free cells too.
             /// Or what it casts on its caster when cast: the Kwapa's Pepinobus (16721) shows the
             /// water bombombre's summon to the client only, and summons it through 2794 down to
@@ -1208,6 +1218,16 @@ namespace Jondo.Unity.Server.Managers
                     foreach (var own in allies.Where(a => Hit(spell, from, aim, a)))
                         value -= Blow(spell, monster, own);
             }
+
+            // A throw aimed at the one it names takes an invulnerability off whoever its child's row
+            // names, wherever he stands (the row's mask names him by template).
+            if (onEnemy)
+                foreach (var (aimMask, row) in spell.StripsThroughChild)
+                    if (EffectEngine.CumpleLaMascara(monster, target, aimMask))
+                        foreach (var enemy in enemies)
+                            if (enemy.Buffs.TieneEstado(row.Value)
+                                && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""))
+                                value += 0.6 * PerPointPerTurn(enemy, 25) * 1000;
 
             // A removal lasts into the enemy's next turn, so what it is worth is what he will hold
             // then, not what he has left now: during the monster's turn a player who has spent his

@@ -89,6 +89,12 @@ namespace Jondo.Unity.World.Fights
         /// <summary>Whether it has already been spent. Traps are spent on the first step.</summary>
         public bool Gastado { get; set; }
 
+        /// <summary>
+        /// Whether the client has been told it is gone. A trap is taken off the board as it goes
+        /// off, before its blows; the sweep after the walk finds it spent and must not say so twice.
+        /// </summary>
+        public bool QuitadaAvisada { get; set; }
+
         /// <summary>Does it fire with this?</summary>
         public bool SeDisparaAlPisar
             => !Gastado && (Cuando == Disparo.AlPisar || Cuando == Disparo.AlPisarYAlEmpezar);

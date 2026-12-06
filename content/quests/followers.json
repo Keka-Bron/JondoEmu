@@ -3,7 +3,13 @@
     "Followers that walk with the character for so many minutes from the moment he is given them (their",
     "805, «Recibido el»), with nothing on the item the client would show: the minutes are written in the",
     "item's description or said by whoever hands it over. FollowerLifetimes reads it; AlterationHandler",
-    "takes the follower out of his slot when they are up."
+    "takes the follower out of his slot when they are up.",
+    "«carried»: quest items that are no follower (no type 32, no «148») yet walk behind whoever carries them in",
+    "the bag, drawn with the monster's or NPC's look given here (CarriedFollowers)."
+  ],
+  "carried": [
+    { "item": 18342, "monster": 4675,
+      "why": "«Rad, Bad, and Totally Mad» (1803): Rad Max (18342) is a quest item (type 198) that Rad Max himself (monster 4675) drops, with no «148» of its own; the character takes him along («Find Rad Max and present him to Shool Suk», 11753). Dofus pour les noobs: «combattre pour l'obtenir comme personnage suiveur». CarriedFollowers draws him walking behind whoever carries the item. INFERRED: the look is the monster's; no capture shows him following." }
   ],
   "followers": [
     { "item": 11265, "minutes": 30,

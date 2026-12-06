@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 
 namespace Jondo.Unity.Launcher.Setup
 {
-    /// <summary>One file of a release on GitHub.</summary>
+    /// <summary>One downloadable file of a release.</summary>
     internal sealed record ReleaseAsset(string Name, string Url, long Size);
 
     /// <summary>A published release: its tag, its notes and its files.</summary>
@@ -21,7 +21,7 @@ namespace Jondo.Unity.Launcher.Setup
     }
 
     /// <summary>
-    /// The repository the emulator updates from, read through GitHub's public API: its latest
+    /// The repository the emulator updates from, read through the provider's public API: its latest
     /// published release and the README the client's download link is written in.
     /// </summary>
     /// <remarks>
@@ -32,13 +32,15 @@ namespace Jondo.Unity.Launcher.Setup
     internal sealed class ReleaseFeed
     {
         private readonly HttpClient _http;
+        private readonly GitLabReleaseSource? _gitLab;
 
         /// <param name="apiBase">GitHub's API; JONDO_RELEASE_API stands in for it in tests, a local copy of a release.</param>
         /// <param name="rawBase">GitHub's raw files; JONDO_RELEASE_RAW stands in for it the same way.</param>
         public ReleaseFeed(string repository, HttpClient? http = null, string? apiBase = null, string? rawBase = null)
         {
-            if (!IsRepository(repository)) throw new ArgumentException($"Not a GitHub repository: «{repository}»", nameof(repository));
-            Repository = repository.Trim();
+            Repository = Normalize(repository)
+                ?? throw new ArgumentException($"Invalid update repository: «{repository}»", nameof(repository));
+            _gitLab = GitLabReleaseSource.TryCreate(Repository);
             _http = http ?? Http.Shared;
             ApiBase = (apiBase ?? Override("JONDO_RELEASE_API") ?? "https://api.github.com").TrimEnd('/');
             RawBase = (rawBase ?? Override("JONDO_RELEASE_RAW") ?? "https://raw.githubusercontent.com").TrimEnd('/');
@@ -54,8 +56,8 @@ namespace Jondo.Unity.Launcher.Setup
         /// <summary>The repository the launcher was built from, as the build wrote it in the assembly.</summary>
         public static string DefaultRepository
             => typeof(ReleaseFeed).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
-                   .FirstOrDefault(a => a.Key == "JondoRepository")?.Value is { Length: > 0 } built && IsRepository(built)
-                ? built
+                   .FirstOrDefault(a => a.Key == "JondoRepository")?.Value is { Length: > 0 } built
+                ? Normalize(built) ?? "Keka-Bron/JondoEmu"
                 : "Keka-Bron/JondoEmu";
 
         private static readonly Regex RepositoryShape = new(@"^[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})/[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant);
@@ -63,27 +65,30 @@ namespace Jondo.Unity.Launcher.Setup
         /// <summary>Whether a text is «owner/name» as GitHub allows them.</summary>
         public static bool IsRepository(string? text) => text != null && RepositoryShape.IsMatch(text.Trim());
 
-        /// <summary>«https://github.com/owner/name(.git)» or «owner/name» to «owner/name»; null when neither.</summary>
+        /// <summary>A GitHub shorthand or URL, or an HTTPS GitLab project URL.</summary>
         public static string? Normalize(string? text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
             string t = text.Trim();
             var url = Regex.Match(t, @"^(?:https?://)?(?:www\.)?github\.com/([^/\s]+/[^/\s#?]+?)(?:\.git)?/?$", RegexOptions.IgnoreCase);
             if (url.Success) t = url.Groups[1].Value;
-            return IsRepository(t) ? t : null;
+            return IsRepository(t) ? t : GitLabReleaseSource.TryCreate(t)?.ProjectUrl;
         }
 
         /// <summary>The latest published release, never a draft nor a pre-release.</summary>
         public async Task<Release> LatestAsync(CancellationToken cancel = default)
         {
-            using var answer = await _http.GetAsync($"{ApiBase}/repos/{Repository}/releases/latest", cancel);
+            string url = _gitLab?.LatestUrl ?? $"{ApiBase}/repos/{Repository}/releases/latest";
+            using var answer = await _http.GetAsync(url, cancel);
             if ((int)answer.StatusCode == 404)
                 throw new SetupException($"{Repository} has no published release.");
             if ((int)answer.StatusCode == 403 || (int)answer.StatusCode == 429)
-                throw new SetupException("GitHub refuses more questions from this address for now; try again in a while.");
+                throw new SetupException(_gitLab is null
+                    ? "GitHub refuses more questions from this address for now; try again in a while."
+                    : "GitLab refused the release request. Check that the release is accessible without signing in.");
             answer.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(cancel));
-            return Parse(json.RootElement);
+            return _gitLab is null ? Parse(json.RootElement) : GitLabReleaseSource.Parse(json.RootElement);
         }
 
         internal static Release Parse(JsonElement root)
@@ -104,11 +109,12 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>The README at a tag (or a branch), as text.</summary>
         public async Task<string> ReadmeAsync(string reference, CancellationToken cancel = default)
-            => await _http.GetStringAsync($"{RawBase}/{Repository}/{reference}/README.md", cancel);
+            => await _http.GetStringAsync(RawUrl(reference, "README.md"), cancel);
 
-        /// <summary>A file of the repository at a tag, as GitHub stores it.</summary>
+        /// <summary>A raw file of the repository at a tag or branch.</summary>
         public string RawUrl(string reference, string path)
-            => $"{RawBase}/{Repository}/{reference}/{string.Join('/', path.Replace('\\', '/').Split('/').Select(Uri.EscapeDataString))}";
+            => _gitLab?.RawUrl(reference, path)
+                ?? $"{RawBase}/{Repository}/{reference}/{string.Join('/', path.Replace('\\', '/').Split('/').Select(Uri.EscapeDataString))}";
 
         private static readonly Regex ClientLink = new(
             @"\[[^\]]*?Dofus\s+(?<version>\d+(?:\.\d+){2,3})[^\]]*\]\((?<url>https?://[^)\s]+)\)",

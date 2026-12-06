@@ -120,6 +120,7 @@ internal static class MapInteractiveMessages
         }
 
         var visible = TravelersTowerHandler.VisibleActions(interactive, viewer)
+            ?? TimeExplosivesHandler.VisibleActions(interactive, viewer)
             ?? TreasureHuntHandler.VisibleActions(interactive)
             ?? InteractiveWaysHandler.VisibleActions(interactive)
             ?? HouseHandler.VisibleActions(interactive, viewerAccountId);
@@ -128,7 +129,7 @@ internal static class MapInteractiveMessages
         var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering && usable ? 0 : null);
 
         // A gate that also offers a passage still needs its open/closed placement.
-        if (PlateGates.IsGateElement(map, elementId)) return (declaration, Placement(interactive.Element, PlateGates.StateOf(map)));
+        if (PlateGates.IsGateElement(map, elementId)) return (declaration, Placement(interactive.Element, PlateGates.StateOf(map, elementId)));
         if (interactive.Actions.Count == 0)
         {
             if (AbyssalBase.IsDoorOrLight(map, elementId)) return (declaration, Placement(interactive.Element, AbyssalBase.StateOf(map, elementId)));
@@ -141,7 +142,7 @@ internal static class MapInteractiveMessages
             or InteractiveActionKind.Dream or InteractiveActionKind.DreamDoor or InteractiveActionKind.Marketplace
             or InteractiveActionKind.TowerRoom or InteractiveActionKind.TowerCreator or InteractiveActionKind.TowerPortal
             or InteractiveActionKind.DimensionExit or InteractiveActionKind.FissureModel or InteractiveActionKind.TreasureBox
-            or InteractiveActionKind.Way)) return (declaration, null);
+            or InteractiveActionKind.Way or InteractiveActionKind.TimeDetonator)) return (declaration, null);
 
         int state = interactive.Actions.Any(action => action.Kind == InteractiveActionKind.RaidStatue)
             ? GuildRaidExecrabe.StateFor(viewer, map, elementId)

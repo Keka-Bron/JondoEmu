@@ -113,6 +113,10 @@ namespace Jondo.Unity.Server.Handlers
             // A phoenix: a soul rises, and only then does the quest that asked for it hear of it.
             if (await PhantomHandler.TryPhoenixAsync(stream, mapId, elementId)) return;
 
+            // The time explosives' workshop and places: before the quests, whose objectives they
+            // tick only once the right explosive goes off.
+            if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
+
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId))
             {
                 // A statue prayed at no longer offers «Rezar».
@@ -148,6 +152,13 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
                     ConnectionProtocol.BuildElementInUse(elementId, said.Skill, SessionContext.State.CharacterId)));
+                // The lever of a plate gate (gates.json "lever"): it opens the door only while the others
+                // stand on the slabs in the room's shape, and says so when they do not.
+                if (await Managers.PlateGates.PulledAsync(stream, mapId, elementId, SessionContext.State.CharacterId))
+                {
+                    Console.WriteLine($"[PlateGates] Lever {elementId} on {mapId} pulled.");
+                    return;
+                }
                 // A puzzle's element answers by what the character carries and has done: the prison's
                 // padlock rattles without the lockpick and opens with it (PuzzleCase). With no case
                 // that holds it says what the row says.
@@ -275,6 +286,9 @@ namespace Jondo.Unity.Server.Handlers
                     break;
                 case InteractiveActionKind.TopTaxCollectors:
                     await TaxCollectorHandler.ShowTopsAsync(stream, interactive.Element.Id, action.SkillId);
+                    break;
+                case InteractiveActionKind.TimeDetonator:
+                    // Dealt with before the quests (TimeExplosivesHandler.TryAsync).
                     break;
                 case InteractiveActionKind.AbyssLever:
                     await AbyssalBase.PullAsync(stream, mapId, interactive.Element.Id, action.SkillId);

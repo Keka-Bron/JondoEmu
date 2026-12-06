@@ -300,6 +300,9 @@ namespace Jondo.Unity.Server.Managers
             // Authored replies and the Almanax offering handle their own hand-ins.
             if (tree?.HasReplyFor(objective.Id) == true || NpcDialogues.AnyHasReplyFor(npcId, objective.Id)) return false;
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Reply) return false;
+            // «Go and see #1» that the guide makes a fight: the win closes it, not the hello
+            // (1584's timorous Vintydes, 9309, is stopped by fighting him alone).
+            if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Beat) return false;
             if (Almanax.IsOffering(run.QuestId)
                 && (npcId == Almanax.Giver || !Handlers.AlmanaxOfferingHandler.MaySeeTheSaint(run.QuestId))) return false;
             if (objective.MapId != 0 && objective.MapId != mapId && StandsOn(npcId, objective.MapId)) return false;
@@ -585,6 +588,13 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: element {elementId} of map {mapId} pressed with monsters still there.");
                     continue;
                 }
+                // A trail («within»): each map's clue only while the previous one is fresh, the
+                // tuft of grass and the tree of «L'allégorie de la taverne».
+                if (binding.Within > 0)
+                {
+                    if (await FollowTrailAsync(session, binding, mapId, elementId)) { moved = true; break; }
+                    continue;
+                }
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
@@ -628,6 +638,20 @@ namespace Jondo.Unity.Server.Managers
                     if (!everyMap)
                     {
                         Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: element {elementId} of map {mapId} inspected, more to go.");
+                        moved = true;
+                        break;
+                    }
+                }
+                // Several presses for one objective («hazlo tres veces»): each one counted, the last
+                // one ticks it.
+                if (binding.Times > 1)
+                {
+                    if (!InHand(binding)) continue;
+                    var counting = Log?.Run(binding.QuestId);
+                    if (counting == null) continue;
+                    if (!CountTowards(counting, binding.ObjectiveId, binding.Times))
+                    {
+                        Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: element {elementId} of map {mapId} pressed, {counting.Counted[binding.ObjectiveId]} of {binding.Times}.");
                         moved = true;
                         break;
                     }
@@ -716,6 +740,65 @@ namespace Jondo.Unity.Server.Managers
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(0, says)));
             }
             return gave;
+        }
+
+        /// <summary>
+        /// One press on an element of a trail («within»): its clue handed over when it is the next map
+        /// of the trail and the previous clue is fresh; nothing at all when the trail has gone cold,
+        /// until a reply rearms it (<see cref="RearmTrailAsync"/>).
+        /// </summary>
+        private static async Task<bool> FollowTrailAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
+        {
+            if (!InHand(binding)) return false;
+            var verdict = binding.Trail(mapId, elementId, Equipment.HowMany, Fresh);
+            if (verdict != QuestTrail.Next)
+            {
+                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail element {elementId} of map {mapId} is {verdict}.");
+                return false;
+            }
+            if (!await GiveEachAsync(session, binding, mapId, elementId)) return false;
+            SessionContext.State.QuestElementsTaken.Add((binding.ObjectiveId, elementId));
+            Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: trail followed at element {elementId} of map {mapId}.");
+            // Without «onlyGives» the last clue is the objective; with it, something else closes it
+            // (the arrival in the cave of «L'allégorie de la taverne»).
+            if (!binding.OnlyGives && binding.TrailWarm(Equipment.HowMany, Fresh))
+                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+            return true;
+        }
+
+        /// <summary>Whole minutes since the latest item of that template came in, as «DM» counts them.</summary>
+        private static long Fresh(int template) => Equipment.MinutesSinceReceived(template, DateTimeOffset.UtcNow);
+
+        /// <summary>
+        /// Starts the trail of that objective over: its clues are taken back, the session forgets the
+        /// elements pressed, and what it starts from (the row's «requires») is handed over new, so its
+        /// minutes count from now. Ave Centura's «It seems you took too long» (25043) and her new
+        /// sheets of paper in «L'allégorie de la taverne».
+        /// </summary>
+        public static async Task<bool> RearmTrailAsync(GameSession session, int objectiveId)
+        {
+            using var context = SessionContext.Push(session);
+            var binding = Bindings.TrailOf(objectiveId);
+            if (binding == null || !InHand(binding)) return false;
+            var stream = session.Stream;
+            for (int step = 0; step < binding.TrailMaps.Count; step++)
+            {
+                int clue = binding.TrailItem(step);
+                int carried = clue == 0 ? 0 : Equipment.HowMany(clue);
+                if (carried > 0) await QuestFollowers.TakeAsync(stream, clue, carried);
+            }
+            SessionContext.State.QuestElementsTaken.RemoveWhere(taken => taken.Objective == objectiveId);
+            foreach (var (item, count) in binding.Requires)
+            {
+                int carried = Equipment.HowMany(item);
+                if (carried > 0) await QuestFollowers.TakeAsync(stream, item, carried);
+                if (!await QuestFollowers.GiveAsync(stream, item, count)) continue;
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                        InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture))));
+            }
+            Console.WriteLine($"[Quests] Objective {objectiveId}: trail rearmed.");
+            return true;
         }
 
         /// <summary>Whether a row's «waited» objective is done and its minutes have gone by; true without one.</summary>
@@ -991,6 +1074,9 @@ namespace Jondo.Unity.Server.Managers
             if (team != null && binding.SpendsRequired && binding.Requires.Count > 0 && !await team()) return false;
             if (!await CarriesWhatItAsksAsync()) return false;
 
+            // A well fed lot by lot: the last lot falls through and closes the objective.
+            if (binding.Lots != null && !await FeedLotAsync(session, binding)) return true;
+
             int says = binding.SaysFor(Equipment.HowMany);
             if (says != 0)
             {
@@ -1025,6 +1111,11 @@ namespace Jondo.Unity.Server.Managers
                             InfoMessages.ItemGained, count.ToString(CultureInfo.InvariantCulture),
                             item.ToString(CultureInfo.InvariantCulture))));
                 }
+                // Or that takes what it asks for in exchange: the brazier of «L'union sacrée» burns the
+                // three graogarm scales and the fire it stirs is what the spirit's offering asks for.
+                // Spent only once the hand-out arrived, so a full bag costs nothing.
+                if (gave && binding.SpendsRequired && binding.SpawnsMonster == 0)
+                    await SpendAsync(session, binding);
                 // Or that only wakes what guards it: the broken crate of «Remordimientos de eternala»
                 // brings out the araknespíritu whose drop is the spiritual cloth, and the objective is
                 // still the handing over to Dlim. Not once the cloth is carried, nor a second one.
@@ -1097,7 +1188,14 @@ namespace Jondo.Unity.Server.Managers
             => binding.RowSpawn is { } spawn ? SpawnAsync(session, binding, spawn) : Task.CompletedTask;
 
         /// <summary>The same, for what one element of the row brings out.</summary>
-        private static async Task SpawnAsync(GameSession session, QuestBinding binding, QuestSpawn spawn)
+        private static Task SpawnAsync(GameSession session, QuestBinding binding, QuestSpawn spawn)
+            => SpawnForAsync(session, binding.ObjectiveId, spawn);
+
+        /// <summary>
+        /// What an objective brings out on the character's map, by whoever deals with it: the time
+        /// explosives' guardians (TimeExplosivesHandler) as well as a row's own spawn.
+        /// </summary>
+        public static async Task SpawnForAsync(GameSession session, int objectiveId, QuestSpawn spawn)
         {
             var stream = session.Stream;
             long mapId = SessionContext.State.MapId;
@@ -1105,7 +1203,7 @@ namespace Jondo.Unity.Server.Managers
 
             if (grupo == null)
             {
-                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} had to bring out " +
+                Console.WriteLine($"[Quests] Objective {objectiveId} had to bring out " +
                                   $"monster {spawn.Monster} and could not.");
                 return;
             }
@@ -1123,6 +1221,18 @@ namespace Jondo.Unity.Server.Managers
             // «alone»: the playful puceronde is fought by whoever sampled its egg, nobody else.
             if (spawn.Attacks)
                 await Handlers.FightHandler.InitiateFightFromMobCollision(stream, grupo, mapId, solo: spawn.Alone);
+        }
+
+        /// <summary>
+        /// Whether a click this character's quests still wait for is written on this element:
+        /// the arms crates of «Edge of Tomorrow» are the time explosives' workshop, which a quest
+        /// may ask to look at while no explosive is wanted.
+        /// </summary>
+        public static bool ClickWaits(long mapId, int elementId)
+        {
+            var log = Log;
+            return log != null && _book != null
+                && Bindings.At(mapId, elementId).Any(b => b.Kind == QuestBindingKind.Click && log.ObjectivePending(b.ObjectiveId));
         }
 
         /// <summary>
@@ -1217,6 +1327,11 @@ namespace Jondo.Unity.Server.Managers
                         // Only once it is the character's to do: Erty's cellar, «Quien siembra vientos
                         // recoge Artempestad», is watered at the start and must be gone down to again
                         // for the rose much later -- it used to tick on the first visit.
+                        // A map that only counts with something carried or worn (the Gödelian scans,
+                        // done with the cube detector) is left to its «enter» row, which asks for it.
+                        var guarded = Bindings.Of(objective.Id);
+                        if (guarded != null && guarded.Kind == QuestBindingKind.Enter
+                            && (guarded.Requires.Count > 0 || guarded.Worn.Count > 0)) continue;
                         if (here && !run.Done.Contains(objective.Id) && Revealed(step, objective, run))
                         {
                             await TickAsync(session, run.QuestId, objective.Id);
@@ -1241,6 +1356,9 @@ namespace Jondo.Unity.Server.Managers
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
                         if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                        // An arrival at the end of a trail counts only with its last clue fresh: the
+                        // White Shadow's cave, reached with the Second Clue under two minutes old.
+                        if (Bindings.TrailOf(objective.Id) is { } trail && !trail.TrailWarm(Equipment.HowMany, Fresh)) continue;
 
                         await CloseSharedAsync(session, binding);
                     }
@@ -1329,7 +1447,19 @@ namespace Jondo.Unity.Server.Managers
         /// closes. The blank book of «Las primeras impresiones son engañosas», leafed through to its
         /// empty last page, sends the character back to complain to Primir.
         /// </summary>
-        public static async Task OnItemReadAsync(GameSession session, int itemId)
+        public static Task OnItemReadAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Read);
+
+        /// <summary>
+        /// An item of the bag has been used: an objective bound to using it («use» with an «item»)
+        /// closes. For the items that validate it with no effect 30: the Élixir des Trépasseurs of
+        /// «Jusqu'à leur dernier soupir», «Bebe el elixir de los barquerontes», only gives its
+        /// alteration.
+        /// </summary>
+        public static Task OnItemUsedAsync(GameSession session, int itemId)
+            => OnItemAsync(session, itemId, QuestBindingKind.Use);
+
+        private static async Task OnItemAsync(GameSession session, int itemId, QuestBindingKind kind)
         {
             using var context = SessionContext.Push(session);
             var log = Log;
@@ -1341,7 +1471,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Read || binding.ItemId != itemId) continue;
+                    if (binding == null || binding.Kind != kind || binding.ItemId != itemId) continue;
                     if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
                     if (!await CloseAsync(session, binding)) continue;
                     // And by the companions beside him who carry the book too, each his own copy: as the
@@ -1477,6 +1607,61 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// One click on an element fed by lots (<see cref="QuestBinding.Lots"/>). Without a token
+        /// it hands the tokens over; with one it takes a lot of any of the kinds asked for and a
+        /// token, as many of the most plentiful kind first. True only when that was the last token,
+        /// so the objective closes; a click without a full lot takes nothing.
+        /// </summary>
+        private static async Task<bool> FeedLotAsync(GameSession session, QuestBinding binding)
+        {
+            var stream = session.Stream;
+            var lots = binding.Lots!;
+            int tokens = Equipment.HowMany(lots.Token);
+            if (tokens == 0)
+            {
+                if (await QuestFollowers.GiveAsync(stream, lots.Token, lots.Count))
+                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                        ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                            InfoMessages.ItemGained, lots.Count.ToString(CultureInfo.InvariantCulture),
+                            lots.Token.ToString(CultureInfo.InvariantCulture))));
+                return false;
+            }
+
+            var held = lots.AnyOf.Distinct()
+                .Select(item => (Item: item, Count: Equipment.HowMany(item)))
+                .Where(h => h.Count > 0)
+                .OrderByDescending(h => h.Count)
+                .ToList();
+            if (held.Sum(h => h.Count) < lots.Each)
+            {
+                Console.WriteLine($"[Quests] Objective {binding.ObjectiveId} takes a lot of {lots.Each} " +
+                                  $"of {string.Join("/", lots.AnyOf)} and fewer are carried.");
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
+                        InfoMessages.Warning, InfoMessages.MissingItem)));
+                return false;
+            }
+
+            int left = lots.Each;
+            foreach (var (item, count) in held)
+            {
+                if (left == 0) break;
+                int take = Math.Min(left, count);
+                if (!await QuestFollowers.TakeAsync(stream, item, take)) continue;
+                left -= take;
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                        InfoMessages.ItemLost, take.ToString(CultureInfo.InvariantCulture),
+                        item.ToString(CultureInfo.InvariantCulture))));
+            }
+            if (left > 0 || !await QuestFollowers.TakeAsync(stream, lots.Token, 1)) return false;
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
+                    InfoMessages.ItemLost, "1", lots.Token.ToString(CultureInfo.InvariantCulture))));
+            return Equipment.HowMany(lots.Token) == 0;
+        }
+
+        /// <summary>
         /// Takes what a binding spends, each with the «Has perdido» the client words (lqn 22),
         /// as when a conversation takes an item: the Bonta honey left in the bear-man's barrels.
         /// </summary>
@@ -1564,6 +1749,16 @@ namespace Jondo.Unity.Server.Managers
                 if (step == null) continue;
                 foreach (var objective in step.Objectives)
                 {
+                    // A free-text «Fabrica...» objective bound as obtaining the item on the bench's map
+                    // (the giant soap of 1588): the bench's output closes it, after what comes before it.
+                    var gathered = Bindings.Of(objective.Id);
+                    if (gathered != null && gathered.Kind == QuestBindingKind.Gather && made.ContainsKey(gathered.ItemId)
+                        && (gathered.MapId == 0 || gathered.MapId == SessionContext.State.MapId)
+                        && Revealed(step, objective, run))
+                    {
+                        await CloseAsync(session, gathered);
+                        continue;
+                    }
                     if (objective.TypeId != QuestCatalogue.CraftItem) continue;
                     // After what comes before it: the cake made before the recipe is read does not
                     // count (Dofus pour les noobs warns of exactly that).
@@ -1936,7 +2131,26 @@ namespace Jondo.Unity.Server.Managers
                        && binding.AfterObjectives.All(before => run.Done.Contains(before) || doneElsewhere(before));
             }
 
-            var shown = objectives.Where(id => run.Done.Contains(id) || Reached(id)).ToList();
+            // Things to hand one person, one after another in the step, are a single list: «Le repos
+            // est dans le champ» asks Nistracolamus for sage, clover, water, nettles and powder, and
+            // the journal showed the sage alone. What closes them is unchanged (one reply does all
+            // five); only the list on screen is whole.
+            static bool HandOver(QuestObjective o)
+                => o.TypeId is QuestCatalogue.BringItems or QuestCatalogue.ShowItems or QuestCatalogue.BringSouls;
+            var listed = new HashSet<int>();
+            QuestObjective? previous = null;
+            bool previousListed = false;
+            foreach (var objective in step.Objectives)
+            {
+                bool isListed = run.Done.Contains(objective.Id) || Reached(objective.Id)
+                    || (previousListed && previous != null && HandOver(previous) && HandOver(objective)
+                        && previous.NpcId != 0 && previous.NpcId == objective.NpcId);
+                if (isListed) listed.Add(objective.Id);
+                previous = objective;
+                previousListed = isListed;
+            }
+
+            var shown = objectives.Where(listed.Contains).ToList();
             return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.ToList();
         }
 

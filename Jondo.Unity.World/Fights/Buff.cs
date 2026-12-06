@@ -544,6 +544,9 @@ namespace Jondo.Unity.World.Fights
 
         public bool TieneEstado(int estado) => _estados.Contains(estado) && !Desactivado(estado);
 
+        /// <summary>Whether a row puts this state, switched off by a 952 or not.</summary>
+        public bool EstaPuesto(int estado) => _estados.Contains(estado);
+
         /// <summary>Whether a 952 row holds this state switched off right now.</summary>
         public bool Desactivado(int estado)
             => _puestos.Exists(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState

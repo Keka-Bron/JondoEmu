@@ -80,6 +80,10 @@ namespace Jondo.Unity.Server.Managers
             int net = RideCapture.SpellOfEquippedNet();
             if (net != 0 && !layout.Spells.Any(s => s.Spell == net)) AddOnFreeSlot(layout, net, 1);
 
+            // And what a worn item lends (ItemLentSpells): the Atrapapesadillas' own spell.
+            foreach (var (lent, lentGrade) in ItemLentSpells.OfWornItems())
+                if (!layout.Spells.Any(s => s.Spell == lent)) AddOnFreeSlot(layout, lent, lentGrade);
+
             // And the worn legendary pet's power (LegendaryPets).
             var (power, powerGrade) = LegendaryPets.PowerOfWornPet();
             if (power != 0 && !layout.Spells.Any(s => s.Spell == power)) AddOnFreeSlot(layout, power, powerGrade);

@@ -22,6 +22,7 @@ internal interface IMapInformationBackend
     Task RestoreGuildHallAsync(GameSession session);
     int SubAreaOf(long mapId);
     Task EnterQuestMapAsync(GameSession session, int subAreaId);
+    Task StartEntryFightAsync(GameSession session);
     Task EnterAchievementMapAsync(GameSession session, int subAreaId);
     Task EnterConquestMapAsync(GameSession session, int subAreaId);
     Task EnterLingeringRoomAsync(GameSession session);
@@ -70,6 +71,10 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         // once-per-world-entry initialization or the legacy map-load request.
         int subAreaId = backend.SubAreaOf(session.MapId);
         await backend.EnterQuestMapAsync(session, subAreaId);
+        // A fight that waits on the way in (an npc_fights «enter» row, or the next of a written
+        // chain) starts once the quests have seen the arrival: the brewery of «De la mano» is
+        // discovered (16981) before Sumowa jumps out, or his win waits behind that objective.
+        await backend.StartEntryFightAsync(session);
         await backend.EnterAchievementMapAsync(session, subAreaId);
         await backend.EnterConquestMapAsync(session, subAreaId);
         await backend.EnterLingeringRoomAsync(session);
@@ -118,10 +123,12 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         public async Task RestoreGargandiasAsync(GameSession session)
         {
             await GargandiasHandler.OnMapLoadedAsync(StreamOf(session), session.MapId);
-            // And the next fight of a written chain, back on the map after winning the one before
-            // (the Xelorium chest's second ambush): a fight started during the map reply, as the titan's.
-            await ScriptedFightHandler.OnMapLoadedAsync(StreamOf(session), session.CharacterId, session.MapId);
         }
+        // The next fight of a written chain, back on the map after winning the one before (the
+        // Xelorium chest's second ambush), or an ambush on the way in: started during the map
+        // reply, as the titan's.
+        public Task StartEntryFightAsync(GameSession session)
+            => ScriptedFightHandler.OnMapLoadedAsync(StreamOf(session), session.CharacterId, session.MapId);
         public Task RestoreGuildHallAsync(GameSession session)
             => GuildHallHandler.OnMapLoadedAsync(session);
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;

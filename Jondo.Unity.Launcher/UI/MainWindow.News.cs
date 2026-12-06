@@ -16,10 +16,10 @@ using Jondo.Unity.Launcher.UI.Widgets;
 namespace Jondo.Unity.Launcher.UI
 {
     /// <summary>
-    /// The News page: the latest release's notes, as GitHub gives them, beside the roadmap.
+    /// The News page: the latest release's notes, as the repository provides them, beside the roadmap.
     /// </summary>
     /// <remarks>
-    /// The page shows the copy kept from the last time at once and asks GitHub once per start of
+    /// The page shows the copy kept from the last time at once and checks the repository once per start of
     /// the launcher, when the page is first opened (or on the refresh button). The notes are drawn
     /// with the launcher's own type: headings, bullets, bold and code, nothing else.
     /// </remarks>
@@ -50,7 +50,7 @@ namespace Jondo.Unity.Launcher.UI
             return ReleaseFeed.DefaultRepository;
         }
 
-        /// <summary>Opening the page: the kept copy at once, GitHub once per start.</summary>
+        /// <summary>Opening the page: the kept copy at once, a release check once per start.</summary>
         private void AbrirNoticias()
         {
             if (_noticiaMostrada == null)
@@ -189,7 +189,7 @@ namespace Jondo.Unity.Launcher.UI
         private void AplicarIdiomaANoticias()
         {
             EyebrowVersion.Text = Textos.UltimaVersion(_idioma);
-            TextoVerEnGitHub.Text = Textos.VerEnGitHub(_idioma);
+            TextoVerEnGitHub.Text = Textos.VerVersion(_idioma);
             TituloHojaDeRuta.Text = Textos.HojaDeRuta(_idioma);
             DescHojaDeRuta.Text = Textos.DescHojaDeRuta(_idioma);
             ToolTip.SetTip(BotonRecargarNoticias, Textos.Frase(Textos.Noticias(_idioma)));

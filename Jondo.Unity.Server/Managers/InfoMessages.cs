@@ -88,6 +88,15 @@ namespace Jondo.Unity.Server.Managers
         public const int RequirementsNotMet = 1;
 
         /// <summary>
+        /// «Vous possédez un objet incompatible.» (text 5148). Goes with <see cref="Warning"/>: a
+        /// blessing used while another is held (<see cref="BlessingRule"/>). INFERRED from its words
+        /// and the guide of «Jusqu'à leur dernier soupir»: «Vérifiez que vous n'avez pas d'autres
+        /// bénédictions (cf: Souffle d'airgile) sinon vous ne pourrez pas utiliser la potion (objet
+        /// incompatible)»; no capture refuses one so.
+        /// </summary>
+        public const int IncompatibleItemHeld = 249;
+
+        /// <summary>
         /// «Tus características no te lo permiten.» Goes with <see cref="Warning"/>: "08011013", a
         /// small agility scroll used past its 25 («intentar usar pergamino agilidad-rechazado por
         /// tener ya mas base»), and nothing else -- the scroll stays.
@@ -228,6 +237,13 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>«No tienes el objeto necesario.» Goes with <see cref="Warning"/>.</summary>
         public const int MissingItem = 4;
+
+        /// <summary>
+        /// «No tienes suficientes kamas para poder realizar esta acción.» Goes with <see cref="Warning"/>:
+        /// a reply's price or fee the character cannot pay. INFERRED from its words (table 1 of
+        /// datos/mensajes_3.6.10.10.json); no capture refuses a payment to an NPC.
+        /// </summary>
+        public const int NotEnoughKamas = 82;
 
         /// <summary>
         /// The empty template: its text is literally <c>{0}</c>, that is the parameter as is.

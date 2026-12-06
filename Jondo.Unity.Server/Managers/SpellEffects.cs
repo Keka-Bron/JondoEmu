@@ -46,6 +46,7 @@ namespace Jondo.Unity.Server.Managers
             ParaEnElObjetivo = ParaEnElObjetivo,
             SoloEnLineaDeVista = SoloEnLineaDeVista,
             DireccionForzada = DireccionForzada,
+            DireccionFija = DireccionFija,
             PasoDeCaida = PasoDeCaida,
             TopeDeCaida = TopeDeCaida,
             MaxStack = MaxStack,
@@ -132,6 +133,19 @@ namespace Jondo.Unity.Server.Managers
         /// («alignés» / «en diagonale», Dofus pour les noobs).
         /// </summary>
         public bool DireccionForzada { get; init; }
+
+        /// <summary>
+        /// The one way a forced line runs, numbered as <see cref="Jondo.Unity.World.Maps.Zone.Direcciones"/>,
+        /// or -1 when it runs every way. The data keeps no direction (the client stores the zone's
+        /// direction as "is not -1" and nothing more), but a level that writes the same forced line
+        /// four or eight times means one per way: four summons of one creature around the caster,
+        /// four pushes, eight sides of a glyph each behind its own state. Four of one shape take
+        /// its four ways in order (the L the straight ones 1, 3, 5, 7, the '/' the diagonal ones
+        /// 0, 2, 4, 6); eight take all eight in order, as Sumowa's eight sides (18793/18794),
+        /// each of which takes his resistance down once. A line written fewer times, as the
+        /// Crimson Dawn's chronomorphs' single ones, still runs every way.
+        /// </summary>
+        public int DireccionFija { get; internal set; } = -1;
 
         /// <summary>
         /// How much damage it loses for each cell one is away from the zone's centre, as a
@@ -405,6 +419,7 @@ namespace Jondo.Unity.Server.Managers
         private static void Parsear(string json, List<SpellEffect> donde, int maxStack)
         {
             if (string.IsNullOrEmpty(json)) return;
+            int inicio = donde.Count;
             try
             {
                 using var doc = JsonDocument.Parse(json);
@@ -475,10 +490,36 @@ namespace Jondo.Unity.Server.Managers
                         Flags = flags,
                     });
                 }
+                FijarDirecciones(donde, inicio);
             }
             catch (Exception ex)
             {
                 Program.LogDebug($"[Effects] Unreadable effects JSON: {ex.Message}");
+            }
+        }
+
+        /// <summary>
+        /// Gives each forced line of a level written four or eight times its own way
+        /// (<see cref="SpellEffect.DireccionFija"/>): the rows are grouped by effect and by shape,
+        /// and the n-th of a group takes the n-th way.
+        /// </summary>
+        private static void FijarDirecciones(List<SpellEffect> donde, int inicio)
+        {
+            var grupos = new Dictionary<(int, int), List<SpellEffect>>();
+            for (int i = inicio; i < donde.Count; i++)
+            {
+                var e = donde[i];
+                if (!e.DireccionForzada) continue;
+                if (e.Forma != Jondo.Unity.World.Maps.Zone.Linea && e.Forma != Jondo.Unity.World.Maps.Zone.DiagonalLine) continue;
+                if (!grupos.TryGetValue((e.EffectId, e.Forma), out var g)) grupos[(e.EffectId, e.Forma)] = g = new List<SpellEffect>();
+                g.Add(e);
+            }
+            foreach (var ((_, forma), g) in grupos)
+            {
+                if (g.Count == 8)
+                    for (int n = 0; n < 8; n++) g[n].DireccionFija = n;
+                else if (g.Count == 4)
+                    for (int n = 0; n < 4; n++) g[n].DireccionFija = 2 * n + (forma == Jondo.Unity.World.Maps.Zone.Linea ? 1 : 0);
             }
         }
 

@@ -722,6 +722,23 @@
     }
    ],
    "why": "the same lift back up to the Splash Zone (graph skill 240). INFERRED: open to anybody, as the guide names a condition only on the way down."
+  },
+  {
+   "map": 202899464,
+   "element": 538790,
+   "cell": 344,
+   "gfx": 301199,
+   "type": 16,
+   "skill": 184,
+   "ways": [
+    {
+     "name": 85,
+     "toMap": 203685888,
+     "toCell": 356,
+     "criterion": "Qa=2120|Qf=2120"
+    }
+   ],
+   "why": "the Arch of Vili's zaap in the Astrub Depths [15,-20] (gfx 301199): besides the zaap window it offers «Viajar en el tiempo» (SkillNamesDataRoot 85, nameId 822957) to the Sanctuary of Last Hope of the Eliocalypse (subarea 929). Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps » et ainsi être téléporté dans le Sanctuaire du dernier espoir de l'Eliocalypse. Allez sur la droite deux fois.»; right twice from 203685888 is 203687170 then 203688196, where Martalo waits. The way back is the graph's element 517985 of 203685888, to the arch's cell 344. INFERRED: the landing cell (356, the walkable cell next to the way back's 370) and the condition (quest 2120 in hand or done)."
   }
  ]
 }

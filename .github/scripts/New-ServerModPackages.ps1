@@ -17,7 +17,7 @@ try {
     }
     foreach ($module in $modules.Keys) {
         $id = $modules[$module]
-        $project = Join-Path $root "$module.Server/$module.Server.csproj"
+        $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
         $package = Join-Path $stage.FullName $id
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
@@ -27,6 +27,22 @@ try {
         }
         if (-not $SkipArchives) {
             Compress-Archive -LiteralPath $package -DestinationPath (Join-Path $output.FullName "$id-server-mod.zip") -Force
+        }
+    }
+
+    # Single-file mods carry their manifest inside the assembly; the archive holds only the DLL, which goes straight into mods/.
+    $singleFile = [ordered]@{
+        DynamicEconomy = 'dynamic-economy'
+    }
+    foreach ($module in $singleFile.Keys) {
+        $id = $singleFile[$module]
+        $project = Join-Path $root "ModSources/$module.Server/$module.Server.csproj"
+        $package = Join-Path $stage.FullName $id
+        dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
+        if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
+
+        if (-not $SkipArchives) {
+            Compress-Archive -LiteralPath (Join-Path $package "$module.dll") -DestinationPath (Join-Path $output.FullName "$id-server-mod.zip") -Force
         }
     }
 }

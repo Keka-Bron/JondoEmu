@@ -154,10 +154,10 @@ namespace Jondo.Unity.Launcher.UI
         public static string ConnectionAddress(Language i) => T(i, "IP o nombre del servidor", "Server IP or name", "IP ou nom du serveur", "IP ou nome do servidor");
         public static string Repository(Language i) => T(i, "Repositorio de actualizaciones", "Update repository", "Dépôt des mises à jour", "Repositório de atualizações");
         public static string RepositoryNote(Language i)
-            => T(i, "El GitHub donde se buscan las versiones nuevas.",
-                    "The GitHub repository new versions come from.",
-                    "Le dépôt GitHub d'où viennent les nouvelles versions.",
-                    "O GitHub onde as versões novas são buscadas.");
+            => T(i, "Repositorio público de GitHub o GitLab para buscar nuevas versiones.",
+                    "Public GitHub or GitLab repository for new versions.",
+                    "Dépôt public GitHub ou GitLab pour les nouvelles versions.",
+                    "Repositório público do GitHub ou GitLab para novas versões.");
         /// <summary>The shape a repository is written in, shown in its empty field.</summary>
         public static string RepositoryShape(Language i) => T(i, "propietario/nombre", "owner/name", "propriétaire/nom", "dono/nome");
         public static string Shortcuts(Language i)
@@ -261,10 +261,10 @@ namespace Jondo.Unity.Launcher.UI
                        "Le lanceur se connecte déjà à ce serveur.",
                        "O launcher já se conecta a esse servidor.");
         public static string BadRepository(Language i)
-            => T(i, "Escribe el repositorio como propietario/nombre o su dirección de GitHub.",
-                    "Write the repository as owner/name or its GitHub address.",
-                    "Écris le dépôt sous la forme propriétaire/nom ou son adresse GitHub.",
-                    "Escreva o repositório como dono/nome ou o endereço dele no GitHub.");
+            => T(i, "Escribe propietario/nombre para GitHub o la URL HTTPS del proyecto GitLab.",
+                    "Enter owner/name for GitHub or the HTTPS URL of the GitLab project.",
+                    "Saisissez propriétaire/nom pour GitHub ou l’adresse HTTPS du projet GitLab.",
+                    "Digite dono/nome para GitHub ou o endereço HTTPS do projeto GitLab.");
         public static string BadAddress(Language i)
             => T(i, "Escribe la IP o el nombre del servidor.", "Write the server's IP or name.", "Écris l'IP ou le nom du serveur.",
                     "Escreva o IP ou o nome do servidor.");

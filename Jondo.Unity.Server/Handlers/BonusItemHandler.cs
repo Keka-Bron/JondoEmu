@@ -195,6 +195,7 @@ namespace Jondo.Unity.Server.Handlers
             var gains = effects.Where(e => e.EffectId == GainAlteration).Select(e => e.DiceNum)
                                .Where(id => AlterationCatalogue.Of(id) != null).ToList();
             var losses = effects.Where(e => e.EffectId == LoseAlteration).Select(e => e.DiceNum).ToList();
+            if (await BlessingRefusedAsync(stream, item, Array.Empty<int>(), gains)) return true;
 
             if (gains.Any(AlterationCatalogue.IsCandy)) await AlterationHandler.DropCandyEffectsAsync(stream);
             foreach (int alteration in losses) await AlterationHandler.LoseAsync(stream, alteration);
@@ -208,6 +209,8 @@ namespace Jondo.Unity.Server.Handlers
             var objectives = effects.Where(e => e.EffectId == ItemUseHandler.QuestObjectiveEffect && e.Value > 0)
                                     .Select(e => (int)e.Value).ToList();
             if (objectives.Count > 0) await ItemUseHandler.TickQuestObjectivesAsync(SessionContext.Current, objectives);
+            // Or the one a binding ties to using it: the Élixir des Trépasseurs has no effect 30.
+            await Quests.OnItemUsedAsync(SessionContext.Current, item.Template);
 
             Console.WriteLine($"[Items] {me.CharacterName} uses {item.Template}: alteration(s) " +
                               string.Join(", ", gains) + (losses.Count > 0 ? $", lost {string.Join(", ", losses)}" : "") + ".");
@@ -227,6 +230,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var typed = given.Select(g => (g.Template, g.Quantity, Type: DatabaseManager.GetItemTemplateType(g.Template)))
                              .ToList();
+            if (await BlessingRefusedAsync(stream, item, typed.Select(g => g.Type), Array.Empty<int>())) return true;
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid, weigh: false)) return true;
             if (typed.Any(g => g.Type == BonusSlots.BoostFoodType)) await AlterationHandler.DropCandyEffectsAsync(stream);
             if (DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template))
@@ -336,6 +340,21 @@ namespace Jondo.Unity.Server.Handlers
 
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Iua, AlterationProtocol.BuildSlotItemPlaced(created)));
             return created;
+        }
+
+        /// <summary>
+        /// One blessing at a time (<see cref="BlessingRule"/>): «Vous possédez un objet incompatible.»
+        /// and the item kept, when what it gives is a blessing and another is held.
+        /// </summary>
+        private static async Task<bool> BlessingRefusedAsync(NetworkStream stream, Equipment.Item item,
+                                                             IEnumerable<int> givenTypes, IEnumerable<int> gains)
+        {
+            if (!BlessingRule.Refuses(item.Template, givenTypes, gains)) return false;
+            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.IncompatibleItemHeld)));
+            Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot use item {item.Template}: " +
+                              "another blessing is held.");
+            return true;
         }
 
         private static long FightsLeftOf(Equipment.Item item)

@@ -74,6 +74,17 @@ namespace Jondo.Unity.Launcher
 
         public static string ModsDirectory => Path.Combine(Root, "mods");
 
+        public const string ModConfigFolder = "config";
+        public const string ModDataFolder = "data";
+
+        /// <summary>
+        /// One settings file per server mod (mods\config\&lt;id&gt;.json), kept apart from the package so that
+        /// updating or reinstalling a mod never touches what the server owner set.
+        /// </summary>
+        public static string ModConfigDirectory => Path.Combine(ModsDirectory, ModConfigFolder);
+
+        public static string LegacyModConfigDirectory => Path.Combine(Root, "config", "mods");
+
         /// <summary>
         /// The yearly events as the server's Events page leaves them: each one on its calendar, held
         /// open or held shut, and whether its monsters come out. Read again whenever it changes.
@@ -531,8 +542,8 @@ namespace Jondo.Unity.Launcher
             try
             {
                 var dir = new DirectoryInfo(start);
-                // 6 levels are more than enough to cover bin\<config>\<tfw>\ and the deployment.
-                for (int i = 0; i < 6 && dir != null; i++, dir = dir.Parent)
+                // 8 levels cover the deployment and bin/<config>/<tfw>/ of a mod test under ModSources/<mod>/Tests/.
+                for (int i = 0; i < 8 && dir != null; i++, dir = dir.Parent)
                 {
                     if (File.Exists(Path.Combine(dir.FullName, RootMarker)))
                     {

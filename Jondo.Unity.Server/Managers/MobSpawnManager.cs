@@ -246,6 +246,35 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Whether this group can walk around its map outside combat.</summary>
             internal bool CanRoam { get; init; }
+
+            /// <summary>
+            /// Who sees the group, judged per character (<see cref="SeenBy(MobGroup, long)"/>);
+            /// empty for everyone. Only a written group has one (monsters/groups.json).
+            /// </summary>
+            public string Criterion { get; set; } = "";
+
+            /// <summary>Items each winner of a fight against it is given, one of each.</summary>
+            public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+        }
+
+        /// <summary>
+        /// Whether the character of the current session sees this group: its criterion holds for
+        /// him. A group without one is everybody's. The visibility of a group is a judgement on
+        /// whoever looks, so the session has to be pushed (<see cref="SessionContext.Push"/>)
+        /// or passed to the other overload.
+        /// </summary>
+        public static bool SeenBy(MobGroup group, long mapId)
+            => group == null ? false
+             : string.IsNullOrWhiteSpace(group.Criterion) || PlayerCriteria.Met(group.Criterion, mapId);
+
+        /// <summary>Whether this session's character sees the group; nobody's when there is none.</summary>
+        public static bool SeenBy(GameSession session, MobGroup group, long mapId)
+        {
+            if (group == null) return false;
+            if (string.IsNullOrWhiteSpace(group.Criterion)) return true;
+            if (session == null) return false;
+
+            using (SessionContext.Push(session)) return PlayerCriteria.Met(group.Criterion, mapId);
         }
 
         private static Dictionary<int, MonsterData> _monsters = new Dictionary<int, MonsterData>();
@@ -1152,6 +1181,8 @@ namespace Jondo.Unity.Server.Managers
                         CellId = escrito.Cell,
                         Orientation = escrito.Orientation,
                         PlayerTurn = escrito.PlayerTurn,
+                        Criterion = escrito.Criterion ?? "",
+                        WinItems = escrito.WinItems ?? Array.Empty<int>(),
                     };
 
                     foreach (var miembro in escrito.Members)
@@ -1653,6 +1684,8 @@ namespace Jondo.Unity.Server.Managers
             Leaders = group.Leaders,
             OnTheFly = group.OnTheFly,
             CanRoam = group.CanRoam,
+            Criterion = group.Criterion,
+            WinItems = group.WinItems,
             Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
         };
 
@@ -1734,6 +1767,26 @@ namespace Jondo.Unity.Server.Managers
         private static long _siguienteDeMision;
 
         /// <summary>
+        /// The grade a quest brings a monster out at: its last one that has spells of its own.
+        /// </summary>
+        /// <remarks>
+        /// The last grade is the strongest, but in 33 templates the client gives it no spell at all
+        /// (spellGrades "0,…" on every spell): the Zombified Chafers of «Visitors from the Future» (3876)
+        /// have their spells on grades 1 to 4 and none on 5, and brought out at 5 they stood still for
+        /// the whole fight. A template with no spells on any grade keeps its last one.
+        /// </remarks>
+        internal static int QuestGrade(MonsterData datos)
+        {
+            int last = Math.Clamp(datos.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+            for (int grade = last; grade >= 0; grade--)
+            {
+                var stats = DatabaseManager.GetMonsterGradeStats(datos.Id, grade);
+                if (stats != null && stats.SpellIds.Any(s => !stats.SpellsAbsentAtGrade.Contains(s))) return grade;
+            }
+            return last;
+        }
+
+        /// <summary>
         /// Places on the map a group of one specific monster, the one a quest asks for.
         /// </summary>
         /// <remarks>
@@ -1770,7 +1823,7 @@ namespace Jondo.Unity.Server.Managers
                     mapId, Handlers.TeleportHandler.MapCentre);
                 if (celda == 0) return null;
 
-                int grado = Math.Clamp(datos.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+                int grado = QuestGrade(datos);
                 var miembros = new List<MobMember>();
                 for (int i = 0; i < Math.Max(1, howMany); i++)
                 {
@@ -1787,7 +1840,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (int alsoMonster in alsoMonsters ?? Array.Empty<int>())
                 {
                     if (alsoMonster == 0 || !_monsters.TryGetValue(alsoMonster, out var otro)) continue;
-                    int suyo = Math.Clamp(otro.Grades.Count - 1, 0, MobMember.MaxGradesPerMonster - 1);
+                    int suyo = QuestGrade(otro);
                     miembros.Add(new MobMember
                     {
                         Monster = otro,

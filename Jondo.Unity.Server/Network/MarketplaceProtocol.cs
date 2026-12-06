@@ -89,7 +89,7 @@ namespace Jondo.Unity.Server.Network
             foreach (var offer in offers)
             {
                 var body = Pb.New().Var(1, offer.Id);
-                ConnectionProtocol.AddEffects(body, 4, offer.Effects);
+                ConnectionProtocol.AddEffects(body, 4, offer.Effects, offer.Gid);
                 body.Var(5, offer.Gid).Packed(6, offer.Prices).Var(8, offer.ItemType);
                 kbt.Msg(3, body);
             }
@@ -103,7 +103,7 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildOfferUpdated(MarketplaceListings.OfferView offer)
         {
             var kgp = Pb.New().Packed(2, offer.Prices).Var(3, offer.Id);
-            ConnectionProtocol.AddEffects(kgp, 4, offer.Effects);
+            ConnectionProtocol.AddEffects(kgp, 4, offer.Effects, offer.Gid);
             return kgp.Var(5, offer.Gid).Var(6, offer.ItemType).Build();
         }
 
@@ -113,7 +113,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         public static byte[] BuildOfferAdded(MarketplaceListings.OfferView offer)
         {
-            var kfi = ConnectionProtocol.AddEffects(Pb.New(), 1, offer.Effects);
+            var kfi = ConnectionProtocol.AddEffects(Pb.New(), 1, offer.Effects, offer.Gid);
             return kfi.Var(2, offer.ItemType).Var(3, offer.Gid).Packed(4, offer.Prices).Var(5, offer.Id).Build();
         }
 
@@ -159,7 +159,7 @@ namespace Jondo.Unity.Server.Network
             foreach (var line in lines)
             {
                 var item = Pb.New().Var(1, line.Gid).VarIfNotZero(2, line.Quantity);
-                ConnectionProtocol.AddEffects(item, 4, Equipment.ParseEffects(line.Effects));
+                ConnectionProtocol.AddEffects(item, 4, Equipment.ParseEffects(line.Effects), line.Gid);
                 las.Msg(3, Pb.New()
                     .VarIfNotZero(1, line.Kamas)
                     .Str(3, DateTime.SpecifyKind(line.AtUtc, DateTimeKind.Utc)
@@ -175,7 +175,7 @@ namespace Jondo.Unity.Server.Network
             => new(lines.Select(line => new SalesHistoryEntry(line.Kamas,
                 line.AtUtc.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture),
                 line.Sold ? SalesHistoryStatus.Sold : SalesHistoryStatus.Unsold,
-                new(line.Gid, Equipment.ParseEffects(line.Effects).Select(effects.Effect).OfType<ObjectEffect>().ToArray(),
+                new(line.Gid, effects.Effects(Equipment.ParseEffects(line.Effects), itemId: line.Gid),
                     new ItemMinimalInformationComplementCaseQuantity(line.Quantity)), line.House)).ToArray());
 
         /// <summary>
@@ -185,7 +185,7 @@ namespace Jondo.Unity.Server.Network
         public static Pb ListedItem(MarketplaceListings.Listing listing)
         {
             var kfa = Pb.New().Var(1, listing.Id);
-            ConnectionProtocol.AddEffects(kfa, 2, Equipment.ParseEffects(listing.Effects));
+            ConnectionProtocol.AddEffects(kfa, 2, Equipment.ParseEffects(listing.Effects), listing.Gid);
             return kfa.Var(3, listing.Gid).Var(4, listing.Quantity);
         }
 

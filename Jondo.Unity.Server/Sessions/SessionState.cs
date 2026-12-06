@@ -132,6 +132,13 @@ namespace Jondo.Unity.Server
         public HashSet<(int Objective, int Element)> QuestElementsTaken { get; } = new HashSet<(int, int)>();
 
         /// <summary>
+        /// When each template last came into the bag in this session. An item whose template carries
+        /// no «Recibido el» (805) has no date of its own, and the trail of «L'allégorie de la taverne»
+        /// still asks how fresh its clue is («DM&lt;2,18322»).
+        /// </summary>
+        public Dictionary<int, DateTimeOffset> ItemsArrived { get; } = new Dictionary<int, DateTimeOffset>();
+
+        /// <summary>
         /// This character's quests: which ones he carries, which step he is on and what he has met.
         /// </summary>
         /// <remarks>

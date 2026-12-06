@@ -400,15 +400,16 @@ namespace Jondo.Unity.Tests.Sessions
             Wardrobe.Initialize();
             const long Account = 8_900_000_042;
             const int Septango = 206;
+            // A map of its own: on the shared street another test's look reaches the pipe first.
             long character = DatabaseManager.CreateCharacter(Account, 1, "Aura-Uno", 8, 0, 1,
-                new long[] { -1, -1, -1, -1, -1 }, 191105026, 200, 0, 0, Array.Empty<(int, int)>());
+                new long[] { -1, -1, -1, -1, -1 }, 990_100_191, 200, 0, 0, Array.Empty<(int, int)>());
             Assert.True(character > 0);
             byte[] option = Pb.New().Msg(5, Pb.New().Msg(1, Pb.New().Var(1, Septango))).Build();
             bool Carries(byte[] jsn) => Convert.ToHexString(jsn).Contains(Convert.ToHexString(option));
 
             try
             {
-                await using var pipe = await Jondo.Unity.Tests.Economy.ClientPipe.OpenAsync(Account, character, 191105026, "Aura-Uno");
+                await using var pipe = await Jondo.Unity.Tests.Economy.ClientPipe.OpenAsync(Account, character, 990_100_191, "Aura-Uno");
                 using (SessionContext.Push(pipe.Session))
                 {
                     Emotes.LoadFrom(character);

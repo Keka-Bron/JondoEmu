@@ -435,6 +435,31 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
+        /// Alterations taken away by id, {"ids": [..]}: lost as a raid's fragments are lost (lzo and
+        /// the info line), so a pass can put a character back before a blessing it already drank.
+        /// </summary>
+        private static Respuesta TestLoseAlteration(string cuerpo)
+        {
+            var session = TestSessionOnline();
+            if (session == null) return Mal(404, "offline");
+            long characterId = session.State.CharacterId;
+
+            var ids = new List<int>();
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(cuerpo);
+                if (doc.RootElement.TryGetProperty("ids", out var list) && list.ValueKind == System.Text.Json.JsonValueKind.Array)
+                    foreach (var one in list.EnumerateArray())
+                        if (one.TryGetInt32(out int id)) ids.Add(id);
+            }
+            catch (System.Text.Json.JsonException) { return Mal(400, "json"); }
+
+            var held = ids.Distinct().Where(id => Alterations.Has(characterId, id)).ToList();
+            AlterationHandler.LoseForAsync(characterId, held).GetAwaiter().GetResult();
+            return Bien(new { lost = held, left = Alterations.Of(characterId).Select(a => a.Id).ToList() });
+        }
+
+        /// <summary>
         /// Achievements granted by id, {"ids": [..]}: earned as the game earns them (saved, the
         /// client told, the map shown), so a quest line that asks for achievement points («Oa»)
         /// can be played without earning a thousand of them first. Ids already held are skipped.

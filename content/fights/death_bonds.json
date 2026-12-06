@@ -1,0 +1,11 @@
+{
+  "_comment": [
+    "Monsters that take a row each time one of their side of another kind dies (DeathBonds): «dies» is the",
+    "monster that falls, «bound» the one that takes the row, cast on himself for the rest of the fight;",
+    "«effect» and «amount» are the row's effect and its value."
+  ],
+  "bonds": [
+    { "dies": 4887, "bound": 4886, "effect": 1077, "amount": 25,
+      "why": "«The Artists' Entrance» (1862), the ritual fight: Sectarians (4886) have 100 % resistance in every element and Shushu Ravs (4887) none. Dofus pour les noobs: «Les Sectateurs ont 100% de résistance partout ... à chaque Shushu tué, les Sectateurs perdent 25% de résistance». 1077 is «-#1 % resistance» on every element (characteristic 101). INFERRED: the spell the buff is shown under (the Sectarian's first)." }
+  ]
+}

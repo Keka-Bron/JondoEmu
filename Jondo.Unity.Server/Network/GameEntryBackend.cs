@@ -1,4 +1,4 @@
-using Jondo.Unity.Protocol.Game;
+﻿using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 
 namespace Jondo.Unity.Server.Network;
@@ -70,7 +70,11 @@ internal sealed class GameEntryBackend : IGameEntryBackend
         => MapPresenceService.Live.AnnounceAsync(session, character);
 
     public Task SendInitialStateAsync(GameSession session, DbCharacter character)
-        => WorldEntry.SendInitialStateAsync(session, character);
+    {
+        // What wears off with time is looked at by the server's clock, not only the client's heartbeat.
+        AlterationHandler.EnsureClock();
+        return WorldEntry.SendInitialStateAsync(session, character);
+    }
 
     public Task RestoreGuildRaidAsync(GameSession session)
         => GuildRaidHandler.OnEnterWorldAsync(session);

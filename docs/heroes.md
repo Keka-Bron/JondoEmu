@@ -12,7 +12,7 @@ while the package is active.
 
 ## How a hero exists
 
-`Heroes.Server/HeroGroups.cs` owns the active group. The host loads each follower's sheet, bag
+`ModSources/Heroes.Server/HeroGroups.cs` owns the active group. The host loads each follower's sheet, bag
 and gear into a socketless session through the companion session service. The package
 holds that session and the host uses it for the follower's character state. Only client
 connections are in the host's session registry.
@@ -90,7 +90,7 @@ the account's characters come, passing over whoever fights; not while a text fie
 
 ## In a fight
 
-`Heroes.Server/HeroGroups.Fights.cs`. When the master opens a fight against monsters, each of his heroes is
+`ModSources/Heroes.Server/HeroGroups.Fights.cs`. When the master opens a fight against monsters, each of his heroes is
 built as a player is -- inside his own session, so `BuildPlayerFighter` reads him -- and put on his
 side, ready. He is a *played ally* (`Fighter.IsPlayedAlly`, `DrivenBy` = the master), as Barnabé is:
 
@@ -115,7 +115,7 @@ character, who is saved where the master stands.
 
 ## The Heroes mod
 
-`Heroes/` contains the MelonLoader mod that the launcher loads from the active package's client
+`ModSources/Heroes/` contains the MelonLoader mod that the launcher loads from the active package's client
 manifest. **Ctrl+Tab**, or the mod's button at the end of the MENUS bar (`gd_btnUis`), opens a window of eight cards: the master (gold, a crown), his heroes (a light on), the
 account's other characters to connect, empty places. Portraits are drawn by the server from the
 client's own bones, as the launcher draws its team (`Jondo.Unity.Sprites`), in the background as soon

@@ -21,6 +21,7 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+  {"objective": 15941, "quest": 2120, "kind": "click", "skillName": 85, "elements": [{"map": 202899464, "element": 538790}], "afterObjectives": [15940], "why": "«Atraviesa el arco de Vili» (821087): «Viajar en el tiempo» (SkillNamesDataRoot 85) on the Arch of Vili's zaap (content/interactives/ways.json), which takes the character to the Sanctuary of Last Hope. Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps »»."},
   {"objective": 2669, "quest": 445, "kind": "order", "anyOrder": true, "why": "The three Corruptah Stone colors are independent recipes."},
   {"objective": 2670, "quest": 445, "kind": "order", "anyOrder": true},
   {"objective": 2671, "quest": 445, "kind": "order", "anyOrder": true},
@@ -11560,8 +11561,9 @@
    "quest": 1508,
    "kind": "click",
    "afterObjectives": [8508],
+   "times": 3,
    "elements": [{"map": 128974852, "element": 484974}, {"map": 128974852, "element": 484975}, {"map": 128975876, "element": 484976}, {"map": 128976898, "element": 484977}, {"map": 128976896, "element": 484978}, {"map": 128976896, "element": 484979}],
-   "why": "«Ocúpate de los excrementos en la cantera aurífera»: ball up the droppings lying around the quarry (17543, «hazlo tres veces»): the six «Utilizar» props of gfx 45655-45659 in the quarry. Any of them counts; the three repetitions are not counted."
+   "why": "«Take care of the waste in the Auriferous Quarry»: Sivago asks for it three times (17543); the six Use props of gfx 45655-45659 in the quarry, any of them, three presses."
   },
   {
    "objective": 8510,
@@ -11652,7 +11654,9 @@
    "monster": 3708,
    "map": 128977922,
    "afterObjectives": [8521],
-   "why": "«Vence solo y desarmado a un perfidotroz agresivo»: the fight alone; «desarmado» is not enforced."
+   "unarmed": true,
+   "alone": true,
+   "why": "«Defeat a Perfidhius all by yourself, unarmed»: won with nobody else on the side and no weapon in hand."
   },
   {
    "objective": 8524,
@@ -11660,8 +11664,10 @@
    "kind": "click",
    "afterObjectives": [8523],
    "elements": [{"map": 128976900, "element": 485027}],
+   "requires": [{"item": 15331, "count": 5}],
+   "spends": true,
    "gives": [{"item": 15315, "count": 1}],
-   "why": "«Fabrica un gofre de oro»: the oven prop at [2,-4] (type 57, skill 20). The data carries no recipe for the golden waffle (15315), so the click makes it. STAND-IN: ingredients unknown."
+   "why": "«Craft a golden waffle»: Williamwadui (17712) asks for 5 Auriferous Nuggets (15331, dropped by the Drhellers) melted down in a waffle mould; the mould prop at [2,-4] (type 57, skill 20) takes the five and gives the Golden Waffle (15315), which has no recipe."
   },
   {
    "objective": 8526,
@@ -13095,6 +13101,1765 @@
    "kind": "objectives",
    "criterion": "Ps=1|Ps=2",
    "why": "Closed for an aligned character (Emmy, 2014, is the neutral branch). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+  },
+  {
+   "objective": 9110,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22764],
+   "afterObjectives": [9109],
+   "why": "«Defiende al agente Nick Uter y habla con él después»: «¿Estás bien?» once the fight is won (the broken hourglass in hand) (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9112,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22765],
+   "afterObjectives": [9110],
+   "why": "«Encuentra el modo de deshacerte de Grozilla del pasado»: «Observar el monstruo» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9113,
+   "quest": 1588,
+   "kind": "gather",
+   "item": 15828,
+   "map": 145228295,
+   "afterObjectives": [9112],
+   "why": "«Fabrica una pastilla de jabón gigante»: the soap (15828) made at the workshop of the outpost's back room, element 486770 (skill 279) (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9114,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [22766],
+   "afterObjectives": [9113],
+   "why": "«Pon la pastilla de jabón gigante en el camino de Grozilla»: the soap used and the bracelet put on (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9116,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23377],
+   "afterObjectives": [9114],
+   "why": "«Encuentra el modo de deshacerte de Primeval»: «Observar el monstruo» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9117,
+   "quest": 1588,
+   "kind": "click",
+   "elements": [{"map": 144966916, "element": 486705}],
+   "gives": [{"item": 15956, "count": 1}],
+   "afterObjectives": [9116],
+   "why": "«Recupera hierba lejos de Primeval»: the tuft at the left of [4,4] gives the Hierbas de los Caminos del Ayer (15956) (Dofus pour les noobs, «Anomalies temporelles»). Element INFERRED from its graphic."
+  },
+  {
+   "objective": 9118,
+   "quest": 1588,
+   "kind": "click",
+   "elements": [{"map": 144966914, "element": 486782}],
+   "requires": [{"item": 15956, "count": 1}],
+   "spends": true,
+   "afterObjectives": [9117],
+   "why": "«Pon la hierba en un árbol»: the tree of [4,5] (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9119,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23378],
+   "afterObjectives": [9118],
+   "why": "«Atraer a Primeval hasta el árbol»: «Atraer la atención del monstruo hacia las hierbas» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9368,
+   "quest": 1588,
+   "kind": "reply",
+   "replies": [23379],
+   "afterObjectives": [9119],
+   "why": "«Envía a Primeval de vuelta a su época»: «Aprovechar este momento para ponerle el brazalete» (Dofus pour les noobs, «Anomalies temporelles»)."
+  },
+  {
+   "objective": 9111,
+   "quest": 1588,
+   "kind": "enter",
+   "map": 145097730,
+   "afterObjectives": [9110],
+   "why": "«Busca a los seres del pasado» (475921): the first one, Grozilla del pasado, is found on the map above Nick's, [2,7] (Dofus pour les noobs, «Anomalies temporelles»: «Montez d'une map afin de trouver le premier monstre du passé»)."
+  },
+  {
+   "objective": 9115,
+   "quest": 1588,
+   "kind": "enter",
+   "map": 144966914,
+   "afterObjectives": [9114],
+   "why": "«Encuentra a los seres del pasado» (475917): the second one, Primeval, is at [4,5] (Dofus pour les noobs, «Anomalies temporelles»: «Le second être du passé se trouve en [4,5]»)."
+  },
+  {
+   "objective": 19393,
+   "quest": 2518,
+   "kind": "beat",
+   "monster": 8153,
+   "map": 235536897,
+   "afterObjectives": [19283],
+   "why": "«Enfréntate a los dos guardias»: closes when the village guards (8153, 8154) are beaten (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 19396,
+   "quest": 2532,
+   "kind": "click",
+   "elements": [{"map": 235405824, "element": 539100}],
+   "requires": [{"item": 31653, "count": 3}],
+   "spends": true,
+   "why": "«Descubre cómo los rhoarims honran a sus presas»: the player lays three raribivore teeth (31653) before the antelope skull of the grateful tamer at [12,4] (Dofus pour les noobs, «Un hôte de marque»)."
+  },
+  {
+   "objective": 8364,
+   "quest": 1487,
+   "kind": "enter",
+   "map": 131597312,
+   "requires": [{"item": 15294, "count": 1}],
+   "why": "«Escolta a la agente Mable hasta Anutropía»: arriving at the outpost [-1,-1] with Mable as his follower (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8365,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3695,
+   "map": 129238018,
+   "afterObjectives": [8364],
+   "why": "«Ayuda a la agente Mable a vencer a un cofrefuerte abandonado» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8366,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3698,
+   "map": 129237507,
+   "afterObjectives": [8365],
+   "why": "«...a un pequeño grupo de cofrefuertes» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 8367,
+   "quest": 1487,
+   "kind": "beat",
+   "monster": 3700,
+   "map": 129236993,
+   "afterObjectives": [8366],
+   "why": "«...a una columna de cofrefuertes» (Dofus pour les noobs («Elle va finir par se faire coffrer»))."
+  },
+  {
+   "objective": 9097,
+   "quest": 1577,
+   "kind": "enter",
+   "map": 144704770,
+   "why": "«Encuentra a Terminutor»: the Present Day map where the machine stands (objective 9369's map, 144704770); arriving there is the finding. INFERRED binding: Dofus pour les noobs («Terminutor : le jugement de la machine»; the page was not found, the flow is the client's own texts)."
+  },
+  {
+   "objective": 9369,
+   "quest": 1577,
+   "kind": "beat",
+   "monster": 3846,
+   "map": 144704770,
+   "spawns": {"monster": 3846, "count": 1},
+   "afterObjectives": [9097],
+   "why": "Beat Terminutor (3846) on its map once he has been found; he comes out when the character arrives (Dofus pour les noobs («Terminutor : le jugement de la machine»; the page was not found, the flow is the client's own texts))."
+  },
+  {
+   "objective": 9371,
+   "quest": 1594,
+   "kind": "reply",
+   "replies": [23478],
+   "why": "«Piensa cómo educar a un horademonio enamorado y habla con el trezz» (885391): «Voy a buscar a un tutor» (Dofus pour les noobs, «C'est quoi ton 06 ?»)."
+  },
+  {
+   "objective": 9380,
+   "quest": 1594,
+   "kind": "click",
+   "elements": [{"map": 144965890, "element": 486803}],
+   "gives": [{"item": 15974, "count": 1}],
+   "afterObjectives": [9379],
+   "why": "«Recoge flores exóticas en los Caminos del Ayer» (885392): the flower of [3,5] gives the Flor del pasado (15974) (Dofus pour les noobs, «C'est quoi ton 06 ?»). Element INFERRED from the id sequence."
+  },
+  {
+   "objective": 9381,
+   "quest": 1594,
+   "kind": "click",
+   "elements": [{"map": 144444416, "element": 486804}],
+   "gives": [{"item": 15975, "count": 1}],
+   "afterObjectives": [9379],
+   "why": "«Recoge flores exóticas en los Futuros Inciertos» (885393): the wisp of [6,-4] gives the Flor del futuro (15975) (Dofus pour les noobs, «C'est quoi ton 06 ?»). Element INFERRED from the id sequence."
+  },
+  {
+   "objective": 19406,
+   "quest": 2518,
+   "kind": "beat",
+   "monster": 8155,
+   "map": 235538177,
+   "afterObjectives": [19405],
+   "why": "«Acepta el reto de Grimaslan»: closes when Grimaslan (8155) is beaten in the Circle of Strife (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 19404,
+   "quest": 2518,
+   "kind": "objectives",
+   "afterObjectives": [19414],
+   "why": "«Restablece los lazos espirituales...»: the sub-quest «La sagrada unión» (2533) done, 19414 being its last objective (Dofus pour les noobs, «Trois cœurs, un roi»)."
+  },
+  {
+   "objective": 9158,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "why": "«Comprueba el estado de los prototipos de armamento» (885386): the arms crates of the workshop (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9164,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "afterObjectives": [9163],
+   "why": "Second check of the prototypes (885388, Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9170,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145228295, "element": 486770}],
+   "afterObjectives": [9169],
+   "why": "Third check of the prototypes (885390, Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9162,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145229569, "element": 486663}],
+   "afterObjectives": [9161],
+   "why": "«Encuentra el modo de salir de la prisión» (885387): the skeleton (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 9168,
+   "quest": 1595,
+   "kind": "click",
+   "elements": [{"map": 145100034, "element": 539196}],
+   "afterObjectives": [9167],
+   "why": "«Pasa la cabeza por el portal» (885389): the portal at [0,5] (Dofus pour les noobs, «Aujourd'hui à jamais»)."
+  },
+  {
+   "objective": 19414,
+   "quest": 2533,
+   "kind": "click",
+   "elements": [{"map": 234623758, "element": 539230}],
+   "afterObjectives": [19410, 19411, 19412, 19413],
+   "requires": [{"item": 31655, "count": 3}],
+   "spends": true,
+   "gives": [{"item": 31884, "count": 1}],
+   "onlyGives": true,
+   "why": "«Restablece las relaciones con Gargandias»: one click on the brazier at the centre of the Giant Fang cave throws the three graogarm scales into the fire (Dofus pour les noobs, «L'union sacrée»: «Cliquez sur le brasier au centre de la grotte pour les jeter dans le feu»); the client's placeholder item «Quête 2533 Objet 005» (31884) records the stirred fire, which the spirit's offering asks for, and the objective closes with that offering."
+  },
+  {
+   "objective": 19410,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19411,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19412,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 19413,
+   "quest": 2533,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four first spirits (Kabombz, zarbivores, Leosas and Leodas, travellers) are visited in any order (Dofus pour les noobs, «L'union sacrée»: «Vous pouvez réaliser les objectifs dans l'ordre que vous voulez»); only the Gargandias one waits for the four."
+  },
+  {
+   "objective": 9123,
+   "quest": 1589,
+   "kind": "reply",
+   "replies": [22776],
+   "afterObjectives": [9122],
+   "why": "«Defiende al agente Valérian y habla con él después»: «¿Dónde está agente Laurelén?» once the fight is won (Sesenth's hair in hand) (Dofus pour les noobs, «Failles spatio-temporelles»)."
+  },
+  {
+   "objective": 9124,
+   "quest": 1589,
+   "kind": "reply",
+   "replies": [22778],
+   "afterObjectives": [9123],
+   "why": "«Busca a la agente Laurelén en el Día Presente»: speaking to her about the strange devices (Dofus pour les noobs, «Failles spatio-temporelles»)."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144704514, "element": 486709}],
+   "onlyGives": true,
+   "gives": [{"item": 15837, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "«Llévale 7 piezas tecnomágicas estropeadas diferentes»: one of the three pieces picked up in the zone (Dofus pour les noobs, «Failles spatio-temporelles»: «Les 3 autres pièces technomagiques se ramassent dans la zone»), [4,2]. Element and map INFERRED from the item's graphic."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144706820, "element": 486710}],
+   "onlyGives": true,
+   "gives": [{"item": 15838, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "Second picked-up piece, [6,-1] (Dofus pour les noobs, «Failles spatio-temporelles»). Element and map INFERRED."
+  },
+  {
+   "objective": 9127,
+   "quest": 1589,
+   "kind": "click",
+   "elements": [{"map": 144703746, "element": 486711}],
+   "onlyGives": true,
+   "gives": [{"item": 15839, "count": 1}],
+   "afterObjectives": [9124],
+   "why": "Third picked-up piece, [3,0] (Dofus pour les noobs, «Failles spatio-temporelles»). Element and map INFERRED."
+  },
+  {
+   "objective": 9183,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 145228303,
+   "afterObjectives": [9182],
+   "why": "«Ve a la cocina» (885435): back into the kitchen (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9184,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 145098752,
+   "afterObjectives": [9183],
+   "why": "«Sigue la silueta» (885436): the map [3,6] (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9185,
+   "quest": 1596,
+   "kind": "click",
+   "elements": [{"map": 145098752, "element": 486655}],
+   "afterObjectives": [9184],
+   "why": "«Busca huellas» (885437): the stone slab sticking out of the ground (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). INFERRED: element 486655 is the slab."
+  },
+  {
+   "objective": 9188,
+   "quest": 1596,
+   "kind": "beat",
+   "monsters": [3872, 3873, 3874, 3875],
+   "map": 144965634,
+   "afterObjectives": [9187],
+   "why": "«Sigue la silueta» (885439): the first won fight against Sieth (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9189,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 144966658,
+   "afterObjectives": [9188],
+   "why": "«Retoma el rastreo» (885440): the map to the right (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9192,
+   "quest": 1596,
+   "kind": "beat",
+   "monsters": [3872, 3873, 3874, 3875],
+   "map": 144965634,
+   "afterObjectives": [9191],
+   "why": "«Sigue la silueta» (885441): the second won fight (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9193,
+   "quest": 1596,
+   "kind": "enter",
+   "map": 144966658,
+   "afterObjectives": [9192],
+   "why": "«Retoma el rastreo» (885442): the map to the right again (Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»)."
+  },
+  {
+   "objective": 9352,
+   "quest": 1602,
+   "kind": "order",
+   "afterObjectives": [9351],
+   "why": "«Sigue al sapo» (481309): [2,-5] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
+  },
+  {
+   "objective": 9354,
+   "quest": 1602,
+   "kind": "order",
+   "afterObjectives": [9353],
+   "why": "9354: the Sapo temporal beaten (survived) as the Destymo (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
+  },
+  {
+   "objective": 9356,
+   "quest": 1602,
+   "kind": "order",
+   "afterObjectives": [9355],
+   "why": "«Sigue al sapo» (481312): [4,1] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
+  },
+  {
+   "objective": 9358,
+   "quest": 1602,
+   "kind": "beat",
+   "monsters": [3935, 3936, 3937],
+   "map": 145491968,
+   "afterObjectives": [9357],
+   "why": "«Impide que los horademonios devoren el sapo» (885394, Dofus pour les noobs, «Demain ne meurt jamais»)."
+  },
+  {
+   "objective": 9359,
+   "quest": 1602,
+   "kind": "order",
+   "afterObjectives": [9358],
+   "why": "«Sigue al sapo» (481311): [6,6] (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
+  },
+  {
+   "objective": 9361,
+   "quest": 1602,
+   "kind": "order",
+   "afterObjectives": [9360],
+   "why": "9361: the last fight, as the Falsantigua (Dofus pour les noobs, «Demain ne meurt jamais»). The engine closes it on its own; the row keeps it after the one before."
+  },
+  {
+   "objective": 9156,
+   "quest": 1593,
+   "kind": "use",
+   "afterObjectives": [9155],
+   "why": "«Utiliza el detector portatil» (885430): the portable detector (15874; its own condition Qo=9156, the exit map and the fragment) used on the dungeon's end map (Dofus pour les noobs, «Prisonniers du temps»)."
+  },
+  {
+   "objective": 9152,
+   "quest": 1593,
+   "kind": "click",
+   "elements": [{"map": 145489920, "element": 475976}],
+   "gives": [{"item": 15873, "count": 1}],
+   "afterObjectives": [9151],
+   "why": "«Recupera la hoja de leyenda» (885431): «cliquez sur l'appareil au fond du temple» (Dofus pour les noobs, «Prisonniers du temps»); the device 475976 (the element 9151 names; 9151 itself is the visit to the Temple of Time at [4,2], closed on arrival) hands over the Lame de Legende (15873) and closes the objective."
+  },
+  {
+   "objective": 9131,
+   "quest": 1590,
+   "kind": "reply",
+   "replies": [22790],
+   "afterObjectives": [9130],
+   "why": "«Lucha junto al sargento Zetroc y habla con él después» (885395): «Jactarse de la victoria» once the fight is won and Brazortón's feather is in hand (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9133,
+   "quest": 1590,
+   "kind": "click",
+   "elements": [{"map": 144441346, "element": 486712}],
+   "gives": [{"item": 15895, "count": 1}],
+   "afterObjectives": [9132],
+   "why": "«Recupera un cristal de madera en los Futuros Inciertos» (885396): the tree at the top right of [3,-3] (Dofus pour les noobs, «Déchirures temporelles»). Element 486712 (cell 83, gfx 805122) matches the guide's picture of the map (circled tree at the top right)."
+  },
+  {
+   "objective": 9134,
+   "quest": 1590,
+   "kind": "click",
+   "elements": [{"map": 144575746, "element": 486713}],
+   "gives": [{"item": 15896, "count": 1}],
+   "afterObjectives": [9132],
+   "why": "«Recupera una llama temporal en los Futuros Inciertos» (885397): the will-o'-the-wisp at the top of [0,-5] (Dofus pour les noobs, «Déchirures temporelles»). Element 486713 (cell 333, gfx 48002) matches the guide's picture of the map (circled wisp at the right)."
+  },
+  {
+   "objective": 9137,
+   "quest": 1590,
+   "kind": "use",
+   "afterObjectives": [9136],
+   "why": "«Rastrea las criaturas de otro tiempo» (885398): the tracker 15897 used in the Present Day (its own condition PB=838 and effect 30) points at [2,1] (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9139,
+   "quest": 1590,
+   "kind": "use",
+   "afterObjectives": [9138],
+   "why": "«Rastrea las criaturas de otro tiempo» (885399): the second tracker 15899 used in the past (its own condition PB=837 and effect 30) points at [5,6] (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9141,
+   "quest": 1590,
+   "kind": "reply",
+   "replies": [23104],
+   "afterObjectives": [9140],
+   "why": "«Envía las criaturas de otro tiempo de vuelta a su época» (885400): speaking to the creature again once the waves are beaten and the vestige 15901 is in hand (Dofus pour les noobs, «Déchirures temporelles»)."
+  },
+  {
+   "objective": 9231,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22857],
+   "afterObjectives": [9230],
+   "why": "«Interroga a los agentes que están alrededor del almacén» (885404): the security agent (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9232,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22858],
+   "afterObjectives": [9231],
+   "why": "«Sigue interrogando a los agentes» (885405): Agent Pascual (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9233,
+   "quest": 1597,
+   "kind": "reply",
+   "replies": [22859],
+   "afterObjectives": [9232],
+   "why": "«Interroga a otros agentes» (885406): Agent Daniels (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9236,
+   "quest": 1597,
+   "kind": "enter",
+   "map": 145229323,
+   "afterObjectives": [9235],
+   "requires": [{"item": 15927, "count": 1}],
+   "why": "«Conduce al agente Daniels hasta Doc Emeterio Braun» (885407): Doc's map with the follower 15927 walking along (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 9238,
+   "quest": 1597,
+   "kind": "beat",
+   "monster": 3931,
+   "map": 145229323,
+   "afterObjectives": [9237],
+   "why": "«Impide que los idos secuestren a Doc Emeterio Braun» (885408): the Cabal fight at Doc's side (Dofus pour les noobs, «Futur antérieur»)."
+  },
+  {
+   "objective": 16806,
+   "quest": 2179,
+   "kind": "enter",
+   "map": 209456128,
+   "overridesMap": true,
+   "afterObjectives": [16805],
+   "why": "«Entra en la cripta secreta»: the maze behind the door, once Zoyo has spoken; the objective names the outdoor map of the same place [35,-45], which the crypt's door is on. Dofus pour les noobs («Maudite disparition»)"
+  },
+  {"objective": 16808, "quest": 2179, "kind": "beat", "monsters": [6402, 6403, 6404], "map": 209457152, "afterObjectives": [16807], "why": "The crypt ghosts (2179, 16808). Dofus pour les noobs («Maudite disparition»)."},
+  {"objective": 16810, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520285}], "afterObjectives": [16809], "gives": [{"item": 23575, "count": 1}], "why": "Clue in the back of the burial chamber (Sustancia inusual). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16811, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520284}], "afterObjectives": [16810], "gives": [{"item": 23573, "count": 1}], "why": "Clue at the stele (Pista misteriosa). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16812, "quest": 2179, "kind": "click", "elements": [{"map": 209457152, "element": 520286}], "afterObjectives": [16811], "gives": [{"item": 23574, "count": 1}], "why": "Clue on the branch (Pista sospechosa). Dofus pour les noobs («Maudite disparition»). INFERRED: element and item pairing."},
+  {"objective": 16822, "quest": 2179, "kind": "beat", "monsters": [6405, 6406, 6407], "map": 206833668, "afterObjectives": [16821], "why": "The wave fight against the pandisidentes. Dofus pour les noobs («Maudite disparition»)."},
+  {
+   "objective": 9262,
+   "quest": 1598,
+   "kind": "reply",
+   "replies": [23041],
+   "afterObjectives": [9261],
+   "why": "«Investiga sobre los lugares de la agresión» (885409): Sieth's account (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9270,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144441344,
+   "afterObjectives": [9269],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Escolta al vintydós» (885410): Futuros Inciertos [3,-4] with the follower (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9272,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144443650,
+   "afterObjectives": [9271],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Escolta al vintydós» (885411): the map [5,-5] with the follower (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9274,
+   "quest": 1598,
+   "kind": "beat",
+   "monster": 3929,
+   "map": 144443650,
+   "afterObjectives": [9273],
+   "why": "«Defiende al vintydós extralúcido de los idos» (481338): the fight on [5,-5] (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9275,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 145229323,
+   "afterObjectives": [9274],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós al puesto avanzado» (885412) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9390,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 145228299,
+   "afterObjectives": [9276],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós a ver a Buhospokus» (885413) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9392,
+   "quest": 1598,
+   "kind": "enter",
+   "map": 144837890,
+   "afterObjectives": [9391],
+   "requires": [{"item": 15928, "count": 1}],
+   "why": "«Acompaña al vintydós a ver al trentytrés» (885414) (Dofus pour les noobs, «Guerre temporelle»)."
+  },
+  {
+   "objective": 9306,
+   "quest": 1599,
+   "kind": "beat",
+   "monsters": [3904, 3906, 3907, 3910],
+   "map": 144443392,
+   "afterObjectives": [9305],
+   "marks": -1599306,
+   "why": "«Vence a los guardianes xeloformes y activa el detonador» (Dofus pour les noobs, «L'étendue godélique»): the guardians come out at [5,-4] on the first explosive (content/quests/time_explosives.json); the win only leaves the mark, and the detonator used again on the place sets the explosive off and ticks this (TimeExplosivesHandler)."
+  },
+  {
+   "objective": 9291,
+   "quest": 1599,
+   "kind": "click",
+   "elements": [{"map": 144443396, "element": 488023}, {"map": 144443396, "element": 488024}, {"map": 144443396, "element": 488025}],
+   "afterObjectives": [9290],
+   "gives": [{"item": 15890, "count": 1}],
+   "why": "«Agarra los materiales» (885425): the bags of materials in the Malhechor's room (elements 488023-488025, gfx 48002) put the Bolsa de materiales (15890) in the quest bag (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9295,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 145097728,
+   "afterObjectives": [9294],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "«Repera» scan (481286) at [2,6] Caminos del Ayer, with the Cube Detector (15891) carried (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9296,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144966916,
+   "afterObjectives": [9295],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481285) at [4,4] Caminos del Ayer (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9297,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144703490,
+   "afterObjectives": [9296],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481284) at [3,2] Día Presente (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9298,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144705794,
+   "afterObjectives": [9297],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481283) at [5,0] Día Presente (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9299,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144574464,
+   "afterObjectives": [9298],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481282) at [1,-4] Futuros Inciertos (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {
+   "objective": 9300,
+   "quest": 1599,
+   "kind": "enter",
+   "map": 144443650,
+   "afterObjectives": [9299],
+   "requires": [{"item": 15891, "count": 1}],
+   "why": "Scan (481293) at [5,-5] Futuros Inciertos (Dofus pour les noobs, «L'étendue Gödelique»)."
+  },
+  {"objective": 16777, "quest": 2198, "kind": "read", "elements": [{"map": 207623172, "element": 519677}], "why": "«Estudia las leyendas de Pandala»: reading the book upstairs in the library (document 628). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16779, "quest": 2198, "kind": "enter", "map": 209193220, "afterObjectives": [16778], "why": "«Ve a la montaña, cerca del templo del viento»: the mountain map of the wind temple [23,-36]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16780, "quest": 2198, "kind": "click", "elements": [{"map": 209193220, "element": 518489}], "requires": [{"item": 23118, "count": 1}], "spends": true, "afterObjectives": [16779], "why": "«Entra en el templo del viento»: the offering to the Wind spirit (23118, crafted at the Moudre bench) left in the banana basket outside opens the temple door. Dofus pour les noobs («Jusqu'à leur dernier soupir»). INFERRED: element 518489 is the basket."},
+  {"objective": 16784, "quest": 2198, "kind": "use", "item": 23598, "afterObjectives": [16783], "why": "«Bebe el elixir de los barquerontes y ve al principio del camino de los muertos» (854190): the Élixir des Trépasseurs 23598 used on Grobe (its own conditions: zone, no other blessing). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16786, "quest": 2198, "kind": "enter", "map": 206832642, "afterObjectives": [16785], "why": "«Sigue el camino hasta la taberna del cementerio»: stepping onto [36,-43]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16787, "quest": 2198, "kind": "enter", "map": 206833153, "afterObjectives": [16786], "why": "«Sigue el camino hasta los pies del monte de las Tumbas»: [37,-44]. The Tofugawa tomb monsters there are the map's own groups (they drop the Étoffe de Samouraï fantôme, 7384). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16788, "quest": 2198, "kind": "enter", "map": 207094272, "afterObjectives": [16787], "why": "«Sigue el camino hasta el pontón brumoso»: Karon's landing [37,-47]. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {
+   "objective": 15686,
+   "quest": 2098,
+   "kind": "beat",
+   "monster": 5972,
+   "map": 192413704,
+   "afterObjectives": [15685],
+   "why": "«Deshazte de la pesadilla de Yori Khas»: closes on winning against the Pesadilla de Yori Khas (5972) (Dofus pour les noobs, «Partie de chasse»)."
+  },
+  {
+   "objective": 15693,
+   "quest": 2098,
+   "kind": "beat",
+   "monster": 5974,
+   "map": 188484106,
+   "afterObjectives": [15692],
+   "why": "«Vence al cazador que se ha vuelto loco»: closes on beating the mad Cazador de pesadillas (5974) in the quarry (Dofus pour les noobs, «Partie de chasse»)."
+  },
+  {
+   "objective": 15688,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15689,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15690,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15691,
+   "quest": 2098,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The four searches (Foret Malefique, Foret Sombre, Cimetiere des Tortures, ile de Grobe) can be done in any order (Dofus pour les noobs, «Partie de chasse»: «Dans l'ordre de votre choix»)."
+  },
+  {
+   "objective": 15703,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5976,
+   "map": 95684099,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5976) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15704,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5949,
+   "map": 88605700,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5949) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15705,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5975,
+   "map": 54537239,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5975) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15706,
+   "quest": 2099,
+   "kind": "beat",
+   "monster": 5965,
+   "map": 183768074,
+   "afterObjectives": [15702],
+   "why": "«Captura al pesadillorla»: closes on winning against the Pesadillorla (5965) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter."
+  },
+  {
+   "objective": 15698,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 95684099, "element": 517760}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the king's bed in the castle's bedroom [4,-6] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15699,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 183768074, "element": 517757}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the root that sticks out of the floor in the Sadida temple [-1,9] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15700,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 88605700, "element": 517759}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking Otomai's bed upstairs in his house [-55,15] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {
+   "objective": 15701,
+   "quest": 2099,
+   "kind": "click",
+   "elements": [{"map": 54537239, "element": 517758}],
+   "afterObjectives": [15697],
+   "why": "«Coloca una marca de pesadilla»: clicking the bed in the right room of Frigost's town hall [-77,-42] lays the rune (Dofus pour les noobs, «Quatre contre un»); the order of the four does not matter. Element picked from the map drawing: the only bed or root with an interactive."
+  },
+  {"objective": 16791, "quest": 2198, "kind": "beat", "monster": 6424, "map": 209454090, "afterObjectives": [16790], "why": "«Vence a los lémures en el Éter»: winning the fight against the three Lémures. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16798, "quest": 2198, "kind": "beat", "monster": 6428, "map": 209191171, "afterObjectives": [16797], "why": "Kitsou of the west wind beaten (2198 16798). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16799, "quest": 2198, "kind": "beat", "monster": 6432, "map": 209193217, "afterObjectives": [16797], "why": "Kitsou of the east wind beaten (2198 16799). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16800, "quest": 2198, "kind": "beat", "monster": 6434, "map": 209192198, "afterObjectives": [16797], "why": "Kitsou of the north wind beaten (2198 16800). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16801, "quest": 2198, "kind": "beat", "monster": 6430, "map": 209192193, "afterObjectives": [16797], "why": "Kitsou of the south wind beaten (2198 16801). Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16795, "quest": 2198, "kind": "beat", "monster": 6426, "map": 209457162, "afterObjectives": [16794], "why": "«Ayuda al guía y al alma aventurera»: the Gran lemur beaten beside the guide. Dofus pour les noobs («Jusqu'à leur dernier soupir»)."},
+  {"objective": 16904, "quest": 2180, "kind": "click", "elements": [{"map": 207095298, "element": 520367}], "afterObjectives": [16902], "why": "«Trata de entrar en el Antro del Peki Lobo»: the stairs of [39,-45] (element 520367) repel the player at first (the black fire of the curse); the click closes the step. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16907, "quest": 2180, "kind": "beat", "monster": 3583, "afterObjectives": [16906], "why": "«Encuentra el lugar en el que descansa Talma Esmya»: the spirit beaten at the tomb closes the search. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {"objective": 16913, "quest": 2180, "kind": "click", "elements": [{"map": 207623172, "element": 520349}, {"map": 207623172, "element": 518646}, {"map": 207623172, "element": 519677}], "afterObjectives": [16912], "gives": [{"item": 23579}], "why": "«Encuentra el grimorio de Talma Esmya»: the enchanted grimoire hides among the books of the Pandala library [21,-27]; brushing the works with the hand (any of the three bookcase elements without a skill) reveals it (item 23579). INFERRED: the exact element is not in the sources. Dofus pour les noobs («Maudite disparition» / Cima Maldita)."},
+  {
+   "objective": 15898,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 148637185,
+   "why": "«Acude al templo de los selotropes»: it closes on stepping onto the Selotrope temple map [16,33], which the objective itself carries. Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15900,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517930}],
+   "afterObjectives": [15899],
+   "why": "the note at the bottom right (cell 445, gfx 47780): the first prophecy of Senga Adalahcal. Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15901,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517925}],
+   "afterObjectives": [15900],
+   "why": "the note at the bottom left (cell 439, gfx 47780): the Selocalipsis prophecy, which cannot be read whole. Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15902,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517931}],
+   "afterObjectives": [15901],
+   "why": "the paper on the left table (cell 408, gfx 47782). Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15903,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 517926}],
+   "afterObjectives": [15902],
+   "why": "the paper on the right table (cell 401, gfx 47781). Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15904,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 521351}],
+   "afterObjectives": [15903],
+   "why": "the notes of the upper desk (cell 179, gfx 47783), read again after the fight: 615 «el resto del documento es ilegible». Dofus pour les noobs («Rêves translucides»): «cliquez sur les notes en bas à droite puis en bas à gauche … deux nouveaux papiers … les notes de gauche»."
+  },
+  {
+   "objective": 15907,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 206308356,
+   "afterObjectives": [15906],
+   "why": "«Encuentra al bibliomante en Pandala»: reaching Pandala's library map [21,-27] (206308356). Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15909,
+   "quest": 2120,
+   "kind": "beat",
+   "monsters": [6045, 6046, 6047],
+   "map": 206308356,
+   "afterObjectives": [15907],
+   "why": "«Vence a los selotropes»: the solo fight the three selotropes' «Defender al bibliomante» starts (content/fights/npc_fights.json). Dofus pour les noobs («Rêves translucides»): «Un combat se lance, il s'effectue seul contre les 3 Éliotropes»."
+  },
+  {
+   "objective": 15939,
+   "quest": 2120,
+   "kind": "enter",
+   "map": 202899464,
+   "afterObjectives": [15938],
+   "why": "«Encuentra a Maisial cerca del zaap olvidado»: reaching the Arch of Vili (202899464). Dofus pour les noobs («Rêves translucides»)."
+  },
+  {
+   "objective": 15937,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 148638209, "element": 488059}],
+   "afterObjectives": [15936],
+   "why": "«Lee la transcripción de la profecía selotrop»: the lectern 488059 of the library (document 618). INFERRED element."
+  },
+  {
+   "objective": 16983,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520706}],
+   "afterObjectives": [16982],
+   "why": "«Trata de fabricar cerveza fuerte en la cervecería» (881268): the brewing machine in the middle of the room, after Sumowa's fight; a piece is missing (880790). Dofus pour les noobs («Main dans la main»)."
+  },
+  {
+   "objective": 16984,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520707}],
+   "afterObjectives": [16983],
+   "why": "«Busca pistas para localizar a Sumowa» (866687): the pipe behind the machine, where Sumowa's torn cloth hangs. Dofus pour les noobs («Main dans la main»). INFERRED: element 520707 is the pipe (the one farther back, cell 283)."
+  },
+  {
+   "objective": 16988,
+   "quest": 2200,
+   "kind": "walk",
+   "map": 211026178,
+   "cells": [173],
+   "afterObjectives": [16987],
+   "why": "«Encuentra a la tercera persona y oblígala a descubrirse»: «Placez-vous sur la case derrière l'arbre» (Dofus pour les noobs, «Main dans la main»). INFERRED cell 173, the one behind the bonsai."
+  },
+  {
+   "objective": 15943,
+   "quest": 2120,
+   "kind": "read",
+   "elements": [{"map": 203689218, "element": 517987}],
+   "afterObjectives": [15942],
+   "why": "«Lee el manuscrito del santuario»: the book 517987 of the library (Martalo's right neighbour) (document 621). INFERRED element."
+  },
+  {
+   "objective": 16991,
+   "quest": 2200,
+   "kind": "click",
+   "elements": [{"map": 211295234, "element": 520706}],
+   "afterObjectives": [16990],
+   "why": "«Repara la máquina de la cervecería» (871040): back in the brewery [23,-32] with the piece the suspect carried (23734, dropped by monster 6516); the click on the brewing machine mends it. Dofus pour les noobs («Main dans la main»): «Retournez dans la taverne interdite en [23,-32!] pour réparer la machine»."
+  },
+  {
+   "objective": 9285,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23032],
+   "why": "«Interroga a un horademonio trentytrés» (481275): asking how long he has been here (23032, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9283,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23020],
+   "why": "«Interroga a un horademonio trezz» (481273): answering that the character does not like adventurers either (23020, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9284,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23027],
+   "why": "«Interroga a un horademonio vintydés» (481274): asking who his chief is (23027, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9103,
+   "quest": 1583,
+   "kind": "reply",
+   "replies": [23014],
+   "why": "«Interroga a un horademonio sieth» (481296): complimenting his club (23014, Dofus pour les noobs, «Les démons de midi»)."
+  },
+  {
+   "objective": 9197,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144573698, "element": 486702}, {"map": 144443650, "element": 486700}, {"map": 144443392, "element": 486701}],
+   "why": "«Busca huellas del paso de Hael» (885422): the traces on one of [2,-5], [5,-5], [5,-4] of Futuros Inciertos (graphic 48003; the guide says one of the three at random, any of them counts here) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9198,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144574464, "element": 486703}],
+   "afterObjectives": [9197],
+   "why": "«Busca huellas del paso de Hael» (885423): the traces at [1,-4] (element 486703, graphic 48003) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9200,
+   "quest": 1600,
+   "kind": "click",
+   "elements": [{"map": 144573442, "element": 486843}],
+   "afterObjectives": [9199],
+   "gives": [{"item": 15908, "count": 1}],
+   "why": "«Busca huellas del paso de Hael» (885424): the will-o'-the-wisp at the bottom right of [2,-3] (element 486843, graphic 3030) gives the Figurita extraña (15908) (Dofus pour les noobs, «Les visiteurs du futur»)."
+  },
+  {
+   "objective": 9203,
+   "quest": 1600,
+   "kind": "beat",
+   "monster": 3876,
+   "map": 144835586,
+   "spawns": {"monster": 3876, "count": 8},
+   "afterObjectives": [9202],
+   "why": "Beat the zombified chafers (3876 x8) at the present's [2,2] (Dofus pour les noobs, «Les visiteurs du futur»: «regroupement de chafers zombifiés»)."
+  },
+  {
+   "objective": 9301,
+   "quest": 1584,
+   "kind": "reply",
+   "replies": [23086],
+   "afterObjectives": [9288],
+   "why": "«Encuentra el lugar citado en el compendio» (481294): «Ir en busca del lugar citado en el compendio» (23086) (Dofus pour les noobs, «Les origines du mal»)."
+  },
+  {
+   "objective": 9308,
+   "quest": 1584,
+   "kind": "click",
+   "elements": [{"map": 145228291, "element": 486698}],
+   "afterObjectives": [9301],
+   "why": "«Examina el desgarrón temporal» (481278): the tear in the wall behind the waterfall of the cave of the past [3,6] (Dofus pour les noobs, «Les origines du mal»). Element 486698 is the map's only one."
+  },
+  {
+   "objective": 9287,
+   "quest": 1584,
+   "kind": "read",
+   "elements": [{"map": 146146562, "element": 486831}],
+   "afterObjectives": [9104],
+   "why": "«Lee el compendio en el museo» (481271): the compendium of the Hall of the Past, a reading: its first click sets the four horademons on the reader (the fight row) and the second, once they are beaten, reads it (Dofus pour les noobs, «Les origines du mal»). Element 486831 is the one the 1612 binding uses in the same hall."
+  },
+  {
+   "objective": 9105,
+   "quest": 1585,
+   "kind": "enter",
+   "map": 99094027,
+   "why": "«Encuentra al vigilante del tiempo» (481295): reaching Henual's room (Dofus pour les noobs, «De fil en aiguille»). On the official server the way is through the two tile rooms; here the player may arrive on foot only through the rooms that are wired (see the quest result)."
+  },
+  {
+   "objective": 9209,
+   "quest": 1601,
+   "kind": "enter",
+   "map": 144442368,
+   "afterObjectives": [9208],
+   "why": "«Infíltrate en el edificio de los idos» (885415): arriving at [4,-4] Futuros Inciertos (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9210,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23160],
+   "afterObjectives": [9209],
+   "why": "«Encuentra el modo de deshacerte de los guardias» (885416): Farah's «¡No, no te abandonaré!» (23160) as she holds the guards (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9212,
+   "quest": 1601,
+   "kind": "click",
+   "elements": [{"map": 145753601, "element": 486726}],
+   "afterObjectives": [9211],
+   "why": "«Busca la daga del tiempo» (885417): the pedestal of the room [4,-4] (element 486726, graphic 48271, its only interactive) (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9216,
+   "quest": 1601,
+   "kind": "enter",
+   "map": 145098752,
+   "afterObjectives": [9215],
+   "why": "«Líbrate de los viajeros» (885418): leaving the outpost, the map [1,6] outside (145098752) (Dofus pour les noobs, «Les sables du temps»: «Sortez donc de l'avant-poste»)."
+  },
+  {
+   "objective": 9217,
+   "quest": 1601,
+   "kind": "click",
+   "elements": [{"map": 144965632, "element": 486728}],
+   "afterObjectives": [9216],
+   "why": "«Encuentra el escondite» (885419): the stone block at the lower left of [3,6] Caminos del Ayer (element 486728, graphic 47602, ringed on the guide's screenshot) (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9218,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23166],
+   "afterObjectives": [9217],
+   "why": "«Espera el final del enfrentamiento» (885420): the Égaré chief's «Seguir a los idos a buena distancia» (23166) after watching the fight (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9223,
+   "quest": 1601,
+   "kind": "reply",
+   "replies": [23168],
+   "afterObjectives": [9222],
+   "why": "«Escucha el informe de los idos» (885421): Chef Méjaire's «Esperar a que los idos se vayan» (23168) in the report room (Dofus pour les noobs, «Les sables du temps»)."
+  },
+  {
+   "objective": 9319,
+   "quest": 1585,
+   "kind": "click",
+   "elements": [{"map": 88081686, "element": 486699}],
+   "gives": [{"item": 15893, "count": 1}],
+   "why": "«Recupera hojas de efimorera» (481349): «Cliquez sur la plante prêt du temple Xelor afin de ramasser des Feuille d'Ephémûrier» (Dofus pour les noobs, «De fil en aiguille»), Amakna [3,1]. Element 486699 (graphic 7408, cell 344, no client skill) is INFERRED as that plant: the only unnamed prop of the map; the leaf is 15893."
+  },
+  {
+   "objective": 9314,
+   "quest": 1585,
+   "kind": "click",
+   "afterObjectives": [9319],
+   "anyOrder": true,
+   "elements": [{"map": 144836608, "element": 486824}, {"map": 144703490, "element": 486825}, {"map": 144704512, "element": 486827}, {"map": 144704512, "element": 486828}, {"map": 144704770, "element": 486830}, {"map": 144704772, "element": 486826}, {"map": 144837636, "element": 486823}, {"map": 144837890, "element": 486822}],
+   "requires": [{"item": 15893, "count": 1}],
+   "onlyGives": true,
+   "givesEach": true,
+   "gives": [{"item": 15894, "count": 4}],
+   "spawns": {"monster": 3847, "count": 1, "attacks": true, "chance": 50},
+   "why": "«Trouvez 4 Vers à Soie du temps» (Dofus pour les noobs, «De fil en aiguille»): «arrachez un fil de soie au ver, vous aurez une chance sur 2 de vous faire agresser par le ver (valable pour les 4 vers)»; the leaf 15893 attracts them. The client's Xelorium Present has the worm prop (graphic 3029) on eight elements of seven maps (1,1), (3,2), (4,1) twice, (4,0), (4,-1), (0,3), (0,0); the guide's four are [1,1], [2,2], [3,1], [4,1] and the client's coordinates only match two of them, so any four of the eight give the four threads (15894). The worm is 3847. The threads are handed to Henual (objective 9314 closes with that hand-over)."
+  },
+  {
+   "objective": 9315,
+   "quest": 1585,
+   "kind": "beat",
+   "monster": 3840,
+   "map": 145228291,
+   "why": "«Haz frente a la oleada de horademonios» (481281): the wave fight Henual's reply 23130 starts in the cave of the past [3,6] (Dofus pour les noobs, «De fil en aiguille»); beating it does the objective."
+  },
+  {
+   "objective": 9313,
+   "quest": 1585,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "Hand-over objective of the dimensional weft (15219), given to Henual with the worms' threads in one reply (De fil en aiguille). Marked anyOrder so the catalogue's order (hand-overs first) does not hide the worm threads' elements."
+  },
+  {
+   "objective": 9309,
+   "quest": 1584,
+   "kind": "beat",
+   "monster": 3894,
+   "map": 145228291,
+   "afterObjectives": [9308],
+   "why": "«Habla con el vintydés timorato» (9309): he crossed the tear to fetch his friends and the character stops him by fighting him alone (Dofus pour les noobs, «Les origines du mal»), so the won fight against the timorous Vintydés (3894) closes it, not the hello; reply 23093 starts that fight and stays offered until it is won."
+  },
+  {
+   "objective": 9099,
+   "quest": 1579,
+   "kind": "enter",
+   "map": 145752577,
+   "why": "Entering Lebb's lab closes the objective (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+  },
+  {
+   "objective": 9330,
+   "quest": 1579,
+   "kind": "click",
+   "givesEach": true,
+   "onlyGives": true,
+   "gives": [{"item": 15915, "count": 5}],
+   "afterObjectives": [9329],
+   "elements": [{"map": 144574466, "element": 486679}, {"map": 144574464, "element": 486736}, {"map": 144443392, "element": 486672}, {"map": 144573698, "element": 486676}, {"map": 144443650, "element": 486671}],
+   "why": "The five root nodes each give one root; item id 15915 INFERRED (Dofus pour les noobs, Juste une illusion. Wiring and cells INFERRED from the guide and the order of the client's ids.)."
+  },
+  {
+   "objective": 9336,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3900,
+   "map": 144444416,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Apathetic Fugitive» (9336): winning the fight against monster 3900 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9337,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3901,
+   "map": 144574466,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Maniacal Fugitive» (9337): winning the fight against monster 3901 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9338,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3902,
+   "map": 144575746,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Dofusophobic Fugitive» (9338): winning the fight against monster 3902 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9339,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3903,
+   "map": 144442368,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Suicidal Fugitive» (9339): winning the fight against monster 3903 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9340,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3905,
+   "map": 144573698,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Anxious Fugitive» (9340): winning the fight against monster 3905 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9341,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3908,
+   "map": 144573698,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Paranoid Fugitive» (9341): winning the fight against monster 3908 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9342,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3909,
+   "map": 144442628,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Claustrophobic Fugitive» (9342): winning the fight against monster 3909 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9343,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3911,
+   "map": 144443650,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Xelomorphobic Fugitive» (9343): winning the fight against monster 3911 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9344,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3913,
+   "map": 144441346,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Hypochondriac Fugitive» (9344): winning the fight against monster 3913 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9345,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3914,
+   "map": 144575492,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Psychopath Fugitive» (9345): winning the fight against monster 3914 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9346,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3915,
+   "map": 144573440,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Araknophobic Fugitive» (9346): winning the fight against monster 3915 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9347,
+   "quest": 1581,
+   "kind": "beat",
+   "monster": 3912,
+   "map": 144441602,
+   "afterObjectives": [9335],
+   "why": "«Neutralise the Erotomaniac Fugitive» (9347): winning the fight against monster 3912 closes it; the talk routes close it with their reply (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).)",
+   "anyOrder": true
+  },
+  {
+   "objective": 9365,
+   "quest": 1582,
+   "kind": "walk",
+   "map": 143395329,
+   "cells": [465],
+   "afterObjectives": [9364],
+   "why": "«Jump in the Well of Souls» (481307): the well on the Well of Souls map; walking onto cell 465 is the floor passage to 143396353 (datos/floor_passages_worldgraph_2.73.json), Dofus pour les noobs «La vérité est au fond du puits»: «Il faudra avancer pour plonger dans celui-ci»."
+  },
+  {
+   "objective": 17023,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6546, 6547, 6548, 6549],
+   "map": 211293190,
+   "afterObjectives": [17022],
+   "why": "«Defeat the spectres brought down by Musashwan» (871188): the four waves of Tareo Dokodo's ritual fight in the crypt of Grobe. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {
+   "objective": 17026,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6550],
+   "map": 205259778,
+   "afterObjectives": [17025],
+   "why": "«Get the Tsukomogami away from the antique vase» (880779): the fight against the five tsukumogamis. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {
+   "objective": 17028,
+   "quest": 2201,
+   "kind": "beat",
+   "monsters": [6551, 6552, 6553],
+   "map": 205259778,
+   "afterObjectives": [17027],
+   "why": "«Survive the Shinobi ambush» (871244): the shinobi fight at the ancient vase. Dofus pour les noobs («Deux souffles, une inspiration»)."
+  },
+  {"objective": 17037, "quest": 2201, "kind": "click", "elements": [{"map": 210633218, "element": 520854}], "lots": {"token": 24004, "count": 6, "each": 5, "anyOf": [23825, 23824, 23903, 23902]}, "showsNpc": 6036, "why": "«Find the Wukin Yokianzhi in the Kingdom of Ink» (871365): the Black Fire Well [-2,-3]: six Wukin's Thirst (24004) on the first look, then six lots of five gatherables of the realm and one Thirst each; the Wukin yokianzhi comes out when the thirst is quenched. Dofus pour les noobs («Deux souffles, une inspiration»)."},
+  {"objective": 17038, "quest": 2201, "kind": "beat", "monsters": [6488, 6555, 6556, 6557], "map": 210633218, "afterObjectives": [17037], "gives": [{"item": 23815, "count": 1}], "why": "«Survive the attack by the Chtiger's Fist to get the Wukin silhouette» (876320): the fight against Imorok and the three Black Palma beings, alone with two protective yokianzhi; the Wukin's silhouette (23815) is the reward («Une fois le combat terminé, vous obtenez 1 x Silhouette du Wukin»). Dofus pour les noobs («Deux souffles, une inspiration»)."},
+  {"objective": 17045, "quest": 2201, "kind": "click", "elements": [{"map": 210765058, "element": 520853}], "requires": [{"item": 23794, "count": 1}], "spends": true, "showsNpc": 6037, "why": "«Find the Wukang Yokianzhi in the Kingdom of Paper» (871437): the White Fire Well [1,2] takes the Offering to the Wukang (23794) made by hand; the Wukang yokianzhi appears. Dofus pour les noobs («Deux souffles, une inspiration»)."},
+  {"objective": 11727, "quest": 1797, "kind": "beat", "monster": 4663, "why": "«Test the spice» (1797 objective 11727): beating the three spiced animals of test subject 3539. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11728, "quest": 1797, "kind": "beat", "monster": 4664, "why": "«Test the spice» (1797 objective 11728): beating the three spiced animals of test subject 3540. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11730, "quest": 1797, "kind": "beat", "monster": 4665, "why": "«Test the spice» (1797 objective 11730): beating the three spiced animals of test subject 3541. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11732, "quest": 1797, "kind": "beat", "monster": 4666, "why": "«Test the spice» (1797 objective 11732): beating the three spiced animals of test subject 3542. Dofus pour les noobs («Faune pimentée»)"},
+  {"objective": 11736, "quest": 1798, "kind": "beat", "monster": 4619, "gives": [{"item": 18332, "count": 1}], "why": "«Defend the Crate of Apis from the desert fauna» (886692): the fight won, the crate (18332) is in the bag. Dofus pour les noobs («Chargement déserté»)"},
+  {"objective": 11822, "quest": 1799, "kind": "click", "elements": [{"map": 173279745, "element": 509350}], "why": "«Search the first pile of bones» (886752): the pile at [18,-59]. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11824, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11822], "why": "«Search the second pile of bones» (886753): the scordions of the pile at [19,-60] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11826, "quest": 1799, "kind": "beat", "monster": 4615, "afterObjectives": [11824], "why": "«Search the third pile of bones» (886754): the scordions of the pile at [19,-61] beaten. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {"objective": 11827, "quest": 1799, "kind": "click", "elements": [{"map": 174326272, "element": 509353}], "afterObjectives": [11826], "gives": [{"item": 18333, "count": 1}], "why": "«Search the last pile of bones in the dungeon» (886755): the pile of the first room of the Cementerio de los Mastodontes hands the lucky bone (18333). Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
+  {
+   "objective": 12039,
+   "quest": 1825,
+   "elements": [{"map": 88086273, "element": 509573}],
+   "anyOrder": true,
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+  },
+  {
+   "objective": 12040,
+   "quest": 1825,
+   "elements": [{"map": 88084225, "element": 509567}],
+   "anyOrder": true,
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+  },
+  {
+   "objective": 12041,
+   "quest": 1825,
+   "elements": [{"map": 88083456, "element": 509568}],
+   "anyOrder": true,
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+  },
+  {
+   "objective": 12042,
+   "quest": 1825,
+   "elements": [{"map": 88082944, "element": 509568}],
+   "anyOrder": true,
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+  },
+  {
+   "objective": 12044,
+   "quest": 1825,
+   "elements": [{"map": 88081921, "element": 509570}],
+   "anyOrder": true,
+   "why": "«Search one of the boats in Sufokia Bay» (712074...): one of the six boats of the bay (Dofus pour les noobs, «Investigation embarquée»). INFERRED element: the type -1 boat drawing of the map."
+  },
+  {
+   "objective": 12043,
+   "quest": 1825,
+   "elements": [{"map": 88083461, "element": 509571}],
+   "afterObjectives": [12039, 12040, 12041, 12042, 12044],
+   "gives": [{"item": 18471, "count": 1}],
+   "why": "Last boat (Dofus pour les noobs, «Investigation embarquée»): the fishing bag (18471) is in one of them; the sixth inspected holds it. INFERRED element."
+  },
+  {"objective": 12162, "quest": 1838, "kind": "reply", "replies": [31857], "why": "1838 objective 12162: the reply 31857 to Droopica at his culture [14,-58] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
+  {"objective": 12163, "quest": 1838, "kind": "reply", "replies": [31858], "why": "1838 objective 12163: the reply 31858 to Droopica at his view [12,-65] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
+  {"objective": 12164, "quest": 1838, "kind": "reply", "replies": [31859], "why": "1838 objective 12164: the reply 31859 to Droopica at his green [5,-69] spot. Dofus pour les noobs («Sur la piste de Droupik»)"},
+  {"objective": 12165, "quest": 1838, "kind": "walk", "map": 176163840, "why": "1838 «Find where Droopik isn't» (712108): the fourth room of the Camara de Tal Kasha [12,-77], where he is not; the guide: just pass through the map. Dofus pour les noobs («Sur la piste de Droupik»)"},
+  {"objective": 11750, "quest": 1795, "kind": "reply", "replies": [30015], "why": "«Look for where Ali Babaorom might have gone» (886690): Chus tells of the theft and Alí's way east (30015). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
+  {"objective": 11713, "quest": 1795, "kind": "reply", "replies": [30019], "afterObjectives": [11750], "why": "«Keep looking» (886691): Don Pepe's story and the way north (30019). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
+  {"objective": 11833, "quest": 1810, "kind": "enter", "map": 173541379, "overridesMap": true, "why": "«Find traces of a water spring» (886733): map [17,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11834, "quest": 1810, "kind": "enter", "map": 173541891, "overridesMap": true, "why": "Same (886734): map [18,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11835, "quest": 1810, "kind": "enter", "map": 173542403, "overridesMap": true, "why": "Same (886735): map [19,-62]. Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11837, "quest": 1810, "kind": "enter", "map": 173938176, "overridesMap": true, "afterObjectives": [11836], "why": "«Underwater spring» (696677): the cave of [20,-61] (DPLN: «entrant dans la grotte»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11838, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11837], "why": "«Inspect the water spring» (696669): first click on the bone in the water hole (DPLN: «cliquez deux fois sur l'os»). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11839, "quest": 1810, "kind": "click", "elements": [{"map": 173938176, "element": 509477}], "afterObjectives": [11838], "gives": [{"item": 18394, "count": 1}], "why": "«Collect a sample of water» (696683): second click, the strange water sample (18394). Dofus pour les noobs («L'eau douce ou l'eau dure»)"},
+  {"objective": 11700, "quest": 1794, "kind": "enter", "map": 173939200, "why": "«Follow the trace» (699726): reaching the White Shadow's lair ([15,-60], world graph 2.73 passage 173278208 cell 106) while the Second Clue is fresh. Dofus pour les noobs («L'allégorie de la taverne»)."},
+  {"objective": 11700, "quest": 1794, "onlyGives": true, "givesEach": true, "within": 2, "requires": [{"item": 18320, "count": 1}], "elements": [{"map": 173278721, "element": 509358, "item": 18321}, {"map": 173278721, "element": 509519, "item": 18321}, {"map": 173278720, "element": 509381, "item": 18322}, {"map": 173278720, "element": 509440, "item": 18322}], "why": "«Follow the trace»: the tuft of grass at [16,-59] gives the First Clue (18321) and the tree at [16,-60] the Second Clue (18322), each while the previous clue is under two minutes old; the 2 is the cave passage's «DM<2,18322» (world graph 2.73), carried back to the earlier legs. INFERRED elements. Dofus pour les noobs («L'allégorie de la taverne»)."},
+  {"objective": 11702, "quest": 1794, "afterObjectives": [11701], "showsNpc": 3518, "elements": [{"map": 173939200, "element": 509371}, {"map": 173939200, "element": 509372}], "why": "«Search the cave» (699797): the bone brings Bab Morone out. INFERRED elements. Dofus pour les noobs («L'allégorie de la taverne»)."},
+  {"objective": 11705, "quest": 1794, "onlyGives": true, "afterObjectives": [11704], "gives": [{"item": 18323, "count": 1}], "elements": [{"map": 173277701, "element": 509397}], "why": "The Fishticky (18323) from the crate behind the fisherman at [14,-55]; Ave Centura takes it (30061). INFERRED element. Dofus pour les noobs («L'allégorie de la taverne»)."},
+  {"objective": 11706, "quest": 1794, "afterObjectives": [11705], "showsNpc": 3525, "elements": [{"map": 173939200, "element": 509371}, {"map": 173939200, "element": 509372}], "why": "«Place the potion» (699719): the potion on the big bone (25232) lures the White Shadow. INFERRED elements. Dofus pour les noobs («L'allégorie de la taverne»)."},
+  {
+   "objective": 12358,
+   "quest": 1858,
+   "kind": "beat",
+   "monsters": [4888, 4889, 4890, 4891],
+   "afterObjectives": [12357],
+   "why": "«Defeat the Chafer killjoys» (725614): the four trouble-making chafers (lancero, arquero, de élite, draugr: monsters 4888-4891) beaten after the priest's briefing (DPLN)."
+  },
+  {
+   "objective": 12365,
+   "quest": 1858,
+   "kind": "click",
+   "elements": [{"map": 216530950, "element": 522471}],
+   "afterObjectives": [12364],
+   "why": "«Look for the mechanism» (725641): the skull sign of the map to the right of the jail (DPLN: «cliquez sur le panneau avec une tête de mort»). INFERRED element: the type -1 sign 522471 (gfx 303942), seen in the client."
+  },
+  {"objective": 11765, "quest": 1804, "kind": "enter", "map": 173280256, "overridesMap": true, "afterObjectives": [11764], "why": "«Look for Bento Mology in the Dunes of Bones» (886740): map [19,-60]. Dofus pour les noobs («L'Épice rit»)"},
+  {"objective": 11768, "quest": 1804, "kind": "enter", "map": 173936128, "overridesMap": true, "afterObjectives": [11767], "why": "«Escort Bento Mology to Idarfen Madjika» (886741): the sabloon floor of Idarfen, with the follower 18346 (Bento Mology) walking along. Dofus pour les noobs («L'Épice rit»)"},
+  {"objective": 11759, "quest": 1804, "kind": "beat", "monster": 4619, "afterObjectives": [11758], "why": "«Scare off the Leopenas» (886736): the convoy fight won. Dofus pour les noobs («L'Épice rit»)"},
+  {
+   "objective": 12381,
+   "quest": 1860,
+   "kind": "reply",
+   "replies": [33087],
+   "afterObjectives": [12380],
+   "why": "«Interroga a la tribu de los pániels» (725839): Pikardee's answer about the matas' camp (33087) after the remembered conversation (DPLN: Pikar at the camp [-20,24])."
+  },
+  {
+   "objective": 12383,
+   "quest": 1860,
+   "kind": "beat",
+   "monsters": [4894, 4895, 4896, 4897],
+   "afterObjectives": [12382],
+   "why": "«Vence a los agresores» (725903): the four ruffians that jump the player on entering the matas' camp (DPLN: «un combat se lance contre 4 classes», alone)."
+  },
+  {
+   "objective": 12493,
+   "quest": 1870,
+   "kind": "talk",
+   "npc": 3927,
+   "map": 171966484,
+   "why": "«Encuentra al fabricante de caramelos» (725340): reaching Walter Whyte's caravan [-27,14] (DPLN)."
+  },
+  {
+   "objective": 12496,
+   "quest": 1870,
+   "kind": "beat",
+   "monsters": [4911, 4912],
+   "afterObjectives": [12495],
+   "why": "«Vence a los esbirros de Gradibus» (725347): the two guards beaten after the first talk to Tangfatic (DPLN)."
+  },
+  {
+   "objective": 12500,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33677],
+   "afterObjectives": [12499],
+   "why": "«Coloca el globo divertido» (725356): the reply that places the first balloon beside the sentinel of [-25,14] (DPLN)."
+  },
+  {
+   "objective": 12501,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33679],
+   "afterObjectives": [12500],
+   "why": "«Coloca el globo gracioso» (725357): the reply that places the second balloon beside the sentinel of [-25,8] (DPLN)."
+  },
+  {
+   "objective": 12502,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33681],
+   "afterObjectives": [12501],
+   "why": "«Coloca el globo hilarante» (725358): the reply that places the third balloon beside the sentinel of [-27,4] (DPLN)."
+  },
+  {
+   "objective": 12504,
+   "quest": 1870,
+   "kind": "reply",
+   "replies": [33668],
+   "afterObjectives": [12503],
+   "why": "«Dale el globo gracioso a Gradibus» (726919): the high five that hands the balloon over (33668, DPLN)."
+  },
+  {"objective": 11807, "quest": 1796, "afterObjectives": [11721], "elements": [{"map": 173278211, "element": 509348}], "why": "The sand heap of map 173278211 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11808, "quest": 1796, "afterObjectives": [11807], "elements": [{"map": 173278208, "element": 509349}], "why": "The sand heap of map 173278208 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11809, "quest": 1796, "afterObjectives": [11808], "elements": [{"map": 173277184, "element": 509347}], "why": "The sand heap of map 173277184 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11810, "quest": 1796, "afterObjectives": [11809], "elements": [{"map": 173539331, "element": 509356}], "why": "The sand heap of map 173539331 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {"objective": 11811, "quest": 1796, "afterObjectives": [11810], "elements": [{"map": 173542403, "element": 509357}], "why": "The sand heap of map 173542403 (sniffer trail, in order). INFERRED element from the heap graphic. Dofus pour les noobs («Filouterie épicée»)"},
+  {
+   "objective": 12369,
+   "quest": 1859,
+   "kind": "click",
+   "elements": [{"map": 171442694, "element": 510458}, {"map": 171443718, "element": 510459}],
+   "afterObjectives": [12368],
+   "why": "«Busca pistas que indiquen la presencia de fantasmas en el cementerio» (747467): the glowing skull of [-16,41] (510458) or the black tofu on a grave of [-14,41] (510459) (Dofus pour les noobs, «Faire le mort»: only one of them works for the real quest and nobody knows how it is chosen). INFERRED: either element counts here."
+  },
+  {
+   "objective": 12390,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176947200, "element": 510387}],
+   "afterObjectives": [12389],
+   "why": "«Roba pócimas» (client text): room 1 of Brumen Tinctorias's laboratory, steal potions (before the fight) (Dofus pour les noobs, «Les morts vivants»). Element 510387 of map 176947200 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12391,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176948224, "element": 510388}],
+   "afterObjectives": [12390],
+   "why": "«Extrae líquido» (client text): room 2, extract liquid (Dofus pour les noobs, «Les morts vivants»). Element 510388 of map 176948224 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12392,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176949248, "element": 510389}],
+   "afterObjectives": [12391],
+   "why": "«Copia notas» (client text): room 3, copy notes (Dofus pour les noobs, «Les morts vivants»). Element 510389 of map 176949248 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12393,
+   "quest": 1861,
+   "kind": "beat",
+   "monsters": [298, 299, 300, 301, 3096],
+   "map": 176949248,
+   "afterObjectives": [12392],
+   "why": "«Extrae muestras de los matas» (725703): the samples are taken from the monsters of the room-3 fight (Dofus pour les noobs, «Les morts vivants»: «prélever des échantillons sur les Maciens dans le combat de la salle 3», picture «Drop combat de la salle 3»). INFERRED: the beat of the room's group closes it; the sample item of the drop is not known."
+  },
+  {
+   "objective": 12394,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176950272, "element": 510390}],
+   "afterObjectives": [12393],
+   "why": "«Roba pócimas» (client text): room 4, steal potions (Dofus pour les noobs, «Les morts vivants»). Element 510390 of map 176950272 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12395,
+   "quest": 1861,
+   "kind": "beat",
+   "monster": 3100,
+   "map": 176951296,
+   "afterObjectives": [12394],
+   "why": "«Extrae muestras de Nelwynn» (725705): the samples come from the boss of the laboratory (Dofus pour les noobs, «Les morts vivants»: «combattez le boss Nelween afin de prélever des échantillons», picture «Drop sur le Boss»). INFERRED: beating the boss (3100) closes it; the room has no element to click and the sample item of the drop is not known."
+  },
+  {
+   "objective": 12396,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 176952320, "element": 510391}],
+   "afterObjectives": [12395],
+   "why": "«Copia notas» (client text): the way-out room of the laboratory, copy notes (before leaving) (Dofus pour les noobs, «Les morts vivants»). Element 510391 of map 176952320 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12398,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173017603, "element": 510392}],
+   "afterObjectives": [12397],
+   "why": "«Extrae una muestra de líquido» (client text): liquid sample at [-25,19] (Dofus pour les noobs, «Les morts vivants»). Element 510392 of map 173017603 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12399,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173020161, "element": 510393}],
+   "afterObjectives": [12398],
+   "why": "«Extrae una muestra de plantas» (client text): plant sample at [-20,17] (Dofus pour les noobs, «Les morts vivants»). Element 510393 of map 173020161 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+  {
+   "objective": 12400,
+   "quest": 1861,
+   "kind": "click",
+   "elements": [{"map": 173018119, "element": 510394}],
+   "afterObjectives": [12399],
+   "why": "«Extrae muestras de cenizas» (client text): ash sample at [-24,23] (Dofus pour les noobs, «Les morts vivants»). Element 510394 of map 173018119 (type -1, no skill). INFERRED: which element serves which step is read off the room order of the walkthrough."
+  },
+    {"objective": 11783, "quest": 1806, "kind": "reply", "replies": [30271], "afterObjectives": [11782], "why": "«Convence a unos bandidos»: Bill Lelong in the Pikantina, closed by «Ir a avisar al agente de la corporación» (30271) after the deal. Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11788, "quest": 1806, "kind": "enter", "map": 173937152, "overridesMap": true, "afterObjectives": [11787], "why": "«Busca a los bandidos»: back to the Pikantina where Billy waits (walkthrough: «retournez à la Pikantina»). Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11789, "quest": 1806, "kind": "beat", "monster": 4678, "afterObjectives": [11788], "why": "«Vence a los bandidos para recuperar parte del botín»: the fight of reply 30283 (Bill Lelong, Will Johnson, Sick Danders). Dofus pour les noobs («Ne pas payer de mine»)"},
+    {"objective": 11794, "quest": 1806, "kind": "beat", "monster": 4681, "afterObjectives": [11793], "why": "«Vence al grupo de Chistolero Parlatón»: the fight of reply 30292. Dofus pour les noobs («Ne pas payer de mine»)"},
+  {
+   "objective": 12535,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176685313, "element": 510864}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la primera pista» (client text): the plans in the house at [-16,20] (objective map 172492293) (Dofus pour les noobs, «L'entrée des artistes»). Element 510864 of map 176685313 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12536,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176685315, "element": 510865}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la segunda pista» (client text): the plans in the house at [-15,18] (objective map 172492803) (Dofus pour les noobs, «L'entrée des artistes»). Element 510865 of map 176685315 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12537,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176817413, "element": 510866}],
+   "afterObjectives": [12402],
+   "why": "«Encuentra la tercera pista» (client text): the plans in the house at [-17,18] (objective map 172491779) (Dofus pour les noobs, «L'entrée des artistes»). Element 510866 of map 176817413 (type -1, no skill). INFERRED: which clue objective takes which house is read off the objective's map hint.",
+   "anyOrder": true
+  },
+  {
+   "objective": 12571,
+   "quest": 1862,
+   "kind": "click",
+   "elements": [{"map": 176820229, "element": 510408}],
+   "afterObjectives": [12552],
+   "why": "«Encuentra dónde se esconden los sectarios» (725597): the lever in the top corner of the tower hall (510408) (Dofus pour les noobs, «L'entrée des artistes»: «cliquez sur le levier dans le coin du haut de la salle»); a Discreet Sectarian appears."
+  },
+  {
+   "objective": 12572,
+   "quest": 1862,
+   "kind": "beat",
+   "monsters": [4886, 4887],
+   "map": 176820227,
+   "afterObjectives": [12601],
+   "why": "«Detén a los sectarios» (886800): the fight against 3 Sectarians (4886) and 3 Shushu Rav (4887) in the ritual room (Dofus pour les noobs, «L'entrée des artistes»)."
+  },
+  {
+   "objective": 12539,
+   "quest": 1862,
+   "kind": "objectives",
+   "anyOrder": true,
+   "afterObjectives": [12540, 12541],
+   "why": "«Encuentra pistas que te permitan seguir un camino hacia el pasaje» (886797): the header of the south and east clues, closed when both are done. anyOrder because an unfinished header would hold back its own clues (Quests.Revealed)."
+  },
+  {
+   "objective": 12540,
+   "quest": 1862,
+   "kind": "click",
+   "all": true,
+   "anyOrder": true,
+   "afterObjectives": [12538],
+   "elements": [{"map": 172492293, "element": 510495}, {"map": 172754432, "element": 510496}],
+   "why": "«Sigue la pista hacia el pasaje del sur» (886798): Dofus pour les noobs, «L'entrée des artistes»: the book on the ground at [-16,20] (510495), then the satchel at [-16,22] (510496). INFERRED: both elements belong to this objective. anyOrder: the header 12539 stands before it."
+  },
+  {
+   "objective": 12541,
+   "quest": 1862,
+   "kind": "beat",
+   "anyOrder": true,
+   "monsters": [484, 485, 486, 487],
+   "map": 172755456,
+   "afterObjectives": [12540],
+   "why": "«Sigue la pista hacia el pasaje del este» (886799): the fight against the four elemental Bworks (484-487) the Bwork Mercenary starts at [-14,22] (Dofus pour les noobs, «L'entrée des artistes»). INFERRED: the beat closes it."
+  },
+  {"objective": 11947, "quest": 1819, "kind": "click", "elements": [{"map": 173279232, "element": 509440}], "gives": [{"item": 18398, "count": 1}], "why": "«Obtén una muestra de costilla huesuda»: the bone rib at [17,-60] (element 509440, graphic 54652, cell 283) hands the rib sample. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11948, "quest": 1819, "kind": "click", "elements": [{"map": 173279745, "element": 509441}], "gives": [{"item": 18399, "count": 1}], "why": "«Obtén una muestra de fémur huesudo»: the femur at [18,-59] (element 509441, graphic 54654, cell 429). Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11949, "quest": 1819, "kind": "click", "elements": [{"map": 173280001, "element": 509442}], "gives": [{"item": 18400, "count": 1}], "why": "«Obtén una muestra de columna huesuda»: the spine at [18,-61] (element 509442, graphic 54482, cell 200). Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11951, "quest": 1819, "kind": "click", "elements": [{"map": 174328320, "element": 509447}], "gives": [{"item": 18401, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de vértebra huesuda»: Mastodon Cemetery room 3 (element 509447, cell 79), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11952, "quest": 1819, "kind": "click", "elements": [{"map": 174329344, "element": 511190}], "gives": [{"item": 18402, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de colmillo huesudo»: room 4 (element 511190, cell 423), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11953, "quest": 1819, "kind": "click", "elements": [{"map": 174330368, "element": 509445}], "gives": [{"item": 18403, "count": 1}], "requires": [{"item": 18397, "count": 1}], "afterObjectives": [11950], "why": "«Obtén una muestra de rótula huesuda»: room 5 (element 509445, cell 408), with the extraction tool 18397. Dofus pour les noobs («Sans chair et en os»)"},
+  {"objective": 11959, "quest": 1819, "kind": "beat", "monster": 4619, "afterObjectives": [11958], "why": "«Protege a Mayko Zouzoo de sí mismo» (886765): the two yenapardas of the fight 31097 won. Dofus pour les noobs («Sans chair et en os»)"},
+  {
+   "objective": 11737,
+   "quest": 1800,
+   "kind": "reply",
+   "replies": [30466],
+   "afterObjectives": [11738],
+   "why": "«Go to Pandala and buy strong alcohol» (699691): done when Rubishwa the Merchant (671, DPLN «Camelotawa») gives the Bottle of Strong Liquor (18336) of objective 11739 on «Say that it's for some friends.» (30466). Dofus pour les noobs («Demande anonyme urgente»)"
+  },
+  {
+   "objective": 11749,
+   "quest": 1800,
+   "kind": "beat",
+   "monster": 4667,
+   "afterObjectives": [11740],
+   "why": "«Defeat the gang of bandits» (886693): the fight of reply 30193 against Ali Babaorom, Marcel Lupin, Bill Ikid, Johny Linger and Jean Calamity (4667-4671); beating Ali, who leads it, closes it. Dofus pour les noobs («Demande anonyme urgente»)"
+  },
+  {"objective": 11862, "quest": 1814, "kind": "click", "elements": [{"map": 173277698, "element": 540297}], "why": "«Inspecciona la plantación de cactus» (886695): the cactus plantation of [14,-58] (element 540297, type 16). Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11863, "quest": 1814, "kind": "enter", "map": 173277186, "overridesMap": true, "afterObjectives": [11862], "why": "«Sigue al urobolo» (886696): map [13,-58]. Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11864, "quest": 1814, "kind": "click", "elements": [{"map": 173277185, "element": 509355}], "afterObjectives": [11863], "why": "«Busca al urobolo» (886697): the bag at [13,-59] (DPLN: «pour cliquer sur le sac»). Dofus pour les noobs («Désert de revanche»)"},
+  {"objective": 11890, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509419}], "why": "«Entra en el faro oeste» (886715): click the door of the lighthouse (blocked). Element 509419 (gfx 54737, cell 395) INFERRED from the map picture. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11891, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509420}], "afterObjectives": [11890], "why": "«Toma un gran bloque de piedra» (886716): the stones left of the entrance (element 509420, cell 351). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11892, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509419}], "afterObjectives": [11891], "why": "«Echa abajo la puerta» (886717): click the door again with the stone. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11893, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509421}], "afterObjectives": [11892], "why": "«Abre el cofre» (886718): the chest left of the door (element 509421, cell 323). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11894, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509469}], "afterObjectives": [11893], "why": "«Amontona los bloques de piedra» (891302): stack the stones on the ones right of the entrance (element 509469, cell 390). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11895, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 509422}], "afterObjectives": [11894], "why": "«Sube sobre los bloques de piedra para entrar por el agujero» (886720): the hole (teleport element 509422, cell 438) into the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11896, "quest": 1816, "kind": "click", "elements": [{"map": 173934082, "element": 509468}], "afterObjectives": [11895], "why": "«Inspecciona el faro oeste» (886721): the crate of bottles inside (element 509468, cell 241). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11897, "quest": 1816, "kind": "enter", "map": 173409283, "overridesMap": true, "afterObjectives": [11896], "why": "«Busca otra entrada en el exterior» (886722): leaving the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11898, "quest": 1816, "kind": "click", "elements": [{"map": 173409283, "element": 540624}], "afterObjectives": [11897], "gives": [{"item": 18414, "count": 1}], "why": "«Busca huellas de la silueta» (886723): the tuft of grass where the silhouette stood (quest element 540624, cell 409) gives the used daggers 18414 (INFERRED item, objective 11900 shows it). Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11902, "quest": 1816, "kind": "enter", "map": 173409283, "overridesMap": true, "afterObjectives": [11901], "why": "«Retoma la investigación en el faro oeste» (886725): back at the lighthouse. Dofus pour les noobs («Les bizarreries du Phare Ouest»)"},
+  {"objective": 11849, "quest": 1812, "kind": "use", "afterObjectives": [11848], "why": "«Utiliza el látigo ante Cactuchón»: the Powerful Whip (18374, criterion Qo=11849&Pm=173670916, its effect 30 is this objective) used before Cactool at [12,-61]; the creature is not tamed. Dofus pour les noobs («Donner l'amour, pas le fouet»)"},
+  {"objective": 11848, "quest": 1812, "kind": "enter", "map": 173670916, "overridesMap": true, "afterObjectives": [11847], "why": "«Ve a ver de nuevo a Cactuchón»: arriving on the creature's map, Picahari [12,-61]; Dofus pour les noobs («Donner l'amour, pas le fouet»): «Retournez auprès du Cactoule en [12,-61]»."},
+  {"objective": 11972, "quest": 1807, "kind": "click", "elements": [{"map": 173934340, "element": 509521}], "afterObjectives": [11971], "gives": [{"item": 18445, "count": 1}], "why": "«Consigue una tormenta» (886707; DPLN: the bag of oranges at the back of the house [14,-64]): element 509521 (gfx 30540, cell 261) INFERRED, gives the orange 18445. Dofus pour les noobs («Le monde entier est un cactus»)"},
+  {"objective": 8646, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15510, "count": 1}], "spends": true, "why": "«Captura un Weak Scoliopode [8,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Scoliopode [8,6] as follower (item 15510), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
+  {"objective": 8797, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15512, "count": 1}], "spends": true, "why": "«Captura un Weak Sculucanus [7,7] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Sculucanus [7,7] as follower (item 15512), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
+  {"objective": 8798, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15515, "count": 1}], "spends": true, "why": "«Captura un Weak Amorphid [9,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Amorphid [9,6] as follower (item 15515), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
+  {"objective": 8799, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15516, "count": 1}], "spends": true, "why": "«Captura un Weak Trechepeira [6,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Trechepeira [6,6] as follower (item 15516), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
+  {
+   "objective": 16040,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201852930,
+   "afterObjectives": [16014],
+   "why": "«Encuentra al míseru descrito por Martalo»: reaching the Scrawny Miserite's map [4,2]. Dofus pour les noobs («Veilleur sous surveillance»): «rendez-vous en [4,2] pour parler au Miséreux famélique»."
+  },
+  {
+   "objective": 16066,
+   "quest": 2133,
+   "kind": "gather",
+   "item": 22306,
+   "afterObjectives": [16065],
+   "why": "«Obtén la aguja de un recluta sanguinario»: the Chronomagic Clock Hand (22306) the recruits' fights drop at 12 %. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16076,
+   "quest": 2133,
+   "kind": "talk",
+   "npc": 5448,
+   "afterObjectives": [16075],
+   "why": "«Encuentra una sustancia capaz de corroer el metal de la jaula de Juliero»: greeting the first Rustblight Flower. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16077,
+   "quest": 2133,
+   "kind": "gather",
+   "item": 22309,
+   "requires": [{"item": 22309, "count": 3}],
+   "afterObjectives": [16076],
+   "why": "«Consigue 3 pétalos de roya corrosiva»: the third petal (22309) the flowers' fights drop closes it. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16079,
+   "quest": 2133,
+   "kind": "beat",
+   "monsters": [6091, 6092, 6093],
+   "map": 202244616,
+   "afterObjectives": [16078],
+   "why": "«Vence a los lacayos de Servidumbre»: the wave fight at Jullier's cage. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16014,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201850880,
+   "overridesMap": true,
+   "why": "«Entra en los dominios de Miseria utilizando el portal»: stepping onto Misery's Desert [0,0] after the portal. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16065,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201588736,
+   "overridesMap": true,
+   "afterObjectives": [16045],
+   "why": "«Entra en los dominios de Guerra utilizando el portal»: War's Wounds [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16072,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 202117632,
+   "overridesMap": true,
+   "afterObjectives": [16071],
+   "why": "«Entra en los dominios de Servidumbre utilizando el portal»: Servitude's Galley [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16075,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201326592,
+   "overridesMap": true,
+   "afterObjectives": [16074],
+   "why": "«Entra en los dominios de Corrupción utilizando el portal»: Corruption's Kingdom [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16073,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 202244616,
+   "afterObjectives": [16072],
+   "why": "«Encuentra a Juliero»: reaching the map of his cage in Servitude's Galley. Dofus pour les noobs («Veilleur sous surveillance»)."
   }
   ]
 }

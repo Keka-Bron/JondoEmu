@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "The time explosives of «La expansión godélica» (1599), read by TimeExplosives.",
+    "",
+    "  quest; workshop { map, elements }: the outpost's workshop, which makes one kind at a time;",
+    "  kinds [{ craftSkill, explosive, detonatorSkill, detonator }]: each explosive, the workshop skill",
+    "    that makes it and the detonator that sets it off, paired by their names in the client's data;",
+    "  places [{ map, element, objective, guardedBy?, beatenMark? }]: where they are set off;",
+    "  guardians { monster, with }: who comes out of the guarded place;",
+    "  expelTo { map, cell }: where whoever sets off the wrong explosives lands."
+  ],
+  "quest": 1599,
+  "workshop": { "map": 145228295, "elements": [486770] },
+  "kinds": [
+    { "craftSkill": 280, "explosive": 15946, "detonatorSkill": 285, "detonator": 15933 },
+    { "craftSkill": 284, "explosive": 15949, "detonatorSkill": 286, "detonator": 15945 },
+    { "craftSkill": 283, "explosive": 15948, "detonatorSkill": 287, "detonator": 15942 },
+    { "craftSkill": 282, "explosive": 15947, "detonatorSkill": 288, "detonator": 15938 }
+  ],
+  "places": [
+    { "map": 144442628, "element": 487835, "objective": 9303 },
+    { "map": 144442626, "element": 487836, "objective": 9304 },
+    { "map": 144443392, "element": 486862, "objective": 9305, "guardedBy": 9306, "beatenMark": -1599306 }
+  ],
+  "guardians": { "monster": 3904, "with": [3906, 3907, 3910] },
+  "expelTo": { "map": 130155011, "cell": 315 },
+  "why": "Dofus pour les noobs («L'étendue godélique»): at the outpost's workshop «vous ne pourrez fabriquer qu'un seul type d'explosif à la fois, choisi au hasard», each made from one ingredient (recipes 15946-15949: Griffe de Buboxor, Corne de Méjaire, Serre d'Ikargn, Œil de Harpille); each place asks for its explosive to be set off with the detonator of the same name, and «si vous possédez plus d'un explosif ou que vous utilisez le mauvais détonateur, vous serez expulsé de la dimension». The workshop is the one «au fond de l'avant-poste», where the soap of 1588 is made too (map 145228295, element 486770). At [5,-4] the Xelomorph guardians attack on the first explosive; once they are beaten the detonator is used again. Skills 280/282/283/284 «Fabricar explosivos temporales paradójicos/eternos/ucrónicos/singulares» and 285-288 «Utilizar un detonador temporal paradójico/singular/ucrónico/eterno»; the detonators 15933 paradójico, 15945 singular, 15942 ucrónico, 15938 eterno. The guide does not say where one lands when thrown out: the Travelers' Tower's portal room, where every way out of a dimension leads."
+}

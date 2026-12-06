@@ -212,6 +212,37 @@ public sealed class NativeClientTests : IDisposable
     }
 
     [Fact]
+    public void A_client_started_from_inside_a_wine_bottle_gets_the_mods_settings_and_keeps_the_bottles_overrides()
+    {
+        var start = new System.Diagnostics.ProcessStartInfo("Dofus.exe");
+        start.Environment["WINEDLLOVERRIDES"] = "winhttp=n,b; version,d3d9=b ;mscoree=b;version.dll=b";
+        WineClient.PrepareHosted(start);
+
+        // version.dll goes native first (MelonLoader's proxy); the rest of the bottle's overrides stay.
+        Assert.Equal("winhttp=n,b;d3d9=b;mscoree=b;version=n,b", start.Environment["WINEDLLOVERRIDES"]);
+        Assert.Equal("1", start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"]);
+        Assert.Equal(WineClient.HeapHardLimit, start.Environment["DOTNET_GCHeapHardLimit"]);
+        // Inside the bottle Wine is already running: no prefix of the emulator's, no wine program.
+        Assert.False(start.Environment.ContainsKey("WINEPREFIX"));
+        Assert.Equal("Dofus.exe", start.FileName);
+
+        var bare = new System.Diagnostics.ProcessStartInfo("Dofus.exe");
+        bare.Environment.Remove("WINEDLLOVERRIDES");
+        WineClient.PrepareHosted(bare);
+        Assert.Equal("version=n,b", bare.Environment["WINEDLLOVERRIDES"]);
+    }
+
+    [Fact]
+    public void Real_windows_is_not_taken_for_a_wine_bottle()
+    {
+        if (!OperatingSystem.IsWindows() || Environment.GetEnvironmentVariable("WINELOADERNOEXEC") != null) return;
+        Assert.False(WineClient.Hosted);
+        var client = Client("Dofus.exe");
+        var start = LauncherService.ClientStartInfo(client.Executable, 1280, 720, 26, "hash", "fr", "", "", "");
+        Assert.False(start.Environment.ContainsKey("DOTNET_GCHeapHardLimit"));
+    }
+
+    [Fact]
     public void A_wine_virtual_desktop_is_one_per_client_and_only_when_asked()
     {
         if (OperatingSystem.IsWindows()) return;

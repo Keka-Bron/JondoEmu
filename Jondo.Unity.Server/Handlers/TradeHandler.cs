@@ -536,6 +536,7 @@ namespace Jondo.Unity.Server.Handlers
             var legacy = new PlayerItem { Uid = uid, ItemId = gid, Quantity = quantity, Position = Equipment.Bag, RawEffects = effects };
             foreach (var effect in parsed)
             {
+                if (effect.Effect <= 0) continue;
                 legacy.Effects.TryGetValue(effect.Effect, out int had);
                 legacy.Effects[effect.Effect] = had + (int)effect.Value;
             }

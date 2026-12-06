@@ -504,6 +504,8 @@ namespace Jondo.Unity.Launcher
             foreach (string flag in packFlags.Split(' ', StringSplitOptions.RemoveEmptyEntries)) start.ArgumentList.Add(flag);
             if (WineClient.Runs(installation))
                 WineClient.Wrap(start, installation, $"Jondo{instanceId}", width, height);
+            else if (installation.IsWindows && WineClient.Hosted)
+                WineClient.PrepareHosted(start);
             if (!installation.IsWindows)
             {
                 string config = Path.GetFullPath(configDirectory);

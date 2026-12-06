@@ -94,6 +94,12 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool IsWorn(int position) => position >= 0 && position <= LastWornSlot;
 
+        /// <summary>The weapon's slot of the sheet.</summary>
+        public const int WeaponSlot = 1;
+
+        /// <summary>Whether the character in session holds a weapon.</summary>
+        public static bool HoldsWeapon => Items.Values.Any(i => i.Position == WeaponSlot);
+
         /// <summary>
         /// The companion's slot, past the worn ones: the client sends iuk { f3: 28 } when one is
         /// dropped on the sheet's «Compagnon». It adds nothing to the sheet, but holds one, as a worn
@@ -720,6 +726,7 @@ namespace Jondo.Unity.Server.Managers
                 if (!InvisibleItems.Conceal(gid, onto.Uid))
                     await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectQuantityEvent(
                         Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, new(checked((int)onto.Uid), onto.Quantity)));
+                Arrived(gid);
                 return new HavenBagStore.StoredItem { Uid = onto.Uid, Gid = gid, Quantity = quantity, Effects = effects };
             }
 
@@ -756,8 +763,12 @@ namespace Jondo.Unity.Server.Managers
             if (!InvisibleItems.Conceal(gid, uid))
                 await session.SendAsync(new Jondo.Unity.Protocol.Game.ObjectAddedEvent(
                     Jondo.Unity.Protocol.Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.InventoryItem(Items[uid])));
+            Arrived(gid);
             return granted;
         }
+
+        /// <summary>Notes the moment a template came into the bag, for an item with no date of its own.</summary>
+        private static void Arrived(int gid) => SessionContext.State.ItemsArrived[gid] = DateTimeOffset.UtcNow;
 
         /// <summary>
         /// Creates an item in the bag, with the effects given, and tells nobody: the caller owns
@@ -931,7 +942,12 @@ namespace Jondo.Unity.Server.Managers
                 if (latest == null || seconds > latest) latest = seconds;
             }
             if (latest == null) return TimeSpan.Zero;
-            return now - DateTimeOffset.FromUnixTimeSeconds(latest.Value);
+            var received = DateTimeOffset.FromUnixTimeSeconds(latest.Value);
+            // What came in this session is as old as its arrival, even with no 805 of its own: the
+            // Second Clue of «L'allégorie de la taverne» is fresh for two minutes («DM<2,18322»).
+            if (SessionContext.State.ItemsArrived.TryGetValue(template, out var arrived) && arrived > received)
+                received = arrived;
+            return now - received;
         }
 
         /// <summary>

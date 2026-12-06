@@ -1,0 +1,1574 @@
+{
+  "version": "2026-11-24-v1",
+  "jeu": "Dofus 3 (PC)",
+  "status": "bibliographie communautaire recoupee, pas fichier Ankama verifie directement",
+  "sources": [
+    {
+      "nom": "Teckium",
+      "url": "https://teckium.fr/runes-forgemagie-dofus-3/",
+      "role": "table de base Dofus 3, annonce fichiers de jeu"
+    },
+    {
+      "nom": "Dofus Fashionista",
+      "url": "https://dofusfashionista.gg/fr/forgemagie/",
+      "role": "recoupement Dofus 3, valeurs parfois divergentes"
+    }
+  ],
+  "lignes": [
+    {
+      "key": "pa",
+      "label": "PA",
+      "poids_par_point": 100.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ga Pa",
+          "bonus": 1,
+          "poids_rune": 100.0,
+          "stat_key": "pa",
+          "stat_name": "PA",
+          "poids_par_point": 100.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pm",
+      "label": "PM",
+      "poids_par_point": 90.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ga Pme",
+          "bonus": 1,
+          "poids_rune": 90.0,
+          "stat_key": "pm",
+          "stat_name": "PM",
+          "poids_par_point": 90.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "po",
+      "label": "Portée",
+      "poids_par_point": 51.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Po",
+          "bonus": 1,
+          "poids_rune": 51.0,
+          "stat_key": "po",
+          "stat_name": "Portée",
+          "poids_par_point": 51.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "invoc",
+      "label": "Invocation",
+      "poids_par_point": 30.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Invo",
+          "bonus": 1,
+          "poids_rune": 30.0,
+          "stat_key": "invoc",
+          "stat_name": "Invocation",
+          "poids_par_point": 30.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_global",
+      "label": "Dommages génériques",
+      "poids_par_point": 20.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do",
+          "bonus": 1,
+          "poids_rune": 20.0,
+          "stat_key": "do_global",
+          "stat_name": "Dommages génériques",
+          "poids_par_point": 20.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_do_sort",
+      "label": "% Dommages aux sorts",
+      "poids_par_point": 15.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Per So",
+          "bonus": 1,
+          "poids_rune": 15.0,
+          "stat_key": "pct_do_sort",
+          "stat_name": "% Dommages aux sorts",
+          "poids_par_point": 15.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_do_arme",
+      "label": "% Dommages d'armes",
+      "poids_par_point": 15.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Per Ar",
+          "bonus": 1,
+          "poids_rune": 15.0,
+          "stat_key": "pct_do_arme",
+          "stat_name": "% Dommages d'armes",
+          "poids_par_point": 15.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_do_distance",
+      "label": "% Dommages distance",
+      "poids_par_point": 15.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Per Di",
+          "bonus": 1,
+          "poids_rune": 15.0,
+          "stat_key": "pct_do_distance",
+          "stat_name": "% Dommages distance",
+          "poids_par_point": 15.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_do_melee",
+      "label": "% Dommages mêlée",
+      "poids_par_point": 15.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Per Mé",
+          "bonus": 1,
+          "poids_rune": 15.0,
+          "stat_key": "pct_do_melee",
+          "stat_name": "% Dommages mêlée",
+          "poids_par_point": 15.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_res_distance",
+      "label": "% Résistance distance",
+      "poids_par_point": 10.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Di",
+          "bonus": 1,
+          "poids_rune": 10.0,
+          "stat_key": "pct_res_distance",
+          "stat_name": "% Résistance distance",
+          "poids_par_point": 10.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pct_res_melee",
+      "label": "% Résistance mêlée",
+      "poids_par_point": 10.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Mé",
+          "bonus": 1,
+          "poids_rune": 10.0,
+          "stat_key": "pct_res_melee",
+          "stat_name": "% Résistance mêlée",
+          "poids_par_point": 10.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "crit",
+      "label": "Critique",
+      "poids_par_point": 10.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Cri",
+          "bonus": 1,
+          "poids_rune": 10.0,
+          "stat_key": "crit",
+          "stat_name": "Critique",
+          "poids_par_point": 10.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "soins",
+      "label": "Soins",
+      "poids_par_point": 10.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "So",
+          "bonus": 1,
+          "poids_rune": 10.0,
+          "stat_key": "soins",
+          "stat_name": "Soins",
+          "poids_par_point": 10.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa So",
+          "bonus": 3,
+          "poids_rune": 30.0,
+          "stat_key": "soins",
+          "stat_name": "Soins",
+          "poids_par_point": 10.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "esquive_pa",
+      "label": "Esquive PA",
+      "poids_par_point": 7.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Pa",
+          "bonus": 1,
+          "poids_rune": 7.0,
+          "stat_key": "esquive_pa",
+          "stat_name": "Esquive PA",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Pa",
+          "bonus": 3,
+          "poids_rune": 21.0,
+          "stat_key": "esquive_pa",
+          "stat_name": "Esquive PA",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "esquive_pm",
+      "label": "Esquive PM",
+      "poids_par_point": 7.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Pme",
+          "bonus": 1,
+          "poids_rune": 7.0,
+          "stat_key": "esquive_pm",
+          "stat_name": "Esquive PM",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Pme",
+          "bonus": 3,
+          "poids_rune": 21.0,
+          "stat_key": "esquive_pm",
+          "stat_name": "Esquive PM",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "retrait_pa",
+      "label": "Retrait PA",
+      "poids_par_point": 7.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ret Pa",
+          "bonus": 1,
+          "poids_rune": 7.0,
+          "stat_key": "retrait_pa",
+          "stat_name": "Retrait PA",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ret Pa",
+          "bonus": 3,
+          "poids_rune": 21.0,
+          "stat_key": "retrait_pa",
+          "stat_name": "Retrait PA",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "retrait_pm",
+      "label": "Retrait PM",
+      "poids_par_point": 7.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ret Pme",
+          "bonus": 1,
+          "poids_rune": 7.0,
+          "stat_key": "retrait_pm",
+          "stat_name": "Retrait PM",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ret Pme",
+          "bonus": 3,
+          "poids_rune": 21.0,
+          "stat_key": "retrait_pm",
+          "stat_name": "Retrait PM",
+          "poids_par_point": 7.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_air",
+      "label": "% Résistance Air",
+      "poids_par_point": 6.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Air",
+          "bonus": 1,
+          "poids_rune": 6.0,
+          "stat_key": "res_air",
+          "stat_name": "% Résistance Air",
+          "poids_par_point": 6.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_eau",
+      "label": "% Résistance Eau",
+      "poids_par_point": 6.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Eau",
+          "bonus": 1,
+          "poids_rune": 6.0,
+          "stat_key": "res_eau",
+          "stat_name": "% Résistance Eau",
+          "poids_par_point": 6.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_feu",
+      "label": "% Résistance Feu",
+      "poids_par_point": 6.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Feu",
+          "bonus": 1,
+          "poids_rune": 6.0,
+          "stat_key": "res_feu",
+          "stat_name": "% Résistance Feu",
+          "poids_par_point": 6.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_neutre",
+      "label": "% Résistance Neutre",
+      "poids_par_point": 6.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Neutre",
+          "bonus": 1,
+          "poids_rune": 6.0,
+          "stat_key": "res_neutre",
+          "stat_name": "% Résistance Neutre",
+          "poids_par_point": 6.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_terre",
+      "label": "% Résistance Terre",
+      "poids_par_point": 6.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Per Terre",
+          "bonus": 1,
+          "poids_rune": 6.0,
+          "stat_key": "res_terre",
+          "stat_name": "% Résistance Terre",
+          "poids_par_point": 6.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_air",
+      "label": "Dommages Air",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Air",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_air",
+          "stat_name": "Dommages Air",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Air",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_air",
+          "stat_name": "Dommages Air",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_crit",
+      "label": "Dommages Critiques",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Cri",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_crit",
+          "stat_name": "Dommages Critiques",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Cri",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_crit",
+          "stat_name": "Dommages Critiques",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_eau",
+      "label": "Dommages Eau",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Eau",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_eau",
+          "stat_name": "Dommages Eau",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Eau",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_eau",
+          "stat_name": "Dommages Eau",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_feu",
+      "label": "Dommages Feu",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Feu",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_feu",
+          "stat_name": "Dommages Feu",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Feu",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_feu",
+          "stat_name": "Dommages Feu",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_neutre",
+      "label": "Dommages Neutre",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Neutre",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_neutre",
+          "stat_name": "Dommages Neutre",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Neutre",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_neutre",
+          "stat_name": "Dommages Neutre",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_pou",
+      "label": "Dommages Poussée",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Pou",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_pou",
+          "stat_name": "Dommages Poussée",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Pou",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_pou",
+          "stat_name": "Dommages Poussée",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Do Pou",
+          "bonus": 10,
+          "poids_rune": 50.0,
+          "stat_key": "do_pou",
+          "stat_name": "Dommages Poussée",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_terre",
+      "label": "Dommages Terre",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Terre",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_terre",
+          "stat_name": "Dommages Terre",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Terre",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_terre",
+          "stat_name": "Dommages Terre",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_piege",
+      "label": "Dommages aux pièges",
+      "poids_par_point": 5.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Pi",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_piege",
+          "stat_name": "Dommages aux pièges",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Do Pi",
+          "bonus": 3,
+          "poids_rune": 15.0,
+          "stat_key": "do_piege",
+          "stat_name": "Dommages aux pièges",
+          "poids_par_point": 5.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "do_renvoi",
+      "label": "Dommages renvoyés",
+      "poids_par_point": 5.0,
+      "statut": "VALIDE_EXPERT",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Do Ren",
+          "bonus": 1,
+          "poids_rune": 5.0,
+          "stat_key": "do_renvoi",
+          "stat_name": "Dommages renvoyés",
+          "poids_par_point": 5.0,
+          "statut": "VALIDE_EXPERT"
+        }
+      ],
+      "arbitrage": "Expert FM du projet confirme Do Ren = +1 dommage renvoyé, poids 5 (24/11/2026). La source secondaire Fashionista indique une autre valeur; cette divergence documentaire n’annule pas la décision métier retenue pour DynamicEconomy."
+    },
+    {
+      "key": "fuite",
+      "label": "Fuite",
+      "poids_par_point": 4.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Fui",
+          "bonus": 1,
+          "poids_rune": 4.0,
+          "stat_key": "fuite",
+          "stat_name": "Fuite",
+          "poids_par_point": 4.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Fui",
+          "bonus": 3,
+          "poids_rune": 12.0,
+          "stat_key": "fuite",
+          "stat_name": "Fuite",
+          "poids_par_point": 4.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "tacle",
+      "label": "Tacle",
+      "poids_par_point": 4.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Tac",
+          "bonus": 1,
+          "poids_rune": 4.0,
+          "stat_key": "tacle",
+          "stat_name": "Tacle",
+          "poids_par_point": 4.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Tac",
+          "bonus": 3,
+          "poids_rune": 12.0,
+          "stat_key": "tacle",
+          "stat_name": "Tacle",
+          "poids_par_point": 4.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pp",
+      "label": "Prospection",
+      "poids_par_point": 3.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Prospe",
+          "bonus": 1,
+          "poids_rune": 3.0,
+          "stat_key": "pp",
+          "stat_name": "Prospection",
+          "poids_par_point": 3.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Prospe",
+          "bonus": 3,
+          "poids_rune": 9.0,
+          "stat_key": "pp",
+          "stat_name": "Prospection",
+          "poids_par_point": 3.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "sag",
+      "label": "Sagesse",
+      "poids_par_point": 3.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Sa",
+          "bonus": 1,
+          "poids_rune": 3.0,
+          "stat_key": "sag",
+          "stat_name": "Sagesse",
+          "poids_par_point": 3.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Sa",
+          "bonus": 3,
+          "poids_rune": 9.0,
+          "stat_key": "sag",
+          "stat_name": "Sagesse",
+          "poids_par_point": 3.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Sa",
+          "bonus": 10,
+          "poids_rune": 30.0,
+          "stat_key": "sag",
+          "stat_name": "Sagesse",
+          "poids_par_point": 3.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "puissance",
+      "label": "Puissance",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Pui",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "puissance",
+          "stat_name": "Puissance",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Pui",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "puissance",
+          "stat_name": "Puissance",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Pui",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "puissance",
+          "stat_name": "Puissance",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "puissance_piege",
+      "label": "Puissance aux pièges",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Per Pi",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "puissance_piege",
+          "stat_name": "Puissance aux pièges",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Per Pi",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "puissance_piege",
+          "stat_name": "Puissance aux pièges",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Per Pi",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "puissance_piege",
+          "stat_name": "Puissance aux pièges",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_fixe_air",
+      "label": "Résistance fixe Air",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Air",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_fixe_air",
+          "stat_name": "Résistance fixe Air",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Air",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_fixe_air",
+          "stat_name": "Résistance fixe Air",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Air",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_fixe_air",
+          "stat_name": "Résistance fixe Air",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_crit",
+      "label": "Résistance Critiques",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Cri",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_crit",
+          "stat_name": "Résistance Critiques",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Cri",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_crit",
+          "stat_name": "Résistance Critiques",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Cri",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_crit",
+          "stat_name": "Résistance Critiques",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_fixe_eau",
+      "label": "Résistance fixe Eau",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Eau",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_fixe_eau",
+          "stat_name": "Résistance fixe Eau",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Eau",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_fixe_eau",
+          "stat_name": "Résistance fixe Eau",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Eau",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_fixe_eau",
+          "stat_name": "Résistance fixe Eau",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_fixe_feu",
+      "label": "Résistance fixe Feu",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Feu",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_fixe_feu",
+          "stat_name": "Résistance fixe Feu",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Feu",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_fixe_feu",
+          "stat_name": "Résistance fixe Feu",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Feu",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_fixe_feu",
+          "stat_name": "Résistance fixe Feu",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_fixe_neutre",
+      "label": "Résistance fixe Neutre",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Neutre",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_fixe_neutre",
+          "stat_name": "Résistance fixe Neutre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Neutre",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_fixe_neutre",
+          "stat_name": "Résistance fixe Neutre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Neutre",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_fixe_neutre",
+          "stat_name": "Résistance fixe Neutre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_pou",
+      "label": "Résistance Poussée",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Pou",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_pou",
+          "stat_name": "Résistance Poussée",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Pou",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_pou",
+          "stat_name": "Résistance Poussée",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Pou",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_pou",
+          "stat_name": "Résistance Poussée",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "res_fixe_terre",
+      "label": "Résistance fixe Terre",
+      "poids_par_point": 2.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ré Terre",
+          "bonus": 1,
+          "poids_rune": 2.0,
+          "stat_key": "res_fixe_terre",
+          "stat_name": "Résistance fixe Terre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ré Terre",
+          "bonus": 3,
+          "poids_rune": 6.0,
+          "stat_key": "res_fixe_terre",
+          "stat_name": "Résistance fixe Terre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ré Terre",
+          "bonus": 10,
+          "poids_rune": 20.0,
+          "stat_key": "res_fixe_terre",
+          "stat_name": "Résistance fixe Terre",
+          "poids_par_point": 2.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "agi",
+      "label": "Agilité",
+      "poids_par_point": 1.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Age",
+          "bonus": 1,
+          "poids_rune": 1.0,
+          "stat_key": "agi",
+          "stat_name": "Agilité",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Age",
+          "bonus": 3,
+          "poids_rune": 3.0,
+          "stat_key": "agi",
+          "stat_name": "Agilité",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Age",
+          "bonus": 10,
+          "poids_rune": 10.0,
+          "stat_key": "agi",
+          "stat_name": "Agilité",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "chance",
+      "label": "Chance",
+      "poids_par_point": 1.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Cha",
+          "bonus": 1,
+          "poids_rune": 1.0,
+          "stat_key": "chance",
+          "stat_name": "Chance",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Cha",
+          "bonus": 3,
+          "poids_rune": 3.0,
+          "stat_key": "chance",
+          "stat_name": "Chance",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Cha",
+          "bonus": 10,
+          "poids_rune": 10.0,
+          "stat_key": "chance",
+          "stat_name": "Chance",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "force",
+      "label": "Force",
+      "poids_par_point": 1.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Fo",
+          "bonus": 1,
+          "poids_rune": 1.0,
+          "stat_key": "force",
+          "stat_name": "Force",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Fo",
+          "bonus": 3,
+          "poids_rune": 3.0,
+          "stat_key": "force",
+          "stat_name": "Force",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Fo",
+          "bonus": 10,
+          "poids_rune": 10.0,
+          "stat_key": "force",
+          "stat_name": "Force",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "intel",
+      "label": "Intelligence",
+      "poids_par_point": 1.0,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ine",
+          "bonus": 1,
+          "poids_rune": 1.0,
+          "stat_key": "intel",
+          "stat_name": "Intelligence",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ine",
+          "bonus": 3,
+          "poids_rune": 3.0,
+          "stat_key": "intel",
+          "stat_name": "Intelligence",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ine",
+          "bonus": 10,
+          "poids_rune": 10.0,
+          "stat_key": "intel",
+          "stat_name": "Intelligence",
+          "poids_par_point": 1.0,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "pods",
+      "label": "Pods",
+      "poids_par_point": 0.25,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Pod",
+          "bonus": 10,
+          "poids_rune": 2.5,
+          "stat_key": "pods",
+          "stat_name": "Pods",
+          "poids_par_point": 0.25,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Pod",
+          "bonus": 30,
+          "poids_rune": 7.5,
+          "stat_key": "pods",
+          "stat_name": "Pods",
+          "poids_par_point": 0.25,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Pod",
+          "bonus": 100,
+          "poids_rune": 25.0,
+          "stat_key": "pods",
+          "stat_name": "Pods",
+          "poids_par_point": 0.25,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "vita",
+      "label": "Vitalité",
+      "poids_par_point": 0.2,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Vi",
+          "bonus": 5,
+          "poids_rune": 1.0,
+          "stat_key": "vita",
+          "stat_name": "Vitalité",
+          "poids_par_point": 0.2,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Vi",
+          "bonus": 15,
+          "poids_rune": 3.0,
+          "stat_key": "vita",
+          "stat_name": "Vitalité",
+          "poids_par_point": 0.2,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Vi",
+          "bonus": 50,
+          "poids_rune": 10.0,
+          "stat_key": "vita",
+          "stat_name": "Vitalité",
+          "poids_par_point": 0.2,
+          "statut": "OK"
+        }
+      ]
+    },
+    {
+      "key": "initiative",
+      "label": "Initiative",
+      "poids_par_point": 0.1,
+      "statut": "VERIFIE_2_TABLES",
+      "sources": {
+        "table_Dofus3": "https://teckium.fr/runes-forgemagie-dofus-3/",
+        "recoupement_Dofus3": "https://dofusfashionista.gg/fr/forgemagie/"
+      },
+      "runes": [
+        {
+          "rune": "Ini",
+          "bonus": 10,
+          "poids_rune": 1.0,
+          "stat_key": "initiative",
+          "stat_name": "Initiative",
+          "poids_par_point": 0.1,
+          "statut": "OK"
+        },
+        {
+          "rune": "Pa Ini",
+          "bonus": 30,
+          "poids_rune": 3.0,
+          "stat_key": "initiative",
+          "stat_name": "Initiative",
+          "poids_par_point": 0.1,
+          "statut": "OK"
+        },
+        {
+          "rune": "Ra Ini",
+          "bonus": 100,
+          "poids_rune": 10.0,
+          "stat_key": "initiative",
+          "stat_name": "Initiative",
+          "poids_par_point": 0.1,
+          "statut": "OK"
+        }
+      ]
+    }
+  ],
+  "hors_moteur": [
+    {
+      "type": "transcendance",
+      "statut": "non prises en charge; poids de rune non inferables de poids/point ordinaires"
+    },
+    {
+      "type": "rune_de_chasse",
+      "poids": 5,
+      "statut": "effet special non FM caractere"
+    },
+    {
+      "type": "rune_signature",
+      "poids": 0,
+      "statut": "craft uniquement; pas de rune FM ordinaire"
+    },
+    {
+      "type": "pourcentage_resistance_armes",
+      "statut": "pas de rune ordinaire confirmee; source secondaire chiffre approximatif 15"
+    }
+  ],
+  "blocages": [
+    "do_renvoi: Teckium=5, Fashionista=10; aucune valeur active",
+    "pods: 0.25/pt et DP historique en 0.1 => precision incompatible"
+  ]
+}

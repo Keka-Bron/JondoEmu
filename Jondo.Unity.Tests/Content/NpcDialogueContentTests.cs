@@ -115,6 +115,26 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void A_reply_that_rearms_a_trail_keeps_it_and_is_not_an_extension_field()
+        {
+            // Ave Centura's «It seems you took too long» (25043) starts the White Shadow's trail over
+            // for «Follow the trace» (11700). An unknown field would fall into the extension fields,
+            // which the reply handler reads as a trade.
+            File.WriteAllText(_path, """
+                { "dialogues": [{ "npc": 1, "opening": 10, "lines": [
+                    { "message": 10, "choices": [{ "reply": 20, "rearms": 11700 }] }
+                ] }] }
+                """);
+
+            var original = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 1, 0)!;
+            NpcDialogueContent.Save(_path, [original]);
+            var choice = NpcDialogueContent.For(NpcDialogueContent.Load(_path), 1, 0)!.Line(10)!.Choice(20)!;
+
+            Assert.Equal(11700, choice.Rearms);
+            Assert.Empty(choice.ExtensionFields);
+        }
+
+        [Fact]
         public void Extension_fields_round_trip_without_loading_a_package()
         {
             File.WriteAllText(_path, """

@@ -93,6 +93,49 @@ public static class WineClient
             start.Environment["JONDO_EMULATOR_ROOT"] = WindowsPath(root);
     }
 
+    /// <summary>
+    /// Whether this process itself runs inside Wine: the Windows launcher in a Wine bottle, as on
+    /// macOS. It then believes it is on Windows, so <see cref="Runs"/> is false, yet the client it
+    /// starts is under Wine all the same and needs what <see cref="Wrap"/> gives it. Wine's ntdll
+    /// exports <c>wine_get_version</c>; Windows' does not.
+    /// </summary>
+    public static bool Hosted => HostedOnce.Value;
+
+    private static readonly Lazy<bool> HostedOnce = new(() =>
+        OperatingSystem.IsWindows()
+        && System.Runtime.InteropServices.NativeLibrary.TryLoad("ntdll.dll", out IntPtr ntdll)
+        && System.Runtime.InteropServices.NativeLibrary.TryGetExport(ntdll, "wine_get_version", out _));
+
+    /// <summary>
+    /// The settings a Windows client needs when it is started from inside Wine (<see cref="Hosted"/>):
+    /// those of <see cref="Wrap"/> that are about the client, not about starting Wine. The paths are
+    /// already Windows ones and the bottle's prefix is the player's, so neither is touched. Any
+    /// overrides the bottle already sets stay, except one for version.dll, which must be MelonLoader's.
+    /// </summary>
+    public static void PrepareHosted(ProcessStartInfo start)
+    {
+        string existing = start.Environment.TryGetValue("WINEDLLOVERRIDES", out string? set) ? set ?? "" : "";
+        var kept = existing.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                           .Select(WithoutVersionDll)
+                           .Where(entry => entry.Length > 0);
+        start.Environment["WINEDLLOVERRIDES"] = string.Join(';', kept.Append("version=n,b"));
+        start.Environment["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1";
+        start.Environment["DOTNET_GCHeapHardLimit"] = HeapHardLimit;
+    }
+
+    /// <summary>An override entry («version,d3d9=b») without version.dll among its DLLs; empty when it named nothing else.</summary>
+    private static string WithoutVersionDll(string entry)
+    {
+        int equals = entry.IndexOf('=');
+        string mode = equals < 0 ? "" : entry[equals..];
+        var dlls = (equals < 0 ? entry : entry[..equals])
+                   .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                   .Where(dll => !dll.Equals("version", StringComparison.OrdinalIgnoreCase)
+                                 && !dll.Equals("version.dll", StringComparison.OrdinalIgnoreCase))
+                   .ToList();
+        return dlls.Count == 0 ? "" : string.Join(',', dlls) + mode;
+    }
+
     /// <summary>Throws why this client cannot be started through Wine; when it can, readies the prefix's folder.</summary>
     public static void Validate(ClientInstallation client)
     {

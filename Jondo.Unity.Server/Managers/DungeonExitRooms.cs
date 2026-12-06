@@ -28,59 +28,45 @@ namespace Jondo.Unity.Server.Managers
             public HashSet<long> Replies { get; init; } = new();
         }
 
-        private static readonly Dictionary<long, ExitRoom> _afterBoss = new();
-        private static readonly Dictionary<long, ExitRoom> _byRoom = new();
+        /// <summary>What the file says, read whole and swapped in whole: a reader holds one table for its
+        /// question, so a content reload on another thread never shows it a half-read or emptied one.</summary>
+        private sealed class Table
+        {
+            public readonly Dictionary<long, ExitRoom> AfterBoss = new();
+            public readonly Dictionary<long, ExitRoom> ByRoom = new();
+        }
 
-        /// <summary>Whether the file is read; volatile because <see cref="Ensure"/> reads it outside the lock, and raised last.</summary>
-        private static volatile bool _loaded;
+        private static volatile Table? _table;
         private static readonly object _lock = new object();
 
         /// <summary>Reads the file once, at boot, with its log line.</summary>
         public static void Load() => Ensure();
 
         /// <summary>Drops what was read, so the next question reads the file again (the content reload).</summary>
-        public static void Forget()
-        {
-            lock (_lock)
-            {
-                _afterBoss.Clear();
-                _byRoom.Clear();
-                _loaded = false;
-            }
-        }
+        public static void Forget() => _table = null;
 
         /// <summary>The post-boss room a win in that boss room leads to; null for any other room.</summary>
         public static ExitRoom? AfterBoss(long bossRoomMapId)
-        {
-            Ensure();
-            return _afterBoss.TryGetValue(bossRoomMapId, out var room) ? room : null;
-        }
+            => Ensure().AfterBoss.TryGetValue(bossRoomMapId, out var room) ? room : null;
 
         /// <summary>The post-boss room that map is; null when it is none.</summary>
         public static ExitRoom? At(long mapId)
-        {
-            Ensure();
-            return _byRoom.TryGetValue(mapId, out var room) ? room : null;
-        }
+            => Ensure().ByRoom.TryGetValue(mapId, out var room) ? room : null;
 
-        private static void Ensure()
+        private static Table Ensure()
         {
-            if (_loaded) return;
+            if (_table is { } table) return table;
             lock (_lock)
             {
-                if (_loaded) return;
-                try
-                {
-                    Read();
-                }
-                finally
-                {
-                    _loaded = true;   // a missing file counts as tried
-                }
+                if (_table is { } read) return read;
+                var fresh = new Table();
+                Read(fresh);   // a missing or broken file counts as tried: an empty table
+                _table = fresh;
+                return fresh;
             }
         }
 
-        private static void Read()
+        private static void Read(Table table)
         {
             string path = Paths.ContentFile(File);
             if (!System.IO.File.Exists(path))
@@ -108,10 +94,10 @@ namespace Jondo.Unity.Server.Managers
                             : new HashSet<long>(),
                     };
                     if (exit.Dungeon == 0 || exit.BossRoom == 0 || exit.MapId == 0) continue;
-                    _afterBoss[exit.BossRoom] = exit;
-                    _byRoom[exit.MapId] = exit;
+                    table.AfterBoss[exit.BossRoom] = exit;
+                    table.ByRoom[exit.MapId] = exit;
                 }
-                Console.WriteLine($"[Dungeons] {_byRoom.Count} room(s) after a boss.");
+                Console.WriteLine($"[Dungeons] {table.ByRoom.Count} room(s) after a boss.");
             }
             catch (Exception ex)
             {

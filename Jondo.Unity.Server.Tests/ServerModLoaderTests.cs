@@ -84,6 +84,34 @@ public sealed class ServerModLoaderTests : IDisposable
     }
 
     [Fact]
+    public void A_single_file_mod_installs_under_its_embedded_id_and_stays_on_the_server()
+    {
+        const string file = "Fixture.SingleFileMod.dll";
+        CopyFixture(file, _root.FullName);
+        var metadata = Assert.Single(ServerModLoader.ListInstalled(_root.FullName));
+        Assert.Equal("fixture.single", metadata.Id);
+        Assert.Equal("Example Studio", metadata.Author);
+        Assert.Equal(file, metadata.ServerFile);
+
+        using var mods = ServerModLoader.Load(_root.FullName, ["fixture.single"], _messages.Add);
+        Assert.Contains(_messages, message => message.EndsWith("inline default=bonjour"));
+        var catalog = new ClientModCatalog(_root.FullName, [file], mods.ClientAssets);
+        Assert.Empty(catalog.CreateManifest().Mods);
+        Assert.Null(catalog.OpenDownload(file));
+    }
+
+    [Fact]
+    public void The_dynamic_economy_mod_built_from_source_keeps_its_embedded_manifest()
+    {
+        const string file = "DynamicEconomy.dll";
+        CopyFixture(file, _root.FullName);
+        var metadata = Assert.Single(ServerModLoader.ListInstalled(_root.FullName));
+        Assert.Equal("dynamic-economy", metadata.Id);
+        Assert.Equal("Koalition", metadata.Author);
+        Assert.Equal(file, metadata.ServerFile);
+    }
+
+    [Fact]
     public void RejectsIdSharedByPackageAndStandaloneDll()
     {
         CreatePackage("package", id: "fixture.servermod.dll");
@@ -433,6 +461,33 @@ public sealed class ServerModLoaderTests : IDisposable
         ], _messages.Where(message => !message.StartsWith("[Server mods]")));
     }
 
+    [Fact]
+    public void A_mod_gets_its_installation_folder_and_a_separate_data_directory()
+    {
+        string package = CreatePackage("with-files", author: "Example author");
+        CreatePackage("CONFIG");
+        CreatePackage("data");
+        CopyFixture(AssemblyFile, package);
+        CopyFixture(DependencyFile, package);
+        CopyFixture(AssemblyFile, _root.FullName);
+        var installed = ServerModLoader.ListInstalled(_root.FullName);
+        Assert.Equal(2, installed.Length);
+        Assert.Equal("Example author", Assert.Single(installed, mod => mod.Id == "fixture.with-files").Author);
+        Assert.Null(Assert.Single(installed, mod => mod.IsStandalone).Author);
+        var folders = new Dictionary<string, (string Package, string Data)>();
+        var settings = new ServerSettings { ServerMods = ["fixture.with-files", AssemblyFile] };
+        using var mods = ServerModLoader.LoadConfigured(_root.FullName, settings, _messages.Add,
+            id => new FolderFixture(host => folders[id] = (host.PackageDirectory, host.DataDirectory)));
+
+        Assert.Equal((package, Path.Combine(_root.FullName, "data", "fixture.with-files")), folders["fixture.with-files"]);
+        Assert.Equal((_root.FullName, Path.Combine(_root.FullName, "data", AssemblyFile)), folders[AssemblyFile]);
+    }
+
+    private sealed class FolderFixture(Action<IServerModHost> seen) : IServerMod
+    {
+        public void Initialize(IServerModHost host) => seen(host);
+    }
+
     private sealed class GameplayFixture(string id, List<string> messages) : IServerMod
     {
         public void Initialize(IServerModHost host) =>
@@ -535,6 +590,178 @@ public sealed class ServerModLoaderTests : IDisposable
         Assert.Equal(expectedDelay.HasValue ? 1 : 0, mods.ClientAssets.Length);
     }
 
+    /// <summary>
+    /// Saved settings reach a running package at once when it applies them; a refusal, a failure or an activation change
+    /// leaves them waiting for a restart, and the package keeps the settings it runs with.
+    /// </summary>
+    [Fact]
+    public void Saved_settings_reach_a_running_package_unless_it_asks_for_a_restart()
+    {
+        var schema = new
+        {
+            activationSetting = "Enabled",
+            fields = new object[]
+            {
+                new { key = "Enabled", @default = true },
+                new { key = "Delay", @default = 3, minimum = 0, maximum = 10, step = 1 },
+            }
+        };
+        var package = CreatePackage("live", settings: schema);
+        CopyFixture(AssemblyFile, package);
+        var running = ServerSettings.Read("""{ "ServerMods": ["fixture.live"] }""");
+        var fixture = new LiveFixture();
+        using var mods = ServerModLoader.LoadConfigured(_root.FullName, running, _messages.Add, _ => fixture);
+        var packages = ServerModLoader.ListInstalled(_root.FullName);
+        var configuration = packages.Single(mod => mod.Id == "fixture.live").Configuration!;
+        ServerSettings Saved(Action<ServerSettings> change) { var saved = running.Copy(); change(saved); return saved; }
+
+        var accepted = Saved(s => ServerModConfiguration.Set(s, configuration, "Delay", 7));
+        Assert.Equal(["fixture.live"], ServerModLiveSettings.Apply(accepted, running, mods, packages));
+        Assert.Equal(7, fixture.Host!.Settings.GetProperty("Delay").GetInt32());
+        Assert.False(accepted.DiffersFrom(running));
+        Assert.Contains("[Server mods] live (fixture.live): settings applied without a restart.", _messages);
+
+        fixture.Accept = false;
+        var refused = Saved(s => ServerModConfiguration.Set(s, configuration, "Delay", 9));
+        Assert.Empty(ServerModLiveSettings.Apply(refused, running, mods, packages));
+        Assert.True(refused.DiffersFrom(running));
+        Assert.Equal(7, fixture.Host.Settings.GetProperty("Delay").GetInt32());
+
+        fixture.Accept = true;
+        fixture.Throw = true;
+        Assert.Empty(ServerModLiveSettings.Apply(refused, running, mods, packages));
+        Assert.Equal(7, fixture.Host.Settings.GetProperty("Delay").GetInt32());
+
+        fixture.Throw = false;
+        int calls = fixture.Calls;
+        var deactivated = Saved(s => ServerModConfiguration.Set(s, configuration, "Enabled", false));
+        Assert.Empty(ServerModLiveSettings.Apply(deactivated, running, mods, packages));
+        Assert.Equal(calls, fixture.Calls);
+        Assert.Empty(ServerModLiveSettings.Apply(running.Copy(), running, null, packages));
+
+        // The window's other questions: a verdict before saving, status lines, an action; a failure is reported, not thrown.
+        Assert.Null(mods.ValidateSettings("fixture.live", accepted.ModSettings["fixture.live"], "fr"));
+        fixture.Refusal = "Délai trop long";
+        Assert.Equal("Délai trop long", mods.ValidateSettings("fixture.live", accepted.ModSettings["fixture.live"], "fr"));
+        Assert.Equal([new ServerModStatusLine("Delay", "7")], mods.Status("FIXTURE.LIVE", "general", "en"));
+        Assert.Equal("ran refresh", mods.RunAction("fixture.live", "refresh", "en"));
+        Assert.Equal("item 2469", mods.Label("fixture.live", "items", "2469", "en"));
+        Assert.Null(mods.Label("fixture.other", "items", "2469", "en"));
+        Assert.Null(mods.RunAction("fixture.other", "refresh", "en"));
+        fixture.Throw = true;
+        Assert.Equal("broken settings", mods.RunAction("fixture.live", "refresh", "en"));
+        Assert.Empty(mods.Status("fixture.live", "general", "en"));
+    }
+
+    /// <summary>
+    /// A reloadable package and its dependent stop (dependent first) and start again with the saved settings, gameplay
+    /// included, without touching another package; a package that does not declare reloadable is never reloaded.
+    /// </summary>
+    [Fact]
+    public void A_reloadable_package_and_its_dependents_reload_with_the_saved_settings()
+    {
+        var schema = new { fields = new object[] { new { key = "Delay", @default = 3, minimum = 0, maximum = 10, step = 1 } } };
+        CopyFixture(AssemblyFile, CreatePackage("base", settings: schema, reloadable: true));
+        CopyFixture(AssemblyFile, CreatePackage("child", dependencies: ["fixture.base"], reloadable: true));
+        CopyFixture(AssemblyFile, CreatePackage("other"));
+        var running = ServerSettings.Read("""{ "ServerMods": ["fixture.base", "fixture.child", "fixture.other"] }""");
+        var made = new List<ReloadFixture>();
+        using var mods = ServerModLoader.LoadConfigured(_root.FullName, running, _messages.Add, id => { var mod = new ReloadFixture(id); made.Add(mod); return mod; });
+        mods.StartGameplay();
+        var packages = ServerModLoader.ListInstalled(_root.FullName);
+        var configuration = packages.Single(mod => mod.Id == "fixture.base").Configuration!;
+        Assert.True(mods.CanReload("fixture.base"));
+        Assert.False(mods.CanReload("fixture.other"));
+        Assert.Empty(mods.Reload("fixture.other", running));
+
+        var saved = running.Copy();
+        ServerModConfiguration.Set(saved, configuration, "Delay", 8);
+        // The dependent reloads with the saved settings too: both count as taken.
+        Assert.Equal(["fixture.base", "fixture.child"], ServerModLiveSettings.Apply(saved, running, mods, packages));
+
+        Assert.Equal(5, made.Count);   // base, child, other, then base and child again
+        Assert.Equal(["fixture.base", "fixture.child"], made.Skip(3).Select(mod => mod.Id));
+        Assert.True(made[0].Stopped && made[1].Stopped && !made[2].Stopped);
+        Assert.True(made[1].StoppedAt < made[0].StoppedAt);   // the dependent stops first
+        Assert.Equal(8, made[3].Host!.Settings.GetProperty("Delay").GetInt32());
+        Assert.True(made[3].Playing && made[4].Playing);
+        Assert.False(saved.DiffersFrom(running));
+        Assert.True(mods.ControlRoutes.TryGet("/api/fixture/fixture.base", out _));
+        Assert.Contains("[Server mods] fixture.base, fixture.child reloaded without a server restart.", _messages);
+    }
+
+    /// <summary>After a reload, nothing of the old package's assemblies stays loaded.</summary>
+    [Fact]
+    public void A_reloaded_package_unloads_its_old_assemblies()
+    {
+        var package = CreatePackage("unload", reloadable: true);
+        CopyFixture(AssemblyFile, package);
+        CopyFixture(DependencyFile, package);
+        var settings = ServerSettings.Read("""{ "ServerMods": ["fixture.unload"] }""");
+        using var mods = ServerModLoader.LoadConfigured(_root.FullName, settings, _messages.Add);
+        var old = LoadContextOf(mods, "fixture.unload");
+
+        Assert.Equal(["fixture.unload"], mods.Reload("fixture.unload", settings));
+        for (int i = 0; i < 20 && old.IsAlive; i++) { GC.Collect(); GC.WaitForPendingFinalizers(); }
+
+        Assert.False(old.IsAlive);
+        Assert.True(mods.IsRunning("fixture.unload"));
+        Assert.Equal(2, _messages.Count(message => message.Contains("fixture initialized through its private dependency")));
+    }
+
+    [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.NoInlining)]
+    private static WeakReference LoadContextOf(ServerModLoader mods, string id)
+        => new(AssemblyLoadContext.GetLoadContext(mods.ModOf(id)!.GetType().Assembly));
+
+    private sealed class ReloadFixture(string id) : IServerMod
+    {
+        private static int _clock;
+        internal string Id => id;
+        internal IServerModHost? Host { get; private set; }
+        internal bool Stopped { get; private set; }
+        internal int StoppedAt { get; private set; }
+        internal bool Playing { get; private set; }
+
+        public void Initialize(IServerModHost host)
+        {
+            Host = host;
+            host.RegisterAuthenticatedControlRoute("/api/fixture/" + id, _ => new(200, "{}"));
+        }
+
+        public void StartGameplay() => Playing = true;
+
+        public void Shutdown() { Stopped = true; StoppedAt = Interlocked.Increment(ref _clock); }
+    }
+
+    private sealed class LiveFixture : IServerMod
+    {
+        internal IServerModHost? Host { get; private set; }
+        internal bool Accept { get; set; } = true;
+        internal bool Throw { get; set; }
+        internal int Calls { get; private set; }
+
+        public void Initialize(IServerModHost host) => Host = host;
+
+        public bool ApplySettings(JsonElement settings)
+        {
+            Calls++;
+            if (Throw) throw new InvalidOperationException("broken settings");
+            return Accept;
+        }
+
+        internal string? Refusal { get; set; }
+
+        public string? ValidateSettings(JsonElement settings, string language) => Refusal;
+
+        public IReadOnlyList<ServerModStatusLine> Status(string group, string language) => Throw
+            ? throw new InvalidOperationException("broken settings")
+            : [new("Delay", Host!.Settings.GetProperty("Delay").ToString())];
+
+        public string? RunAction(string action, string language) => Throw ? throw new InvalidOperationException("broken settings") : "ran " + action;
+
+        public string? Label(string kind, string value, string language) => kind == "items" ? "item " + value : null;
+    }
+
     private sealed class ConfigurableFixture : IServerMod
     {
         internal const string StatusRoute = "/api/fixture/status";
@@ -561,18 +788,21 @@ public sealed class ServerModLoaderTests : IDisposable
     }
 
     private string CreatePackage(string name, string? id = null, int api = ServerModApi.Version,
-        string serverAssembly = AssemblyFile, string? clientAsset = null, object? settings = null, string[]? dependencies = null)
+        string serverAssembly = AssemblyFile, string? clientAsset = null, object? settings = null, string[]? dependencies = null,
+        bool reloadable = false, string? author = null)
     {
         var package = Directory.CreateDirectory(Path.Combine(_root.FullName, name));
         File.WriteAllText(Path.Combine(package.FullName, "manifest.json"), JsonSerializer.Serialize(new
         {
             id = id ?? $"fixture.{name}",
             version = "1.0.0",
+            author,
             serverApiVersion = api,
             serverAssembly,
             clientAsset,
             settings,
-            dependencies
+            dependencies,
+            reloadable
         }));
         return package.FullName;
     }

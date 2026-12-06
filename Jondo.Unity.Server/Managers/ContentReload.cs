@@ -25,6 +25,8 @@ namespace Jondo.Unity.Server.Managers
             Managers.Quests.ReloadContent();
             Managers.NpcFights.Forget();
             Managers.FollowerLifetimes.Forget();
+            Managers.ItemLifetimes.Forget();
+            Managers.BlessingRule.Forget();
             Handlers.NpcBarterHandler.Forget();
             Managers.MapStagings.Forget();
             Managers.PlateGates.Forget();
@@ -52,8 +54,10 @@ namespace Jondo.Unity.Server.Managers
             Managers.MonsterStandoffs.Reload();
             Managers.MonsterSpellGates.Reload();
             Managers.MonsterLentSpells.Reload();
+            Managers.ItemLentSpells.Reload();
             Managers.MonsterPartyGrades.Reload();
             Managers.Readables.Forget();
+            Managers.HourItems.Forget();
             Managers.InteractiveMessages.Forget();
             Managers.FloorRiddles.Forget();
             Managers.InteractiveWays.Forget();
@@ -61,6 +65,10 @@ namespace Jondo.Unity.Server.Managers
             // The stations written by hand in content/interactives/workshops.json, before the registry
             // that declares them is built again.
             Managers.Workshops.Initialize();
+            Managers.TimeExplosives.Forget();
+            // The gatherables, so one placed by hand (content/interactives/gatherables.json) is
+            // declared below without a restart. Depleted ones come back full.
+            Managers.Resources.Initialize();
             // The passages are declared to the client from here: a door written since the start was
             // reloaded above and still answered "Unknown use" until this was built again.
             Managers.InteractiveRegistry.Initialize();

@@ -265,9 +265,16 @@ namespace Jondo.Unity.World.Quests
         }
 
         /// <summary>Whether this engine knows what an operator means.</summary>
+        /// <summary>
+        /// The server's clock, read by <c>Sh</c>. One clock for the whole server: the almanax and
+        /// the seasonal events read it through <c>Almanax.Clock</c>, which forwards here, so a test
+        /// that sets the hour sets it for every criterion at once.
+        /// </summary>
+        public static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+
         public static bool Understands(string op) => op switch
         {
-            "PL" or "Qf" or "Qa" or "Qc" or "Qo" or "Pm" or "OA" => true,
+            "PL" or "Qf" or "Qa" or "Qc" or "Qo" or "Pm" or "OA" or "Sh" => true,
             _ => false,
         };
 
@@ -516,6 +523,13 @@ namespace Jondo.Unity.World.Quests
                     // but (OA=8518) and (OA=8519) — a badge for having the two badges.
                     case "OA":
                         return Truth(_facts.AchievementDone((int)value), comparison);
+
+                    // Sh is the server's hour, 0 to 23. It is not one of the client's operators --
+                    // its criterion factory has no hour -- and it is only ever written on spawns,
+                    // which the client never judges: Dauredine (2685) in «Le temps des fleurs» moves
+                    // between four maps of the Jour présent every six hours.
+                    case "Sh":
+                        return Compare(Clock().Hour, comparison, value);
 
                     default:
                         return true;

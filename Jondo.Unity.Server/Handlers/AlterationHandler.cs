@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Net.Sockets;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -89,6 +90,52 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static Task AfterFightAsync(GameSession session, bool won) => Snapshots.AfterFightAsync(session, won);
 
+        /// <summary>How often the server's own clock looks at every character in the world.</summary>
+        public static readonly TimeSpan ClockPeriod = TimeSpan.FromSeconds(30);
+
+        private static Timer? _clock;
+        private static int _ticking;
+        private static readonly object _clockLock = new();
+
+        /// <summary>
+        /// Starts the server's own clock, once: every <see cref="ClockPeriod"/> the same look as the
+        /// heartbeat's, for each character in the world. The client's kqo is not to be counted on: a
+        /// client left in the background sends none for hours, and a marker, a follower or an
+        /// alteration whose time is up stayed until it came back to the front.
+        /// </summary>
+        public static void EnsureClock()
+        {
+            if (_clock != null) return;
+            lock (_clockLock)
+                _clock ??= new Timer(_ => _ = TickAllAsync(), null, ClockPeriod, ClockPeriod);
+        }
+
+        /// <summary>One turn of the clock: each session in the world, in its own turn, as a packet would be.</summary>
+        internal static async Task TickAllAsync()
+        {
+            if (Interlocked.Exchange(ref _ticking, 1) == 1) return;
+            try
+            {
+                foreach (var session in SessionRegistry.All())
+                {
+                    if (!session.IsInWorld || session.Stream == null || session.State.IsInFight) continue;
+                    try
+                    {
+                        using var turn = await session.EnterTurnAsync();
+                        if (session.IsInWorld && session.Stream != null) await TickAsync(session);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"[Alterations] The clock could not look at {session.State.CharacterId}: {ex.Message}");
+                    }
+                }
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _ticking, 0);
+            }
+        }
+
         /// <summary>
         /// The heartbeat's look at the clock: the timed alterations whose date has come, lost, and the
         /// sheet again if they gave something. Not in a fight, whose sheet is another.
@@ -114,6 +161,20 @@ namespace Jondo.Unity.Server.Handlers
                                                  || FollowerLifetimes.Ended(i, seconds))
                                      .ToList();
             foreach (var item in ended) await RemoveSlotItemAsync(stream, me.CharacterId, item);
+
+            // And whatever else is held for so long only (items/lifetimes.json), wherever it lies: the
+            // marker of a group beaten or a jar emptied wears off, and what it hid comes back.
+            if (ItemLifetimes.Any)
+            {
+                var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                foreach (var item in worn)
+                {
+                    if (!TakeSlotItem(me.CharacterId, item)) continue;
+                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                }
+                if (worn.Count > 0)
+                    await CriterionActors.RefreshAsync(session, worn.Select(i => i.Template).ToHashSet());
+            }
 
             if (expired.Count == 0 && ended.Count == 0) return;
             foreach (var gone in expired) await TellLostAsync(stream, gone, now);

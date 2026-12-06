@@ -8,6 +8,7 @@ Place each package in its own directory under `<emulator root>/mods/`. The follo
 {
   "id": "example.greeting",
   "version": "1.0.0",
+  "author": "Example Studio",
   "serverApiVersion": 2,
   "serverAssembly": "server/Example.Greeting.dll",
   "clientAsset": "client/Example.Greeting.Client.dll"
@@ -15,6 +16,8 @@ Place each package in its own directory under `<emulator root>/mods/`. The follo
 ```
 
 `id` identifies the mod across package renames and upgrades. It starts with an ASCII letter or digit and can also contain dots, underscores and hyphens. ID comparison ignores case. An enabled ID must identify exactly one package. `version` is a nonempty release string. `serverApiVersion` is an integer and must equal `ServerModApi.Version`.
+
+Le champ facultatif `author` contient le nom affiché de la personne ou de l'équipe qui crée le mod. La colonne Auteur de l'onglet Mods affiche un tiret quand le champ est absent, y compris pour les DLL autonomes sans manifeste.
 
 `serverAssembly` and `clientAsset` are package-relative file paths. Each declared file must exist. Use `/` for nested folders. The loader rejects absolute paths, `.` and `..` components, and links or junctions in package paths. Omit `clientAsset` or set it to `null` for a server-only mod.
 
@@ -30,11 +33,21 @@ The launcher asks the player to approve any client DLL that does not match the c
 
 ## Install and enable server mods
 
+### Mod serveur en un seul fichier
+
+Déposer la DLL dans `mods/`, puis l'activer dans l'onglet Mods. Le chargeur lit la ressource embarquée `Jondo.ServerMod.manifest.json` sans exécuter la DLL. L'identifiant déclaré sert pour l'activation, les réglages et le dossier de données, y compris si le fichier est renommé.
+
+Le manifeste utilise les champs `id`, `version`, `serverApiVersion` et les métadonnées facultatives comme `author`. La DLL porte son propre point d'entrée `IServerMod`. Les valeurs par défaut peuvent être un objet `settings.defaults`. Le format à un fichier exclut les champs `serverAssembly`, `clientAsset` et `settings.defaultsFile`. Compiler les dépendances privées dans la DLL ou utiliser le format par dossier pour les mods qui nécessitent plusieurs fichiers.
+
+### Mods par dossier et DLL historiques
+
 When upgrading from an installation with a separate `server-mods/` folder, move its
 packages and standalone DLLs into `mods/`. Keep the existing package IDs and DLL
 filenames in `ServerMods`.
 
 Drop a standalone server mod DLL directly into `<emulator root>/mods/`. Add its filename, including `.dll`, to `ServerMods` in `config/server_settings.json`. Use the manifest ID for a package directory. Both forms can appear in the same list.
+
+Le chargeur réserve `mods/config/` et `mods/data/` et ignore ces dossiers lors de la découverte des mods. Un mod peut écrire ses fichiers persistants dans `host.DataDirectory`, sous `mods/data/<id>/`. Pour une DLL autonome, l'identifiant est le nom complet du fichier. Le mod crée le dossier avant d'y écrire. `host.PackageDirectory` donne accès aux fichiers installés. Un mod qui stockait ses données dans son dossier d'installation peut les déplacer à l'initialisation.
 
 ```json
 {
@@ -42,7 +55,7 @@ Drop a standalone server mod DLL directly into `<emulator root>/mods/`. Add its 
 }
 ```
 
-The server visits entries in the listed order and starts each entry once, starting any enabled requirements first. An omitted, null, or empty list enables zero mods. Restart the desktop or headless server to apply settings, installs, or updates. Installing a compatible mod requires no server rebuild. By default, the server logs mod failures and continues with the mods that can start. If the mods directory cannot be read, it starts without server mods. Set `"FailOnServerModError": true` in `config/server_settings.json` to abort on directory I/O errors or selected mod startup exceptions. Missing packages and unavailable dependencies are logged and skipped.
+The server visits entries in the listed order and starts each entry once, starting any enabled requirements first. An omitted, null, or empty list enables zero mods. Restart the desktop or headless server to apply installs, updates, the mod list, or settings a running package does not take live (see [Live changes](#live-changes)). Installing a compatible mod requires no server rebuild. By default, the server logs mod failures and continues with the mods that can start. If the mods directory cannot be read, it starts without server mods. Set `"FailOnServerModError": true` in `config/server_settings.json` to abort on directory I/O errors or selected mod startup exceptions. Missing packages and unavailable dependencies are logged and skipped.
 
 A standalone DLL must implement the same `IServerMod` entry point as a package. Use a package to declare an API version, include private dependencies or a client DLL, or expose settings in the desktop editor. A standalone mod can read settings from a JSON object keyed by its filename.
 
@@ -65,7 +78,47 @@ An optional manifest `settings` object describes the package's settings for the 
 }
 ```
 
-Add this object as the manifest's `settings` property. The Mods page shows the localized `title` in the desktop's language and falls back to `name`, then to the package ID. The host reads the settings object under the manifest ID in `config/server_settings.json` and passes the effective values to `host.Settings`. Fields can declare localized labels and hints, numeric bounds and steps, units, and a `legacyKey` to read a former flat setting if the package section is absent. An optional `activationSetting` names a Boolean field. A false value skips the installed package even when its ID is listed. An entry in `ServerMods` is required for activation.
+Add this object as the manifest's `settings` property. The Mods page shows the localized `title` in the desktop's language and falls back to `name`, then to the package ID. An optional `activationSetting` names a Boolean field. A false value skips the installed package even when its ID is listed. An entry in `ServerMods` is required for activation.
+
+### Where the values live
+
+Chaque mod installé conserve ses réglages dans `mods/config/<id>.json`. Au chargement, Jondo déplace les fichiers de l'ancien dossier `config/mods/` en conservant leur contenu. Un fichier déjà présent dans `mods/config/` est prioritaire et son doublon historique est conservé. Si le déplacement échoue et que le fichier est absent du nouveau dossier, Jondo tente de lire l'ancien fichier et journalise l'échec. Les sections encore inscrites sous l'identifiant du mod dans `config/server_settings.json` rejoignent un fichier dédié au prochain enregistrement. Les champs inconnus et les sections des mods absents restent dans `server_settings.json`. Le fichier du mod accepte les commentaires et les virgules finales. Jondo signale les fichiers illisibles, les préserve et applique les valeurs par défaut.
+
+The host passes the effective values to `host.Settings`: the package's defaults with the owner's settings on top. Defaults come from an optional `defaultsFile` shipped in the package (a path inside it, such as `"config.json"`), then from each field's `default`. The owner's file keeps only what differs from the defaults, so a package update brings its new defaults without undoing the owner's choices. A value of the wrong shape falls back to the default.
+
+### Fields
+
+A field's `key` is a JSON path: `"buyback.minDelaySeconds"` reaches into nested objects. `type` is one of:
+
+| Type | Value | Window |
+|------|-------|--------|
+| `bool` | true or false | switch |
+| `integer`, `number` | number, within `minimum` and `maximum`, by `step` | numeric box, with its `unit` |
+| `text` | string | text box |
+| `choice` | one of `options` (`value` and localized `label`) | radio buttons up to three options, a list above |
+| `multichoice` | array of option values | check boxes |
+| `order` | array holding each option value once | the options in that order, with arrows that swap a line with its neighbour; `rankValues` (numbers) are shown beside the ranks |
+| `list` | array of strings, or of integers with `"itemType": "integer"` | lines with add and remove |
+| `table` | array of objects, or an object of objects | one row per entry; `columns` are fields of the row, a `label` column shows a value as text, and the column key `"$key"` shows the entry's name translated through its `options` |
+| `note` | none | the label and hint as text |
+| `status` | none | read-only lines the running package returns from `Status(key, language)` |
+| `action` | none | a button that calls `RunAction(key, language)` and shows the returned message |
+
+A field without `type` keeps the first manifests' rule: a Boolean `default`, or an integer `default` with `minimum`, `maximum` and `step`. Fields also take a localized `label` and `hint`, a `unit`, a `legacyKey` to read a former flat setting when the package has no section, a `group` (a localized title: consecutive fields with the same group share a card) and `visibleWhen` (`{ "key": "buyback.instant", "equals": true }`) to show a field only while another holds a value. An action field can take a localized `confirm` question, asked before it runs. A number can take a `scale` (`100` shows a stored fraction as a percentage). A `bool` field with a `member` value switches that value in or out of the array at its key, so several switches can share one list. A table can take `rows` (`{ "key": "stat", "in": [...] }` or `"notIn"`) to show only some of its rows; with the key `"$key"` the filter reads the names of an object's entries. In a table, a number column takes the width of its box and a long column title wraps; only the first label column stretches. An option can carry a localized `hint`, shown under its label in a table's label column. A label column with `labels` shows the text the running package returns from `Label(kind, value, language)` for the cell's value (a count, an item's name). `visibleWhen` also takes `{ "key": ..., "contains": value }` to show a field while an array holds that value. A `choice` may offer Boolean values. A table, list or check-box field without a `label` shows only its content.
+
+### Tabs
+
+Without `tabs` the window lists the fields in one column. With `tabs` (each an `id`, a localized `label`, an optional localized `hint` and optional sub-`tabs`; a top tab's hint shows under its title above the sub-tabs, a sub-tab's hint opens its content), it shows the tabs on the left and the sub-tabs above the content; a field's `tab` names its tab path, such as `"houses/equipment"`, and defaults to the first tab.
+
+### Live changes
+
+When the Mods page holds no other unsaved change, the settings window saves at once (its button reads Save); otherwise it stages the change for the page's Save (its button reads Apply). After a save, the host hands each running package whose effective settings changed to `IServerMod.ApplySettings(settings)`. A package that returns true has applied them all: the host adopts them, `host.Settings` returns them and no restart is asked for. False, the default, or an exception leaves the change for the next start and the package keeps the settings it runs with. Activating or deactivating a package always waits for a restart. Before saving, the window asks `ValidateSettings(settings, language)`: a returned message refuses the save and is shown to the owner. These calls run on the window's thread; return quickly and move long work to the package's own threads.
+
+### Reloading a package
+
+A manifest can declare `"reloadable": true`. When such a package cannot apply saved settings live, the host reloads it instead of asking for a restart: the running packages that depend on it stop first, then the package; each runs `Shutdown` and its registered cleanups (commands, hooks, routes), and its assemblies unload. They start again from the files on disk with the saved settings, `StartGameplay` included once the server runs. A package that fails to start again stays off with its startup issue, as at server start. Every package in the chain must declare `reloadable`, and a package with a `clientAsset` never reloads, since clients already hold its DLL.
+
+Declare it only when `Shutdown` stops all the package's work (timers, tasks, processes) before returning and the package keeps its durable state in files: the new instance starts from them.
 
 ## Gameplay integration
 

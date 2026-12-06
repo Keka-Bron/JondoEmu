@@ -72,6 +72,15 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public int Marks { get; init; }
 
+            /// <summary>A mark a lost fight leaves on the character («loseMarks»), as «marks» does for a win.</summary>
+            public int LoseMarks { get; init; }
+
+            /// <summary>
+            /// Items each winner is given, one of each («winItems»): the markers of a per-player
+            /// respawn, which the NPC's criterion asks <c>PO!</c> and items/lifetimes.json wears off.
+            /// </summary>
+            public IReadOnlyList<int> WinItems { get; init; } = Array.Empty<int>();
+
             /// <summary>
             /// Whether the monsters come at the grade of the character's level instead of the one written
             /// («byLevel»): the recruiting captains of Bonta and Brakmar duel whoever comes, and their
@@ -214,6 +223,9 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static Fight? ForElement(long mapId, int elementId, Func<int, bool> marked)
         {
+            // Rows without an element are an NPC's or a map's, never an element's: an element the
+            // client reports as 0 must not start the fight of a reply on that map.
+            if (elementId == 0) return null;
             Load();
             foreach (var fight in _fights!)
             {
@@ -302,6 +314,8 @@ namespace Jondo.Unity.Server.Managers
                 LoseMapId = Long(row, "loseMap"),
                 LoseCellId = (int)Long(row, "loseCell"),
                 Marks = (int)Long(row, "marks"),
+                LoseMarks = (int)Long(row, "loseMarks"),
+                WinItems = ItemList(row, "winItems"),
                 ByLevel = row.TryGetProperty("byLevel", out var byLevel) && byLevel.ValueKind == JsonValueKind.True,
                 Incarnates = incarnates ? (int)Long(incarnation, "monster") : 0,
                 IncarnationGrade = incarnates ? Math.Max(1, (int)Long(incarnation, "grade")) : 1,
@@ -476,6 +490,16 @@ namespace Jondo.Unity.Server.Managers
             foreach (var member in list.EnumerateArray())
                 if (Long(member, "monster") != 0) found.Add(Math.Max(0, (int)Long(member, "cell")));
             return found;
+        }
+
+        private static IReadOnlyList<int> ItemList(JsonElement row, string name)
+        {
+            if (!row.TryGetProperty(name, out var array) || array.ValueKind != JsonValueKind.Array)
+                return Array.Empty<int>();
+            var items = new List<int>();
+            foreach (var value in array.EnumerateArray())
+                if (value.TryGetInt32(out int item) && item > 0) items.Add(item);
+            return items;
         }
 
         private static long Long(JsonElement row, string name)

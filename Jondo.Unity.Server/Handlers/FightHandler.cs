@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
@@ -64,7 +64,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                long alliesPlayedBy = 0, bool? soulStoneFight = false,
                                                                bool defeatFree = false, bool? solo = false,
                                                                long loseMapId = 0, int loseCellId = 0,
-                                                               Managers.NpcFights.StartCells? startCells = null)
+                                                               Managers.NpcFights.StartCells? startCells = null,
+                                                               int loseMarks = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -220,6 +221,8 @@ namespace Jondo.Unity.Server.Handlers
             fight.LoseMapId = loseMapId;
             fight.LoseCellId = loseCellId;
             fight.WinMarks = winMarks;
+            fight.LoseMarks = loseMarks;
+            fight.WinItems = mobGroup.WinItems ?? Array.Empty<int>();
 
             // All of an ordinary group; of a dungeon room's, the first clamp(players, 4, 8).
             int players = fight.Azul.Count(f => !f.IsMonster);
@@ -2130,6 +2133,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // A group he is not shown is not there for him (monsters/groups.json "criterion").
+            if (!MobSpawnManager.SeenBy(group, here))
+            {
+                Program.LogDebug($"[Fight] Group {groupId} of map {here} is not seen by {session.CharacterId}: " +
+                                 $"{group.Criterion}.");
+                return;
+            }
+
             await InitiateFightFromMobCollision(session.Stream, group, here, groupId);
         }
 
@@ -3640,6 +3651,9 @@ namespace Jondo.Unity.Server.Handlers
                     if (quien.Buffs.TieneEstado(caido.Estado) || !yaSalto.Add((quien.Id, caido.Estado))) continue;
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(caido.Estado));
                 }
+                foreach (var deUno in caducados.GroupBy(c => c.Quien))
+                    foreach (var vuelve in EstadosQueVuelven(deUno.Key, deUno.Select(c => c.Caido)))
+                        await DispararAsync(stream, fight, deUno.Key, vuelve);
             }
 
             // A row of vitality that ran out may have taken more life than was left.
@@ -4651,6 +4665,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (!quien.Buffs.TieneEstado(estado))
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(estado));
             }
+            foreach (var vuelve in EstadosQueVuelven(quien, quitados))
+                await DispararAsync(stream, fight, quien, vuelve);
             Program.LogDebug($"[Fight] {quien.Id} leaves aura {aura.Id}: {quitados.Count} buff(s) removed.");
         }
 
@@ -4995,6 +5011,10 @@ namespace Jondo.Unity.Server.Handlers
                 glifo.SoloParaSuBando = false;
             }
             await ATodosAsync(fight, CombatActions.GlyphTriggered(dueno.Id, glifo.Id, celda, quien.Id, walkedIn: alPisar));
+
+            // A trap leaves the board as it goes off, not after its blows: the sweeps that follow
+            // find it spent and say nothing more (MarcaQuitadaAsync tells the client once).
+            if (glifo.SeGastaAlDispararse) await MarcaQuitadaAsync(fight, glifo);
 
             // Whatever it does counts as glyph damage on its owner's end screen, and a trap's
             // blows are a trap's (DT).
@@ -6590,6 +6610,30 @@ namespace Jondo.Unity.Server.Handlers
             => c.Efecto is { } row && row.EffectId == Jondo.Unity.World.Combat.EffectSupport.RemoveSpellEffects
                && (row.Value != 0 ? row.Value : row.DiceNum) == spell;
 
+        /// <summary>
+        /// An armed "cast a spell" row (792) under a trigger goes off at most its value's times a
+        /// turn, when that value is a real count (1 to 998; 0 and 999 are no cap). The Sadida
+        /// temple's Horlemars (15021) shrink their glyph by one on each blow they take, "792 15057
+        /// under D, value 2", and the guide has it: «il n'est pas possible de le réduire de plus de
+        /// 2 par tour». Without the cap, one turn of blows took any glyph down to the skull.
+        /// </summary>
+        private static List<Managers.SpellEffect> WithinTheTurnCap(FightInstance fight, Fighter quien,
+                                                                  Jondo.Unity.World.Fights.Buffs.ActiveSpell enganche,
+                                                                  List<Managers.SpellEffect> armadas)
+        {
+            var turn = (fight.RoundNumber, fight.TurnSlot);
+            return armadas.Where(f =>
+            {
+                if (f.EffectId != Jondo.Unity.World.Combat.EffectSupport.CastSpell || f.Value <= 0 || f.Value >= 999)
+                    return true;
+                var key = (quien.Id, enganche.Hechizo, enganche.Grado, ClaveDeFila(f));
+                int times = fight.CappedHookGoOffs.TryGetValue(key, out var held) && held.Turn == turn ? held.Times : 0;
+                if (times >= f.Value) return false;
+                fight.CappedHookGoOffs[key] = (turn, times + 1);
+                return true;
+            }).ToList();
+        }
+
         /// <summary>The rows of an armed hook that wait on this trigger.</summary>
         private static List<Managers.SpellEffect> FilasArmadas(Jondo.Unity.World.Fights.Buffs.ActiveSpell enganche,
                                                               string disparador)
@@ -6946,6 +6990,21 @@ namespace Jondo.Unity.Server.Handlers
             if (donde < 0) return;
 
             fight.Muertos.Remove(muerto);
+            // The states death does not take come back with him: a 3 or a 4 of the catalogue
+            // (Buffs.DispellableByStrongDispelOnly), where his death takes the 1s and 2s. Vortex's
+            // Eye keeps its clock so: the dying monster's 5001 has the Auroraire (3833) cast 5000,
+            // «950 22x on a,E233» -- the state of the hour it fell at, a 3 --, the Auroraire's
+            // 4996 puts the star (234, a 3) on whoever fell at the hour it reaches, and the
+            // behaviour 5002, cast on the revived monster again, reads the hour for its buff
+            // («Les monstres réanimés obtiennent le buff de l'heure à laquelle ils ont été
+            // éliminés», Dofus pour les noobs) and the star for the second death, which brings him
+            // back as an inert corpse (6611). Wiped with the rest, no revived monster had either.
+            var delCadaver = muerto.Buffs.Puestos
+                .Where(b => b.Estado != 0 && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
+                            && b.Dispellable >= Jondo.Unity.World.Fights.Buffs.DispellableByStrongDispelOnly
+                            && (b.CaducaEnRonda < 0 || b.CaducaEnRonda > fight.RoundNumber))
+                .GroupBy(b => b.Estado).Select(g => g.Last())
+                .ToList();
             muerto.Buffs.Vaciar();
             // And the spells hooked on him: they died with him. Sylargh's Chambranle hooks a
             // Nécromignon on each ally at the start, and the one revived gets his own again from
@@ -6977,8 +7036,18 @@ namespace Jondo.Unity.Server.Handlers
                 muerto.Id, quien.Id, zombi.Numero, Jondo.Unity.World.Combat.EffectSupport.AddState, 0, EstadoZombi, 0,
                 0, hechizo, Managers.EffectEngine.AlLanzar, -1, 0, 2, grado));
 
+            foreach (var estado in delCadaver)
+            {
+                var puesto = muerto.Buffs.Poner(estado, fight.SiguienteEmbrujo);
+                muerto.Buffs.PonerEstado(estado.Estado);
+                await ATodosAsync(fight, CombatActions.Buff(
+                    muerto.Id, estado.Quien, puesto.Numero, puesto.EffectId, puesto.EffectUid, estado.Estado, 0,
+                    0, estado.HechizoOrigen, puesto.Disparador, puesto.CaducaEnRonda, 0, 2, Math.Max(1, estado.NivelOrigen)));
+            }
+
             Program.LogDebug($"[Fight] {quien.Id} revives {muerto.Id} (template {muerto.MonsterId}) on cell " +
-                             $"{donde} with {muerto.CurrentHP}/{muerto.MaxHP}.");
+                             $"{donde} with {muerto.CurrentHP}/{muerto.MaxHP}" +
+                             (delCadaver.Count > 0 ? $", keeping states {string.Join(",", delCadaver.Select(b => b.Estado))}." : "."));
 
             await DispararAsync(stream, fight, muerto, Managers.EffectEngine.AlPonerseElEstado(EstadoZombi));
             // Brought back by its reviver's behaviour (Sylargh's Nécromignon, off his Chambranle),
@@ -7157,7 +7226,7 @@ namespace Jondo.Unity.Server.Handlers
             if (enganche.Filas != null)
             {
                 if (!enganche.Vivo(fight.RoundNumber)) return;
-                var armadas = FilasArmadas(enganche, disparador);
+                var armadas = WithinTheTurnCap(fight, quien, enganche, FilasArmadas(enganche, disparador));
                 if (armadas.Count == 0) return;
                 var suLanzador = (enganche.Lanzador != 0 ? fight.Buscar(enganche.Lanzador) : null) ?? quien;
                 // A monster's hook for good is its behaviour going on: what it arms is for good too --
@@ -7334,6 +7403,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static Task MarcaQuitadaAsync(FightInstance fight, Glifo mark)
         {
+            if (mark.QuitadaAvisada) return Task.CompletedTask;
+            mark.QuitadaAvisada = true;
             var frame = CombatActions.GlyphGone(mark.Dueno, mark.Id);
             return mark.SoloParaSuBando && fight.Buscar(mark.Dueno) is { } dueno
                 ? ASuBandoAsync(fight, dueno.TeamId, frame)
@@ -8725,7 +8796,15 @@ namespace Jondo.Unity.Server.Handlers
                     // Worked out when the spell was resolved, and the life may have gone down since:
                     // Libación's 30% of 1,280 landed on 281, its own 1075 having taken a vitality
                     // bonus away in between. More than he has, and he falls with the cast.
-                    c.Sobre.LoseLife(absorcion.Remaining, (c.Caster ?? quienLanza).Id);
+                    int sePierde = absorcion.Remaining;
+                    var umbralDelPorcentaje = UmbralQueFrena(fight, c.Sobre, ref sePierde);
+                    c.Sobre.LoseLife(sePierde, (c.Caster ?? quienLanza).Id);
+                    if (umbralDelPorcentaje != null && c.Sobre.IsAlive && SeVaAlCruzarlo(umbralDelPorcentaje)
+                        && c.Sobre.Buffs.QuitarFila(umbralDelPorcentaje))
+                    {
+                        await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, umbralDelPorcentaje.Numero));
+                        await DispararAsync(stream, fight, c.Sobre, Managers.EffectEngine.AlCruzarElUmbral(umbralDelPorcentaje.HechizoOrigen));
+                    }
                     if (c.Sobre.CurrentHP < leQuedaba || c.Sobre.PendingDeath)
                         await ChallengeWatcher.TotemLifeLostAsync(stream, fight, c.Sobre);
                     Program.LogDebug($"[Fight] {c.Sobre.Id} loses {c.VidaQueSeVa} life " +
@@ -8751,6 +8830,8 @@ namespace Jondo.Unity.Server.Handlers
                     // The client drops the rows that fell off this frame by itself; what they gave
                     // goes out again, as for a dispel: the sheet here, the spell modifiers' hnd or
                     // hnk after the cast (BuffsQuitados).
+                    foreach (var vuelve in EstadosQueVuelven(c.Sobre, c.BuffsQuitados))
+                        Disparo(c.Sobre, vuelve, quienLanza);
                     foreach (var caido in c.BuffsQuitados)
                     {
                         if (caido.Estado != 0 && caido.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState
@@ -9275,6 +9356,8 @@ namespace Jondo.Unity.Server.Handlers
                 // Apaisement/Affection.
                 bool quitaApariencia = false;
                 bool quitaInvisibilidad = false;
+                foreach (var vuelve in EstadosQueVuelven(c.Sobre, c.BuffsQuitados))
+                    Disparo(c.Sobre, vuelve, quienLanza);
                 foreach (var quitado in c.BuffsQuitados)
                 {
                     await ATodosAsync(fight, new Game.FightEffectRemovedEvent(c.Sobre.Id, quitado.Numero));
@@ -9424,6 +9507,14 @@ namespace Jondo.Unity.Server.Handlers
                     await ChallengeWatcher.MidSpecialStateAddedAsync(stream, fight, c.Sobre, c.Buff.Estado);
                     await ChallengeWatcher.LateSpecialStateAddedAsync(stream, fight, c.Sobre, c.Buff.Estado);
                 }
+
+                // A 952 switching off a state that is put takes it away as far as anything waiting
+                // on it goes (EOFF), the first such row only; EstadosQueVuelven gives it back.
+                if (c.Buff.Estado != 0 && c.Efecto.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState
+                    && !c.Buff.Pendiente && c.Sobre.Buffs.EstaPuesto(c.Buff.Estado)
+                    && c.Sobre.Buffs.Puestos.Count(b => b.Estado == c.Buff.Estado && !b.Pendiente
+                                                      && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState) == 1)
+                    Disparo(c.Sobre, Managers.EffectEngine.AlQuitarseElEstado(c.Buff.Estado), quienLanza);
 
                 if (Managers.ForgelanceCombat.Is(c.Sobre)
                     && c.Buff.Estado == Managers.ForgelanceCombat.Disarmed
@@ -9966,13 +10057,120 @@ namespace Jondo.Unity.Server.Handlers
         private const int TopeDeDisparosEncadenados = 6;
 
         /// <summary>
+        /// Whether the trigger is a state's being put (EON/EACT) while a 952 holds that state off.
+        /// </summary>
+        /// <remarks>
+        /// A state switched off does not count, so its being put sets off nothing: the Sadida
+        /// temple's Horlemar (5965) is put vulnerable (1552) at the start and its glyphs switch that
+        /// off at once (15073); the EON1552 queued behind them handed the player the state the
+        /// Atrapapesadillas asks for (1527) in the first round. It goes off when the 952 falls
+        /// (<see cref="EstadosQueVuelven"/>).
+        /// </remarks>
+        internal static bool EstadoApagado(Fighter quien, string disparador)
+        {
+            int estado;
+            if (disparador.StartsWith("EON", StringComparison.Ordinal))
+            {
+                if (!int.TryParse(disparador.Substring(3), out estado)) return false;
+            }
+            else if (disparador.StartsWith("EACT", StringComparison.Ordinal))
+            {
+                if (!int.TryParse(disparador.Substring(4), out estado)) return false;
+            }
+            else return false;
+            return estado != 0 && quien.Buffs.Desactivado(estado);
+        }
+
+        /// <summary>
+        /// The triggers of the states the fallen rows give back: a 952 that held a state off, gone
+        /// while the state is still put, lets it count again, as if put now (EON and EACT).
+        /// </summary>
+        internal static List<string> EstadosQueVuelven(Fighter quien, IEnumerable<Buff> caidos)
+        {
+            var disparos = new List<string>();
+            foreach (int estado in caidos.Where(b => b.Estado != 0 && !b.Pendiente
+                                                    && b.EffectId == Jondo.Unity.World.Combat.EffectSupport.DisableState)
+                                         .Select(b => b.Estado).Distinct())
+            {
+                if (!quien.Buffs.TieneEstado(estado)) continue;
+                disparos.Add(Managers.EffectEngine.AlPonerseElEstado(estado));
+                disparos.Add(Managers.EffectEngine.AlActivarseElEstado(estado));
+            }
+            return disparos;
+        }
+
+        /// <summary>
         /// Fires one trigger on a fighter: what his attitudes and his hooked spells hold for it.
         /// The triggers a trigger sets off go the same way, and past a few levels deep they stop.
         /// </summary>
+        /// <summary>
+        /// A threshold (2872) that holds the life where it stands: the loss that reaches it goes
+        /// no further. Cuts <paramref name="pierde"/> down to it and returns the threshold crossed,
+        /// or null. Blows and the «-N% HP» that is no blow both stop there: the yokai of «De la
+        /// mano» puts one on himself and then loses all his life, and stays standing.
+        /// </summary>
+        /// <summary>
+        /// Does a threshold crossed go? Only when somebody waits on its crossing: a "TR" and the
+        /// spell that put it, in some row of the game. Guerra's Arsenal and Miseria change at theirs
+        /// (and those spells take theirs off themselves, 406 or 1406). One nobody waits on is a
+        /// floor that lasts: the yokai's 18789, «se laisse un seuil de 1PV (infini)», dies only
+        /// when healed up to its maximum (18790, "141 *v100").
+        /// </summary>
+        private static bool SeVaAlCruzarlo(Jondo.Unity.World.Fights.Buff umbral)
+            => AlguienEsperaElUmbral.GetOrAdd(umbral.HechizoOrigen, spell =>
+            {
+                try
+                {
+                    string tr = Managers.EffectEngine.AlCruzarElUmbral(spell);
+                    using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+                    connection.Open();
+                    using var command = connection.CreateCommand();
+                    command.CommandText = "SELECT EffectsJson FROM SpellLevels WHERE EffectsJson LIKE $p;";
+                    command.Parameters.AddWithValue("$p", "%" + tr + "%");
+                    using var reader = command.ExecuteReader();
+                    while (reader.Read())
+                        foreach (System.Text.RegularExpressions.Match m in System.Text.RegularExpressions.Regex.Matches(
+                                     reader.GetString(0), "\"triggers\"\\s*:\\s*\"([^\"]*)\""))
+                            if (m.Groups[1].Value.Split('|').Contains(tr)) return true;
+                    return false;
+                }
+                catch (Exception ex)
+                {
+                    Program.LogDebug($"[Fight] Could not look up who waits on threshold {spell}: {ex.Message}");
+                    return true;
+                }
+            });
+
+        private static readonly ConcurrentDictionary<int, bool> AlguienEsperaElUmbral = new();
+
+        private static Jondo.Unity.World.Fights.Buff UmbralQueFrena(FightInstance fight, Fighter target, ref int pierde)
+        {
+            if (pierde <= 0) return null;
+            foreach (var umbral in target.Buffs.Puestos
+                         .Where(b => b.EffectId == Managers.EffectEngine.Umbral && !b.Pendiente && b.Vivo(fight.RoundNumber))
+                         .OrderByDescending(b => b.Cuanto).ToList())
+            {
+                int suelo = Math.Max(1, (int)Math.Ceiling(target.MaxHP * umbral.Cuanto / 100.0));
+                // Already at the floor, the threshold still holds it there: the yokai of «De la mano»
+                // sits at 1 life of 2700 behind his own, «un seuil de 1PV (infini)», and the blows
+                // that found him there went through it and killed him.
+                if (target.CurrentHP < suelo || target.CurrentHP - pierde > suelo) continue;
+                pierde = target.CurrentHP - suelo;
+                Program.LogDebug($"[Fight] {target.Id} stays at its {umbral.Cuanto}% threshold ({suelo} life).");
+                return umbral;
+            }
+            return null;
+        }
+
         internal static async Task DispararAsync(NetworkStream stream, FightInstance fight,
                                                 Fighter quien, string disparador)
         {
             if (quien == null || !quien.IsAlive || string.IsNullOrEmpty(disparador)) return;
+            if (EstadoApagado(quien, disparador))
+            {
+                Program.LogDebug($"[Fight] Trigger {disparador} on {quien.Id} skipped: a 952 holds its state off.");
+                return;
+            }
             if (fight.TriggerDepth >= TopeDeDisparosEncadenados)
             {
                 Program.LogDebug($"[Fight] Trigger {disparador} on {quien.Id} discarded: " +
@@ -10519,12 +10717,15 @@ namespace Jondo.Unity.Server.Handlers
             // damage: 20% of the target's eroded HP", and against somebody untouched it does
             // nothing; against one who has had 300 of his cap eaten, it does 60.
             // Blows whose number is not the die grown by the caster: a share of a life, a fixed
-            // amount, a share of the blow that set them off, so much per point spent.
+            // amount, a share of the blow that set them off.
             bool deUnModo = Managers.EffectEngine.ModoDe(efecto.EffectId) != Managers.EffectEngine.ModoDeDano.Normal;
             // The eroded share is one of them too: Represalias' 20% of 300 eroded is 60, not 60
             // grown by the caster -- grown by a boss's 700 agility, Helada Mala's 35% of 980
             // eroded came out at 7,881.
-            bool deSuVida = deUnModo || Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
+            // Except so much per point spent: Patrurbacion's "10 earth damage per MP used" is a
+            // blow of the caster's element like any other and grows with his strength.
+            bool porPuntos = Managers.EffectEngine.ModoDe(efecto.EffectId) == Managers.EffectEngine.ModoDeDano.PorPuntos;
+            bool deSuVida = (deUnModo && !porPuntos) || Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
             if (deUnModo)
             {
                 baseDamage = Managers.EffectEngine.BaseDelModo(efecto, sacadoDelDado, caster, target, fight);
@@ -10817,21 +11018,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // A threshold (2872) holds the life where it stands: the blow that reaches it goes no
             // further, and the threshold goes -- setting off "TR" and the spell that put it.
-            Jondo.Unity.World.Fights.Buff umbralCruzado = null;
-            if (!fulmina && aplicado > 0)
-            {
-                foreach (var umbral in target.Buffs.Puestos
-                             .Where(b => b.EffectId == Managers.EffectEngine.Umbral && !b.Pendiente && b.Vivo(fight.RoundNumber))
-                             .OrderByDescending(b => b.Cuanto).ToList())
-                {
-                    int suelo = Math.Max(1, (int)Math.Ceiling(target.MaxHP * umbral.Cuanto / 100.0));
-                    if (target.CurrentHP <= suelo || target.CurrentHP - aplicado > suelo) continue;
-                    aplicado = target.CurrentHP - suelo;
-                    umbralCruzado = umbral;
-                    Program.LogDebug($"[Fight] {target.Id} stays at its {umbral.Cuanto}% threshold ({suelo} life).");
-                    break;
-                }
-            }
+            Jondo.Unity.World.Fights.Buff umbralCruzado = !fulmina ? UmbralQueFrena(fight, target, ref aplicado) : null;
 
             // The blow that finishes him: what fires on his death goes first, with him still
             // standing. If that finished him on its own -- a Polvo bomb blowing itself up --
@@ -10942,8 +11129,10 @@ namespace Jondo.Unity.Server.Handlers
             var danoDelDisparoAntes = fight.DanoDelDisparo;
             var inicialDelDisparoAntes = fight.DanoInicialDelDisparo;
             var elementoDelDisparoAntes = fight.ElementoDelDisparo;
+            var vidaQuitadaAntes = fight.VidaQuitadaPorElDisparo;
             fight.DanoDelDisparo = damage;
             fight.DanoInicialDelDisparo = null;
+            fight.VidaQuitadaPorElDisparo = aplicado;
             fight.ElementoDelDisparo = elemento;
             fight.TriggeringAttacker = caster;
             if (target.LeHanPegado)
@@ -10977,7 +11166,7 @@ namespace Jondo.Unity.Server.Handlers
             else if (aplicado > 0 && !fulmina)
                 await DispararLosDelGolpeAsync(stream, fight, caster, target, elemento, deCerca, damage,
                                                deHechizo: spell != 0);
-            if (umbralCruzado != null && target.IsAlive && target.Buffs.QuitarFila(umbralCruzado))
+            if (umbralCruzado != null && target.IsAlive && SeVaAlCruzarlo(umbralCruzado) && target.Buffs.QuitarFila(umbralCruzado))
             {
                 await ATodosAsync(fight, new Game.FightEffectRemovedEvent(target.Id, umbralCruzado.Numero));
                 await DispararAsync(stream, fight, target, Managers.EffectEngine.AlCruzarElUmbral(umbralCruzado.HechizoOrigen));
@@ -10985,6 +11174,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.TriggeringAttacker = null;
             fight.DanoDelDisparo = danoDelDisparoAntes;
             fight.DanoInicialDelDisparo = inicialDelDisparoAntes;
+            fight.VidaQuitadaPorElDisparo = vidaQuitadaAntes;
             fight.ElementoDelDisparo = elementoDelDisparoAntes;
 
             Program.LogDebug($"[Fight] {aplicado} damage to {target.Id} (computed {damage}); " +
@@ -11372,6 +11562,8 @@ namespace Jondo.Unity.Server.Handlers
                         if (!otro.Buffs.TieneEstado(estado))
                             await DispararAsync(stream, fight, otro, Managers.EffectEngine.AlQuitarseElEstado(estado));
                     }
+                    foreach (var vuelve in EstadosQueVuelven(otro, quitados))
+                        await DispararAsync(stream, fight, otro, vuelve);
                 }
             }
 
@@ -11405,6 +11597,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // The last of the Reina's jail monsters opens her jails.
             await Managers.GuildRaidReina.OnDeathAsync(stream, fight, muerto);
+            // Monsters bound to the one that fell take their row (the Sectarians' resistance).
+            await Managers.DeathBonds.OnDeathAsync(stream, fight, muerto);
 
             // An ally the players were there to protect has fallen: the fight is lost.
             if (fight.AlliesMustLive && muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
@@ -11604,14 +11798,16 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Whether a fighter stands in the way of sight on that cell: anybody alive but the one
         /// whose turn it is, who is planning where it will be and has left where it stood. In the
-        /// game a fighter blocks sight like a pillar does; without this a JondoBot shot through
+        /// game a non-invisible fighter blocks sight like a pillar does; without this a JondoBot shot through
         /// a summon or an ally as if the cell were empty.
         /// </summary>
         private static bool BlocksSight(FightInstance fight, int cell)
         {
             long planning = fight.CurrentFighter?.Id ?? 0;
             foreach (var fighter in TodosLosCombatientes(fight))
-                if (fighter.IsAlive && fighter.Id != planning && fighter.Occupies(cell)) return true;
+                if (fighter.IsAlive && fighter.Id != planning && fighter.Occupies(cell)
+                    && !Managers.MonsterTactics.IsInvisible(fighter))
+                    return true;
             return false;
         }
 
@@ -11799,6 +11995,7 @@ namespace Jondo.Unity.Server.Handlers
                     Id = spell,
                     Grade = grade,
                     Strips = StrippingRows(spell, grade),
+                    StripsThroughChild = StrippingRowsThroughChild(spell, grade),
                     Cost = data.APCost,
                     MinRange = data.MinRange,
                     MaxRange = data.MaxRange,
@@ -11867,6 +12064,18 @@ namespace Jondo.Unity.Server.Handlers
                             && NamesEnemies(e.TargetMask ?? "")
                             && Managers.SpellStates.Of(e.Value) is { } state
                             && (state.Invulnerable || state.InvulnerableMelee || state.InvulnerableRange))
+                .ToList();
+
+        /// <summary>
+        /// The stripping rows of the spells a cast throws (792 on cast: the child is the dice's
+        /// number, its grade the dice's side), each with the mask the throw asks of its aim.
+        /// </summary>
+        internal static IReadOnlyList<(string AimMask, Managers.SpellEffect Row)> StrippingRowsThroughChild(int spell, int grade)
+            => Managers.SpellEffects.De(spell, grade)
+                .Where(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.CastSpell
+                            && !e.ForClientOnly && e.DiceNum > 0
+                            && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(e => StrippingRows(e.DiceNum, Math.Max(1, e.DiceSide)).Select(row => (e.TargetMask ?? "", row)))
                 .ToList();
 
         /// <summary>
@@ -12858,6 +13067,20 @@ namespace Jondo.Unity.Server.Handlers
             // the moguis of a heap of filings beaten, the heap lets its handful be taken.
             if (won && fight.WinMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.WinMarks))
                 DatabaseManager.RememberElement(GameState.CharacterId, fight.WinMarks);
+            // Or the one a lost fight leaves («loseMarks»): the hunter gone back to be fetched.
+            if (!won && fight.LoseMarks != 0 && Network.SessionContext.State.ElementsUsed.Add(fight.LoseMarks))
+                DatabaseManager.RememberElement(GameState.CharacterId, fight.LoseMarks);
+
+            // And the items a win hands each winner (groups.json and npc_fights.json «winItems»): the
+            // markers of a per-player respawn, which hide the group from him until they wear off
+            // (items/lifetimes.json). One held is enough; a second would only restart nothing.
+            if (won)
+            {
+                foreach (int item in fight.WinItems)
+                {
+                    if (item > 0 && Managers.Equipment.HowMany(item) == 0) await Managers.Equipment.GiveAsync(session, item, 1);
+                }
+            }
 
             // And the written fight it chains to (npc_fights.json «then»), ready once he is back on
             // the map if he won; a lost fight ends the chain.
@@ -13843,6 +14066,21 @@ namespace Jondo.Unity.Server.Handlers
                     loot.TryGetValue(drop.Item, out int q);
                     loot[drop.Item] = q + 1;
                     Own(drop.Criterion, drop.Item);
+                }
+
+                // And what every monster of a level band drops (content/fights/level_drops.json): the
+                // soul splinters, which no monster table carries. Prospecting raises them like the
+                // monster's own table; the rate is read from the monster's level (Managers.LevelDrops).
+                foreach (var drop in Enumerable.Repeat(Managers.LevelDrops.For(monster.Level).ToList(), passes).SelectMany(t => t))
+                {
+                    double chance = AnomalyHandler.WithZoneBonus(Math.Min(100.0, drop.Percent * prospecting), zoneBonus);
+                    double probabilidad = extra > 0
+                        ? Math.Min(100.0, chance * (100.0 + extra) / 100.0)
+                        : chance;
+                    probabilidad = ServerSettings.ChanceWithBonus(WithAlmanax(probabilidad), ServerSettings.Current.DropBonusPercent);
+                    if (TirarPorcentaje() >= probabilidad) continue;
+                    loot.TryGetValue(drop.Item, out int q);
+                    loot[drop.Item] = q + 1;
                 }
 
                 // And the server's random loot (its settings), which the challenges and the drop

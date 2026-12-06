@@ -3836,7 +3836,7 @@
      "npc": 4821,
      "cell": 439,
      "orientation": 3,
-     "criterion": "(Qa=2064&Qo<14882)|(Qa=2064&Qo>14892&Qo<14893)",
+     "criterion": "(Qa=2064&Qo<14882)|(Qa=2064&Qo>14892&Qo<14893)|(Qa=2133&Qo>16080&Qo<16081)",
      "name": "Entropix",
      "kept": "authored in Jondo, not shown to the capturing character"
     }
@@ -8664,7 +8664,7 @@
      "npc": 1628,
      "cell": 313,
      "orientation": 1,
-     "criterion": "Qa=1770",
+     "criterion": "Qa=1770|Qa=2120",
      "name": "Xanamla",
      "kept": "authored in Jondo, not shown to the capturing character; its conversation only serves these quests: shown while one is under way"
     }
@@ -13813,7 +13813,7 @@
      "npc": 3520,
      "cell": 191,
      "orientation": 1,
-     "criterion": "Qa=1803",
+     "criterion": "Qa=1803&Qo>11753&Qo<11802",
      "name": "Max Louco",
      "kept": "quest [1803] sends the player to it on this map"
     }
@@ -21117,9 +21117,9 @@
      "npc": 4325,
      "cell": 356,
      "orientation": 1,
-     "criterion": "Qa=1960|Qa=1962|(Qf=1962&PZ=1)|Qa=2192|Qf=2192",
+     "criterion": "(Qf=1962&PZ=1)|Qa=2192|Qf=2192|Qa=1424|Qa=1725|Qa=1728|Qa=1960|Qa=1962|Qa=2420|Qa=2479",
      "name": "Fallanster",
-     "kept": "gives quest [2192] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "gives quest [2192] here; shown once it can be started (its start criterion), under way or done; also while a quest that sends the player to talk to him here is under way (1424, 1725, 1728, 1960, 1962, 2420, 2479)"
     }
    ]
   },
@@ -28335,7 +28335,7 @@
      "npc": 3855,
      "cell": 301,
      "orientation": 1,
-     "criterion": "(Qf=1858)|Qa=1859|Qf=1859",
+     "criterion": "(Qf=1858)|Qa=1858|Qa=1859|Qf=1859",
      "name": "Carlos Max",
      "kept": "gives quest [1859] here; shown once it can be started (its start criterion), under way or done"
     }

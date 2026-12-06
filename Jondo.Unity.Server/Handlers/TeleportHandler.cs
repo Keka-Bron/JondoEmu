@@ -65,11 +65,11 @@ namespace Jondo.Unity.Server.Handlers
             // Nor a plate gate that is itself the passage, while it stands shut: the Kralamoure's.
             if (!Managers.PlateGates.MayPass(sourceMapId, elementId))
             {
-                await Managers.PlateGates.TellShutAsync(stream);
+                await Managers.PlateGates.TellShutAsync(stream, sourceMapId);
                 Console.WriteLine($"[Teleport] Element {elementId} on {sourceMapId}: its gate is shut.");
                 await RefuseAsync(stream, elementId, skillId, route.SourceCellId, route.InteractiveType,
                                    Managers.PlateGates.IsGateElement(sourceMapId, elementId)
-                                       ? Managers.PlateGates.StateOf(sourceMapId) : 0);
+                                       ? Managers.PlateGates.StateOf(sourceMapId, elementId) : 0);
                 return;
             }
 
@@ -96,7 +96,7 @@ namespace Jondo.Unity.Server.Handlers
             // A gate's element is put back as it stands -- open --, not as an element at rest.
             await ReleaseAsync(stream, elementId, skillId, route.SourceCellId, route.InteractiveType,
                                Managers.PlateGates.IsGateElement(sourceMapId, elementId)
-                                   ? Managers.PlateGates.StateOf(sourceMapId) : 0);
+                                   ? Managers.PlateGates.StateOf(sourceMapId, elementId) : 0);
 
             // The same door to somewhere else while a quest says so: the smoke-filled bank.
             long toMap = route.DestinationMapId;

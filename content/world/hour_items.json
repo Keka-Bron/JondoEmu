@@ -1,0 +1,14 @@
+{
+  "_comment": [
+    "Items that belong to a part of the day and turn into the next one when their time is over.",
+    "Each cycle lists its items and the hour (server time, 0-23) each one starts at, in the same order.",
+    "Using an item of a cycle outside its hours swaps it for the item of the current hours first."
+  ],
+  "cycles": [
+    {
+      "items": [15921, 15922, 15923, 15924],
+      "from": [0, 6, 12, 18],
+      "why": "Flores de Lointemporal of quest 1589: each points (effect 1162, client map references 227-230) at one of the four maps of the Jour present where the agent stands for six hours (Dofus pour les noobs, «Disfonctionnement spatio-temporel»: she changes place every six hours). Their order in the day is INFERRED from the item order; the client carries no hours."
+    }
+  ]
+}

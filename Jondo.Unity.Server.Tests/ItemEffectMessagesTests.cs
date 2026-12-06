@@ -1,12 +1,42 @@
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Server.Mods;
+using Jondo.Unity.ServerMods;
 using Xunit;
 
 namespace Jondo.Unity.Server.Tests;
 
 public sealed class ItemEffectMessagesTests
 {
+    [Fact]
+    public void A_localized_item_note_can_go_first_without_changing_the_other_effects()
+    {
+        var unregister = ServerModHooks.Register<IItemEffectPresentation>(new TestNote());
+        var store = new Equipment.ItemEffect[]
+        {
+            new(210, 3, 0, 0), new(125, 347, 0, 0), new(-20_001, 50, 0, 0),
+            new(990, 0, 0, 0, "Old price"), new(988, 0, 0, 0, "Maker")
+        };
+        try
+        {
+            var messages = new ItemEffectMessages((_, value, _, _) => (EffectFields.AsNumber, value, 0, 0));
+            var view = messages.Effects(store, "es");
+            Assert.Equal(new[] { 990, 210, 125, 988 }, view.Select(e => e.Action));
+            Assert.Equal(new ObjectEffectCaseValueString("es:50"), view[0].EffectCase);
+            Assert.Equal(new ObjectEffectCaseValueInt(3), view[1].EffectCase);
+            Assert.Equal("Old price", store[3].Text);
+        }
+        finally { unregister(); }
+    }
+
+    private sealed class TestNote : IItemEffectPresentation
+    {
+        public ItemEffectPresentation? Present(int action, long value, string? text, string language)
+            => action == -20_001 ? new(990, $"{language}:{value}", First: true) :
+                action == 990 && text == "Old price" ? new(0) : null;
+    }
+
     [Fact]
     public void Internal_effects_are_omitted_and_nonempty_text_takes_precedence_over_numeric_shape()
     {

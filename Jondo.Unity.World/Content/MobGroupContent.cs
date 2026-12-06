@@ -59,6 +59,30 @@ namespace Jondo.Unity.World.Content
 
         public IReadOnlyList<MobMemberSpec> Members { get; init; } = Array.Empty<MobMemberSpec>();
 
+        /// <summary>
+        /// Who sees the group, in the client's criterion language; empty for everyone.
+        /// </summary>
+        /// <remarks>
+        /// Judged per character: a group only some can see is shown to them alone and only they
+        /// can attack it. Pandala's dead tanukis (quest 2198) are there for whoever holds the
+        /// Souffle d'airgile blessing and has not beaten them in the last hour:
+        /// <c>PO=23635&amp;PO!23631</c>.
+        /// </remarks>
+        public string Criterion { get; init; } = "";
+
+        /// <summary>
+        /// Items each winner is given when the fight against this group is won, one of each.
+        /// </summary>
+        /// <remarks>
+        /// The markers a per-player respawn is made of: the item is held, the criterion says
+        /// <c>PO!</c> it, the group is gone for that character until the item's lifetime ends
+        /// (items/lifetimes.json).
+        /// </remarks>
+        public IReadOnlyList<int> WinItems { get; init; } = Array.Empty<int>();
+
+        /// <summary>Why the group is where it is, kept across a save.</summary>
+        public string Why { get; init; } = "";
+
         public MobGroupKey Key => new MobGroupKey(MapId, GroupId);
 
         public override string ToString()
@@ -177,6 +201,9 @@ namespace Jondo.Unity.World.Content
                             ? Math.Clamp(facing.GetInt32(), 0, 7) : 1,
                         PlayerTurn = (int)Math.Clamp(Number(entry, "playerTurn"), 0, int.MaxValue),
                         Members = members,
+                        Criterion = Text(entry, "criterion"),
+                        WinItems = Numbers(entry, "winItems"),
+                        Why = Text(entry, "why"),
                     }, from);
                 }
             }
@@ -243,6 +270,16 @@ namespace Jondo.Unity.World.Content
                     // Saved as read: a save from the Studio used to drop them.
                     if (group.Orientation != 1) writer.WriteNumber("orientation", group.Orientation);
                     if (group.PlayerTurn > 0) writer.WriteNumber("playerTurn", group.PlayerTurn);
+                    if (group.Criterion.Length > 0) writer.WriteString("criterion", group.Criterion);
+                    if (group.WinItems.Count > 0)
+                    {
+                        writer.WritePropertyName("winItems");
+                        writer.WriteStartArray();
+                        foreach (int item in group.WinItems) writer.WriteNumberValue(item);
+                        writer.WriteEndArray();
+                    }
+
+                    if (group.Why.Length > 0) writer.WriteString("why", group.Why);
 
                     writer.WritePropertyName("members");
                     writer.WriteStartArray();
@@ -282,6 +319,24 @@ namespace Jondo.Unity.World.Content
         private static long Number(JsonElement element, string name)
             => element.TryGetProperty(name, out var value) && value.TryGetInt64(out long number) ? number : 0;
 
+        private static string Text(JsonElement element, string name)
+            => element.TryGetProperty(name, out var value) && value.ValueKind == JsonValueKind.String
+                ? (value.GetString() ?? "").Trim() : "";
+
+        private static IReadOnlyList<int> Numbers(JsonElement element, string name)
+        {
+            if (!element.TryGetProperty(name, out var array) || array.ValueKind != JsonValueKind.Array)
+                return Array.Empty<int>();
+
+            var numbers = new List<int>();
+            foreach (var value in array.EnumerateArray())
+            {
+                if (value.TryGetInt32(out int number) && number > 0) numbers.Add(number);
+            }
+
+            return numbers;
+        }
+
         private static readonly string[] DefaultComment =
         {
             "Monster groups put somewhere on purpose, and Ankama's own taken away.",
@@ -300,6 +355,13 @@ namespace Jondo.Unity.World.Content
             "The level of a member is not written down. It follows from the monster and the grade,",
             "the server works it out, and a second copy of a derived number goes stale the day a",
             "grade table changes.",
+            "",
+            "Optional per group:",
+            "  \"criterion\": \"PO=23635&PO!23631\"  who sees it, judged per character; the others",
+            "                                    are not sent it and cannot attack it.",
+            "  \"winItems\": [ 23631 ]             given to each winner; with a PO! criterion and a",
+            "                                    lifetime in items/lifetimes.json, a per-player respawn.",
+            "  \"why\": \"...\"                     where the placement comes from.",
         };
     }
 }

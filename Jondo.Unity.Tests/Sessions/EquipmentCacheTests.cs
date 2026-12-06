@@ -104,6 +104,21 @@ namespace Jondo.Unity.Tests.Sessions
         }
 
         [Fact]
+        public void A_weapon_counts_as_held_only_in_the_weapon_slot()
+        {
+            // «Vaincre seul et à mains nues»: a weapon in the bag leaves the hands bare.
+            var session = GameSession.SinSocket();
+            using (SessionContext.Push(session))
+            {
+                const long uid = 654322;
+                Equipment.Add(uid, template: 1, quantity: 1, 35, "[]");
+                Assert.False(Equipment.HoldsWeapon);
+                Equipment.Add(uid + 1, template: 2, quantity: 1, Equipment.WeaponSlot, "[]");
+                Assert.True(Equipment.HoldsWeapon);
+            }
+        }
+
+        [Fact]
         public void A_slot_in_the_bag_is_not_worn_however_low_its_number()
         {
             // The rule the three writers of this cache used to disagree on. Two of them called

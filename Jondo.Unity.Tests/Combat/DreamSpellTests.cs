@@ -123,6 +123,25 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(scene.Mob.Buffs.Puestos, b => b.EffectId == 2872);
         }
 
+        /// <summary>
+        /// A threshold also stops life lost without a blow (1048): the yokai of «De la mano» (spell
+        /// 18789) lays a 1-life threshold and then loses 100 % of its life, and must stay on 1. No
+        /// spell waits on that threshold being crossed (no TR18789), so it stays for the whole fight.
+        /// </summary>
+        [Fact]
+        public async Task A_threshold_stops_a_percent_life_loss()
+        {
+            await using var scene = await SetUpAsync(8_996_071);
+            if (scene == null) return;
+
+            using (SessionContext.Push(scene.Pipe.Session))
+                await FightHandler.CastAtAsync(scene.Pipe.ToClient, scene.Fight, scene.Mob, 18789, 1, scene.Mob.CellId);
+
+            Assert.True(scene.Mob.IsAlive);
+            Assert.Equal(1, scene.Mob.CurrentHP);
+            Assert.Contains(scene.Mob.Buffs.Puestos, b => b.EffectId == EffectEngine.Umbral);
+        }
+
         /// <summary>A dream spell the fight's dream does not hold is not cast: nothing spent, nothing done.</summary>
         [Fact]
         public async Task A_dream_spell_not_held_is_refused()

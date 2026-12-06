@@ -2796,6 +2796,37 @@
       "why": "D'Arratagnan waiting at the Pantry's door while you go in. INFERRED cell: by Rata Plin."
     },
     {
+      "map": 112204547,
+      "npc": 2047,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1327",
+      "why": "Count Harebourg on top of his tower only while «1327» is under way: its objectives 7464 (show him item 14018) and 7466 (talk to him) are the only ones that name him there. The quest catalogue's base layer placed him for everyone, and every winner of the dungeon found him standing by the exit."
+    },
+    {
+      "map": 112204547,
+      "npc": 2051,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=1327|(Qf=1327&Qa!1328&Qf!1328)",
+      "why": "Jiva on top of Count Harebourg's tower while «1327» is under way (its last objective, 7468, is to talk to her there) and until she has handed out «1328». The base layer placed her for everyone."
+    },
+    {
+      "map": 112204547,
+      "npc": 2052,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2049",
+      "why": "Djaul on top of Count Harebourg's tower only while «2049» is under way (its objective 14667 is to talk to him there). The base layer placed him for everyone."
+    },
+    {
+      "map": 112204547,
+      "npc": 2008,
+      "cell": 313,
+      "orientation": 1,
+      "why": "Dorleans on the top of Count Harebourg's tower, where the winners stand after the Count: his template carries the message for that place (15329) and the reply that leads out (18021), and nobody else in the room offers a way out; the client shows no «leave the dungeon» button there because the map is not in its dungeon's room list. INFERRED cell: a walkable one beside the winners' arrival cell (300)."
+    },
+    {
       "map": 224137218,
       "npc": 6807,
       "cell": 384,
@@ -5267,7 +5298,7 @@
       "npc": 5570,
       "cell": 330,
       "orientation": 1,
-      "criterion": "(Qa=2150&Qo<16368)|(Qa=2150&Qo>16512&Qo<16385)",
+      "criterion": "(Qa=2150&Qo<16368)|(Qa=2150&Qo>16512&Qo<16385)|(Qa=2200&Qo<16975)|(Qa=2200&Qo>16977&Qo<16979)|(Qf=2180&PL>179&PO=23237&PO=23408&Qa!2200&Qf!2200)",
       "why": "Pandawelo in the Ether, the crossing of the worlds [21,-33], during «En la encrucijada de los mundos» (2150): in the vision until heard (16368), and again after the Pandasahi or Pandaporo (16512) until Orukam has spoken (16385). Dofus pour les noobs («À la croisée des mondes»). INFERRED cell: the walkable middle of the Ether's rock, between the two flames."
     },
     {
@@ -7905,6 +7936,7 @@
       "npc": 5843,
       "cell": 205,
       "orientation": 3,
+      "criterion": "(Qa!2180&Qa!2198)|(Qa=2180&Qf=2198)",
       "why": "Kumijo in the post-boss room of the Casa de los Espíritus (Dofus pour les noobs, «Quand les esprits s'échauffent»). INFERRED cell: beside the tent where the drawing of the map shows the kitsune."
     },
     {
@@ -10584,8 +10616,7 @@
       "map": 208408578,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2154&Qo>16556",
-      "why": "Funoroshi stands in the room after the boss (208408578) once the boss is beaten (16556); INFERRED cell, a walkable one; DPLN."
+      "why": "Funoroshi stands in the room after the boss (208408578) once the boss is beaten (16556); INFERRED cell, a walkable one; DPLN. He stands there for every winner: he is the dungeon's exit-room NPC (content/world/dungeon_exits.json) and his «leave» is the only way out of the room."
     },
     {
       "map": 235669504,
@@ -10935,7 +10966,7 @@
       "map": 209454084,
       "cell": 316,
       "orientation": 1,
-      "criterion": "Qa=2179&Qo>16804&Qo<16806",
+      "criterion": "(Qa=2179&Qo>16804&Qo<16806)|(Qa=2180&Qo>16866&Qo<16868)",
       "why": "Zoyo in the Lenald house [22,-28] (16805). INFERRED cell, walkable. Dofus pour les noobs («Maudite disparition»)"
     },
     {
@@ -10980,6 +11011,1784 @@
       "orientation": 1,
       "criterion": "Qa=2517&Qo>19391",
       "why": "Animal spirit (7715) after the prayer at the Bowl of Vengeance (2517 19391, Dofus pour les noobs, «La proie des vérités»): it gives 2531. The derived spawn's parenthesised OR criterion did not show it in the harness; this row repeats it as a plain AND. INFERRED: same cell as the derived spawn."
+    },
+    {
+      "map": 145097730,
+      "npc": 2682,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1588&Qo>9110&Qo<9114",
+      "why": "Grozilla del pasado (2682), the chronomaly of [2,7] (1588 9112-9114, Dofus pour les noobs, «Anomalies temporelles»: «Montez d'une map afin de trouver le premier monstre du passé»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 144966914,
+      "npc": 2683,
+      "cell": 235,
+      "orientation": 1,
+      "criterion": "Qa=1588&Qo>9114&Qo<9368",
+      "why": "Primeval (2683), the second being of the past at [4,5] beside the tree (1588 9116-9368, Dofus pour les noobs, «Anomalies temporelles»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235536897,
+      "npc": 7758,
+      "cell": 258,
+      "orientation": 1,
+      "why": "Village guard (7758), the left one at the Rhoarim village entrance [10,5] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235536897,
+      "npc": 7769,
+      "cell": 261,
+      "orientation": 1,
+      "why": "Village guard (7769), the right one at the Rhoarim village entrance [10,5] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235405824,
+      "npc": 7714,
+      "cell": 316,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Grateful beast-tamer (7714) at [12,4], praying beside the antilope skull (Dofus pour les noobs, «Un hôte de marque»). Cell chosen on the walkable cells next to the skull element."
+    },
+    {
+      "npc": 2359,
+      "map": 130025985,
+      "cell": 383,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo<8365&PO!15294",
+      "why": "Agent Mable next to Gladis in the Travellers' tower [-22,-24] until she is escorted (Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "npc": 2391,
+      "map": 129238018,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8364&Qo<8366",
+      "why": "The lone Koffrefor of [-3,-2] (8365; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "npc": 2392,
+      "map": 129237507,
+      "cell": 260,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8365&Qo<8367",
+      "why": "One of the three Koffrefors of the small group at [-4,-1] (8366; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2396,
+      "map": 129237507,
+      "cell": 291,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8365&Qo<8367",
+      "why": "One of the three Koffrefors of the small group at [-4,-1] (8366; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2394,
+      "map": 129236993,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2398,
+      "map": 129236993,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "npc": 2403,
+      "map": 129236993,
+      "cell": 244,
+      "orientation": 1,
+      "criterion": "Qa=1487&Qo>8366&Qo<8368",
+      "why": "One of the Koffrefors of the column at [-5,-3] (8367; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cells, walkable."
+    },
+    {
+      "map": 235405312,
+      "npc": 7753,
+      "cell": 299,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Apprentice spit-roaster (7753) at [11,4] beside the roasting spit (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235930626,
+      "npc": 7754,
+      "cell": 310,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Drum-maker (7754) in his tent at [10,3] (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "npc": 2359,
+      "map": 131597312,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=1487&((Qo>8364&Qo<8368&PO!15294)|(Qo>8367&Qo<8369))",
+      "why": "Agent Mable at the outpost [-1,-1]: where she is picked up again if lost, and where she is thanked once the three fights are won (8368; Dofus pour les noobs («Elle va finir par se faire coffrer»)). INFERRED cell, walkable."
+    },
+    {
+      "map": 235405569,
+      "npc": 7755,
+      "cell": 246,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Old bone-reader (7755) at [11,3] beside her divination bowl (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235406081,
+      "npc": 7756,
+      "cell": 296,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Vengeful lioness (7756) at [12,3] (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235929602,
+      "npc": 7756,
+      "cell": 310,
+      "orientation": 3,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "The vengeful lioness (7756) beside Vhassir inside the tent she leads the player to (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 235929602,
+      "npc": 7757,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "Qa=2532|Qf=2532",
+      "why": "Vhassir the Brutal (7757) in her tent (Dofus pour les noobs, «Un hôte de marque»)."
+    },
+    {
+      "map": 236716546,
+      "npc": 7702,
+      "cell": 255,
+      "orientation": 3,
+      "why": "The Despedazadora (7702) at her altar after her defeat (Dofus pour les noobs, «Un hôte de marque»): the winners stay and talk to her before leaving. She stands there for every winner: she is the dungeon's exit-room NPC (content/world/dungeon_exits.json) and her «leave» is the only way out of the altar."
+    },
+    {
+      "map": 145228299,
+      "npc": 2707,
+      "cell": 356,
+      "orientation": 1,
+      "why": "Buhospokus (2707), lord of the Grambubo brotherhood, in the outpost's first room [1,6]; the capture of this map did not list him (1594 9372, Dofus pour les noobs, «C'est quoi ton 06 ?»)."
+    },
+    {
+      "map": 145228299,
+      "npc": 2647,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Lieutenant Braylle (2647) on the room left of Rita [1,6] (1594 9378, Dofus pour les noobs, «C'est quoi ton 06 ?»); cell from the derived placement."
+    },
+    {
+      "map": 145228295,
+      "npc": 2688,
+      "cell": 342,
+      "orientation": 1,
+      "why": "Rita Fulmetal (2688) beside Agent Pascual (1594 9377, 1595 9159, Dofus pour les noobs, «C'est quoi ton 06 ?»). Cell INFERRED."
+    },
+    {
+      "map": 144441344,
+      "npc": 2757,
+      "cell": 370,
+      "orientation": 1,
+      "why": "Agent Genda/Da (2757) at the cave entrance of Futuros Inciertos [3,-4] (1594 9384, Dofus pour les noobs, «C'est quoi ton 06 ?»); cell from the derived placement."
+    },
+    {
+      "map": 235406083,
+      "npc": 7759,
+      "cell": 287,
+      "orientation": 3,
+      "why": "Royal guard (7759) at the royal hut, [13,2] (Dofus pour les noobs, «Trois cœurs, un roi»). Cell chosen on the walkable cells beside the hut."
+    },
+    {
+      "map": 235536896,
+      "npc": 7759,
+      "cell": 275,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19405&Qo<19407",
+      "why": "Royal guard (7759) at [10,4] who lets the player down to the Windy Point (Dofus pour les noobs, «Trois cœurs, un roi»: «Il faut parler au Garde Royal pour descendre sur la Pointe venteuse»)."
+    },
+    {
+      "map": 235930624,
+      "npc": 7760,
+      "cell": 356,
+      "orientation": 1,
+      "criterion": "Qa=2518",
+      "why": "King Lheoden (7760) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235930624,
+      "npc": 7761,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=2518&Qo<19405",
+      "why": "Grimaslan (7761), the king's counsellor, in the royal hut until the challenge (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235930624,
+      "npc": 7762,
+      "cell": 342,
+      "orientation": 3,
+      "criterion": "Qa=2518",
+      "why": "Shaman Sekismeth (7762) in the royal hut (Dofus pour les noobs, «Trois cœurs, un roi»). Cell INFERRED."
+    },
+    {
+      "map": 235929600,
+      "npc": 7762,
+      "cell": 354,
+      "orientation": 1,
+      "criterion": "Qa=2518",
+      "why": "Shaman Sekismeth (7762) in her own hut at [11,3], in a trance (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 235538177,
+      "npc": 7761,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19405&Qo<19406",
+      "why": "Grimaslan (7761) in the Circle of Strife, Windy Point, awaiting the duel (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 235538177,
+      "npc": 7771,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19406&Qo<19407",
+      "why": "Grimaslan after the duel (7771, changed look), who talks about the Black Fire (Dofus pour les noobs, «Trois cœurs, un roi»)."
+    },
+    {
+      "map": 145229319,
+      "npc": 2687,
+      "cell": 356,
+      "orientation": 1,
+      "why": "Elvis Hir (2687, the guide's Elvis Irr) at the outpost's first map [1,6], where 1595 starts (Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
+    },
+    {
+      "map": 145229323,
+      "npc": 2688,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=1595&((Qo>9166&Qo<9168)|(Qo>9171&Qo<9175))",
+      "why": "Rita Fulmetal (2688) threatened by the horademons on the corporal's map (1595 9167, 9173, 9174, Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
+    },
+    {
+      "map": 235799814,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19410",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at Kabombz [23,26] (osteomancer's mark; the Corrupted family, «Arbre de mort») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19410 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 235146240,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19411",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at zarbivores [5,12] (tamer's mark; the Wretched family, «Sentence de la Balance») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19411 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 235536897,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19412",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at Leosas and Leodas [10,5] (both marks; the Enslaved family, «Fers de la Tyrannie») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19412 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 234751491,
+      "npc": 7793,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo<19413",
+      "why": "Lost spirit (7793) of «La sagrada unión» (2533) at travellers and Douzians [1,17] (drummer's mark; the Bloodthirsty family, «Trône de sang») (Dofus pour les noobs, «L'union sacrée»): visible until its objective 19413 is ticked. Cell inferred (map centre)."
+    },
+    {
+      "map": 234623758,
+      "npc": 7796,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2533&Qo>19410&Qo>19411&Qo>19412&Qo>19413&Qo<19414",
+      "why": "Lost spirit (7796) in the Giant Fang cave [7,12] (2533 19414, Dofus pour les noobs, «L'union sacrée»): shown once the four other bonds are restored. Cell inferred."
+    },
+    {
+      "map": 235799814,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19410",
+      "why": "Rhoarim spirit (7795) that appears once objective 19410 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235146240,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19411",
+      "why": "Rhoarim spirit (7795) that appears once objective 19411 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235536897,
+      "npc": 7795,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19412",
+      "why": "Rhoarim spirit (7795) that appears once objective 19412 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235536897,
+      "npc": 7794,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qo>19412",
+      "why": "Rhoarim spirit (7794) that appears once objective 19412 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 234751491,
+      "npc": 7794,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19413",
+      "why": "Rhoarim spirit (7794) that appears once objective 19413 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 234623758,
+      "npc": 7797,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qo>19414",
+      "why": "Rhoarim spirit (7797) that appears once objective 19414 of 2533 is done, to show the bond is back (Dofus pour les noobs, «L'union sacrée»): nothing to do with it. Cell inferred."
+    },
+    {
+      "map": 235538177,
+      "npc": 7771,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2518&Qo>19406&Qo<19407",
+      "why": "Grimaslan freed of the Black Fire (7771) at the Circle of Strife after the duel (2518 19407, Dofus pour les noobs, «Trois cœurs, un roi»): same place as the fighting one. Cell inferred."
+    },
+    {
+      "map": 145228295,
+      "npc": 2689,
+      "cell": 370,
+      "orientation": 1,
+      "why": "Agente de seguridad (2689) guarding the workshop of the outpost [2,6] (1596 9180, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144966658,
+      "npc": 2692,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9189&Qo<9190)|(Qo>9193&Qo<9195))",
+      "why": "Trentytres de avanzadilla (2692, the guide's Trantroa) at the stabiliser [4,7] (1596 9189/9193, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144965634,
+      "npc": 2691,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9185&Qo<9186)|(Qo>9187&Qo<9188)|(Qo>9191&Qo<9192))",
+      "why": "Sieth de avanzadilla (2691) waiting at [3,7] (1596 9186, 9188, 9192, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED, on the open floor beside the arrival cell."
+    },
+    {
+      "map": 144965634,
+      "npc": 2688,
+      "cell": 270,
+      "orientation": 1,
+      "criterion": "Qa=1596&((Qo>9188&Qo<9189)|(Qo>9192&Qo<9193))",
+      "why": "Rita Fulmetal (2688) after the fight at [3,7] (19147, Dofus pour les noobs, «Tout ce qu'il te faut, c'est tuer»). Cell INFERRED."
+    },
+    {
+      "map": 144441344,
+      "npc": 2758,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo<9351",
+      "why": "Sapo temporal (2758) the character chases (1602 9351, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9351&Qo<9356",
+      "why": "Sapo temporal (2758) the character chases (1602 9353/9355, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 145491968,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9355&Qo<9359",
+      "why": "Sapo temporal (2758) the character chases (1602 9357/9358, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144968704,
+      "npc": 2758,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1602&Qo>9358&Qo<9362",
+      "why": "Sapo temporal (2758) the character chases (1602 9360/9361, Dofus pour les noobs, «Demain ne meurt jamais»). Cell INFERRED."
+    },
+    {
+      "map": 144704772,
+      "npc": 2685,
+      "cell": 554,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh<6",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144705794,
+      "npc": 2685,
+      "cell": 551,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>5&Sh<12",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144706560,
+      "npc": 2685,
+      "cell": 364,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>11&Sh<18",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144837636,
+      "npc": 2685,
+      "cell": 167,
+      "orientation": 1,
+      "criterion": "Qa=1589&Sh>17",
+      "why": "Agent Laurelén during «Disfunción espaciotemporal» (1589): she changes place every six hours (Dofus pour les noobs, «Failles spatio-temporelles»). The four maps and cells are the client's map references 227-230, the Flores de Lointemporal 15921-15924 point at them; the order in the day is INFERRED."
+    },
+    {
+      "map": 144703488,
+      "npc": 2685,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa!1589",
+      "why": "Agent Laurelén's native cell of the Present Day [3,1]; while «Disfunción espaciotemporal» (1589) is under way she moves every six hours instead."
+    },
+    {
+      "map": 144967680,
+      "npc": 2727,
+      "cell": 217,
+      "orientation": 1,
+      "criterion": "Qa=1590&Qo>9139&Qo<9142",
+      "why": "Dofus pour les noobs («Déchirures temporelles»): the creature of another time on the past [5,6], at the top of the tree pool beside the plinth in the guide's dialogue picture. Cell 217 INFERRED from that picture (about one cell)."
+    },
+    {
+      "map": 145228295,
+      "npc": 2702,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9230&Qo<9236",
+      "why": "Agent Daniels (2702) beside the outpost workshop [2,6] (Dofus pour les noobs, «Futur antérieur»: «Parlez à l'Agent Daniels»). INFERRED cell: open floor beside Rita."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9235&Qo<9241",
+      "why": "Agent Daniels (2702) at Doc's side once he has been led there (Dofus pour les noobs, «Futur antérieur»: «Présentez l'agent du Futur au Doc»). INFERRED cell: open floor next to the Doc."
+    },
+    {
+      "map": 145229323,
+      "npc": 2703,
+      "cell": 345,
+      "orientation": 1,
+      "criterion": "Qa=1597&Qo>9237&Qo<9239",
+      "why": "The Vindictive Fugitive (2703) who appears at Doc's side (Dofus pour les noobs, «Futur antérieur»: «un ordre d'Égarés apparaît»). INFERRED cell: open floor."
+    },
+  {"map": 209981442, "npc": 5828, "cell": 301, "orientation": 1, "criterion": "(Qa=2179&Qo>16818&Qo<16825)|Qf=2179", "why": "Shogun Tofugawa in Sala 5 of his tomb (2179, 16820 and 16824). INFERRED cell."},
+    {
+      "map": 144703488,
+      "npc": 2702,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9262&Qo<9268",
+      "why": "Agent Daniels (2702) on the aggression's map (Dofus pour les noobs, «Guerre temporelle»: «toujours sur la même map»), once Laurelín is there. INFERRED cell: open floor."
+    },
+    {
+      "map": 144837890,
+      "npc": 2702,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9266&Qo<9269",
+      "why": "Agent Daniels (2702) at Trentytrés' place [0,0] (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144441344,
+      "npc": 2712,
+      "cell": 371,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9269&Qo<9272",
+      "why": "Vintydós extralúcido (2712) at Futuros Inciertos [3,-4]: the follower's talk (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+    {
+      "map": 144443650,
+      "npc": 2712,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9271&Qo<9275",
+      "why": "Vintydós extralúcido (2712) at [5,-5] (Dofus pour les noobs, «Guerre temporelle»): talk, then the fight's start and the talk after it. INFERRED cell."
+    },
+    {
+      "map": 145229323,
+      "npc": 2712,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9274&Qo<9277",
+      "why": "Vintydós extralúcido (2712) at the outpost [1,-6] (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+    {
+      "map": 145228299,
+      "npc": 2712,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1598&Qo>9276&Qo<9392",
+      "why": "Vintydós extralúcido (2712) at the outpost's first room [1,6] beside Buhospokus (Dofus pour les noobs, «Guerre temporelle»). INFERRED cell."
+    },
+  {"map": 210243586, "npc": 5830, "cell": 343, "orientation": 1, "criterion": "(Qa=2198&Qf!2198)|(Qa=2180&Qf!2198)", "why": "Kumijo (the quest's template 5830) in the post-boss room of the Casa de los Espiritus while 2180/2198 are under way; the other template 5843 stands there otherwise. INFERRED cell."},
+    {
+      "map": 144443396,
+      "npc": 2725,
+      "cell": 373,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9289&Qo<9292",
+      "why": "Silikarisko (2725) in the Malhechor's room, beside him (Dofus pour les noobs, «L'étendue Gödelique»). INFERRED cell: open floor."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9291&Qo<9293",
+      "why": "Agent Daniels (2702) at the outpost [1,6] (Dofus pour les noobs, «L'étendue Gödelique»: «Rendez-vous en [1,6] à l'avant-poste pour parler à l'Agent Daniels»). INFERRED cell: open floor next to the Doc."
+    },
+    {
+      "map": 145229323,
+      "npc": 2702,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1599&Qo>9306&Qo<9307",
+      "why": "Agent Daniels (2702) at the outpost [1,6] for the last talk of 1599 (Dofus pour les noobs, «L'étendue Gödelique»). INFERRED cell as above."
+    },
+  {"map": 207624194, "npc": 5675, "cell": 301, "orientation": 1, "criterion": "Qa=2198&Qo<16780", "why": "Samurai Khu beside the Daimya in the bamboo palace [22,-29] (2198 16778, Dofus pour les noobs «Jusqu'à leur dernier soupir»). INFERRED cell."},
+  {"map": 209457158, "npc": 5821, "cell": 259, "orientation": 1, "criterion": "Qa=2198", "why": "The old kozaru of the wind temple [23,-36] (2198 16781 and later). INFERRED cell."},
+  {"map": 209192707, "npc": 5822, "cell": 253, "orientation": 1, "criterion": "Qa=2198&Qo>16780&Qo<16783", "why": "The mountain woman of Airedala [22,-35] harassed by kozarus (2198 16782). INFERRED cell."},
+  {"map": 209454082, "npc": 5854, "cell": 288, "orientation": 1, "criterion": "", "why": "Namabiru of the Cemetery Inn [36,-43]; she sells «Dernière pour la route» (23595) for 2000 kamas (2198). INFERRED cell."},
+  {"map": 207618062, "npc": 5909, "cell": 289, "orientation": 1, "criterion": "Qa=2198&Qo>16782", "why": "The Akwalique anonyme of the Osakwa Inn [20,-20] (2198 rain jars). INFERRED cell."},
+  {"map": 204999172, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23636", "why": "Rain jar of 2198 (marker 23636): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204998146, "npc": 5908, "cell": 289, "orientation": 1, "criterion": "PO=23641&PO!23637", "why": "Rain jar of 2198 (marker 23637): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204997120, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23638", "why": "Rain jar of 2198 (marker 23638): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204998913, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23639", "why": "Rain jar of 2198 (marker 23639): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+  {"map": 204997891, "npc": 5908, "cell": 289, "orientation": 1, "criterion": "PO=23641&PO!23640", "why": "Rain jar of 2198 (marker 23640): seen only under the Ojo de lluvia blessing and until emptied. INFERRED cell."},
+    {
+      "map": 201066497,
+      "npc": 5263,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5263 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201066498,
+      "npc": 5264,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5264 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201064450,
+      "npc": 5265,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15192&Qo<15194",
+      "why": "Ouginak slave 5265 in Tusok's nightmare (Dofus pour les noobs, «Cauchemars prémonitoires»), at the slave map the guide names. INFERRED cell: open floor."
+    },
+    {
+      "map": 201064960,
+      "npc": 3869,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15191&Qo<15194",
+      "why": "Tusok at the entrance of his dream, [-34,30] (Dofus pour les noobs, «Cauchemars prémonitoires»: «devant Rodak»). INFERRED cell: open floor."
+    },
+    {
+      "map": 99352588,
+      "npc": 4644,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15191&Qo<15198",
+      "why": "Valdi Vivaplata at the miners' workshop [3,29] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201065988,
+      "npc": 4644,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15197",
+      "why": "Valdi at the entrance of her dream (Dofus pour les noobs, «Cauchemars prémonitoires»: «reparlez à Valdi»). Map INFERRED (the far end of the dream's row of maps); INFERRED cell: open floor."
+    },
+    {
+      "map": 201064453,
+      "npc": 5266,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15196",
+      "why": "Ralag Vivaplata at [-5,9] of the dream, assailed by bworks (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201064964,
+      "npc": 5266,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15194&Qo<15196",
+      "why": "Ralag Vivaplata at [-4,8] of the dream, facing a new group of bworks (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+  {"map": 204997891, "npc": 5908, "cell": 290, "orientation": 1, "criterion": "PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640) moved one cell: cell 289 never showed on this map. INFERRED cell. INFERRED cell."},
+  {"map": 204997891, "npc": 5908, "cell": 291, "orientation": 1, "criterion": "Qa=2198&PO=23641&PO!23640", "why": "Rain jar 5 of 2198 (marker 23640). The criterion names the quest because the map's official listing is empty and would erase a quest-less authored row. INFERRED cell. INFERRED cell."},
+    {
+      "map": 173670912,
+      "npc": 3704,
+      "cell": 359,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Iz-To at Saharach [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201068548,
+      "npc": 3704,
+      "cell": 359,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Iz-To at the entrance of his dream [12,-65] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201070594,
+      "npc": 5275,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Sacred well at [13,-66] of the dream (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201070594,
+      "npc": 5274,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Troll shaman at [13,-66], same map as the well (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 164103168,
+      "npc": 3449,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15204",
+      "why": "Siluate at [-27,-34] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201067015,
+      "npc": 3449,
+      "cell": 259,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15204",
+      "why": "Siluate at the entrance of his dream [-27,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201067014,
+      "npc": 5279,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick miaumiau at [-27,-38] (Dofus pour les noobs, «Cauchemars prémonitoires»: «Familier chacha»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201066502,
+      "npc": 5281,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick bwak at [-28,-38] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 201065991,
+      "npc": 5280,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15200&Qo<15203",
+      "why": "Sick wabbit at [-29,-37] (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor."
+    },
+    {
+      "map": 200804356,
+      "npc": 5132,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15205&Qo<15207",
+      "why": "The Horlemar appears in the oneiric lands once the four stones are in the crucible (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell: open floor near the crucible."
+    },
+  {"map": 207619084, "npc": 5848, "cell": 328, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23631", "why": "Tanuki mort de fatigue of 2198 (marker 23631): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 207620108, "npc": 5848, "cell": 286, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23632", "why": "Tanuki mort de fatigue of 2198 (marker 23632): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 205259777, "npc": 5848, "cell": 331, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23633", "why": "Tanuki mort de fatigue of 2198 (marker 23633): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+  {"map": 205260800, "npc": 5848, "cell": 314, "orientation": 1, "criterion": "Qa=2198&Qo>16782&PO=23635&PO!23634", "why": "Tanuki mort de fatigue of 2198 (marker 23634): seen only under the Souffle d'airgile blessing and until its fight is won. INFERRED cell. INFERRED cell."},
+    {
+      "map": 200804356,
+      "npc": 4638,
+      "cell": 263,
+      "orientation": 3,
+      "criterion": "Qa=2097&Qo>15203&Qo<15206",
+      "why": "Draconiros in his human form beside his dragon form (5130, native at cell 262) before the Horlemar (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell."
+    },
+  {"map": 206832133, "npc": 5823, "cell": 288, "orientation": 1, "criterion": "Qa=2198&Qo>16784", "why": "Lantern of Externam at the start of the road of the dead [35,-40] (2198 16785). INFERRED cell. INFERRED cell."},
+  {"map": 207094272, "npc": 5824, "cell": 290, "orientation": 1, "criterion": "Qa=2198&Qo>16787", "why": "Karon le Trépasseur at the misty pontoon [37,-47] (2198 16789). INFERRED cell. INFERRED cell."},
+    {
+      "map": 192413704,
+      "npc": 5260,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo<15686",
+      "why": "Yori Khas in the florist's house [6,-21] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 139724293,
+      "npc": 7516,
+      "cell": 410,
+      "orientation": 1,
+      "why": "Hinss Hert, the plush collector of the Foire du Trool [-11,-37] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5261,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15692&Qo<15693",
+      "why": "The mad nightmare hunter in the Astrub quarry [10,-19] (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5132,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15693&Qo<15694",
+      "why": "The Horlemar in the Astrub quarry [10,-19] once the hunter is beaten (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5282,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5283,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5291,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 188484106,
+      "npc": 5292,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15694&Qo<15695",
+      "why": "One of the four Pesadillorlas the Horlemar splits into, in the Astrub quarry (Dofus pour les noobs, «Partie de chasse»). INFERRED cell: open floor."
+    },
+    {
+      "map": 220987907,
+      "npc": 5261,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Foret Malefique [-4,16], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 147850243,
+      "npc": 5261,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Foret Sombre [-12,-12], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 178257922,
+      "npc": 5261,
+      "cell": 246,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the Cimetiere des Tortures [-15,39], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 206831621,
+      "npc": 5261,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=2098&Qo>15687&Qo<15692&(Ue!-2098001|Ue=-2098011)&(Ue!-2098002|Ue=-2098012)&(Ue!-2098003|Ue=-2098013)&(Ue!-2098004|Ue=-2098014)",
+      "why": "The nightmare hunter at the ile de Grobe [34,-40], gone while a lost search has not been fetched back (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 192413704,
+      "npc": 5261,
+      "cell": 386,
+      "orientation": 1,
+      "criterion": "Qa=2098&(Qo<15687|(Qo>15687&Qo<15692&((Ue=-2098001&Ue!-2098011)|(Ue=-2098002&Ue!-2098012)|(Ue=-2098003&Ue!-2098013)|(Ue=-2098004&Ue!-2098014))))",
+      "why": "The nightmare hunter in the florist's house [6,-21]: before the hunt, and again after a lost search until he is fetched (Dofus pour les noobs, «Partie de chasse»: «vous pouvez perdre le combat, la quête se met tout de même à jour mais il faut récupérer le chasseur en [6,-21]»). INFERRED cell: open floor."
+    },
+    {
+      "map": 120061956,
+      "npc": 5262,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo<15698",
+      "why": "The dream shepherdess, adept of Eiwech, in Tainela [-1,-31] (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 95684099,
+      "npc": 5294,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at the Amakna castle [4,-6] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 95684099,
+      "npc": 5292,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15703",
+      "why": "The Pesadillorla of the Amakna castle [4,-6] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 88605700,
+      "npc": 5294,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at Otomai's house [-55,15] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 88605700,
+      "npc": 5283,
+      "cell": 302,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15704",
+      "why": "The Pesadillorla of Otomai's house [-55,15] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 54537239,
+      "npc": 5294,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at Frigost's town hall [-77,-42] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 54537239,
+      "npc": 5291,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15705",
+      "why": "The Pesadillorla of Frigost's town hall [-77,-42] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+    {
+      "map": 183768074,
+      "npc": 5294,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15702",
+      "why": "A dream jalatín (Jalatón onírico) at the Sadida temple [-1,9] (Dofus pour les noobs, «Quatre contre un»), where the character says he is ready. INFERRED cell: open floor."
+    },
+    {
+      "map": 183768074,
+      "npc": 5282,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=2099&Qo=15706",
+      "why": "The Pesadillorla of the Sadida temple [-1,9] once the runes are awake (Dofus pour les noobs, «Quatre contre un»). INFERRED cell: open floor."
+    },
+  {"map": 209453066, "npc": 5824, "cell": 327, "orientation": 1, "criterion": "Qa=2198&Qo>16788&Qo<16791", "why": "Karon aboard the junk at the start of the Akeranzu (2198 16790). INFERRED cell. INFERRED cell."},
+  {"map": 209454090, "npc": 5824, "cell": 192, "orientation": 1, "criterion": "Qa=2198&Qo>16790&Qo<16792", "why": "Karon aboard the junk in the Ether (2198 16791-16792). INFERRED cell. INFERRED cell."},
+  {"map": 209455114, "npc": 5824, "cell": 459, "orientation": 1, "criterion": "Qa=2198&Qo>16791&Qo<16793", "why": "Karon aboard the junk downstream (2198 16792). INFERRED cell. INFERRED cell."},
+  {"map": 209456138, "npc": 5824, "cell": 384, "orientation": 1, "criterion": "Qa=2198&Qo>16792&Qo<16795", "why": "Karon aboard the junk at the ruins of lost dreams (2198 16793-16794). INFERRED cell. INFERRED cell."},
+  {"map": 209456138, "npc": 5827, "cell": 398, "orientation": 1, "criterion": "Qa=2198&Qo>16792&Qo<16794", "why": "The visitor passing through the ruins of lost dreams (2198 16793). INFERRED cell. INFERRED cell."},
+  {"map": 209457162, "npc": 5825, "cell": 296, "orientation": 1, "criterion": "Qa=2198&Qo>16794&Qo<16797", "why": "The wandering guide on the shore of the Sea of Dust (2198 16795-16796). INFERRED cell."},
+  {"map": 209457162, "npc": 5826, "cell": 268, "orientation": 1, "criterion": "Qa=2198&Qo>16794&Qo<16796", "why": "The adventurous soul beside the guide (2198 16795). INFERRED cell."},
+  {"map": 209191171, "npc": 5911, "cell": 312, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16798", "why": "Kitsou de foudre, west wind [19,-35] (2198 16798). INFERRED cell."},
+  {"map": 209193217, "npc": 5913, "cell": 312, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16799", "why": "Kitsou de sable, east wind [23,-33] (2198 16799). INFERRED cell."},
+  {"map": 209192198, "npc": 5914, "cell": 344, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16800", "why": "Kitsou de nuee, north wind [21,-38] (2198 16800). INFERRED cell."},
+  {"map": 209192193, "npc": 5912, "cell": 327, "orientation": 1, "criterion": "Qa=2198&Qo>16797&Qo<16801", "why": "Kitsou de pluie, south wind [21,-33] (2198 16801). INFERRED cell."},
+  {"map": 210243586, "npc": 5907, "cell": 219, "orientation": 1, "criterion": "Qa=2180&Qf=2198&Qo>16870&Qo<16900", "why": "The kitsunebi of Kumijo (2180 16900): the flame to take along. INFERRED cell."},
+  {"map": 209453058, "npc": 5841, "cell": 296, "orientation": 1, "criterion": "Qa=2180", "why": "Hakamori, the witch of the ruined hut of Grobe [37,-42] (2180 16922, 16914). INFERRED cell."},
+  {"map": 207094785, "npc": 5840, "cell": 310, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 207095812, "npc": 5840, "cell": 268, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 207095302, "npc": 5840, "cell": 269, "orientation": 1, "criterion": "Qa=2180&Qo>16907&Qo<16908", "why": "The tortured spirit of Tonam Etamwa beside the tomb (2180 16908). INFERRED cell."},
+  {"map": 206831618, "npc": 5920, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16910&Qo<16912", "why": "The blank tomb [34,-43] (2180 16911). INFERRED cell."},
+  {"map": 206831618, "npc": 5927, "cell": 300, "orientation": 1, "criterion": "Qa=2180&Qo>16911&Qo<16913", "why": "The appeased spirit of Tonam Etamwa on the engraved tomb (2180 16912). INFERRED cell."},
+    {"map": 209453064, "npc": 5832, "cell": 303, "orientation": 3, "criterion": "Qa=2180&Qo>16913&Qo<16917", "why": "The Peki lobo in the Antro del Peki Lobo (2180, «Vence al Peki Garou»): his reply opens the fight. Dofus pour les noobs («Requiem pour un Yokai»): «Un combat se lance, il s'effectue seul». INFERRED cell: where the cave's monster stood."},
+  {"map": 207095297, "npc": 5828, "cell": 411, "orientation": 1, "criterion": "Qa=2180&Qo>16916&Qo<16919", "why": "The Shogun Tofugawa waits at the skull cave mouth with Zoyo hostage (2180 16917). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
+  {"map": 207095297, "npc": 5569, "cell": 413, "orientation": 1, "criterion": "Qa=2180&Qo>16916&Qo<16919", "why": "Zoyo, dying of the curse beside the Shogun (2180 16917-16918). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
+  {"map": 209458186, "npc": 5828, "cell": 289, "orientation": 1, "criterion": "Qa=2180&Qo>16918&Qo<16920", "why": "The Shogun before Imagiro (2180 16919). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
+  {"map": 209458186, "npc": 5569, "cell": 301, "orientation": 1, "criterion": "Qa=2180&Qo>16918", "why": "Zoyo, recovering in the dream (2180 16920). Dofus pour les noobs («Requiem pour un Yokai»), end of the quest. INFERRED: reply-to-line pairing follows the order of the client texts; cells are INFERRED. INFERRED cell."},
+    {
+      "map": 206308356,
+      "npc": 5372,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2120&Qo>15906&Qo<15923",
+      "why": "Maestro Librúho in front of Pandala's library [21,-27] with the Archiduk's attackers (2120, from 15907 to 15923). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Rendez-vous devant la bibliothèque de Pandala en [21,-27] ou vous trouverez l'Archiduk entouré d'Eliotropes agressives»."
+    },
+    {
+      "map": 206308356,
+      "npc": 5374,
+      "cell": 270,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 1 of 3 attacking the bibliomante (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez à l'une des Eliotrope agressive pour défendre l'hibou»."
+    },
+    {
+      "map": 206308356,
+      "npc": 5375,
+      "cell": 340,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 2 of 3 (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): same page."
+    },
+    {
+      "map": 206308356,
+      "npc": 5376,
+      "cell": 256,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15906&Qo<15909",
+      "why": "Selotrope 3 of 3 (2120, 15909). INFERRED cell; Dofus pour les noobs («Rêves translucides»): same page."
+    },
+    {
+      "map": 148638209,
+      "npc": 5372,
+      "cell": 325,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15938",
+      "why": "Maestro Librúho back in the temple library for the stones, the ink and the bibliomancy (2120, 15927-15937). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «retournez dans le Temple Eliotrope en [16,33] ... dans la salle de droite. Parlez alors au Maître Hiboukin»."
+    },
+    {
+      "map": 148638209,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2120&Qo>15937&Qo<15938",
+      "why": "Maisial appears in the library once the transcription is read (2120, 15938). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez ensuite à Maisial qui vient de faire son apparition sur la map»."
+    },
+    {
+      "map": 202899464,
+      "npc": 5377,
+      "cell": 326,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15938&Qo<15941",
+      "why": "Maisial beside the forgotten zaap of the Arch of Vili (2120, 15940). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «Parlez à Maisial qui vous apprend que le zaap devant vous est l'un des premiers zaaps»."
+    },
+    {
+      "map": 185860097,
+      "npc": 5373,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+    {
+      "map": 185861635,
+      "npc": 5373,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+    {
+      "map": 185862147,
+      "npc": 5373,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2120&Qo>15923&Qo<15927",
+      "why": "Vieux craqueleur poreux of the Montaña de los Crujidores (2120, 15927: 3 pumice stones). INFERRED cell; Dofus pour les noobs («Rêves translucides»): «En [-6,-8], [-3,-6], [-2,-6] parlez au Vieux craqueleur poreux pour le combattre»."
+    },
+  {"map": 211292160, "npc": 5957, "cell": 244, "orientation": 1, "criterion": "Qa=2200&Qo>16984&Qo<16985", "why": "The turtle in the great hall (2200 16985). INFERRED cell."},
+  {"map": 206308353, "npc": 5957, "cell": 451, "orientation": 1, "criterion": "Qa=2200&Qo>16985&Qo<16986", "why": "The turtle in front of the doors (2200 16986). INFERRED cell."},
+  {"map": 211026178, "npc": 5959, "cell": 159, "orientation": 1, "criterion": "Qa=2200&Qo>16988&Qo<16990", "why": "The suspect behind the tree of the inn's garden (2200 16989). INFERRED cell."},
+  {"map": 211293184, "npc": 5992, "cell": 176, "orientation": 1, "criterion": "", "why": "Urakoru, the tavern keeper of the Forbidden Inn upper room, who sells the pizwa and the pandasahi (2200 16985). INFERRED cell."},
+    {
+      "map": 211294208,
+      "npc": 5962,
+      "cell": 412,
+      "remove": true,
+      "why": "Pandawa's goddess sprite stood on cell 412 of the prayer room, one diagonal step from Pandawelo (399) and swallowed every click on him and on the priest (2200 pass C). Tombstone of the derived row; she moves to the raised dais (cell 318)."
+    },
+    {
+      "map": 211294208,
+      "npc": 5962,
+      "cell": 318,
+      "orientation": 1,
+      "criterion": "(PL>179&Qf=2200)|Qa=2202|Qf=2202|Qa=2200|Qf=2200",
+      "why": "Pandawa, the goddess, on the raised dais of the prayer room [23,-32] behind Pandawelo (2200 end, 2201 end, 2202): the same criterion as the derived row. INFERRED cell: the dais centre; the guide only says she appears in front of the character."
+    },
+    {
+      "map": 144442628,
+      "npc": 2650,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "(Qa!1600&Qf!1600)|(Qa=1600&Qo<9198)",
+      "why": "Florin (2650) at Futuros Inciertos [4,-6], where 1600 starts (Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144574464,
+      "npc": 2650,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9197&Qo<9200",
+      "why": "Florin (2650) follows to [1,-4] (Dofus pour les noobs, «Les visiteurs du futur», 9199 is a talk with him on map 144574464). INFERRED cell."
+    },
+    {
+      "map": 144573442,
+      "npc": 2650,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9199&Qo<9202",
+      "why": "Florin (2650) at [2,-3] where the will-o'-the-wisp's figurine is shown to him (9201, Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell."
+    },
+    {
+      "map": 144835586,
+      "npc": 2650,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=1600&Qo>9203&Qo<9206",
+      "why": "Florin (2650) at the present's [2,2] after the fight (9205, Dofus pour les noobs, «Les visiteurs du futur»). INFERRED cell."
+    },
+    {
+      "map": 99094027,
+      "npc": 646,
+      "cell": 298,
+      "orientation": 3,
+      "criterion": "Qa=1585",
+      "why": "Henual, the Time Watcher, in his clock room of the Amakna time building [2,1] (Dofus pour les noobs, «De fil en aiguille»). INFERRED cell and criterion; the two tile rooms before it are not wired (see the quest result)."
+    },
+    {
+      "map": 144442368,
+      "npc": 2694,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9208&Qo<9215",
+      "why": "Farah Villosa (2694) holds the guards in the building (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144442368,
+      "npc": 2695,
+      "cell": 385,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9208&Qo<9211",
+      "why": "The guard (2695) in the building (Dofus pour les noobs, «Les sables du temps»: «Surveillant Buboxor»). INFERRED cell: open floor."
+    },
+    {
+      "map": 144965632,
+      "npc": 2697,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9217&Qo<9219",
+      "why": "Chef Méjaire (2697) appears with the Égarés once the player hides on the stone block (Dofus pour les noobs, «Les sables du temps»). INFERRED cell: open floor."
+    },
+    {
+      "map": 143397377,
+      "npc": 2697,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9222&Qo<9224",
+      "why": "Chef Méjaire (2697) giving his report in the Eye of Vortex room (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+    },
+    {
+      "map": 143397377,
+      "npc": 2687,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=1601&Qo>9223&Qo<9227",
+      "why": "Elvis Hir (2687) in the report room, where the fight against him takes place (Dofus pour les noobs, «Les sables du temps»). INFERRED cell."
+    },
+    {
+      "map": 145228291,
+      "npc": 646,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1585&Qo>9312&Qo<9316",
+      "why": "Henual waits in front of the tear of the cave of the past [3,6] («Me encontrarás allí en el momento oportuno», 19382; Dofus pour les noobs, «De fil en aiguille»). INFERRED cell, next to the tear (element 486698, cell 329)."
+    },
+    {
+      "map": 145229315,
+      "npc": 646,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=1585&Qo>9316&Qo<9317",
+      "why": "Henual after the tear is closed, same cave, the map of the closed tear (objective 9317 is on 145229315; Dofus pour les noobs, «De fil en aiguille»). INFERRED cell."
+    },
+    {
+      "map": 143918593,
+      "npc": 2658,
+      "cell": 287,
+      "orientation": 3,
+      "why": "XLII after the fight (Dofus pour les noobs, «La Vie, l'Hormonde et le Reste»). INFERRED cell: where his group stood in the boss room."
+    },
+    {
+      "map": 144706560,
+      "npc": 2722,
+      "cell": 221,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: idle Trentytres (Trantroa Desoeuvre) at the Present Day [6,1], right of the hourglass tower (screenshot of the talk and overview picture; cell read off the picture against the map drawing, about one cell of error)."
+    },
+    {
+      "map": 144835584,
+      "npc": 2720,
+      "cell": 186,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Trezz Grognon at the Present Day [2,1], beside the left clock (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 144703490,
+      "npc": 2721,
+      "cell": 345,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Vindeux Affable at the Present Day [3,2], on the ring beside the tree (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 144836610,
+      "npc": 2719,
+      "cell": 275,
+      "orientation": 3,
+      "criterion": "Qa=1583",
+      "why": "Dofus pour les noobs, «Les démons de midi»: Seith Psychologue at the Present Day [1,2], south of the hourglass tower (picture of the talk). Cell read off the picture."
+    },
+    {
+      "map": 145229323,
+      "npc": 2666,
+      "cell": 357,
+      "orientation": 3,
+      "why": "Collector Ahextra (2666, shop in shops.json: item 15810 «Pelo de horademonio» for 2 oricor). Dofus pour les noobs, «Horologium de XLII»: «Le Poils d'Hordemon s'achete contre 2 x Orichor aupres du PNJ Collecteur Sup qui se trouve en [1,6] dans la dimension Xelorium» = the outpost 145229323. INFERRED cell: the page gives no picture of his spot; chosen free cell beside the other outpost NPCs."
+    },
+    {
+      "map": 144441346,
+      "npc": 2734,
+      "cell": 245,
+      "orientation": 3,
+      "criterion": "Qa=1580&Qo<9100",
+      "why": "Enraged Fugitive (2734) in the south of the Uncertain Future on [3,-3] (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).) until the fight is won; cell INFERRED."
+    },
+    {
+      "map": 144442370,
+      "npc": 2733,
+      "cell": 274,
+      "orientation": 3,
+      "criterion": "Qa=1580",
+      "why": "First Crushmore Guard of the gate while 1580 is under way, as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
+    },
+    {
+      "map": 144442370,
+      "npc": 2733,
+      "cell": 288,
+      "orientation": 3,
+      "criterion": "Qa=1580",
+      "why": "Second Crushmore Guard of the gate while 1580 is under way, as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
+    },
+    {
+      "map": 145752577,
+      "npc": 2664,
+      "cell": 356,
+      "orientation": 1,
+      "criterion": "Qa=1580",
+      "why": "Doctor Lebb in his lab while 1580 is under way, same cell as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
+    },
+    {
+      "map": 144444416,
+      "npc": 2738,
+      "cell": 278,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9336",
+      "why": "Apathetic Fugitive (2738) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144574466,
+      "npc": 2739,
+      "cell": 278,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9337",
+      "why": "Maniacal Fugitive (2739) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144575746,
+      "npc": 2740,
+      "cell": 270,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9338",
+      "why": "Dofusophobic Fugitive (2740) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144442368,
+      "npc": 2741,
+      "cell": 297,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9339",
+      "why": "Suicidal Fugitive (2741) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2742,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9340",
+      "why": "Anxious Fugitive (2742) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573698,
+      "npc": 2743,
+      "cell": 276,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9341",
+      "why": "Paranoid Fugitive (2743) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144442628,
+      "npc": 2744,
+      "cell": 313,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9342",
+      "why": "Claustrophobic Fugitive (2744) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144443650,
+      "npc": 2745,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9343",
+      "why": "Xelomorphobic Fugitive (2745) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144441346,
+      "npc": 2746,
+      "cell": 258,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9344",
+      "why": "Hypochondriac Fugitive (2746) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144575492,
+      "npc": 2747,
+      "cell": 276,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9345",
+      "why": "Psychopath Fugitive (2747) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144573440,
+      "npc": 2748,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9346",
+      "why": "Araknophobic Fugitive (2748) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144441602,
+      "npc": 2749,
+      "cell": 281,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9335&Qo<9347",
+      "why": "Erotomaniac Fugitive (2749) on his map from the list of Agent Coal until neutralised (Dofus pour les noobs, «L'armée des 12 dingues»; NPC, reply and message ids from the client's NPC templates (dialogReplies/dialogMessages); the tree shape and the cells are INFERRED (the guide has only pictures).) Cell INFERRED."
+    },
+    {
+      "map": 144445702,
+      "npc": 2665,
+      "cell": 259,
+      "orientation": 3,
+      "criterion": "Qa=1581&Qo>9101&Qo<9335",
+      "why": "Agent Coal at the entrance of the Eye of Vortex while 1581 is under way (Dofus pour les noobs, «L'armée des 12 dingues»); moved off the monster group and Tessie Hood to the path near the arrival cell, cell INFERRED."
+    },
+    {
+      "map": 145229323,
+      "npc": 2668,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=1582",
+      "why": "Krosmoglob of Doc Boing Boing (2668) beside the Doctor, while 1582 is under way (Dofus pour les noobs, «La vérité est au fond du puits»: «Parlez maintenant au Krosmoglob du Docteur Gaw sur la même map»). Cell 370 from datos/npc_spawns_derived.json."
+    },
+    {
+      "map": 205259778,
+      "npc": 6016,
+      "cell": 425,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17024",
+      "why": "The talkable ancient vase (6016, the decorative 6073 stands at the same cell [24,-24]) while 2201 asks to examine it (17025-17029). Dofus pour les noobs: «Parlez alors au Vase antique». INFERRED: cell 425 of the official decorative vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 411,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 439,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 410,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 440,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 205259778,
+      "npc": 6014,
+      "cell": 424,
+      "orientation": 1,
+      "criterion": "Qa=2201&Qo>17025&Qo<17026",
+      "why": "One of the five tsukumogamis around the ancient vase (2201 17026), until they are driven away. INFERRED cells: the open floor around the vase."
+    },
+    {
+      "map": 211291140,
+      "npc": 6019,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Daoh in the Wukang temple [15,-31] (2201 17033). INFERRED cell 343, on the walkable floor in front of the emblem (map drawing): no captured position."
+    },
+    {
+      "map": 211291142,
+      "npc": 6019,
+      "cell": 343,
+      "orientation": 1,
+      "why": "Daoh in the Wukin temple [20,-40] (2201 17033). INFERRED cell 343, on the walkable floor in front of the emblem (map drawing): no captured position."
+    },
+  {"map": 211550208, "npc": 6023, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6023 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6023, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6023 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6026, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6026 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6026, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6026 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6024, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6024 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6024, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6024 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6022, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6022 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6022, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6022 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6025, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6025 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6025, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "Yokianzhi 6025 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211550208, "npc": 6027, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo<17034", "why": "Yokianzhi 6027 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6027, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo>17035", "why": "Yokianzhi 6027 of the last room, spoken to again after the fight (2201 17036/17044); it stays after 17036 is ticked because its reply 57540 is the way out to the keeper (a player was trapped in the room otherwise). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211552256, "npc": 6028, "cell": 230, "orientation": 1, "criterion": "Qa=2201&Qo>17035&Qo<17036", "why": "The last yokianzhi, not in the first room (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6030, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6030 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6030, "cell": 244, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6030 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6033, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6033 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6033, "cell": 258, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6033 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6031, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6031 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6031, "cell": 286, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6031 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6029, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6029 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6029, "cell": 300, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6029 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6032, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6032 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6032, "cell": 314, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "Yokianzhi 6032 of the last room, spoken to again after the fight (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211812352, "npc": 6034, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo<17042", "why": "Yokianzhi 6034 of the first room of the dungeon, spoken to before the king (2201 17034/17042). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6034, "cell": 272, "orientation": 1, "criterion": "Qa=2201&Qo>17043", "why": "Amirukam 6034 of the last room, spoken to again after the fight (2201 17036/17044); it stays after 17044 is ticked because its reply 57547 is the way out to the keeper (the player was trapped otherwise). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211814400, "npc": 6035, "cell": 230, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17044", "why": "The last yokianzhi, not in the first room (2201 17036/17044). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 210633218, "npc": 6036, "cell": 357, "orientation": 1, "criterion": "Qa=2201&Qo>17037&Qo<17038", "why": "The Wukin yokianzhi beside the Black Fire Well, shown once its thirst is quenched (2201 17037/17038). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 210765058, "npc": 6037, "cell": 273, "orientation": 1, "criterion": "Qa=2201&Qo>17044&Qo<17046", "why": "The Wukang yokianzhi beside the White Fire Well, shown once the offering is made (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211290118, "npc": 6017, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17038&Qo<17040", "why": "Orukam 6017 in his cave (2201 17039); he stays only until the three Wukin forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 211293184, "npc": 6051, "cell": 190, "orientation": 1, "criterion": "Qa=2201&Qo>17043&Qo<17045", "why": "Itamawe 6051 in the Forbidden Inn upper room, who sells the Pwimen (24056) for the Offering to the Wukang (2201 17045). Dofus pour les noobs («Deux souffles, une inspiration»): 10 Pwimen from Itamawe at the tavern. INFERRED cell."},
+  {"map": 211290116, "npc": 6018, "cell": 296, "orientation": 1, "criterion": "Qa=2201&Qo>17045&Qo<17047", "why": "Imagiro 6018 in his cave (2201 17046); he stays until the three Wukang forms are shown. Dofus pour les noobs («Deux souffles, une inspiration»). INFERRED cell."},
+  {"map": 173277700, "npc": 3538, "cell": 331, "orientation": 1, "criterion": "PL>59", "why": "Charlot Darvin, Saharach [14,-56] (1797). Dofus pour les noobs («Faune pimentée») INFERRED cell."},
+  {"map": 173277697, "npc": 3539, "cell": 355, "orientation": 1, "criterion": "Qa=1797&Qo<11727", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3539 (1797 objective 11727). INFERRED cell."},
+  {"map": 173279233, "npc": 3540, "cell": 176, "orientation": 1, "criterion": "Qa=1797&Qo<11728", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3540 (1797 objective 11728). INFERRED cell."},
+  {"map": 173279744, "npc": 3541, "cell": 374, "orientation": 1, "criterion": "Qa=1797&Qo<11730", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3541 (1797 objective 11730). INFERRED cell."},
+  {"map": 173280001, "npc": 3542, "cell": 303, "orientation": 1, "criterion": "Qa=1797&Qo<11732", "why": "Dofus pour les noobs («Faune pimentée»): test subject 3542 (1797 objective 11732). INFERRED cell."},
+  {"map": 173277696, "npc": 3669, "cell": 270, "orientation": 1, "criterion": "Qa=1798&Qo<11736", "why": "The Caja de manzanas (3669) at the attack site [14,-60] (1798). Dofus pour les noobs («Chargement déserté») INFERRED cell."},
+  {"map": 173277698, "npc": 3597, "cell": 331, "orientation": 1, "criterion": "Qa=1838&Qo<12162", "why": "Droopica at his culture [14,-58] spot (1838 objective 12162). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 173670912, "npc": 3597, "cell": 359, "orientation": 1, "criterion": "Qa=1838&Qo<12163", "why": "Droopica at his view [12,-65] spot (1838 objective 12163). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 175112198, "npc": 3597, "cell": 283, "orientation": 1, "criterion": "Qa=1838&Qo<12164", "why": "Droopica at his green [5,-69] spot (1838 objective 12164). Dofus pour les noobs («Sur la piste de Droupik») INFERRED cell."},
+  {"map": 173278211, "npc": 3535, "cell": 356, "orientation": 1, "criterion": "Qa=1795", "why": "Chus Pachups outside the Sabloon (1795 11750). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173278723, "npc": 3536, "cell": 272, "orientation": 1, "criterion": "Qa=1795", "why": "Don Pepe Enjeé at [16,-57] (1795 11713). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173278721, "npc": 3531, "cell": 355, "orientation": 1, "criterion": "Qa=1795", "why": "Alí Babalrón at [16,-59] (1795 11714-11716). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs») INFERRED cell."},
+  {"map": 173277699, "npc": 3519, "cell": 300, "orientation": 1, "criterion": "Qa=1794&Qo<11698", "why": "1794: Ave Centura at [14,-57] until 11698. INFERRED cell."},
+  {"map": 173279234, "npc": 3519, "cell": 315, "orientation": 1, "criterion": "Qa=1794&Qo>11698&Qo<11701", "why": "1794: Ave Centura at [17,-58], where the trail starts and starts over. INFERRED cell."},
+  {"map": 173939200, "npc": 3519, "cell": 343, "orientation": 1, "criterion": "Qa=1794&Qo>11700", "why": "1794: Ave Centura in the White Shadow's lair once the trail is followed. INFERRED cell."},
+  {"map": 173939200, "npc": 3518, "cell": 371, "orientation": 1, "criterion": "Qa=1794&Qo>11702", "why": "1794: Bab Morone, out of hiding once the big bone is searched. INFERRED cell."},
+  {"map": 173939200, "npc": 3525, "cell": 315, "orientation": 1, "criterion": "Qa=1794&Qo>11706&Qo<11707", "why": "1794: the White Shadow, lured by the potion on the bone. INFERRED cell."},
+    {
+      "map": 172360196,
+      "npc": 3846,
+      "cell": 311,
+      "orientation": 1,
+      "why": "1858: the ghostly priest at the Cementerio de los Torturados [-33,33] who gives the quest (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3846,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=1858",
+      "why": "1858: the priest at the ceremony place [-10,38] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3851,
+      "cell": 325,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3852,
+      "cell": 326,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3853,
+      "cell": 339,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171445763,
+      "npc": 3854,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858: one of the four trouble-making chafers that arrive once the priest has spoken (DPLN). INFERRED cell."
+    },
+  {"map": 173278209, "npc": 3558, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11756&Qo<11760", "why": "Francisco Secha / Guillaume Oisson, the convoy chief at [15,-59] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."},
+  {"map": 173280256, "npc": 3559, "cell": 300, "orientation": 1, "criterion": "Qa=1804&Qo>11764&Qo<11768&PO!18346", "why": "Bento Mology (client es name Bento Mology), the dehydrated scientist at [19,-60] (1804). Dofus pour les noobs («L'Épice rit») INFERRED cell."},
+    {
+      "map": 171445763,
+      "npc": 3847,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3848,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3849,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171445763,
+      "npc": 3850,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=1858&Qo<12359",
+      "why": "1858: ghostly legionnaire of the ceremony at [-10,38] (flavour: its only line, 27357-27360, says they honour the soldiers fallen in battle; no objective names it). Present from the quest start until the priest sends the player to Karl (27365 says they leave for Brakmar). INFERRED cell: a square around the priest («¡En cuadro!»)."
+    },
+    {
+      "map": 171969554,
+      "npc": 3929,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo<12496",
+      "why": "1870: Tangfatic's guard beside him. INFERRED cell."
+    },
+    {
+      "map": 171969554,
+      "npc": 3930,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo<12496",
+      "why": "1870: Tangfatic's other guard. INFERRED cell."
+    },
+    {
+      "map": 171967497,
+      "npc": 3931,
+      "cell": 384,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12498&Qo<12499",
+      "why": "1870: the Brakmarian dragoturkey of the relay [-25,3] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171967502,
+      "npc": 3934,
+      "cell": 398,
+      "orientation": 1,
+      "why": "1870: the sentinel of [-25,8] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171966474,
+      "npc": 3934,
+      "cell": 455,
+      "orientation": 1,
+      "why": "1870: the sentinel of [-27,4] (DPLN). INFERRED cell."
+    },
+    {
+      "map": 171967508,
+      "npc": 3858,
+      "cell": 467,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12500&Qo<12503",
+      "why": "1870: the placed balloon beside the first sentinel. INFERRED cell."
+    },
+    {
+      "map": 171967502,
+      "npc": 3932,
+      "cell": 399,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12501&Qo<12503",
+      "why": "1870: the placed balloon beside the second sentinel. INFERRED cell."
+    },
+    {
+      "map": 171966474,
+      "npc": 3858,
+      "cell": 456,
+      "orientation": 1,
+      "criterion": "Qa=1870&Qo>12502&Qo<12503",
+      "why": "1870: the third balloon (the client has only two balloon NPC templates, 3858 and 3932). INFERRED cell."
+    },
+    {
+      "map": 171442694,
+      "npc": 3863,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859: the Bitter Ghost (3863) that appears once a clue is found at the cemetery [-16,41] (Dofus pour les noobs, «Faire le mort»). INFERRED cell and map (it appears where the clue was found; both clue maps get it)."
+    },
+    {
+      "map": 171443718,
+      "npc": 3863,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859: the Bitter Ghost (3863) that appears once a clue is found at the cemetery [-14,41] (Dofus pour les noobs, «Faire le mort»). INFERRED cell and map."
+    },
+    {
+      "map": 171445249,
+      "npc": 3864,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1859&Qo>12373&Qo<12374",
+      "why": "1859: the Vampire Omaniac (3864) on the map right of Clikorn [-11,36] (Dofus pour les noobs, «Faire le mort»). INFERRED cell."
+    },
+    {"map": 173937152, "npc": 3568, "cell": 300, "orientation": 1, "criterion": "Qa=1806&Qo<11791", "why": "Laura Yon in the Pikantina (1806, objective 11790 map 173937152; «dans la taverne»). INFERRED cell."},
+    {"map": 173540865, "npc": 3568, "cell": 301, "orientation": 1, "criterion": "Qa=1806&Qo>11790&Qo<11800", "why": "Laura Yon at her mine [16,-64] (1806, objectives 11792 and 11799 map 173540865). INFERRED cell."},
+    {
+      "map": 172755456,
+      "npc": 3878,
+      "cell": 200,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12540&Qo<12543",
+      "why": "1862: the Bwork Mercenary (3878) at [-14,22], right of the satchel (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820229,
+      "npc": 3879,
+      "cell": 173,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12571&Qo<12601",
+      "why": "1862: the Discreet Sectarian (3879) who appears after the lever of the tower hall, with the trapdoor behind him (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820227,
+      "npc": 3879,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12601&Qo<12572",
+      "why": "1862: a Discreet Sectarian (3879) of the ritual room (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+    {
+      "map": 176820227,
+      "npc": 3879,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=1862&Qo>12601&Qo<12572",
+      "why": "1862: a Discreet Sectarian (3879) of the ritual room (Dofus pour les noobs, «L'entrée des artistes»). INFERRED cell."
+    },
+  {"map": 173277701, "npc": 3520, "cell": 191, "orientation": 1, "criterion": "Qa=1803&Qo>11753&Qo<11802", "why": "Rad Max stands on Shool Suk's map once presented to him (11753) and until he leaves for the Pikantina (11802); the official placement kept him there for the whole quest. Dofus pour les noobs («Le fou rit et rôde»)"},
+  {"map": 173937152, "npc": 3520, "cell": 342, "orientation": 1, "criterion": "Qa=1803&Qo>11804&Qo<11805", "why": "Rad Max (1803, objective 11805): after the fight against Immortano Piko at the Pikantina he waits next to the spot where it was fought, to be reminded of his promise (Dofus pour les noobs («Le fou rit et rôde»): «parlez à Max le Fou pour lui rappeler le marché»). INFERRED cell."},
+    {
+      "map": 173938178,
+      "npc": 3531,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qf!1800&Qo<11740",
+      "why": "Ali Babaorom celebrating in the tavern (1800 start). Dofus pour les noobs («Demande anonyme urgente») INFERRED cell."
+    },
+    {
+      "map": 173278211,
+      "npc": 3531,
+      "cell": 372,
+      "orientation": 1,
+      "criterion": "Qa=1800&Qo>11739",
+      "why": "Ali Babaorom outside the tavern (1800 objectives 11740-11829). Dofus pour les noobs («Demande anonyme urgente») INFERRED cell."
+    },
+  {"map": 173277185, "npc": 3577, "cell": 427, "orientation": 1, "criterion": "Qa=1814&Qo>11864&Qo<11868", "why": "Osman Ito beside the bag at [13,-59] (1814). Dofus pour les noobs («Désert de revanche») INFERRED cell."},
+  {"map": 173936130, "npc": 3577, "cell": 262, "orientation": 1, "criterion": "Qa=1814&Qo>11868&Qo<11870", "why": "Osman Ito in the jail of Walker Tolker at [15,-56] (1814). Dofus pour les noobs («Désert de revanche») INFERRED cell."},
+  {"map": 173409283, "npc": 3593, "cell": 408, "orientation": 1, "criterion": "Qa=1816&Qo>11901&Qo<11940", "why": "Ectoplasm of Rayo Sicentellas outside the West Lighthouse at [11,-57] (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 173409283, "npc": 3594, "cell": 422, "orientation": 1, "criterion": "Qa=1816&Qo>11940&Qo<11942", "why": "Milo after the ghost fight (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 173409283, "npc": 3595, "cell": 424, "orientation": 1, "criterion": "Qa=1816&Qo>11940&Qo<11942", "why": "Vanila after the ghost fight (1816). Dofus pour les noobs («Les bizarreries du Phare Ouest») INFERRED cell."},
+  {"map": 188746247, "npc": 3553, "cell": 255, "orientation": 1, "criterion": "Qa=1812&Qo>11850&Qo<11852", "why": "Richard Torres at Astrub [6,-15] (1812), before the rings are handed over; DPLN. INFERRED cell."},
+  {"map": 88083220, "npc": 3553, "cell": 268, "orientation": 1, "criterion": "Qa=1812&Qo>11852&Qo<11855", "why": "Richard Torres at the church exit [6,3] (1812) after the wedding; DPLN. INFERRED cell."},
+  {"map": 173539841, "npc": 3599, "cell": 317, "orientation": 1, "criterion": "Qa=1813&Qo<11857", "why": "Cactoblongo erudito at [14,-64] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173540352, "npc": 3603, "cell": 299, "orientation": 1, "criterion": "Qa=1813&Qo>11857&Qo<11937", "why": "Cactana anciano at [15,-65] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173539844, "npc": 3604, "cell": 301, "orientation": 1, "criterion": "Qa=1813&Qo>11937&Qo<11939", "why": "Pampactus joven at [14,-61] (1813). Dofus pour les noobs («Taper ou parler, il faut choisir») INFERRED cell."},
+  {"map": 173540352, "npc": 3568, "cell": 285, "orientation": 1, "criterion": "Qf=1806&Qf=1811&Qa!1807&Qf!1807", "why": "Laury Hion at the cavern entrance [15,-65], giver of 1807. Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."},
+  {"map": 174071808, "npc": 3568, "cell": 298, "orientation": 1, "criterion": "Qa=1807&Qo>11963&Qo<11964", "why": "Laury Hion in the cavern's last room after El Piko (1807, 11964). Dofus pour les noobs («Le monde entier est un cactus») INFERRED cell."},
+  {"map": 135270145, "npc": 2551, "cell": 330, "orientation": 1, "criterion": "Qa=1534&Qo<8646", "why": "Weak Scoliopode [8,6] waits here (1534 objective 8646). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135268865, "npc": 2552, "cell": 300, "orientation": 1, "criterion": "Qa=1534&Qo<8797", "why": "Weak Sculucanus [7,7] waits here (1534 objective 8797). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135271169, "npc": 2553, "cell": 301, "orientation": 1, "criterion": "Qa=1534&Qo<8798", "why": "Weak Amorphid [9,6] waits here (1534 objective 8798). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+  {"map": 135268097, "npc": 2554, "cell": 299, "orientation": 1, "criterion": "Qa=1534&Qo<8799", "why": "Weak Trechepeira [6,6] waits here (1534 objective 8799). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+    {
+      "map": 201851905,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22288",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22288."
+    },
+    {
+      "map": 201851394,
+      "npc": 5442,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22289",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22289."
+    },
+    {
+      "map": 201850883,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22290",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22290."
+    },
+    {
+      "map": 201982466,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22291",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22291."
+    },
+    {
+      "map": 201850880,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22292",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22292."
+    },
+    {
+      "map": 203688196,
+      "npc": 5443,
+      "cell": 380,
+      "orientation": 3,
+      "criterion": "Qa=2133&Qo>16042&Qo<16043",
+      "why": "Jullier's Chronoglob, activated by Martalo (2133, 16043). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Parlez au Chronoglob de Joullier»."
+    },
+    {
+      "map": 201590017,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22302",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22302."
+    },
+    {
+      "map": 201590529,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22303",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22303."
+    },
+    {
+      "map": 201590784,
+      "npc": 5445,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22304",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22304."
+    },
+    {
+      "map": 201591042,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22305",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22305."
+    },
+    {
+      "map": 201328131,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22310",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22310."
+    },
+    {
+      "map": 201328641,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22311",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22311."
+    },
+    {
+      "map": 201327104,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22312",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22312."
+    },
+    {
+      "map": 88081174,
+      "npc": 4821,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16080&Qo<16081",
+      "why": "Entropix waits to be thanked (2133, 16081). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez en [2,1] (zaap -2,0) dans le temps présent et parlez à Entropix pour le remercier»."
     }
   ]
 }

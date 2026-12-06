@@ -1,0 +1,73 @@
+{
+  "_": [
+    "Items that are held for so many minutes and then taken away, counted from the moment they were",
+    "received (their «Recibido el», effect 805). The bag counts as much as a slot. The server's tick",
+    "(AlterationHandler.TickAsync) removes them and then shows again, or hides, the monster groups and",
+    "NPCs whose criterion names them (PO=item, PO!item).",
+    "",
+    "  { \"item\": 23631, \"minutes\": 60, \"why\": \"...\" }",
+    "",
+    "A per-player respawn is made of this: a fight or a reply gives a marker, the group or NPC asks",
+    "PO!marker, so it is gone for whoever holds the marker until the marker wears off."
+  ],
+  "lifetimes": [
+    {
+      "item": 23631,
+      "minutes": 60,
+      "why": "Respawn marker of tanuki ghost group 1 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the quest guide says one waits «environ 1 heure» to see the dead tanuki groups again."
+    },
+    {
+      "item": 23632,
+      "minutes": 60,
+      "why": "Respawn marker of tanuki ghost group 2 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the quest guide says one waits «environ 1 heure» to see the dead tanuki groups again."
+    },
+    {
+      "item": 23633,
+      "minutes": 60,
+      "why": "Respawn marker of tanuki ghost group 3 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the quest guide says one waits «environ 1 heure» to see the dead tanuki groups again."
+    },
+    {
+      "item": 23634,
+      "minutes": 60,
+      "why": "Respawn marker of tanuki ghost group 4 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the quest guide says one waits «environ 1 heure» to see the dead tanuki groups again."
+    },
+    {
+      "item": 23636,
+      "minutes": 60,
+      "why": "Respawn marker of rain jar 1 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
+    },
+    {
+      "item": 23637,
+      "minutes": 60,
+      "why": "Respawn marker of rain jar 2 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
+    },
+    {
+      "item": 23638,
+      "minutes": 60,
+      "why": "Respawn marker of rain jar 3 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
+    },
+    {
+      "item": 23639,
+      "minutes": 60,
+      "why": "Respawn marker of rain jar 4 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
+    },
+    {
+      "item": 23640,
+      "minutes": 60,
+      "why": "Respawn marker of rain jar 5 in quest 2198 «Jusqu'à leur dernier soupir». INFERRED: the client holds no duration; the guide's «environ 1 heure» for the tanuki groups is taken for the jars too."
+    },
+  {"item": 23705, "minutes": 30, "why": "Porte-bonheur de la sorcière (2180): «Los efectos se desvanecerán dentro de treinta minutos» (Hakamori, 42965/42966)."},
+    {"item": 22288, "minutes": 10, "why": "Respawn marker of sandworm 1 in quest 2133. INFERRED: the guide gives no wait for the worms; the recruits' 5 to 10 minutes are taken."},
+    {"item": 22289, "minutes": 10, "why": "Respawn marker of sandworm 2 in quest 2133. INFERRED: the guide gives no wait for the worms; the recruits' 5 to 10 minutes are taken."},
+    {"item": 22290, "minutes": 10, "why": "Respawn marker of sandworm 3 in quest 2133. INFERRED: the guide gives no wait for the worms; the recruits' 5 to 10 minutes are taken."},
+    {"item": 22291, "minutes": 10, "why": "Respawn marker of sandworm 4 in quest 2133. INFERRED: the guide gives no wait for the worms; the recruits' 5 to 10 minutes are taken."},
+    {"item": 22292, "minutes": 10, "why": "Respawn marker of sandworm 5 in quest 2133. INFERRED: the guide gives no wait for the worms; the recruits' 5 to 10 minutes are taken."},
+    {"item": 22302, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 1 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22303, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 2 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22304, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22305, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 4 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22310, "minutes": 10, "why": "Respawn marker of Rustblight Flower 1 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22311, "minutes": 10, "why": "Respawn marker of Rustblight Flower 2 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 22312, "minutes": 10, "why": "Respawn marker of Rustblight Flower 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."}
+  ]
+}

@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -32,6 +33,13 @@ namespace Jondo.Unity.Server.Managers
     /// The gate's own elements are drawn only with a placement (f15), as the abyssal base's
     /// doors: INFERRED, 1 for open, the absence of a state for shut. How long it stays open is
     /// not measured: INFERRED, thirty seconds, as long as an abyssal door.
+    ///
+    /// A gate with a lever opens on the lever, not on the last plate: Henual's tile rooms,
+    /// «De fil en aiguille» (1585), «5 personnages se placent sur les dalles afin de reproduire la
+    /// forme faite par les tonneaux et un personnage actionne le levier» (Dofus pour les noobs).
+    /// Its plates are the room's slabs and its shape the barrels' cells; the lever opens it only
+    /// when the slabs held at that moment are the shape moved as a whole onto them
+    /// (<see cref="Reproduces"/>).
     /// </remarks>
     public static class PlateGates
     {
@@ -54,8 +62,26 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>The cells the gate stands on: walkable only while it is open.</summary>
             public int[] Obstacles { get; init; } = Array.Empty<int>();
 
-            /// <summary>The plates, each wanting a character on it at once.</summary>
+            /// <summary>
+            /// The plates, each wanting a character on it at once; for a gate with a <see cref="Shape"/>,
+            /// the slabs the shape is laid on.
+            /// </summary>
             public int[] Plates { get; init; } = Array.Empty<int>();
+
+            /// <summary>The element that opens it, or 0 when the plates open it on their own.</summary>
+            public int Lever { get; init; }
+
+            /// <summary>
+            /// The cells whose figure the characters on the plates must make, moved as a whole (no
+            /// turn, no mirror) onto the plates: Henual's barrels. Empty: every plate, as it stands.
+            /// </summary>
+            public int[] Shape { get; init; } = Array.Empty<int>();
+
+            /// <summary>The elements drawn open or shut, when not all of them: a passage stays as its map draws it.</summary>
+            public int[]? Drawn { get; init; }
+
+            /// <summary>The mark (Ue) whoever is on its map when it opens keeps, or 0.</summary>
+            public int Marks { get; init; }
 
             /// <summary>What each character on a plate has to meet to count, or empty for anybody.</summary>
             public string Criterion { get; init; } = "";
@@ -113,16 +139,83 @@ namespace Jondo.Unity.Server.Managers
 
         public static int StateOf(long mapId) => IsOpen(mapId) && On(mapId) is { DrawsState: true } ? Open : 0;
 
+        /// <summary>That element's state: open only if the gate is and the element is one it draws.</summary>
+        public static int StateOf(long mapId, int elementId)
+            => On(mapId) is { } gate && DrawnOf(gate).Contains(elementId) ? StateOf(mapId) : 0;
+
+        private static int[] DrawnOf(Gate gate)
+            => !gate.DrawsState ? Array.Empty<int>() : gate.Drawn ?? gate.Elements;
+
+        /// <summary>Whether that element is the lever of its map's gate.</summary>
+        public static bool IsLever(long mapId, int elementId)
+            => elementId != 0 && On(mapId) is { } gate && gate.Lever == elementId;
+
+        /// <summary>
+        /// Whether the plates held make the gate's figure: with a <see cref="Gate.Shape"/>, the held
+        /// plates are exactly the shape moved by one offset on the map's grid -- no plate missing,
+        /// none more (INFERRED: a character on another slab spoils the figure) --; without one,
+        /// every plate held.
+        /// </summary>
+        public static bool Reproduces(Gate gate, IEnumerable<int> held)
+        {
+            var plates = held.Where(gate.Plates.Contains).ToHashSet();
+            if (gate.Shape.Length == 0) return plates.Count == gate.Plates.Length;
+            var shape = gate.Shape.Distinct().Select(MapGeometry.CellToPoint).ToArray();
+            if (plates.Count != shape.Length) return false;
+            var points = plates.Select(MapGeometry.CellToPoint).ToHashSet();
+            // The figure's first point lands on some held plate; the rest follow by the same offset.
+            foreach (var (x, y) in points)
+            {
+                int dx = x - shape[0].X, dy = y - shape[0].Y;
+                if (shape.All(p => points.Contains((p.X + dx, p.Y + dy)))) return true;
+            }
+            return false;
+        }
+
         /// <summary>
         /// Whether a passage lets through: anything but a shut gate's own element. The
         /// Kralamoure's gate is itself the way into its lair, and only while it stands open.
         /// </summary>
         public static bool MayPass(long mapId, int elementId) => !IsGateElement(mapId, elementId) || IsOpen(mapId);
 
-        public static Task TellShutAsync(NetworkStream stream)
+        public static Task TellShutAsync(NetworkStream stream, long mapId = 0)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                    Handlers.CommandTexts.Get(SessionContext.State.Language, "gate.shut"))));
+                    Handlers.CommandTexts.Get(SessionContext.State.Language,
+                        On(mapId) is { Lever: not 0 } ? "gate.lever" : "gate.shut"))));
+
+        /// <summary>
+        /// A gate's lever pulled: it opens if the others on the map stand on its plates in its
+        /// figure; otherwise the puller hears that nothing gave. The puller himself never counts as
+        /// on a plate (INFERRED: «un personnage actionne le levier» is one more than those on the
+        /// slabs). False when that element is no gate's lever.
+        /// </summary>
+        public static async Task<bool> PulledAsync(NetworkStream stream, long mapId, int elementId, long pullerId)
+        {
+            if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
+            if (IsOpen(mapId)) return true;
+
+            var held = new Dictionary<int, string>();
+            foreach (var session in SessionRegistry.OnMap(mapId))
+            {
+                if (session.State.CharacterId == pullerId || session.State.IsInFight) continue;
+                int at = session.State.CellId;
+                if (!gate.Plates.Contains(at) || held.ContainsKey(at)) continue;
+                bool counts;
+                using (SessionContext.Push(session))
+                    counts = gate.Criterion.Length == 0 || PlayerCriteria.Met(gate.Criterion, mapId);
+                if (counts) held[at] = session.State.CharacterName;
+            }
+
+            if (!Reproduces(gate, held.Keys))
+            {
+                Console.WriteLine($"[PlateGates] The lever of {mapId} gives nothing: plates held {string.Join(", ", held.Keys.OrderBy(c => c))}.");
+                await TellShutAsync(stream, mapId);
+                return true;
+            }
+            await OpenAsync(gate, $"its lever, with {string.Join(", ", held.Values)} on its plates");
+            return true;
+        }
 
         /// <summary>
         /// A character has stopped on a cell: on the last free plate, with everybody on the plates
@@ -130,7 +223,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task SteppedAsync(long mapId, int cell)
         {
-            if (On(mapId) is not { } gate || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
+            if (On(mapId) is not { } gate || gate.Lever != 0 || !gate.Plates.Contains(cell) || IsOpen(mapId)) return;
 
             var standing = new Dictionary<int, string>();
             foreach (var session in SessionRegistry.OnMap(mapId))
@@ -170,6 +263,10 @@ namespace Jondo.Unity.Server.Managers
 
             Console.WriteLine($"[PlateGates] The gate of {gate.MapId} opens: {cause}.");
             await ShowAsync(gate, open: true);
+            if (gate.Marks != 0)
+                foreach (var session in SessionRegistry.OnMap(gate.MapId))
+                    if (!session.State.IsInFight && session.State.ElementsUsed.Add(gate.Marks))
+                        DatabaseManager.RememberElement(session.State.CharacterId, gate.Marks);
             if (gate.Announce is { } announce)
             {
                 byte[] said = ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(announce.Type, announce.Id));
@@ -218,7 +315,7 @@ namespace Jondo.Unity.Server.Managers
                 await SessionRegistry.BroadcastToMapAsync(gate.MapId, ConnectionProtocol.Push(Op.Jqx, list.Build()));
             }
 
-            foreach (int elementId in gate.DrawsState ? gate.Elements : Array.Empty<int>())
+            foreach (int elementId in DrawnOf(gate))
             {
                 var element = Interactives.ByElementId(gate.MapId, elementId);
                 if (element.Id == 0) continue;
@@ -250,6 +347,10 @@ namespace Jondo.Unity.Server.Managers
                                 Elements = Ints(entry, "elements"),
                                 Obstacles = Ints(entry, "obstacles"),
                                 Plates = Ints(entry, "plates"),
+                                Lever = entry.TryGetProperty("lever", out var l) ? l.GetInt32() : 0,
+                                Shape = Ints(entry, "shape"),
+                                Drawn = entry.TryGetProperty("drawn", out _) ? Ints(entry, "drawn") : null,
+                                Marks = entry.TryGetProperty("marks", out var m) ? m.GetInt32() : 0,
                                 Criterion = Text(entry, "criterion"),
                                 Inside = Ints(entry, "inside"),
                                 Outside = entry.TryGetProperty("outside", out var o) ? o.GetInt32() : 0,

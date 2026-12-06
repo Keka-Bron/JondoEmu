@@ -599,6 +599,20 @@ namespace Jondo.Unity.World.Maps
             }
         }
 
+        /// <summary>
+        /// A line that runs one fixed way, whatever the cast: its centre and the cells after it
+        /// along <see cref="Direcciones"/>[direccion].
+        /// </summary>
+        public static List<int> Rayo(int centro, int direccion, int tamano)
+        {
+            var fuera = new List<int>();
+            if (!MapGeometry.IsValid(centro)) return fuera;
+            fuera.Add(centro);
+            var d = Direcciones[((direccion % 8) + 8) % 8];
+            Estirar(fuera, centro, d.Dx, d.Dy, System.Math.Max(0, tamano));
+            return fuera;
+        }
+
         private static void Estirar(List<int> donde, int centro, int dx, int dy, int cuantas)
         {
             var (x, y) = MapGeometry.CellToPoint(centro);

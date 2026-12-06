@@ -102,6 +102,16 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void The_shipped_file_leads_out_of_the_Astrub_house_at_5_17()
+        {
+            // The room door 537304 opens on had only the 2.73 graph's way out, to a street cell that
+            // is another house's door in Dofus 3: a player stopping on the doorway stayed inside.
+            var passages = FloorPassages.Load(Jondo.Unity.Launcher.Paths.ContentFile(FloorPassages.AuthoredFile));
+            var way = Assert.Single(passages, p => p.SourceMapId == 192675846 && p.SourceCell == 410);
+            Assert.Equal((191105028L, 177), (way.DestinationMapId, way.DestinationCell));
+        }
+
+        [Fact]
         public void The_shipped_file_reads_whole()
         {
             int said = 0;
