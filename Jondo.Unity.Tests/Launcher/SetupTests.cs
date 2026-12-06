@@ -3,11 +3,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Threading;
+using System.Threading.Tasks;
 using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Jondo.Unity.Launcher.Setup;
+using Jondo.Unity.Launcher.UI.News;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Launcher
@@ -28,9 +33,14 @@ namespace Jondo.Unity.Tests.Launcher
         [InlineData("github.com/someone/fork-of-it/", "someone/fork-of-it")]
         [InlineData("  owner/name  ", "owner/name")]
         [InlineData("not a repo", null)]
-        [InlineData("https://gitlab.com/a/b", null)]
+        [InlineData("https://gitlab.com/a/b", "https://gitlab.com/a/b")]
+        [InlineData("https://git.example.org/a/team/repo.git/", "https://git.example.org/a/team/repo")]
+        [InlineData("https://gitlab.com/group/project/-/releases", null)]
+        [InlineData("https://token@gitlab.com/a/b", null)]
+        [InlineData("https://gitlab.com/a/b?token=example", null)]
+        [InlineData("http://gitlab.com/a/b", null)]
         [InlineData("", null)]
-        public void A_repository_is_read_as_owner_and_name(string text, string? expected)
+        public void A_repository_is_normalized_for_its_host(string text, string? expected)
             => Assert.Equal(expected, ReleaseFeed.Normalize(text));
 
         [Theory]
@@ -85,6 +95,58 @@ namespace Jondo.Unity.Tests.Launcher
         {
             var feed = new ReleaseFeed("owner/name", rawBase: "https://raw.example");
             Assert.Equal("https://raw.example/owner/name/v1/datos/a%20b.json", feed.RawUrl("v1", "datos/a b.json"));
+        }
+
+        [Fact]
+        public async Task GitLab_uses_release_links_and_reads_raw_files_at_the_tag()
+        {
+            const string repository = "https://git.example.org/group/subgroup/project";
+            using var handler = new GitLabReleaseHandler();
+            using var http = new HttpClient(handler);
+            var feed = new ReleaseFeed(repository, http);
+            var release = await feed.LatestAsync();
+            Assert.Equal("https://git.example.org/api/v4/projects/group%2Fsubgroup%2Fproject/releases/permalink/latest",
+                handler.LastUrl);
+            Assert.Equal("v1.2.3", release.Tag);
+            Assert.Equal("Notes", release.Notes);
+            Assert.Equal("https://git.example.org/group/subgroup/project/-/releases/v1.2.3/downloads/manifest-win-x64.json",
+                release.Asset("manifest-win-x64.json")?.Url);
+            Assert.Equal("https://cdn.example.org/QuestHelper.dll", release.Asset("QuestHelper.dll")?.Url);
+            Assert.Null(release.Asset("../unsafe.zip"));
+            Assert.Null(release.Asset("insecure.dll"));
+            Assert.Equal("https://git.example.org/group/subgroup/project/-/releases/v1.2.3",
+                ReleaseNews.From(repository, release).Url);
+
+            Assert.Equal("https://git.example.org/api/v4/projects/group%2Fsubgroup%2Fproject/repository/files/datos%2Fa%20b.json/raw?ref=v1.2.3",
+                feed.RawUrl(release.Tag, "datos/a b.json"));
+            await feed.ReadmeAsync("HEAD");
+            Assert.Equal("https://git.example.org/api/v4/projects/group%2Fsubgroup%2Fproject/repository/files/README.md/raw?ref=HEAD",
+                handler.LastUrl);
+        }
+
+        private sealed class GitLabReleaseHandler : HttpMessageHandler
+        {
+            public string? LastUrl { get; private set; }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                LastUrl = request.RequestUri?.AbsoluteUri;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent("""
+                        {
+                          "tag_name": "v1.2.3", "name": "Release", "released_at": "2026-10-01T12:00:00Z", "description": "Notes",
+                          "assets": { "links": [
+                            { "name": "manifest-win-x64.json", "url": "https://cdn.example.org/win.json",
+                              "direct_asset_url": "https://git.example.org/group/subgroup/project/-/releases/v1.2.3/downloads/manifest-win-x64.json" },
+                            { "name": "QuestHelper.dll", "url": "https://cdn.example.org/QuestHelper.dll" },
+                            { "name": "../unsafe.zip", "url": "https://cdn.example.org/file.zip" },
+                            { "name": "insecure.dll", "url": "http://cdn.example.org/insecure.dll" }
+                          ] }
+                        }
+                        """)
+                });
+            }
         }
 
         // ─── The manifest and the update plan ──────────────────────────────────

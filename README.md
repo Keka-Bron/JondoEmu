@@ -124,9 +124,16 @@ For client mods, see [Mods on Linux](docs/linux-desktop.md#mods-on-linux).
 
 When it is done the launcher opens on its sign-in screen with the server online. Sign in or **CREATE ACCOUNT**, tick one or several accounts of the team and press play. Up to eight Dofus clients can run at once.
 
-**Updates.** Each time it starts, the launcher looks at the releases of its GitHub repository. When a newer one is out, the game cannot be played until you press **UPDATE TO vX.Y.Z**: it stops the server, downloads only the files that changed (the whole release when most did) and puts them in place. Accounts, characters and settings stay: `bases/`, `config/` and `logs/` are never touched. The mods reach the client the next time it starts.
+**Updates.** Each time it starts, the launcher checks its configured GitHub or GitLab repository for releases. When a newer one is out, the game cannot be played until you press **UPDATE TO vX.Y.Z**: it stops the server, downloads only the files that changed (the whole release when most did) and puts them in place. Accounts, characters and settings stay: `bases/`, `config/` and `logs/` are never touched. The mods reach the client the next time it starts.
 
-**Settings** holds the same choices for later: the server (this computer or another machine's address), the update repository (`owner/name`, this one by default, for forks), the installed version with **Check for updates**, and **Uninstall**, which can take the client along or leave it.
+**Settings** holds the same choices for later: the server (this computer or another machine's address), the update repository (GitHub `owner/name` or a full HTTPS GitLab project URL), the installed version with **Check for updates**, and **Uninstall**, which can take the client along or leave it.
+
+For GitLab, enter the project URL, e.g. `https://gitlab.example.org/group/subgroup/project`.
+Its releases and their linked files must be readable without signing in. Name the
+release links after the assets referenced by the platform manifest, including
+`manifest-win-x64.json` or `manifest-linux-x64.json`. Use the same complete
+release manifest as for GitHub. Files marked as raw are fetched from the GitLab
+repository at the release tag.
 
 The launcher speaks Spanish, English, French and Portuguese and starts in the system's language; the game's own language is chosen apart in **Settings**.
 
