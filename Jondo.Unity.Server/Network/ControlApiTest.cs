@@ -108,6 +108,7 @@ namespace Jondo.Unity.Server.Network
                 "align" => TestAlign(cuerpo),
                 "finish" => TestFinish(cuerpo),
                 "crit" => TestCrit(cuerpo),
+                "capture" => TestCapture(cuerpo),
                 "challenge" => TestChallenge(cuerpo),
                 "kill" => TestKill(cuerpo),
                 "world" => TestWorld(),

@@ -205,5 +205,13 @@ namespace Jondo.Unity.Server.Network
             else FightHandler.AlwaysCritical.TryRemove(who.Id, out _);
             return Bien(new { who = who.Id, always = on });
         }
+
+        /// <summary>«capture» {"on":true}: every soul capture roll succeeds until turned off.</summary>
+        private static Respuesta TestCapture(string cuerpo)
+        {
+            bool on = cuerpo.Contains("\"on\":true");
+            SoulCaptureHandler.AlwaysSucceeds = on;
+            return Bien(new { always = on });
+        }
     }
 }

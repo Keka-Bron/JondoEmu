@@ -18,6 +18,12 @@ namespace Jondo.Unity.Server.Handlers
     {
         private static readonly Random _dice = new();
 
+        /// <summary>
+        /// Set by the test route «capture»: every capture roll succeeds, so a harness run does not
+        /// depend on luck. The stone's level limit still applies.
+        /// </summary>
+        internal static volatile bool AlwaysSucceeds;
+
         private static Task WriteAsync(NetworkStream stream, byte[] frame)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
 
@@ -42,7 +48,7 @@ namespace Jondo.Unity.Server.Handlers
             var souls = beaten.Select(m => new SoulCapture.Soul(m.MonsterId, m.GradeIndex + 1, m.Level,
                                                                 Archimonsters.Is(m.MonsterId), m == guardian)).ToList();
 
-            var stones = SoulCapture.Capture(souls, maxLevel, chance, _dice);
+            var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice);
             if (stones.Count == 0)
             {
                 Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s stone (level {maxLevel}) captures nothing: " +
