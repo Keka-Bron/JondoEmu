@@ -2131,7 +2131,26 @@ namespace Jondo.Unity.Server.Managers
                        && binding.AfterObjectives.All(before => run.Done.Contains(before) || doneElsewhere(before));
             }
 
-            var shown = objectives.Where(id => run.Done.Contains(id) || Reached(id)).ToList();
+            // Things to hand one person, one after another in the step, are a single list: «Le repos
+            // est dans le champ» asks Nistracolamus for sage, clover, water, nettles and powder, and
+            // the journal showed the sage alone. What closes them is unchanged (one reply does all
+            // five); only the list on screen is whole.
+            static bool HandOver(QuestObjective o)
+                => o.TypeId is QuestCatalogue.BringItems or QuestCatalogue.ShowItems or QuestCatalogue.BringSouls;
+            var listed = new HashSet<int>();
+            QuestObjective? previous = null;
+            bool previousListed = false;
+            foreach (var objective in step.Objectives)
+            {
+                bool isListed = run.Done.Contains(objective.Id) || Reached(objective.Id)
+                    || (previousListed && previous != null && HandOver(previous) && HandOver(objective)
+                        && previous.NpcId != 0 && previous.NpcId == objective.NpcId);
+                if (isListed) listed.Add(objective.Id);
+                previous = objective;
+                previousListed = isListed;
+            }
+
+            var shown = objectives.Where(listed.Contains).ToList();
             return shown.Any(id => !run.Done.Contains(id)) ? shown : objectives.ToList();
         }
 
