@@ -1,6 +1,9 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol;
 using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
@@ -60,6 +63,45 @@ namespace Jondo.Unity.Tests.World
             Assert.DoesNotContain(normal, f => f.FieldNumber == 5);
             var scale = hardcore.Single(f => f.FieldNumber == 5);
             Assert.Equal(new byte[] { 0xC8, 0x01 }, scale.BytesValue);      // packed 200
+        }
+
+        /// <summary>The haven bag lottery is on unless the settings turn it off, also from a file older than the setting.</summary>
+        [Fact]
+        public void The_haven_bag_lottery_is_on_unless_turned_off()
+        {
+            Assert.True(new ServerSettings().HavenBagLottery);
+            Assert.True(ServerSettings.Read("{\"Hardcore\": false}").HavenBagLottery);
+            Assert.False(ServerSettings.Read("{\"HavenBagLottery\": false}").HavenBagLottery);
+        }
+
+        /// <summary>
+        /// Turned off, the machine answers as the captured refusal does: iwn, then jbs with the reason
+        /// in f3 and no prize, and nothing new in the bag.
+        /// </summary>
+        [Fact]
+        public async Task The_lottery_turned_off_refuses_and_gives_nothing()
+        {
+            const long mapId = 8_830_000_010, account = 8_830_000_011, character = 8_830_100_010;
+            const int element = 516925;
+            await using var pipe = await Jondo.Unity.Tests.Economy.ClientPipe.OpenAsync(account, character, mapId, "Gambler");
+            try
+            {
+                ServerSettings.UseForTests(new ServerSettings { HavenBagLottery = false });
+                using (SessionContext.Push(pipe.Session))
+                {
+                    int before = Equipment.All.Count();
+                    await LotteryHandler.DrawAsync(pipe.ToClient, element, Lottery.Skill);
+                    Assert.Equal(ConnectionProtocol.BuildElementInUse(element, Lottery.Skill, character), await pipe.Next(Op.Iwn));
+                    var reason = Assert.Single(ProtoMessage.Parse(await pipe.Next(Op.Jbs)).Fields);
+                    Assert.Equal(3, reason.FieldNumber);
+                    Assert.Equal(ConnectionProtocol.LotteryAlreadyUsed, reason.VarIntValue);
+                    Assert.Equal(before, Equipment.All.Count());
+                }
+            }
+            finally
+            {
+                ServerSettings.UseForTests(new ServerSettings());
+            }
         }
 
         /// <summary>Two settings differ only in what changes the game, not in the window's language.</summary>

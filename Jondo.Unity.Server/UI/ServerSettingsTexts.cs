@@ -70,6 +70,8 @@ internal static class ServerSettingsTexts
                       "Place packages and DLLs in the mods folder.",
                       "Placez les paquets et les DLL dans le dossier mods."),
         ["Hardcore"] = ("Modo hardcore", "Hardcore mode", "Mode hardcore"),
+        ["Lottery"] = ("Lotería de la merkasako", "Haven bag lottery", "Loterie du havre-sac"),
+        ["LotteryHint"] = ("Sin límite, saca un equipo con efectos desmesurados (+3 PA, +3 PM...). Apagada, la máquina se niega.", "Unlimited, it draws a piece of equipment with outsized effects (+3 AP, +3 MP...). Off, the machine refuses.", "Sans limite, elle tire un équipement aux effets démesurés (+3 PA, +3 PM...). Éteinte, la machine refuse."),
         ["HardcoreHint"] = ("Monstruos al doble de tamaño, con el triple de vida y características.", "Monsters at twice their size, with three times their life and characteristics.", "Monstres deux fois plus grands, avec trois fois leur vie et leurs caractéristiques."),
         ["Welcome"] = ("BIENVENIDA", "WELCOME", "BIENVENUE"),
         ["WelcomeHint"] = ("Una línea en el chat al entrar al mundo. Vacío = ninguna.", "A chat line on entering the world. Empty = none.", "Une ligne dans le chat en entrant dans le monde. Vide = aucune."),
