@@ -2796,6 +2796,13 @@
       "why": "D'Arratagnan waiting at the Pantry's door while you go in. INFERRED cell: by Rata Plin."
     },
     {
+      "map": 112204547,
+      "npc": 2008,
+      "cell": 313,
+      "orientation": 1,
+      "why": "Dorleans on the top of Count Harebourg's tower, where the winners stand after the Count: his template carries the message for that place (15329) and the reply that leads out (18021), and nobody else in the room offers a way out; the client shows no «leave the dungeon» button there because the map is not in its dungeon's room list. INFERRED cell: a walkable one beside the winners' arrival cell (300)."
+    },
+    {
       "map": 224137218,
       "npc": 6807,
       "cell": 384,
@@ -10585,8 +10592,7 @@
       "map": 208408578,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2154&Qo>16556",
-      "why": "Funoroshi stands in the room after the boss (208408578) once the boss is beaten (16556); INFERRED cell, a walkable one; DPLN."
+      "why": "Funoroshi stands in the room after the boss (208408578) once the boss is beaten (16556); INFERRED cell, a walkable one; DPLN. He stands there for every winner: he is the dungeon's exit-room NPC (content/world/dungeon_exits.json) and his «leave» is the only way out of the room."
     },
     {
       "map": 235669504,
@@ -11137,8 +11143,7 @@
       "npc": 7702,
       "cell": 255,
       "orientation": 3,
-      "criterion": "Qa=2532|Qf=2532",
-      "why": "The Despedazadora (7702) at her altar after her defeat (Dofus pour les noobs, «Un hôte de marque»): the winners stay and talk to her before leaving."
+      "why": "The Despedazadora (7702) at her altar after her defeat (Dofus pour les noobs, «Un hôte de marque»): the winners stay and talk to her before leaving. She stands there for every winner: she is the dungeon's exit-room NPC (content/world/dungeon_exits.json) and her «leave» is the only way out of the altar."
     },
     {
       "map": 145228299,

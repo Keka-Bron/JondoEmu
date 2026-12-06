@@ -92009,6 +92009,20 @@
     },
     {
       "npc": 2008,
+      "map": 112204547,
+      "opening": 15329,
+      "lines": [
+        {
+          "message": 15329,
+          "choices": [
+            { "reply": 18021 }
+          ]
+        }
+      ],
+      "why": "Dorleans on the top of Count Harebourg's tower, where the winners stand after the Count (content/world/dungeon_exits.json, dungeon 71): his template's own message 15329 and reply 18021, which takes them out of the dungeon."
+    },
+    {
+      "npc": 2008,
       "map": 112460048,
       "opening": 15157,
       "lines": [

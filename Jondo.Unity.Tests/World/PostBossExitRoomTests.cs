@@ -1,3 +1,4 @@
+using System.Linq;
 using Jondo.Unity.Server.Managers;
 using Xunit;
 
@@ -72,6 +73,48 @@ namespace Jondo.Unity.Tests.World
 
             Assert.Equal(leave, Jondo.Unity.Server.Handlers.DungeonHandler.ExitReplies(npc, room)[0]);
             Assert.Empty(Jondo.Unity.Server.Handlers.DungeonHandler.ExitReplies(npc, room + 1));
+        }
+
+        /// <summary>
+        /// Rooms whose exit NPC is not there for every winner on purpose, or still under review.
+        /// </summary>
+        private static readonly int[] ExitNpcNotAlwaysThere =
+        {
+            91,   // Le Chuko: level 30 and up, which every winner of his ship is.
+            131,  // Kumijo: the quest's own template stands in for him while «Quand les esprits s'échauffent» runs.
+            139,  // Hell Mina: away while she is sent after Karnhell («Pas de fumée sans feu»).
+            108, 109,   // under review: the Brotherhood towers' heart rooms have no NPC of the row.
+        };
+
+        /// <summary>
+        /// The exit room's NPC must stand there for every winner: Kanigroula, Funoroshi and the Ripper
+        /// stood in theirs only during a quest, and everyone else who beat the boss was shut in.
+        /// </summary>
+        [Fact]
+        public void Every_exit_room_npc_stands_in_the_room_for_every_winner()
+        {
+            var spawns = Jondo.Unity.World.Content.NpcSpawnContent.Load(
+                Jondo.Unity.Launcher.Paths.WorldNpcsJson,
+                Jondo.Unity.Launcher.Paths.ContentFile(Jondo.Unity.World.Content.NpcSpawnContent.AuthoredFile),
+                null,
+                Jondo.Unity.Launcher.Paths.WorldNpcsDerivedJson,
+                Jondo.Unity.Launcher.Paths.ContentFile(Jondo.Unity.World.Content.NpcSpawnContent.OfficialFile));
+            var always = spawns.Values.Where(s => string.IsNullOrWhiteSpace(s.Criterion))
+                               .Select(s => (s.MapId, s.NpcId)).ToHashSet();
+
+            using var doc = System.Text.Json.JsonDocument.Parse(System.IO.File.ReadAllText(
+                Jondo.Unity.Launcher.Paths.ContentFile(DungeonExitRooms.File)));
+            var rows = doc.RootElement.EnumerateObject().Where(p => p.Value.ValueKind == System.Text.Json.JsonValueKind.Array)
+                          .SelectMany(p => p.Value.EnumerateArray())
+                          .Where(r => r.ValueKind == System.Text.Json.JsonValueKind.Object).ToList();
+            Assert.NotEmpty(rows);
+
+            var shutIn = rows.Where(r => r.GetProperty("npc").GetInt32() != 0
+                                         && !ExitNpcNotAlwaysThere.Contains(r.GetProperty("dungeon").GetInt32())
+                                         && !always.Contains((r.GetProperty("room").GetInt64(), r.GetProperty("npc").GetInt32())))
+                             .Select(r => $"dungeon {r.GetProperty("dungeon").GetInt32()}: npc {r.GetProperty("npc").GetInt32()} not always on {r.GetProperty("room").GetInt64()}")
+                             .ToList();
+            Assert.Empty(shutIn);
         }
     }
 }
