@@ -98,9 +98,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Lets go of the wanted monster a beaten group was holding.</summary>
-        public static void Release(long mapId, IEnumerable<int> members)
+        public static void Release(long mapId, IEnumerable<int> members, bool beaten = true)
         {
-            lock (_gate) _pool.Release(mapId, members);
+            lock (_gate) _pool.Release(mapId, members, beaten);
         }
 
         /// <summary>

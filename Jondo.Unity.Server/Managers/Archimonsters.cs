@@ -124,9 +124,15 @@ namespace Jondo.Unity.Server.Managers
         /// Lets go of the archmonster a beaten group was holding, so its zone can have it again
         /// somewhere else once its respawn time is over.
         /// </summary>
-        public static void Release(long mapId, IEnumerable<int> members)
+        public static void Release(long mapId, IEnumerable<int> members, bool beaten = true)
         {
-            lock (_gate) _pool.Release(mapId, members);
+            lock (_gate) _pool.Release(mapId, members, beaten);
+        }
+
+        /// <summary>Whether it stands nowhere and is not waiting out its respawn time.</summary>
+        internal static bool IsUp(int rare)
+        {
+            lock (_gate) return _pool.IsUp(rare);
         }
 
         /// <summary>

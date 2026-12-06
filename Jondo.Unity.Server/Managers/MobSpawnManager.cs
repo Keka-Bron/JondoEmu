@@ -1170,7 +1170,7 @@ namespace Jondo.Unity.Server.Managers
                         cargados.RemoveAll(grupo => grupo.MobId == clave.GroupId);
                     if (aqui == null) continue;
                     quitados += running ? TakeOff(clave.MapId, aqui, clave.GroupId)
-                                        : aqui.RemoveAll(grupo => grupo.MobId == clave.GroupId);
+                                        : TakeOffAtLoad(clave.MapId, aqui, clave.GroupId);
                 }
 
                 foreach (var escrito in escritos.Values)
@@ -1223,7 +1223,7 @@ namespace Jondo.Unity.Server.Managers
                     // here knowingly.
                     SetAside(escrito.MapId, escrito.GroupId, aqui, running);
                     if (running) TakeOff(escrito.MapId, aqui, escrito.GroupId);
-                    else aqui.RemoveAll(otro => otro.MobId == escrito.GroupId);
+                    else TakeOffAtLoad(escrito.MapId, aqui, escrito.GroupId);
                     aqui.Add(grupo);
                     _placedByFile.Add((escrito.MapId, escrito.GroupId));
                     puestos++;
@@ -2290,6 +2290,29 @@ namespace Jondo.Unity.Server.Managers
         {
             ReleaseRareMonsters(mapId, mobs, mobId);
             return mobs.RemoveAll(m => m.MobId == mobId);
+        }
+
+        /// <summary>
+        /// A group the written file takes off while the world is still loading: its archmonster and
+        /// its wanted monster were reserved when the group was read, and with the group gone nobody
+        /// meets them, so they are let go at once, with no respawn time. Criminals and uniques are
+        /// placed after loading and have nothing to give back yet.
+        /// </summary>
+        private static int TakeOffAtLoad(long mapId, List<MobGroup> mobs, long mobId)
+        {
+            foreach (var group in mobs.Where(m => m.MobId == mobId))
+            {
+                var members = group.Members.Where(m => m.Monster != null).Select(m => m.Monster.Id).ToList();
+                Archimonsters.Release(mapId, members, beaten: false);
+                WantedMonsters.Release(mapId, members, beaten: false);
+            }
+            return mobs.RemoveAll(m => m.MobId == mobId);
+        }
+
+        /// <summary>For tests: the written file at <paramref name="path"/> applied as a start does.</summary>
+        internal static (int Puestos, int Quitados) ApplyWrittenAtStart(string path)
+        {
+            lock (_candado) return AplicarLosEscritos(LoadWritten(path), running: false);
         }
 
         /// <summary>

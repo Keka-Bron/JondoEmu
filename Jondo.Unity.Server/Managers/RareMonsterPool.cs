@@ -109,13 +109,16 @@ namespace Jondo.Unity.Server.Managers
         /// Lets go of the one a beaten group was holding on that map: it may stand again, somewhere
         /// in its zone, once its respawn time ± 15 minutes is over.
         /// </summary>
-        public void Release(long mapId, IEnumerable<int> members)
+        public void Release(long mapId, IEnumerable<int> members, bool beaten = true)
         {
             foreach (int id in members)
             {
                 if (!_placed.TryGetValue(id, out long where) || where != mapId) continue;
                 _placed.Remove(id);
                 _busyMaps.Remove(mapId);
+
+                // A group taken away unbeaten (erased at loading) was never fought: nothing to wait out.
+                if (!beaten) continue;
 
                 int spread = Random.Shared.Next(-RespawnSpreadMinutes, RespawnSpreadMinutes + 1);
                 var away = _respawn + TimeSpan.FromMinutes(spread);
