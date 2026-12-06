@@ -664,7 +664,37 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
 
+            if (!moved) SayWhyNot(mapId, elementId);
             return moved;
+        }
+
+        /// <summary>
+        /// A quest's element pressed to no effect: one line per row of it saying what held it back,
+        /// so a click that does nothing can be told apart from one the quest is not at yet.
+        /// </summary>
+        private static void SayWhyNot(long mapId, int elementId)
+        {
+            var rows = Bindings.At(mapId, elementId);
+            if (rows.Count == 0) return;
+            var log = Log;
+            foreach (var binding in rows)
+            {
+                var run = log?.Run(binding.QuestId);
+                int waits = run == null ? 0
+                    : binding.AfterObjectives.FirstOrDefault(b => !run.Done.Contains(b) && log?.ObjectiveDone(b) != true);
+                string why = log == null ? "no journal"
+                    : run == null ? "quest not under way"
+                    : run.Finished ? "quest finished"
+                    : run.Done.Contains(binding.ObjectiveId) ? "objective already done"
+                    : _book?.Step(run.StepId)?.Objectives.Any(o => o.Id == binding.ObjectiveId) != true ? $"objective not in step {run.StepId}"
+                    : waits != 0 ? $"waits for objective {waits}"
+                    : binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)
+                        ? $"waits for element {binding.AfterElement}"
+                    : binding.Gives.Count > 0 && binding.Gives.All(g => Equipment.HowMany(g.Item) > 0) ? "what it gives is already carried"
+                    : "refused further on";
+                Console.WriteLine($"[Quests] Element {elementId} of map {mapId} pressed for objective {binding.ObjectiveId} " +
+                                  $"of quest {binding.QuestId}: {why}.");
+            }
         }
 
         /// <summary>

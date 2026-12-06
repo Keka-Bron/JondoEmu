@@ -24,6 +24,7 @@ namespace Jondo.Unity.Tests.World
         [Theory]
         [InlineData(1541, 8773, 134218754L, 485439)]
         [InlineData(1554, 9038, 135267841L, 485612)]
+        [InlineData(2486, 18921, 60035079L, 534890)]
         public void The_quest_prop_is_declared_usable(int quest, int objective, long map, int element)
         {
             if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
