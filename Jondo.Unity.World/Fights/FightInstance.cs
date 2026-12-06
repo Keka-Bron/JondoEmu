@@ -310,7 +310,22 @@ namespace Jondo.Unity.World.Fights
         /// «alliesAlive», which is only true if whoever asks is on blue. With the side
         /// up front it can no longer be written the wrong way round without noticing.
         /// </remarks>
-        public bool SigueVivo(int equipo) => Bando(equipo).Exists(f => f.IsAlive && f.TurnsOnTheOtherSide <= 0);
+        public bool SigueVivo(int equipo)
+        {
+            var side = Bando(equipo);
+            // A side with players on it falls with its last player: the allied monsters of a quest
+            // fight (Artand beside the character against the Bear-Man) do not keep it going alone.
+            // The same rule as CheckFightEnd; without it the fight was marked ended while the
+            // handler still saw the side standing, and nobody was ever told.
+            bool hasPlayers = false;
+            foreach (var f in side)
+            {
+                if (f.EsInvocado || f.IsMonster || f.TurnsOnTheOtherSide > 0) continue;
+                if (f.IsAlive) return true;
+                hasPlayers = true;
+            }
+            return !hasPlayers && side.Exists(f => f.IsAlive && f.TurnsOnTheOtherSide <= 0);
+        }
 
         /// <summary>Whether whoever asks won. Also false for whoever was not there.</summary>
         public bool HaGanado(long fighterId)
