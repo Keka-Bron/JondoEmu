@@ -89531,7 +89531,7 @@
           "message": 57911,
           "choices": [
             { "reply": 79161, "next": 57912, "criterion": "Qa=2523&Qo>19316&Qo<19317" },
-            { "reply": 79166, "next": 57914, "criterion": "Qa=2516&Qo>19325&Qo<19326" }
+            { "reply": 79166, "next": 57914, "criterion": "Qa=2516&Qo>19325&Qo<19326", "quest": 2516, "completes": 19326, "params": [[30, 19326]] }
           ]
         },
         {
@@ -99842,7 +99842,7 @@
         {
           "message": 58186,
           "choices": [
-            { "reply": 79569 },
+            { "reply": 79569, "quest": 2521, "completes": 19335, "params": [[30, 19335]] },
             { "reply": 79578, "next": 58192, "criterion": "Qa=2516&Qo>19304" }
           ]
         },
