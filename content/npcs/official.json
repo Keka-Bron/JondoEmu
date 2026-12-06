@@ -21041,7 +21041,7 @@
      "npc": 4455,
      "cell": 441,
      "orientation": 7,
-     "criterion": "(Qa=1987&Qo>14140)|Qf=1987",
+     "criterion": "Qa=1987&Qo>14140",
      "name": "Vangey",
      "kept": "authored in Jondo, not shown to the capturing character"
     }

@@ -798,6 +798,13 @@
    "why": "«Utiliza el vermicida en el granero»: the bag of oranges of the granary [6,-23] (element 515876)."
   },
   {
+   "objective": 14130,
+   "quest": 1987,
+   "kind": "order",
+   "afterObjectives": [14129],  
+   "why": "«Find the map: Describe the Ruffians» only accessible after talking to Igor Ant; Dofus pour les noobs: «Allez donc en [-3,-15]»"
+  },
+  {
    "objective": 14132,
    "quest": 1987,
    "kind": "enter",
@@ -844,6 +851,20 @@
    "map": 192413702,
    "afterObjectives": [14139],
    "why": "«Acompaña a Vangey a la Torre del Consejo»: back at the Council Tower [4,-19]."
+  },
+  {
+   "objective": 14142,
+   "quest": 1987,
+   "kind": "order",
+   "afterObjectives": [14141],  
+   "why": "«Talk to Jobe Sentre»; Dofus pour les noobs: «Parlez à Paule Amploa - Discuter des problèmes rencontrés par Vangey»"
+  },
+  {
+   "objective": 14143,
+   "quest": 1987,
+   "kind": "order",
+   "afterObjectives": [14142],  
+   "why": "«Talk to Vangey»; Dofus pour les noobs: «Reparlez à Vangey qui vous en apprendra un peu plus sur la forgemagie»"
   },
   {
    "objective": 14071,
