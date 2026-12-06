@@ -5012,7 +5012,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             await ATodosAsync(fight, CombatActions.GlyphTriggered(dueno.Id, glifo.Id, celda, quien.Id, walkedIn: alPisar));
 
-            // Trap spent right after being triggered
+            // A trap leaves the board as it goes off, not after its blows: the sweeps that follow
+            // find it spent and say nothing more (MarcaQuitadaAsync tells the client once).
             if (glifo.SeGastaAlDispararse) await MarcaQuitadaAsync(fight, glifo);
 
             // Whatever it does counts as glyph damage on its owner's end screen, and a trap's
@@ -7402,6 +7403,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static Task MarcaQuitadaAsync(FightInstance fight, Glifo mark)
         {
+            if (mark.QuitadaAvisada) return Task.CompletedTask;
+            mark.QuitadaAvisada = true;
             var frame = CombatActions.GlyphGone(mark.Dueno, mark.Id);
             return mark.SoloParaSuBando && fight.Buscar(mark.Dueno) is { } dueno
                 ? ASuBandoAsync(fight, dueno.TeamId, frame)
