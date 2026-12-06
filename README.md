@@ -128,12 +128,7 @@ When it is done the launcher opens on its sign-in screen with the server online.
 
 **Settings** holds the same choices for later: the server (this computer or another machine's address), the update repository (GitHub `owner/name` or a full HTTPS GitLab project URL), the installed version with **Check for updates**, and **Uninstall**, which can take the client along or leave it.
 
-For GitLab, enter the project URL, e.g. `https://gitlab.example.org/group/subgroup/project`.
-Its releases and their linked files must be readable without signing in. Name the
-release links after the assets referenced by the platform manifest, including
-`manifest-win-x64.json` or `manifest-linux-x64.json`. Use the same complete
-release manifest as for GitHub. Files marked as raw are fetched from the GitLab
-repository at the release tag.
+A GitLab project needs public releases whose links carry the same asset names and manifest as the GitHub ones.
 
 The launcher speaks Spanish, English, French and Portuguese and starts in the system's language; the game's own language is chosen apart in **Settings**.
 
