@@ -11987,6 +11987,7 @@ namespace Jondo.Unity.Server.Handlers
                     Id = spell,
                     Grade = grade,
                     Strips = StrippingRows(spell, grade),
+                    StripsThroughChild = StrippingRowsThroughChild(spell, grade),
                     Cost = data.APCost,
                     MinRange = data.MinRange,
                     MaxRange = data.MaxRange,
@@ -12055,6 +12056,18 @@ namespace Jondo.Unity.Server.Handlers
                             && NamesEnemies(e.TargetMask ?? "")
                             && Managers.SpellStates.Of(e.Value) is { } state
                             && (state.Invulnerable || state.InvulnerableMelee || state.InvulnerableRange))
+                .ToList();
+
+        /// <summary>
+        /// The stripping rows of the spells a cast throws (792 on cast: the child is the dice's
+        /// number, its grade the dice's side), each with the mask the throw asks of its aim.
+        /// </summary>
+        internal static IReadOnlyList<(string AimMask, Managers.SpellEffect Row)> StrippingRowsThroughChild(int spell, int grade)
+            => Managers.SpellEffects.De(spell, grade)
+                .Where(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.CastSpell
+                            && !e.ForClientOnly && e.DiceNum > 0
+                            && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase))
+                .SelectMany(e => StrippingRows(e.DiceNum, Math.Max(1, e.DiceSide)).Select(row => (e.TargetMask ?? "", row)))
                 .ToList();
 
         /// <summary>
