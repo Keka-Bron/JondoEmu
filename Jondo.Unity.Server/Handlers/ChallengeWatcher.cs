@@ -284,11 +284,12 @@ namespace Jondo.Unity.Server.Handlers
                 LateSpecialEnemyTurnEnded(fight, quien);
                 MidSpecialEnemyTurnEnded(fight, quien);
                 // «Kardorim must never finish his turn adjacent to a fighter» (1121929) counts, in
-                // the official game, his own side only: ending beside a player breaks nothing.
-                if (quien.MonsterId == Kardorim && quien.IsAlive && Adyacente(fight, quien, 1))
+                // the official game, the players only: ending beside a player breaks it, ending
+                // beside one of his own Kardoribs does not (screenshots of the official game).
+                if (quien.MonsterId == Kardorim && quien.IsAlive && Adyacente(fight, quien, 0))
                 {
                     await BreakRuleAsync(stream, fight, Challenges.BossRule.KardorimSpecial,
-                                         $"{quien.Name} ends next to one of his side");
+                                         $"{quien.Name} ends next to a player");
                 }
                 return;
             }

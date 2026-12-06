@@ -49,7 +49,7 @@ namespace Jondo.Unity.Server.Network
                         // With a ceiling. Before, it was dispatched bare with «_ = ...», with no queue or limit,
                         // so N simultaneous requests added up their bodies in memory and their
                         // PBKDF2 in threads. The semaphore rejects nobody: it makes them wait.
-                        _ = AtenderConTechoAsync(ctx, clientMods(), modRoutes);
+                        _ = AtenderSinRuidoAsync(ctx, clientMods(), modRoutes);
                     }
                     catch (Exception ex)
                     {
@@ -95,8 +95,31 @@ namespace Jondo.Unity.Server.Network
         /// </remarks>
         private static readonly SemaphoreSlim _aLaVez = new SemaphoreSlim(8, 8);
 
+        /// <summary>
+        /// A request whose caller hung up before the answer (HttpListenerException 64) is nobody's
+        /// fault and nothing to do: it is dropped quietly instead of surfacing as an unobserved task
+        /// exception, thirteen thousand of which buried the log in one afternoon.
+        /// </summary>
+        private static async Task AtenderSinRuidoAsync(HttpListenerContext ctx, ClientModCatalog clientMods, ServerModControlRoutes? modRoutes)
+        {
+            try { await AtenderConTechoAsync(ctx, clientMods, modRoutes); }
+            catch (HttpListenerException) { try { ctx.Response.Abort(); } catch { } }
+            catch (ObjectDisposedException) { }
+            catch (Exception ex) { Console.WriteLine($"[HAAPI Error] {ex.GetType().Name}: {ex.Message}"); }
+        }
+
         private static async Task AtenderConTechoAsync(HttpListenerContext ctx, ClientModCatalog clientMods, ServerModControlRoutes? modRoutes)
         {
+            // The test routes do not wait behind the ceiling, nor hold it: a fight's «end turn» lasts
+            // as long as the monsters' turns, and a few of them at once took all eight places, so a
+            // client starting up waited behind them until it gave up («Failed to receive data»).
+            // They cost no PBKDF2 and only answer with the test key.
+            string path = ctx.Request.Url?.AbsolutePath ?? "";
+            if (path.StartsWith(Contract.Prefijo + "test/", StringComparison.Ordinal))
+            {
+                await HandleHaapiRequestAsync(ctx, clientMods, modRoutes);
+                return;
+            }
             await _aLaVez.WaitAsync();
             try { await HandleHaapiRequestAsync(ctx, clientMods, modRoutes); }
             finally { _aLaVez.Release(); }

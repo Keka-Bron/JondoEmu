@@ -202,8 +202,8 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Theory]
-        [InlineData("boss ends beside a player", false)]
-        [InlineData("boss ends beside a monster", true)]
+        [InlineData("boss ends beside a player", true)]
+        [InlineData("boss ends beside a monster", false)]
         [InlineData("boss ends alone", false)]
         [InlineData("Chadarib takes damage", true)]
         [InlineData("Chadarib loses shields", true)]
