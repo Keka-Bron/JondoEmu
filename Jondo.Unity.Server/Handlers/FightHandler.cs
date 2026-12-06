@@ -11848,6 +11848,7 @@ namespace Jondo.Unity.Server.Handlers
                 double heal = 0, pickedDamage = 0;
                 var masks = new Dictionary<int, string>();
                 var mechanicMasks = new List<string>();
+                var damageMasks = new List<string>();
                 foreach (var effect in Managers.SpellEffects.De(spell, grade))
                 {
                     string mask = effect.TargetMask ?? "";
@@ -11858,7 +11859,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (effect.EffectId >= Jondo.Unity.World.Combat.EffectSupport.FirstDamage &&
                         effect.EffectId <= Jondo.Unity.World.Combat.EffectSupport.LastDamage)
                     {
-                        if (enemies || (!own && !HasMask(mask, "C"))) damages = true;
+                        if (enemies || (!own && !HasMask(mask, "C"))) { damages = true; if (enemies || !own) damageMasks.Add(mask); }
                         if (own) hurtsAllies = true;
                         if (effect.Forma != 'P' && (zoneRow == null || effect.Tamano > zone)) zoneRow = effect;
                         if (effect.Forma != 'P') zone = Math.Max(zone, effect.Tamano);
@@ -11869,7 +11870,7 @@ namespace Jondo.Unity.Server.Handlers
                         // A blow or a steal whose element is picked at the blow -- the best, the
                         // worst --: a blow all the same. Weighed as nothing, the arponera's Espadon
                         // (2828 only) was a utility spell, cast once a turn on one enemy of three.
-                        if (enemies || (!own && !HasMask(mask, "C"))) damages = true;
+                        if (enemies || (!own && !HasMask(mask, "C"))) { damages = true; if (enemies || !own) damageMasks.Add(mask); }
                         if (own) hurtsAllies = true;
                         if (effect.Forma != 'P' && (zoneRow == null || effect.Tamano > zone)) zoneRow = effect;
                         if (effect.Forma != 'P') zone = Math.Max(zone, effect.Tamano);
@@ -11995,6 +11996,7 @@ namespace Jondo.Unity.Server.Handlers
                     Id = spell,
                     Grade = grade,
                     Strips = StrippingRows(spell, grade),
+                    DamageMasks = damageMasks,
                     StripsThroughChild = StrippingRowsThroughChild(spell, grade),
                     Cost = data.APCost,
                     MinRange = data.MinRange,

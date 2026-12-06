@@ -353,6 +353,17 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlyList<SpellEffect> Strips { get; init; } = Array.Empty<SpellEffect>();
 
             /// <summary>
+            /// The masks of the rows that deal its damage. A blow is worth something only against one
+            /// of them: Artand's 10290 hurts "A,F5271", the Bear-Man's summon, and nobody else.
+            /// Empty (a spell made by hand, a class spell weighed by its rows): any target.
+            /// </summary>
+            public IReadOnlyList<string> DamageMasks { get; init; } = Array.Empty<string>();
+
+            /// <summary>Whether one of its damage rows admits the target, as the effect engine reads the mask.</summary>
+            public bool DamagesByMask(Fighter caster, Fighter target)
+                => DamageMasks.Count == 0 || DamageMasks.Any(m => EffectEngine.CumpleLaMascara(caster, target, m));
+
+            /// <summary>
             /// The same rows when a spell the cast throws (792) carries them, with the mask the throw
             /// asks of the one aimed at. Artand's The Dice Are Cast (10287) hurts nobody: thrown at
             /// the Bear-Man's summon (5271) it casts its own second grade, which takes the Bear-Man's
@@ -1342,7 +1353,7 @@ namespace Jondo.Unity.Server.Managers
             // Nothing gets through an invulnerability: a blow at the Bear-Man of «Woodcutters in
             // Distress» (state 56) was weighed at its full damage, with a kill on top, and Artand
             // spent every turn on it instead of casting the spell that takes the state off.
-            => SpellStates.IsInvulnerable(enemy) ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
+            => SpellStates.IsInvulnerable(enemy) || !spell.DamagesByMask(monster, enemy) ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
 
         private static double WorthOfBlow(double blow, Fighter enemy)
         {
