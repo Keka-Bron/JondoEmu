@@ -1339,7 +1339,10 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static double Worth(Spell spell, Fighter monster, Fighter enemy)
-            => WorthOfBlow(Blow(spell, monster, enemy), enemy);
+            // Nothing gets through an invulnerability: a blow at the Bear-Man of «Woodcutters in
+            // Distress» (state 56) was weighed at its full damage, with a kill on top, and Artand
+            // spent every turn on it instead of casting the spell that takes the state off.
+            => SpellStates.IsInvulnerable(enemy) ? 0 : WorthOfBlow(Blow(spell, monster, enemy), enemy);
 
         private static double WorthOfBlow(double blow, Fighter enemy)
         {
