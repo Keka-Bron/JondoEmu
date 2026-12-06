@@ -54,7 +54,7 @@ namespace Jondo.Unity.Server.Managers
             }
             bool given = await Equipment.GiveAsync(stream, template, count);
             // A quest item that walks behind whoever carries it (CarriedFollowers): drawn with him now.
-            if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(stream);
+            if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
             return given;
         }
 
@@ -72,7 +72,7 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
             bool taken = await Equipment.TakeAsync(stream, template, count);
-            if (taken && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(stream);
+            if (taken && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
             return taken;
         }
     }
