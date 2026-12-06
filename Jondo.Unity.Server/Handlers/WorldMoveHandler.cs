@@ -233,6 +233,17 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             long asked = request.MapId;
             if (asked <= 0) return;
+            // The map he is already on: the client sometimes asks twice for the map it is going
+            // to. The autopilot did, a second after the first request, and so does a follower when
+            // the leader walks on while it is still loading the map (the ikv of that walk reaches a
+            // client that has not arrived yet). The cell it landed on is a border, so the request
+            // read as the way back out, and the client, loading the map it had asked for, was left
+            // on another one than the server's and dropped.
+            if (asked == session.State.MapId)
+            {
+                Console.WriteLine($"[Move] The client asked again for map {asked}, where it already is; it stays.");
+                return;
+            }
             if (session.Stream == null) throw new InvalidOperationException("Map travel requires a connected game session.");
             if (Managers.Jail.HoldNotice(session) is { } jailNotice)
             {
