@@ -79,6 +79,27 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public async Task A_summon_repeating_a_spell_keeps_versatile_and_its_master_does_not()
+        {
+            if (!Available) return;
+            Load();
+            await using var pipe = await ClientPipe.OpenAsync(8_960_100_091, 8_960_100_091, 191105026, "Uno");
+            var (fight, a, _, enemy) = Fight(ChallengeWatcher.Versatil, 8_960_100_090);
+            var summon = new Fighter
+            {
+                Id = -5, TeamId = 0, CellId = 210, MaxHP = 50, CurrentHP = 50, IsMonster = true,
+                Invocador = a.Id, Name = "Double"
+            };
+            fight.AddPlayer(summon);
+            Assert.True(summon.EsInvocado);
+
+            await ChallengeWatcher.CastAsync(pipe.ToClient, fight, summon, 31154, enemy, 2);
+            Assert.DoesNotContain(ChallengeWatcher.Versatil, fight.ChallengesBroken);
+            await ChallengeWatcher.CastAsync(pipe.ToClient, fight, a, 161, enemy, 2);
+            Assert.Contains(ChallengeWatcher.Versatil, fight.ChallengesBroken);
+        }
+
+        [Fact]
         public async Task Each_his_own_monster_breaks_when_another_ally_hits_it()
         {
             if (!Available) return;

@@ -790,6 +790,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (!Alguno(fight) || quien.TeamId != 0) return;
 
+            // What a summon casts fails no challenge, as what it does at its turn's end (TurnEndedAsync).
+            if (quien.EsInvocado) return;
+
             // Versatile: the same action only once per turn.
             if (Vivo(fight, Versatil) && vecesEsteTurno > 1)
                 await BreakAsync(stream, fight, Versatil, $"{quien.Name} repeats spell {hechizo}");
