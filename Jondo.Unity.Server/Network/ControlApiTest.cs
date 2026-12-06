@@ -778,7 +778,7 @@ namespace Jondo.Unity.Server.Network
                     .OrderBy(c => Jondo.Unity.World.Maps.MapGeometry.Distance(c, me.CellId)).DefaultIfEmpty(-1).First();
                 if (onRing >= 0) target = onRing;
             }
-            if (reach.FreeCell || cuerpo.Contains("\"free\":true"))
+            if (reach.FreeCell || BodyFlag(cuerpo, "free"))
             {
                 int aimed = target;
                 int free = Enumerable.Range(0, 560)
@@ -991,7 +991,7 @@ namespace Jondo.Unity.Server.Network
             if (me == null || error.Length > 0 && error != "not-played-here") return Mal(404, error);
             var lines = RunInSession(session, stream => FightHandler.FreshTurnAsync(stream, fight, me, keep, noSummons));
             // A heal to try: everybody down to 70% of his life first, or it has nothing to heal.
-            if (cuerpo.Contains("\"hurt\":true")) lines.AddRange(RunInSession(session, stream => FightHandler.TestHurtAsync(stream, fight, 70)));
+            if (BodyFlag(cuerpo, "hurt")) lines.AddRange(RunInSession(session, stream => FightHandler.TestHurtAsync(stream, fight, 70)));
             // Or down to the share asked ("hurtTo"): a blow that kills, to try what answers a death.
             int hurtTo = (int)Numero(cuerpo, "hurtTo");
             if (hurtTo is > 0 and < 100) lines.AddRange(RunInSession(session, stream => FightHandler.TestHurtAsync(stream, fight, hurtTo)));

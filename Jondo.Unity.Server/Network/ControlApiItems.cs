@@ -200,16 +200,35 @@ namespace Jondo.Unity.Server.Network
             if (session == null || fight == null) return Mal(409, "no-fight");
             var (who, _, error) = ActingAs(session, fight, cuerpo, toItsTurn: false);
             if (who == null || error.Length > 0 && error != "not-played-here") return Mal(404, error);
-            bool on = cuerpo.Contains("\"on\":true");
+            bool on = BodyFlag(cuerpo, "on");
             if (on) FightHandler.AlwaysCritical[who.Id] = true;
             else FightHandler.AlwaysCritical.TryRemove(who.Id, out _);
             return Bien(new { who = who.Id, always = on });
         }
 
+        /// <summary>
+        /// Whether the request body sets <paramref name="name"/> to true. Parsed, not searched for:
+        /// a client that writes «"on": true» with a space means the same as «"on":true».
+        /// </summary>
+        internal static bool BodyFlag(string cuerpo, string name)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(string.IsNullOrWhiteSpace(cuerpo) ? "{}" : cuerpo);
+                return doc.RootElement.ValueKind == System.Text.Json.JsonValueKind.Object
+                       && doc.RootElement.TryGetProperty(name, out var v)
+                       && v.ValueKind == System.Text.Json.JsonValueKind.True;
+            }
+            catch (System.Text.Json.JsonException)
+            {
+                return false;
+            }
+        }
+
         /// <summary>«capture» {"on":true}: every soul capture roll succeeds until turned off.</summary>
         private static Respuesta TestCapture(string cuerpo)
         {
-            bool on = cuerpo.Contains("\"on\":true");
+            bool on = BodyFlag(cuerpo, "on");
             SoulCaptureHandler.AlwaysSucceeds = on;
             return Bien(new { always = on });
         }
