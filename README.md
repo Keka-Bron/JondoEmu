@@ -90,7 +90,7 @@ chained sub-spells against what each spell's sheet says.
 
 - 🔎 &nbsp;**Tools** &nbsp;— &nbsp;[Admin window (F10)](#-admin-window-f10) · [Jondo Studio](#%EF%B8%8F-jondo-studio) · [Surviving the next patch](#-surviving-the-next-patch)
 
-- 🤝 &nbsp;**Community** &nbsp;— &nbsp;[Community projects](#-community-projects)
+- 🤝 &nbsp;**Community** &nbsp;— &nbsp;[Community projects](#-community-projects) · [Disclaimer](#%EF%B8%8F-disclaimer)
 
 - 🧱 &nbsp;**Under the hood** &nbsp;— &nbsp;[Tests](#-tests) · [Source layout](#-source-layout) · [Database and persistence](#-database-and-persistence)
 
@@ -1062,3 +1062,15 @@ Projects other people build on top of Jondo. They live in their own repositories
 | [Jondo.Unity.WebClient](https://github.com/leonardo-spy/Jondo.Unity.WebClient) | [leonardo-spy](https://github.com/leonardo-spy) | The Dofus 3 client running in the browser (Unity, WebGL), connecting to Jondo over WebSocket. |
 
 Building something on Jondo? Open an issue or a pull request adding it to this table.
+
+## ⚖️ Disclaimer
+
+Jondo is a non-commercial community project for game preservation and research. The Jondo team does not run,
+endorse or promote any private server, and in particular none that charges players or sells in-game advantages.
+Anyone who hosts a server built from this code does so on their own and is solely responsible for it. Jondo is not
+affiliated with or endorsed by Ankama; Dofus and its assets are property of Ankama Games.
+
+Any use of Jondo, and of any server run with it, is entirely at the user's own risk and responsibility. The software
+is provided "as is", without warranty of any kind (see [LICENSE](LICENSE)); its authors and contributors accept no
+liability for how it is used, and no legal relationship of any kind with its users or with third parties arises
+from its use.
