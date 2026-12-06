@@ -617,6 +617,36 @@
    "why": "«Vence a la muñeca campestre»: the country doll (5234) and the plants with her; Dofus pour les noobs: «Un combat se lance contre chaque plantes»."
   },
   {
+   "objective": 13819,
+   "quest": 1984,
+   "kind": "order",
+   "afterObjectives": [13818],
+   "why": "«Talk to Unterix Unter»; Dofus pour les noobs: «Allez voir Unterix Unter en [1,-23] pour Parler des problèmes avec le bétail»"
+  },
+  {
+   "objective": 13820,
+   "quest": 1984,
+   "kind": "order",
+   "anyOrder": true,
+   "afterObjectives": [13819],
+   "why": "Gather contaminated samples; Dofus pour les noobs: «Il faut donc récupérer un échantillon de chaque ressource contaminée grâce à vos métiers» - anyOrder is set to true to also add objective 13821 in the journal"
+  },
+  {
+   "objective": 13821,
+   "quest": 1984,
+   "kind": "order",
+   "anyOrder": true,
+   "afterObjectives": [13819],
+   "why": "«Talk to Nibe Lula» give the contaminated samples; Dofus pour les noobs: «Parlez à Nibé Lulle pour lui donner les échantillons contaminés»"
+  },
+  {
+   "objective": 13823,
+   "quest": 1984,
+   "kind": "order",
+   "afterObjectives": [13822],
+   "why": "«Talk to Feldz Paf»; Dofus pour les noobs: «Parlez à Feldz Paffe - Parler des réserves de nourriture»"
+  },
+  {
    "objective": 13824,
    "quest": 1984,
    "elements": [{"map": 188484108, "element": 516153}],
@@ -629,6 +659,20 @@
    "elements": [{"map": 188484106, "element": 516095}],
    "afterObjectives": [13824],
    "why": "«Utiliza los explosivos»: the big rock on the right of the next map (element 516095, graphic 57416, cell 555), which blocks the abandoned gallery; once blown, its passage leads there (teleports.json)."
+  },
+  {
+   "objective": 13828,
+   "quest": 1984,
+   "kind": "order",
+   "afterObjectives": [13827],
+   "why": "«Talk to Nibe Lula»; Dofus pour les noobs: «Retournez auprès de Nibé Lulle en [3,-21]»"
+  },
+  {
+   "objective": 13829,
+   "quest": 1984,
+   "kind": "order",
+   "afterObjectives": [13828],
+   "why": "«Talk to Paula Sepe»; Dofus pour les noobs: «Retournez auprès de Paule Amploa en [4,-19]»"
   },
   {
    "objective": 13831,
