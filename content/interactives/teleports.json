@@ -2589,6 +2589,54 @@
   {"map": 211291140, "element": 520629, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210764546, "toCell": 286, "criterion": "PO=23904", "why": "The door of the Wukang temple into the realm of paper opens only with the Symbol of the Iroru (23904) that Daoh gives (2201 17033, «Everything starts and ends here in the temples that lead to the Celestial Kingdoms of Ink and Paper.», 43800). Dofus pour les noobs."},
   {"map": 211291142, "element": 520650, "cell": 507, "gfx": 27525, "type": 0, "skill": 114, "toMap": 210501634, "toCell": 342, "criterion": "PO=23904", "why": "The door of the Wukin temple into the realm of ink opens only with the Symbol of the Iroru (23904) (2201 17033). Dofus pour les noobs."},
   {"map": 211291140, "element": 597001, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 206047751, "toCell": 316, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukang temple back to the Pandala side, the cave door 520771 (2201: «to return to Pandala, talk to Daoh again»). Dofus pour les noobs."},
-  {"map": 211291142, "element": 597002, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 209191177, "toCell": 286, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukin temple back to the Pandala side, the door 520649. Dofus pour les noobs."}
+  {"map": 211291142, "element": 597002, "npc": 6019, "cell": 343, "gfx": 0, "type": -1, "skill": 0, "toMap": 209191177, "toCell": 286, "why": "Daoh's «Head towards the exit.» (57210) sends the character from the Wukin temple back to the Pandala side, the door 520649. Dofus pour les noobs."},
+  {
+   "map": 203689222,
+   "element": 517975,
+   "cell": 230,
+   "gfx": 65150,
+   "type": 0,
+   "skill": 114,
+   "toMap": 201850880,
+   "toCell": 199,
+   "criterion": "Qa=2133",
+   "why": "«Veilleur sous surveillance» (2133): the portal of the sanctuary's lower room into Misery's Desert. Dofus pour les noobs («Veilleur sous surveillance»): «Entrez dans le Désert de Misère via le Portail situé sur la map au-dessus» and the three following realms in order. INFERRED: which portal element leads to which realm, and the arrival cell."
+  },
+  {
+   "map": 203689222,
+   "element": 517976,
+   "cell": 287,
+   "gfx": 65150,
+   "type": 0,
+   "skill": 114,
+   "toMap": 201588736,
+   "toCell": 200,
+   "criterion": "Qa=2133&Qo>16045",
+   "why": "«Veilleur sous surveillance» (2133): the portal of the sanctuary's lower room into War's Wounds. Dofus pour les noobs («Veilleur sous surveillance»): «Entrez dans le Désert de Misère via le Portail situé sur la map au-dessus» and the three following realms in order. INFERRED: which portal element leads to which realm, and the arrival cell."
+  },
+  {
+   "map": 203689222,
+   "element": 517977,
+   "cell": 346,
+   "gfx": 65150,
+   "type": 0,
+   "skill": 114,
+   "toMap": 202117632,
+   "toCell": 200,
+   "criterion": "Qa=2133&Qo>16071",
+   "why": "«Veilleur sous surveillance» (2133): the portal of the sanctuary's lower room into Servitude's Galley. Dofus pour les noobs («Veilleur sous surveillance»): «Entrez dans le Désert de Misère via le Portail situé sur la map au-dessus» and the three following realms in order. INFERRED: which portal element leads to which realm, and the arrival cell."
+  },
+  {
+   "map": 203689222,
+   "element": 518028,
+   "cell": 404,
+   "gfx": 65150,
+   "type": 0,
+   "skill": 114,
+   "toMap": 201326592,
+   "toCell": 326,
+   "criterion": "Qa=2133&Qo>16074",
+   "why": "«Veilleur sous surveillance» (2133): the portal of the sanctuary's lower room into Corruption's Kingdom. Dofus pour les noobs («Veilleur sous surveillance»): «Entrez dans le Désert de Misère via le Portail situé sur la map au-dessus» and the three following realms in order. INFERRED: which portal element leads to which realm, and the arrival cell."
+  }
   ]
 }

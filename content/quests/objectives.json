@@ -14768,6 +14768,91 @@
   {"objective": 8646, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15510, "count": 1}], "spends": true, "why": "«Captura un Weak Scoliopode [8,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Scoliopode [8,6] as follower (item 15510), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
   {"objective": 8797, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15512, "count": 1}], "spends": true, "why": "«Captura un Weak Sculucanus [7,7] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Sculucanus [7,7] as follower (item 15512), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
   {"objective": 8798, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15515, "count": 1}], "spends": true, "why": "«Captura un Weak Amorphid [9,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Amorphid [9,6] as follower (item 15515), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
-  {"objective": 8799, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15516, "count": 1}], "spends": true, "why": "«Captura un Weak Trechepeira [6,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Trechepeira [6,6] as follower (item 15516), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"}
+  {"objective": 8799, "quest": 1534, "kind": "enter", "map": 137364480, "requires": [{"item": 15516, "count": 1}], "spends": true, "why": "«Captura un Weak Trechepeira [6,6] y llévalo al puesto avanzado»: back at the outpost [2,2] with the Weak Trechepeira [6,6] as follower (item 15516), which is taken. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"},
+  {
+   "objective": 16040,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201852930,
+   "afterObjectives": [16014],
+   "why": "«Encuentra al míseru descrito por Martalo»: reaching the Scrawny Miserite's map [4,2]. Dofus pour les noobs («Veilleur sous surveillance»): «rendez-vous en [4,2] pour parler au Miséreux famélique»."
+  },
+  {
+   "objective": 16066,
+   "quest": 2133,
+   "kind": "gather",
+   "item": 22306,
+   "afterObjectives": [16065],
+   "why": "«Obtén la aguja de un recluta sanguinario»: the Chronomagic Clock Hand (22306) the recruits' fights drop at 12 %. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16076,
+   "quest": 2133,
+   "kind": "talk",
+   "npc": 5448,
+   "afterObjectives": [16075],
+   "why": "«Encuentra una sustancia capaz de corroer el metal de la jaula de Juliero»: greeting the first Rustblight Flower. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16077,
+   "quest": 2133,
+   "kind": "gather",
+   "item": 22309,
+   "requires": [{"item": 22309, "count": 3}],
+   "afterObjectives": [16076],
+   "why": "«Consigue 3 pétalos de roya corrosiva»: the third petal (22309) the flowers' fights drop closes it. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16079,
+   "quest": 2133,
+   "kind": "beat",
+   "monsters": [6091, 6092, 6093],
+   "map": 202244616,
+   "afterObjectives": [16078],
+   "why": "«Vence a los lacayos de Servidumbre»: the wave fight at Jullier's cage. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16014,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201850880,
+   "overridesMap": true,
+   "why": "«Entra en los dominios de Miseria utilizando el portal»: stepping onto Misery's Desert [0,0] after the portal. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16065,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201588736,
+   "overridesMap": true,
+   "afterObjectives": [16045],
+   "why": "«Entra en los dominios de Guerra utilizando el portal»: War's Wounds [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16072,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 202117632,
+   "overridesMap": true,
+   "afterObjectives": [16071],
+   "why": "«Entra en los dominios de Servidumbre utilizando el portal»: Servitude's Galley [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16075,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 201326592,
+   "overridesMap": true,
+   "afterObjectives": [16074],
+   "why": "«Entra en los dominios de Corrupción utilizando el portal»: Corruption's Kingdom [0,0]. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 16073,
+   "quest": 2133,
+   "kind": "enter",
+   "map": 202244616,
+   "afterObjectives": [16072],
+   "why": "«Encuentra a Juliero»: reaching the map of his cage in Servitude's Galley. Dofus pour les noobs («Veilleur sous surveillance»)."
+  }
   ]
 }

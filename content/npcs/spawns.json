@@ -12648,6 +12648,118 @@
   {"map": 135270145, "npc": 2551, "cell": 330, "orientation": 1, "criterion": "Qa=1534&Qo<8646", "why": "Weak Scoliopode [8,6] waits here (1534 objective 8646). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
   {"map": 135268865, "npc": 2552, "cell": 300, "orientation": 1, "criterion": "Qa=1534&Qo<8797", "why": "Weak Sculucanus [7,7] waits here (1534 objective 8797). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
   {"map": 135271169, "npc": 2553, "cell": 301, "orientation": 1, "criterion": "Qa=1534&Qo<8798", "why": "Weak Amorphid [9,6] waits here (1534 objective 8798). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
-  {"map": 135268097, "npc": 2554, "cell": 299, "orientation": 1, "criterion": "Qa=1534&Qo<8799", "why": "Weak Trechepeira [6,6] waits here (1534 objective 8799). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."}
+  {"map": 135268097, "npc": 2554, "cell": 299, "orientation": 1, "criterion": "Qa=1534&Qo<8799", "why": "Weak Trechepeira [6,6] waits here (1534 objective 8799). Dofus pour les noobs («Nécrotiques, tiques, tiques») INFERRED cell."},
+    {
+      "map": 201851905,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22288",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22288."
+    },
+    {
+      "map": 201851394,
+      "npc": 5442,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22289",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22289."
+    },
+    {
+      "map": 201850883,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22290",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22290."
+    },
+    {
+      "map": 201982466,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22291",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22291."
+    },
+    {
+      "map": 201850880,
+      "npc": 5442,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16040&Qo<16041&PO!22292",
+      "why": "Small Sandworm of Misery's Desert (2133, 16041). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez parler à chaque Petit ver de sables en [2,1], [1,2], [0,3], [-1,2], [0,0]»; per-player respawn through the marker 22292."
+    },
+    {
+      "map": 203688196,
+      "npc": 5443,
+      "cell": 380,
+      "orientation": 3,
+      "criterion": "Qa=2133&Qo>16042&Qo<16043",
+      "why": "Jullier's Chronoglob, activated by Martalo (2133, 16043). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Parlez au Chronoglob de Joullier»."
+    },
+    {
+      "map": 201590017,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22302",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22302."
+    },
+    {
+      "map": 201590529,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22303",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22303."
+    },
+    {
+      "map": 201590784,
+      "npc": 5445,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22304",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22304."
+    },
+    {
+      "map": 201591042,
+      "npc": 5445,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16065&Qo<16066&PO!22305",
+      "why": "Warmonger Recruit of War's Wounds (2133, 16066). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Vous pouvez trouver la Recrue sanguinaire en [2,-1], [3,-1], [4,0], [4,-2]»; per-player respawn through the marker 22305."
+    },
+    {
+      "map": 201328131,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22310",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22310."
+    },
+    {
+      "map": 201328641,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22311",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22311."
+    },
+    {
+      "map": 201327104,
+      "npc": 5448,
+      "cell": 310,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16075&Qo<16077&PO!22312",
+      "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22312."
+    },
+    {
+      "map": 88081174,
+      "npc": 4821,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2133&Qo>16080&Qo<16081",
+      "why": "Entropix waits to be thanked (2133, 16081). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez en [2,1] (zaap -2,0) dans le temps présent et parlez à Entropix pour le remercier»."
+    }
   ]
 }

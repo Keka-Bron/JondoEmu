@@ -3836,7 +3836,7 @@
      "npc": 4821,
      "cell": 439,
      "orientation": 3,
-     "criterion": "(Qa=2064&Qo<14882)|(Qa=2064&Qo>14892&Qo<14893)",
+     "criterion": "(Qa=2064&Qo<14882)|(Qa=2064&Qo>14892&Qo<14893)|(Qa=2133&Qo>16080&Qo<16081)",
      "name": "Entropix",
      "kept": "authored in Jondo, not shown to the capturing character"
     }

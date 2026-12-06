@@ -81429,6 +81429,7 @@
       "map": 0,
       "opening": 34406,
       "openings": [
+        { "criterion": "Qa=2133&Qo>16080&Qo<16081", "message": 39730 },
         { "quest": 2064, "pending": 14881, "message": 34490 }
       ],
       "lines": [
@@ -81482,9 +81483,20 @@
           "choices": [
             { "reply": 43448, "quest": 2064, "completes": 14881, "params": [[30, 14881]] }
           ]
+        },
+        {
+          "message": 39730,
+          "names": true,
+          "choices": [
+            { "reply": 51684, "next": 39731, "quest": 2133, "afterObjective": 16080, "beforeObjective": 16081, "completes": 16081, "params": [[30, 16081]] }
+          ]
+        },
+        {
+          "message": 39731,
+          "choices": []
         }
       ],
-      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies)."
+      "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet."
     },
   {
       "npc": 3265,
@@ -82705,6 +82717,8 @@
       "map": 0,
       "opening": 34967,
       "openings": [
+        { "criterion": "Qa=2133&Qo>16042&Qo<16045", "message": 39657 },
+        { "criterion": "Qa=2133", "message": 39648 },
         { "criterion": "Qa=2120&Qo>15941&Qo<15942", "message": 39408 },
         { "criterion": "Qa=2120&Qo>15942&Qo<15943", "message": 39409 },
         { "criterion": "Qa=2120&Qo>15943&Qo<15944", "message": 39407 },
@@ -82860,10 +82874,110 @@
         },
         {
           "message": 39410,
-          "choices": []
+          "choices": [
+            { "reply": 51590, "next": 39637 }
+          ]
+        },
+        {
+          "message": 39637,
+          "choices": [
+            { "reply": 51589, "next": 39638 }
+          ]
+        },
+        {
+          "message": 39638,
+          "choices": [
+            { "reply": 51588, "startsQuest": 2133, "params": [[34, 2133]], "next": 39639 }
+          ]
+        },
+        {
+          "message": 39639,
+          "choices": [
+            { "reply": 51587, "next": 39640 }
+          ]
+        },
+        {
+          "message": 39640,
+          "choices": [
+            { "reply": 51586, "next": 39641 }
+          ]
+        },
+        {
+          "message": 39641,
+          "choices": [
+            { "reply": 51585, "next": 39642 }
+          ]
+        },
+        {
+          "message": 39642,
+          "choices": [
+            { "reply": 51584 }
+          ]
+        },
+        {
+          "message": 39648,
+          "choices": [
+            { "reply": 51604, "next": 39656, "quest": 2133, "afterObjective": 16041, "beforeObjective": 16042, "criterion": "PO>22293,0", "completes": 16042, "params": [[30, 16042]] },
+            { "reply": 51644, "next": 39689, "criterion": "Qo>16066&Qo<16071&PO>22306,0" },
+            { "reply": 51583 }
+          ]
+        },
+        {
+          "message": 39656,
+          "choices": [
+            { "reply": 51603, "next": 39658 }
+          ]
+        },
+        {
+          "message": 39658,
+          "choices": [
+            { "reply": 51602, "next": 39657 }
+          ]
+        },
+        {
+          "message": 39657,
+          "choices": [
+            { "reply": 51618, "next": 39666, "criterion": "Qo>16043&Qo<16045" }
+          ]
+        },
+        {
+          "message": 39666,
+          "choices": [
+            { "reply": 51617, "next": 39667 }
+          ]
+        },
+        {
+          "message": 39667,
+          "choices": [
+            { "reply": 51616, "next": 39668 }
+          ]
+        },
+        {
+          "message": 39668,
+          "choices": [
+            { "reply": 51615, "next": 39669 }
+          ]
+        },
+        {
+          "message": 39669,
+          "choices": [
+            { "reply": 51614, "quest": 2133, "afterObjective": 16043, "beforeObjective": 16045, "completes": 16045, "params": [[30, 16045]] }
+          ]
+        },
+        {
+          "message": 39689,
+          "choices": [
+            { "reply": 51646, "next": 39690 }
+          ]
+        },
+        {
+          "message": 39690,
+          "choices": [
+            { "reply": 51645, "quest": 2133, "afterObjective": 16066, "beforeObjective": 16071, "completes": 16071, "params": [[30, 16071]] }
+          ]
         }
       ],
-      "why": "2064 (Sera mejor antes): Martalo is stuck in a loop (34967-34968); once Ganymed is beaten he explains the watchers (34976-34984) and the player follows Entropix back to the present (45218 closes 14897). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2083: Martalo at the rock (fight), his tale, and the way into the Clock. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2120 (Rêves translucides): Martalo at the Sanctuary of Last Hope (203688196): welcome 39408 -> 39409 (go and read the work in the library; completes 15942), reminder 39409, after the reading 39407 -> 51306 (read the council document) -> 39417 (completes 15944), afterwards 39410. Dofus pour les noobs gives the story, not the replies: the order and the opening of each state are INFERRED from the message and reply ids."
+      "why": "2064 (Sera mejor antes): Martalo is stuck in a loop (34967-34968); once Ganymed is beaten he explains the watchers (34976-34984) and the player follows Entropix back to the present (45218 closes 14897). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2083: Martalo at the rock (fight), his tale, and the way into the Clock. Dofus pour les noobs («Le temps des secrets»). Reply order INFERRED from the message and reply ids (the guide gives the story, not the replies). 2120 (Rêves translucides): Martalo at the Sanctuary of Last Hope (203688196): welcome 39408 -> 39409 (go and read the work in the library; completes 15942), reminder 39409, after the reading 39407 -> 51306 (read the council document) -> 39417 (completes 15944), afterwards 39410. Dofus pour les noobs gives the story, not the replies: the order and the opening of each state are INFERRED from the message and reply ids. 2133 (Veilleur sous surveillance): «Ask about what's bothering him» (51590) starts it and Martalo talks (39637-39642, reply ids descend); in progress 39648 (the camouflage) with «Show the item the Miserite gave you» (51604, takes the sign), the Chronoglob wait (39657, 51618 then 39666-39669 and the portals), and «Proudly show off the chronomagic clock hand» (51644, 39689-39690). INFERRED: reply/message order from the descending ids. The hand-over is the engine's own bring objective: no separate «takes»."
     },
   {
       "npc": 4823,
@@ -114344,6 +114458,218 @@
         }
       ],
       "why": "Doctor B'boing's Assistant at the outpost (1534): «Announce that you've captured several Necroticks» (22278) closes 8800 once the four are handed in; 18638 his thanks. Dofus pour les noobs («Nécrotiques, tiques, tiques»)"
+    },
+    {
+      "npc": 5441,
+      "map": 0,
+      "opening": 39659,
+      "lines": [
+        {
+          "message": 39659,
+          "choices": [
+            { "reply": 51609, "next": 39660 },
+            { "reply": 51612, "next": 39663, "criterion": "Qa=2133&PO>22287,4" }
+          ]
+        },
+        {
+          "message": 39660,
+          "choices": [
+            { "reply": 51608, "next": 39661 }
+          ]
+        },
+        {
+          "message": 39661,
+          "choices": [
+            { "reply": 51607, "next": 39662 }
+          ]
+        },
+        {
+          "message": 39662,
+          "choices": [
+            { "reply": 51606 },
+            { "reply": 51605 }
+          ]
+        },
+        {
+          "message": 39663,
+          "choices": [
+            { "reply": 51611, "next": 39664 }
+          ]
+        },
+        {
+          "message": 39664,
+          "choices": [
+            { "reply": 51610, "quest": 2133, "afterObjective": 16040, "beforeObjective": 16041, "completes": 16041, "params": [[30, 16041]], "gives": 22293 }
+          ]
+        }
+      ],
+      "why": "Scrawny Miserite (2133): 39659-39662 and, with five entrails, 51612 and 39663-39664 trade them for Jullier's Chronoglob Sign (16041). INFERRED: reply order. The hand-over is the engine's own bring objective: no separate «takes». The hand-over is the engine's own bring objective: no separate «takes»."
+    },
+    {
+      "npc": 5442,
+      "map": 0,
+      "opening": 39665,
+      "lines": [
+        {
+          "message": 39665,
+          "choices": [
+            { "reply": 51613 }
+          ]
+        }
+      ],
+      "why": "Small Sandworm (2133): «Attack the Sandworm.» (51613) starts the fight."
+    },
+    {
+      "npc": 5443,
+      "map": 0,
+      "opening": 39670,
+      "lines": [
+        {
+          "message": 39670,
+          "choices": [
+            { "reply": 51623, "next": 39671 }
+          ]
+        },
+        {
+          "message": 39671,
+          "choices": [
+            { "reply": 51622, "next": 39672 }
+          ]
+        },
+        {
+          "message": 39672,
+          "choices": [
+            { "reply": 51621, "next": 39673 }
+          ]
+        },
+        {
+          "message": 39673,
+          "choices": [
+            { "reply": 51620, "next": 39674 }
+          ]
+        },
+        {
+          "message": 39674,
+          "choices": [
+            { "reply": 51619, "quest": 2133, "afterObjective": 16042, "beforeObjective": 16043, "completes": 16043, "params": [[30, 16043]] }
+          ]
+        }
+      ],
+      "why": "Jullier's Chronoglob (2133, 16043): the broken message about Deverar and the clock hand (39670-39674). INFERRED: reply order."
+    },
+    {
+      "npc": 5445,
+      "map": 0,
+      "opening": 39676,
+      "lines": [
+        {
+          "message": 39676,
+          "choices": [
+            { "reply": 51625, "next": 39677 }
+          ]
+        },
+        {
+          "message": 39677,
+          "choices": [
+            { "reply": 51624 }
+          ]
+        }
+      ],
+      "why": "Warmonger Recruit (2133): «Ask if his name is Deverar.» (51625), then «Defend yourself against the recruit and the reinforcements.» (51624) starts the fight."
+    },
+    {
+      "npc": 5448,
+      "map": 0,
+      "opening": 39698,
+      "lines": [
+        {
+          "message": 39698,
+          "choices": [
+            { "reply": 51656, "next": 39699 }
+          ]
+        },
+        {
+          "message": 39699,
+          "choices": [
+            { "reply": 51657, "next": 39700 }
+          ]
+        },
+        {
+          "message": 39700,
+          "choices": [
+            { "reply": 51655 }
+          ]
+        }
+      ],
+      "why": "Rustblight Flower (2133): the three observations (51656, 51657) and «Try and collect a sample of the corrosive substance.» (51655), which starts the fight. INFERRED: order; 51658 is left unused."
+    },
+    {
+      "npc": 5428,
+      "map": 202244616,
+      "opening": 39691,
+      "openings": [
+        { "criterion": "Qa=2133&Qo>16073&Qo<16074", "message": 39691 },
+        { "criterion": "Qa=2133&Qo>16074&Qo<16078", "message": 39695 },
+        { "criterion": "Qa=2133&Qo>16078&Qo<16079", "message": 39697 },
+        { "criterion": "Qa=2133&Qo>16079&Qo<16080", "message": 39707 }
+      ],
+      "lines": [
+        {
+          "message": 39691,
+          "choices": [
+            { "reply": 51650, "next": 39692 }
+          ]
+        },
+        {
+          "message": 39692,
+          "choices": [
+            { "reply": 51649, "next": 39693 }
+          ]
+        },
+        {
+          "message": 39693,
+          "choices": [
+            { "reply": 51648, "next": 39694 }
+          ]
+        },
+        {
+          "message": 39694,
+          "choices": [
+            { "reply": 51647, "quest": 2133, "afterObjective": 16073, "beforeObjective": 16074, "completes": 16074, "params": [[30, 16074]] }
+          ]
+        },
+        {
+          "message": 39695,
+          "choices": [
+            { "reply": 51653, "next": 39696, "criterion": "Qo>16077&Qo<16078" }
+          ]
+        },
+        {
+          "message": 39696,
+          "choices": [
+            { "reply": 51652, "next": 39697, "quest": 2133, "afterObjective": 16077, "beforeObjective": 16078, "completes": 16078, "params": [[30, 16078]] }
+          ]
+        },
+        {
+          "message": 39697,
+          "choices": [
+            { "reply": 51654 }
+          ]
+        },
+        {
+          "message": 39707,
+          "choices": [
+            { "reply": 51668, "next": 39708 }
+          ]
+        },
+        {
+          "message": 39708,
+          "choices": [
+            { "reply": 51669, "quest": 2133, "afterObjective": 16079, "beforeObjective": 16080, "completes": 16080, "params": [[30, 16080]] }
+          ]
+        }
+      ],
+      "why": "Jullier in the cage (2133): 39691-39694 (16074), with the petals 39695-39697 (16078) and the wave fight (51654), and after it 39707-39708 (16080). INFERRED: reply order. The hand-over is the engine's own bring objective: no separate «takes»."
     }
   ]
 }
