@@ -183,6 +183,15 @@ namespace Jondo.Unity.Server.Network
             return Bien(new { dead = !victim.IsAlive, lines });
         }
 
+        /// <summary>{ id }: every next challenge offer leads with that challenge; id 0 goes back to the draw.</summary>
+        private static Respuesta TestChallenge(string cuerpo)
+        {
+            int id = (int)Numero(cuerpo, "id");
+            if (id != 0 && Managers.Challenges.Get(id) == null) return Mal(404, "challenge");
+            Handlers.ChallengeHandler.TestNextChallenge = id;
+            return Bien(new { next = id });
+        }
+
         /// <summary>{ as?, on }: every cast of the fighter critical, or back to the dice.</summary>
         private static Respuesta TestCrit(string cuerpo)
         {

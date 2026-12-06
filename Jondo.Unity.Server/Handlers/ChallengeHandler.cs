@@ -55,6 +55,9 @@ namespace Jondo.Unity.Server.Handlers
         /// Random used from two threads breaks for good and draws zeros.</summary>
         private static readonly Random _dado = Random.Shared;
 
+        /// <summary>Set by the test API: the challenge every next offer leads with; zero for the draw.</summary>
+        internal static volatile int TestNextChallenge;
+
         /// <summary>
         /// The group's level, which is what decides whether a challenge can be offered: the sum of the
         /// monsters' levels. That explains why none comes up against a poutch, which is what happens in
@@ -111,6 +114,10 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var pair = Challenges.Pair(GroupLevel(fight), FixedIds(fight), _dado);
+            // A test may ask for one challenge so a check does not wait on the draw (test API «challenge»).
+            if (TestNextChallenge != 0 && Challenges.Get(TestNextChallenge) is { } wanted
+                && Array.IndexOf(FixedIds(fight), wanted.Id) < 0)
+                pair = new[] { wanted }.Concat(pair.Where(c => c.Id != wanted.Id)).Take(Math.Max(1, pair.Count)).ToList();
             if (pair.Count == 0) return;
             fight.ChallengeMarked = 0;
             fight.ChallengesOffered.AddRange(pair.Select(c => c.Id));

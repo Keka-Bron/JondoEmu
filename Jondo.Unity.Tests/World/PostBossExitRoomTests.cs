@@ -22,6 +22,7 @@ namespace Jondo.Unity.Tests.World
         [InlineData(115, 199495680L, 199495682L, 84411905L, 4975, 47164L)]
         [InlineData(142, 224137216L, 224137218L, 223350028L, 6807, 69096L)]
         [InlineData(88, 146670592L, 146538496L, 103549440L, 2767, 23569L)]
+        [InlineData(71, 112203523L, 112204547L, 112460048L, 2008, 18021L)]
         public void The_salida_room_comes_after_the_boss_and_leads_out_to_the_entrance(
             int dungeonId, long bossRoom, long exitRoom, long entrance, int npc, long reply)
         {
