@@ -21117,9 +21117,9 @@
      "npc": 4325,
      "cell": 356,
      "orientation": 1,
-     "criterion": "(Qf=1962&PZ=1)|Qa=2192|Qf=2192",
+     "criterion": "(Qf=1962&PZ=1)|Qa=2192|Qf=2192|Qa=1424|Qa=1725|Qa=1728|Qa=1960|Qa=1962|Qa=2420|Qa=2479",
      "name": "Fallanster",
-     "kept": "gives quest [2192] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "gives quest [2192] here; shown once it can be started (its start criterion), under way or done; also while a quest that sends the player to talk to him here is under way (1424, 1725, 1728, 1960, 1962, 2420, 2479)"
     }
    ]
   },
