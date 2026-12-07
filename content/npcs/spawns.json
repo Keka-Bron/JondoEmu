@@ -8325,14 +8325,6 @@
       "why": "The lucid brain (Professor Nomis' brain) in its jar in the deep room (1756, 11237); INFERRED cell."
     },
     {
-      "map": 88081174,
-      "npc": 4821,
-      "cell": 439,
-      "criterion": "Qa=2064&Qo<14882",
-      "orientation": 3,
-      "why": "Entropix beside the Envoyee de Xelor while 2064 is under way and before her questions (14881 talk). INFERRED cell."
-    },
-    {
       "map": 168559632,
       "npc": 3270,
       "cell": 268,
@@ -11005,14 +10997,6 @@
   {"map": 54790159, "npc": 2021, "cell": 318, "orientation": 1, "criterion": "Qa=1318&Qo>7216&Qo<7218", "why": "Estefan Dor, the smuggler of the Frigostian Paradise tavern [-77,-38], for 1318 (7217). INFERRED cell."},
   {"map": 60032000, "npc": 2022, "cell": 343, "orientation": 1, "criterion": "Qa=1318&Qo>7231&Qo<7250", "why": "Ed Othnas (Edmond Santo) outside the buried village for 1318 (7232-7249); the cell is the derived one. INFERRED cell."},
     {
-      "map": 235146497,
-      "npc": 7715,
-      "cell": 287,
-      "orientation": 1,
-      "criterion": "Qa=2517&Qo>19391",
-      "why": "Animal spirit (7715) after the prayer at the Bowl of Vengeance (2517 19391, Dofus pour les noobs, «La proie des vérités»): it gives 2531. The derived spawn's parenthesised OR criterion did not show it in the harness; this row repeats it as a plain AND. INFERRED: same cell as the derived spawn."
-    },
-    {
       "map": 145097730,
       "npc": 2682,
       "cell": 301,
@@ -12783,12 +12767,75 @@
       "why": "Rustblight Flower of Corruption's Kingdom (2133, 16076-16077). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Les Fleurs de rouille aux positions [3,3], [4,1], [1,0]»; per-player respawn through the marker 22312."
     },
     {
-      "map": 88081174,
-      "npc": 4821,
+      "map": 203688196,
+      "npc": 5377,
+      "cell": 380,
+      "orientation": 1,
+      "criterion": "Qf=2133&Qa!2121&Qf!2121",
+      "why": "Maisial waits in the Sanctuary of the Last Hope once «Veilleur sous surveillance» is done (2121 giver, quest data [[5377, 203688196]]). INFERRED cell; Dofus pour les noobs («Les sentiers de la guerre»): «La quête se lance à la suite de la précédente en [15,-20] dans le Sanctuaire du dernier espoir auprès de Maisial»."
+    },
+    {
+      "map": 125832707,
+      "npc": 2294,
+      "cell": 370,
+      "orientation": 1,
+      "why": "Kanigroula in the room after her cave (2121, 15946-15947): the quest's own «wanted» row of the client puts her on 125832707 cell 370. Dofus pour les noobs («Les sentiers de la guerre»): «Parlez alors à Kanigroula». She stands there for every winner, not only during 2121: she is the dungeon's exit-room NPC (content/world/dungeon_exits.json) and her «Leave Kanigrula's Cave» is the only way out of the room."
+    },
+    {
+      "map": 139992583,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15947&Qo<15952",
+      "why": "Maisial in Yova Etna's tent [-9,-40] (2121, 15949). INFERRED cell; Dofus pour les noobs («Les sentiers de la guerre»): «dans la tente de Yova Etna afin de parler à Maisial»."
+    },
+    {
+      "map": 201069570,
+      "npc": 5276,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa=2133&Qo>16080&Qo<16081",
-      "why": "Entropix waits to be thanked (2133, 16081). INFERRED cell; Dofus pour les noobs («Veilleur sous surveillance»): «Allez en [2,1] (zaap -2,0) dans le temps présent et parlez à Entropix pour le remercier»."
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Refugee 5276 on the dream map [12,-66] between the dream's entrance and the sacred well (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED map and cell: open floor."
+    },
+    {
+      "map": 201069570,
+      "npc": 5277,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Refugee 5277 on the dream map [12,-66] between the dream's entrance and the sacred well (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED map and cell: open floor."
+    },
+    {
+      "map": 201069570,
+      "npc": 5278,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Refugee 5278 on the dream map [12,-66] between the dream's entrance and the sacred well (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED map and cell: open floor."
+    },
+    {
+      "map": 201068546,
+      "npc": 5273,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2097&Qo>15197&Qo<15200",
+      "why": "Troolgodyte 5273 on the dream map [11,-66], the way to the mushroom cave (Dofus pour les noobs, «Cauchemars prémonitoires»: «les Troolgrodytes qui se croient chez eux dans le canyon»). INFERRED map and cell."
+    },
+    {
+      "map": 156500483,
+      "npc": 5428,
+      "cell": 331,
+      "orientation": 3,
+      "criterion": "Qa=2135&Qo>16123&Qo<16127",
+      "why": "Joullier tied up over the kanniboul pot on Moon island [30,9] (2135, 16124-16126). INFERRED cell."
+    },
+    {
+      "map": 235146497,
+      "npc": 7715,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2517&Qo>19366",
+      "why": "Animal spirit (7715) at the Bowl of Vengeance (2517, Dofus pour les noobs, «La proie des vérités»): talked to at 19367, shown the apple core (19370), prayed to (19391) and, after the prayer, it gives 2531. One row for the whole span because a spawn row replaces any earlier row of the same map and npc (the earlier two-row split lost the first). INFERRED: cell 287 as the derived spawn."
     }
   ]
 }

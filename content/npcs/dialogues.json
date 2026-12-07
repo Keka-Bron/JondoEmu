@@ -18716,7 +18716,8 @@
             { "reply": 70666, "next": 52705 },
             { "reply": 70785, "next": 52766 },
             { "reply": 70787, "next": 52769 },
-            { "reply": 70788, "next": 52769 }
+            { "reply": 70788, "next": 52769 },
+            { "reply": 80495, "next": 58819, "criterion": "Qa=2532&Qo<19398" }
           ]
         },
         {
@@ -18969,9 +18970,58 @@
             { "reply": 70736, "next": 52706 },
             { "reply": 70735 }
           ]
+        },
+        {
+          "message": 58819,
+          "choices": [
+            { "reply": 80494, "next": 58820 }
+          ]
+        },
+        {
+          "message": 58820,
+          "choices": [
+            { "reply": 80493, "next": 58821 }
+          ]
+        },
+        {
+          "message": 58821,
+          "choices": [
+            { "reply": 80491, "next": 58822, "criterion": "PO>31522,9" },
+            { "reply": 80492 }
+          ]
+        },
+        {
+          "message": 58822,
+          "choices": [
+            { "reply": 80500, "next": 58823 }
+          ]
+        },
+        {
+          "message": 58823,
+          "choices": [
+            { "reply": 80499, "next": 58824 }
+          ]
+        },
+        {
+          "message": 58824,
+          "choices": [
+            { "reply": 80498, "next": 58825 }
+          ]
+        },
+        {
+          "message": 58825,
+          "choices": [
+            { "reply": 80496, "next": 58826, "criterion": "PO>31522,9", "takes": 31522, "takesCount": 10, "gives": 31843 }
+          ]
+        },
+        {
+          "message": 58826,
+          "choices": [
+            { "reply": 80497 }
+          ]
         }
       ],
-      "why": "Clionora, owner of the companions' inn of the Amakna village tavern [0,6]: good company is less dangerous (52704); «Dire que vous êtes toujours à la recherche d'alliés prêts à se joindre à vous» (Dofus pour les noobs, «Le cœur d'un compagnon...»): a group, or a companion (52705); her childhood dreams, the old house renovated (52767, 52768); adventure is not for everyone (52769); how to get some companions' help: her anecdotes (52766), who interests you (52706): the dark artisans (52707), the chafers and the undead pirates (52708: 52709, 52710), the knight of Astrub (52711), the tormented knights (52712), embodied companions (52713: nineteen, 52714-52732); embodied souls (52770)."
+      "why": "Clionora, owner of the companions' inn of the Amakna village tavern [0,6]: good company is less dangerous (52704); «Dire que vous êtes toujours à la recherche d'alliés prêts à se joindre à vous» (Dofus pour les noobs, «Le cœur d'un compagnon...»): a group, or a companion (52705); her childhood dreams, the old house renovated (52767, 52768); adventure is not for everyone (52769); how to get some companions' help: her anecdotes (52766), who interests you (52706): the dark artisans (52707), the chafers and the undead pirates (52708: 52709, 52710), the knight of Astrub (52711), the tormented knights (52712), embodied companions (52713: nineteen, 52714-52732); embodied souls (52770). 06/12 (Dofus pour les noobs, «Un hote de marque»): the branch of 2532's drummer step for whoever has no Mirh sign: «Can a companion sign lose its power?» (80495, only while 2532 is active and 19398 open), she names Mirh's sign, asks for ten supreme spirits (31522) and hands back one purified spirit (31843, takes 10). Reply wiring INFERRED from the client's message order (58819-58826) and the guide; not played: no supreme-spirit source is authored."
     },
   {
       "npc": 819,
@@ -36546,11 +36596,14 @@
       "npc": 393,
       "map": 0,
       "opening": 1640,
+      "sulkLine": 39558,
       "lines": [
         {
           "message": 1640,
           "names": true,
           "choices": [
+            { "reply": 51494, "next": 39556, "quest": 2121, "afterObjective": 15949, "beforeObjective": 15951, "criterion": "PO=30328" },
+            { "reply": 51494, "next": 55786, "quest": 2121, "afterObjective": 15949, "beforeObjective": 15951, "criterion": "PO!30328" },
             { "reply": 29582, "next": 24627, "quest": 1770, "holds": 18168, "criterion": "PO=30328" },
             { "reply": 29591, "next": 24629, "quest": 1770, "holds": 18170, "criterion": "PO=30328" },
             { "reply": 29810, "quest": 1774, "completes": 11385, "params": [[30, 11385]], "next": 24849, "gives": 18205 }
@@ -36626,9 +36679,130 @@
             { "reply": 29807, "teleport": 158336001 },
             { "reply": 29808 }
           ]
+        },
+        {
+          "message": 55786,
+          "choices": []
+        },
+        {
+          "message": 39556,
+          "choices": [
+            { "reply": 51496, "next": 39557 }
+          ]
+        },
+        {
+          "message": 39557,
+          "choices": [
+            { "reply": 51495, "next": 39558, "sulks": 5 },
+            { "reply": 51497, "next": 39559, "sulks": 5 },
+            { "reply": 51498, "next": 39560, "sulks": 5 },
+            { "reply": 51499, "next": 39561 },
+            { "reply": 51500, "next": 39562, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 39561,
+          "choices": [
+            { "reply": 51501, "next": 39563, "sulks": 5 },
+            { "reply": 51502, "next": 39564, "sulks": 5 },
+            { "reply": 51503, "next": 39565 },
+            { "reply": 51504, "next": 39566, "sulks": 5 },
+            { "reply": 51505, "next": 39567, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 39565,
+          "choices": [
+            { "reply": 51506, "next": 39568, "sulks": 5 },
+            { "reply": 51507, "next": 39569, "sulks": 5 },
+            { "reply": 51508, "next": 39570, "sulks": 5 },
+            { "reply": 51509, "next": 39571, "sulks": 5 },
+            { "reply": 51510, "next": 39572 }
+          ]
+        },
+        {
+          "message": 39572,
+          "choices": [
+            { "reply": 51511, "next": 39577 },
+            { "reply": 51512, "next": 39573, "sulks": 5 },
+            { "reply": 51513, "next": 39574, "sulks": 5 },
+            { "reply": 51514, "next": 39575, "sulks": 5 },
+            { "reply": 51515, "next": 39576, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 39577,
+          "choices": [
+            { "reply": 51517, "quest": 2121, "afterObjective": 15949, "beforeObjective": 15951, "completes": 15951, "params": [[30, 15951]], "takes": 30328 },
+            { "reply": 51516, "quest": 2121, "afterObjective": 15949, "beforeObjective": 15951, "completes": 15951, "params": [[30, 15951]], "takes": 30328 }
+          ]
+        },
+        {
+          "message": 39558,
+          "choices": []
+        },
+        {
+          "message": 39559,
+          "choices": []
+        },
+        {
+          "message": 39560,
+          "choices": []
+        },
+        {
+          "message": 39562,
+          "choices": []
+        },
+        {
+          "message": 39563,
+          "choices": []
+        },
+        {
+          "message": 39564,
+          "choices": []
+        },
+        {
+          "message": 39566,
+          "choices": []
+        },
+        {
+          "message": 39567,
+          "choices": []
+        },
+        {
+          "message": 39568,
+          "choices": []
+        },
+        {
+          "message": 39569,
+          "choices": []
+        },
+        {
+          "message": 39570,
+          "choices": []
+        },
+        {
+          "message": 39571,
+          "choices": []
+        },
+        {
+          "message": 39573,
+          "choices": []
+        },
+        {
+          "message": 39574,
+          "choices": []
+        },
+        {
+          "message": 39575,
+          "choices": []
+        },
+        {
+          "message": 39576,
+          "choices": []
         }
       ],
-      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horóscopo certificado por Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Ten: la carta de Natacha Manka» (11385), her explanations written while the character dawdled (24849: «Tomar la carta», the letter for Natacha), and a way there without a zaap (24850: «Acepto» takes the character to Natacha's camp [-13,-61])."
+      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horóscopo certificado por Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Ten: la carta de Natacha Manka» (11385), her explanations written while the character dawdled (24849: «Tomar la carta», the letter for Natacha), and a way there without a zaap (24850: «Acepto» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Tengo que usar la bola de cristal para ver el futuro» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Te estaba esperando» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516)."
     },
   {
       "npc": 3377,
@@ -38876,10 +39050,14 @@
       "npc": 2294,
       "map": 0,
       "opening": 17261,
+      "openings": [
+        { "criterion": "Qa=2121&Qo>15946&Qo<15947", "message": 39542 }
+      ],
       "lines": [
         {
           "message": 17261,
           "choices": [
+            { "reply": 51480, "next": 39540, "quest": 2121, "afterObjective": 15945, "beforeObjective": 15946 },
             { "reply": 20659, "next": 17262 },
             { "reply": 20681, "next": 17274 },
             { "reply": 20676 }
@@ -38922,9 +39100,53 @@
             { "reply": 20677 },
             { "reply": 20678 }
           ]
+        },
+        {
+          "message": 39540,
+          "choices": [
+            { "reply": 51476 },
+            { "reply": 51477 }
+          ]
+        },
+        {
+          "message": 39542,
+          "choices": [
+            { "reply": 51487, "next": 39543 }
+          ]
+        },
+        {
+          "message": 39543,
+          "choices": [
+            { "reply": 51485, "next": 39544 }
+          ]
+        },
+        {
+          "message": 39544,
+          "choices": [
+            { "reply": 51486, "next": 39545 }
+          ]
+        },
+        {
+          "message": 39545,
+          "choices": [
+            { "reply": 51484, "next": 39546 }
+          ]
+        },
+        {
+          "message": 39546,
+          "choices": [
+            { "reply": 51483, "next": 39547 }
+          ]
+        },
+        {
+          "message": 39547,
+          "choices": [
+            { "reply": 51482, "quest": 2121, "afterObjective": 15946, "beforeObjective": 15947, "completes": 15947, "params": [[30, 15947]] },
+            { "reply": 51481 }
+          ]
         }
       ],
-      "why": "Kanígrula, great matriarch of the kanigs, in the room after her own (the cave's exit room): you dared raise a hand against me (17261), as Dofus pour les noobs, «Chachyène de vie» has it -- «Répondez lui alors que ces paroles ne changeront rien à votre victoire» --: «Tus insultos no borrarán tu derrota», one favour, only one (17262), «Exijo la liberación de todos los esclavos», one, I said (17263); for 1475 «Entonces, libera a Pol, el panadero» (8242), the cook who would not bend, he will wait at the palace's way out (17264). «¿Puedes hablarme de ti?»: the matriarch who crossed the seas (17274), «Hmm... Pero tú no eres una kanig» (17275), «¿Quién es entonces?», too curious (17276). Her three «Salir de la Gruta de Kanígrula» leave by the dungeon's way out."
+      "why": "Kanígrula, great matriarch of the kanigs, in the room after her own (the cave's exit room): you dared raise a hand against me (17261), as Dofus pour les noobs, «Chachyène de vie» has it -- «Répondez lui alors que ces paroles ne changeront rien à votre victoire» --: «Tus insultos no borrarán tu derrota», one favour, only one (17262), «Exijo la liberación de todos los esclavos», one, I said (17263); for 1475 «Entonces, libera a Pol, el panadero» (8242), the cook who would not bend, he will wait at the palace's way out (17264). «¿Puedes hablarme de ti?»: the matriarch who crossed the seas (17274), «Hmm... Pero tú no eres una kanig» (17275), «¿Quién es entonces?», too curious (17276). Her three «Salir de la Gruta de Kanígrula» leave by the dungeon's way out. 2121 (Los senderos de la guerra): «Ignorar sus amenazas hipotéticas» (51480) leads to her guards (39540: 51476 starts the fight, 51477 flees); after it she opens 39542 and the talk 39543-39547 ends with «Tomar buena nota de la moderación relativa de Kanígrula» (51482, 15947). INFERRED: reply/message order; 39541 and 51478/51479 stay unused."
     },
   {
       "npc": 2293,
@@ -60795,8 +61017,8 @@
           "choices": [
             { "reply": 16949 },
             { "reply": 16951, "startsQuest": 1316, "params": [[34, 1316]], "next": 14511 },
-            { "reply": 16953, "next": 14513, "quest": 1317, "beforeObjective": 7187 },
-            { "reply": 16957, "next": 14516, "quest": 1317, "beforeObjective": 7187 },
+            { "reply": 16953, "next": 14513, "quest": 1316, "afterObjective": 7181, "beforeObjective": 7182, "completes": 7182, "params": [[30, 7182]] },
+            { "reply": 16957, "next": 14516, "criterion": "Qf=1316&Qf!1317&Qa!1317" },
             { "reply": 17107, "next": 14618, "quest": 1317, "afterObjective": 7207, "beforeObjective": 7210, "completes": 7210, "params": [[30, 7210]] },
             { "reply": 17163, "next": 14656, "quest": 1318, "criterion": "Qa=1318&Qo>7226&Qo<7230&Ps!1&Ps!2" }
           ]
@@ -60808,37 +61030,37 @@
         {
           "message": 14513,
           "choices": [
-            { "reply": 16956, "next": 14514, "quest": 1317 }
+            { "reply": 16956, "next": 14514 }
           ]
         },
         {
           "message": 14514,
           "choices": [
-            { "reply": 16955, "next": 14515, "quest": 1317 }
+            { "reply": 16955, "next": 14515, "startsQuest": 1317, "params": [[34, 1317]] }
           ]
         },
         {
           "message": 14515,
           "choices": [
-            { "reply": 16954, "quest": 1317 }
+            { "reply": 16954 }
           ]
         },
         {
           "message": 14516,
           "choices": [
-            { "reply": 16961, "next": 14517, "quest": 1317 }
+            { "reply": 16961, "next": 14517 }
           ]
         },
         {
           "message": 14517,
           "choices": [
-            { "reply": 16960, "next": 14518, "quest": 1317 }
+            { "reply": 16960, "next": 14518, "startsQuest": 1317, "params": [[34, 1317]] }
           ]
         },
         {
           "message": 14518,
           "choices": [
-            { "reply": 16959, "quest": 1317 }
+            { "reply": 16959 }
           ]
         },
         {
@@ -60866,7 +61088,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Neutral characters hand over the sealed archives (7185 ticks on the greeting; 7210 on the return after the Nordes). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14510-14620, replies 16949-17107). Emmy (neutral) for 1318: the Tromatic Killers attacked again (17163); Raymond Santho in Astrub (14656). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+      "why": "As the official server says it, with no quest under way. Neutral characters hand over the sealed archives (7185 ticks on the greeting; 7210 on the return after the Nordes). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14510-14620, replies 16949-17107). Emmy (neutral) for 1318: the Tromatic Killers attacked again (17163); Raymond Santho in Astrub (14656). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224). Quest 1316 (La rivalite), Dofus pour les noobs («La rivalité»): «Darle los archivos sellados» (16953) hands the book over and ends the quest (14513), «Estoy dispuesto a ser voluntario» (16955) starts 1317 (14515). Neutral characters who finished 1316 earlier use 16957 -> 14516 -> 14517 and start 1317 with 16960. INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
   {
       "npc": 5105,
@@ -68577,6 +68799,7 @@
           "message": 7723,
           "choices": [
             { "reply": 17157, "next": 8712, "quest": 710, "afterObjective": 4581, "beforeObjective": 4582, "completes": 4582, "params": [[30, 4582]], "gives": 12191 },
+            { "reply": 17157, "next": 8712, "quest": 1316, "afterObjective": 7180, "beforeObjective": 7181, "completes": 7181, "params": [[30, 7181]], "gives": 12191 },
             { "reply": 81637 },
             { "reply": 17156, "next": 14653, "quest": 1318, "criterion": "Qa=1318&Qo>7221&Qo<7224" }
           ]
@@ -68592,7 +68815,7 @@
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 710: «Tengo la autorización de la alcaldesa para consultar los archivos» (17157) -> the sealed chronicle (8712) and item 12191 Dofus pour les noobs («La destinée»). INFERRED: reply-to-line pairing follows the message order of the client texts. Caetano Ventiscoso for 1318: «Necesito información sobre el fertilizante mágico.» (17156) -> go up to the first floor (14653). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+      "why": "As the official server says it, with no quest under way. Quest 710: «Tengo la autorización de la alcaldesa para consultar los archivos» (17157) -> the sealed chronicle (8712) and item 12191 Dofus pour les noobs («La destinée»). INFERRED: reply-to-line pairing follows the message order of the client texts. Caetano Ventiscoso for 1318: «Necesito información sobre el fertilizante mágico.» (17156) -> go up to the first floor (14653). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224). Quest 1316: same reply 17157 -> sealed chronicle (8712) and item 12191 for neutral characters, Dofus pour les noobs («La rivalité»). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
   {
       "npc": 4216,
@@ -68682,6 +68905,8 @@
           "message": 7728,
           "choices": [
             { "reply": 8447, "startsQuest": 655, "params": [[34, 655]], "next": 8423, "criterion": "Qf=650&Sc=702", "beforeQuest": 655 },
+            { "reply": 8445, "startsQuest": 653, "params": [[34, 653]], "next": 8421, "criterion": "Qf=650&Sc=702", "beforeQuest": 653 },
+            { "reply": 8445, "quest": 653, "criterion": "Qa=653&Qo>4240&Qo>4241&Qo>4242&Qo>4243&Qo>4244&Qo>4245&Qo>4246&Qo>4247" },
             { "reply": 8448, "quest": 655, "completes": 4235, "params": [[30, 4235]], "next": 8424, "criterion": "Qa=655&Qo>4224&Qo>4225&Qo>4226&Qo>4227&Qo>4228&Qo>4229&Qo>4230&Qo>4231&Qo>4232&Qo>4233&Qo>4234" },
             { "reply": 7846 }
           ]
@@ -68693,9 +68918,13 @@
         {
           "message": 8424,
           "choices": []
+        },
+        {
+          "message": 8421,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. «Frigost, una isla que no es como las demás» (655, Dofus pour les noobs «Frigost, une île pas comme les autres»): «¿Me das una guía turística?» (8447) starts it and she answers its step line 8423; the eleven map visits tick on entering them; once all are done the reply 8448 («¿Me das otra guía turística?», INFERRED as the reply that returns to her; the guide only says talk to her again) closes 4235 and she answers 8424."
+      "why": "As the official server says it, with no quest under way. «Frigost, una isla que no es como las demás» (655, Dofus pour les noobs «Frigost, une île pas comme les autres»): «¿Me das una guía turística?» (8447) starts it and she answers its step line 8423; the eleven map visits tick on entering them; once all are done the reply 8448 («¿Me das otra guía turística?», INFERRED as the reply that returns to her; the guide only says talk to her again) closes 4235 and she answers 8424. 06/12 (client text 8421, Dofus pour les noobs «Donjons et trouffions»): reply 8445 «What can you tell me about the dungeons?» starts 653 and, once the eight dungeon bosses are down, closes its last objective (4014) by the same reply; the hand-over line is not in the NPC's template, so the reply ends the talk."
     },
   {
       "npc": 1996,
@@ -81429,6 +81658,8 @@
       "map": 0,
       "opening": 34406,
       "openings": [
+        { "criterion": "Qf=2133&Qf!2135&Qa!2135", "message": 39922 },
+        { "criterion": "Qa=2135&Qo>16122&Qo<16124", "message": 39920 },
         { "criterion": "Qa=2133&Qo>16080&Qo<16081", "message": 39730 },
         { "quest": 2064, "pending": 14881, "message": 34490 }
       ],
@@ -81494,6 +81725,36 @@
         {
           "message": 39731,
           "choices": []
+        },
+        {
+          "message": 39922,
+          "choices": [
+            { "reply": 51683, "next": 39923 }
+          ]
+        },
+        {
+          "message": 39923,
+          "choices": [
+            { "reply": 51943, "next": 39924 }
+          ]
+        },
+        {
+          "message": 39924,
+          "choices": [
+            { "reply": 51942, "startsQuest": 2135, "params": [[34, 2135]] }
+          ]
+        },
+        {
+          "message": 39920,
+          "choices": [
+            { "reply": 51945, "next": 39921 }
+          ]
+        },
+        {
+          "message": 39921,
+          "choices": [
+            { "reply": 51944 }
+          ]
         }
       ],
       "why": "2062 (Cada cosa a su tiempo): Entropix learns the player's name and agrees to follow to Doctor Braun (the follower itself is not modelled: it stands at each destination). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): Entropix writes the player's name and 'zaaps dia maldito' (34490-34491); 43448 (turn to the Envoyee) closes 14881. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2064 (Sera mejor antes): 45194 'can you follow me?' (stands in for the follower the engine lacks: closes 14893 in Amakna); in Tainela the same reply, with the cronoxygen bottle and the chronomantic diving suit WORN, enters the anomaly of the past (closes 14894). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2078 (Amaknomalia): the zaap of the Scarafeuilles plain offers «Entrar en la anomalía invisible con Entropix» (803574), which the engine does not model; Entropix beside it stands in and 45194 enters the anomaly village (14980). Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 2133: «Thank Entropix» (51684) closes 16081; he shakes his head (39731) because Jullier has not arrived yet."
@@ -103271,13 +103532,8 @@
         {
           "message": 58809,
           "choices": [
-            { "reply": 80466, "next": 58810, "criterion": "PO>27610,0" }
-          ]
-        },
-        {
-          "message": 58810,
-          "choices": [
-            { "reply": 80484, "next": 58812, "criterion": "PO>31843,0&PO>27610,0" }
+            { "reply": 80466, "next": 58797, "criterion": "PO>27610,0" },
+            { "reply": 80484, "next": 58812, "criterion": "PO>31843,0" }
           ]
         },
         {
@@ -103305,7 +103561,7 @@
           ]
         }
       ],
-      "why": "Drum-maker (7754), tent [10,3] (Dofus pour les noobs, «Un hôte de marque»): distrusts outsiders after being swindled with a dead spirit relic; the player recognises the Mirh sign (27610, held), channels it into the purified spirit (31843, obtained elsewhere), the drum answers and he gives his mark (31842) closing 19398. The non-Mirh route (inn of Amakna) is not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Drum-maker (7754), tent [10,3] (Dofus pour les noobs, «Un hôte de marque»): distrusts outsiders after being swindled with a dead spirit relic; the player recognises the Mirh sign (27610, held), channels it into the purified spirit (31843, obtained elsewhere), the drum answers and he gives his mark (31842) closing 19398. The non-Mirh route (inn of Amakna) is not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph)."
+      "why": "Drum-maker (7754), tent [10,3] (Dofus pour les noobs, «Un hôte de marque»): distrusts outsiders after being swindled with a dead spirit relic; the player recognises the Mirh sign (27610, held), channels it into the purified spirit (31843, obtained elsewhere), the drum answers and he gives his mark (31842) closing 19398. The non-Mirh route (inn of Amakna) is not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Drum-maker (7754), tent [10,3] (Dofus pour les noobs, «Un hôte de marque»): distrusts outsiders after being swindled with a dead spirit relic; the player recognises the Mirh sign (27610, held), channels it into the purified spirit (31843, obtained elsewhere), the drum answers and he gives his mark (31842) closing 19398. The non-Mirh route (inn of Amakna) is not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph). Fixed 06/12: the sign holder skips the purified spirit (guide: the sign is not lost, the tent scene follows at once); 80484 is the route of whoever got the purified spirit from Clionora."
     },
     {
       "npc": 7755,
@@ -106351,7 +106607,8 @@
         {
           "message": 38690,
           "choices": [
-            { "reply": 50377, "next": 38693, "afterElement": -2097041, "criterion": "Qa=2097&Qo>15197&Qo<15200" }
+            { "reply": 50377, "next": 38693, "afterElement": -2097041, "criterion": "Qa=2097&Qo>15197&Qo<15200" },
+            { "reply": 50381, "next": 38694, "criterion": "Qa=2097&Qo>15197&Qo<15200" }
           ]
         },
         {
@@ -106363,7 +106620,8 @@
         {
           "message": 38694,
           "choices": [
-            { "reply": 50380, "next": 38690 }
+            { "reply": 50380, "next": 38690 },
+            { "reply": 50379, "criterion": "Qa=2097&Qo>15197&Qo<15200" }
           ]
         },
         {
@@ -106379,7 +106637,7 @@
           ]
         }
       ],
-      "why": "Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph)."
+      "why": "Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Troll shaman (5274) at the well (Dofus pour les noobs, «Cauchemars prémonitoires»: «Prendre note du problème de l'eau», then back to him once the mushrooms are dead): 50377 -> 38693 -> «Tomar nota del problema del agua» (50378); after the cave fight, 38691 «Agua abundante en pozo» -> 50376 -> 38692 -> «Ir de nuevo a ver al maldito» (50375, notes that the trolls let the refugees pass). The optional challenge (50381, 50379) is not wired. Reply wiring INFERRED from the guide and the order of the client's message and reply ids (the client holds no dialogue graph). Optional challenge (template replies 50381 «Desafiar a los troolgloditas a pesar de su número» -> 38694 «Eso no servirá de nada. Tú tener que irte.» -> 50379 «Desenvainar el arma», a fight). Not in the guide: wiring INFERRED."
     },
     {
       "npc": 3449,
@@ -114684,6 +114942,183 @@
         }
       ],
       "why": "Jullier in the cage (2133): 39691-39694 (16074), with the petals 39695-39697 (16078) and the wave fight (51654), and after it 39707-39708 (16080). INFERRED: reply order. The hand-over is the engine's own bring objective: no separate «takes»."
+    },
+    {
+      "npc": 5377,
+      "map": 203688196,
+      "opening": 39471,
+      "openings": [
+        { "criterion": "PL<180", "message": 39485 }
+      ],
+      "lines": [
+        {
+          "message": 39471,
+          "choices": [
+            { "reply": 51400, "next": 39472 }
+          ]
+        },
+        {
+          "message": 39472,
+          "choices": [
+            { "reply": 51399, "next": 39473 }
+          ]
+        },
+        {
+          "message": 39473,
+          "choices": [
+            { "reply": 51398, "next": 39474 }
+          ]
+        },
+        {
+          "message": 39474,
+          "choices": [
+            { "reply": 51397, "startsQuest": 2121, "params": [[34, 2121]], "next": 39476, "criterion": "Qf=2120&PL>179" }
+          ]
+        },
+        {
+          "message": 39476,
+          "choices": []
+        },
+        {
+          "message": 39485,
+          "choices": []
+        }
+      ],
+      "why": "Maisial in the sanctuary (2121 start): the war of Cania (39471) and her answers 39472-39474, then «Yo me encargo de esa misión» (51397) starts «Los senderos de la guerra» and she sends the player to Kanigroula (39476). INFERRED: reply/message order; 51401 and 51395/51396 stay unused. Under level 180 she says 39485."
+    },
+    {
+      "npc": 2314,
+      "map": 125829633,
+      "opening": 17316,
+      "lines": [
+        {
+          "message": 17316,
+          "choices": [
+            { "reply": 51475, "next": 39539, "criterion": "Qa=2121&Qo<15945" }
+          ]
+        },
+        {
+          "message": 39539,
+          "choices": [
+            { "reply": 51474, "teleport": 125832707 }
+          ]
+        }
+      ],
+      "why": "Kanish at the foot of Kanigroula's cave [-5,-54] (2121, 15945): «Mentir y poner la excusa de que Kanígrula quería verte» (51475) and he lets the player pass (39539), «Ir a la última sala de la Gruta de Kanígrula» (51474) takes the player to the matriarch's room. The dungeon's key replies are the engine's own and stay. INFERRED Dofus pour les noobs («Les sentiers de la guerre»): «Mentir et prétendre que Kanigroula a requis votre présence»."
+    },
+    {
+      "npc": 5377,
+      "map": 139992583,
+      "opening": 39551,
+      "lines": [
+        {
+          "message": 39551,
+          "choices": [
+            { "reply": 51493, "next": 39552 }
+          ]
+        },
+        {
+          "message": 39552,
+          "choices": [
+            { "reply": 51492, "next": 39553 }
+          ]
+        },
+        {
+          "message": 39553,
+          "choices": [
+            { "reply": 51491, "next": 39554 }
+          ]
+        },
+        {
+          "message": 39554,
+          "choices": [
+            { "reply": 51490, "quest": 2121, "afterObjective": 15948, "beforeObjective": 15949, "completes": 15949, "params": [[30, 15949]] }
+          ]
+        }
+      ],
+      "why": "Maisial in Yova Etna's tent (2121, 15949): 39551-39554, her answers to «Contarle tu entrevista con Kanígrula» (51493) and the ambassador (51492), ending on «Girarte hacia Yova Etna» (51490). INFERRED: order. The vision lines come in the next round."
+    },
+    {
+      "npc": 5276,
+      "map": 201069570,
+      "opening": 38682,
+      "lines": [
+        {
+          "message": 38682,
+          "choices": []
+        }
+      ],
+      "why": "Refugee 5276 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38682, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids. Refugee 5276 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38682, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids."
+    },
+    {
+      "npc": 5277,
+      "map": 201069570,
+      "opening": 38683,
+      "lines": [
+        {
+          "message": 38683,
+          "choices": []
+        }
+      ],
+      "why": "Refugee 5277 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38683, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids. Refugee 5277 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38683, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids."
+    },
+    {
+      "npc": 5278,
+      "map": 201069570,
+      "opening": 38684,
+      "lines": [
+        {
+          "message": 38684,
+          "choices": []
+        }
+      ],
+      "why": "Refugee 5278 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38684, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids. Refugee 5278 in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»: the refugees who try to cross the Howling Winds gorge): his only line is 38684, no replies in the template. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids."
+    },
+    {
+      "npc": 5273,
+      "map": 201068546,
+      "opening": 38686,
+      "lines": [
+        {
+          "message": 38686,
+          "choices": [
+            { "reply": 50361, "criterion": "Qa=2097&Qo>15197&Qo<15200" },
+            { "reply": 50362, "criterion": "Qa=2097&Qo>15197&Qo<15200" }
+          ]
+        }
+      ],
+      "why": "Troolgodyte (5273) in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): 38686 «Graaar...», «Alejarte» (50361) leaves, «Desafiar a los troolgloditas» (50362) starts the optional fight against the trolls. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids. Troolgodyte (5273) in Iz-To's dream (Dofus pour les noobs, «Cauchemars prémonitoires»): 38686 «Graaar...», «Alejarte» (50361) leaves, «Desafiar a los troolgloditas» (50362) starts the optional fight against the trolls. INFERRED: the client holds no dialogue graph and the guide does not name this step; wiring follows the template's own message and reply ids."
+    },
+    {
+      "npc": 5428,
+      "map": 156500483,
+      "opening": 39925,
+      "openings": [
+        { "criterion": "Qa=2135&Qo>16124&Qo<16125", "message": 39925 },
+        { "criterion": "Qa=2135&Qo>16125&Qo<16126", "message": 39926 },
+        { "criterion": "Qa=2135&Qo>16126&Qo<16127", "message": 39927 }
+      ],
+      "lines": [
+        {
+          "message": 39925,
+          "choices": [
+            { "reply": 51948 }
+          ]
+        },
+        {
+          "message": 39926,
+          "choices": [
+            { "reply": 51951, "next": 39927, "quest": 2135, "afterObjective": 16125, "beforeObjective": 16126, "completes": 16126, "params": [[30, 16126]] }
+          ]
+        },
+        {
+          "message": 39927,
+          "choices": [
+            { "reply": 51950, "teleport": 88081174 }
+          ]
+        }
+      ],
+      "why": "Joullier on Moon island (2135): 39925 + «Attack the kanniboul» (51948) -> fight; 39926 + hand the needle (51951) -> 16126; 39927 + the clock house suggestion (51950) leads to map 88081174. Dofus pour les noobs («La source de tous les maux»). INFERRED: reply order."
     }
   ]
 }

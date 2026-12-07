@@ -1322,6 +1322,123 @@
     {"map": 176685313, "element": 510864, "message": 0, "criterion": "Qa=1862", "what": "Quest 1862 (Dofus pour les noobs, «L'entrée des artistes»): a clue or the lever of the quest; listed so the client lets the type -1 element be pressed."},
     {"map": 172492293, "element": 510495, "message": 0, "criterion": "Qa=1862", "what": "Quest 1862 (Dofus pour les noobs, «L'entrée des artistes»): a clue or the lever of the quest; listed so the client lets the type -1 element be pressed."},
     {"map": 172754432, "element": 510496, "message": 0, "criterion": "Qa=1862", "what": "Quest 1862 (Dofus pour les noobs, «L'entrée des artistes»): a clue or the lever of the quest; listed so the client lets the type -1 element be pressed."},
-    {"map": 176820229, "element": 510408, "message": 0, "criterion": "Qa=1862", "what": "Quest 1862 (Dofus pour les noobs, «L'entrée des artistes»): a clue or the lever of the quest; listed so the client lets the type -1 element be pressed."}
+    {"map": 176820229, "element": 510408, "message": 0, "criterion": "Qa=1862", "what": "Quest 1862 (Dofus pour les noobs, «L'entrée des artistes»): a clue or the lever of the quest; listed so the client lets the type -1 element be pressed."},
+    {
+      "map": 99094017,
+      "element": 474833,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 99094017, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 99095041,
+      "element": 474835,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 99095041, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 97258013,
+      "element": 474349,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 97258013, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 97259037,
+      "element": 474352,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 97259037, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 33818112,
+      "element": 446294,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 33818112, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 33819648,
+      "element": 446296,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 33819648, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 86246410,
+      "element": 474958,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 86246410, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 86247434,
+      "element": 474960,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 86247434, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 104859139,
+      "element": 477760,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 104859139, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 104860163,
+      "element": 477762,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 104860163, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 188485128,
+      "element": 516208,
+      "message": 0,
+      "skill": 179,
+      "what": "the lever of the plate gate of map 188485128, quest 26 «Manuscrito de Terra Cogita» (DPLN, Manuscrit de Terra Cogita): it opens the gate only while characters stand on every marked plate (content/maps/gates.json, PlateGates.PulledAsync); skill 179 as quest 1585's lever."
+    },
+    {
+      "map": 99096065,
+      "element": 474837,
+      "message": 0,
+      "skill": 184,
+      "emote": 2,
+      "what": "the pedestal of the library cellar's last room, quest 26 (DPLN): learns the emote 2, Faire un signe de la main (client emote 2, AnimEmoteBye). Skill 184 as the measured emote pedestals."
+    },
+    {
+      "map": 33821184,
+      "element": 446237,
+      "message": 0,
+      "skill": 184,
+      "emote": 3,
+      "what": "the pedestal of the last room of the [-2,-6] cave, quest 26 (DPLN): learns the emote 3, Applaudir (client emote 3, AnimEmoteAppl). Skill 184 as the measured emote pedestals."
+    },
+    {
+      "map": 86248458,
+      "element": 474940,
+      "message": 0,
+      "skill": 184,
+      "emote": 4,
+      "what": "the pedestal of the last room of the [-6,24] cave, quest 26 (DPLN): learns the emote 4, Se mettre en colere (client emote 4, AnimEmoteMad). Skill 184 as the measured emote pedestals."
+    },
+    {
+      "map": 104861187,
+      "element": 479308,
+      "message": 0,
+      "skill": 184,
+      "emote": 6,
+      "what": "the pedestal of the bworks' cave last room, quest 26 (DPLN): learns a weapon emote, INFERRED emote 6 Brandir son arme (AnimEmoteWeap): the client names no emote 'Montrer son arme'. Skill 184 as the measured emote pedestals."
+    },
+    {
+      "map": 188485126,
+      "element": 516167,
+      "message": 0,
+      "skill": 184,
+      "emote": 14,
+      "what": "the pedestal of the Astrub mine totem room, quest 26 (DPLN): learns the emote 14, Croiser les bras (client emote 14, AnimEmoteCross). Skill 184 as the measured emote pedestals."
+    }
   ]
 }

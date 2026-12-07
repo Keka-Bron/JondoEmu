@@ -14904,6 +14904,126 @@
    "map": 202244616,
    "afterObjectives": [16072],
    "why": "«Encuentra a Juliero»: reaching the map of his cage in Servitude's Galley. Dofus pour les noobs («Veilleur sous surveillance»)."
+  },
+  {
+   "objective": 15945,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 125832707,
+   "why": "«Ve a ver a la matriarca de los kanigs tras demostrar que tienes el suficiente coraje»: Kanish lets the player into the matriarch's room (reply 51474) and stepping on 125832707 ticks it. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15946,
+   "quest": 2121,
+   "kind": "beat",
+   "monsters": [6055, 6056],
+   "map": 125832707,
+   "afterObjectives": [15945],
+   "why": "«Vence a los dos guardias de élite de la matriarca»: the Elite Kannihilator (6055) and the Elite Orfan (6056). Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15948,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 139992583,
+   "afterObjectives": [15947],
+   "why": "«Encuentra a Maisial donde el futuro puede predecirse»: Yova Etna's tent [-9,-40]. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15951,
+   "quest": 2121,
+   "kind": "reply",
+   "replies": [51517, 51516],
+   "afterObjectives": [15949],
+   "why": "«Supera la prueba de Yova Etna»: done when the four answers were right and she lets the player use the ball (51517 «Es que eres predecible» / 51516, her 39577). Dofus pour les noobs («Les sentiers de la guerre»): «Une fois que vous avez répondu correctement aux questions ... reparlez-lui «Dire que c'est elle qui est plutôt prévisible»»."
+  },
+  {
+   "objective": 4240,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2854,
+   "why": "«Face the dangers of ...» (client text 883814): the boss of the dungeon, Royal Jalamut (Jalamut's Winterhouse, dungeon 54), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4241,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2848,
+   "why": "«Face the dangers of ...» (client text 883815): the boss of the dungeon, Royal Mastogob (dungeon 55), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4242,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2877,
+   "why": "«Face the dangers of ...» (client text 883816): the boss of the dungeon, Ben the Ripate (dungeon 56), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4243,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2924,
+   "why": "«Face the dangers of ...» (client text 883817): the boss of the dungeon, Obsidiantre (dungeon 57), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4244,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2967,
+   "why": "«Face the dangers of ...» (client text 883818): the boss of the dungeon, Tengu Hoodoo (dungeon 58, Gelifux's den), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4245,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2968,
+   "why": "«Face the dangers of ...» (client text 883819): the boss of the dungeon, Cil (dungeon 59), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4246,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2986,
+   "why": "«Face the dangers of ...» (client text 883820): the boss of the dungeon, Kolosso (dungeon 60), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4247,
+   "quest": 653,
+   "kind": "beat",
+   "monster": 2864,
+   "why": "«Face the dangers of ...» (client text 883821): the boss of the dungeon, Royal Golosotes (dungeon 61), beaten in its dungeon; Dofus pour les noobs («Donjons et trouffions»)."
+  },
+  {
+   "objective": 4014,
+   "quest": 653,
+   "kind": "reply",
+   "replies": [8445],
+   "afterObjectives": [4240, 4241, 4242, 4243, 4244, 4245, 4246, 4247],
+   "why": "«Face the dangers of Frigost and talk to Marile Brificanti again» (883822): done by her reply 8445 once the eight dungeon bosses are beaten (Dofus pour les noobs, «Donjons et trouffions»)."
+  },
+  {
+   "objective": 16123,
+   "quest": 2135,
+   "kind": "enter",
+   "map": 202899464,
+   "why": "«Busca las huellas de Juliero volviendo al arco de Vili» (826852): reaching the Arch of Vili (202899464). Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 16124,
+   "quest": 2135,
+   "kind": "enter",
+   "map": 156500483,
+   "afterObjectives": [16123],
+   "why": "«Encuentra al vigilante perdido en la jungla» (826948): the needle leads to Moon island (156500483). Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 16125,
+   "quest": 2135,
+   "kind": "beat",
+   "monsters": [6125, 6126, 6127, 6128],
+   "map": 156500483,
+   "afterObjectives": [16124],
+   "why": "«Convence a los kanibolas de que la carne de vigilante no es buena para la salud» (826957): the solo two-wave fight at Joullier's pot. Dofus pour les noobs («La source de tous les maux»)."
   }
   ]
 }
