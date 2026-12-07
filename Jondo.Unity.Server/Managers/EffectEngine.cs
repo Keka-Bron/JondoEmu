@@ -1166,10 +1166,16 @@ namespace Jondo.Unity.Server.Managers
         /// delay 1) casts its grade 2 -- 449 and the hook that makes the next bite kill, recast two
         /// rounds later. Counted in the target's rounds, a target playing before the dog got it in
         /// the round after the bite, before the dog's turn, and all of it fell with that turn.
+        ///
+        /// Not a behaviour spell's row: the behaviour is cast as its monster enters the fight, before
+        /// any turn of his, so there is no turn of his to count from and its delay is in rounds. The
+        /// Tower of Bethel's Aquazomb (9450) hooks "cast 9451 at turn end, delay 1" on every enemy
+        /// player, and the guide has its 6-cell rule «à partir du tour 2» for everybody; counted in
+        /// the monster's turns, a player playing before the monsters was let off until round 3.
         /// </summary>
         private static bool DelayCountsInItsCastersTurns(int spell, SpellEffect efecto, Fighter caster, Fighter bearer)
             => efecto.Delay > 0 && efecto.Duration == 0 && WaitsOnATurn(efecto) && !PlayerSpells.Contains(spell)
-               && caster != null && bearer != null && caster != bearer;
+               && caster != null && bearer != null && caster != bearer && caster.Conducta.Spell != spell;
 
         /// <summary>Whether <paramref name="who"/> still plays in this round.</summary>
         private static bool StillToPlay(FightInstance fight, Fighter who)
@@ -3862,9 +3868,23 @@ namespace Jondo.Unity.Server.Managers
                     // goes above six. It is the best explanation of why 792 and 2792 live together with
                     // the same mask changing only this field, but it is NOT proven: the ten executions of
                     // 2792 in the corpus had a single candidate.
+                    // The ones kept are the nearest to the zone's centre, as a zone's targets are taken
+                    // outward from it; ties keep the fight's order. The Tower of Bethel's 9451 has the
+                    // player end his turn checking "2792 on M, value 1" over the whole board: the one
+                    // monster that casts the 6-cell check back is the nearest, which is the guide's «si
+                    // aucun monstre n'est à 6PO ou moins». Taken in the fight's order, the check was
+                    // made from whichever monster came first, near or far.
                     if (comoVa.TopePorValor && efecto.Value > 0 && efecto.Value < 999
                         && candidatos.Count > efecto.Value)
                     {
+                        if (aimedCell >= 0)
+                        {
+                            var nearestFirst = candidatos
+                                .OrderBy(c => Jondo.Unity.World.Maps.MapGeometry.Distance(aimedCell, c.CellId))
+                                .ToList();
+                            candidatos.Clear();
+                            candidatos.AddRange(nearestFirst);
+                        }
                         candidatos.RemoveRange(efecto.Value, candidatos.Count - efecto.Value);
                     }
 

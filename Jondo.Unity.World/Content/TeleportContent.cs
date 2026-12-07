@@ -70,6 +70,13 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public int RefusalType { get; init; }
 
+        /// <summary>
+        /// Further rows on the same element, each with its own criterion, in the file's order: one
+        /// element that leads to a different place at each step (Yova Etna's crystal ball, a vision
+        /// per step of «Los senderos de la guerra»). The first whose criterion holds leads.
+        /// </summary>
+        public IReadOnlyList<Passage>? Alternatives { get; init; }
+
         public override string ToString()
             => $"{SourceMapId}/{ElementId} → {DestinationMapId}@{DestinationCell}";
     }
@@ -145,7 +152,7 @@ namespace Jondo.Unity.World.Content
                         continue;
                     }
 
-                    store.Put(key, new Passage
+                    var passage = new Passage
                     {
                         SourceMapId = map,
                         ElementId = element,
@@ -165,7 +172,19 @@ namespace Jondo.Unity.World.Content
                                       instead.ValueKind == JsonValueKind.String ? instead.GetString() ?? "" : "",
                         Refusal = (int)Long(entry, "refusal"),
                         RefusalType = (int)Long(entry, "refusalType"),
-                    }, from);
+                    };
+
+                    // A second row on an element, both with a criterion, is another way the same
+                    // element leads, not a replacement of the first.
+                    if (store.TryGet(key, out var held) && held.Value is var first
+                        && !string.IsNullOrEmpty(first.Criterion) && !string.IsNullOrEmpty(passage.Criterion))
+                    {
+                        var more = new List<Passage>(first.Alternatives ?? Array.Empty<Passage>()) { passage };
+                        store.Put(key, first with { Alternatives = more }, from);
+                        continue;
+                    }
+
+                    store.Put(key, passage, from);
                 }
             }
             catch (Exception ex)
@@ -217,7 +236,12 @@ namespace Jondo.Unity.World.Content
         public static void Save(string path, IEnumerable<Passage> passages,
                                 IEnumerable<PassageKey> removed, IEnumerable<string>? comment = null)
         {
-            var ordered = new List<Passage>(passages);
+            var ordered = new List<Passage>();
+            foreach (var passage in passages)
+            {
+                ordered.Add(passage with { Alternatives = null });
+                if (passage.Alternatives != null) ordered.AddRange(passage.Alternatives);
+            }
             ordered.Sort((a, b) =>
             {
                 int byMap = a.SourceMapId.CompareTo(b.SourceMapId);

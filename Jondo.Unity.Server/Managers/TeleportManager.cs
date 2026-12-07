@@ -520,34 +520,43 @@ namespace Jondo.Unity.Server.Managers
                 quitados++;
             }
 
+            static InteractiveTeleport Route(Passage passage) => new()
+            {
+                SourceMapId = passage.SourceMapId,
+                ElementId = (int)passage.ElementId,
+                NpcId = passage.NpcId,
+                SourceCellId = passage.SourceCell,
+                GfxId = passage.GfxId,
+                InteractiveType = passage.InteractiveType,
+                SkillId = passage.SkillId,
+                DestinationMapId = passage.DestinationMapId,
+                DestinationCellId = passage.DestinationCell,
+                Criterion = passage.Criterion ?? "",
+                InsteadMapId = passage.InsteadMapId,
+                InsteadCellId = passage.InsteadCell,
+                InsteadWhen = passage.InsteadWhen ?? "",
+                Refusal = passage.Refusal,
+                RefusalType = passage.RefusalType,
+                SourceVersion = "Jondo Studio",
+                Confidence = "authored",
+            };
+
             foreach (var fila in nuestros.Rows)
             {
                 var passage = fila.Value.Value;
                 int elemento = (int)passage.ElementId;
 
-                Descolgar(passage.SourceMapId, elemento);
+                var ruta = Route(passage);
 
-                var ruta = new InteractiveTeleport
+                // The element's further rows, each with its criterion: the first that holds leads.
+                var cola = ruta;
+                foreach (var otra in passage.Alternatives ?? Array.Empty<Passage>())
                 {
-                    SourceMapId = passage.SourceMapId,
-                    ElementId = elemento,
-                    NpcId = passage.NpcId,
-                    SourceCellId = passage.SourceCell,
-                    GfxId = passage.GfxId,
-                    InteractiveType = passage.InteractiveType,
-                    SkillId = passage.SkillId,
-                    DestinationMapId = passage.DestinationMapId,
-                    DestinationCellId = passage.DestinationCell,
-                    Criterion = passage.Criterion ?? "",
-                    InsteadMapId = passage.InsteadMapId,
-                    InsteadCellId = passage.InsteadCell,
-                    InsteadWhen = passage.InsteadWhen ?? "",
-                    Refusal = passage.Refusal,
-                    RefusalType = passage.RefusalType,
-                    SourceVersion = "Jondo Studio",
-                    Confidence = "authored",
-                };
+                    cola.Otherwise = Route(otra);
+                    cola = cola.Otherwise;
+                }
 
+                Descolgar(ruta.SourceMapId, elemento);
                 byElement[(ruta.SourceMapId, ruta.ElementId)] = ruta;
 
                 if (!byMap.TryGetValue(ruta.SourceMapId, out var lista))

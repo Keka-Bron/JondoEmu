@@ -7186,12 +7186,20 @@ namespace Jondo.Unity.Server.Handlers
             // Sentencia capture.
             await DentroDeUnaSecuenciaAsync(fight, quien, async () =>
             {
+                var goneOffBySpell = new Dictionary<(int Spell, int Grade), int>();
                 foreach (var enganche in new List<Jondo.Unity.World.Fights.Buffs.ActiveSpell>(quien.Buffs.ActiveSpells))
                 {
                     // A spell he holds as an attitude fires as one, in ActitudesAsync; hooked as well,
                     // its rows went off twice -- a boss's behaviour spell, cast at the start, left a
                     // row on him and was hooked on top.
                     if (quien.Buffs.Actitudes.Contains(enganche.Hechizo)) continue;
+
+                    // A spell's rows armed on him by several casters go off no more times than its
+                    // level's stack cap (SpellLevels.MaxStack): every Tower of Bethel monster casts
+                    // Aquazomb (9450, cap 1) at the start and each hooks its turn-end check on every
+                    // player, and the guide's penalty is «2PM et 1PO», not that once per monster.
+                    // The other casters' hooks stay, so the rule outlives the one that went off.
+                    if (!WithinTheStackCap(fight, enganche, disparador, goneOffBySpell)) continue;
 
                     // Not from what a hook of the same spell for the same trigger on the same
                     // bearer, still resolving, has set off: a reaction does not answer itself
@@ -7217,6 +7225,25 @@ namespace Jondo.Unity.Server.Handlers
                     }
                 }
             });
+        }
+
+        /// <summary>
+        /// Whether an armed hook may still go off on this trigger under its spell level's stack cap,
+        /// counting it when it does. Only the engine's armed rows (<c>Filas</c>), one hook per
+        /// caster: a class spell's hook keeps its own stacking (ActiveSpell.Veces).
+        /// </summary>
+        private static bool WithinTheStackCap(FightInstance fight, Jondo.Unity.World.Fights.Buffs.ActiveSpell enganche,
+                                              string disparador, Dictionary<(int Spell, int Grade), int> goneOff)
+        {
+            if (enganche.Filas == null || !enganche.Vivo(fight.RoundNumber)) return true;
+            var rows = Managers.SpellEffects.De(enganche.Hechizo, enganche.Grado);
+            int cap = rows.Count > 0 ? rows[0].MaxStack : 0;
+            if (cap <= 0 || FilasArmadas(enganche, disparador).Count == 0) return true;
+            var key = (enganche.Hechizo, enganche.Grado);
+            int times = goneOff.TryGetValue(key, out int n) ? n : 0;
+            if (times >= cap) return false;
+            goneOff[key] = times + 1;
+            return true;
         }
 
         /// <summary>One hook of <paramref name="quien"/>'s going off on <paramref name="disparador"/>: see <see cref="EngancheAsync"/>.</summary>

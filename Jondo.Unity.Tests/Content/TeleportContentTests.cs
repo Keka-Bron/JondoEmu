@@ -169,6 +169,26 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Rows_on_one_element_with_their_criteria_are_kept_as_alternatives_and_saved_back()
+        {
+            TeleportContent.Save(_path, new[]
+            {
+                A(toMap: 201) with { Criterion = "Qa=1&Qo<2" },
+                A(toMap: 202) with { Criterion = "Qa=1&Qo>2" },
+            }, Array.Empty<PassageKey>());
+
+            Assert.True(TeleportContent.Load(_path).TryGet(new PassageKey(100, 5), out var row));
+            Assert.Equal(201, row.Value.DestinationMapId);
+            Assert.Equal(new long[] { 202 }, row.Value.Alternatives!.Select(p => p.DestinationMapId));
+
+            // The editor saves what it loaded: both rows come back.
+            TeleportContent.Save(_path, new[] { row.Value }, Array.Empty<PassageKey>());
+            Assert.True(TeleportContent.Load(_path).TryGet(new PassageKey(100, 5), out var again));
+            Assert.Equal(new long[] { 201, 202 },
+                new[] { again.Value.DestinationMapId }.Concat(again.Value.Alternatives!.Select(p => p.DestinationMapId)).OrderBy(m => m));
+        }
+
+        [Fact]
         public void The_file_it_writes_can_be_read_by_a_person()
         {
             TeleportContent.Save(_path, new[] { A() }, new[] { new PassageKey(7, 8) });

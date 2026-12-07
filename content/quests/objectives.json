@@ -15071,6 +15071,292 @@
    "map": 156500483,
    "afterObjectives": [16124],
    "why": "«Convence a los kanibolas de que la carne de vigilante no es buena para la salud» (826957): the solo two-wave fight at Joullier's pot. Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 14412,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Encuentra a Sramsara» (765762): arriving in the ship's hold [-48,-78] (186647552) where she sits. Dofus pour les noobs, «À la recherche de Crocoburio». The boarding sailor of the Berceau d'Alma is not in the client's dialogue data.",
+   "map": 186647552
+  },
+  {
+   "objective": 14414,
+   "quest": 2038,
+   "kind": "beat",
+   "why": "«Enfréntate a Bethel en su torre» (768596): Bethel Akarna (5110), last room of the Tower of Bethel (187437056); the soul shard 20078 is his drop. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "monster": 5110,
+   "map": 187437056,
+   "afterObjectives": [14413],
+   "gives": [{"item": 20078, "count": 1}]
+  },
+  {
+   "objective": 14417,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Expulsa al fantasma de cocodrail» (766152): «Pronunciar el nombre de Rathrosk» (39667) to the crocodail spectre 4670 sends it off; Sramsara then hands over the first scroll (20259). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39667],
+   "afterObjectives": [14415],
+   "gives": [{"item": 20259, "count": 1}]
+  },
+  {
+   "objective": 14420,
+   "quest": 2038,
+   "kind": "use",
+   "why": "«Lee el pergamino mágico» (767442): the scroll 20259 (effect 30 -> 14420) read from the bag. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "afterObjectives": [14418]
+  },
+  {
+   "objective": 14419,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Encuentra el lugar donde se ha reencarnado Cocoburio» (766160): the lumberjacks' workshop [-13,-51] (158597120). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "map": 158597120,
+   "afterObjectives": [14420]
+  },
+  {
+   "objective": 14421,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Encuentra información sobre la familia...» (767443): the Bontarian hunter [-14,-53] (39671, the scroll glows); he hands over the second scroll. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39671],
+   "afterObjectives": [14419],
+   "gives": [{"item": 20260, "count": 1}]
+  },
+  {
+   "objective": 14422,
+   "quest": 2038,
+   "kind": "use",
+   "why": "«Lee el pergamino mágico» (767444): scroll 20260 (effect 30 -> 14422). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "afterObjectives": [14421]
+  },
+  {
+   "objective": 14423,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Encuentra el lugar al que se mudó la familia de leñadores» (767447): the Burgo [-76,-45] (54171949). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "map": 54171949,
+   "afterObjectives": [14422]
+  },
+  {
+   "objective": 14424,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Encuentra nueva información sobre la familia» (767448): old Kolas [-73,-47] (39677, the scroll glows); third scroll. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39677],
+   "afterObjectives": [14423],
+   "gives": [{"item": 20261, "count": 1}]
+  },
+  {
+   "objective": 14425,
+   "quest": 2038,
+   "kind": "use",
+   "why": "«Lee el pergamino mágico» (767449): scroll 20261 (effect 30 -> 14425). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "afterObjectives": [14424]
+  },
+  {
+   "objective": 14426,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Encuentra quién recogió a los tres huérfanos» (767450): Bruce Quito's place [-65,-60] (54166332). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "map": 54166332,
+   "afterObjectives": [14425]
+  },
+  {
+   "objective": 14427,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Habla con el mayor de los huérfanos» (767451): Ligotar [-56,-60], «¿Te ayudo a terminar tu tarea?» (39692; any other reply gets nothing). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39692],
+   "afterObjectives": [14426]
+  },
+  {
+   "objective": 14428,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Encuentra al menor de los huérfanos» (767453): Kobur's cliff [-64,-63] (54165823). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "map": 54165823,
+   "afterObjectives": [14427]
+  },
+  {
+   "objective": 14429,
+   "quest": 2038,
+   "kind": "beat",
+   "why": "«Deshazte de las criaturas que molestan al muchacho» (767454): the old Kaniglú and Smielodón (5420, 5421) attacking Kobur; fight reply 39695 (npc_fights.json). Dofus pour les noobs, «À la recherche de Crocoburio». INFERRED monsters: the DPLN names (Hurlomouth, Koudkorn, ...) are French names of the old animals.",
+   "monsters": [5420, 5421],
+   "map": 54165823,
+   "afterObjectives": [14428]
+  },
+  {
+   "objective": 14431,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "Bruce Quito (4616), back after Kobur: «Me hubiera gustado saber que uno de los niños se había fugado» (39685) opens the way to the fight. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39685],
+   "afterObjectives": [14430]
+  },
+  {
+   "objective": 14432,
+   "quest": 2038,
+   "kind": "beat",
+   "why": "«Darle una buena lección a Bruce Quito» (767459): Bruce Quito (5422) beaten alone through reply 39686; the fourth scroll comes after. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "monster": 5422,
+   "map": 54166332,
+   "afterObjectives": [14431],
+   "gives": [{"item": 20262, "count": 1}]
+  },
+  {
+   "objective": 14433,
+   "quest": 2038,
+   "kind": "use",
+   "why": "«Lee el pergamino mágico» (767460): scroll 20262 (effect 30 -> 14433). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "afterObjectives": [14432]
+  },
+  {
+   "objective": 14434,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Encuentra a alguien que haya visto a la niña» (767461): Captain Ardier [-81,-37] (39706 / 39709, the scroll glows); fifth scroll. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39706, 39709],
+   "afterObjectives": [14433],
+   "gives": [{"item": 20263, "count": 1}]
+  },
+  {
+   "objective": 14435,
+   "quest": 2038,
+   "kind": "use",
+   "why": "«Lee el pergamino mágico» (767462): scroll 20263 (effect 30 -> 14435). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "afterObjectives": [14434]
+  },
+  {
+   "objective": 14436,
+   "quest": 2038,
+   "kind": "reply",
+   "why": "«Encuentra el lugar donde se ha refugiado la niña» (767464): Mami Ayuto of the imps' village [-19,-23] (39714) says she rests in one of the tents. Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "replies": [39714],
+   "afterObjectives": [14435]
+  },
+  {
+   "objective": 14437,
+   "quest": 2038,
+   "kind": "beat",
+   "why": "«Deshazte de las cajitas de Yan Chenap» (770275): the tool boxes (5423) fought through Yan Chenap's reply 39719. Dofus pour les noobs, «À la recherche de Crocoburio». INFERRED: three boxes.",
+   "monster": 5423,
+   "map": 14421255,
+   "afterObjectives": [14436]
+  },
+  {
+   "objective": 14439,
+   "quest": 2038,
+   "kind": "enter",
+   "why": "«Escolta a la niña hasta Meriana» (767477): Leane (follower 20255) walked to Meriana's cabin [-6,-3] (122421248). Dofus pour les noobs, «À la recherche de Crocoburio».",
+   "map": 122421248,
+   "afterObjectives": [14438],
+   "requires": [{"item": 20255, "count": 1}]
+  },
+  {
+   "objective": 15952,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 202899456,
+   "afterObjectives": [15951],
+   "overridesMap": true,
+   "why": "«Concéntrate en la bola de cristal»: the crystal ball takes the player to the vision map 202899456 and arriving ticks it. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15954,
+   "quest": 2121,
+   "kind": "reply",
+   "replies": [51528],
+   "afterObjectives": [15953],
+   "why": "«Habla con los kanigs que trabajan en el bosque»: closed by the sick kanig's «No acercarte demasiado y preguntarle por la relación entre los kanigs y los demás habitantes» (51528), after the weakened kanig. Dofus pour les noobs («Les sentiers de la guerre»). INFERRED: only the second talk is required."
+  },
+  {
+   "objective": 15955,
+   "quest": 2121,
+   "kind": "beat",
+   "monsters": [6057],
+   "map": 202899969,
+   "afterObjectives": [15954],
+   "why": "«Averigua el origen de la enfermedad»: the corrupt creature (6057) of the mushroom. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15957,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 202900992,
+   "afterObjectives": [15956],
+   "overridesMap": true,
+   "why": "«Vuelve a concentrarte en la bola de cristal»: the crystal ball takes the player to the vision map 202900992 and arriving ticks it. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15959,
+   "quest": 2121,
+   "kind": "reply",
+   "replies": [51533],
+   "afterObjectives": [15958],
+   "why": "«Entérate del drama que se está gestando en los campos de Cania»: the angry farmer's «¿Hay alguna razón?» (51533), after the cornered kanig. Dofus pour les noobs («Les sentiers de la guerre»). INFERRED: only the farmer's talk is required."
+  },
+  {
+   "objective": 15960,
+   "quest": 2121,
+   "kind": "beat",
+   "monsters": [6063, 6064, 6065, 6066],
+   "map": 202901504,
+   "afterObjectives": [15959],
+   "why": "«Trata de impedir el linchamiento del kanig»: the four bontarian farmers (6063-6066) of the fight beside the kanig 6062. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15964,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 202899460,
+   "afterObjectives": [15961],
+   "overridesMap": true,
+   "why": "«Concéntrate en la bola de cristal una vez más»: the crystal ball takes the player to the vision map 202899460 and arriving ticks it. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15966,
+   "quest": 2121,
+   "kind": "reply",
+   "replies": [51550],
+   "afterObjectives": [15965],
+   "why": "«Ve a ver a las fuerzas presentes»: the war chief's «Informarte más sobre la presencia de los kanigs en estas tierras» (51550), after Azogzog. Dofus pour les noobs («Les sentiers de la guerre»). INFERRED: only the chief's talk is required."
+  },
+  {
+   "objective": 15967,
+   "quest": 2121,
+   "kind": "beat",
+   "monsters": [6070, 6071, 6072, 6073, 4629],
+   "map": 202899459,
+   "afterObjectives": [15966],
+   "why": "«Sobrevive a la batalla entre kanigs y bworks»: the three bwork waves (6070-6073, Azogzog 4629) fought beside the three kanigs. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15969,
+   "quest": 2121,
+   "kind": "enter",
+   "map": 202901506,
+   "afterObjectives": [15968],
+   "overridesMap": true,
+   "why": "«Concéntrate en la bola de cristal por última vez»: the crystal ball takes the player to the vision map 202901506 and arriving ticks it. Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 15970,
+   "quest": 2121,
+   "kind": "click",
+   "elements": [{"map": 202901506, "element": 517959}],
+   "afterObjectives": [15969],
+   "gives": [{"item": 22163}],
+   "why": "«Explora el campo de prisioneros»: the bucket full of tools (element 517959) gives the sturdy pickaxe (22163). Dofus pour les noobs («Les sentiers de la guerre»): «Cliquez alors sur le seau rempli d'outils afin de récupérer une Pioche solide». INFERRED: this is what closes 15970."
+  },
+  {
+   "objective": 15971,
+   "quest": 2121,
+   "kind": "beat",
+   "monsters": [6074],
+   "map": 202900994,
+   "afterObjectives": [15970],
+   "why": "«Encuentra un modo de liberarte de la visión»: the chain round the rock, struck with the pickaxe, brings the prison guards (6074, «Laminage»). Dofus pour les noobs («Les sentiers de la guerre»)."
   }
   ]
 }

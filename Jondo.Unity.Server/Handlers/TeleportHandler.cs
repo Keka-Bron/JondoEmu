@@ -73,6 +73,10 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Several passages on one element, each with its criterion: the first that holds leads.
+            while (route.Criterion.Length > 0 && !Managers.ItemCriteria.Holds(route.Criterion) && route.Otherwise != null)
+                route = route.Otherwise;
+
             // A passage with a criterion opens only for whoever meets it: a vilinsekt's hideout to
             // the rikiki wand worn. Refused, the client hears why, as for an item's criterion.
             // And the element is released all the same: left without an answer to its iwo, the

@@ -12836,6 +12836,150 @@
       "orientation": 1,
       "criterion": "Qa=2517&Qo>19366",
       "why": "Animal spirit (7715) at the Bowl of Vengeance (2517, Dofus pour les noobs, «La proie des vérités»): talked to at 19367, shown the apple core (19370), prayed to (19391) and, after the prayer, it gives 2531. One row for the whole span because a spawn row replaces any earlier row of the same map and npc (the earlier two-row split lost the first). INFERRED: cell 287 as the derived spawn."
+    },
+    {
+      "map": 186647552,
+      "npc": 4670,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14415&Qo<14417",
+      "why": "Crocodail spectre (4670) that joins Sramsara's ritual once the signature is given (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 155976198,
+      "npc": 4671,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14419&Qo<14421",
+      "why": "Bontarian hunter [-14,-53] (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 54171949,
+      "npc": 4672,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14422&Qo<14424",
+      "why": "Resident of the Burgo [-76,-45] (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 54170415,
+      "npc": 4673,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14422&Qo<14425",
+      "why": "Old Kolas [-73,-47] (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 54161724,
+      "npc": 4674,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14426&Qo<14430",
+      "why": "Ligotar picking dead branches [-56,-60] (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 14421255,
+      "npc": 387,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14436&Qo<14438",
+      "why": "Yan Chenap, who does not trust adults (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 14421255,
+      "npc": 4617,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2038&Qo>14437&Qo<14439",
+      "why": "Leane, who shows up once Yan's boxes are down (Dofus pour les noobs, «À la recherche de Crocoburio»). INFERRED cell."
+    },
+    {
+      "map": 202899456,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15951&Qo<15957",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Maisial at the entrance of the Litneg vision («Lui demander ce qu'elle perçoit», «retournez auprès de Maisial à l'entrée de la vision»)."
+    },
+    {
+      "map": 202899968,
+      "npc": 5390,
+      "cell": 200,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15952&Qo<15957",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): the weakened kanig (5390), first of the two kanigs «à droite» of the entrance (quest text 15954 «Habla con los kanigs que trabajan en el bosque»)."
+    },
+    {
+      "map": 202899968,
+      "npc": 5391,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15952&Qo<15957",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): the sick kanig (5391), next to the weakened one («Parlez ensuite au Kanig malade»)."
+    },
+    {
+      "map": 202900992,
+      "npc": 5377,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15956&Qo<15962",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Maisial at the entrance of the Cania fields vision."
+    },
+    {
+      "map": 202901504,
+      "npc": 5394,
+      "cell": 200,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15957&Qo<15962",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): the cornered kanig (5394, fight ally 6062) on the map to the right of the entrance."
+    },
+    {
+      "map": 202901504,
+      "npc": 5395,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15957&Qo<15962",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): the angry farmer (5395) beside the kanig."
+    },
+    {
+      "map": 202899460,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15961&Qo<15969",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Maisial at the entrance of the Cania peaks vision."
+    },
+    {
+      "map": 202899972,
+      "npc": 3429,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15964&Qo<15969",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Azogzog on the map to the right of Maisial («Allez à droite et parlez à Azogzog»)."
+    },
+    {
+      "map": 202899459,
+      "npc": 5399,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15964&Qo<15969",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): the kanig war chief on the map above Maisial («montez vers la map du dessus»)."
+    },
+    {
+      "map": 202900994,
+      "npc": 2294,
+      "cell": 200,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15969&Qo<15972",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Kanigroula as a prisoner on the map to the left of the bucket («allez sur la map de gauche pour parler à Kanigroula qui semble prisonnière»)."
+    },
+    {
+      "map": 139992583,
+      "npc": 5377,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2121&Qo>15971&Qo<15973",
+      "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Maisial back in Yova Etna's tent after the last vision (15972 «Contarle lo que has visto»)."
     }
   ]
 }
