@@ -56027,6 +56027,7 @@
               "reply": 67975,
               "startsQuest": 2451,
               "leaves": true,
+              "criterion": "Qa=2446&Qo>18501&Qo=18502",
               "params": [
                 [
                   34,
@@ -56167,12 +56168,16 @@
             {
               "reply": 81506,
               "quest": 2451,
+              "afterObjective": 18570,
               "beforeObjective": 18571,
-              "criterion": "PO=32521"
+              "criterion": "POE32521"
             },
             {
               "reply": 67986,
-              "criterion": "PO!32521"
+              "quest": 2451,
+              "afterObjective": 18570,
+              "beforeObjective": 18571,
+              "criterion": "POX32521"
             },
             {
               "reply": 68033
@@ -74180,11 +74185,12 @@
           "message": 50515,
           "choices": [
             { "reply": 67777 },
+            { "reply": 67773 },
             { "reply": 67774 }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "Official captured opening, supplemented with the native individual key reply 67773 (Darle la llave.) from Gobmelia's NPC template. Keyring and individual key availability are checked independently by DungeonHandler.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -76360,7 +76366,8 @@
         { "quest": 2444, "objective": 18484, "pending": 18485, "message": 50637 },
         { "quest": 2444, "objective": 18483, "pending": 18484, "message": 50637 },
         { "quest": 2444, "afterElement": -2444002, "message": 50635 },
-        { "quest": 2444, "objective": 18481, "pending": 18482, "message": 50646 },
+        { "quest": 2444, "objective": 18481, "pending": 18482, "afterElement": -2444003, "message": 50646 },
+        { "quest": 2444, "objective": 18481, "pending": 18482, "message": 50644 },
         { "quest": 2444, "objective": 18578, "pending": 18481, "message": 50643 },
         { "quest": 2444, "objective": 18479, "pending": 18578, "message": 50640 }
       ],
@@ -76393,7 +76400,7 @@
         {
           "message": 50644,
           "choices": [
-            { "reply": 67887, "next": 50645 }
+            { "reply": 67887, "next": 50645, "quest": 2444, "afterObjective": 18481, "beforeObjective": 18482, "beforeElement": -2444003, "takes": 26369, "marks": -2444003 }
           ]
         },
         {
@@ -76405,7 +76412,7 @@
         {
           "message": 50646,
           "choices": [
-            { "reply": 67890, "quest": 2444, "afterObjective": 18481, "beforeElement": -2444002 }
+            { "reply": 67890, "quest": 2444, "afterObjective": 18481, "afterElement": -2444003, "beforeElement": -2444002 }
           ]
         },
         {
@@ -79824,7 +79831,7 @@
           "message": 50732,
           "choices": [
             { "reply": 68006, "quest": 2446, "beforeObjective": 18505 },
-            { "reply": 68008, "quest": 2446, "afterObjective": 18505, "beforeObjective": 18506 },
+            { "reply": 68008, "quest": 2446, "afterObjective": 18505, "beforeObjective": 18506, "criterion": "PO=26367&PO=26370&PO=26372" },
             { "reply": 68007 }
           ]
         }

@@ -37,6 +37,19 @@ namespace Jondo.Unity.Tests.Combat
                                      celdaApuntada: karn.CellId);
 
         [Fact]
+        public void Equipped_universal_net_initializes_the_client_visible_Karnhell_permission()
+        {
+            var (fight, karn, hero) = Board();
+            Assert.Contains((32711, 1), ClassPassives.ForFight(1, new[] { (32260, 1) }));
+            Assert.DoesNotContain(ClassPassives.ForFight(1, new[] { (13175, 1) }), x => x.Spell == 32711);
+            var outcomes = EffectEngine.Resolver(fight, hero, 32711, 1, hero,
+                EffectEngine.AlLanzar, fight.RoundNumber, celdaApuntada: hero.CellId);
+            Assert.Contains(outcomes, o => o.Sobre == hero && o.Efecto.EffectId == 950);
+            Assert.Contains(7114, hero.Buffs.Estados);
+            Assert.DoesNotContain(7114, karn.Buffs.Estados);
+        }
+
+        [Fact]
         public void Before_the_state_V_the_net_kills_the_one_who_cast_it_on_her_and_not_her()
         {
             var (fight, karn, hero) = Board();

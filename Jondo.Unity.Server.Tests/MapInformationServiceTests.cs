@@ -40,6 +40,33 @@ public sealed class MapInformationServiceTests
     }
 
     [Fact]
+    public async Task Quest_arrival_that_changes_visible_npcs_replays_actors_once_after_quest_objectives()
+    {
+        var h = new Harness { QuestChangedNpcVisibility = true };
+        await h.Service.SendAsync(h.Session, h.Character);
+        var expected = MapSequence.ToList();
+        var nextStage = expected.IndexOf("entry-fight");
+        expected.InsertRange(nextStage, ["actors", "modifier"]);
+        Assert.Equal(expected, h.Calls);
+        Assert.Equal(2, h.ActorSources.Count);
+        Assert.Equal(h.ActorSources[0], h.ActorSources[1]);
+        Assert.Equal(2, h.Codec.Frames.Count);
+        Assert.All(h.Codec.Frames, frame =>
+            Assert.IsType<AreaFightModifierUpdateEvent>(frame.Content));
+    }
+
+    [Fact]
+    public async Task Refreshed_actor_failure_aborts_later_entry_hooks()
+    {
+        var h = new Harness { QuestChangedNpcVisibility = true, FailOnActorRefresh = true };
+        Assert.Same(h.Failure, await Assert.ThrowsAsync<IOException>(() => h.Service.SendAsync(h.Session, h.Character)));
+        Assert.Single(h.ActorSources);
+        Assert.Equal(2, h.Calls.Count(x => x == "actors"));
+        Assert.DoesNotContain("entry-fight", h.Calls);
+        Assert.Single(h.Codec.Frames);
+    }
+
+    [Fact]
     public async Task Standing_sequences_use_owner_codec_in_order_and_stop_at_first_failure()
     {
         var failure = new GameConversionException("staging failure");
@@ -233,7 +260,7 @@ public sealed class MapInformationServiceTests
         internal DbCharacter Character { get; } = new() { Id = 71_001, Name = "Map visitor" };
         internal RecordingCodec Codec { get; }
         internal MapInformationService Service { get; }
-        internal bool IsBag, FailCodec, FailTransport;
+        internal bool IsBag, FailCodec, FailTransport, QuestChangedNpcVisibility, FailOnActorRefresh;
         internal int Sends;
         internal string? FailAt;
         internal Func<Task>? BeforeActors;
@@ -288,6 +315,7 @@ public sealed class MapInformationServiceTests
         public async Task SendActorsAsync(GameSession session, DbCharacter character)
         {
             Record("actors", session);
+            if (FailOnActorRefresh && ActorSources.Count > 0) throw Failure;
             Assert.Same(Character, character);
             Assert.Equal(session.CharacterId, character.Id);
             if (BeforeActors != null) await BeforeActors();
@@ -303,7 +331,7 @@ public sealed class MapInformationServiceTests
         public Task RestoreGargandiasAsync(GameSession session) => Hook("gargandias", session);
         public Task RestoreGuildHallAsync(GameSession session) => Hook("guild-hall", session);
         public int SubAreaOf(long mapId) { Assert.Equal(Session.MapId, mapId); Record("subarea", Session); return 83_002; }
-        public Task EnterQuestMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("quest", session); }
+        public async Task<bool> EnterQuestMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); await Hook("quest", session); return QuestChangedNpcVisibility; }
         public Task StartEntryFightAsync(GameSession session) => Hook("entry-fight", session);
         public Task EnterAchievementMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("achievement", session); }
         public Task EnterConquestMapAsync(GameSession session, int subAreaId) { Assert.Equal(83_002, subAreaId); return Hook("conquest", session); }
@@ -332,7 +360,7 @@ public sealed class MapInformationServiceTests
         public Task RestoreGargandiasAsync(GameSession session) => Owner(session).RestoreGargandiasAsync(session);
         public Task RestoreGuildHallAsync(GameSession session) => Owner(session).RestoreGuildHallAsync(session);
         public int SubAreaOf(long mapId) => Current.SubAreaOf(mapId);
-        public Task EnterQuestMapAsync(GameSession session, int subAreaId) => Owner(session).EnterQuestMapAsync(session, subAreaId);
+        public Task<bool> EnterQuestMapAsync(GameSession session, int subAreaId) => Owner(session).EnterQuestMapAsync(session, subAreaId);
         public Task StartEntryFightAsync(GameSession session) => Owner(session).StartEntryFightAsync(session);
         public Task EnterAchievementMapAsync(GameSession session, int subAreaId) => Owner(session).EnterAchievementMapAsync(session, subAreaId);
         public Task EnterConquestMapAsync(GameSession session, int subAreaId) => Owner(session).EnterConquestMapAsync(session, subAreaId);

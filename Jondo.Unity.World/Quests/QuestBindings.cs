@@ -137,9 +137,15 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public IReadOnlyList<int> AnyOfMonsters { get; init; } = System.Array.Empty<int>();
 
-        /// <summary>Whether one of the monsters this fight objective names is among those beaten.</summary>
+        /// <summary>When true, the entire specified encounter must be beaten in one fight, not any one of its members.</summary>
+        public bool AllMonsters { get; init; }
+
+        /// <summary>Whether the specified monster or set of monsters matches the encounter.</summary>
         public bool NamesOneOf(System.Func<int, bool> beaten)
-            => MonsterId != 0 ? beaten(MonsterId) : System.Linq.Enumerable.Any(AnyOfMonsters, beaten);
+            => MonsterId != 0 ? beaten(MonsterId)
+                : AnyOfMonsters.Count > 0 && (AllMonsters
+                    ? System.Linq.Enumerable.All(AnyOfMonsters, beaten)
+                    : System.Linq.Enumerable.Any(AnyOfMonsters, beaten));
 
         /// <summary>
         /// The elements that finish it. Any one of them, not all.
@@ -930,6 +936,7 @@ namespace Jondo.Unity.World.Quests
                         System.Linq.Enumerable.Where(anyOf.EnumerateArray(), m => m.ValueKind == JsonValueKind.Number),
                         m => m.GetInt32()))
                     : System.Array.Empty<int>(),
+                AllMonsters = row.TryGetProperty("allMonsters", out var allMonsters) && allMonsters.ValueKind == JsonValueKind.True,
                 Elements = elements,
                 Props = props,
                 AfterElement = Int(row, "afterElement"),

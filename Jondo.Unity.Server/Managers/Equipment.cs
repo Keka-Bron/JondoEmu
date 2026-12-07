@@ -957,7 +957,7 @@ namespace Jondo.Unity.Server.Managers
         /// asks to see on («POE13347»).
         /// </summary>
         public static int HowManyWorn(int template)
-            => Items.Values.Where(i => i.Template == template && CountsOnSheet(i.Position)).Sum(i => i.Quantity);
+            => Items.Values.Where(i => i.Template == template && (CountsOnSheet(i.Position) || i.Position == RideCapture.ConsumableSlot)).Sum(i => i.Quantity);
 
         public static int HowMany(int template)
         {
