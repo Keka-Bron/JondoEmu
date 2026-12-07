@@ -22,7 +22,11 @@ namespace Jondo.Unity.Server.Handlers
             long mapId = session.MapId;
             bool resolved = InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId,
                                                              out var interactive, out var action);
-            if (resolved) elementId = interactive.Element.Id;
+            if (resolved)
+            {
+                if (action.Kind == InteractiveActionKind.PassageMarker) return;
+                elementId = interactive.Element.Id;
+            }
             // A door's destination belongs to the dream, not the roleplay map. Resolve an
             // omitted element ID first, but let the active room consume the click before scenery.
             if ((!resolved || action.Kind == InteractiveActionKind.DreamDoor) &&

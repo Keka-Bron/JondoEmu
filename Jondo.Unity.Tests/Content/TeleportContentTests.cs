@@ -55,7 +55,7 @@ namespace Jondo.Unity.Tests.Content
         [Fact]
         public void A_passage_survives_a_round_trip()
         {
-            TeleportContent.Save(_path, new[] { A() }, Array.Empty<PassageKey>());
+            TeleportContent.Save(_path, new[] { A() with { MarkerSkills = new[] { 361, 339 } } }, Array.Empty<PassageKey>());
 
             var store = TeleportContent.Load(_path);
             Assert.Equal(1, store.Count);
@@ -68,6 +68,7 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(200, passage.DestinationMapId);
             Assert.Equal(300, passage.DestinationCell);
             Assert.Equal(TeleportContent.DefaultSkill, passage.SkillId);
+            Assert.Equal(new[] { 361, 339 }, passage.MarkerSkills);
             Assert.Equal(ContentLayer.Authored, row.From.Layer);
         }
 

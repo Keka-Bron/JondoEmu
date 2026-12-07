@@ -48,6 +48,49 @@ public sealed class InteractiveTravelFlowTests
     }
 
     [Fact]
+    public async Task Bonta_workshop_advertises_its_markers_but_only_the_traversal_skill_takes_the_door()
+    {
+        const long street = 212601347, workshop = 217055238;
+        const int entrance = 522087, exit = 521398;
+        MapManager.Initialize();
+        Interactives.Initialize();
+        TeleportManager.Initialize();
+        InteractiveRegistry.Initialize();
+        await using var pipe = await ClientPipe.OpenAsync(8_853_200_004, 8_853_200_004, street);
+        var session = pipe.Session;
+        using var scope = SessionContext.Push(session);
+        var entry = new GameEntryService(session, new GameEntryBackend());
+
+        async Task Take(int element, int[] expectedSkills, long target)
+        {
+            var door = Assert.Single(MapInteractiveMessages.Snapshot(session.MapId, session.AccountId).Elements,
+                e => e.ElementId == element);
+            Assert.Equal(316, door.ElementTypeId);
+            Assert.Equal(expectedSkills, System.Linq.Enumerable.Select(door.EnabledSkills, s => s.SkillId));
+            var traversal = door.EnabledSkills[^1];
+            Assert.Equal(Interactives.SkillInstanceOf(element), traversal.SkillInstanceUid);
+
+            await pipe.DispatchAsync(new InteractiveUseRequest(door.EnabledSkills[0].SkillInstanceUid, element, null), entry);
+            Assert.DoesNotContain(element, session.State.ElementsUsed);
+            session.State.ElementsUsed.Add(element);
+            await pipe.DispatchAsync(new InteractiveUseRequest(traversal.SkillInstanceUid, element, null), entry);
+
+            Assert.Equal(184, (await pipe.NextEvent<InteractiveUsedEvent>()).SkillId);
+            await pipe.NextEvent<InteractiveUseEndedEvent>();
+            await pipe.NextEvent<StatedElementUpdatedEvent>();
+            var released = (await pipe.NextEvent<InteractiveElementUpdatedEvent>()).InteractiveElement!;
+            Assert.Equal(door.EnabledSkills, released.EnabledSkills);
+            await pipe.NextEvent<MapChangeOrientationEvent>();
+            Assert.Equal(new MapCurrentEvent(target), await pipe.NextEvent<MapCurrentEvent>());
+            await pipe.NextEvent<TimeEvent>();
+            await pipe.NextEvent<ZaapKnownListEvent>();
+        }
+
+        await Take(entrance, [361, 339, 184], workshop);
+        await Take(exit, [339, 184], street);
+    }
+
+    [Fact]
     public async Task Released_door_is_still_advertised_and_can_be_taken_again_on_return()
     {
         const long street = 54173997, house = 54534177;

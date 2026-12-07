@@ -138,6 +138,9 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>A place a time explosive is set off at with its detonator (TimeExplosivesHandler).</summary>
         TimeDetonator,
+
+        /// <summary>A display skill sent alongside a passage's traversal skill.</summary>
+        PassageMarker,
     }
 
     /// <summary>A skill offered by an interactive element.</summary>
@@ -518,8 +521,17 @@ namespace Jondo.Unity.Server.Managers
                 if (route.NpcId != 0) continue;
                 // A statue's ways are its own (RegisterWays): the graph's one route would offer
                 // the gods' territory to everybody.
-                Declared(route.SourceMapId, new Interactives.Element(route.ElementId, route.SourceCellId, route.GfxId),
-                         route.InteractiveType).AddNamed(InteractiveActionKind.Teleport, route.SkillId, route.SkillNameId);
+                var passage = Declared(route.SourceMapId,
+                    new Interactives.Element(route.ElementId, route.SourceCellId, route.GfxId), route.InteractiveType);
+                if (route.MarkerSkills is { Count: > 0 } markers)
+                {
+                    int traversal = Interactives.SkillInstanceOf(route.ElementId);
+                    for (int i = 0; i < markers.Count; i++)
+                        passage.AddNamed(InteractiveActionKind.PassageMarker, markers[i], 0, traversal + markers.Count - i);
+                    passage.AddNamed(InteractiveActionKind.Teleport, route.SkillId, route.SkillNameId, traversal);
+                }
+                else
+                    passage.AddNamed(InteractiveActionKind.Teleport, route.SkillId, route.SkillNameId);
             }
 
             // The marketplace counters, by element and not by graphic: Brakmar's five share one
