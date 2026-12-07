@@ -81741,7 +81741,7 @@
         {
           "message": 39924,
           "choices": [
-            { "reply": 51942, "startsQuest": 2135, "params": [[34, 2135]] }
+            { "reply": 51942, "next": 39920, "startsQuest": 2135, "params": [[34, 2135]] }
           ]
         },
         {
