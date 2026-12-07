@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.ServerMods;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -50,6 +51,22 @@ namespace Jondo.Unity.Server.Bots
         private static readonly ConcurrentDictionary<long, int> _accounts = new();
         private static readonly ConcurrentDictionary<int, byte> _ports = new();
         private static CancellationTokenSource? _stop;
+        private static volatile BotPopulationSettings? _management;
+
+        internal static void Manage(BotPopulationSettings? settings) => _management = settings;
+
+        internal static bool IsPaused(int slot) => _management is { } settings
+            && (settings.Stopped || Array.IndexOf(settings.Paused, slot) >= 0);
+
+        internal static bool IsManaged => _management is not null;
+
+        internal static BotPresence[] Presence(BotPopulationSettings settings)
+        {
+            var bots = _online.ToArray().ToDictionary(pair => pair.Key, pair => pair.Value.Presence());
+            foreach (int slot in settings.Paused)
+                bots.TryAdd(slot, new(slot, NameOf(slot), null, null, "offline", true));
+            return bots.Values.OrderBy(bot => bot.Slot).ToArray();
+        }
 
         /// <summary>The bots called to a post (Call), by number, outside the population's coming and going.</summary>
         private static readonly ConcurrentDictionary<int, SimulatedPlayer> _called = new();
@@ -150,12 +167,12 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Starts them, if the settings say so. Called once the services are listening.</summary>
         public static void Start(ServerSettings settings)
         {
-            if (!settings.SimulatedPlayers || _stop != null) return;
+            if (_stop != null || (!settings.SimulatedPlayers && _management is null)) return;
             int most = Math.Clamp(settings.SimulatedPlayersMax, 1, Most);
             _stop = new CancellationTokenSource();
             var token = _stop.Token;
             Console.WriteLine($"[Bots] Simulated players on: up to {most} at once.");
-            _ = Task.Run(() => LiveAsync(most, token));
+            _ = Task.Run(() => LiveAsync(settings.SimulatedPlayers, most, token));
         }
 
         /// <summary>Takes them all out of the world, on the way down.</summary>
@@ -173,7 +190,7 @@ namespace Jondo.Unity.Server.Bots
         /// The population: how many it wants drifts a step at a time between half the most and the
         /// most, and one bot comes in or leaves every few seconds until it is there.
         /// </summary>
-        private static async Task LiveAsync(int most, CancellationToken token)
+        private static async Task LiveAsync(bool legacyEnabled, int most, CancellationToken token)
         {
             var dice = new Random();
             int fewest = Math.Max(1, (most + 1) / 2);
@@ -197,15 +214,25 @@ namespace Jondo.Unity.Server.Bots
 
                     if (dice.Next(8) == 0) wanted = Math.Clamp(wanted + dice.Next(-2, 3), fewest, most);
 
-                    if (_online.Count < wanted)
+                    var management = _management;
+                    int target = management is null ? (legacyEnabled ? wanted : 0)
+                        : management.Stopped ? 0 : management.Target;
+                    if (_online.Count < target)
                     {
-                        var free = Enumerable.Range(1, most).Where(n => !_online.ContainsKey(n) && !_called.ContainsKey(n)).ToList();
+                        var free = Enumerable.Range(1, management is null ? most : Most)
+                            .Where(n => !_online.ContainsKey(n) && !_called.ContainsKey(n)
+                                && (management is null || Array.IndexOf(management.Paused, n) < 0))
+                            .ToList();
                         if (free.Count > 0) Connect(free[dice.Next(free.Count)], token);
                     }
-                    else if (_online.Count > wanted)
+                    else if ((management is null ? _online.Count : _online.Values.Count(bot => !bot.Leaving)) > target)
                     {
                         var staying = _online.Values.Where(b => !b.Leaving).ToList();
-                        if (staying.Count > 0) staying[dice.Next(staying.Count)].LeaveSoon();
+                        if (management is { Stopped: false } && staying.Any(b => !b.Paused))
+                            staying.RemoveAll(b => b.Paused);
+                        if (management is { Stopped: true })
+                            foreach (var bot in staying) bot.LeaveSoon();
+                        else if (staying.Count > 0) staying[dice.Next(staying.Count)].LeaveSoon();
                     }
                 }
                 catch (Exception ex)

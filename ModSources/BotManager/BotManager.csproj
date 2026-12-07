@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net6.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <DofusClientDir Condition="'$(DofusClientDir)' == ''">$(DOFUS_CLIENT_DIR)</DofusClientDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Jondo.Unity.Contract/BotPopulation.cs" Link="BotPopulation.cs" />
+    <Reference Include="$(DofusClientDir)/MelonLoader/net6/*.dll" Private="false" />
+    <Reference Include="$(DofusClientDir)/MelonLoader/Il2CppAssemblies/*.dll" Private="false" />
+  </ItemGroup>
+  <Target Name="CheckClientReferences" BeforeTargets="ResolveReferences"
+          Condition="!Exists('$(DofusClientDir)/MelonLoader/net6/MelonLoader.dll')">
+    <Error Text="Set DofusClientDir to a Jondo client installation with generated MelonLoader assemblies." />
+  </Target>
+</Project>

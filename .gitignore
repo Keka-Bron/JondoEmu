@@ -49,6 +49,7 @@ DofusClient/
 # run the emulator.
 tools/
 *.py
+!/.github/scripts/pack-bot-manager.py
 !AssetImport/import-beta.py
 !AssetImport/november_assets.py
 !AssetImport/test_november_assets.py

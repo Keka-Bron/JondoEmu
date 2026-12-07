@@ -69,13 +69,25 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>Its connection is over: it left, or was dropped.</summary>
-        public bool Finished { get; private set; }
+        private volatile bool _finished;
+        public bool Finished => _finished;
 
         /// <summary>It is on its way out: it leaves once it is not fighting.</summary>
         public bool Leaving => _leaving;
 
         /// <summary>Its character's session on the server, as long as it is in.</summary>
         private GameSession? Session => _characterId == 0 ? null : SessionRegistry.FindByCharacter(_characterId);
+
+        internal bool Paused => Post is null && SimulatedPlayers.IsPaused(_number);
+
+        internal Jondo.Unity.ServerMods.BotPresence Presence()
+        {
+            var session = Session;
+            if (session is not { IsInWorld: true })
+                return new(_number, _name, null, null, Finished ? "offline" : "connecting", Paused);
+            string state = session.State.IsInFight ? "fighting" : Leaving ? "leaving" : Paused ? "paused" : "online";
+            return new(_number, session.State.CharacterName, session.State.MapId, session.State.CellId, state, Paused);
+        }
 
         /// <summary>Leaves as soon as it is free.</summary>
         public void LeaveSoon() => _leaving = true;
@@ -113,7 +125,7 @@ namespace Jondo.Unity.Server.Bots
             finally
             {
                 Disconnect();
-                Finished = true;
+                _finished = true;
             }
         }
 

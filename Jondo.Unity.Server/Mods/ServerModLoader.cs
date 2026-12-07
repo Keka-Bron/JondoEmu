@@ -643,6 +643,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
             [typeof(IAlignmentWorld)] = Alignment,
             [typeof(IWorldStorage)] = Alignment,
             [typeof(ISimulatedPlayerWorld)] = Alignment,
+            [typeof(IBotPopulation)] = new BotPopulation(),
             [typeof(IMarketplaceWorld)] = Marketplace,
             [typeof(IItemWorld)] = Items,
         };

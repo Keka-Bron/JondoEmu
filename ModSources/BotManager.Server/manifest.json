@@ -1,0 +1,7 @@
+{
+  "id": "bot-manager",
+  "version": "0.1.1",
+  "serverApiVersion": 2,
+  "serverAssembly": "BotManager.Server.dll",
+  "clientAsset": "BotManager.dll"
+}

@@ -41,7 +41,7 @@ namespace Jondo.Unity.Server.Bots
             {
                 var session = Session;
                 if (session == null || !session.IsInWorld) return;
-                if (DateTime.UtcNow >= _leaveAt && Post == null) _leaving = true;
+                if (!SimulatedPlayers.IsManaged && DateTime.UtcNow >= _leaveAt && Post == null) _leaving = true;
 
                 // A fight plays itself from what the server sends (SimulatedPlayer.Fight).
                 if (session.State.IsInFight)
@@ -60,6 +60,17 @@ namespace Jondo.Unity.Server.Bots
                     if (_queuedSince != null) await SendAsync(Op.Lsi);
                     Console.WriteLine($"[Bots] {_name} leaves the world.");
                     return;
+                }
+
+                if (Paused)
+                {
+                    if (_queuedSince != null)
+                    {
+                        await SendAsync(Op.Lsi);
+                        _queuedSince = null;
+                    }
+                    await Task.Delay(1000, stop);
+                    continue;
                 }
 
                 await SpendCapitalAsync();
@@ -327,6 +338,7 @@ namespace Jondo.Unity.Server.Bots
         private async Task AcceptKoliseoAsync()
         {
             await Task.Delay(_dice.Next(1000, 4000));
+            if (Paused || Leaving) return;
             await SendAsync(Op.Luy, Pb.New().Var(2, 1).Build());
             _queuedSince = null;
         }
@@ -350,6 +362,7 @@ namespace Jondo.Unity.Server.Bots
         private async Task AcceptDuelAsync(int duel)
         {
             await Task.Delay(_dice.Next(1000, 3000));
+            if (Paused || Leaving) return;
             // Out of the Koliseo's queue first: a match found in the middle would be lost.
             if (_queuedSince != null)
             {
