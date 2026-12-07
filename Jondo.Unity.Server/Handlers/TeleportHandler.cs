@@ -99,19 +99,20 @@ namespace Jondo.Unity.Server.Handlers
                                    ? Managers.PlateGates.StateOf(sourceMapId, elementId) : 0);
 
             // The same door to somewhere else while a quest says so: the smoke-filled bank.
-            long toMap = route.DestinationMapId;
-            int toCell = route.DestinationCellId;
-            if (route.InsteadMapId != 0 && route.InsteadWhen.Length > 0 && Managers.ItemCriteria.Holds(route.InsteadWhen))
-            {
-                toMap = route.InsteadMapId;
-                toCell = route.InsteadCellId;
-            }
+            var (toMap, toCell) = ResolveDestination(route, Managers.ItemCriteria.Holds);
 
             int landed = await ToMapAsync(session, toMap, toCell);
             if (landed >= 0)
                 Console.WriteLine($"[Teleport] Element {elementId}: {sourceMapId} -> " +
                                   $"{toMap}, cell {landed}.");
         }
+
+        /// <summary>Both clicked passages and floor triggers honour the same quest-dependent destination.</summary>
+        internal static (long MapId, int CellId) ResolveDestination(
+            InteractiveTeleport route, Func<string, bool> holds)
+            => route.InsteadMapId != 0 && route.InsteadWhen.Length > 0 && holds(route.InsteadWhen)
+                ? (route.InsteadMapId, route.InsteadCellId)
+                : (route.DestinationMapId, route.DestinationCellId);
 
         /// <summary>
         /// A passage refused: the use is answered as taken and released at once (iwn, then

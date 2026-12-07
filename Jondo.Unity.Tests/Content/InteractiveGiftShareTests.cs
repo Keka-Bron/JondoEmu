@@ -39,6 +39,18 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void Renewable_resources_wait_for_their_authored_cooldown_per_character_and_map()
+        {
+            var now = new System.DateTimeOffset(2026, 12, 7, 0, 0, 0, System.TimeSpan.Zero);
+            Assert.False(InteractiveMessages.Took(-77003, 180356100, 510417, 600, now));
+            Assert.True(InteractiveMessages.Took(-77003, 180356100, 510417, 600, now.AddSeconds(599)));
+            Assert.False(InteractiveMessages.Took(-77003, 180356612, 510417, 600, now));
+            Assert.False(InteractiveMessages.Took(-77004, 180356100, 510417, 600, now));
+            Assert.False(InteractiveMessages.Took(-77003, 180356100, 510417, 600, now.AddSeconds(600)));
+            Assert.True(InteractiveMessages.Took(-77003, 180356100, 510417, 600, now.AddSeconds(601)));
+        }
+
+        [Fact]
         public void A_gift_without_a_cap_still_comes_only_to_whoever_holds_none()
         {
             var urn = Coral() with { UpTo = new Dictionary<int, int>() };

@@ -27,6 +27,7 @@ namespace Jondo.Unity.Server.Managers
         public const string AuthoredFile = "maps/arrivals.json";
 
         private static Dictionary<(long Map, long From), (int Cell, int Orientation)>? _arrivals;
+        private static Dictionary<(long Map, int Saved), int>? _recoveries;
         private static readonly object _lock = new();
 
         /// <summary>The measured landing on a map crossed into, if there is one.</summary>
@@ -52,6 +53,18 @@ namespace Jondo.Unity.Server.Managers
             return false;
         }
 
+        /// <summary>Repair an explicitly documented, stranded saved cell on the same map.
+        /// Never relocate a character serving a jail sentence.</summary>
+        internal static bool TryRecover(long mapId, int savedCell, bool jailed, out int cell)
+        {
+            cell = savedCell;
+            if (jailed) return false;
+            Load();
+            if (!_recoveries!.TryGetValue((mapId, savedCell), out int destination)) return false;
+            cell = destination;
+            return true;
+        }
+
         /// <summary>For the tests: read the file again.</summary>
         internal static void Forget()
         {
@@ -64,6 +77,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_arrivals != null) return;
                 var arrivals = new Dictionary<(long, long), (int, int)>();
+                var recoveries = new Dictionary<(long, int), int>();
                 try
                 {
                     string path = Paths.ContentFile(AuthoredFile);
@@ -78,12 +92,26 @@ namespace Jondo.Unity.Server.Managers
                             long from = entry.TryGetProperty("from", out var origin) ? origin.GetInt64() : 0;
                             if (map > 0 && cell >= 0 && cell < 560) arrivals[(map, from)] = (cell, orientation);
                         }
+                        if (doc.RootElement.TryGetProperty("recoveries", out var repairs))
+                            foreach (var entry in repairs.EnumerateArray())
+                            {
+                                long map = entry.GetProperty("map").GetInt64();
+                                int cell = entry.GetProperty("cell").GetInt32();
+                                if (map <= 0 || cell < 0 || cell >= 560) continue;
+                                foreach (var old in entry.GetProperty("cells").EnumerateArray())
+                                {
+                                    int saved = old.GetInt32();
+                                    if (saved >= 0 && saved < 560 && saved != cell)
+                                        recoveries[(map, saved)] = cell;
+                                }
+                            }
                     }
                 }
                 catch (Exception ex)
                 {
                     Console.WriteLine($"[Content] {AuthoredFile} is unreadable: {ex.Message}");
                 }
+                _recoveries = recoveries;
                 _arrivals = arrivals;
             }
         }

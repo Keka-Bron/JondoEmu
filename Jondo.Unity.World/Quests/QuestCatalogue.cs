@@ -14,6 +14,7 @@ namespace Jondo.Unity.World.Quests
         public int Id { get; init; }
         public int StepId { get; init; }
         public int TypeId { get; init; }
+        public bool DungeonOnly { get; init; }
 
         /// <summary>The map it wants you on, when it says. Zero when it does not.</summary>
         public long MapId { get; init; }
@@ -578,6 +579,7 @@ namespace Jondo.Unity.World.Quests
                     Id = id,
                     StepId = (int)Long(row, "step"),
                     TypeId = (int)Long(row, "type"),
+                    DungeonOnly = Long(row, "dungeonOnly") != 0,
                     // A map 3.6 moved reads as where it stands now (content/maps/moved.json).
                     MapId = Jondo.Unity.World.Maps.MovedMaps.Now(Long(row, "map")),
                     Coords = coordinates.Count == 2 ? (coordinates[0], coordinates[1]) : null,
