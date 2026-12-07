@@ -31,6 +31,7 @@ namespace Jondo.Unity.Server.Managers
 
         public long DestinationMapId { get; init; }
         public int DestinationCellId { get; init; }
+        public bool AllowBorderLanding { get; init; }
         public string SourceVersion { get; init; } = "";
         public string Confidence { get; init; } = "";
 
@@ -534,6 +535,7 @@ namespace Jondo.Unity.Server.Managers
                 MarkerSkills = passage.MarkerSkills,
                 DestinationMapId = passage.DestinationMapId,
                 DestinationCellId = passage.DestinationCell,
+                AllowBorderLanding = passage.AllowBorderLanding,
                 Criterion = passage.Criterion ?? "",
                 InsteadMapId = passage.InsteadMapId,
                 InsteadCellId = passage.InsteadCell,

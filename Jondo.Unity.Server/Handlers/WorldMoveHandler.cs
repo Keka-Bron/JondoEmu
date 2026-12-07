@@ -285,8 +285,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             int graphLanding = -1;
-            // A border the world graph sends elsewhere (BorderPassages: the Pandala bridge) goes
-            // first; it is only written down where MapScrolls names a map that does not exist.
+            // A border with a graph or authored destination goes before the usual neighbours.
             long target = Managers.BorderPassages.TryFind(here, WayName(way), SessionContext.State.CellId,
                                                           criterion => Managers.PlayerCriteria.Met(criterion, here),
                                                           out long passage, out graphLanding)
@@ -684,8 +683,11 @@ namespace Jondo.Unity.Server.Handlers
                 _ => cell,
             };
 
-            if (arrival < 0 || arrival > 559) arrival = cell;
+            return SafeBorderLanding(map, arrival is >= 0 and < 560 ? arrival : cell);
+        }
 
+        internal static int SafeBorderLanding(long map, int arrival)
+        {
             var fightWalkable = MapManager.GetFightWalkable(map);
             if (fightWalkable == null) return arrival;
 

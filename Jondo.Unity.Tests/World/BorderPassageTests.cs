@@ -96,6 +96,22 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public void Bonta_artisans_cross_west_to_the_bank()
+        {
+            Assert.True(BorderPassages.TryFind(212601347, "left", 420, _ => true, out long map, out int cell));
+            Assert.Equal(212600322, map);
+            Assert.Equal(-1, cell);
+        }
+
+        [Fact]
+        public void Bonta_southbound_stairs_land_at_the_foot()
+        {
+            Assert.True(MeasuredArrivals.TryGet(212600325, 212599811, out int cell, out _));
+            Assert.Equal(246, cell);
+            Assert.False(MeasuredArrivals.TryGet(212600325, out _, out _));
+        }
+
+        [Fact]
         public void A_map_with_no_such_border_has_none()
         {
             Assert.False(BorderPassages.TryFind(154010883, "right", 27, _ => true, out _, out _));

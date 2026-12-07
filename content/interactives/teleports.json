@@ -5,6 +5,7 @@
     "",
     "  { map, element, cell, gfx, type, skill, toMap, toCell }   declare or re-point one",
     "  markerSkills lists the display skills before the traversal skill, in client order.",
+    "  allowBorderLanding permits a walkable edge cell connected to the map interior.",
     "  { map, element, remove: true }                            take one out",
     "",
     "With npc set, element identifies an actor-owned route referenced by a dialogue's passage.",
@@ -2687,12 +2688,15 @@
     {"map": 212602885, "element": 523341, "cell": 293, "gfx": 70150, "toMap": 159650312, "toCell": 365, "type": 316, "skill": 184, "markerSkills": [361, 339], "why": "Bonta passage: declaration observed on the official server. Destination and landing from the WorldGraph catalogue."},
     {"map": 217059328, "element": 521747, "cell": 498, "gfx": 44035, "toMap": 217060352, "toCell": 238, "type": -1, "skill": 184, "why": "Bonta passage: declaration observed on the official server. Destination and landing from the WorldGraph catalogue."},
     {"map": 217060352, "element": 521744, "cell": 148, "gfx": 44035, "toMap": 217061376, "toCell": 552, "type": -1, "skill": 184, "why": "Bonta passage: declaration observed on the official server. Destination and landing from the WorldGraph catalogue."},
-    {"map": 159650312, "element": 523340, "cell": 365, "gfx": 70150, "toMap": 212602885, "toCell": 278, "type": 316, "skill": 184, "markerSkills": [361, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
-    {"map": 159777807, "element": 523343, "cell": 107, "gfx": 70149, "toMap": 212599303, "toCell": 434, "type": 316, "skill": 184, "markerSkills": [361, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
-    {"map": 216269574, "element": 523671, "cell": 170, "gfx": 400425, "toMap": 212599809, "toCell": 537, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
-    {"map": 216270594, "element": 523672, "cell": 118, "gfx": 400425, "toMap": 212601858, "toCell": 225, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
+    {"map": 159650312, "element": 523340, "cell": 365, "gfx": 70150, "toMap": 212602885, "toCell": 278, "allowBorderLanding": true, "type": 316, "skill": 184, "markerSkills": [361, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
+    {"map": 159777807, "element": 523343, "cell": 107, "gfx": 70149, "toMap": 212599303, "toCell": 434, "allowBorderLanding": true, "type": 316, "skill": 184, "markerSkills": [361, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
+    {"map": 216269574, "element": 523671, "cell": 170, "gfx": 400425, "toMap": 212599809, "toCell": 537, "allowBorderLanding": true, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
+    {"map": 216270594, "element": 523672, "cell": 118, "gfx": 400425, "toMap": 212601858, "toCell": 225, "allowBorderLanding": true, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
     {"map": 216401410, "element": 523676, "cell": 215, "gfx": 400425, "toMap": 212599815, "toCell": 341, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
     {"map": 216401666, "element": 523668, "cell": 390, "gfx": 44035, "toMap": 212598789, "toCell": 117, "type": 316, "skill": 184, "markerSkills": [339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
-    {"map": 217055492, "element": 540344, "cell": 530, "gfx": 44035, "toMap": 212731652, "toCell": 369, "type": -1, "skill": 184, "markerSkills": [362, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."}
+    {"map": 217055492, "element": 540344, "cell": 530, "gfx": 44035, "toMap": 212731652, "toCell": 369, "type": -1, "skill": 184, "markerSkills": [362, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
+    {"map": 212601347, "element": 522050, "cell": 421, "gfx": 69815, "type": -1, "skill": 184, "toMap": 212600322, "toCell": 251, "allowBorderLanding": true, "why": "Bonta [-30,-57]: stairs to the bank exterior [-31,-57]. Landing measured on the official server."},
+    {"map": 212600325, "element": 522046, "cell": 190, "gfx": 69815, "type": -1, "skill": 184, "toMap": 212599811, "toCell": 539, "why": "Bonta [-32,-55]: northbound stairs to [-32,-56]. Arrival measured on the official server."},
+    {"map": 212600837, "element": 522048, "cell": 203, "gfx": 52351, "type": -1, "skill": 184, "toMap": 212600323, "toCell": 510, "why": "Bonta [-31,-55]: northbound stairs to [-31,-56]. Arrival measured on the official server.", "allowBorderLanding": true}
   ]
 }

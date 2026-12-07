@@ -43,6 +43,9 @@ namespace Jondo.Unity.World.Content
 
         public int DestinationCell { get; init; }
 
+        /// <summary>Allow this passage to land on a walkable edge connected to the map interior.</summary>
+        public bool AllowBorderLanding { get; init; }
+
         /// <summary>
         /// What whoever takes it has to meet, in the criterion language; empty for anybody. A
         /// vilinsekt's hideout opens only to the rikiki wand worn: «POE15990,1».
@@ -169,6 +172,8 @@ namespace Jondo.Unity.World.Content
                         MarkerSkills = ReadMarkerSkills(entry, skillId),
                         DestinationMapId = Long(entry, "toMap"),
                         DestinationCell = (int)Long(entry, "toCell"),
+                        AllowBorderLanding = entry.TryGetProperty("allowBorderLanding", out var border)
+                            && border.ValueKind == JsonValueKind.True,
                         Criterion = entry.TryGetProperty("criterion", out var criterion) &&
                                     criterion.ValueKind == JsonValueKind.String ? criterion.GetString() ?? "" : "",
                         InsteadMapId = Long(entry, "insteadToMap"),
@@ -309,6 +314,7 @@ namespace Jondo.Unity.World.Content
                     }
                     writer.WriteNumber("toMap", passage.DestinationMapId);
                     writer.WriteNumber("toCell", passage.DestinationCell);
+                    if (passage.AllowBorderLanding) writer.WriteBoolean("allowBorderLanding", true);
                     if (!string.IsNullOrEmpty(passage.Criterion)) writer.WriteString("criterion", passage.Criterion);
                     if (passage.InsteadMapId != 0)
                     {

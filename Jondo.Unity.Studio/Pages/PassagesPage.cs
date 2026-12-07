@@ -366,6 +366,7 @@ namespace Jondo.Unity.Studio.Pages
 
             _removed.Remove(key);
             _authored.TryGetValue(key, out var existing);
+            int destinationCell = LandingFor(to, landing);
             _authored[key] = new Passage
             {
                 SourceMapId = from.MapId,
@@ -380,7 +381,9 @@ namespace Jondo.Unity.Studio.Pages
                 SkillId = TeleportContent.DefaultSkill,
                 MarkerSkills = existing.MarkerSkills,
                 DestinationMapId = to.MapId,
-                DestinationCell = LandingFor(to, landing),
+                DestinationCell = destinationCell,
+                AllowBorderLanding = existing.AllowBorderLanding && existing.DestinationMapId == to.MapId
+                    && existing.DestinationCell == destinationCell,
             };
         }
 
