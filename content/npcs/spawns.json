@@ -13115,6 +13115,70 @@
       "orientation": 1,
       "criterion": "SD=7&Qa!636",
       "why": "The wounded hunter on Saturday at [-61,-52] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54170934,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=1&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Sunday at [-74,-54] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54166335,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=2&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Monday at [-65,-63] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54164286,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=3&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Tuesday at [-61,-62] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54165818,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=4&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Wednesday at [-64,-58] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54168380,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=5&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Thursday at [-69,-60] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54169397,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=6&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Friday at [-71,-53] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54168889,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=7&Qf=636&Qa!637&Qf!637",
+      "why": "The wounded hunter's second plea on Saturday at [-70,-57] (Dofus pour les noobs, «Chasse dangereuse»: his place changes with the weekday); gone while 637 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54174539,
+      "npc": 1344,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=644&Qo<3923",
+      "why": "Maho tse tungelado, the gélifux chief the convoy's attackers answer to («Parlez au Maho Tsétougivré», Dofus pour les noobs «Le convoi, le sage aussi»); there while 644 asks for the fight. Cell INFERRED (where a gélifux group of the map stands)."
     }
   ]
 }

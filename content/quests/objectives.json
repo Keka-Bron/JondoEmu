@@ -15606,6 +15606,21 @@
    "elements": [{"map": 54165808, "element": 458244}],
    "spawns": {"monster": 2963, "count": 2, "attacks": true},
    "why": "«Consigue las raíces hénikas y llévaselas a Albert Pess» (885864): Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»): picking the plant south of the sawmill [-64,-48] brings out its guardians at once, and beaten they drop the Manuva Roots (11704, the client's own drop of Diogene with the criterion Qo=4130). The group (Diogene, count INFERRED) and the element (the map's one prop without a skill, gfx 1375, cell 131) are INFERRED; the hand-over is Albert's 8321."
+  },
+  {
+   "objective": 3923,
+   "quest": 644,
+   "kind": "beat",
+   "monster": 2889,
+   "map": 54174539,
+   "why": "«Combate contra los gélifux» (644): won against the gélifux led by Maho gélifux (2889) on the crevasse's map (Dofus pour les noobs, «Le convoi, le sage aussi»)."
+  },
+  {
+   "objective": 4145,
+   "quest": 603,
+   "kind": "enter",
+   "map": 64225280,
+   "why": "«Encuentra el paso en el Bosque Petrificado» (603): the secret passage of the Petrified Forest at [-74,-67] (floor passage 60036102 cell 421), whoever takes it (Dofus pour les noobs, «Monstre aux plantes»: even those without the key can). Entering Kordis' map ticks it."
   }
   ]
 }

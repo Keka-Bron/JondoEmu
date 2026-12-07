@@ -1012,6 +1012,14 @@
    "members": [{"monster": 3686, "grade": 0}],
    "why": "The Super Formidiablo (3686) in his lair at [2,-4] (1499, Dofus pour les noobs «Le phormidiable au corps»: «attaquez le Grand Phormidiable»). INFERRED cell and grade."
   },
-  {"map": 173277698, "group": -1803001, "cell": 350, "orientation": 1, "members": [{"monster": 4675, "grade": 0}, {"monster": 4619, "grade": 0}, {"monster": 4616, "grade": 1}], "criterion": "Qa=1803&Qo>11752&Qo<11753&PO!18342", "why": "1803: Rad Max (4675) wanders the Dunes among the beasts (Dofus pour les noobs: on a map of the Dunes among the zone's monsters; Shool Suk sends the player to look for him in the desert). He carries the quest-monster flag, so the seeded dune groups that hold him are not drawn (MobSpawnManager.QuestOnly); this group brings him out for the quest on [14,-58], one of those seeded maps, one map north of Shool Suk. The companions (4619, 4616) are the dune's own monsters. INFERRED cell."}
+  {"map": 173277698, "group": -1803001, "cell": 350, "orientation": 1, "members": [{"monster": 4675, "grade": 0}, {"monster": 4619, "grade": 0}, {"monster": 4616, "grade": 1}], "criterion": "Qa=1803&Qo>11752&Qo<11753&PO!18342", "why": "1803: Rad Max (4675) wanders the Dunes among the beasts (Dofus pour les noobs: on a map of the Dunes among the zone's monsters; Shool Suk sends the player to look for him in the desert). He carries the quest-monster flag, so the seeded dune groups that hold him are not drawn (MobSpawnManager.QuestOnly); this group brings him out for the quest on [14,-58], one of those seeded maps, one map north of Shool Suk. The companions (4619, 4616) are the dune's own monsters. INFERRED cell."},
+  {
+   "map": 64225280,
+   "group": -603001,
+   "cell": 330,
+   "orientation": 1,
+   "members": [{"monster": 2822, "grade": 0}],
+   "why": "Kordis (2822) on the secret map of the Petrified Forest at [-74,-67], fought for «¿Monstruo o planta?» (603, objective 4146); Dofus pour les noobs («Monstre aux plantes»: he is on the map, up to 8 players may fight). INFERRED cell and grade."
+  }
   ]
 }

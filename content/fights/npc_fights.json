@@ -2898,6 +2898,9 @@
       "why": "«Desde el infierno» (1558, 8905 «Vence a Jack, el Tripudo»): «Sortir votre arme et repousser l'attaque», his taunt 18411 while the fight is not won; «Un combat se lance alors et il s'effectue seul» (Dofus pour les noobs («Depuis l'enfer»))." },
     { "npc": 242, "map": 216530944, "reply": 741,
       "monsters": [ { "monster": 369, "grade": 0 } ],
-      "why": "«El loco entrechocar de las armas» (375, objective 1541): Mak Gahan (369, level 31) fought alone on the militia room of Brakmar [-25,33]; he drops the Hueso de Mak Gahan (2042) while 375 is under way (client drop criterion Qa=375&PO!2042). Dofus pour les noobs («Cliquetis fou»): «Il vous faut donc tuer Mak Gahan qui se trouve sur la même map». INFERRED: the fight is started by clicking the decor NPC 242 (his own bubble 741, «*Tintineos, tintineos*»), as Tarche's is in Bonta's quest 55." }
+      "why": "«El loco entrechocar de las armas» (375, objective 1541): Mak Gahan (369, level 31) fought alone on the militia room of Brakmar [-25,33]; he drops the Hueso de Mak Gahan (2042) while 375 is under way (client drop criterion Qa=375&PO!2042). Dofus pour les noobs («Cliquetis fou»): «Il vous faut donc tuer Mak Gahan qui se trouve sur la même map». INFERRED: the fight is started by clicking the decor NPC 242 (his own bubble 741, «*Tintineos, tintineos*»), as Tarche's is in Bonta's quest 55." },
+    { "npc": 1344, "map": 54174539, "reply": 7991,
+      "monsters": [ { "monster": 2889, "grade": 2 }, { "monster": 2890, "grade": 0 }, { "monster": 2891, "grade": 3 }, { "monster": 2888, "grade": 3 } ],
+      "why": "«Combate contra los gélifux» (644, objective 3923): the four gélifux of the crevasse's own first group (2889 Maho gélifux, 2890, 2891, 2888; its yeti 2906 left out), started by Maho tse tungelado's reply 7991. Composition INFERRED from the map's group; Dofus pour les noobs gives none." }
   ]
 }
