@@ -18,6 +18,17 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(skin, EquipmentSkins.SkinOf(item));
         }
 
+        /// <summary>
+        /// The Royal Gobball Cape (icon 17046) was left out for review at 122, the image pass's
+        /// pick. The capes after it, 17047 to 17049, take their icon minus 16924, which gives 122
+        /// too; the ones before it, up to 17044, take their icon minus 16925.
+        /// </summary>
+        [Fact]
+        public void The_Royal_Gobball_Cape_shows()
+        {
+            Assert.Equal(122, EquipmentSkins.SkinOf(2445));
+        }
+
         [Fact]
         public void The_Experimental_Wool_Shield_wears_the_Gobball_Shield()
         {
