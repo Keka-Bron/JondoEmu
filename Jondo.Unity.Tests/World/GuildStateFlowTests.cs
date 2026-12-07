@@ -190,15 +190,19 @@ public sealed class GuildStateFlowTests : IDisposable
             else await action.WaitAsync(TimeSpan.FromSeconds(5));
 
             await UntilLegacy(pipe, Op.Jle);
-            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[0].Content);
+            // The tokens into the bag and its weight come typed before the jle, in the capture's order.
+            var tokens = Assert.IsType<ObjectAddedEvent>(codec.Frames[0].Content);
+            Assert.Equal(GuildMissionWatcher.TokenItem, tokens.Object.Item.Gid);
+            Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
+            Assert.Equal(new GuildContributionLeftEvent(4), codec.Frames[2].Content);
             Assert.All(codec.Frames, frame => Assert.Null(frame.Uid));
-            if (fail) Assert.Single(codec.Frames);
+            if (fail) Assert.Equal(3, codec.Frames.Count);
             else
             {
-                Assert.Equal(RecordingCodec.Token(1), await Packet(pipe));
-                Assert.Equal(RecordingCodec.Token(2), await Packet(pipe));
-                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[1].Content).Experience);
-                Assert.Equal(2, codec.Frames.Count);
+                Assert.Equal(RecordingCodec.Token(3), await Packet(pipe));
+                Assert.Equal(RecordingCodec.Token(4), await Packet(pipe));
+                Assert.Equal(40, Assert.IsType<GuildGeneralInformationEvent>(codec.Frames[3].Content).Experience);
+                Assert.Equal(4, codec.Frames.Count);
             }
             Assert.False(pipe.FromServer.DataAvailable);
             Assert.Equal(GuildStore.ContributionKamas, pipe.Session.State.Kamas);

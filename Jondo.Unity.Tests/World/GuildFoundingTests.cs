@@ -107,23 +107,25 @@ namespace Jondo.Unity.Tests.World
                 var founding = GuildHandler.CreateFromCommandAsync(pipe.Session, "TypedHouseGuild");
                 if (fail) await Assert.ThrowsAsync<IOException>(() => founding);
                 else Assert.Null(await founding.WaitAsync(TimeSpan.FromSeconds(5)));
-                await pipe.Next(Op.Ium);
+                // The guildalogem leaves first, as a typed deletion through the same codec.
+                Assert.Equal(new byte[] { 0x73, 1 }, await Packet(pipe));
+                Assert.Equal(checked((int)item.Uid), Assert.IsType<ObjectDeletedEvent>(codec.Frames[0].Content).ObjectUid);
                 Assert.Null(Equipment.ByUid(item.Uid));
                 Assert.NotNull(GuildStore.GuildOf(founder));
-                Assert.Empty(Assert.IsType<GuildHousesEvent>(codec.Frames[0].Content).Houses);
-                Assert.Null(codec.Frames[0].Uid);
+                Assert.Empty(Assert.IsType<GuildHousesEvent>(codec.Frames[1].Content).Houses);
+                Assert.Null(codec.Frames[1].Uid);
                 if (!fail)
                 {
-                    Assert.Equal(new byte[] { 0x73, 1 }, await Packet(pipe));
-                    await pipe.Next(Op.Jhq);
                     Assert.Equal(new byte[] { 0x73, 2 }, await Packet(pipe));
+                    await pipe.Next(Op.Jhq);
+                    Assert.Equal(new byte[] { 0x73, 3 }, await Packet(pipe));
                     await pipe.Next(Op.Jgw);
                     await pipe.Next(Op.Khi);
-                    Assert.Equal(new byte[] { 0x73, 3 }, await Packet(pipe));
-                    Assert.IsType<GuildMembersEvent>(codec.Frames[2].Content);
                     Assert.Equal(new byte[] { 0x73, 4 }, await Packet(pipe));
+                    Assert.IsType<GuildMembersEvent>(codec.Frames[3].Content);
+                    Assert.Equal(new byte[] { 0x73, 5 }, await Packet(pipe));
                 }
-                else Assert.Single(codec.Frames);
+                else Assert.Equal(2, codec.Frames.Count);
                 Assert.Equal(0, pipe.Session.UnoCadaVez.CurrentCount);
                 Assert.False(pipe.FromServer.DataAvailable);
             }

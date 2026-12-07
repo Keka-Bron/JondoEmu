@@ -29,7 +29,9 @@ namespace Jondo.Unity.Server.Handlers
                 await DreamHandler.TryDoorAsync(session, elementId, skillInstanceId)) return;
             // A contradictory selection is not a click on the registered element. Refuse it
             // before remembering the click or firing a staging. Content-only elements still run.
-            if (!resolved && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId) ||
+            // A spyglass's sights are instances of their own (Readables.ViewInstance), not the element's skill.
+            bool sight = elementId != 0 && Readables.Of(mapId, elementId)?.ViewFor(elementId, skillInstanceId) != null;
+            if (!resolved && !sight && (elementId == 0 || InteractiveRegistry.HasActionsAt(mapId, elementId) ||
                 Interactives.ByElementId(mapId, elementId).Id == 0 ||
                 (skillInstanceId != 0 && skillInstanceId != Interactives.SkillInstanceOf(elementId))))
             {

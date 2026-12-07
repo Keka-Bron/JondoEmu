@@ -57,7 +57,7 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         int template = PlacementTemplate(prism, area.SubAreaId);
         var item = DatabaseManager.AddPieceToInventory(Owner, template, "[]")!;
         Assert.NotNull(item);
-        var codec = new RecordingCodec { Fail = ownFailure };
+        var codec = new RecordingCodec { FailShow = ownFailure };
         await using var own = await ClientPipe.OpenAsync(Account, Owner, Map, "Placer", codec);
         using var peer = new Recipient(Owner + 1, Map);
         using var fighter = new Recipient(Owner + 2, Map, fightId: 77);
@@ -78,9 +78,14 @@ public sealed class CollectorPrismPresenceTests : IDisposable
                 else Assert.True(await placing.WaitAsync(TimeSpan.FromSeconds(5)));
                 Assert.Null(Equipment.ByUid(item.Uid));
             }
-            await own.Next("ium");
-            await own.Next("iun");
-            var actor = Show(Assert.Single(codec.Frames));
+            // The spent item leaves and the bag is weighed, both typed through the same codec, before
+            // the own actor; a failure on the actor still stops everything after it.
+            Assert.Equal(new byte[] { 0x71, 1 }, await Read(own));
+            Assert.Equal(checked((int)item.Uid), Assert.IsType<ObjectDeletedEvent>(codec.Frames[0].Content).ObjectUid);
+            Assert.Equal(new byte[] { 0x71, 2 }, await Read(own));
+            Assert.IsType<InventoryWeightEvent>(codec.Frames[1].Content);
+            Assert.Equal(3, codec.Frames.Count);
+            var actor = Show(codec.Frames[2]);
             Assert.Equal(312, actor.Disposition.CellId);
             Assert.Equal(Direction.NorthEast, actor.Disposition.Direction);
             Assert.Equal(prism ? PrismStore.OnMap(Map)!.ContextId : TaxCollectorStore.OnMap(Map)!.ContextId, actor.ActorId);
@@ -93,10 +98,10 @@ public sealed class CollectorPrismPresenceTests : IDisposable
             }
             else
             {
-                Assert.Equal(new byte[] { 0x71, 1 }, await Read(own));
+                Assert.Equal(new byte[] { 0x71, 3 }, await Read(own));
                 await own.Next(prism ? "ifa" : "hjq");
                 Assert.Equal(prism ? new[] { "typed-show", "ifa" } : new[] { "typed-show" }, peer.Labels);
-                Assert.Same(codec.Frames[0].Content, Assert.Single(peer.Codec.Frames).Content);
+                Assert.Same(codec.Frames[2].Content, Assert.Single(peer.Codec.Frames).Content);
                 Assert.Empty(fighter.Codec.Frames);
                 Assert.Empty(elsewhere.Codec.Frames);
                 Assert.Equal(prism ? new[] { "ifa" } : [], fighter.Labels);
@@ -337,11 +342,13 @@ public sealed class CollectorPrismPresenceTests : IDisposable
         internal List<GameFrame> Frames = [];
         internal bool Fail;
         internal bool FailTeam;
+        internal bool FailShow;
         internal bool UseWireEncoding;
         public byte[] Encode(GameFrame frame)
         {
             Frames.Add(frame);
-            if (Fail || FailTeam && frame.Content is FightTeamUpdateEvent) throw new IOException("recipient codec failed");
+            if (Fail || FailTeam && frame.Content is FightTeamUpdateEvent || FailShow && frame.Content is GameRolePlayShowActorsEvent)
+                throw new IOException("recipient codec failed");
             return UseWireEncoding ? new GameCodec().Encode(frame) : [0x71, checked((byte)Frames.Count)];
         }
         public GameFrame Decode(ReadOnlySpan<byte> payload) => throw new InvalidOperationException("Unexpected presence decode");
