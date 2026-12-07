@@ -193,51 +193,6 @@ namespace Jondo.Unity.Server.Network
         internal static Pb MonsterLook(string look, bool hardcore)
             => CharacterLookBuilder.WriteLook(MonsterMessages.Look(look, hardcore));
 
-        // ─── World: spells ──────────────────────────────────────────────────────
-
-        /// <summary>Which bar it is: 0 the item one, 1 the spell one.</summary>
-        public const int SpellBar = 1;
-
-        /// <summary>
-        /// The spell that replaces its pair (hng), and the bar slot where it ends up (iuq).
-        ///
-        /// Read from four real captures of changing variant, from the panel and from the bar:
-        ///
-        ///   client   hmt { f1: the spell it wants }
-        ///   server   iuq { f2 { f2: slot, f6 { f2: spell } }, f3: which bar }   one per slot
-        ///   server   hng { f2: spell, f3: grade }
-        ///
-        /// The iuq go first and there is one for each slot the old half had: in the capture
-        /// of Liberación por Magnetismo two came out, because the spell was placed twice.
-        /// </summary>
-        public static byte[] BuildSpellSwapped(int spellId, int grade)
-            => Pb.New().Var(2, spellId).Var(3, grade).Build();
-
-        public static byte[] BuildShortcutChanged(int slot, int spellId)
-            => Pb.New()
-                .Msg(2, Pb.New().VarIfNotZero(2, slot).Msg(6, Pb.New().Var(2, spellId)))
-                .Var(3, SpellBar)
-                .Build();
-
-        /// <summary>
-        /// A shortcut removed from the bar (<c>ivr</c> / ShortcutBarRemovedEvent).
-        /// Flat: f1 the bar, f2 the slot. An emptied <c>ivk</c> leaves the client's icon in place.
-        /// </summary>
-        public static byte[] BuildShortcutRemoved(int slot)
-            => Pb.New()
-                .Var(1, SpellBar)
-                .VarIfNotZero(2, slot)
-                .Build();
-
-        /// <summary>The same on either bar: the item bar's 0 is left out (ivr { 2 18 } in the capture).</summary>
-        public static byte[] BuildShortcutRemoved(int slot, int bar)
-            => Pb.New()
-                .VarIfNotZero(1, bar)
-                .VarIfNotZero(2, slot)
-                .Build();
-
-        /// <summary>How many slots of the bar we fill. The captured one runs from 0 to 48.</summary>
-
         // ─── World: weight carried ──────────────────────────────────────────────
 
         /// <summary>
@@ -290,58 +245,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         // ─── Gathering ──────────────────────────────────────────────────────────
-
-        /// <summary>
-        /// A resource's state (iwf): { f1 { f2: cell, f3: element, f4: state } }.
-        ///
-        /// Zero is full and the real server does not send the field; 1 depleted and 2 in use. They are the
-        /// same field numbers as the jss's f15, without its f1.
-        /// </summary>
-        public static byte[] BuildElementState(int cell, int elementId, int state)
-            => Pb.New().Msg(1, Pb.New()
-                .Var(2, cell)
-                .Var(3, elementId)
-                .VarIfNotZero(4, state)).Build();
-
-        /// <summary>
-        /// Declares a resource again (iwm) so that its skill can no longer be used, or
-        /// can again: { f3 { the same shape as the jss's f11 } }.
-        ///
-        /// It is the message that switches off the freshly reaped wheat without having to resend the whole map.
-        /// </summary>
-        public static byte[] BuildElementRedeclared(int skillInstanceId, int skillId,
-                                                    int elementId, int type, bool usable, int skillNameId = 0)
-        {
-            var declaration = Pb.New().Var(1, 1);
-            if (usable) declaration.Var(2, 0);
-            declaration.Msg(usable ? 4 : 3, Pb.New().Var(1, skillInstanceId).Var(2, skillId).VarIfNotZero(3, skillNameId));
-            return Pb.New().Msg(3, declaration.Var(5, elementId).Var(6, type)).Build();
-        }
-
-        /// <summary>
-        /// The gathering gesture (iwn): { f2: element, f3: tenths, f4: skill, f5: who }.
-        ///
-        /// CAREFUL, it is not the same iwn as that of using a zaap or a workshop. That one carries f1 = 1 and does not
-        /// carry a duration; this one is the other way round: without f1 and with f3. Measured in the four profession
-        /// captures, and f3 is 30 in all four —three seconds— with the real time between this
-        /// message and the end one measuring 2,996, 2,999, 3,037 and 3,064 milliseconds.
-        /// </summary>
-        public static byte[] BuildGatherStarted(int elementId, int tenths, int skillId,
-                                                long characterId)
-            => Pb.New()
-                .Var(2, elementId)
-                .Var(3, tenths)
-                .Var(4, skillId)
-                .Var(5, characterId)
-                .Build();
-
-        /// <summary>The gesture is over (iwi): { f1: element, f3: skill }.</summary>
-        public static byte[] BuildGatherFinished(int elementId, int skillId)
-            => Pb.New().Var(1, elementId).Var(3, skillId).Build();
-
-        /// <summary>What was gathered in this pass (itn): { f1: item, f2: quantity }.</summary>
-        public static byte[] BuildGathered(int itemId, int quantity)
-            => Pb.New().Var(1, itemId).Var(2, quantity).Build();
 
         /// <summary>
         /// A profession's experience (irq): { f1 { f1: profession, f2: next level, f3: level,
@@ -446,39 +349,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         // ─── World: zaaps ───────────────────────────────────────────────────────
-
-        /// <summary>
-        /// "That element is in use" (iwn), the immediate answer to the click on a zaap.
-        ///
-        ///   f1: 1, f2: THE ELEMENT, f4: the skill, f5: who uses it
-        ///
-        /// f2 is the element, not the skill instance identifier. It is seen by crossing
-        /// the iwn with the iwo that causes it in the same capture:
-        ///
-        ///   iwo  f1: 14110  f2: 538795
-        ///   iwn  f1: 1      f2: 538795   f4: 114
-        ///
-        /// The client sends both numbers and the server returns the second. Sending it the
-        /// first leaves the client marking as busy an element that does not exist.
-        /// </summary>
-        public static byte[] BuildElementInUse(int elementId, int skillId, long who)
-            => Pb.New()
-                .Var(1, 1)
-                .Var(2, elementId)
-                .Var(4, skillId)
-                .Var(5, who)
-                .Build();
-
-        /// <summary>
-        /// An interactive has finished being used (iwi). Same shape as the end of gathering: f1 is
-        /// the element and f3 the skill.
-        ///
-        /// A teleport is instant, but it has to be released all the same BEFORE the jru: otherwise, the
-        /// client can be left with the element marked as busy in its cache and on coming back
-        /// to the map its graphic no longer appears.
-        /// </summary>
-        public static byte[] BuildInteractiveUseEnded(int elementId, int skillId)
-            => Pb.New().Var(1, elementId).Var(3, skillId).Build();
 
         /// <summary>A destination of the zaap list.</summary>
         public readonly struct ZaapDestination
@@ -983,17 +853,6 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>An item that leaves (itc from the chest, ium from the bag): only its identifier.</summary>
         public static byte[] BuildItemGone(long uid) => Pb.New().Var(1, uid).Build();
-
-        /// <summary>
-        /// What the lottery machine answers (jbs).
-        ///
-        ///   f2: the prize       f3: the reason for refusal
-        ///
-        /// From the two captures: one comes out with f2 and the other, the "you have already used it today" one, with f3: 1.
-        /// Here one always wins, so f2 always goes.
-        /// </summary>
-        public static byte[] BuildLotteryResult(long prizeUid)
-            => Pb.New().Var(2, prizeUid).Build();
 
         /// <summary>
         /// The lottery machine says no (jbs): the reason in f3 and no prize. The capture of a refused

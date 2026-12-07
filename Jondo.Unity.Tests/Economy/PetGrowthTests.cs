@@ -3,6 +3,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -84,7 +85,8 @@ namespace Jondo.Unity.Tests.Economy
             {
                 Id = 1, Gid = gid, ItemType = itemType, Effects = pet.Effects, Prices = [1]
             };
-            var offers = ProtoMessage.Parse(MarketplaceProtocol.BuildItemOffers(itemType, gid, [offer]));
+            var packet = new GameCodec().Encode(new GameFrame(MarketplaceHandler.ItemOffers(itemType, gid, [offer])));
+            var offers = ProtoMessage.Parse(ConnectionProtocol.ReadPayload(packet, Op.Kbt)!);
             var parsedOffer = ProtoMessage.Parse(offers.Fields.Single(field => field.FieldNumber == 3).BytesValue);
             var effects = parsedOffer.Fields.Where(field => field.FieldNumber == 4)
                 .Select(field => ProtoMessage.Parse(field.BytesValue)).ToArray();
@@ -130,20 +132,18 @@ namespace Jondo.Unity.Tests.Economy
                     var pet = Equipment.Create(Miaumiau, 1, Pets.Fresh(Miaumiau))!;
                     var biscuits = Equipment.Create(EnrichedBiscuit, 5, Array.Empty<Equipment.ItemEffect>())!;
 
-                    var itw = Pb.New().Var(1, pet.Uid).Msg(2, Pb.New().Var(2, biscuits.Uid).Var(3, 3)).Build();
-                    await PetFeedHandler.FeedAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Itw, itw));
+                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)biscuits.Uid), 3)]));
 
                     Assert.Equal(2, Equipment.ByUid(biscuits.Uid)!.Quantity);
                     Assert.Equal(1500L, Value(pet.Effects, Pets.Experience));
                     Assert.Equal(Pets.LevelFor(1500), (int)Value(pet.Effects, Pets.Level));
                     Assert.True(Value(pet.Effects, Power) > 7);
-                    Assert.Equal(Op.Ivj, (await pipe.NextAny()).Opcode);
-                    Assert.Equal(Op.Iuj, (await pipe.NextAny()).Opcode);
+                    Assert.Equal(2, (await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectQuantityEvent>()).Object!.Quantity);
+                    await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectModifiedEvent>();
 
                     // Fifty-one at once is more than the window takes: nothing is eaten.
                     var many = Equipment.Create(EnrichedBiscuit, 60, Array.Empty<Equipment.ItemEffect>())!;
-                    itw = Pb.New().Var(1, pet.Uid).Msg(2, Pb.New().Var(2, many.Uid).Var(3, 51)).Build();
-                    await PetFeedHandler.FeedAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Itw, itw));
+                    await PetFeedHandler.FeedAsync(pipe.Session, new(checked((int)pet.Uid), [new(checked((int)many.Uid), 51)]));
                     Assert.Equal(60, Equipment.ByUid(many.Uid)!.Quantity);
                 }
             }

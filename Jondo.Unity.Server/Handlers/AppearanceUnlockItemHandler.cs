@@ -1,5 +1,4 @@
 using System;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -17,14 +16,14 @@ namespace Jondo.Unity.Server.Handlers
     public static class AppearanceUnlockItemHandler
     {
         /// <summary>An unlocking item used: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var unlocks = AppearanceUnlocks.Of(
                 DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template)));
             if (unlocks is not { } unlock) return false;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
-            long account = SessionContext.Current.AccountId;
+            long account = session.AccountId;
             var added = AppearanceUnlocks.Add(account, unlock.Kind, unlock.Ids);
             if (added.Count == 0)
             {
@@ -36,8 +35,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Uid = item.Uid, Gid = item.Template, Quantity = 1, Effects = Forgemagic.Serialize(item.Effects),
             };
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push("lyb", Pb.New()
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream!, ConnectionProtocol.Push("lyb", Pb.New()
                 .Packed(1, added.ConvertAll(id => (long)id))
                 .Msg(3, CosmeticCollectionHandler.Body(entry))
                 .Var(4, (int)unlock.Kind)

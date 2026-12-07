@@ -14,15 +14,19 @@ protocol. `GameCodec.JondoVersion` reports the compiled profile. The beta build 
 `host-artifacts` by default and suffixes its project directories with
 `.protocol-3.8.1.2`, so it can share an `--artifacts-path` with the default build.
 
-The November profile covers Jondo's mapped semantic messages. Legacy packet
-builders, raw routing and captures still describe the default client. The beta
-server skips requests without a typed handler rather than routing their aliases
-to default-client handlers. The
+**Outbound porting rule:** Run the same gameplay handler and send its output on both targets.
+Use the selected codec when a message is mapped; otherwise let the existing writer send its
+packet on beta as well. An unported writer or incomplete field mapping is not a reason to
+disable an interaction. Gate only the specific message or field for a confirmed protocol change,
+such as beta's client-side zaap pricing.
+
+Incoming aliases identify different requests between builds. The beta server skips requests
+without a typed handler rather than routing their aliases to default-client handlers. The
 November profile has no binding for the tag-storage and configuration events,
 so the typed entry sequence omits them. Character breed remains raw-only. The
 sub-entity binding point category is projected as an integer wire value;
 the named category stays unset until a target value table is reviewed.
-Historical database shortcut payloads still use their original format.
+Both targets use the same typed SQLite rows for general shortcuts.
 
 To run against the corresponding client catalogues, see [November beta assets](beta-assets.md).
 
@@ -56,8 +60,129 @@ with unresolved meanings raw-only. Run the November test gate above: the build
 compiles the schemas and checks the bindings against the descriptors and stable
 types. No external mapping checkout is needed.
 
+The refreshed August export (`4215531d55268a10bee5879c1de57e01d75c1d5afc1a4a5c8a21dbaf81aa0ea9`)
+covers 987 messages and 96 enums; the November export (`c4ab59bd88709f8c97a35955fa1ba84307937d598181593de03e7bc020ed8792`)
+covers 978 and 95, respectively, excluding the four envelope roles. Both include the correlated
+character rename, outfit editing and cosmetic inventory contracts. `OutfitCreationResponse`
+has a separate outfit UUID only in August. Keep optional-field presence and the three
+[local response roles](game-protocol.md#local-binding-conventions) when maintaining these bindings.
+
+The interaction binding refresh used the manifest-verified `reports/mapping.json`
+exports from Remap builds `11-08-2026` and `18-11-2026`. It adds 190 Game
+messages to the default profile, 188 to beta, and nine enums to each. The two Zaap
+pricing messages are default-only. In beta, `TeleportDestination` has no mapped
+cost and `InteractiveUseEndedEvent` has no mapped payload fields. `ExchangeType`
+has profile-specific values; its `UnknownN` names describe slots in the selected
+wire profile. These bindings are available to the codec and diagnostics; requests
+without typed handlers still follow the existing profile routing policy.
+
+Both Game profiles bind `TeleportRequest.DestinationType`, `TeleportDestination.Type`
+and `TeleportDestinationsEvent.Type` to `TeleporterType`. The window type and each
+destination's tab are independent. Neither profile sends the finished skill in
+`InteractiveUseEndedEvent`; see [the omission policy](populated-unmapped-fields.md#interactive-use-ended-interactiveuseendedevent--iwi-tag-3).
+
+Both targets support document open/close, quest links, guarded books, notice questions
+and replies, and puzzle text, placement and obstacle updates. See [interactive dispatch](interactives.md#5-using-an-element-iwo).
+
+The November Connection export also binds `SelectServerErrorReason.ServerNotAllowed`
+to wire value `4`. The default profile has no corresponding enum member. The beta
+Connection character breed remains raw-only pending a reviewed integer value table.
+
 `Jondo.Unity.Protocol.Game.Wire/Storage/shortcut.proto` and `shortcut.json` are
 a frozen pair for reading existing shortcut saves. Do not retarget them when
 changing a wire profile. The default target reads the original August wire type;
 the November target generates its legacy reader from this pair. Both must decode
-the same historical bytes until those saves have been migrated.
+the same historical bytes when upgrading a world that skipped earlier releases.
+
+### Profession interactions
+
+Both profiles run the same harvest and settlement path, including level-up, gather objectives,
+protector encounters and raid salt. The gatherer receives inventory and profession events;
+the salt pool's raid state update goes only to that raid's participants and watchers.
+
+Both profiles use typed requests and events for craft selection, ingredient moves, count,
+settlement, rune application, focused grinding and two-player commissions. The grinder takes
+an effect ID and reports each broken UID's rune yields and min/max bonus. Impossible craft
+has no result complement; a rune can explicitly report `NoChange`. August solo additions
+carry an explicit zero FM power; grinder and commission additions omit it. Both profiles reply
+to direct rune requests with an empty `ExchangeObjectMoveAndSetReadyResponse` and the request UID
+(August `kdb`, beta `kgc`; see [field omission policy](populated-unmapped-fields.md#direct-smithmagic-rune-response)).
+Beta also omits the unbound storage-tags refresh.
+
+### Interaction bindings and remaining producers
+
+Both profiles use mapped events for the house sale and code windows, per-viewer door updates,
+storage contents and single-stack moves, guild chest tabs and listeners, marketplace buyer and
+seller windows, guild/alliance founding windows, and the tax collector board. House purchases
+and kicks have separate typed requests. A house sale settles only for the instance in the open
+offer. The marketplace broadcasts the click to the map instance and sends the window and inventory
+only to the shopper. Beta omits its unbound storage-tags refresh here too.
+
+Both profiles send typed click replies with the house interior map ID, lottery prize UID,
+paddock ID and neutral prism recycling shares. The tax collector recycling window still needs
+its legacy writer for preloaded loot and subarea lists. Only the default build opens public bins:
+`Trashbin` was removed in 3.8.
+Both profiles route the six bulk item-transfer requests (all, matching kinds, or selected UIDs,
+in either direction) through the requesting session. An accepted trade has first choice of the
+buttons it supports, then an open chest or bin, then the account bank. Selected deposits transfer
+whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
+`kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
+and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
+the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves,
+breeding operations and founding confirmations retain legacy paths.
+
+Both profiles now browse, quote, list, reprice, withdraw and buy lots in the requesting player's
+open marketplace. Offer changes go to subscribers to that item at the same marketplace; only the
+buyer gets the purchase receipt, and the connected seller gets the bank notice and sales history.
+Both profiles send typed offer lists, seller quotes and purchase receipts. The three captured
+[fields unused by the marketplace handlers](populated-unmapped-fields.md#marketplace-offer-list-seller-quote-and-purchase-receipt) are omitted.
+The separate historical price chart request still uses its default-only legacy path.
+
+The dream well now sends `InfiniteDreamHubEvent` with the owner's saved band, or an empty hub for
+a new player. Tower room moves and portal stagings, anomaly clocks, hunt windows, raid enigma
+updates and shared gates use mapped events on both targets. The legendary fissure model sends a
+typed answer with the hunt type and result, followed on success by the hunt snapshot. Opening
+the planning table does not migrate the separate requests to start, flag, dig or abandon a hunt.
+
+| Event | Default | Beta | Fields used by the producer |
+|---|---|---|---|
+| JobLevelUpEvent | `isz` | `itj` | Job description and new level |
+| JobCrafterDirectoryOpenEvent | `kfj` | `ity` | Job IDs |
+| QuestObjectiveValidatedEvent | `ieb` | `ifb` | Quest ID and objective ID (distinct from an objective progress update) |
+| PartyLeaderPositionEvent | `ikv` | `imz` | Extended map coordinates and cell; leader ID deliberately omitted |
+| PartyFollowLeaderEnabledEvent | `imk` | `ima` | Enabled; zaap travel switches followers off before departure |
+
+Beta zaap pricing is client-side: `ZaapPriceRequest`, `ZaapPriceEvent` and the destination's
+wire `Cost` are default-only by design. Both profiles validate the selection against the
+session's open offer and debit its server-side fare. These are not missing beta mappings.
+
+Remaining producer work is distinct from those bindings:
+
+- The artisan directory opens with the map's jobs. Settings changes and subscription toggles
+  send typed acknowledgements to the artisan and live updates to readers of the selected job.
+  Entries leave legendary crafting disabled pending a per-character quest unlock.
+- Quest prop and inventory puzzle clicks send mapped deletion and remainder events through
+  `Equipment.TakeAsync`; `BonusItemHandler.PlaceAsync` sends the mapped item in its bonus slot.
+- Dream doors, fountains, property, storage and special-service clicks use the same dispatcher
+  on both profiles. Remaining raw output from these handlers is sent as-is on beta.
+
+### Inventory and shortcuts
+
+Both targets route item use (single, multiple and on another character), pet feeding, destruction,
+equipment movement and shortcut edits through typed requests. Clearing a slot sends a removal;
+a spell shortcut with spell ID zero is the weapon, not a removal. General shortcuts are read and
+written as typed `CharacterItemShortcuts` rows on both targets. Variant
+activation replaces each affected spell slot before confirming the selected spell with `Effective = true`.
+
+### Character presets
+
+Both Game profiles route all 13 character-preset actions through the same handlers and send
+correlated responses. The default bindings use the reviewed August bootstrap (SHA-256
+`030a558e055b45b0f3b07da88e8fe9c1eaf8854ce02e56b503d44a3ea3476b25`); the beta bindings
+use the November `reports/mapping.json` export (SHA-256
+`c4ab59bd88709f8c97a35955fa1ba84307937d598181593de03e7bc020ed8792`).
+
+On beta, outfit linking (`iiw` → `ihv`) returns `PresetLook`, and equip (`iia` → `ihf`)
+selects `PresetUseResultEnum.Ok` after the gameplay updates. Discard (`ijg` → `igw`) keeps
+the `CharacterPresetResetRequest` → `CharacterPresetSetResponse` pairing. The beta publish
+gate exercises these contracts in the typed preset and outfit-link flows.

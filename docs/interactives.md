@@ -199,20 +199,38 @@ type -1 and skill 184.
 
 ## 5. Using an element: `iwo`
 
-All client interactive-use requests enter through the `type.ankama.com/iwo` branch in
-`Network/GameNodeProxy.cs`. That branch now calls only
-`Handlers/InteractiveActionHandler.UseAsync`.
+`GameNodeProxy.DispatchTypedAsync` receives `InteractiveUseRequest` from the active Game codec.
+It requires an authenticated, in-world character. Both profiles pass the skill instance
+UID, element ID and optional specific instance ID (the chosen house copy) to
+`InteractiveActionHandler.UseAsync`. Simulated players and the control API use the same request.
+Both builds run passages, paid travel, documents (including guarded books), ordinary
+gathering, profession level-ups and workshop opens. Remaining legacy writers are
+listed under [interaction coverage](protocol-targets.md#interaction-bindings-and-remaining-producers).
 
-The relevant request fields are:
+For a guarded document, the encounter takes the click **before** the server remembers the
+element or opens the book. Once the guard is beaten, a plain document sends `InteractiveUsedEvent`
+then `DocumentReadingBeginEvent`, advances any reading objective and refreshes the local ways.
+A notice that asks a question sends `NpcDialogQuestionEvent` after the document. Only accepting
+the offer on the reader's session records the element; declining, closing or leaving the map
+discards it. A plain book closes with `DialogBook`; a notice question closes with `DialogDialog`.
+A quest link in an open plain document uses `QuestStartRequest`.
 
-```text
-iwo {
-    f1: skill instance id
-    f2: element id
-}
-```
+Quest objectives are checked before a speaking element or lever. Puzzle messages, state changes
+and walkable/blocked cells go to the clicker. A timed door closes only for the same opening on
+the same visit; an old timer cannot close a newly opened door or follow the player to another map.
 
-The dispatcher obtains the map from `SessionContext.State.MapId`, then asks:
+A passage sends `InteractiveUsedEvent`, `InteractiveUseEndedEvent`, the source placement and
+the viewer's enabled skills **before** telling the traveller to load the destination map. Named
+ways release the element for the other viewers who saw its use, too. Opening a travel menu
+finishes the source use on the spot, so cancelling or leaving by another route cannot strand it.
+
+A zaap, zaapi or kart opens a `TeleportDestinationsEvent`. The source
+window and each destination's tab are independent. `TeleportRequest` must select a destination
+from the current session's open list; the anomaly tab selects by subarea, the others by map.
+Closing the list or leaving the map invalidates the offer. Beta computes the displayed price
+locally; both servers check the offer and funds and charge the stored fare once.
+
+The dispatcher obtains the map from `session.MapId`, then asks:
 
 ```csharp
 InteractiveRegistry.TryResolveUse(
@@ -237,7 +255,7 @@ The validation matters. Looking only at the last clicked element, or looking up 
 its map, can execute the wrong action. Looking only at the skill id cannot distinguish two elements
 that offer the same operation.
 
-Identifiers outside the signed 32-bit range are rejected before registry lookup.
+The typed identifiers are signed 32-bit integers; negative values are rejected before gameplay.
 
 ---
 
@@ -263,9 +281,27 @@ own their game behaviour:
 - `ChestHandler` opens storage and moves items between the chest and inventory;
 - `LotteryHandler` creates and announces the prize.
 
-Their first server reply remains an `iwn` element-in-use message with the same element, skill and
-character. All following zaap, storage and lottery packets retain their previous builders and
-ordering.
+Successful clicks acknowledge the resolved element, skill and character with `InteractiveUsedEvent`.
+Storage windows then send their contents to the opener. A haven-bag move reports what left before
+what arrived; house chests, bins and guild chests report the arrival first. Other viewers of the
+same storage receive only its side of the move.
+
+A street door advertises the union of skills on the visible copies. On click, `HouseHandler`
+checks the chosen copy again: owning one copy does not authorize selling or locking another.
+The door and copy stay with the session inside the building, including in other rooms, and
+determine the chest's storage key. A keypad or storage window expires when the session leaves.
+
+The bulk transfer buttons move carried stacks, never worn items. Guild chest permissions and
+tab item types are checked for each stack. Other viewers of that storage see its item updates;
+the actor alone gets bag and weight updates. At the bank, other open counters on the same account
+get one content refresh after the batch. Leaving the map closes the bank even if the player returns.
+
+The anomaly clock answers its reader. The treasure planning table shows the click to the map
+but sends its list only to the hunter. The tower mechanism changes the portal for the room:
+each viewer gets the skills their own alterations allow. Its delayed release goes to that room
+even if the opener has left. Raid lanterns end the use for the clicker and update changed fish
+for the raid on that floor. Plate-gate obstacles and placements update the gate's map; a
+configured opening announcement (such as the Kralamoure's) goes to players across the world.
 
 The old routing checks inside `ZaapTravelHandler` were removed. A zaap handler no longer needs to
 ask whether the click was secretly a chest or a lottery machine; that decision belongs to the
@@ -406,8 +442,15 @@ RecipeManager.TryGetByResult(resultItemId)
 RecipeManager.ForSkill(skillId)
 ```
 
-`GatheringHandler.TryResolve` validates that a skill exists, belongs to a known job and actually
-produces a gathered resource. `CraftHandler.TryResolve` resolves a workshop skill and its recipe
+Gathering resolves the advertised skill instance on the current map, checks the resource's
+skill and job level, and reserves the node for one session. Leaving the map or world releases
+the reservation immediately. The three-second timer cannot award a cancelled harvest or
+release the next player's reservation, even if the first player returns to the same map.
+The gatherer sees the busy state and disabled skill, then a stationary `InteractiveUsedEvent`
+with duration 30 tenths. Completion sends use-ended **before** inventory, weight, quantity
+gathered and job XP; the exhausted node is then redeclared with its skill disabled.
+
+`CraftHandler.TryResolve` resolves a workshop skill and its recipe
 list; `TryResolveRecipe` additionally prevents a client from asking one workshop skill to execute
 a recipe owned by another.
 
@@ -433,6 +476,12 @@ reads the table and `InteractiveRegistry` declares every element with one of tho
 577 stations. The type is the measured one, or the one most often measured for the same skill.
 
 ### 10.2 The cycle
+
+Each bench belongs to its session. At the same grinder (e.g. element 520562 on map 54530069),
+one player can select 121 and receive `ExchangeCraftStartedEvent(121)` for rune fusion while
+another selects 181 and receives `ExchangeDecraftStartedEvent` for breaking items. An omitted
+skill instance on a multi-skill station opens neither. The sequence below is the default profile;
+see [beta profession coverage](protocol-targets.md#profession-interactions) for the other target.
 
 ```text
 open    C iwo                       S iwn { f1: 1, element, skill, who }, ivx (kamas in f1), hlm {}, kgq { skill }
@@ -527,10 +576,9 @@ reported (40%, 66%, 236%). How the official coefficient moves is not known; here
 starts at 100%, loses 1% of it per unit broken and grows back 2 points an hour (`Breaking`).
 
 A focus turns the other characteristics into the focused one: its own weight plus half of every
-other line's, all given in its rune (the rule players give on the official forum). No capture
-focuses: `kbj` leaves two int32 unused, f1 and f4, and whichever arrives set is taken for the
-focus -- an effect, or a rune -- with the raw frame written to the console until a real one
-settles it.
+other line's, all given in its rune (the rule players give on the official forum).
+The client's selected effect becomes `ExchangeDecraftRequest.FocusActionId` (default field 4,
+beta field 5). A rune template ID does not select a focus.
 
 ### 10.6 The artisans' directory
 
@@ -544,7 +592,7 @@ the book C iwo                        S iwn, kfj { f2: [the workshop's jobs] }
 a job    C isr { f2: job }            S isf { entries }; isv when one comes, isq when one goes
 close    C kla                        S khd { f3: 11 }
 entry    { f1 { f2: job, f3: minimum level, f4: free, f5: job level },
-           f2 { f1 { f1: 1 }, f2: name, f3: breed, f4: id, f5: sex, f7 { f1: map } } }
+            f2 { f1 { f1: 1 }, f2: name, f3: breed, f4: id, f5: can craft legendary, f7 { f1: map }, f8: gender } }
 ```
 
 The settings live in `CharacterCrafterSettings` and replace, at the entry into the world, the

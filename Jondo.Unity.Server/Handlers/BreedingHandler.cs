@@ -66,25 +66,24 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Opening ─────────────────────────────────────────────────────────────────────
 
         /// <summary>A paddock's gate used: its paddock opens, if the breeder's level reaches it.</summary>
-        public static async Task UseGateAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task UseGateAsync(GameSession session, int elementId, int skillId)
         {
             var paddock = Breeding.PaddockBySkill(skillId);
             if (paddock == null) return;
-            int level = SessionContext.State.JobLevel(Breeding.BreederJob);
+            int level = session.State.JobLevel(Breeding.BreederJob);
             if (!Breeding.Opens(paddock, level))
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.JobLevelTooLow)));
-                Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} is breeder level {level}: " +
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                    Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, InfoMessages.JobLevelTooLow, []));
+                Console.WriteLine($"[Breeding] {session.State.CharacterName} is breeder level {level}: " +
                                   $"«{paddock.Name}» asks for {paddock.MinLevel}.");
                 return;
             }
 
-            _openOn[Me] = paddock.Id;
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, Me)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hsb, BreedingProtocol.BuildOpenWindow(paddock.Id)));
-            Console.WriteLine($"[Breeding] {SessionContext.State.CharacterName} opens «{paddock.Name}».");
+            _openOn[session.CharacterId] = paddock.Id;
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.PaddockBreedingOpenEvent(paddock.Id));
+            Console.WriteLine($"[Breeding] {session.State.CharacterName} opens «{paddock.Name}».");
         }
 
         /// <summary>hqx: the window is built and asks for its content.</summary>

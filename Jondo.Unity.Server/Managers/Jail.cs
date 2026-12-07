@@ -269,7 +269,7 @@ namespace Jondo.Unity.Server.Managers
                                         warden?.CharacterId ?? 0);
                 _prisoners[sentence.CharacterId] = sentence;
                 Save(sentence);
-                await EscortAsync(prisoner.Stream!, MapId, inside);
+                await EscortAsync(prisoner, MapId, inside);
                 await TellAsync(prisoner.Stream!, CommandTexts.Get("jail.in", Minutes(Sentence)));
                 return Refusal.None;
             });
@@ -279,7 +279,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 await InTurnAsync(warden, async () =>
                 {
-                    await EscortAsync(warden.Stream!, MapId, outside);
+                    await EscortAsync(warden, MapId, outside);
                     return Refusal.None;
                 });
             }
@@ -307,7 +307,7 @@ namespace Jondo.Unity.Server.Managers
                     if (!_prisoners.ContainsKey(characterId)) return Refusal.NotIn;
                     if (session.State.IsInFight) return Refusal.InFight;
                     Forget(characterId);
-                    await EscortAsync(session.Stream!, sentence.ReturnMapId, sentence.ReturnCellId);
+                    await EscortAsync(session, sentence.ReturnMapId, sentence.ReturnCellId);
                     await TellAsync(session.Stream!, CommandTexts.Get("jail.out"));
                     return Refusal.None;
                 });
@@ -339,7 +339,7 @@ namespace Jondo.Unity.Server.Managers
             var (_, outside) = PlacesFor(layout, occupied);
             return await InTurnAsync(visitor, async () =>
             {
-                await EscortAsync(visitor.Stream!, MapId, outside);
+                await EscortAsync(visitor, MapId, outside);
                 return Refusal.None;
             });
         }
@@ -356,11 +356,11 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>The jail's own move, which its rule does not stop.</summary>
-        private static async Task EscortAsync(NetworkStream stream, long mapId, int cell)
+        private static async Task EscortAsync(GameSession session, long mapId, int cell)
         {
             bool was = _escorting.Value;
             _escorting.Value = true;
-            try { await TeleportHandler.ToMapAsync(stream, mapId, cell); }
+            try { await TeleportHandler.ToMapAsync(session, mapId, cell); }
             finally { _escorting.Value = was; }
         }
 

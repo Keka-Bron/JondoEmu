@@ -21,9 +21,10 @@ namespace Jondo.Unity.Server.Network
         /// <param name="listener">The listener's tag for the console: "Game Server" or "Game Node".</param>
         public static async Task LeaveAsync(GameSession session, string listener)
         {
-            // Finish any in-flight companion control operation before leaving the world.
-            using (Managers.CompanionSessions.Policy == null ? null : await session.EnterTurnAsync())
+            // Serialize leaving the world with companion control and the harvest timer.
+            using (await session.EnterTurnAsync())
             {
+                session.State.CancelHarvest();
                 if (session.IsInWorld)
                 {
                     try

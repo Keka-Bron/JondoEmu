@@ -88,7 +88,7 @@ namespace Jondo.Unity.Server.Managers
                 if (!state.Emotes.Contains(emoteId)) return;
                 if (automatic && emoteId != Wardrobe.AuraOf(state.CharacterId)) return;
                 Wardrobe.Show(state.CharacterId, emoteId);
-                await Handlers.SlotLookHandler.RedrawAsync(stream);
+                await Handlers.SlotLookHandler.RedrawAsync(SessionContext.Current);
                 Program.LogDebug($"[Attitudes] {state.CharacterName} shows aura {emoteId}.");
                 return;
             }

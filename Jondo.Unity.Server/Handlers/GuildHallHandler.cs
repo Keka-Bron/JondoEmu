@@ -43,7 +43,7 @@ namespace Jondo.Unity.Server.Handlers
             GuildHalls.Choose(guild.Id, hall.Id, DateTimeOffset.UtcNow);
             Console.WriteLine($"[Guild halls] «{guild.Name}» chooses the {hall.Name} ({hall.Id}).");
 
-            await TeleportHandler.ToMapAsync(stream, SessionContext.State.MapId, SessionContext.State.CellId);
+            await TeleportHandler.ToMapAsync(SessionContext.Current, SessionContext.State.MapId, SessionContext.State.CellId);
             await GuildHandler.TellEveryoneAsync(guild, ConnectionProtocol.Push(Op.Jjv, GuildProtocol.BuildHallChanged(hall.Id)));
         }
 
@@ -101,7 +101,7 @@ namespace Jondo.Unity.Server.Handlers
             var hall = choice == null ? null : GuildHalls.ById(choice.HallId);
             if (hall == null) return false;
             int cell = hall.EntranceCellId >= 0 ? hall.EntranceCellId : TeleportHandler.MapCentre;
-            return await TeleportHandler.ToMapAsync(stream, hall.EntranceMapId, cell) >= 0;
+            return await TeleportHandler.ToMapAsync(SessionContext.Current, hall.EntranceMapId, cell) >= 0;
         }
     }
 }

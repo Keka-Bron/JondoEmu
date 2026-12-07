@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -164,26 +163,22 @@ namespace Jondo.Unity.Server.Managers
             return statue.Form == 0 ? Out : StateFor(raid, statue.Form);
         }
 
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>
         /// A statue worked: the next in the order moves the sequence on and the fourth meets the
         /// goal; one out of order costs score and starts over. Nothing before the fight has shown
         /// all four forms, or once the enigma is solved.
         /// </summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var statues = StatuesOf(raid == null ? null : Raids.Of(raid.RaidId));
             if (statues == null || statues.Value.MapId != mapId) return false;
             var statue = statues.Value.Statues.FirstOrDefault(s => s.Statue.Id == elementId);
             if (statue.Form == 0) return false;
 
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
             var goal = EnigmaGoal(raid.RaidId);
             if (goal == null || raid.GoalAt(goal.Id) >= Math.Max(1, goal.Value)) return true;     // solved
@@ -214,12 +209,11 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
-        private static Func<string, byte[]> Notice(string key, object argument = null)
-            => language => ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                   argument == null ? Handlers.CommandTexts.Get(language, key) : Handlers.CommandTexts.Get(language, key, argument)));
+        private static Func<string, Jondo.Unity.Protocol.Game.TextInformationEvent> Notice(string key, object argument = null)
+            => language => InfoMessages.Notice(argument == null ? Handlers.CommandTexts.Get(language, key) : Handlers.CommandTexts.Get(language, key, argument));
 
         /// <summary>A notice to the raid's members standing on a map, each in his language.</summary>
-        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, Func<string, byte[]> frame)
+        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, Func<string, Jondo.Unity.Protocol.Game.TextInformationEvent> frame)
         {
             foreach (long member in raid.Members.ToList())
             {

@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -57,8 +58,6 @@ namespace Jondo.Unity.Tests.Economy
             command.ExecuteNonQuery();
         }
 
-        internal static byte[] Kcr(int delta, long uid) => ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, delta).Var(2, uid).Build());
-        internal static byte[] Kep() => ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Build());
 
         internal static long Var(byte[] body, int field)
             => ProtoMessage.Parse(body).Fields.FirstOrDefault(f => f.FieldNumber == field && f.WireType == 0)?.VarIntValue ?? 0;
@@ -106,27 +105,25 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Under level 50: «No cumples los requisitos».
                     pipe.Session.State.CharacterLevel = 40;
-                    await RecycleHandler.OpenAtPrismAsync(pipe.ToClient, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
+                    await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, RecycleHandler.NotAllowed), await pipe.Next(Op.Lqn));
                     Assert.Null(pipe.Session.State.Workshop);
 
                     pipe.Session.State.CharacterLevel = 60;
                     var stack = Equipment.Create(Resource, 20, Array.Empty<Equipment.ItemEffect>())!;
-                    await RecycleHandler.OpenAtPrismAsync(pipe.ToClient, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
+                    await RecycleHandler.OpenAtPrismAsync(pipe.Session, RecycleHandler.PrismElement, RecycleHandler.RecycleSkill);
                     await pipe.Next(Op.Iwn);
                     // 60 % to the player, none to his alliance: the 40 % left is destroyed (update 3.3).
-                    var kga = await pipe.Next("kga");
-                    Assert.Equal(60, Var(kga, 2));
-                    Assert.Equal(0, Var(kga, 5));
+                    Assert.Equal(new ExchangeRecycleStartedEvent(60, 0), await pipe.NextEvent<ExchangeRecycleStartedEvent>());
 
-                    Assert.True(await WorkshopHandler.MoveAsync(pipe.ToClient, Kcr(20, stack.Uid)));
+                    Assert.True(await WorkshopHandler.MoveAsync(pipe.Session, 20, stack.Uid));
                     await pipe.Next(Op.Kfb);
 
                     double whole = Recycling.NuggetsOf(Resource, 20, MapManager.GetMapInfo(RecycleHandler.PrismMap)!.SubAreaId);
                     long expected = Recycling.Split(whole, RecycleHandler.NeutralPrismShare, 0, 1.0).Player;
                     Assert.True(expected > 0 && expected < whole, $"{expected} of {whole}");
-                    Assert.True(await WorkshopHandler.CraftAsync(pipe.Session, Kep()));
+                    Assert.True(await WorkshopHandler.CraftAsync(pipe.Session, true));
                     var kgh = await Until(pipe, "kgh");
                     Assert.Equal(expected, Var(kgh, 2));
                     Assert.Equal(0, Var(kgh, 1));
@@ -218,8 +215,6 @@ namespace Jondo.Unity.Tests.Economy
                 Empty();
             }
         }
-        private static byte[] Kcr(int delta, long uid) => RecyclingTests.Kcr(delta, uid);
-        private static byte[] Kep() => RecyclingTests.Kep();
         private static long Var(byte[] body, int field) => RecyclingTests.Var(body, field);
         private static Task<byte[]> Until(ClientPipe pipe, string opcode) => RecyclingTests.Until(pipe, opcode);
 
@@ -253,14 +248,14 @@ namespace Jondo.Unity.Tests.Economy
 
                     // The boss drop is kept: out of the window, into the bag.
                     var loot = a.Session.State.Workshop!.Recycle!.Loot.Single(l => l.Value.Gid == BossDrop).Key;
-                    await WorkshopHandler.MoveAsync(a.ToClient, Kcr(-2, loot));
+                    await WorkshopHandler.MoveAsync(a.Session, -2, loot);
                     await Until(a, Op.Kfs);
                     Assert.Equal(2, Equipment.All.Where(i => i.Template == BossDrop).Sum(i => i.Quantity));
 
                     var session = a.Session.State.Workshop!.Recycle!;
                     var (player, toPot) = Recycling.Split(Recycling.NuggetsOf(Resource, 100, subArea), 50, 50, session.Bonus);
                     Assert.True(player > 0 && toPot > 0);
-                    await WorkshopHandler.CraftAsync(a.Session, Kep());
+                    await WorkshopHandler.CraftAsync(a.Session, true);
                     var kgh = await Until(a, "kgh");
                     Assert.Equal(toPot, Var(kgh, 1));
                     Assert.Equal(player, Var(kgh, 2));

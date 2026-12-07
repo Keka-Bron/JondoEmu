@@ -138,34 +138,28 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>One of the temple's ways used.</summary>
-        public static async Task UseAsync(NetworkStream stream, Interactives.Element element, int type, int skillId)
+        public static async Task UseAsync(GameSession session, Interactives.Element element, int type, int skillId)
         {
-            long map = SessionContext.State.MapId;
+            long map = session.MapId;
             (long Map, int Cell)? to = null;
             if (map == Gargandias.Entrance && element.Cell == Gargandias.TempleDoorCell)
                 to = (Gargandias.OfferingRoom, Gargandias.OfferingRoomArrival);
             else if (map == Gargandias.GraogarmRoom && element.Cell == Gargandias.StairsCell)
                 to = (Gargandias.OfferingRoom, Gargandias.ByTheGrate);
-            else if (map == Gargandias.OfferingRoom && element.Cell == Gargandias.GrateCell && MayGoIn())
+            else if (map == Gargandias.OfferingRoom && element.Cell == Gargandias.GrateCell && Gargandias.IsOpen(Clock())
+                && await AlterationHandler.LoseAsync(session, Gargandias.Access))
             {
-                await AlterationHandler.LoseAsync(stream, Gargandias.Access);
-                _goingIn[SessionContext.State.CharacterId] = true;
+                _goingIn[session.CharacterId] = true;
                 to = (Gargandias.GraogarmRoom, Gargandias.GraogarmArrival);
             }
             if (to is not { } where) return;
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    element.Id, skillId, SessionContext.State.CharacterId)));
-            await TeleportHandler.ReleaseAsync(stream, element.Id, skillId, element.Cell, type);
-            int landed = await TeleportHandler.ToMapAsync(stream, where.Map, where.Cell);
+            await session.SendAsync(InteractiveUseMessages.Started(session, element.Id, skillId));
+            await InteractiveUseMessages.ReleaseAsync(session, element.Id, skillId, element.Cell, type);
+            int landed = await TeleportHandler.ToMapAsync(session, where.Map, where.Cell);
             if (landed >= 0)
-                Console.WriteLine($"[Gargandias] {SessionContext.State.CharacterName}: {map} -> {where.Map}, cell {landed}.");
+                Console.WriteLine($"[Gargandias] {session.State.CharacterName}: {map} -> {where.Map}, cell {landed}.");
         }
-
-        /// <summary>The grate lets through whoever made the offering, while the titan may be faced.</summary>
-        private static bool MayGoIn()
-            => Gargandias.IsOpen(Clock()) && Alterations.Has(SessionContext.State.CharacterId, Gargandias.Access);
 
         /// <summary>The titan's room loaded by one the grate let through: his fight begins.</summary>
         public static async Task OnMapLoadedAsync(NetworkStream stream, long mapId)

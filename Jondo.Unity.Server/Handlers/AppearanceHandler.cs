@@ -168,7 +168,7 @@ namespace Jondo.Unity.Server.Handlers
                 ConnectionProtocol.Answer(Op.Lwn, Pb.New().VarIfNotZero(2, taken ? 1 : 0).Build(),
                                           ConnectionProtocol.RequestId(frame)));
             // The idle travels in the map look's f2: redrawn, the character plays it for everyone.
-            if (taken) await SlotLookHandler.RedrawAsync(stream);
+            if (taken) await SlotLookHandler.RedrawAsync(SessionContext.Current);
             Console.WriteLine(taken ? $"[Appearances] Idle {idle}." : $"[Appearances] Idle {idle} is not offered.");
         }
 
@@ -339,7 +339,7 @@ namespace Jondo.Unity.Server.Handlers
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Answer(Op.Lwx, Pb.New().VarIfNotZero(1, taken ? 1 : 0).Build(),
                                           ConnectionProtocol.RequestId(frame)));
-            if (taken) await SlotLookHandler.RedrawAsync(stream);
+            if (taken) await SlotLookHandler.RedrawAsync(SessionContext.Current);
 
             Console.WriteLine(taken ? $"[Appearances] Aura {aura}." : $"[Appearances] Aura {aura} is not one's own.");
         }
@@ -384,7 +384,7 @@ namespace Jondo.Unity.Server.Handlers
                 // The title and ornament the window drafts are the new outfit's now.
                 Jondo.Unity.Server.Network.SessionContext.State.IsWardrobeDraftLoaded = false;
                 await WardrobeHandler.AnnounceAsync(owner);
-                await SlotLookHandler.RedrawAsync(stream);
+                await SlotLookHandler.RedrawAsync(owner);
                 Console.WriteLine($"[Appearances] Outfit {uuid} put on.");
             }
             await SendStateAsync(stream, frame);

@@ -426,7 +426,7 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.True(Carries(await pipe.Next(Op.Jsn)));
 
                     // A step: without it.
-                    await SlotLookHandler.OnMovingAsync(pipe.ToClient);
+                    await SlotLookHandler.OnMovingAsync(pipe.Session);
                     Assert.False(Carries(await pipe.Next(Op.Jsn)));
 
                     // Once it is the main aura, the client's own khl facing the screen shows it.

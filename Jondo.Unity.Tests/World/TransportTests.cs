@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -45,6 +46,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(border.MapId, Transports.On(neighbour)!.Value.Stop.MapId);
         }
 
+#if !JONDO_PROTOCOL_3_8_1_2
         [Fact]
         public async Task A_kart_lists_its_stops_and_takes_one_there_for_the_fare()
         {
@@ -59,16 +61,24 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(pipe.Session))
             {
                 var vehicle = Transports.VehiclesOn(North).Single();
-                await TransportTravelHandler.OpenAsync(pipe.ToClient, vehicle, Transports.UseSkill);
-                await pipe.Next(Op.Iwn);
-                await pipe.Next(Op.Hjj);
-
-                await ZaapTravelHandler.TravelAsync(pipe.ToClient,
-                    ConnectionProtocol.Push(Op.Hjc, Pb.New().Var(2, Zaapis.Kind).Var(3, South).Build()));
+                await TransportTravelHandler.OpenAsync(pipe.Session, vehicle, Transports.UseSkill);
+                Assert.Equal(vehicle.Id, (await pipe.NextEvent<InteractiveUsedEvent>()).ElementId);
+                var menu = await pipe.NextEvent<TeleportDestinationsEvent>();
+                Assert.Null(menu.SpawnMapId);
+                Assert.Equal(TeleporterType.Subway, menu.Type);
+                var offered = Assert.Single(menu.Destinations, d => d.MapId == South);
+                Assert.Equal((TeleporterType.Subway, 100), (offered.Type, offered.Cost));
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                await pipe.DispatchAsync(new TeleportRequest(South), entry); // wrong tab
+                Assert.Equal((North, 1000L), (pipe.Session.MapId, pipe.Session.State.Kamas));
+                await pipe.DispatchAsync(new TeleportRequest(South, offered.Type), entry);
                 Assert.Equal(South, pipe.Session.State.MapId);
                 Assert.Equal(900, pipe.Session.State.Kamas);
                 Assert.Contains(pipe.Session.State.CellId, MapManager.WalkableCells[South]);
+                await pipe.DispatchAsync(new TeleportRequest(South, offered.Type), entry);
+                Assert.Equal(900, pipe.Session.State.Kamas); // a stale choice cannot spend again
             }
         }
+#endif
     }
 }

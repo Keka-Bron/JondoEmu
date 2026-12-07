@@ -143,7 +143,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.Empty(await pipe.Next(Jondo.Unity.Protocol.Op.Iot));
                     Assert.Equal(prism.ContextId, pipe.Session.State.OpenActorDialogue);
 
-                    Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.ToClient));
+                    Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                     await pipe.Next(Jondo.Unity.Protocol.Op.Kld);
                 }
             }

@@ -197,7 +197,7 @@ namespace Jondo.Unity.Server.Bots
             var counter = CounterOn(session.State.MapId, house);
             if (counter == null) return false;
             await WalkNextToAsync(session, counter.Value.Element.Cell, stop);
-            await SendAsync(Op.Iwo, Pb.New().Var(1, counter.Value.Instance).Var(2, counter.Value.Element.Id).Build());
+            await UseInteractiveAsync(counter.Value.Instance, counter.Value.Element.Id);
             for (int waited = 0; waited < 30 && session.State.Marketplace == null; waited++) await Task.Delay(100, stop);
             if (session.State.Marketplace == null)
             {
@@ -376,7 +376,7 @@ namespace Jondo.Unity.Server.Bots
             var bench = BenchOn(session.State.MapId, skill);
             if (bench == null) return false;
             await WalkNextToAsync(session, bench.Value.Element.Cell, stop);
-            await SendAsync(Op.Iwo, Pb.New().Var(1, bench.Value.Instance).Var(2, bench.Value.Element.Id).Build());
+            await UseInteractiveAsync(bench.Value.Instance, bench.Value.Element.Id);
             for (int waited = 0; waited < 30 && session.State.Workshop == null; waited++) await Task.Delay(100, stop);
             if (session.State.Workshop == null)
             {

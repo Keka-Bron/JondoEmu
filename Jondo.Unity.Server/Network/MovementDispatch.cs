@@ -27,7 +27,7 @@ internal static class MovementDispatch
         switch (frame.Content)
         {
             case MapMovementRequest request:
-                if (session.Stream is { } movingStream) await SlotLookHandler.OnMovingAsync(movingStream);
+                await SlotLookHandler.OnMovingAsync(session);
                 await WorldMoveHandler.ConfirmMovementAsync(session, request);
                 break;
             case MapMovementCancelRequest request:

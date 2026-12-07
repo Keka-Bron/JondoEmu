@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -32,9 +31,9 @@ namespace Jondo.Unity.Server.Handlers
         /// the element is left unopened. An empty window looks like a game bug; not opening it can at least
         /// be read in the log.
         /// </summary>
-        public static async Task OpenAsync(NetworkStream stream, Interactives.Element zaapi, int skillId)
+        public static async Task OpenAsync(GameSession session, Interactives.Element zaapi, int skillId)
         {
-            long here = SessionContext.State.MapId;
+            long here = session.MapId;
 
             var network = Zaapis.NetworkOn(here);
             if (network == null || network.Destinations.Count == 0)
@@ -43,19 +42,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            SessionContext.State.OpenZaapMapId = here;
+            await session.SendAsync(InteractiveUseMessages.Started(session, zaapi.Id, skillId));
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                    zaapi.Id, skillId, SessionContext.State.CharacterId)));
-
-            var destinations = new List<ConnectionProtocol.ZaapDestination>();
+            var destinations = new List<TravelOption>();
             foreach (var destination in network.Destinations)
             {
                 // The place one is already at comes out with no cost, which is what the real server does:
                 // proto3 swallows the zero and the client shows it as «you are here».
                 if (MapManager.GetMapInfo(destination.MapId) == null) continue;
-                destinations.Add(new ConnectionProtocol.ZaapDestination(
+                destinations.Add(new TravelOption(
                     destination.MapId,
                     destination.SubAreaId,
                     Interactives.LevelOfSubArea(destination.SubAreaId),
@@ -68,9 +63,7 @@ namespace Jondo.Unity.Server.Handlers
             // captures from different places --, so it is not «where you are» but the character's
             // saved zaap. That does not exist here yet, so in the zaap's list the map you leave from
             // is still sent; in the zaapi's, nothing, which is what the real server does.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hjj, ConnectionProtocol.BuildZaapList(
-                    0, destinations, Zaapis.Teleporter)));
+            await TravelWindow.ShowAsync(session, Zaapis.Teleporter, null, destinations, zaapi, skillId);
 
             Console.WriteLine($"[Zaapis] {network.City}: {destinations.Count} destinations from map {here}.");
         }

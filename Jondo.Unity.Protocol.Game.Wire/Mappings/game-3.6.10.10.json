@@ -4,6 +4,353 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "lvw": {
+      "name": "CharacterRenameRequest",
+      "kind": "request",
+      "fields": {
+        "gdke": "NewName"
+      }
+    },
+    "lwd": {
+      "name": "CharacterUpdatedNameEvent",
+      "kind": "response",
+      "fields": {
+        "gdlu": "Name"
+      }
+    },
+    "ifg": {
+      "name": "CharacterPresetCurrentStateRequest",
+      "kind": "request"
+    },
+    "ifz": {
+      "name": "CharacterPresetCurrentStateResponse",
+      "kind": "response",
+      "fields": {
+        "fpff": "Preset"
+      }
+    },
+    "igp": {
+      "name": "CharacterPresetCreateRequest",
+      "kind": "request",
+      "fields": {
+        "fphc": "Origin",
+        "fphd": "SymbolId",
+        "fphf": "Name"
+      }
+    },
+    "ifn": {
+      "name": "PresetClone",
+      "fields": {
+        "fpdj": "PresetUuidToClone"
+      }
+    },
+    "ifl": {
+      "name": "EmptyPreset"
+    },
+    "ifm": {
+      "name": "PlayerCopy"
+    },
+    "ifp": {
+      "name": "PresetOrigin",
+      "oneofs": {
+        "fpdq": {
+          "member": "OriginCase",
+          "noneType": "PresetOriginCaseNone",
+          "cases": {
+            "fpdn": {
+              "type": "PresetOriginCaseClone",
+              "member": "Value"
+            },
+            "fpdo": {
+              "type": "PresetOriginCaseEmpty",
+              "member": "Value"
+            },
+            "fpdp": {
+              "type": "PresetOriginCasePlayer",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "igi": {
+      "name": "CharacterPresetCreateSuccess",
+      "fields": {
+        "fpft": "PresetInfo"
+      }
+    },
+    "igk": {
+      "name": "CharacterPresetCreateResponse",
+      "kind": "response",
+      "oneofs": {
+        "fpgc": {
+          "member": "ResultCase",
+          "noneType": "CharacterPresetCreateResultNone",
+          "cases": {
+            "fpfz": {
+              "type": "CharacterPresetCreateResultSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "ihf": {
+      "name": "PresetRenameRequest",
+      "kind": "request",
+      "fields": {
+        "fpiv": "PresetUuid",
+        "fpiw": "Name"
+      }
+    },
+    "igc": {
+      "name": "PresetRenameResponse",
+      "kind": "response"
+    },
+    "iid": {
+      "name": "PresetSymbolUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fpnc": "PresetUuid",
+        "fpne": "SymbolId"
+      }
+    },
+    "iir": {
+      "name": "PresetSymbolUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fppo": "IsSuccess"
+      }
+    },
+    "igy": {
+      "name": "PresetSpellUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fphv": "SpellPreset",
+        "fphw": "PresetUuid"
+      }
+    },
+    "ija": {
+      "name": "PresetSpellUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fpqs": "IsSuccess"
+      }
+    },
+    "iha": {
+      "name": "PresetStatUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fpif": "PresetUuid",
+        "fpig": "StatById"
+      }
+    },
+    "ijd": {
+      "name": "PresetStatUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fpqw": "CharacteristicsInfo",
+        "fpqy": "IsSuccess"
+      }
+    },
+    "ify": {
+      "name": "PresetEquipmentUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fpey": "CharacterPresetUuid"
+      },
+      "oneofs": {
+        "fpfb": {
+          "member": "ActionCase",
+          "noneType": "PresetEquipmentActionNone",
+          "cases": {
+            "fpfa": {
+              "type": "PresetEquipmentActionSetItem",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "ifr": {
+      "name": "PresetSetItem",
+      "fields": {
+        "fpdu": "Position",
+        "fpdv": "ItemUid"
+      }
+    },
+    "iia": {
+      "name": "PresetEquipmentRefresh",
+      "fields": {
+        "fpmo": "CharacteristicsInfo",
+        "fpmp": "PresetLook"
+      }
+    },
+    "iic": {
+      "name": "PresetEquipmentUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fpmv": "EquipmentRefresh",
+        "fpmx": "IsSuccess"
+      }
+    },
+    "ihs": {
+      "name": "PresetSaveRequest",
+      "kind": "request",
+      "fields": {
+        "fplg": "Uuid"
+      }
+    },
+    "iim": {
+      "name": "PresetSaveResponse",
+      "kind": "response",
+      "fields": {
+        "fpoy": "IsSuccess"
+      }
+    },
+    "igo": {
+      "name": "CharacterPresetResetRequest",
+      "kind": "request",
+      "fields": {
+        "fpgy": "Uuid"
+      }
+    },
+    "ign": {
+      "name": "CharacterPresetSetResponse",
+      "kind": "response",
+      "fields": {
+        "fpgs": "IsSuccess",
+        "fpgt": "PresetInfo"
+      }
+    },
+    "iin": {
+      "name": "CharacterPresetInfoRequest",
+      "kind": "request",
+      "fields": {
+        "fppc": "PresetUuid"
+      }
+    },
+    "ihz": {
+      "name": "CharacterPresetInfoResponse",
+      "kind": "response",
+      "fields": {
+        "fpmg": "IsSuccess",
+        "fpmj": "Info"
+      }
+    },
+    "iiy": {
+      "name": "PresetDeleteRequest",
+      "kind": "request",
+      "fields": {
+        "fpqh": "PresetUuid"
+      }
+    },
+    "ihc": {
+      "name": "PresetDeleteResponse",
+      "kind": "response",
+      "fields": {
+        "fpip": "IsSuccess"
+      }
+    },
+    "iio": {
+      "name": "PresetUseRequest",
+      "kind": "request",
+      "fields": {
+        "fpph": "PresetUuid"
+      }
+    },
+    "ihq": {
+      "name": "PresetUseResponse",
+      "kind": "response",
+      "oneofs": {
+        "fpkn": {
+          "member": "ResultCase",
+          "noneType": "PresetUseResultNone",
+          "cases": {
+            "fpkl": {
+              "type": "PresetUseResultCode",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "ihg": {
+      "name": "PresetOutfitUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fpja": "OutfitUuid",
+        "fpjc": "PresetUuid"
+      }
+    },
+    "ihu": {
+      "name": "PresetOutfitUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "fplp": "IsSuccess",
+        "fplq": "UpdatedLook"
+      }
+    },
+    "kfl": {
+      "name": "Rune",
+      "fields": {
+        "fxga": "RuneId",
+        "fxgb": "Quantity"
+      }
+    },
+    "iuu": {
+      "name": "ObjectUseRequest",
+      "kind": "request",
+      "fields": {
+        "frli": "ObjectUid"
+      }
+    },
+    "ivs": {
+      "name": "ObjectUseMultipleRequest",
+      "kind": "request",
+      "fields": {
+        "froz": "ObjectUid",
+        "frpa": "Quantity"
+      }
+    },
+    "itm": {
+      "name": "ObjectUseOnCharacterRequest",
+      "kind": "request",
+      "fields": {
+        "frfk": "PlayerId",
+        "frfl": "ObjectUid"
+      }
+    },
+    "itw": {
+      "name": "ObjectFeedRequest",
+      "kind": "request",
+      "fields": {
+        "frhm": "ObjectUid",
+        "frhn": "Meal"
+      }
+    },
+    "iuz": {
+      "name": "ShortcutBarClearRequest",
+      "kind": "request",
+      "fields": {
+        "frmg": "BarType"
+      }
+    },
+    "hmt": {
+      "name": "SpellVariantActivationRequest",
+      "kind": "request",
+      "fields": {
+        "fmsk": "SpellId"
+      }
+    },
+    "hng": {
+      "name": "SpellVariantActivationEvent",
+      "kind": "event",
+      "fields": {
+        "fmto": "SpellId",
+        "fmtp": "Effective"
+      }
+    },
     "jyc": {
       "name": "MapRunningFightsResponse",
       "fields": {
@@ -571,6 +918,7 @@
       "name": "ObjectQuantityEvent",
       "fields": {
         "frnj": "Origin",
+        "frnk": "StorageQuantities",
         "frnl": "Object"
       },
       "oneofs": {},
@@ -2423,6 +2771,7 @@
       "oneofs": {
         "fwxy": {
           "member": "ComplementCase",
+          "noneType": "ExchangeCraftResultEventComplementCaseNone",
           "cases": {
             "fwxv": {
               "type": "ExchangeCraftResultEventComplementCaseObjectGid",
@@ -3513,6 +3862,7 @@
       },
       "oneofs": {
         "gbde": {
+          "noneType": "ShortcutCaseNone",
           "member": "ShortcutCase",
           "cases": {
             "gbcx": {
@@ -5373,7 +5723,9 @@
     },
     "hii": {
       "name": "TitleSelectionErrorEvent",
-      "fields": {},
+      "fields": {
+        "fman": "Reason"
+      },
       "oneofs": {},
       "ignoredStableMembers": [],
       "defaultOnAbsence": [],
@@ -8528,7 +8880,9 @@
     },
     "kwh": {
       "name": "ChallengeSelectedEvent",
-      "fields": { "fzmt": "Challenge" },
+      "fields": {
+        "fzmt": "Challenge"
+      },
       "oneofs": {},
       "ignoredStableMembers": [],
       "defaultOnAbsence": [],
@@ -9030,9 +9384,1887 @@
       "defaultOnAbsence": [],
       "defaultOneofs": {},
       "kind": "event"
+    },
+    "hgj": {
+      "name": "TreasureHuntDigRequest",
+      "fields": {
+        "fluj": "QuestType"
+      },
+      "kind": "request"
+    },
+    "hgm": {
+      "name": "TreasureHuntFinishedEvent",
+      "fields": {
+        "fluo": "QuestType"
+      },
+      "kind": "event"
+    },
+    "hgn": {
+      "name": "TreasureHuntGiveUpRequest",
+      "fields": {
+        "flus": "QuestType"
+      },
+      "kind": "request"
+    },
+    "hhg": {
+      "name": "TreasureHuntLegendaryEvent",
+      "fields": {
+        "flxc": "AvailableLegendaryIds"
+      },
+      "kind": "event"
+    },
+    "hhh": {
+      "name": "TreasureHuntFlagRemoveRequest",
+      "fields": {
+        "flxg": "Index",
+        "flxh": "QuestType"
+      },
+      "kind": "request"
+    },
+    "hhk": {
+      "name": "TreasureHuntAnswerEvent",
+      "fields": {
+        "flxl": "QuestType",
+        "flxm": "Result"
+      },
+      "kind": "event"
+    },
+    "hhn": {
+      "name": "TreasureHuntLegendaryRequest",
+      "fields": {
+        "flyb": "LegendaryId"
+      },
+      "kind": "request"
+    },
+    "hhq": {
+      "name": "TreasureHuntFlagAnswerEvent",
+      "fields": {
+        "flyf": "Result"
+      },
+      "kind": "event"
+    },
+    "hht": {
+      "name": "TreasureHuntDigAnswerEvent",
+      "fields": {
+        "flyl": "Result",
+        "flyn": "WrongFlagCount",
+        "flyp": "QuestType"
+      },
+      "kind": "event"
+    },
+    "hhu": {
+      "name": "PortalUseRequest",
+      "fields": {
+        "flyv": "PortalId"
+      },
+      "kind": "request"
+    },
+    "hhv": {
+      "name": "TreasureHuntFlagRequest",
+      "fields": {
+        "flyz": "QuestType",
+        "flza": "Index"
+      },
+      "kind": "request"
+    },
+    "him": {
+      "name": "ZaapPriceEvent",
+      "fields": {
+        "fmba": "MapId",
+        "fmbb": "Price"
+      },
+      "kind": "event"
+    },
+    "hip": {
+      "name": "ZaapRespawnSaveRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hir": {
+      "name": "ZaapPriceRequest",
+      "fields": {
+        "fmbz": "MapId"
+      },
+      "kind": "request"
+    },
+    "hjc": {
+      "name": "TeleportRequest",
+      "fields": {
+        "fmej": "DestinationType",
+        "fmek": "MapId"
+      },
+      "kind": "request"
+    },
+    "hjg": {
+      "name": "TeleportDestination",
+      "fields": {
+        "fmeu": "Level",
+        "fmev": "Cost",
+        "fmew": "Type",
+        "fmex": "MapId",
+        "fmey": "SubareaId"
+      },
+      "oneofs": {
+        "fmfa": {
+          "member": "ComplementaryInformationCase",
+          "noneType": "TeleportDestinationCaseNone",
+          "cases": {
+            "fmez": {
+              "type": "TeleportDestinationCaseAnomaly",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "hje": {
+      "name": "TeleportDestinationAnomaly",
+      "fields": {
+        "fmep": "RemainingTime",
+        "fmeq": "BonusPercentage"
+      }
+    },
+    "hjj": {
+      "name": "TeleportDestinationsEvent",
+      "fields": {
+        "fmfi": "SpawnMapId",
+        "fmfk": "Destinations",
+        "fmfl": "Type"
+      },
+      "kind": "event"
+    },
+    "hks": {
+      "name": "TaxCollectorTopListEvent",
+      "fields": {
+        "fmkz": "WorldTaxCollectorsInformation",
+        "fmlb": "DungeonTaxCollectorsInformation"
+      },
+      "kind": "event"
+    },
+    "hql": {
+      "name": "PaddockBreedingContentEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "hqp": {
+      "name": "PaddockRideRenameResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "hqq": {
+      "name": "PaddockTabCloseRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hqv": {
+      "name": "PaddockRideCloneRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hqw": {
+      "name": "PaddockGaugeDisableRequest",
+      "fields": {
+        "fnhx": "Gauge"
+      },
+      "kind": "request"
+    },
+    "hqx": {
+      "name": "PaddockBreedingInitRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hrh": {
+      "name": "PaddockRideExtractResultEvent",
+      "fields": {},
+      "oneofs": {
+        "fnjc": {
+          "member": "Result",
+          "noneType": "PaddockRideExtractCaseNone",
+          "cases": {
+            "fniz": {
+              "type": "PaddockRideExtractCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "hrf": {
+      "name": "PaddockRideExtractData",
+      "fields": {}
+    },
+    "hrl": {
+      "name": "PaddockSelectRequest",
+      "fields": {},
+      "oneofs": {
+        "fnjm": {
+          "member": "Selection",
+          "noneType": "PaddockSelectionCaseNone",
+          "cases": {
+            "fnjk": {
+              "type": "PaddockSelectionCasePaddockNumber",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "request"
+    },
+    "hrz": {
+      "name": "PaddockMatingPreviewEvent",
+      "fields": {},
+      "oneofs": {
+        "fnln": {
+          "member": "Result",
+          "noneType": "PaddockMatingPreviewCaseNone",
+          "cases": {
+            "fnlk": {
+              "type": "PaddockMatingPreviewCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "hrq": {
+      "name": "PaddockMatingPreviewData",
+      "fields": {}
+    },
+    "hsa": {
+      "name": "PaddockMatingPreviewRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hsb": {
+      "name": "PaddockBreedingOpenEvent",
+      "fields": {
+        "fnlz": "PaddockId"
+      },
+      "kind": "event"
+    },
+    "hse": {
+      "name": "PaddockRideInsertRequest",
+      "fields": {
+        "fnmh": "ItemUids"
+      },
+      "kind": "request"
+    },
+    "hsh": {
+      "name": "PaddockGaugeDisableResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "hsm": {
+      "name": "PaddockRideCloneResponse",
+      "fields": {},
+      "oneofs": {
+        "fnna": {
+          "member": "Result",
+          "noneType": "PaddockRideCloneCaseNone",
+          "cases": {
+            "fnmx": {
+              "type": "PaddockRideCloneCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "response"
+    },
+    "hsk": {
+      "name": "PaddockRideCloneData",
+      "fields": {}
+    },
+    "hsn": {
+      "name": "PaddockRideReturnRequest",
+      "fields": {
+        "fnnf": "RideIds"
+      },
+      "kind": "request"
+    },
+    "hsu": {
+      "name": "PaddockMatingResultEvent",
+      "fields": {},
+      "oneofs": {
+        "fnnw": {
+          "member": "Result",
+          "noneType": "PaddockMatingResultCaseNone",
+          "cases": {
+            "fnnv": {
+              "type": "PaddockMatingResultCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "hss": {
+      "name": "PaddockMatingResultData",
+      "fields": {}
+    },
+    "hsv": {
+      "name": "PaddockRideExtractRequest",
+      "fields": {
+        "fnoa": "RideIds"
+      },
+      "kind": "request"
+    },
+    "htf": {
+      "name": "PaddockGaugeValuesEvent",
+      "fields": {},
+      "oneofs": {
+        "fnpq": {
+          "member": "Result",
+          "noneType": "PaddockGaugeValuesCaseNone",
+          "cases": {
+            "fnpp": {
+              "type": "PaddockGaugeValuesCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "htd": {
+      "name": "PaddockGaugeFillData",
+      "fields": {}
+    },
+    "hti": {
+      "name": "PaddockRideReturnResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "htl": {
+      "name": "PaddockGaugeSimulationRequest",
+      "fields": {
+        "fnpy": "ItemQuantities"
+      },
+      "kind": "request"
+    },
+    "htr": {
+      "name": "PaddockGaugeEnableResponse",
+      "fields": {},
+      "oneofs": {
+        "fnqz": {
+          "member": "Result",
+          "noneType": "PaddockGaugeEnableCaseNone",
+          "cases": {
+            "fnqw": {
+              "type": "PaddockGaugeEnableCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "response"
+    },
+    "htp": {
+      "name": "PaddockEnabledGaugeData",
+      "fields": {
+        "fnqq": "ActiveGauges"
+      }
+    },
+    "htu": {
+      "name": "PaddockMatingRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "hty": {
+      "name": "PaddockRideInsertResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "hua": {
+      "name": "PaddockContentUpdateEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "hub": {
+      "name": "PaddockGaugeFillRequest",
+      "fields": {
+        "fnsg": "ItemQuantities"
+      },
+      "kind": "request"
+    },
+    "hue": {
+      "name": "PaddockTabOpenRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "huh": {
+      "name": "PaddockRideMoveRequest",
+      "fields": {
+        "fnsu": "RideIds"
+      },
+      "kind": "request"
+    },
+    "hum": {
+      "name": "PaddockGaugeSimulationEvent",
+      "fields": {},
+      "oneofs": {
+        "fntk": {
+          "member": "Result",
+          "noneType": "PaddockGaugeSimulationCaseNone",
+          "cases": {
+            "fntj": {
+              "type": "PaddockGaugeSimulationCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "huk": {
+      "name": "PaddockGaugeSimulationData",
+      "fields": {}
+    },
+    "hun": {
+      "name": "PaddockGaugeEnableRequest",
+      "fields": {
+        "fnto": "Gauge"
+      },
+      "kind": "request"
+    },
+    "hur": {
+      "name": "PaddockRideMoveResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "hus": {
+      "name": "PaddockAccessibleListEvent",
+      "fields": {
+        "fnug": "AccessiblePaddocks"
+      },
+      "kind": "event"
+    },
+    "hut": {
+      "name": "PaddockRideRenameRequest",
+      "fields": {
+        "fnuk": "RideId",
+        "fnum": "NewName"
+      },
+      "kind": "request"
+    },
+    "hzg": {
+      "name": "RunningRaidStateUpdatedEvent",
+      "fields": {
+        "fohx": "State",
+        "fohz": "RaidUuid"
+      },
+      "kind": "event"
+    },
+    "ido": {
+      "name": "QuestStartRequest",
+      "fields": {
+        "fowd": "QuestId"
+      },
+      "kind": "request"
+    },
+    "ifd": {
+      "name": "PrismTeleportationRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "irl": {
+      "name": "JobCrafterDirectorySettingsRequest",
+      "fields": {
+        "fqwm": "Settings"
+      },
+      "kind": "request"
+    },
+    "isf": {
+      "name": "JobCrafterDirectoryListEvent",
+      "fields": {
+        "fqzt": "Entries"
+      },
+      "kind": "event"
+    },
+    "isq": {
+      "name": "JobCrafterDirectoryEntryRemoveEvent",
+      "fields": {
+        "frbg": "PlayerId"
+      },
+      "kind": "event"
+    },
+    "isr": {
+      "name": "JobCrafterDirectoryListRequest",
+      "fields": {
+        "frbn": "JobId"
+      },
+      "kind": "request"
+    },
+    "iss": {
+      "name": "JobExperienceOtherPlayerUpdateEvent",
+      "fields": {
+        "frbr": "Experience",
+        "frbs": "PlayerId"
+      },
+      "kind": "event"
+    },
+    "ist": {
+      "name": "JobCrafterDirectoryEntry",
+      "fields": {
+        "frbw": "Job",
+        "frbx": "Player"
+      }
+    },
+    "isi": {
+      "name": "JobCrafterDirectoryJob",
+      "fields": {
+        "fqzz": "JobId",
+        "fraa": "MinLevel",
+        "frab": "Free",
+        "frac": "JobLevel"
+      }
+    },
+    "irp": {
+      "name": "JobCrafterDirectoryPlayer",
+      "fields": {
+        "fqxc": "Status",
+        "fqxd": "PlayerName",
+        "fqxe": "BreedId",
+        "fqxf": "PlayerId",
+        "fqxg": "CanCraftLegendary",
+        "fqxh": "ShowCoordinates",
+        "fqxi": "Coordinates",
+        "fqxj": "Gender"
+      }
+    },
+    "isv": {
+      "name": "JobCrafterDirectoryEntryUpdateEvent",
+      "fields": {
+        "frck": "Entry"
+      },
+      "kind": "event"
+    },
+    "isz": {
+      "name": "JobLevelUpEvent",
+      "fields": {
+        "frde": "Job",
+        "frdg": "NewLevel"
+      },
+      "kind": "event"
+    },
+    "ieb": {
+      "name": "QuestObjectiveValidatedEvent",
+      "fields": {
+        "foxz": "QuestId",
+        "foya": "ObjectiveId"
+      },
+      "kind": "event"
+    },
+    "ikv": {
+      "name": "PartyLeaderPositionEvent",
+      "fields": {
+        "fpwh": "Coordinates",
+        "fpwi": "CellId"
+      },
+      "kind": "event"
+    },
+    "imk": {
+      "name": "PartyFollowLeaderEnabledEvent",
+      "fields": {
+        "fqcv": "Enabled"
+      },
+      "kind": "event"
+    },
+    "itc": {
+      "name": "StorageObjectRemovedEvent",
+      "fields": {
+        "frdl": "ObjectUid"
+      },
+      "kind": "event"
+    },
+    "itd": {
+      "name": "StorageObjectUpdateEvent",
+      "fields": {
+        "frdq": "Object"
+      },
+      "kind": "event"
+    },
+    "itf": {
+      "name": "ObjectsAddedEvent",
+      "fields": {
+        "frdz": "Objects"
+      },
+      "kind": "event"
+    },
+    "itn": {
+      "name": "ObtainedItemEvent",
+      "fields": {
+        "frfp": "ObjectGid",
+        "frfq": "Quantity"
+      },
+      "kind": "event"
+    },
+    "ito": {
+      "name": "StorageTab",
+      "fields": {
+        "frfu": "DropTypeLimit",
+        "frfv": "TabNumber",
+        "frfw": "TakeRight",
+        "frfx": "DropRight",
+        "frfy": "Picto",
+        "frfz": "OpenRight",
+        "frga": "Name"
+      }
+    },
+    "itu": {
+      "name": "ObjectsQuantityEvent",
+      "fields": {
+        "frhc": "Objects"
+      },
+      "kind": "event"
+    },
+    "ivl": {
+      "name": "MultiTabStorageEvent",
+      "fields": {
+        "frnv": "Tabs"
+      },
+      "kind": "event"
+    },
+    "iwb": {
+      "name": "StorageInventoryContentEvent",
+      "fields": {
+        "frqq": "Objects",
+        "frqr": "Kamas"
+      },
+      "kind": "event"
+    },
+    "iwf": {
+      "name": "StatedElementUpdatedEvent",
+      "fields": {
+        "frri": "StatedElement"
+      },
+      "kind": "event"
+    },
+    "iwi": {
+      "name": "InteractiveUseEndedEvent",
+      "fields": {
+        "frrs": "ElementId"
+      },
+      "kind": "event"
+    },
+    "iwj": {
+      "name": "StatedMapUpdateEvent",
+      "fields": {
+        "frry": "StatedElements"
+      },
+      "kind": "event"
+    },
+    "iwm": {
+      "name": "InteractiveElementUpdatedEvent",
+      "fields": {
+        "frse": "InteractiveElement"
+      },
+      "kind": "event"
+    },
+    "iwn": {
+      "name": "InteractiveUsedEvent",
+      "fields": {
+        "frsi": "CanMove",
+        "frsj": "ElementId",
+        "frsk": "Duration",
+        "frsl": "SkillId",
+        "frsm": "EntityId"
+      },
+      "kind": "event"
+    },
+    "iwo": {
+      "name": "InteractiveUseRequest",
+      "fields": {
+        "frsq": "SkillInstanceUid",
+        "frsr": "ElementId",
+        "frss": "SpecificInstanceId"
+      },
+      "kind": "request"
+    },
+    "iwp": {
+      "name": "InteractiveMapUpdateEvent",
+      "fields": {
+        "frsx": "InteractiveElements"
+      },
+      "kind": "event"
+    },
+    "iwq": {
+      "name": "InteractiveUseErrorEvent",
+      "fields": {
+        "frtd": "ElementId"
+      },
+      "kind": "event"
+    },
+    "iwt": {
+      "name": "InfiniteDreamInviteGroupRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "ixf": {
+      "name": "InfiniteDreamEnterRequest",
+      "fields": {},
+      "oneofs": {
+        "frvb": {
+          "member": "Action",
+          "noneType": "InfiniteDreamEnterCaseNone",
+          "cases": {
+            "fruz": {
+              "type": "InfiniteDreamEnterCaseNewDream",
+              "member": "Value"
+            },
+            "frva": {
+              "type": "InfiniteDreamEnterCaseResumeDream",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "request"
+    },
+    "ixc": {
+      "name": "InfiniteDreamResumeRun",
+      "fields": {}
+    },
+    "ixd": {
+      "name": "InfiniteDreamNewRun",
+      "fields": {
+        "fruq": "Seed",
+        "frus": "Training",
+        "frut": "Intensity"
+      }
+    },
+    "ixk": {
+      "name": "InfiniteDreamInvitationAnswerRequest",
+      "fields": {
+        "frvu": "Accepted"
+      },
+      "kind": "request"
+    },
+    "ixm": {
+      "name": "InfiniteDreamShopOpenEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "ixn": {
+      "name": "InfiniteDreamRoomClickRequest",
+      "fields": {
+        "frwn": "RoomId"
+      },
+      "kind": "request"
+    },
+    "ixq": {
+      "name": "InfiniteDreamDropTableRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "iyc": {
+      "name": "InfiniteDreamTeleportRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "iyd": {
+      "name": "InfiniteDreamInvitationEvent",
+      "fields": {
+        "frza": "InviterName",
+        "frzb": "TimeLimit"
+      },
+      "kind": "event"
+    },
+    "iyj": {
+      "name": "InfiniteDreamHubEvent",
+      "fields": {
+        "fsab": "SavedDream"
+      },
+      "kind": "event"
+    },
+    "iyh": {
+      "name": "InfiniteDreamSavedDream",
+      "fields": {
+        "frzf": "Life",
+        "frzg": "DreamPoints",
+        "frzh": "OwnerName",
+        "frzi": "Rerolls",
+        "frzj": "Seed",
+        "frzm": "Bonuses",
+        "frzn": "ScaledLevel",
+        "frzp": "BonusLevels",
+        "frzq": "Training",
+        "frzt": "Intensity",
+        "frzu": "IsPlayerDream",
+        "frzv": "IsAccessible",
+        "frzw": "CurrentRoomId",
+        "frzx": "Maps"
+      }
+    },
+    "iym": {
+      "name": "InfiniteDreamRewardBuyRequest",
+      "fields": {
+        "fsas": "RewardId"
+      },
+      "kind": "request"
+    },
+    "iyx": {
+      "name": "InfiniteDreamExitRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "izh": {
+      "name": "InfiniteDreamRerollRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "izj": {
+      "name": "InfiniteDreamRerollResultEvent",
+      "fields": {
+        "fsem": "Success"
+      },
+      "kind": "event"
+    },
+    "izo": {
+      "name": "InfiniteDreamDropTableResponse",
+      "fields": {
+        "fsfk": "Drops"
+      },
+      "kind": "response"
+    },
+    "izm": {
+      "name": "InfiniteDreamDrop",
+      "fields": {
+        "fsfb": "Criterion",
+        "fsfc": "ObjectGid",
+        "fsfd": "Quantity",
+        "fsff": "DropPercent"
+      }
+    },
+    "izr": {
+      "name": "HouseInformationResponse",
+      "fields": {
+        "fsft": "HouseInformation"
+      },
+      "kind": "response"
+    },
+    "izu": {
+      "name": "HouseSellingUpdateEvent",
+      "fields": {
+        "fsgg": "HouseId",
+        "fsgj": "Price",
+        "fsgl": "InstanceId"
+      },
+      "kind": "event"
+    },
+    "izv": {
+      "name": "HouseInformationRequest",
+      "fields": {
+        "fsgp": "HouseInstanceId",
+        "fsgq": "HouseId"
+      },
+      "kind": "request"
+    },
+    "izz": {
+      "name": "HousePropertiesEvent",
+      "fields": {
+        "fshr": "Properties",
+        "fsht": "DoorsOnMap"
+      },
+      "kind": "event"
+    },
+    "jab": {
+      "name": "HouseTeleportRequest",
+      "fields": {
+        "fsib": "HouseId",
+        "fsic": "InstanceId"
+      },
+      "kind": "request"
+    },
+    "jad": {
+      "name": "HouseKickRequest",
+      "fields": {
+        "fsin": "PlayerId"
+      },
+      "kind": "request"
+    },
+    "jai": {
+      "name": "HouseGuildRightsViewRequest",
+      "fields": {
+        "fsjk": "HouseId",
+        "fsjl": "InstanceId"
+      },
+      "kind": "request"
+    },
+    "jak": {
+      "name": "HouseGuildRightsEvent",
+      "fields": {
+        "fsjy": "InstanceId",
+        "fskb": "HouseId"
+      },
+      "kind": "event"
+    },
+    "jal": {
+      "name": "HouseBuyRequest",
+      "fields": {
+        "fski": "ProposedPrice"
+      },
+      "kind": "request"
+    },
+    "jan": {
+      "name": "HouseSellRequest",
+      "fields": {
+        "fskq": "Amount",
+        "fskr": "InstanceId",
+        "fsks": "ForSale",
+        "fskt": "IsInside"
+      },
+      "kind": "request"
+    },
+    "jao": {
+      "name": "HouseGuildShareRequest",
+      "fields": {
+        "fskx": "Share",
+        "fsky": "HouseId",
+        "fskz": "InstanceId",
+        "fsla": "Rights"
+      },
+      "kind": "request"
+    },
+    "jbs": {
+      "name": "HavenBagLotteryResultEvent",
+      "fields": {
+        "fspj": "PrizeItemUid"
+      },
+      "kind": "event"
+    },
+    "jhq": {
+      "name": "GuildCreationResultEvent",
+      "fields": {
+        "ftkh": "Result"
+      },
+      "kind": "event"
+    },
+    "jjc": {
+      "name": "GuildCreationStartedEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "jjg": {
+      "name": "GuildCreationValidRequest",
+      "fields": {
+        "ftqo": "Emblem",
+        "ftqp": "Name"
+      },
+      "kind": "request"
+    },
+    "jll": {
+      "name": "GuildChestTabSelectRequest",
+      "fields": {
+        "ftxl": "TabNumber"
+      },
+      "kind": "request"
+    },
+    "jlo": {
+      "name": "GuildChestCurrentListenersEvent",
+      "fields": {
+        "ftyc": "Players"
+      },
+      "kind": "event"
+    },
+    "jlq": {
+      "name": "GuildChestCurrentListenersAddEvent",
+      "fields": {
+        "ftyo": "Players"
+      },
+      "kind": "event"
+    },
+    "jqw": {
+      "name": "MapCurrentInstanceEvent",
+      "fields": {
+        "fuqw": "MapId"
+      },
+      "kind": "event"
+    },
+    "jqx": {
+      "name": "MapObstacleUpdateEvent",
+      "fields": {
+        "furc": "Obstacles"
+      },
+      "kind": "event"
+    },
+    "jse": {
+      "name": "MapTeleportOnSameEvent",
+      "fields": {
+        "fuvy": "PlayerId",
+        "fuvz": "CellId"
+      },
+      "kind": "event"
+    },
+    "kbj": {
+      "name": "ExchangeDecraftRequest",
+      "fields": {
+        "fwnp": "Ready",
+        "fwnq": "Step",
+        "fwnr": "FocusActionId"
+      },
+      "kind": "request"
+    },
+    "kbk": {
+      "name": "ExchangeStartedWithMultiTabStorageEvent",
+      "fields": {
+        "fwnv": "ExchangeType",
+        "fwnw": "TabNumber",
+        "fwnx": "StorageMaxSlot"
+      },
+      "kind": "event"
+    },
+    "kbl": {
+      "name": "ExchangeMultiCraftRequest",
+      "fields": {
+        "fwob": "TargetId",
+        "fwoc": "SkillId",
+        "fwod": "ExchangeType"
+      },
+      "kind": "request"
+    },
+    "kbm": {
+      "name": "ExchangeBidHouseBuyRequest",
+      "fields": {
+        "fwoh": "ObjectUid",
+        "fwoi": "Price",
+        "fwoj": "Quantity"
+      },
+      "kind": "request"
+    },
+    "kbu": {
+      "name": "TaxCollectorCollectRequest",
+      "fields": {
+        "fwpn": "TaxCollectorUid"
+      },
+      "kind": "request"
+    },
+    "kbv": {
+      "name": "ExchangeDecraftStartedEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "kby": {
+      "name": "ExchangeBidSellerStartedEvent",
+      "fields": {
+        "fwqc": "Objects",
+        "fwqf": "SellingConditions"
+      },
+      "kind": "event"
+    },
+    "kbw": {
+      "name": "ItemToSellInBid",
+      "fields": {
+        "fwpw": "Object",
+        "fwpx": "Price",
+        "fwpy": "UnsoldDelay"
+      }
+    },
+    "kbz": {
+      "name": "ExchangeBidHousePriceRequest",
+      "fields": {
+        "fwqj": "ObjectGid"
+      },
+      "kind": "request"
+    },
+    "kcg": {
+      "name": "ExchangeObjectTransferAllToInventoryRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "kch": {
+      "name": "ExchangeObjectModifyPricedRequest",
+      "fields": {
+        "fwrh": "ObjectUid",
+        "fwri": "Price",
+        "fwrj": "Quantity"
+      },
+      "kind": "request"
+    },
+    "kci": {
+      "name": "ExchangeStartedWithStorageEvent",
+      "fields": {
+        "fwrn": "StorageMaxSlot",
+        "fwrp": "ExchangeType"
+      },
+      "kind": "event"
+    },
+    "kcj": {
+      "name": "ExchangeSmithMagicRuneRequest",
+      "fields": {
+        "fwrt": "ObjectUid"
+      },
+      "kind": "request"
+    },
+    "kck": {
+      "name": "ExchangeObjectTransferExistingToInventoryRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "kcl": {
+      "name": "ExchangeCraftPaymentModifiedEvent",
+      "fields": {
+        "fwsg": "Kamas"
+      },
+      "kind": "event"
+    },
+    "kcq": {
+      "name": "ExchangeBidPriceForSellerEvent",
+      "fields": {
+        "fwsy": "AveragePrice",
+        "fwsz": "BidPriceForSeller"
+      },
+      "kind": "event"
+    },
+    "kco": {
+      "name": "BidPriceForSeller",
+      "fields": {
+        "fwsp": "MinimalPrices"
+      }
+    },
+    "kcr": {
+      "name": "ExchangeObjectMoveRequest",
+      "fields": {
+        "fwtd": "Quantity",
+        "fwte": "ObjectUid"
+      },
+      "kind": "request"
+    },
+    "kcx": {
+      "name": "ExchangeBidHouseBuyResultEvent",
+      "fields": {
+        "fwup": "Bought"
+      },
+      "kind": "event"
+    },
+    "kcz": {
+      "name": "ExchangeObjectTransferListToInventoryRequest",
+      "fields": {
+        "fwuy": "ObjectsUid"
+      },
+      "kind": "request"
+    },
+    "kda": {
+      "name": "ExchangeTypesExchangerDescriptionForUserEvent",
+      "fields": {
+        "fwvc": "TypeDescription",
+        "fwvd": "ObjectType"
+      },
+      "kind": "event"
+    },
+    "kdb": {
+      "name": "ExchangeObjectMoveAndSetReadyResponse",
+      "fields": {},
+      "kind": "response"
+    },
+    "kdd": {
+      "name": "ExchangeObjectTransferListFromInventoryRequest",
+      "fields": {
+        "fwwb": "ObjectsUid"
+      },
+      "kind": "request"
+    },
+    "kdk": {
+      "name": "ExchangeBidHouseTypeRequest",
+      "fields": {
+        "fwxe": "Follow",
+        "fwxg": "TypeId"
+      },
+      "kind": "request"
+    },
+    "kdv": {
+      "name": "ExchangeErrorEvent",
+      "fields": {
+        "fwyh": "ErrorType"
+      },
+      "kind": "event"
+    },
+    "kdx": {
+      "name": "ExchangeCraftCountRequest",
+      "fields": {
+        "fwyp": "Count"
+      },
+      "kind": "request"
+    },
+    "ked": {
+      "name": "ExchangeObjectAddedToBagEvent",
+      "fields": {
+        "fwzk": "Object",
+        "fwzl": "Remote"
+      },
+      "kind": "event"
+    },
+    "kee": {
+      "name": "ExchangeMoveKamaRequest",
+      "fields": {
+        "fwzp": "Quantity"
+      },
+      "kind": "request"
+    },
+    "kef": {
+      "name": "JobBookSubscriptionRequest",
+      "fields": {
+        "fwzu": "JobsId"
+      },
+      "kind": "request"
+    },
+    "keg": {
+      "name": "ExchangeMultiCraftSkillStartedEvent",
+      "fields": {
+        "fwzz": "SkillId"
+      },
+      "kind": "event"
+    },
+    "keh": {
+      "name": "ExchangeBidHouseSearchRequest",
+      "fields": {
+        "fxad": "ObjectGid",
+        "fxae": "Follow"
+      },
+      "kind": "request"
+    },
+    "ken": {
+      "name": "ExchangeBidHouseItemRemovedEvent",
+      "fields": {
+        "fxbe": "SellId"
+      },
+      "kind": "event"
+    },
+    "kep": {
+      "name": "ExchangeReadyRequest",
+      "fields": {
+        "fxbp": "Ready"
+      },
+      "kind": "request"
+    },
+    "kes": {
+      "name": "ExchangeBidHouseItemAddedEvent",
+      "fields": {
+        "fxce": "Item",
+        "fxcf": "Price",
+        "fxch": "UnsoldDelay"
+      },
+      "kind": "event"
+    },
+    "kew": {
+      "name": "ExchangeSetCraftRecipeRequest",
+      "fields": {
+        "fxdg": "RecipeId"
+      },
+      "kind": "request"
+    },
+    "kex": {
+      "name": "ExchangeObjectsModifiedEvent",
+      "fields": {
+        "fxdk": "Remote",
+        "fxdl": "Objects"
+      },
+      "kind": "event"
+    },
+    "kez": {
+      "name": "ExchangeObjectTransferAllFromInventoryRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "kfa": {
+      "name": "BidItem",
+      "fields": {
+        "fxdt": "Uid",
+        "fxdu": "Effects",
+        "fxdv": "Gid",
+        "fxdw": "Quantity"
+      }
+    },
+    "kfi": {
+      "name": "ExchangeBidHouseInListAddedEvent",
+      "fields": {
+        "fxff": "Effects",
+        "fxfg": "ObjectType",
+        "fxfh": "ObjectGid",
+        "fxfi": "Prices",
+        "fxfj": "ObjectUid"
+      },
+      "kind": "event"
+    },
+    "kfj": {
+      "name": "JobCrafterDirectoryOpenEvent",
+      "fields": {
+        "fxfp": "Jobs"
+      },
+      "kind": "event"
+    },
+    "kfp": {
+      "name": "ExchangeDecraftResultEvent",
+      "fields": {
+        "fxgo": "Results"
+      },
+      "kind": "event"
+    },
+    "kfn": {
+      "name": "ExchangeDecraftResult",
+      "fields": {
+        "fxgf": "ObjectUid",
+        "fxgh": "Runes",
+        "fxgi": "BonusMax",
+        "fxgj": "BonusMin"
+      }
+    },
+    "kga": {
+      "name": "ExchangeRecycleStartedEvent",
+      "fields": {
+        "fxik": "PercentToPlayer",
+        "fxin": "PercentToAlliance"
+      },
+      "kind": "event"
+    },
+    "kgd": {
+      "name": "ExchangeObjectMoveFromBagRequest",
+      "fields": {
+        "fxiz": "Quantity",
+        "fxjc": "ObjectUid"
+      },
+      "kind": "request"
+    },
+    "kge": {
+      "name": "ExchangeObjectMovePricedRequest",
+      "fields": {
+        "fxjh": "Price",
+        "fxji": "ObjectUid",
+        "fxjj": "Quantity"
+      },
+      "kind": "request"
+    },
+    "kgi": {
+      "name": "ExchangeAcceptRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "kgl": {
+      "name": "ExchangeCraftCountModifiedEvent",
+      "fields": {
+        "fxko": "Count"
+      },
+      "kind": "event"
+    },
+    "kgt": {
+      "name": "ExchangeReadyEvent",
+      "fields": {
+        "fxlx": "Ready",
+        "fxly": "CharacterId"
+      },
+      "kind": "event"
+    },
+    "kgu": {
+      "name": "ExchangeMultiCraftRequestedEvent",
+      "fields": {
+        "fxmc": "OtherId",
+        "fxmd": "Role",
+        "fxme": "InitiatorId"
+      },
+      "kind": "event"
+    },
+    "kgv": {
+      "name": "ExchangeBidHouseInListRemovedEvent",
+      "fields": {
+        "fxmi": "ObjectGid",
+        "fxmj": "ObjectType",
+        "fxml": "ObjectUid"
+      },
+      "kind": "event"
+    },
+    "kgw": {
+      "name": "ExchangeMultiCraftParticipantStartedEvent",
+      "fields": {
+        "fxmp": "CrafterJobLevel",
+        "fxmq": "SkillId"
+      },
+      "kind": "event"
+    },
+    "kgx": {
+      "name": "ExchangeObjectTransferExistingFromInventoryRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "kgy": {
+      "name": "ExchangeObjectMoveToTabRequest",
+      "fields": {
+        "fxmz": "ObjectUid",
+        "fxna": "TabNumber",
+        "fxnb": "Quantity"
+      },
+      "kind": "request"
+    },
+    "khr": {
+      "name": "PurchasableDialogEvent",
+      "fields": {
+        "fxpl": "PurchasableId",
+        "fxpm": "PurchasableInstanceId",
+        "fxpn": "Action",
+        "fxpo": "Price"
+      },
+      "kind": "event"
+    },
+    "khu": {
+      "name": "LockableCodeResultEvent",
+      "fields": {
+        "fxpt": "Result"
+      },
+      "kind": "event"
+    },
+    "khv": {
+      "name": "LockableChangeCodeRequest",
+      "fields": {
+        "fxpx": "Code"
+      },
+      "kind": "request"
+    },
+    "khw": {
+      "name": "LockableUseCodeRequest",
+      "fields": {
+        "fxqb": "Code"
+      },
+      "kind": "request"
+    },
+    "kia": {
+      "name": "LockableShowCodeDialogEvent",
+      "fields": {
+        "fxqp": "Action",
+        "fxqr": "CodeSize"
+      },
+      "kind": "event"
+    },
+    "kkt": {
+      "name": "DocumentReadingBeginEvent",
+      "fields": {
+        "fxzv": "DocumentId"
+      },
+      "kind": "event"
+    },
+    "lar": {
+      "name": "SalesHistoryRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "lqs": {
+      "name": "SystemMessageDisplayEvent",
+      "fields": {
+        "gcrt": "HangUp",
+        "gcru": "MessageId",
+        "gcrv": "Parameters"
+      },
+      "kind": "event"
+    },
+    "mch": {
+      "name": "AllianceCreationResultEvent",
+      "fields": {
+        "geki": "Result"
+      },
+      "kind": "event"
+    },
+    "mcw": {
+      "name": "AllianceCreationStartedEvent",
+      "fields": {},
+      "kind": "event"
+    },
+    "mdk": {
+      "name": "AllianceCreationValidRequest",
+      "fields": {
+        "geoi": "AllianceEmblem",
+        "geoj": "AllianceName",
+        "geok": "AllianceTag"
+      },
+      "kind": "request"
+    },
+    "mdt": {
+      "name": "AllianceNuggetsListenStopRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "meb": {
+      "name": "AllianceNuggetsDistributionRequest",
+      "fields": {},
+      "kind": "request"
+    },
+    "mec": {
+      "name": "AllianceNuggetsInformationEvent",
+      "fields": {
+        "gera": "Quantity"
+      },
+      "kind": "event"
+    },
+    "hgg": {
+      "name": "ClientUIOpenedEvent",
+      "kind": "event",
+      "fields": {
+        "fluc": "Type",
+        "flud": "ObjectUid"
+      }
+    },
+    "hie": {
+      "name": "OrnamentSelectErrorEvent",
+      "kind": "event",
+      "fields": {
+        "flzx": "Reason"
+      }
+    },
+    "hmh": {
+      "name": "MimicryResponse",
+      "kind": "event",
+      "fields": {
+        "fmqh": "Result"
+      }
+    },
+    "hmj": {
+      "name": "MimicryRequest",
+      "kind": "request",
+      "fields": {
+        "fmqp": "SymbiontUid",
+        "fmqq": "HostUid"
+      }
+    },
+    "iie": {
+      "name": "CharacterPresetResetResponse",
+      "kind": "response",
+      "fields": {
+        "fpnj": "PresetInfo",
+        "fpnk": "IsSuccess"
+      }
+    },
+    "lwk": {
+      "name": "OutfitCreateEmptyRequest",
+      "kind": "request",
+      "fields": {
+        "gdmi": "HeadId",
+        "gdmj": "PictogramId",
+        "gdml": "Name",
+        "gdmn": "Colors"
+      }
+    },
+    "lwl": {
+      "name": "OutfitEquipFaceRequest",
+      "kind": "request",
+      "fields": {
+        "gdmr": "HeadId"
+      }
+    },
+    "lwm": {
+      "name": "OutfitEquipOrnamentRequest",
+      "kind": "request",
+      "fields": {
+        "gdmw": "OrnamentId"
+      }
+    },
+    "lwn": {
+      "name": "OutfitEquipIdleResponse",
+      "kind": "response",
+      "fields": {
+        "gdne": "Success"
+      }
+    },
+    "lwq": {
+      "name": "OutfitDraftResponse",
+      "kind": "event",
+      "fields": {
+        "gdni": "Outfit"
+      }
+    },
+    "lwu": {
+      "name": "OutfitEquipIdleRequest",
+      "kind": "request",
+      "fields": {
+        "gdog": "IdleId"
+      }
+    },
+    "lww": {
+      "name": "OutfitDraftRequest",
+      "kind": "request",
+      "fields": {
+        "gdop": "Target"
+      }
+    },
+    "lwx": {
+      "name": "OutfitEquipAuraResponse",
+      "kind": "response",
+      "fields": {
+        "gdot": "Success"
+      }
+    },
+    "lwz": {
+      "name": "OutfitEquipObjectBestSlotResponse",
+      "kind": "response",
+      "fields": {
+        "gdpb": "Success",
+        "gdpe": "Slot"
+      }
+    },
+    "lxa": {
+      "name": "OutfitEquipTitleResponse",
+      "kind": "response",
+      "fields": {
+        "gdpk": "Success"
+      }
+    },
+    "lxb": {
+      "name": "OutfitCreationResponse",
+      "kind": "response",
+      "fields": {
+        "gdpo": "Success",
+        "gdpp": "OutfitUuid",
+        "gdpq": "OutfitCreated"
+      }
+    },
+    "lxd": {
+      "name": "OutfitEquipColorsResponse",
+      "kind": "response",
+      "fields": {
+        "gdqa": "Success"
+      }
+    },
+    "lxg": {
+      "name": "OutfitInvisibilityActivationRequest",
+      "kind": "request",
+      "fields": {
+        "gdqe": "Slot",
+        "gdqg": "Hidden"
+      }
+    },
+    "lxh": {
+      "name": "CosmeticInventoryPopObjectsRequest",
+      "kind": "request",
+      "fields": {
+        "gdqk": "Gids"
+      }
+    },
+    "lxk": {
+      "name": "OutfitInvisibilityActivationResponse",
+      "kind": "response",
+      "fields": {
+        "gdqp": "Success"
+      }
+    },
+    "lxl": {
+      "name": "OutfitRemoveResponse",
+      "kind": "response",
+      "fields": {
+        "gdqu": "Success"
+      }
+    },
+    "lxo": {
+      "name": "OutfitEquipResponse",
+      "kind": "response",
+      "fields": {
+        "gdqy": "Success",
+        "gdrb": "Outfit"
+      }
+    },
+    "lxr": {
+      "name": "OutfitUpdateResponse",
+      "kind": "response",
+      "fields": {
+        "gdrn": "Success"
+      }
+    },
+    "lxs": {
+      "name": "OutfitSaveRequest",
+      "kind": "request"
+    },
+    "lxt": {
+      "name": "OutfitUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "gdry": "Name",
+        "gdrz": "Favorite",
+        "gdsa": "OutfitUuid",
+        "gdsc": "PictogramId"
+      }
+    },
+    "lxw": {
+      "name": "OutfitEquipAuraRequest",
+      "kind": "request",
+      "fields": {
+        "gdsq": "EmoteId"
+      }
+    },
+    "lya": {
+      "name": "CosmeticInventoryPopObjectsResponse",
+      "kind": "event",
+      "fields": {
+        "gdsz": "RemovedByGid"
+      }
+    },
+    "lxy": {
+      "name": "CosmeticRemoval",
+      "fields": {
+        "gdsv": "RemovedIds"
+      }
+    },
+    "lyb": {
+      "name": "CosmeticInventoryAddedEvent",
+      "kind": "event",
+      "fields": {
+        "gdtf": "AddedIds",
+        "gdth": "Object",
+        "gdti": "CollectionKind"
+      }
+    },
+    "lye": {
+      "name": "OutfitEquipFaceResponse",
+      "kind": "response",
+      "fields": {
+        "gdtv": "Success"
+      }
+    },
+    "lyf": {
+      "name": "OutfitEquipObjectRequest",
+      "kind": "request",
+      "fields": {
+        "gdtz": "SkinId",
+        "gdub": "Gid",
+        "gdud": "Slot"
+      }
+    },
+    "lyg": {
+      "name": "CosmeticInventoryAddObjectsResponse",
+      "kind": "event",
+      "fields": {
+        "gduh": "ResultByUid"
+      }
+    },
+    "lyj": {
+      "name": "OutfitEquipObjectResponse",
+      "kind": "response",
+      "fields": {
+        "gdur": "Success"
+      }
+    },
+    "lyk": {
+      "name": "OutfitRefreshLookRequest",
+      "kind": "request"
+    },
+    "lyl": {
+      "name": "OutfitEquipColorsRequest",
+      "kind": "request",
+      "fields": {
+        "gduy": "Colors"
+      }
+    },
+    "lyn": {
+      "name": "CosmeticInventoryAddObjectsRequest",
+      "kind": "request",
+      "fields": {
+        "gdvi": "Uids"
+      }
+    },
+    "lyo": {
+      "name": "OutfitEquipBodyRequest",
+      "kind": "request",
+      "fields": {
+        "gdvn": "BodyId"
+      }
+    },
+    "lyr": {
+      "name": "OutfitRemoveRequest",
+      "kind": "request",
+      "fields": {
+        "gdvs": "OutfitUuid"
+      }
+    },
+    "lys": {
+      "name": "OutfitEquipObjectBestSlotRequest",
+      "kind": "request",
+      "fields": {
+        "gdvw": "Gid",
+        "gdvx": "SkinId"
+      }
+    },
+    "lyu": {
+      "name": "OutfitSaveResponse",
+      "kind": "response",
+      "fields": {
+        "gdwh": "Success"
+      }
+    },
+    "lyv": {
+      "name": "OutfitEquipOrnamentResponse",
+      "kind": "response",
+      "fields": {
+        "gdwm": "Success"
+      }
+    },
+    "lyy": {
+      "name": "OutfitEquipRequest",
+      "kind": "request",
+      "fields": {
+        "gdwq": "OutfitUuid"
+      }
+    },
+    "lyz": {
+      "name": "OutfitEquipBodyResponse",
+      "kind": "response",
+      "fields": {
+        "gdwv": "Success"
+      }
+    },
+    "lzd": {
+      "name": "OutfitDuplicateRequest",
+      "kind": "request",
+      "fields": {
+        "gdyc": "PictogramId",
+        "gdyd": "OutfitUuid",
+        "gdye": "Name"
+      }
+    },
+    "lze": {
+      "name": "OutfitEquipTitleRequest",
+      "kind": "request",
+      "fields": {
+        "gdyi": "TitleId"
+      }
     }
   },
   "enums": {
+    "ihk": {
+      "name": "PresetUseResultEnum",
+      "values": {
+        "ehlu": "Ok",
+        "ehlv": "ErrorCooldown",
+        "ehlw": "ErrorBadPresetUuid",
+        "ehlx": "ErrorInvalidState",
+        "ehly": "ErrorUnknown",
+        "ehlz": "ErrorInvalidData",
+        "ehma": "MissingSpells"
+      }
+    },
+    "kdt": {
+      "name": "ExchangeError",
+      "values": {
+        "etcc": "RequestImpossible",
+        "etcd": "RequestCharacterOccupied",
+        "etce": "RequestCharacterJobNotEquipped",
+        "etcf": "RequestCharacterToolTooFar",
+        "etcg": "RequestCharacterOverloaded",
+        "etch": "RequestCharacterNotSubscriber",
+        "etci": "RequestCharacterGuest",
+        "etcj": "MountPaddockError",
+        "etck": "BidSearchError",
+        "etcl": "SellError",
+        "etcm": "BuyError"
+      }
+    },
+    "hik": {
+      "name": "TeleporterType",
+      "values": {
+        "ecdn": "Zaap",
+        "ecdo": "Subway",
+        "ecdp": "Prism",
+        "ecdq": "HavenBag",
+        "ecdr": "Anomaly",
+        "ecds": "Unknown5"
+      }
+    },
     "ldu": {
       "name": "FightMarkType",
       "values": {
@@ -9925,6 +12157,173 @@
         "fdbp": "WaitingFight",
         "fdbq": "StartingFight",
         "fdbr": "Unregistered"
+      }
+    },
+    "hhi": {
+      "name": "TreasureHuntAnswerResult",
+      "values": {
+        "ebyf": "ErrorUndefined",
+        "ebyg": "ErrorNoQuestFound",
+        "ebyh": "ErrorAlreadyHaveQuest",
+        "ebyi": "ErrorNotAvailable",
+        "ebyj": "ErrorDailyLimitExceeded",
+        "ebyk": "Ok"
+      }
+    },
+    "hho": {
+      "name": "TreasureHuntFlagResult",
+      "values": {
+        "ebzp": "ErrorUndefined",
+        "ebzq": "Ok",
+        "ebzr": "Wrong",
+        "ebzs": "TooMany",
+        "ebzt": "ErrorImpossible",
+        "ebzu": "WrongIndex",
+        "ebzv": "SameMap"
+      }
+    },
+    "hhr": {
+      "name": "TreasureHuntDigResult",
+      "values": {
+        "ecae": "ErrorUndefined",
+        "ecaf": "NewHint",
+        "ecag": "Finished",
+        "ecah": "Wrong",
+        "ecai": "Lost",
+        "ecaj": "ErrorImpossible",
+        "ecak": "WrongAndYouKnowIt"
+      }
+    },
+    "hqf": {
+      "name": "PaddockGauge",
+      "values": {
+        "edzk": "Slapper",
+        "edzl": "Patter",
+        "edzm": "Blaster",
+        "edzn": "DrinkingTrough",
+        "edzo": "DragoButt",
+        "edzp": "Feeder"
+      }
+    },
+    "khp": {
+      "name": "PurchasableDialogAction",
+      "values": {
+        "euca": "Buy",
+        "eucb": "Sell"
+      }
+    },
+    "khs": {
+      "name": "LockableCodeResult",
+      "values": {
+        "euco": "Unlocked",
+        "eucp": "CodeError",
+        "eucq": "UnlockForbidden"
+      }
+    },
+    "khy": {
+      "name": "LockableCodeDialogAction",
+      "values": {
+        "eudw": "Change",
+        "eudx": "Use"
+      }
+    },
+    "lbf": {
+      "name": "ExchangeType",
+      "values": {
+        "eybs": "NpcShop",
+        "eybt": "PlayerTrade",
+        "eybu": "NpcTrade",
+        "eybv": "Craft",
+        "eybw": "Storage",
+        "eybx": "Unknown5",
+        "eyby": "TaxCollector",
+        "eybz": "Unknown7",
+        "eyca": "BidhouseSell",
+        "eycb": "BidhouseBuy",
+        "eycc": "MulticraftCrafter",
+        "eycd": "MulticraftCustomer",
+        "eyce": "Unknown12",
+        "eycf": "Unknown13",
+        "eycg": "RunesTrade",
+        "eych": "Unknown15",
+        "eyci": "Bank",
+        "eycj": "Trashbin",
+        "eyck": "AlliancePrism",
+        "eycl": "Havenbag",
+        "eycm": "Unknown20",
+        "eycn": "Unknown21",
+        "eyco": "GuildChest",
+        "eycp": "Unknown23"
+      }
+    },
+    "lbv": {
+      "name": "SocialGroupOperationResult",
+      "values": {
+        "eyfp": "SocialGroupOperationOk",
+        "eyfq": "SocialGroupErrorNameInvalid",
+        "eyfr": "SocialGroupErrorAlreadyInGroup",
+        "eyfs": "SocialGroupErrorNameAlreadyExists",
+        "eyft": "SocialGroupErrorLeave",
+        "eyfu": "SocialGroupErrorCancel",
+        "eyfv": "SocialGroupErrorRequirementUnmet",
+        "eyfw": "SocialGroupErrorEmblemInvalid",
+        "eyfx": "SocialGroupErrorTagInvalid",
+        "eyfy": "SocialGroupErrorTagAlreadyExists",
+        "eyfz": "SocialGroupErrorUnknown"
+      }
+    },
+    "hge": {
+      "name": "ClientUIType",
+      "values": {
+        "ebsm": "Undefined",
+        "ebsn": "TeleportGuildHouse",
+        "ebso": "TeleportGuildPaddock",
+        "ebsp": "ObjectMimicry",
+        "ebsq": "LegendaryTreasureQuest",
+        "ebsr": "TeleportHouse"
+      }
+    },
+    "hhx": {
+      "name": "TinselSelectError",
+      "values": {
+        "ecbm": "Undefined",
+        "ecbn": "Invalid",
+        "ecbo": "Already"
+      }
+    },
+    "hmg": {
+      "name": "MimicryResult",
+      "values": {
+        "edap": "Error",
+        "edaq": "PlayerBusy",
+        "edar": "HostNotMimickable",
+        "edas": "HostWrapped",
+        "edat": "Duplicate",
+        "edau": "Success"
+      }
+    },
+    "lwg": {
+      "name": "CosmeticInventoryAddResult",
+      "values": {
+        "fdwi": "Error",
+        "fdwj": "Duplicate",
+        "fdwk": "Success"
+      }
+    },
+    "lwi": {
+      "name": "CosmeticCollectionKind",
+      "values": {
+        "fdxl": "Cosmetic",
+        "fdxm": "Head",
+        "fdxn": "Body",
+        "fdxo": "Idle"
+      }
+    },
+    "lwj": {
+      "name": "OutfitDraftTarget",
+      "values": {
+        "fdxp": "ExistingOutfit",
+        "fdxq": "Draft"
       }
     }
   },

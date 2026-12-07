@@ -109,19 +109,19 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Opening ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>The neutral prism's «Reciclar recursos».</summary>
-        public static async Task OpenAtPrismAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task OpenAtPrismAsync(GameSession actor, int elementId, int skillId)
         {
-            var me = SessionContext.State;
-            await Write(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(elementId, skillId, me.CharacterId));
+            var me = actor.State;
+            await actor.SendAsync(InteractiveUseMessages.Started(actor, elementId, skillId));
             if (me.CharacterLevel < Recycling.MinimumLevel)
             {
-                await Write(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotAllowed));
+                await actor.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, NotAllowed, []));
                 return;
             }
 
             var session = new Session { ToPlayer = NeutralPrismShare, ToAlliance = 0, SubAreaId = SubAreaOf(me.MapId) };
             me.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Recycle = session };
-            await Write(stream, "kga", BuildOpened(session));
+            await actor.SendAsync(new Jondo.Unity.Protocol.Game.ExchangeRecycleStartedEvent(session.ToPlayer, session.ToAlliance));
             Console.WriteLine($"[Recycling] {me.CharacterName} opens the neutral prism.");
         }
 

@@ -9,6 +9,7 @@ using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.ServerMods;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -105,17 +106,17 @@ namespace Jondo.Unity.Server.Handlers
             public bool Answered { get; set; }
 
             /// <summary>The map it was opened on: a window left behind by a jump elsewhere answers nothing.</summary>
-            public long OpenedOn { get; init; } = SessionContext.State.MapId;
+            public required long OpenedOn { get; init; }
         }
 
         /// <summary>This session's house window, if it is still on the map where it was opened.</summary>
-        private static Dialog? OpenDialog(params DialogKind[] kinds)
+        private static Dialog? OpenDialog(GameSession session, params DialogKind[] kinds)
         {
-            var dialog = SessionContext.State.HouseDialog;
+            var dialog = session.State.HouseDialog;
             if (dialog == null) return null;
-            if (dialog.OpenedOn != SessionContext.State.MapId)
+            if (dialog.OpenedOn != session.MapId)
             {
-                SessionContext.State.HouseDialog = null;
+                session.State.HouseDialog = null;
                 return null;
             }
             return kinds.Length == 0 || Array.IndexOf(kinds, dialog.Kind) >= 0 ? dialog : null;
@@ -128,29 +129,33 @@ namespace Jondo.Unity.Server.Handlers
         /// building the iwo's f3 names -- the entry of the client's door menu. A building of one copy
         /// may not name it: its first.
         /// </summary>
-        public static async Task UseDoorAsync(NetworkStream? stream, RegisteredInteractive door, InteractiveAction action, int instance)
+        public static async Task UseDoorAsync(GameSession session, RegisteredInteractive door, InteractiveAction action, int instance)
         {
-            if (!Contains(VisibleActions(door, SessionContext.Current.AccountId), action))
+            if (instance == 0) instance = Houses.FirstInstance;
+            if (!Houses.TryGetDoor(door.MapId, door.Element.Id, out var building) || !building.HasCopy(instance)) return;
+            // The street advertises a union across copies. Authorize the selected copy, not that union.
+            if (building.IsOwnable && (HouseStore.CopiesOf(door.MapId, door.Element.Id, building.Copies)
+                    .FirstOrDefault(copy => copy.Instance == instance) is not { } selected ||
+                    !DoorSkillsFor([selected], session.AccountId).Contains(action.SkillId)))
             {
                 Console.WriteLine($"[Houses] Skill {action.SkillId} of door {door.Element.Id} is not offered to this character.");
                 return;
             }
-            if (instance == 0) instance = Houses.FirstInstance;
 
             switch (action.SkillId)
             {
                 case Houses.EnterSkill:
-                    await EnterAsync(stream, door.Element.Id, action.SkillId, instance);
+                    await EnterAsync(session, door.Element.Id, action.SkillId, instance);
                     break;
                 case Houses.BuySkill:
-                    await OpenPurchaseAsync(stream, door.Element.Id, action.SkillId, instance);
+                    await OpenPurchaseAsync(session, door.Element.Id, action.SkillId, instance);
                     break;
                 case Houses.SellSkill:
                 case Houses.PriceSkill:
-                    await OpenSaleAsync(stream, door.Element.Id, action.SkillId, instance);
+                    await OpenSaleAsync(session, door.Element.Id, action.SkillId, instance);
                     break;
                 case Houses.CodeSkill:
-                    await OpenDoorKeypadAsync(stream, door.Element.Id, action.SkillId, instance);
+                    await OpenDoorKeypadAsync(session, door.Element.Id, action.SkillId, instance);
                     break;
             }
         }
@@ -180,7 +185,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             var house = HouseStore.Of(door.MapId, door.ElementId, instance);
-            if (!MayTeleportTo(house, SessionContext.Current.AccountId, MyGuildId()))
+            if (!MayTeleportTo(house, SessionContext.Current.AccountId, GuildIdOf(SessionContext.Current)))
             {
                 Console.WriteLine($"[Houses] {SessionContext.State.CharacterName} may not go to house {houseId}, copy {instance}.");
                 return;
@@ -188,7 +193,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await Managers.Jail.KeepsInAsync(stream)) return;
             if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.House)) return;
             if (stream != null && await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
-            await GoHomeAsync(stream, door, instance);
+            await GoHomeAsync(SessionContext.Current, door, instance);
         }
 
         /// <summary>Whether one may go to a house from a list: one's own, or one's guild's that shares the teleport.</summary>
@@ -198,74 +203,80 @@ namespace Jondo.Unity.Server.Handlers
                    || InTheGuild(house, guildId) && (house.GuildRights & HouseStore.GuildRights.Teleport) != 0);
 
         /// <summary>The client has clicked the street door, to go into this copy of the building.</summary>
-        public static async Task EnterAsync(NetworkStream? stream, int elementId, int skillId, int instance)
+        public static async Task EnterAsync(GameSession session, int elementId, int skillId, int instance)
         {
-            if (await Managers.Jail.KeepsInAsync(stream)) return;
-            if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.House)) return;
-            long here = SessionContext.State.MapId;
+            if (Managers.Jail.HoldNotice(session) is { } notice)
+            {
+                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(notice)));
+                return;
+            }
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.House)) return;
+            long here = session.MapId;
             if (!Houses.TryGetDoor(here, elementId, out var door) || !door.HasCopy(instance))
             {
                 Console.WriteLine($"[Houses] Unknown door: map {here}, element {elementId}, copy {instance}.");
                 return;
             }
 
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                elementId, skillId, SessionContext.State.CharacterId));
+            await StartedAsync(session, elementId, skillId);
 
             // A house that is not one's own asks for its code first (pandala, frame 3884), unless
             // it is shared with one's guild and the guild may come in without it.
             var house = HouseStore.Of(here, elementId, instance);
-            if (EnterAccess(house, SessionContext.Current.AccountId, MyGuildId()) == Access.Keypad)
+            if (EnterAccess(house, session.AccountId, GuildIdOf(session)) == Access.Keypad)
             {
-                SessionContext.State.HouseDialog = new Dialog
+                session.State.HouseDialog = new Dialog
                 {
-                    Kind = DialogKind.EnterCode, DoorMapId = here, DoorElementId = elementId, Instance = instance,
+                    Kind = DialogKind.EnterCode, OpenedOn = here, DoorMapId = here, DoorElementId = elementId, Instance = instance,
                 };
-                await SendAsync(stream, Op.Kia, HouseProtocol.BuildCodeKeypad(toGetIn: true));
+                await KeypadAsync(session, Game.LockableCodeDialogAction.Use);
                 return;
             }
 
-            await GoInsideAsync(stream, door, instance);
+            await GoInsideAsync(session, door, instance);
         }
 
         /// <summary>Through the door, once it is open: the part of entering after the iwn.</summary>
-        private static Task GoInsideAsync(NetworkStream? stream, Houses.Door door, int instance)
-            => GoInsideAsync(stream, door, instance, SessionContext.State.MapId, SessionContext.State.CellId);
+        private static Task GoInsideAsync(GameSession session, Houses.Door door, int instance)
+            => GoInsideAsync(session, door, instance, session.MapId, session.State.CellId);
 
         /// <summary>
         /// Into one's own house from wherever one is, as the home potion takes him: the capture
         /// «utilizar pocima de hogar» goes in with the same jqw as the door. Leaving goes out
         /// through the street door, not back to where the potion was drunk.
         /// </summary>
-        internal static Task GoHomeAsync(NetworkStream? stream, Houses.Door door, int instance)
-            => GoInsideAsync(stream, door, instance, door.MapId, door.Cell);
+        internal static Task GoHomeAsync(GameSession session, Houses.Door door, int instance)
+            => GoInsideAsync(session, door, instance, door.MapId, door.Cell);
 
-        private static async Task GoInsideAsync(NetworkStream? stream, Houses.Door door, int instance, long wayBackMap, int wayBackCell)
+        private static async Task GoInsideAsync(GameSession session, Houses.Door door, int instance, long wayBackMap, int wayBackCell)
         {
-            long mapaQueDeja = SessionContext.State.MapId;
-            var previousMap = SessionContext.Current.Map;
-            SessionContext.State.HouseEntryMapId = wayBackMap;
-            SessionContext.State.HouseEntryCell = wayBackCell;
-            SessionContext.State.HouseEntryElementId = door.ElementId;
-            SessionContext.State.HouseEntryInstance = instance;
-            SessionContext.State.MapId = door.InteriorMapId;
+            var state = session.State;
+            long mapaQueDeja = state.MapId;
+            var previousMap = session.Map;
+            // A home potion can switch copies without changing the numeric interior map.
+            if (mapaQueDeja == door.InteriorMapId) state.LeaveMap();
+            state.HouseEntryMapId = wayBackMap;
+            state.HouseEntryCell = wayBackCell;
+            state.HouseEntryElementId = door.ElementId;
+            state.HouseEntryInstance = instance;
+            state.MapId = door.InteriorMapId;
 
             // He comes in next to the exit, not on it: that way the first click to leave falls nearby.
             int destino = Houses.TryGetExit(door.InteriorMapId, out var exit) ? exit.Cell : 0;
-            SessionContext.State.CellId = MapManager.GetNearestWalkableCell(door.InteriorMapId, destino);
-            DatabaseManager.SaveCurrentCharacter();
+            state.CellId = MapManager.GetNearestWalkableCell(door.InteriorMapId, destino);
+            DatabaseManager.SaveCharacter(state);
 
-            await SessionRegistry.AnunciarMudanzaAsync(SessionContext.Current, previousMap);
+            await SessionRegistry.AnunciarMudanzaAsync(session, previousMap);
 
-            await WriteAsync(stream, ConnectionProtocol.BuildActorLeft(SessionContext.State.CharacterId));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Jqw, Pb.New().Var(1, door.InteriorMapId).Build()));
-            await WriteAsync(stream, ConnectionProtocol.BuildMapClock());
+            await session.SendAsync(new Game.MapChangeOrientationEvent(session.CharacterId, Game.Direction.East));
+            await session.SendAsync(new Game.MapCurrentInstanceEvent(door.InteriorMapId));
+            await session.SendAsync(ServerTimeMessages.Snapshot());
 
             string cual = door.IsKnown
                 ? $"«{door.Name}», copy {instance} of {door.Copies}"
                 : $"door {door.ElementId}";
             Console.WriteLine($"[Houses] Going in through {cual} from map {mapaQueDeja} to the interior " +
-                              $"{door.InteriorMapId}, cell {SessionContext.State.CellId}.");
+                              $"{door.InteriorMapId}, cell {state.CellId}.");
         }
 
         // ─── Who may come in ────────────────────────────────────────────────────
@@ -317,9 +328,9 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The guild of whoever is in session, or zero.</summary>
-        private static long MyGuildId()
+        private static long GuildIdOf(GameSession session)
         {
-            try { return GuildStore.GuildOf(SessionContext.State.CharacterId)?.Id ?? 0; }
+            try { return GuildStore.GuildOf(session.CharacterId)?.Id ?? 0; }
             catch { return 0; }
         }
 
@@ -333,22 +344,22 @@ namespace Jondo.Unity.Server.Handlers
         public const int ThrownOut = 18;
 
         /// <summary>The client has clicked the inside door.</summary>
-        public static async Task LeaveAsync(NetworkStream? stream, int elementId, int skillId)
+        public static async Task LeaveAsync(GameSession session, int elementId, int skillId)
         {
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                elementId, skillId, SessionContext.State.CharacterId));
-            await GoOutAsync(stream);
+            await StartedAsync(session, elementId, skillId);
+            await GoOutAsync(session);
         }
 
         /// <summary>Out of the house, through the door one came in by: the leaving after the iwn.</summary>
-        private static async Task GoOutAsync(NetworkStream? stream)
+        private static async Task GoOutAsync(GameSession session)
         {
-            long here = SessionContext.State.MapId;
-            var previousMap = SessionContext.Current.Map;
+            var state = session.State;
+            long here = state.MapId;
+            var previousMap = session.Map;
 
             // First the way he came in; if it is not known, the way the data says.
-            long salidaMapa = SessionContext.State.HouseEntryMapId;
-            int salidaCasilla = SessionContext.State.HouseEntryCell;
+            long salidaMapa = state.HouseEntryMapId;
+            int salidaCasilla = state.HouseEntryCell;
             if (salidaMapa == 0 || salidaMapa == here)
             {
                 if (!Houses.TryGetWayBack(here, out var puerta))
@@ -360,23 +371,23 @@ namespace Jondo.Unity.Server.Handlers
                 salidaCasilla = puerta.Cell;
             }
 
-            SessionContext.State.MapId = salidaMapa;
-            SessionContext.State.CellId = MapManager.GetNearestWalkableCell(salidaMapa, salidaCasilla);
-            SessionContext.State.HouseEntryMapId = 0;
-            SessionContext.State.HouseEntryCell = 0;
-            SessionContext.State.HouseEntryElementId = 0;
-            SessionContext.State.HouseEntryInstance = 0;
-            DatabaseManager.SaveCurrentCharacter();
+            state.MapId = salidaMapa;
+            state.CellId = MapManager.GetNearestWalkableCell(salidaMapa, salidaCasilla);
+            state.HouseEntryMapId = 0;
+            state.HouseEntryCell = 0;
+            state.HouseEntryElementId = 0;
+            state.HouseEntryInstance = 0;
+            DatabaseManager.SaveCharacter(state);
 
-            await SessionRegistry.AnunciarMudanzaAsync(SessionContext.Current, previousMap);
+            await SessionRegistry.AnunciarMudanzaAsync(session, previousMap);
 
-            await WriteAsync(stream, ConnectionProtocol.BuildActorLeft(SessionContext.State.CharacterId));
-            await WriteAsync(stream, ConnectionProtocol.BuildLoadMap(salidaMapa));
-            await WriteAsync(stream, ConnectionProtocol.BuildMapClock());
-            await EntryEnvironmentMessages.SendDiscoveredAsync(SessionContext.Current, salidaMapa);
+            await session.SendAsync(new Game.MapChangeOrientationEvent(session.CharacterId, Game.Direction.East));
+            await session.SendAsync(new Game.MapCurrentEvent(salidaMapa));
+            await session.SendAsync(ServerTimeMessages.Snapshot());
+            await EntryEnvironmentMessages.SendDiscoveredAsync(session, salidaMapa);
 
             Console.WriteLine($"[Houses] Out of the interior {here} to map {salidaMapa}, " +
-                              $"cell {SessionContext.State.CellId}.");
+                              $"cell {state.CellId}.");
         }
 
         // ─── What each viewer is offered ────────────────────────────────────────
@@ -577,20 +588,12 @@ namespace Jondo.Unity.Server.Handlers
         /// izv { f1: instance, f2: house }: the plaque, answered with izr { f1: full plaque } on
         /// the request's id (sale frames 4-5). False when it names no house.
         /// </summary>
-        public static async Task<bool> InfoAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task<bool> InfoAsync(GameSession session, Game.HouseInformationRequest request, int uid)
         {
-            byte[]? izv = ConnectionProtocol.ReadPayload(payload, Op.Izv);
-            if (izv == null) return false;
-
-            int houseId = (int)VarOf(izv, 2);
-            int instance = (int)VarOf(izv, 1);
-            if (!Houses.TryGetByHouseId(houseId, out var door)) return false;
-            if (!door.HasCopy(instance)) instance = Houses.FirstInstance;
-
+            if (!Houses.TryGetByHouseId(request.HouseId, out var door) || request.HouseInstanceId < 0 || request.HouseInstanceId > door.Copies) return false;
+            int instance = request.HouseInstanceId == 0 ? Houses.FirstInstance : (int)request.HouseInstanceId;
             var house = HouseStore.Of(door.MapId, door.ElementId, instance);
-            byte[] answer = ConnectionProtocol.Answer(Op.Izr, HouseProtocol.BuildInfo(PlaqueOf(house, door)),
-                                                      ConnectionProtocol.RequestId(payload));
-            await WriteAsync(stream, answer);
+            await session.SendAsync(new Game.HouseInformationResponse(MapHouseMessages.Instance(house, door, full: true)), uid);
             return true;
         }
 
@@ -650,22 +653,22 @@ namespace Jondo.Unity.Server.Handlers
         /// The owner's sale window: khr with the price the house is at, or its model's when it is
         /// not on sale (sale frame 3: 2,500,000, the Casa grande de Bonta's).
         /// </summary>
-        private static async Task OpenSaleAsync(NetworkStream? stream, int elementId, int skillId, int instance)
+        private static async Task OpenSaleAsync(GameSession session, int elementId, int skillId, int instance)
         {
-            long map = SessionContext.State.MapId;
+            long map = session.MapId;
             if (!Houses.TryGetDoor(map, elementId, out var door) || !door.HasCopy(instance)) return;
             var house = HouseStore.Of(map, elementId, instance);
-            if (!IsOwner(house)) return;
+            if (!house.Owned || house.AccountId != session.AccountId) return;
 
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(elementId, skillId, SessionContext.State.CharacterId));
+            await StartedAsync(session, elementId, skillId);
 
             long price = house.ForSale ? house.Price : door.Price;
-            SessionContext.State.HouseDialog = new Dialog
+            session.State.HouseDialog = new Dialog
             {
-                Kind = DialogKind.Sale, DoorMapId = map, DoorElementId = elementId, Instance = instance, Price = price,
+                Kind = DialogKind.Sale, OpenedOn = map, DoorMapId = map, DoorElementId = elementId, Instance = instance, Price = price,
             };
-            await SendAsync(stream, Op.Khr, HouseProtocol.BuildSaleWindow(false, Houses.HouseIdOf(map, elementId),
-                                                                          instance, price));
+            await session.SendAsync(new Game.PurchasableDialogEvent(Houses.HouseIdOf(map, elementId),
+                instance, Game.PurchasableDialogAction.Sell, price));
         }
 
         /// <summary>
@@ -673,34 +676,21 @@ namespace Jondo.Unity.Server.Handlers
         /// price, or off sale without f3; then the burst of the sale's frames 13-21 (see the class).
         /// False when no sale window is open.
         /// </summary>
-        public static async Task<bool> SellAsync(GameSession session, byte[] payload)
+        internal static async Task<bool> SetSaleAsync(GameSession session, long price, bool onSale, int instanceId)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            var dialog = OpenDialog(DialogKind.Sale);
-            if (dialog == null || dialog.Answered) return false;
-
-            byte[]? jan = ConnectionProtocol.ReadPayload(payload, Op.Jan);
-            if (jan == null) return true;
-
-            long price = 0;
-            bool onSale = false;
-            foreach (var field in ProtoMessage.Parse(jan).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) price = field.VarIntValue;
-                else if (field.FieldNumber == 3) onSale = field.VarIntValue != 0;
-            }
+            var dialog = OpenDialog(session, DialogKind.Sale);
+            if (dialog == null || dialog.Answered || instanceId != dialog.Instance) return false;
             dialog.Answered = true;
 
             if (!Houses.TryGetDoor(dialog.DoorMapId, dialog.DoorElementId, out var door)) return true;
-            long account = SessionContext.Current.AccountId;
+            long account = session.AccountId;
             long newPrice = onSale && price > 0 ? price : 0;
             int instance = dialog.Instance;
             long sharedWith = HouseStore.Of(dialog.DoorMapId, dialog.DoorElementId, instance).GuildId;
             if (!await HouseStore.SetPriceAsync(dialog.DoorMapId, dialog.DoorElementId, instance, account, newPrice))
             {
-                await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.SaleClosed));
+                await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogPurchasable));
                 return true;
             }
 
@@ -714,19 +704,18 @@ namespace Jondo.Unity.Server.Handlers
 
             // First the house off sale, whatever comes next; then, if it goes on sale, jjt and the
             // house at its price. That is the order of the sale's frames 13-17.
-            await SendDoorAndPlaqueAsync(stream, door, offSale, account);
+            await SendDoorAndPlaqueAsync(session, door, offSale);
             if (house.ForSale)
             {
-                await SendAsync(stream, Op.Jjt, HouseProtocol.BuildPutOnSale(instance, houseId));
-                await SendDoorAndPlaqueAsync(stream, door, house, account);
+                await session.SendAsync(ConnectionProtocol.Push(Op.Jjt, HouseProtocol.BuildPutOnSale(instance, houseId)));
+                await SendDoorAndPlaqueAsync(session, door, house);
                 if (sharedWith > 0) await TellTheGuildAsync(sharedWith, house, door);
             }
 
-            var (name, tag) = AccountTagOf(account);
             await SendAccountHousesAsync(session);
-            await SendAsync(stream, Op.Izu, HouseProtocol.BuildSellingUpdate(name, tag, houseId, house.ForSale ? house.Price : 0, instance));
-            await SendAsync(stream, Op.Izz, HouseProtocol.BuildChanged(houseId, new long[] { door.ElementId }, PlaqueOf(house, door)));
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.SaleClosed));
+            await session.SendAsync(new Game.HouseSellingUpdateEvent(houseId, house.ForSale ? house.Price : 0, instance));
+            await session.SendAsync(Properties(door, house));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogPurchasable));
 
             await TellTheStreetAsync(door, house);
             Console.WriteLine(house.ForSale
@@ -739,12 +728,18 @@ namespace Jondo.Unity.Server.Handlers
         /// The door as this owner sees it (iwm), with this copy as it is to be shown, and the copy's
         /// plaque (izz).
         /// </summary>
-        private static async Task SendDoorAndPlaqueAsync(NetworkStream? stream, Houses.Door door, HouseStore.House house, long viewer)
+        private static async Task SendDoorAndPlaqueAsync(GameSession viewer, Houses.Door door, HouseStore.House house)
         {
-            await SendAsync(stream, Op.Iwm, DoorChanged(door, CopiesWith(door, house), viewer));
-            await SendAsync(stream, Op.Izz, HouseProtocol.BuildChanged(Houses.HouseIdOf(door.MapId, door.ElementId),
-                new long[] { door.ElementId }, PlaqueOf(house, door)));
+            await viewer.SendAsync(DoorUpdate(door, CopiesWith(door, house), viewer.AccountId));
+            await viewer.SendAsync(Properties(door, house));
         }
+
+        private static Game.HousePropertiesEvent Properties(Houses.Door door, HouseStore.House house)
+            => new(MapHouseMessages.Instance(house, door), [door.ElementId]);
+
+        private static Game.InteractiveElementUpdatedEvent DoorUpdate(Houses.Door door, IReadOnlyCollection<HouseStore.House> copies, long viewer)
+            => new(MapInteractiveMessages.Declaration(door.ElementId, Houses.DoorType, DoorSkillsFor(copies, viewer)
+                .Select(skill => new Game.InteractiveElementSkill(skill, DoorSkillInstance(door.ElementId, skill), null)).ToArray(), true));
 
         /// <summary>The copies the street is shown, with this one as it is about to be shown.</summary>
         private static List<HouseStore.House> CopiesWith(Houses.Door door, HouseStore.House house)
@@ -796,15 +791,14 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task TellTheStreetAsync(Houses.Door door, HouseStore.House house)
         {
-            byte[] plaque = ConnectionProtocol.Push(Op.Izz, HouseProtocol.BuildChanged(
-                Houses.HouseIdOf(door.MapId, door.ElementId), new long[] { door.ElementId }, PlaqueOf(house, door)));
+            var plaque = Properties(door, house);
             var copies = CopiesWith(door, house);
             foreach (var session in Houses.MapsOfDoor(door.ElementId).SelectMany(SessionRegistry.OnMap))
             {
                 if (session.Id == SessionContext.Current.Id) continue;
                 try
                 {
-                    await session.SendAsync(ConnectionProtocol.Push(Op.Iwm, DoorChanged(door, copies, session.AccountId))).ConfigureAwait(false);
+                    await session.SendAsync(DoorUpdate(door, copies, session.AccountId)).ConfigureAwait(false);
                     await session.SendAsync(plaque).ConfigureAwait(false);
                 }
                 catch (Exception ex)
@@ -820,51 +814,38 @@ namespace Jondo.Unity.Server.Handlers
         /// "Comprar" on the door of a house on sale, or of one nobody owns: the sale window, as a
         /// buyer's. INFERENCE: khr with its f1 set (see <see cref="HouseProtocol.BuildSaleWindow"/>).
         /// </summary>
-        private static async Task OpenPurchaseAsync(NetworkStream? stream, int elementId, int skillId, int instance)
+        private static async Task OpenPurchaseAsync(GameSession session, int elementId, int skillId, int instance)
         {
-            long map = SessionContext.State.MapId;
+            long map = session.MapId;
             if (!Houses.TryGetDoor(map, elementId, out var door) || !door.IsOwnable || !door.HasCopy(instance)) return;
             var house = HouseStore.Of(map, elementId, instance);
             long price = HouseStore.AskingPrice(house, door.Price);
-            if (price <= 0 || house.AccountId == SessionContext.Current.AccountId) return;
+            if (price <= 0 || house.AccountId == session.AccountId) return;
 
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(elementId, skillId, SessionContext.State.CharacterId));
+            await StartedAsync(session, elementId, skillId);
 
-            SessionContext.State.HouseDialog = new Dialog
+            session.State.HouseDialog = new Dialog
             {
-                Kind = DialogKind.Purchase, DoorMapId = map, DoorElementId = elementId, Instance = instance, Price = price,
+                Kind = DialogKind.Purchase, OpenedOn = map, DoorMapId = map, DoorElementId = elementId, Instance = instance, Price = price,
             };
-            await SendAsync(stream, Op.Khr, HouseProtocol.BuildSaleWindow(true, Houses.HouseIdOf(map, elementId),
-                                                                          instance, price));
+            await session.SendAsync(new Game.PurchasableDialogEvent(Houses.HouseIdOf(map, elementId),
+                instance, Game.PurchasableDialogAction.Buy, price));
         }
 
         /// <summary>
-        /// The buyer's yes: jal { f1: price }, seen from the client at the palace of the Lacs
-        /// enchantés. jal is also the owner's kick, with a character for its number, so it is taken
-        /// as the yes ONLY with a buyer's window open and only when its number is the price that
-        /// window showed: a kick cannot buy a house by accident. jad is taken the same way.
+        /// The buyer's yes settles the still-open offer at the price shown, once.
         /// </summary>
-        public static async Task<bool> BuyAsync(GameSession session, byte[] payload, string opcode)
+        internal static async Task<bool> ConfirmPurchaseAsync(GameSession session, long offered)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            var dialog = OpenDialog(DialogKind.Purchase);
-            if (dialog == null || dialog.Answered) return false;
-
-            byte[]? body = ConnectionProtocol.ReadPayload(payload, opcode);
-            if (body == null) return false;
-            long offered = 0;
-            foreach (var field in ProtoMessage.Parse(body).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) offered = field.VarIntValue;
-            }
-            if (offered != dialog.Price) return false;
+            var dialog = OpenDialog(session, DialogKind.Purchase);
+            if (dialog == null || dialog.Answered || offered != dialog.Price) return false;
 
             dialog.Answered = true;
             if (!Houses.TryGetDoor(dialog.DoorMapId, dialog.DoorElementId, out var door)) return true;
 
-            var state = SessionContext.State;
-            long buyer = SessionContext.Current.AccountId;
+            var state = session.State;
+            long buyer = session.AccountId;
             var (done, why) = await HouseStore.BuyAsync(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, door.Price,
                                                         buyer, state.CharacterId, state.Kamas, dialog.Price);
             if (done == null)
@@ -878,24 +859,24 @@ namespace Jondo.Unity.Server.Handlers
                 if (message.HasValue)
                 {
                     int type = why == HouseStore.Refusal.SellerBankFull ? InfoMessages.Info : InfoMessages.Warning;
-                    await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(type, message.Value));
+                    await session.SendAsync(new Game.TextInformationEvent((Game.TextInformationType)type, message.Value, []));
                 }
-                await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.SaleClosed));
+                await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogPurchasable));
                 Console.WriteLine($"[Houses] {state.CharacterId} could not buy {door.MapId}/{door.ElementId}/{dialog.Instance}: {why}.");
                 return true;
             }
 
             state.Kamas = done.BuyerKamas;
-            await SendAsync(stream, Op.Ivf, ConnectionProtocol.BuildKamas(done.BuyerKamas));
+            await session.SendAsync(new Game.KamasUpdateEvent(done.BuyerKamas));
             // The buyer's line in the chat, the client's own «Has perdido {0} kamas.»: it has no
             // sentence of its own for a house bought.
-            await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildSystemMessage(InfoMessages.KamasLost,
-                done.Price.ToString(CultureInfo.InvariantCulture)));
+            await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.KamasLost,
+                [done.Price.ToString(CultureInfo.InvariantCulture)]));
 
             var house = HouseStore.Of(door.MapId, door.ElementId, dialog.Instance);
-            await SendDoorAndPlaqueAsync(stream, door, house, buyer);
+            await SendDoorAndPlaqueAsync(session, door, house);
             await SendAccountHousesAsync(session);
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.SaleClosed));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogPurchasable));
 
             await TellTheStreetAsync(door, house);
             if (done.SellerAccountId > 0) await TellTheSellerAsync(done, state.CharacterName);
@@ -951,18 +932,18 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Codes ──────────────────────────────────────────────────────────────
 
         /// <summary>"Modificar el código" on one's own door: the owner's keypad, kia { f3: 8 }.</summary>
-        private static async Task OpenDoorKeypadAsync(NetworkStream? stream, int elementId, int skillId, int instance)
+        private static async Task OpenDoorKeypadAsync(GameSession session, int elementId, int skillId, int instance)
         {
-            long map = SessionContext.State.MapId;
+            long map = session.MapId;
             var house = HouseStore.Of(map, elementId, instance);
-            if (!IsOwner(house)) return;
+            if (!house.Owned || house.AccountId != session.AccountId) return;
 
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(elementId, skillId, SessionContext.State.CharacterId));
-            SessionContext.State.HouseDialog = new Dialog
+            await StartedAsync(session, elementId, skillId);
+            session.State.HouseDialog = new Dialog
             {
-                Kind = DialogKind.DoorCode, DoorMapId = map, DoorElementId = elementId, Instance = instance,
+                Kind = DialogKind.DoorCode, OpenedOn = map, DoorMapId = map, DoorElementId = elementId, Instance = instance,
             };
-            await SendAsync(stream, Op.Kia, HouseProtocol.BuildCodeKeypad(toGetIn: false));
+            await KeypadAsync(session, Game.LockableCodeDialogAction.Change);
         }
 
         /// <summary>
@@ -970,37 +951,36 @@ namespace Jondo.Unity.Server.Handlers
         /// chest's: khu, kld 2. No f1 -- Accept with nothing typed -- takes the code off. False
         /// when no owner's keypad is open.
         /// </summary>
-        public static async Task<bool> ChangeCodeAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task<bool> ChangeCodeAsync(GameSession session, string code)
         {
-            var dialog = OpenDialog(DialogKind.DoorCode, DialogKind.ChestCode);
+            using var context = SessionContext.Push(session); // Street audiences use SessionRegistry.OnMap.
+            var dialog = OpenDialog(session, DialogKind.DoorCode, DialogKind.ChestCode);
             if (dialog == null || dialog.Answered) return false;
 
-            byte[]? khv = ConnectionProtocol.ReadPayload(payload, Op.Khv);
-            string code = khv == null ? "" : TextOf(khv);
             dialog.Answered = true;
-            SessionContext.State.HouseDialog = null;
+            session.State.HouseDialog = null;
 
-            long account = SessionContext.Current.AccountId;
+            long account = session.AccountId;
             if (dialog.Kind == DialogKind.DoorCode)
             {
                 if (await HouseStore.SetAccessCodeAsync(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, account, code)
                     && Houses.TryGetDoor(dialog.DoorMapId, dialog.DoorElementId, out var door))
                 {
                     var house = HouseStore.Of(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance);
-                    await SendDoorAndPlaqueAsync(stream, door, house, account);
-                    await SendAsync(stream, Op.Khu, HouseProtocol.BuildCodeResult(wrong: false));
+                    await SendDoorAndPlaqueAsync(session, door, house);
+                    await session.SendAsync(new Game.LockableCodeResultEvent(Game.LockableCodeResult.Unlocked));
                     await TellTheStreetAsync(door, house);
                     Console.WriteLine($"[Houses] {dialog.DoorMapId}/{dialog.DoorElementId}: access code {(code.Length == 0 ? "removed" : "set")}.");
                 }
             }
             else if (await HouseStore.SetChestCodeAsync(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, dialog.ChestElementId, account, code))
             {
-                await SendAsync(stream, Op.Khu, HouseProtocol.BuildCodeResult(wrong: false));
+                await session.SendAsync(new Game.LockableCodeResultEvent(Game.LockableCodeResult.Unlocked));
                 Console.WriteLine($"[Houses] Chest {dialog.ChestElementId} of {dialog.DoorMapId}/{dialog.DoorElementId}: " +
                                   $"code {(code.Length == 0 ? "removed" : "set")}.");
             }
 
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.CodeClosed));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogLockable));
             return true;
         }
 
@@ -1011,36 +991,41 @@ namespace Jondo.Unity.Server.Handlers
         /// modificado», or «sin código» for one taken off, so it is not sent for a code typed right.
         /// False when no stranger's keypad is open.
         /// </summary>
-        public static async Task<bool> UseCodeAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task<bool> UseCodeAsync(GameSession session, string typed)
         {
-            var dialog = OpenDialog(DialogKind.EnterCode, DialogKind.ChestKeypad);
+            var dialog = OpenDialog(session, DialogKind.EnterCode, DialogKind.ChestKeypad);
             if (dialog == null || dialog.Answered) return false;
 
-            byte[]? khw = ConnectionProtocol.ReadPayload(payload, Op.Khw);
-            string typed = khw == null ? "" : TextOf(khw);
             dialog.Answered = true;
-            SessionContext.State.HouseDialog = null;
+            session.State.HouseDialog = null;
 
-            bool right = dialog.Kind == DialogKind.EnterCode
-                ? CodeOpens(HouseStore.Of(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance), MyGuildId(), typed)
-                : HouseStore.Matches(HouseStore.ChestCodeOf(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, dialog.ChestElementId), typed);
+            var house = HouseStore.Of(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance);
+            bool right;
+            if (dialog.Kind == DialogKind.EnterCode) right = CodeOpens(house, GuildIdOf(session), typed);
+            else
+            {
+                var code = HouseStore.ChestCodeOf(dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, dialog.ChestElementId);
+                right = HouseOf(session.State) == (dialog.DoorMapId, dialog.DoorElementId, dialog.Instance) && house.Owned
+                    && ChestAccessFor(house, session.AccountId, GuildIdOf(session), code) != ChestAccess.Refused
+                    && HouseStore.Matches(code, typed);
+            }
 
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(HouseProtocol.CodeClosed));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogLockable));
             if (!right)
             {
-                await SendAsync(stream, Op.Khu, HouseProtocol.BuildCodeResult(wrong: true));
-                Console.WriteLine($"[Houses] {SessionContext.State.CharacterId} typed a wrong code at {dialog.DoorMapId}/{dialog.DoorElementId}.");
+                await session.SendAsync(new Game.LockableCodeResultEvent(Game.LockableCodeResult.CodeError));
+                Console.WriteLine($"[Houses] {session.CharacterId} typed a wrong code at {dialog.DoorMapId}/{dialog.DoorElementId}.");
                 return true;
             }
 
             if (dialog.Kind == DialogKind.EnterCode)
             {
-                if (SessionContext.State.MapId == dialog.DoorMapId && Houses.TryGetDoor(dialog.DoorMapId, dialog.DoorElementId, out var door))
-                    await GoInsideAsync(stream, door, dialog.Instance);
+                if (session.MapId == dialog.DoorMapId && Houses.TryGetDoor(dialog.DoorMapId, dialog.DoorElementId, out var door))
+                    await GoInsideAsync(session, door, dialog.Instance);
             }
             else
             {
-                await OpenChestAsync(stream, dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, dialog.ChestElementId);
+                await OpenChestAsync(session, dialog.DoorMapId, dialog.DoorElementId, dialog.Instance, dialog.ChestElementId);
             }
             return true;
         }
@@ -1093,7 +1078,7 @@ namespace Jondo.Unity.Server.Handlers
                     await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NoShareWhileOnSale));
                     return true;
                 }
-                guildId = MyGuildId();
+                guildId = GuildIdOf(session);
                 if (guildId == 0) return true;
             }
             long before = house.GuildId;
@@ -1110,26 +1095,21 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// jal { f1: character }: the owner throws somebody out of his house. He goes out through
+        /// The owner throws somebody out of his house. He goes out through
         /// the door he came in by, told «{0} te ha echado de su casa...» (0/18).
         /// </summary>
-        public static async Task<bool> KickAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task<bool> KickAsync(GameSession actor, long target)
         {
-            byte[]? jal = ConnectionProtocol.ReadPayload(payload, Op.Jal);
-            if (jal == null) return false;
-            long target = VarOf(jal, 1);
-            var mine = CurrentHouse();
-            if (mine.MapId == 0 || target == SessionContext.State.CharacterId) return true;
-            if (!IsOwner(HouseStore.Of(mine.MapId, mine.ElementId, mine.Instance))) return true;
+            var mine = HouseOf(actor.State);
+            if (mine.MapId == 0 || target == actor.CharacterId) return true;
+            var house = HouseStore.Of(mine.MapId, mine.ElementId, mine.Instance);
+            if (!house.Owned || house.AccountId != actor.AccountId) return true;
 
             var session = SessionRegistry.FindByCharacter(target);
             if (session == null || HouseOf(session.State) != mine) return true;
-            string owner = SessionContext.State.CharacterName;
-            using (SessionContext.Push(session))
-            {
-                await GoOutAsync(session.Stream);
-                await SendAsync(session.Stream, Op.Lqn, ConnectionProtocol.BuildSystemMessage(ThrownOut, owner));
-            }
+            string owner = actor.State.CharacterName;
+            await GoOutAsync(session);
+            await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(ThrownOut, owner)));
             Console.WriteLine($"[Houses] {owner} throws {target} out of the house {mine.MapId}/{mine.ElementId}/{mine.Instance}.");
             return true;
         }
@@ -1143,21 +1123,13 @@ namespace Jondo.Unity.Server.Handlers
             return 0;
         }
 
-        private static string TextOf(byte[] body)
-        {
-            foreach (var field in ProtoMessage.Parse(body).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2) return System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
-            return "";
-        }
-
         // ─── The chest ──────────────────────────────────────────────────────────
 
         /// <summary>A house chest was used: 104 opens it, 105 is the owner's keypad for its lock.</summary>
-        public static async Task UseChestAsync(NetworkStream? stream, RegisteredInteractive chest, InteractiveAction action)
+        public static async Task UseChestAsync(GameSession session, RegisteredInteractive chest, InteractiveAction action)
         {
-            if (!Contains(VisibleActions(chest, SessionContext.Current.AccountId), action))
+            using var context = SessionContext.Push(session); // VisibleActions resolves the viewer's current house.
+            if (!Contains(VisibleActions(chest, session.AccountId), action))
             {
                 Console.WriteLine($"[Houses] Skill {action.SkillId} of chest {chest.Element.Id} is not offered to this character.");
                 return;
@@ -1169,52 +1141,51 @@ namespace Jondo.Unity.Server.Handlers
             if (!house.Owned) return;
             bool mine = IsOwner(house);
 
-            await SendAsync(stream, Op.Iwn, ConnectionProtocol.BuildElementInUse(
-                chest.Element.Id, action.SkillId, SessionContext.State.CharacterId));
+            await StartedAsync(session, chest.Element.Id, action.SkillId);
 
             if (action.SkillId == Houses.ChestLockSkill)
             {
-                SessionContext.State.HouseDialog = new Dialog
+                session.State.HouseDialog = new Dialog
                 {
-                    Kind = DialogKind.ChestCode, DoorMapId = doorMap, DoorElementId = doorElement, Instance = instance,
+                    Kind = DialogKind.ChestCode, OpenedOn = session.MapId, DoorMapId = doorMap, DoorElementId = doorElement, Instance = instance,
                     ChestElementId = chest.Element.Id,
                 };
-                await SendAsync(stream, Op.Kia, HouseProtocol.BuildCodeKeypad(toGetIn: false));
+                await KeypadAsync(session, Game.LockableCodeDialogAction.Change);
                 return;
             }
 
             // A guild may open it, or be kept from it; a locked chest asks anybody else its code,
             // as a locked door does: an inference.
-            var access = ChestAccessFor(house, SessionContext.Current.AccountId, MyGuildId(),
+            var access = ChestAccessFor(house, session.AccountId, GuildIdOf(session),
                                         HouseStore.ChestCodeOf(doorMap, doorElement, instance, chest.Element.Id));
             if (access == ChestAccess.Refused)
             {
-                await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ChestRefused));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, ChestRefused, []));
                 return;
             }
             if (!mine && access == ChestAccess.Keypad)
             {
-                SessionContext.State.HouseDialog = new Dialog
+                session.State.HouseDialog = new Dialog
                 {
-                    Kind = DialogKind.ChestKeypad, DoorMapId = doorMap, DoorElementId = doorElement, Instance = instance,
+                    Kind = DialogKind.ChestKeypad, OpenedOn = session.MapId, DoorMapId = doorMap, DoorElementId = doorElement, Instance = instance,
                     ChestElementId = chest.Element.Id,
                 };
-                await SendAsync(stream, Op.Kia, HouseProtocol.BuildCodeKeypad(toGetIn: true));
+                await KeypadAsync(session, Game.LockableCodeDialogAction.Use);
                 return;
             }
 
-            await OpenChestAsync(stream, doorMap, doorElement, instance, chest.Element.Id);
+            await OpenChestAsync(session, doorMap, doorElement, instance, chest.Element.Id);
         }
 
         /// <summary>kci { 100, 4 } and what is inside: frames 8-9 of the house chest capture.</summary>
-        private static Task OpenChestAsync(NetworkStream? stream, long doorMap, int doorElement, int instance, int chestElement)
-            => StorageHandler.OpenAsync(stream, new StorageHandler.Window
+        private static Task OpenChestAsync(GameSession session, long doorMap, int doorElement, int instance, int chestElement)
+            => StorageHandler.OpenAsync(session, new StorageHandler.Window
             {
                 Kind = StorageHandler.Kind.HouseChest,
                 Place = StorageStacks.HouseChest(doorMap, doorElement, instance, chestElement),
-                MapId = SessionContext.State.MapId,
+                MapId = session.MapId,
                 ElementId = chestElement,
-            }, StorageProtocol.BuildHouseChestOpened());
+            }, new Game.ExchangeStartedWithStorageEvent(StorageProtocol.ChestSlots, Game.ExchangeType.Storage));
 
         /// <summary>1/600 "No se pueden depositar kamas en un cofre de casa."</summary>
         public const int NoKamasInHouseChest = 600;
@@ -1239,30 +1210,30 @@ namespace Jondo.Unity.Server.Handlers
         /// without an answer gets its kld (3 the sale's, 2 a keypad's: an inference for a window
         /// nobody closed in the captures). False when none is open.
         /// </summary>
-        public static async Task<bool> CloseDialogAsync(NetworkStream? stream)
+        public static async Task<bool> CloseDialogAsync(GameSession session)
         {
-            var dialog = OpenDialog();
+            var dialog = OpenDialog(session);
             if (dialog == null) return false;
 
-            SessionContext.State.HouseDialog = null;
+            session.State.HouseDialog = null;
             if (!dialog.Answered)
             {
-                int reason = dialog.Kind == DialogKind.Sale || dialog.Kind == DialogKind.Purchase
-                    ? HouseProtocol.SaleClosed
-                    : HouseProtocol.CodeClosed;
-                await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(reason));
+                var type = dialog.Kind is DialogKind.Sale or DialogKind.Purchase ? Game.DialogType.DialogPurchasable : Game.DialogType.DialogLockable;
+                await session.SendAsync(new Game.DialogLeaveEvent(type));
             }
             return true;
         }
 
         // ─── Wire ───────────────────────────────────────────────────────────────
 
+        private static Task StartedAsync(GameSession session, int element, int skill)
+            => session.SendAsync(InteractiveUseMessages.Started(session, element, skill));
+
+        private static Task KeypadAsync(GameSession session, Game.LockableCodeDialogAction action)
+            => session.SendAsync(new Game.LockableShowCodeDialogEvent(action, HouseStore.CodeLength));
+
         private static Task SendAsync(NetworkStream? stream, string opcode, byte[] body)
             => StorageHandler.SendAsync(stream, opcode, body);
 
-        private static Task WriteAsync(NetworkStream? stream, byte[] frame)
-            => stream != null
-                ? Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame)
-                : SessionContext.Current.SendAsync(frame);
     }
 }

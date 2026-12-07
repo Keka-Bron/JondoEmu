@@ -809,9 +809,6 @@ public static class Op
     /// </summary>
     public const string Iwm = "iwm";
 
-    /// <summary>It has just been harvested: { f1: element, f3: skill }.</summary>
-    public const string Iwi = "iwi";
-
     /// <summary>What was gathered in this pass: { f1: item, f2: quantity }.</summary>
     public const string Itn = "itn";
 
@@ -1033,13 +1030,10 @@ public static class Op
     /// <summary>Client to server: the sale window's answer, { f1: price, f2: instance, f3: on sale }.</summary>
     public const string Jan = "jan";
 
-    /// <summary>
-    /// Client to server, { f1: int64 }: the buyer's yes, the price. The client's house frame (equ)
-    /// sends it on the purchase window's event; see HouseHandler.BuyAsync.
-    /// </summary>
+    /// <summary>HouseKickRequest: the owner expels the specified player from this copy.</summary>
     public const string Jad = "jad";
 
-    /// <summary>Client to server, { f1: character }: the owner throws somebody out of his house (equ, on daz).</summary>
+    /// <summary>HouseBuyRequest: confirm the offered price.</summary>
     public const string Jal = "jal";
 
     /// <summary>Client to server, { f3: house, f4: instance }: the guild house window asks a house's guild rights (equ, on dba).</summary>

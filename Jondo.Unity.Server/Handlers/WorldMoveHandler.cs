@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -63,10 +64,8 @@ namespace Jondo.Unity.Server.Handlers
         /// actor falls back to when nothing has told the client otherwise — and nothing had,
         /// because we never confirmed the walk.
         ///
-        /// The path travels back as the client sent it, cell by cell, which is not what the real
-        /// server does: it expands the straight runs into every cell walked. Ours is the client's
-        /// own keyframes, and since the client has already walked them it has nothing left to
-        /// interpolate.
+        /// The request contains only turns; the event contains every cell walked. Clients time
+        /// one crossing per pair of cells and choose their gait from the expanded path length.
         /// </summary>
         public static async Task ConfirmMovementAsync(GameSession session, MapMovementRequest request)
         {
@@ -112,10 +111,8 @@ namespace Jondo.Unity.Server.Handlers
                 return new();
             }
 
-            // Each step carries its cell in the low twelve bits and the way the character is
-            // facing on that step above them.
-            var cells = new List<int>();
-            foreach (int step in steps) cells.Add(step & 0xFFF);
+            var cells = ExpandRoleplayPath(steps);
+            if (cells.Count == 0) return cells;
 
             long last = steps[steps.Count - 1];
             int cell = (int)(last & 0xFFF);
@@ -127,6 +124,34 @@ namespace Jondo.Unity.Server.Handlers
             state.PendingMovementCellId = cell;
             DatabaseManager.SaveCurrentCharacter();
 
+            return cells;
+        }
+
+        // Clockwise from visual east, in MapGeometry's (x, y) coordinates. Roleplay
+        // permits all eight directions, unlike the four-neighbour combat pathfinder.
+        private static readonly (int X, int Y)[] RunSteps =
+            [(1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1)];
+
+        private static List<int> ExpandRoleplayPath(IReadOnlyList<int> keys)
+        {
+            int cell = keys[0] & 0xFFF;
+            if (!MapGeometry.IsValid(cell)) return [];
+            var cells = new List<int> { cell };
+            for (int i = 1; i < keys.Count; i++)
+            {
+                // The previous key labels the outgoing run. The final key's direction
+                // is only the arrival facing; it never adds another step.
+                int direction = keys[i - 1] >> 12, end = keys[i] & 0xFFF;
+                if ((uint)direction >= RunSteps.Length || !MapGeometry.IsValid(end)) return [];
+                var (dx, dy) = RunSteps[direction];
+                var (x, y) = MapGeometry.CellToPoint(cell);
+                while (cell != end)
+                {
+                    cell = MapGeometry.PointToCell(x += dx, y += dy);
+                    if (!MapGeometry.IsValid(cell) || cells.Count >= MapGeometry.MaxCells) return [];
+                    cells.Add(cell);
+                }
+            }
             return cells;
         }
 
@@ -183,9 +208,9 @@ namespace Jondo.Unity.Server.Handlers
             // A plate of a gate that wants characters on all its plates at once.
             await Managers.PlateGates.SteppedAsync(mapId, cellId);
             // A puzzle's cell: the lockpick under the vent, a riddle's numbered tiles.
-            if (await PuzzleHandler.SteppedAsync(stream, mapId, cellId))
+            if (await PuzzleHandler.SteppedAsync(session, mapId, cellId))
                 return;
-            if (await AlmanaxTempleHandler.WalkAsync(stream, mapId, cellId))
+            if (await AlmanaxTempleHandler.WalkAsync(session, mapId, cellId))
                 return;
             if (!Managers.TeleportManager.TryGetCellTrigger(mapId, cellId, out var found))
                 return;
@@ -201,7 +226,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
 
             int landed = await TeleportHandler.ToMapAsync(
-                stream, route.DestinationMapId, route.DestinationCellId);
+                session, route.DestinationMapId, route.DestinationCellId);
             if (landed >= 0)
             {
                 Console.WriteLine($"[Teleport] Cell {cellId}, element {route.ElementId}: " +

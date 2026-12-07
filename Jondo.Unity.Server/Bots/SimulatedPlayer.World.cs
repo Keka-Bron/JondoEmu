@@ -111,7 +111,7 @@ namespace Jondo.Unity.Server.Bots
             {
                 using (await session.EnterTurnAsync())
                 using (SessionContext.Push(session))
-                    await TeleportHandler.ToMapAsync(session.Stream!, post.Map, post.Cell);
+                    await TeleportHandler.ToMapAsync(session, post.Map, post.Cell);
                 return;
             }
             if (session.State.CellId != post.Cell) await WalkToAsync(session, post.Cell, stop);
@@ -304,9 +304,7 @@ namespace Jondo.Unity.Server.Bots
 
             await WalkNextToAsync(session, resource.Cell, stop);
             if (session.State.MapId != map) return false;
-            await SendAsync(Op.Iwo, Pb.New()
-                .Var(1, Interactives.SkillInstanceOf(resource.ElementId))
-                .Var(2, resource.ElementId).Build());
+            await UseInteractiveAsync(Interactives.SkillInstanceOf(resource.ElementId), resource.ElementId);
             await Task.Delay(TimeSpan.FromSeconds(Resources.GatherTenths / 10.0 + 1), stop);
             return true;
         }

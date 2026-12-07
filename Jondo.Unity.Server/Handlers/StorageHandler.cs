@@ -6,13 +6,14 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
     /// A storage window open at a house chest, a bin or a guild chest: items in and out, and
     /// closing. The bank and the haven bag chest have their own handlers; the haven bag's moves go
-    /// through <see cref="MoveAsync(NetworkStream?, StorageStacks.Place, int, long, bool)"/> too.
+    /// through <see cref="MoveAsync(GameSession, StorageStacks.Place, int, long, bool)"/> too.
     /// </summary>
     /// <remarks>
     /// <para>
@@ -60,53 +61,54 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The window this session has open, if it is still on its map.</summary>
-        public static Window? Current
-        {
-            get
-            {
-                var window = SessionContext.State.Storage;
-                return window != null && window.MapId == SessionContext.State.MapId ? window : null;
-            }
-        }
+        internal static Window? CurrentFor(GameSession session) => session.State.Storage is { } window && window.MapId == session.MapId ? window : null;
+        public static Window? Current => CurrentFor(SessionContext.Current);
 
         public static bool IsOpen => Current != null;
 
         /// <summary>Opens the window: kci (or what the kind opens with, already sent) and the content.</summary>
-        public static async Task OpenAsync(NetworkStream? stream, Window window, byte[]? opened)
+        public static async Task OpenAsync(GameSession session, Window window, Game.ExchangeStartedWithStorageEvent? opened)
         {
-            SessionContext.State.Storage = window;
-            if (opened != null) await SendAsync(stream, Op.Kci, opened);
-            await SendAsync(stream, Op.Iwb, ConnectionProtocol.BuildStorageContent(StorageStacks.ItemsOf(window.Place)));
+            session.State.Storage = window;
+            session.State.IsChestOpen = false;
+            if (opened != null) await session.SendAsync(opened);
+            await session.SendAsync(InventoryMessages.FromCatalogue.Storage(StorageStacks.ItemsOf(window.Place)));
         }
 
         /// <summary>
         /// kla with a window open: khd { f3: 11 }, what the house chest (frames 20-21), the bin
         /// (83-84) and the guild chest (68-69) all answer. False when none is open.
         /// </summary>
-        public static async Task<bool> CloseAsync(NetworkStream? stream)
+        public static async Task<bool> CloseAsync(GameSession session)
         {
-            var window = SessionContext.State.Storage;
+            var window = session.State.Storage;
             if (window == null) return false;
 
-            SessionContext.State.Storage = null;
-            await SendAsync(stream, Op.Khd, ConnectionProtocol.BuildStorageClosed());
-            if (window.Kind == Kind.GuildChest) await GuildChestHandler.ViewersChangedAsync(window, SessionContext.Current.Id);
+            session.State.Storage = null;
+            await session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
+            if (window.Kind == Kind.GuildChest) await GuildChestHandler.ViewersChangedAsync(window, session);
             return true;
         }
 
         /// <summary>kcr with a window open. False when none is, so the next window in line gets it.</summary>
-        public static async Task<bool> MoveAsync(NetworkStream? stream, byte[] payload)
+        public static async Task<bool> MoveAsync(GameSession session, byte[] payload)
         {
-            var window = Current;
+            if (!ReadMove(payload, out int quantity, out long uid)) return CurrentFor(session) != null;
+            return await MoveInWindowAsync(session, quantity, uid);
+        }
+
+        internal static async Task<bool> MoveInWindowAsync(GameSession session, int quantity, long uid)
+        {
+            var window = CurrentFor(session);
             if (window == null) return false;
+            if (quantity is 0 or int.MinValue || uid <= 0) return true;
 
-            if (!ReadMove(payload, out int quantity, out long uid)) return true;
-
-            if (window.Kind == Kind.GuildChest && !await GuildChestHandler.MayMoveAsync(stream, window, quantity > 0, uid))
+            using var context = SessionContext.Push(session); // Guild logging and item lookup use Equipment.
+            if (window.Kind == Kind.GuildChest && !await GuildChestHandler.MayMoveAsync(session, window, quantity > 0, uid))
                 return true;
 
             var logged = window.Kind == Kind.GuildChest ? GuildChestHandler.ItemOfMove(window, quantity, uid) : null;
-            if (await MoveAsync(stream, window.Place, quantity, uid, goneFirst: false) && logged != null)
+            if (await MoveAsync(session, window.Place, quantity, uid, goneFirst: false) && logged != null)
                 GuildChestHandler.LogMove(window, quantity, uid, logged.Value);
             return true;
         }
@@ -114,81 +116,33 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The windows' transfer buttons at the haven bag chest, a house chest, a bin or the guild
         /// chest, the same messages as at the bank (BankHandler.TransferAsync): kez everything into
-        /// the storage, kgx what it has already, kdd { 1 the stacks, 2 how many } a selection, kcg
+        /// the storage, kgx what it has already, kdd { 1 the stacks } a selection, kcg
         /// everything out, kck out what the bag has already and kcz { 2 the stacks } a selection
         /// out -- «Transférer les objets visibles» from the storage's side. They reached the bank alone, which
         /// was not open, and nothing moved. Each stack moves as a kcr would move it, the guild
         /// chest's rights asked for each. False when no storage is open.
         /// </summary>
-        public static async Task<bool> TransferAsync(NetworkStream? stream, byte[] payload, string op)
+        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request)
         {
-            var window = Current;
-            bool havenBag = window == null && ChestHandler.IsOpen;
+            using var context = SessionContext.Push(session); // Equipment and guild logs.
+            var window = CurrentFor(session);
+            bool havenBag = window == null && session.State.IsChestOpen;
             if (window == null && !havenBag) return false;
-            var place = window?.Place ?? StorageStacks.HavenBag(SessionContext.State.CharacterId);
+            var place = window?.Place ?? StorageStacks.HavenBag(session.CharacterId);
 
-            var bag = Equipment.All.Where(i => i.Position == Equipment.Bag).ToList();
-            var stored = StorageStacks.ItemsOf(place);
-            List<(long Uid, int Quantity)> moves;
-            switch (op)
-            {
-                case "kez":
-                    moves = bag.Select(i => (i.Uid, i.Quantity)).ToList();
-                    break;
-                case "kgx":
-                {
-                    var there = stored.Select(i => i.Gid).ToHashSet();
-                    moves = bag.Where(i => there.Contains(i.Template)).Select(i => (i.Uid, i.Quantity)).ToList();
-                    break;
-                }
-                case "kcg":
-                    moves = stored.Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                case "kck":
-                {
-                    var inBag = bag.Select(i => i.Template).ToHashSet();
-                    moves = stored.Where(i => inBag.Contains(i.Gid)).Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                }
-                case "kdd":
-                {
-                    byte[]? kdd = ConnectionProtocol.ReadPayload(payload, "kdd");
-                    if (kdd == null) return true;
-                    var fields = ProtoMessage.Parse(kdd).Fields;
-                    var uids = BankHandler.PackedOrSingle(fields, 1);
-                    var quantities = BankHandler.PackedOrSingle(fields, 2);
-                    var byUid = bag.ToDictionary(i => i.Uid);
-                    moves = new List<(long, int)>();
-                    for (int k = 0; k < uids.Count; k++)
-                    {
-                        if (!byUid.TryGetValue(uids[k], out var item)) continue;
-                        moves.Add((item.Uid, k < quantities.Count && quantities[k] > 0 ? (int)Math.Min(quantities[k], item.Quantity) : item.Quantity));
-                    }
-                    break;
-                }
-                case "kcz":
-                {
-                    byte[]? kcz = ConnectionProtocol.ReadPayload(payload, "kcz");
-                    if (kcz == null) return true;
-                    var uids = BankHandler.PackedOrSingle(ProtoMessage.Parse(kcz).Fields, 2).ToHashSet();
-                    moves = stored.Where(i => uids.Contains(i.Uid)).Select(i => (i.Uid, -i.Quantity)).ToList();
-                    break;
-                }
-                default:
-                    return false;
-            }
+            var moves = StorageTransfers.Plan(session, request, () => StorageStacks.ItemsOf(place));
 
             int moved = 0;
             foreach (var (uid, quantity) in moves)
             {
-                if (window?.Kind == Kind.GuildChest && !await GuildChestHandler.MayMoveAsync(stream, window, quantity > 0, uid))
+                if (window?.Kind == Kind.GuildChest && !await GuildChestHandler.MayMoveAsync(session, window, quantity > 0, uid))
                     continue;
                 var logged = window?.Kind == Kind.GuildChest ? GuildChestHandler.ItemOfMove(window, quantity, uid) : null;
-                if (!await MoveAsync(stream, place, quantity, uid, goneFirst: havenBag)) continue;
+                if (!await MoveAsync(session, place, quantity, uid, goneFirst: havenBag)) continue;
                 moved++;
                 if (logged != null) GuildChestHandler.LogMove(window!, quantity, uid, logged.Value);
             }
-            Console.WriteLine($"[Storage] {SessionContext.State.CharacterName}: {op}, {moved} of {moves.Count} stack(s) moved in {place}.");
+            Console.WriteLine($"[Storage] {session.State.CharacterName}: {moved} of {moves.Count} stack(s) moved in {place}.");
             return true;
         }
 
@@ -216,11 +170,14 @@ namespace Jondo.Unity.Server.Handlers
         /// Moves <paramref name="quantity"/> units -- positive into the storage, negative out of
         /// it -- and tells the client, in the order its storage uses. False when nothing moved.
         /// </summary>
-        internal static async Task<bool> MoveAsync(NetworkStream? stream, StorageStacks.Place place,
+        internal static async Task<bool> MoveAsync(GameSession session, StorageStacks.Place place,
                                                    int quantity, long uid, bool goneFirst)
         {
-            long character = SessionContext.State.CharacterId;
+            using var context = SessionContext.Push(session); // Equipment and the legacy inventory mirror.
+            long character = session.CharacterId;
 
+            if (quantity is 0 or int.MinValue || uid <= 0) return false;
+            var items = InventoryMessages.FromCatalogue;
             if (quantity > 0)
             {
                 var deposit = StorageStacks.Put(place, character, uid, quantity);
@@ -233,16 +190,16 @@ namespace Jondo.Unity.Server.Handlers
                 Equipment.Remove(deposit.FromUid, deposit.Moved);
                 RefreshLegacyInventory(character);
 
-                byte[] arrived = ConnectionProtocol.BuildItemArrived(1, deposit.InStorage);
-                (string opcode, byte[] body) left = deposit.LeftInBag == 0
-                    ? (Op.Ium, ConnectionProtocol.BuildItemGone(deposit.FromUid))
-                    : (Op.Ivj, ConnectionProtocol.BuildItemQuantity(deposit.FromUid, deposit.LeftInBag));
+                var arrived = new Game.StorageObjectUpdateEvent(items.StoredItem(deposit.InStorage));
+                int from = checked((int)deposit.FromUid);
+                Game.GameEvent left = deposit.LeftInBag == 0 ? new Game.ObjectDeletedEvent(from)
+                    : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(from, deposit.LeftInBag), []);
 
-                if (!goneFirst) await SendAsync(stream, Op.Itd, arrived);
-                await SendAsync(stream, left.opcode, left.body);
-                if (goneFirst) await SendAsync(stream, Op.Itd, arrived);
+                if (!goneFirst) await session.SendAsync(arrived);
+                await session.SendAsync(left);
+                if (goneFirst) await session.SendAsync(arrived);
 
-                await TellOthersAsync(place, Op.Itd, arrived);
+                await TellOthersAsync(session, place, arrived);
             }
             else
             {
@@ -257,38 +214,37 @@ namespace Jondo.Unity.Server.Handlers
                               withdrawal.InBag.Effects);
                 RefreshLegacyInventory(character);
 
-                (string opcode, byte[] body) arrived = withdrawal.Merged
-                    ? (Op.Ivj, ConnectionProtocol.BuildItemQuantity(withdrawal.InBag.Uid, withdrawal.InBag.Quantity))
-                    : (Op.Iua, ConnectionProtocol.BuildItemArrived(3, withdrawal.InBag));
-                (string opcode, byte[] body) left = withdrawal.LeftInStorage == null
-                    ? (Op.Itc, ConnectionProtocol.BuildItemGone(withdrawal.FromUid))
-                    : (Op.Itd, ConnectionProtocol.BuildItemArrived(1, withdrawal.LeftInStorage));
+                Game.GameEvent arrived = withdrawal.Merged
+                    ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), [])
+                    : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, items.StoredItem(withdrawal.InBag));
+                Game.GameEvent left = withdrawal.LeftInStorage == null
+                    ? new Game.StorageObjectRemovedEvent(checked((int)withdrawal.FromUid))
+                    : new Game.StorageObjectUpdateEvent(items.StoredItem(withdrawal.LeftInStorage));
 
-                if (!goneFirst) await SendAsync(stream, arrived.opcode, arrived.body);
-                await SendAsync(stream, left.opcode, left.body);
-                if (goneFirst) await SendAsync(stream, arrived.opcode, arrived.body);
+                if (!goneFirst) await session.SendAsync(arrived);
+                await session.SendAsync(left);
+                if (goneFirst) await session.SendAsync(arrived);
 
-                await TellOthersAsync(place, left.opcode, left.body);
+                await TellOthersAsync(session, place, left);
             }
 
-            await SendAsync(stream, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State)));
+            await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)),
+                checked((int)ConnectionProtocol.Capacity(session.State))));
             return true;
         }
 
         /// <summary>The storage's side of a move, to everybody else who has that storage open.</summary>
-        private static async Task TellOthersAsync(StorageStacks.Place place, string opcode, byte[] body)
+        private static async Task TellOthersAsync(GameSession actor, StorageStacks.Place place, Game.GameEvent update)
         {
-            byte[]? frame = null;
             foreach (var session in SessionRegistry.InWorld())
             {
-                if (session.Id == SessionContext.Current.Id) continue;
+                if (session.Id == actor.Id) continue;
                 var window = session.State.Storage;
                 if (window == null || window.MapId != session.State.MapId || window.Place.Key != place.Key) continue;
 
-                frame ??= ConnectionProtocol.Push(opcode, body);
                 try
                 {
-                    await session.SendAsync(frame).ConfigureAwait(false);
+                    await session.SendAsync(update).ConfigureAwait(false);
                 }
                 catch (Exception ex)
                 {

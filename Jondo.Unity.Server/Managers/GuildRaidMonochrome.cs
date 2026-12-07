@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -220,25 +219,21 @@ namespace Jondo.Unity.Server.Managers
         public static bool Usable(long characterId, long mapId, int elementId)
             => Usable(GuildRaidManager.RaidOf(characterId), mapId, elementId);
 
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>
         /// A flower activated: the next pedestal's turns green and marks the centre's statue, and the
         /// fourth gives the zone its colour; any other flashes red, takes the green ones away and costs
         /// the raid a life. False when this is no flower of the raid's.
         /// </summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var work = raid == null ? null : WorkOf(Raids.Of(raid.RaidId));
             int pedestal = PedestalOf(raid, mapId, elementId);
             if (work == null || pedestal < 0) return false;
 
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
             if (Solved(raid)) return true;
 
             int done = (int)raid.Get(ProgressVariable);
@@ -295,8 +290,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var session = SessionRegistry.FindByCharacter(member);
                     if (session == null || session.State.MapId != mapId) continue;
-                    await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                        Handlers.CommandTexts.Get(session.State.Language, "raid.goal.met", (object)goal.Name))));
+                    await session.SendAsync(InfoMessages.Notice(Handlers.CommandTexts.Get(session.State.Language, "raid.goal.met", (object)goal.Name)));
                 }
             }
             Console.WriteLine($"[Raid] {raid.Uuid}: the Obra monocromática is solved, colour {colour}.");

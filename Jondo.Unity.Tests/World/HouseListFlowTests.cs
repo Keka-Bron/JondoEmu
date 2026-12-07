@@ -175,19 +175,20 @@ public sealed class HouseListFlowTests : IDisposable
         };
         using var wrong = SessionContext.Push(GameSession.SinSocket());
         using var turn = await pipe.Session.EnterTurnAsync();
-        var request = ConnectionProtocol.Push("jan", Pb.New().Var(2, 1).Build());
-        if (fail) await Assert.ThrowsAsync<IOException>(() => HouseHandler.SellAsync(pipe.Session, request));
-        else Assert.True(await HouseHandler.SellAsync(pipe.Session, request));
-        await pipe.Next("iwm");
-        await pipe.Next("izz");
-        var list = Assert.IsType<HouseAccountEvent>(Assert.Single(codec.Frames).Content);
+        if (fail) await Assert.ThrowsAsync<IOException>(() => HouseHandler.SetSaleAsync(pipe.Session, 0, false, 1));
+        else Assert.True(await HouseHandler.SetSaleAsync(pipe.Session, 0, false, 1));
+        Assert.IsType<InteractiveElementUpdatedEvent>(codec.Frames[0].Content);
+        Assert.IsType<HousePropertiesEvent>(codec.Frames[1].Content);
+        Assert.Equal(new byte[] { 0x71, 1 }, await Packet(pipe));
+        Assert.Equal(new byte[] { 0x71, 2 }, await Packet(pipe));
+        var list = Assert.IsType<HouseAccountEvent>(codec.Frames[2].Content);
         Assert.Null(Assert.IsType<HouseInformationCaseHouseAccount>(Assert.Single(list.Houses).InformationCase).Value.HouseInformation.Price);
         if (!fail)
         {
-            Assert.Equal(new byte[] { 0x71, 1 }, await Packet(pipe));
-            await pipe.Next("izu");
-            await pipe.Next("izz");
-            await pipe.Next("kld");
+            Assert.IsType<HouseSellingUpdateEvent>(codec.Frames[3].Content);
+            Assert.IsType<HousePropertiesEvent>(codec.Frames[4].Content);
+            Assert.IsType<DialogLeaveEvent>(codec.Frames[5].Content);
+            for (byte i = 3; i <= 6; i++) Assert.Equal(new byte[] { 0x71, i }, await Packet(pipe));
         }
         Assert.False(pipe.FromServer.DataAvailable);
         Assert.Equal(0, HouseStore.Of(Street, Door, 1).Price);
@@ -228,6 +229,37 @@ public sealed class HouseListFlowTests : IDisposable
         Assert.Empty(codec.Frames);
     }
 
+#if !JONDO_PROTOCOL_3_8_1_2
+    [Fact]
+    public async Task Typed_click_uses_the_advertised_door_skill_and_selected_copy()
+    {
+        Insert(1, Account, 0, 0, 0, "1234");
+        Insert(2, Account, 0, 0, 0, "5678");
+        InteractiveRegistry.Initialize();
+        await using var pipe = await ClientPipe.OpenAsync(Account + 1, Character, Street);
+        var session = pipe.Session;
+        using var context = SessionContext.Push(session);
+        var door = Assert.Single(MapInteractiveMessages.Snapshot(Street, session.AccountId).Elements, e => e.ElementId == Door);
+        int skill = Assert.Single(door.EnabledSkills, s => s.SkillId == Houses.EnterSkill).SkillInstanceUid;
+        var entry = new GameEntryService(session, new GameEntryBackend());
+        async Task Click(int instanceUid, int elementId, int? copy) => Assert.Equal(GameEntryResult.Handled,
+            await GameNodeProxy.DispatchTypedAsync(session, new(new InteractiveUseRequest(instanceUid, elementId, copy), -1), entry));
+
+        await Click(int.MaxValue, Door, 2);
+        Assert.Null(session.State.HouseDialog);
+        Assert.DoesNotContain(Door, session.State.ElementsUsed);
+
+        // A revisited door: no persistent click history needed for this fixture character.
+        session.State.ElementsUsed.Add(Door);
+        await Click(skill, Door, null);
+        Assert.Equal(Houses.FirstInstance, session.State.HouseDialog!.Instance);
+        await Click(skill, 0, 2); // The skill instance alone identifies this door on the street.
+        Assert.Equal(HouseHandler.DialogKind.EnterCode, session.State.HouseDialog!.Kind);
+        Assert.Equal((Street, Door, 2), (session.State.HouseDialog.DoorMapId, session.State.HouseDialog.DoorElementId,
+            session.State.HouseDialog.Instance));
+    }
+#endif
+
     private static void Insert(int instance, long account, long guild, int rights, long price, string code)
     {
         using var db = Open();
@@ -257,7 +289,7 @@ public sealed class HouseListFlowTests : IDisposable
         internal readonly List<GameFrame> Frames = [];
         internal IOException? Failure;
         internal int Decodes;
-        public byte[] Encode(GameFrame frame) { Frames.Add(frame); if (Failure != null) throw Failure; return [0x71, checked((byte)Frames.Count)]; }
+        public byte[] Encode(GameFrame frame) { Frames.Add(frame); if (Failure != null && frame.Content is HouseAccountEvent or GuildHousesEvent) throw Failure; return [0x71, checked((byte)Frames.Count)]; }
         public GameFrame Decode(ReadOnlySpan<byte> packet) { Decodes++; throw new InvalidOperationException("House lists must not reparse packets."); }
     }
 }

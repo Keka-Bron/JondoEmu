@@ -9,6 +9,8 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Connection;
 using Jondo.Unity.Protocol.Connection.Wire;
+using Jondo.Unity.Protocol.Game.Wire;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -289,15 +291,22 @@ namespace Jondo.Unity.Server.Bots
 
         // ─── The socket ──────────────────────────────────────────────────────────────────────
 
-        /// <summary>A message of the client's, wrapped as the client wraps it.</summary>
-        private async Task SendAsync(string op, byte[]? payload = null)
+        private static readonly GameCodec GameCodec = new();
+
+        private Task UseInteractiveAsync(int skillInstanceId, int elementId)
+            => WriteFrameAsync(GameCodec.Encode(new(new Game.InteractiveUseRequest(skillInstanceId, elementId, null), -1)));
+
+        private Task SendAsync(string op, byte[]? payload = null)
+        {
+            var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
+            if (payload != null && payload.Length > 0) any.Bytes(2, payload);
+            return WriteFrameAsync(Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build());
+        }
+
+        private async Task WriteFrameAsync(byte[] frame)
         {
             var stream = _stream;
             if (stream == null || _closed) return;
-            var any = Pb.New().Str(1, ConnectionProtocol.UriPrefix + op);
-            if (payload != null && payload.Length > 0) any.Bytes(2, payload);
-            byte[] frame = Pb.New().Msg(2, Pb.New().Bytes(1, any.Build()).Var(2, -1)).Build();
-
             await _writing.WaitAsync();
             try { await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame); }
             finally { _writing.Release(); }

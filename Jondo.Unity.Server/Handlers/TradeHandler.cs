@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -92,6 +93,9 @@ namespace Jondo.Unity.Server.Handlers
 
         private static Task SendBothAsync(GameSession? a, GameSession? b, string opcode, byte[] body)
             => Task.WhenAll(SendAsync(a, opcode, body), SendAsync(b, opcode, body));
+
+        private static Task SendBothAsync(GameSession? a, GameSession? b, Game.GameEvent message)
+            => Task.WhenAll(a?.SendAsync(message) ?? Task.CompletedTask, b?.SendAsync(message) ?? Task.CompletedTask);
 
         /// <summary>What a character can carry (ConnectionProtocol.Capacity).</summary>
         private static long Capacity(GameSession session)
@@ -182,15 +186,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr in a trade: a stack laid down, more or fewer of it, or taken back.</summary>
         /// <returns>False when this character is in no open trade.</returns>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(GameSession me, int delta, long uid)
         {
-            var me = SessionContext.Current;
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            int delta = (int)VarOf(kcr, 1);
-            long uid = VarOf(kcr, 2);
 
             await trade.Gate.WaitAsync();
             try
@@ -198,7 +197,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (trade.Ended) return true;
                 var other = SessionOf(trade.Other(me.CharacterId));
                 int had = trade.OfferOf(me.CharacterId).Find(o => o.Uid == uid).Quantity;
-                if (await LayAsync(trade, me, other, uid, had + delta))
+                if (await LayAsync(trade, me, other, uid, (long)had + delta))
                     await NobodyReadyAsync(trade, me, other);
             }
             finally { trade.Gate.Release(); }
@@ -212,7 +211,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <returns>Whether the table changed.</returns>
         private static async Task<bool> LayAsync(Trade trade, GameSession me, GameSession? other, long uid, long wanted)
         {
-            var item = Equipment.ByUid(uid);
+            me.State.EquipmentItems.TryGetValue(uid, out var item);
             var offer = trade.OfferOf(me.CharacterId);
             int index = offer.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? offer[index].Quantity : 0;
@@ -223,15 +222,17 @@ namespace Jondo.Unity.Server.Handlers
             if (now == 0)
             {
                 offer.RemoveAt(index);
-                await SendAsync(me, Op.Kfs, WorkshopProtocol.BuildRemoved(uid));
-                await SendAsync(other, Op.Kfs, WorkshopProtocol.BuildRemoved(uid, remote: true));
+                await me.SendAsync(new Game.ExchangeObjectRemovedEvent(checked((int)uid), false));
+                if (other != null) await other.SendAsync(new Game.ExchangeObjectRemovedEvent(checked((int)uid), true));
             }
             else
             {
                 if (index >= 0) offer[index] = (uid, now);
                 else offer.Add((uid, now));
-                await SendAsync(me, Op.Kfb, TradeProtocol.BuildLaid(item!.Template, item.Effects, now, uid, remote: false));
-                await SendAsync(other, Op.Kfb, TradeProtocol.BuildLaid(item.Template, item.Effects, now, uid, remote: true));
+                var stack = InventoryMessages.FromCatalogue.InventoryItem(item!);
+                var added = WorkshopMessages.Added(stack with { Item = stack.Item with { Quantity = now } });
+                await me.SendAsync(added);
+                if (other != null) await other.SendAsync(added with { Remote = true });
             }
             return true;
         }
@@ -239,53 +240,40 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The inventory's transfer buttons in a trade, the same messages as at the bank
         /// (BankHandler.TransferAsync): kez «every item» and kgx «the items already there» -- those
-        /// of a kind already on this side of the table --, kdd { 1 the stacks, 2 how many } «the
+        /// of a kind already on this side of the table --, kdd { 1 the stacks } «the
         /// visible ones» or a selection, and kcg every stack taken back off the table. Each stack
         /// goes on whole, as a kcr would lay it. They reached the bank alone, which was not open,
         /// and nothing moved.
         /// </summary>
         /// <returns>False when this character is in no open trade.</returns>
-        public static async Task<bool> TransferAsync(NetworkStream stream, byte[] payload, string op)
+        internal static async Task<bool> TransferAsync(GameSession me, Game.GameRequest request)
         {
-            var me = SessionContext.Current;
-            var trade = me?.State.Trade;
+            var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
 
+            using var context = SessionContext.Push(me); // Laying on the table uses Equipment.
             await trade.Gate.WaitAsync();
             try
             {
                 if (trade.Ended) return true;
-                var offer = trade.OfferOf(me!.CharacterId);
+                var offer = trade.OfferOf(me.CharacterId);
                 var bag = Equipment.All.Where(i => i.Position == Equipment.Bag).ToList();
                 List<(long Uid, long Quantity)> moves;
-                switch (op)
+                switch (request)
                 {
-                    case "kez":
+                    case Game.ExchangeObjectTransferAllFromInventoryRequest:
                         moves = bag.Select(i => (i.Uid, (long)i.Quantity)).ToList();
                         break;
-                    case "kgx":
+                    case Game.ExchangeObjectTransferExistingFromInventoryRequest:
                     {
                         var laid = offer.Select(o => Equipment.ByUid(o.Uid)?.Template ?? 0).ToHashSet();
                         moves = bag.Where(i => laid.Contains(i.Template)).Select(i => (i.Uid, (long)i.Quantity)).ToList();
                         break;
                     }
-                    case "kdd":
-                    {
-                        byte[]? kdd = ConnectionProtocol.ReadPayload(payload, "kdd");
-                        if (kdd == null) return true;
-                        var fields = ProtoMessage.Parse(kdd).Fields;
-                        var uids = BankHandler.PackedOrSingle(fields, 1);
-                        var quantities = BankHandler.PackedOrSingle(fields, 2);
-                        var byUid = bag.ToDictionary(i => i.Uid);
-                        moves = new List<(long, long)>();
-                        for (int k = 0; k < uids.Count; k++)
-                        {
-                            if (!byUid.TryGetValue(uids[k], out var item)) continue;
-                            moves.Add((item.Uid, k < quantities.Count && quantities[k] > 0 ? quantities[k] : item.Quantity));
-                        }
+                    case Game.ExchangeObjectTransferListFromInventoryRequest from:
+                        moves = StorageTransfers.SelectedFromBag(me, from.ObjectsUid).Select(i => (i.Uid, (long)i.Quantity)).ToList();
                         break;
-                    }
-                    case "kcg":
+                    case Game.ExchangeObjectTransferAllToInventoryRequest:
                         moves = offer.Select(o => (o.Uid, 0L)).ToList();
                         break;
                     default:
@@ -297,7 +285,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var (uid, quantity) in moves)
                     if (await LayAsync(trade, me, other, uid, quantity)) changed++;
                 if (changed > 0) await NobodyReadyAsync(trade, me, other);
-                Console.WriteLine($"[Trade] {me.CharacterId}: {op}, {changed} of {moves.Count} stack(s) on the table.");
+                Console.WriteLine($"[Trade] {me.CharacterId}: {changed} of {moves.Count} stack(s) on the table.");
             }
             finally { trade.Gate.Release(); }
             return true;
@@ -305,19 +293,15 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kee in a trade: the kamas this side puts in.</summary>
         /// <returns>False when this character is in no open trade.</returns>
-        public static async Task<bool> KamasAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> KamasAsync(GameSession me, long quantity)
         {
-            var me = SessionContext.Current;
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
-            byte[]? kee = ConnectionProtocol.ReadPayload(payload, Op.Kee);
-            if (kee == null) return true;
-
             await trade.Gate.WaitAsync();
             try
             {
                 if (trade.Ended) return true;
-                long kamas = Math.Clamp(VarOf(kee, 1), 0, me.State.Kamas);
+                long kamas = Math.Clamp(quantity, 0, me.State.Kamas);
                 trade.Kamas[me.CharacterId] = kamas;
                 var other = SessionOf(trade.Other(me.CharacterId));
                 await SendAsync(me, Op.Ket, TradeProtocol.BuildKamas(kamas, remote: false));
@@ -334,21 +318,16 @@ namespace Jondo.Unity.Server.Handlers
             foreach (long who in trade.Ready.ToList())
             {
                 trade.Ready.Remove(who);
-                await SendBothAsync(me, other, Op.Kgt, WorkshopProtocol.BuildReady(false, who));
+                await SendBothAsync(me, other, new Game.ExchangeReadyEvent(false, who));
             }
         }
 
         /// <summary>kep in a trade: ready, or not. The second "ready" makes the trade.</summary>
         /// <returns>False when this character is in no open trade.</returns>
-        public static async Task<bool> ReadyAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> ReadyAsync(GameSession me, bool ready)
         {
-            var me = SessionContext.Current;
             var trade = me.State.Trade;
             if (trade == null || !trade.Accepted) return false;
-            byte[]? kep = ConnectionProtocol.ReadPayload(payload, Op.Kep);
-            if (kep == null) return true;
-            bool ready = VarOf(kep, 1) != 0;
-
             bool both;
             await trade.Gate.WaitAsync();
             try
@@ -361,13 +340,13 @@ namespace Jondo.Unity.Server.Handlers
                 both = trade.IsReady(trade.SourceId) && trade.IsReady(trade.TargetId);
                 if (!both)
                 {
-                    await SendBothAsync(me, other, Op.Kgt, WorkshopProtocol.BuildReady(ready, me.CharacterId));
+                    await SendBothAsync(me, other, new Game.ExchangeReadyEvent(ready, me.CharacterId));
                     return true;
                 }
             }
             finally { trade.Gate.Release(); }
 
-            await ExecuteAsync(trade);
+            await ExecuteAsync(trade, me);
             return true;
         }
 
@@ -377,15 +356,14 @@ namespace Jondo.Unity.Server.Handlers
         /// Both ready: the stacks and the kamas change hands, the asker's first, and the window
         /// closes. Anything no longer there -- a stack gone, kamas spent -- calls the trade off.
         /// </summary>
-        private static async Task ExecuteAsync(Trade trade)
+        private static async Task ExecuteAsync(Trade trade, GameSession me)
         {
             // The other one's turn as well as this one's, which the packet loop holds already: the
             // goods and the kamas of both change here, from one connection, and the other's own
             // packet -- the bank's fee, a sale -- could be halfway through the same purse or the
             // same stack. Asked for before the gate and with a deadline: two «ready» crossing would
             // each wait for the other's turn for ever, and then the trade is called off instead.
-            var me = SessionContext.Actual;
-            var partner = me == null ? null : SessionOf(trade.Other(me.CharacterId));
+            var partner = SessionOf(trade.Other(me.CharacterId));
             bool held = partner != null && !ReferenceEquals(partner, me) && await partner.UnoCadaVez.WaitAsync(PartnerTurnWait);
             try
             {
@@ -439,8 +417,8 @@ namespace Jondo.Unity.Server.Handlers
                     await SendAsync(target, Op.Ivf, ConnectionProtocol.BuildKamas(target.State.Kamas));
                 }
 
-                await SendBothAsync(source, target, Op.Kgt, WorkshopProtocol.BuildReady(false, source.CharacterId));
-                await SendBothAsync(source, target, Op.Kgt, WorkshopProtocol.BuildReady(false, target.CharacterId));
+                await SendBothAsync(source, target, new Game.ExchangeReadyEvent(false, source.CharacterId));
+                await SendBothAsync(source, target, new Game.ExchangeReadyEvent(false, target.CharacterId));
                 foreach (var viewer in new[] { source, target })
                 {
                     foreach (var side in new[] { source, target })
@@ -491,7 +469,7 @@ namespace Jondo.Unity.Server.Handlers
         /// two characters of one account (<paramref name="ownAccount"/>) only the character's own
         /// binding holds it back.
         /// </summary>
-        internal static (string Opcode, byte[] Body, int Gid, string Effects)? Give(long uid, int quantity, bool ownAccount = false)
+        internal static GivenStack? Give(long uid, int quantity, bool ownAccount = false)
         {
             long me = SessionContext.State.CharacterId;
             var stored = HavenBagStore.FromInventory(me, uid);
@@ -502,9 +480,24 @@ namespace Jondo.Unity.Server.Handlers
             Equipment.Remove(uid, quantity);
 
             int left = stored.Quantity - quantity;
-            return left <= 0
-                ? (Op.Ium, ConnectionProtocol.BuildItemGone(uid), stored.Gid, stored.Effects)
-                : (Op.Ivj, TradeProtocol.BuildQuantity(uid, left), stored.Gid, stored.Effects);
+            return new(uid, left, stored.Gid, stored.Effects);
+        }
+
+        internal readonly record struct GivenStack(long Uid, int Left, int Gid, string Effects)
+        {
+            public string Opcode => Left == 0 ? Op.Ium : Op.Ivj;
+            public byte[] Body => Left == 0 ? ConnectionProtocol.BuildItemGone(Uid) : TradeProtocol.BuildQuantity(Uid, Left);
+            public Game.GameEvent Update => Left == 0 ? new Game.ObjectDeletedEvent(checked((int)Uid))
+                : new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Left), []);
+        }
+
+        internal readonly record struct ReceivedStack(long Uid, int Quantity, HavenBagStore.StoredItem? NewStack)
+        {
+            public string Opcode => NewStack == null ? Op.Ivj : Op.Iua;
+            public byte[] Body => NewStack == null ? TradeProtocol.BuildQuantity(Uid, Quantity) : ConnectionProtocol.BuildItemArrived(3, NewStack);
+            public Game.GameEvent Update => NewStack == null
+                ? new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)Uid), Quantity), [])
+                : new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.StoredItem(NewStack));
         }
 
         /// <summary>
@@ -512,7 +505,7 @@ namespace Jondo.Unity.Server.Handlers
         /// there is one (ivj), else as a new stack with a new uid (iua), as the captures show. The
         /// uid is the stack it ended in. A lot bought at a marketplace arrives the same way.
         /// </summary>
-        internal static (string Opcode, byte[] Body, long Uid)? Receive(int gid, int quantity, string effects)
+        internal static ReceivedStack? Receive(int gid, int quantity, string effects)
         {
             long me = SessionContext.State.CharacterId;
             var parsed = Equipment.ParseEffects(effects);
@@ -525,7 +518,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (stored != null && DatabaseManager.UpdateCharacterItem(me, same.Uid, now, stored.Effects))
                 {
                     Equipment.Add(same.Uid, gid, quantity, Equipment.Bag, null);
-                    return (Op.Ivj, TradeProtocol.BuildQuantity(same.Uid, now), same.Uid);
+                    return new(same.Uid, now, null);
                 }
             }
 
@@ -543,7 +536,7 @@ namespace Jondo.Unity.Server.Handlers
             GameState.AddInventoryItem(legacy);
 
             var arrived = new HavenBagStore.StoredItem { Uid = uid, Gid = gid, Quantity = quantity, Effects = effects };
-            return (Op.Iua, ConnectionProtocol.BuildItemArrived(3, arrived), uid);
+            return new(uid, quantity, arrived);
         }
 
         // ─── Calling it off ─────────────────────────────────────────────────────────────────
@@ -582,7 +575,9 @@ namespace Jondo.Unity.Server.Handlers
             var target = SessionOf(trade.TargetId);
             foreach (var session in new[] { source, target })
                 if (session?.State.Trade == trade) session.State.Trade = null;
-            await SendBothAsync(source, target, Op.Khd, TradeProtocol.BuildClosed(done));
+            var closed = new Game.ExchangeLeaveEvent(done, Game.DialogType.DialogExchange);
+            if (source != null) await source.SendAsync(closed);
+            if (target != null) await target.SendAsync(closed);
             Console.WriteLine($"[Trade] {trade.SourceId} and {trade.TargetId}: " +
                               (trade.Accepted ? "called off." : "refused or withdrawn."));
         }

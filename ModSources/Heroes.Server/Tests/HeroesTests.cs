@@ -118,7 +118,7 @@ namespace Jondo.Unity.Tests.World
                     QuestEngine.LoadFrom(master);
                     pipe.Session.State.DocumentOpen = true;
                     await QuestHandler.StartFromDocumentAsync(pipe.Session,
-                        ConnectionProtocol.Push("ido", Pb.New().Var(1, posterQuest).Build()));
+                        new Jondo.Unity.Protocol.Game.QuestStartRequest(posterQuest));
 
                     Assert.True(QuestEngine.Log!.Active(posterQuest));
                     Assert.True(eligible.Quests!.Active(posterQuest));
@@ -839,10 +839,10 @@ namespace Jondo.Unity.Tests.World
 
                 using (SessionContext.Push(pipe.Session))
                 {
-                    await TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, 2).Var(2, uid).Build()));
-                    await TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, 3_000).Build()));
+                    await TradeHandler.MoveAsync(pipe.Session, 2, uid);
+                    await TradeHandler.KamasAsync(pipe.Session, 3_000);
                     // His "ready" is enough: the hero always is.
-                    await TradeHandler.ReadyAsync(null!, ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build()));
+                    await TradeHandler.ReadyAsync(pipe.Session, true);
                 }
 
                 Assert.True(trade.Ended);

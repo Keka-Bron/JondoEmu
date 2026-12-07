@@ -97,22 +97,22 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class MarketplaceHandler
     {
-        /// <summary>For tests: every message a marketplace sends, by whom it went to.</summary>
-        internal static Action<GameSession, string, byte[]>? Sent;
-
         /// <summary>For tests: what "now" is.</summary>
         internal static Func<DateTime> Clock = () => DateTime.UtcNow;
 
         public static bool IsOpen => SessionContext.State.Marketplace != null;
 
-        private static Task SendAsync(GameSession? session, string opcode, byte[] body)
-        {
-            if (session == null) return Task.CompletedTask;
-            Sent?.Invoke(session, opcode, body);
-            return session.SendAsync(ConnectionProtocol.Push(opcode, body));
-        }
+        private static Task WeightAsync(GameSession session) => session.SendAsync(new Game.InventoryWeightEvent(
+            checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
 
-        private static long Capacity(GameSession session) => ConnectionProtocol.Capacity(session.State);
+        private static Task WarningAsync(GameSession session, int message) => session.SendAsync(new Game.TextInformationEvent(
+            Game.TextInformationType.TextInformationError, message, []));
+
+        private static IReadOnlyList<Game.ObjectEffect> Effects(IEnumerable<Equipment.ItemEffect> effects, int gid) =>
+            ItemEffectMessages.FromCatalogue.Effects(effects, itemId: gid);
+
+        private static Game.BidItem ListedItem(MarketplaceListings.Listing listing) =>
+            new(listing.Id, Effects(Equipment.ParseEffects(listing.Effects), listing.Gid), listing.Gid, listing.Quantity);
 
         private static MarketplaceWindow? WindowOf(GameSession session, out Marketplaces.House house)
         {
@@ -125,9 +125,8 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Opening and closing ────────────────────────────────────────────────────────────
 
         /// <summary>A counter clicked: the marketplace opens to buy.</summary>
-        public static async Task OpenAsync(int elementId, int skillId)
+        public static async Task OpenAsync(GameSession me, int elementId, int skillId)
         {
-            var me = SessionContext.Current;
             if (!Marketplaces.TryGetByElement(elementId, out var house))
             {
                 Console.WriteLine($"[Marketplaces] Element {elementId} is no counter.");
@@ -142,10 +141,8 @@ namespace Jondo.Unity.Server.Handlers
             await SweepExpiredAsync();
 
             me.State.Marketplace = new MarketplaceWindow { House = house.Id, ElementId = elementId };
-            byte[] iwn = ConnectionProtocol.BuildElementInUse(elementId, skillId, me.CharacterId);
-            Sent?.Invoke(me, Op.Iwn, iwn);
-            await SessionRegistry.BroadcastToMapAsync(me.MapId, ConnectionProtocol.Push(Op.Iwn, iwn));
-            await SendAsync(me, Op.Kdw, MarketplaceProtocol.BuildBuyerOpened(house));
+            await me.Map.SendAsync(InteractiveUseMessages.Started(me, elementId, skillId));
+            await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} opens {house.Name} ({house.Id}) at element {elementId}.");
         }
@@ -171,28 +168,32 @@ namespace Jondo.Unity.Server.Handlers
         {
             window.Forget();
             window.Selling = selling;
-            await SendAsync(me, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            await me.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             await InventoryAsync(me);
-            if (selling) await SendAsync(me, Op.Kby, SellerWindow(me, house));
-            else await SendAsync(me, Op.Kdw, MarketplaceProtocol.BuildBuyerOpened(house));
+            if (selling) await me.SendAsync(SellerWindow(me, house));
+            else await me.SendAsync(new Game.ExchangeBidBuyerStartedEvent(Conditions(house)));
             await InventoryAsync(me);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} switches {house.Name} to {(selling ? "selling" : "buying")}.");
         }
 
-        private static byte[] SellerWindow(GameSession me, Marketplaces.House house)
+        private static Game.SellingConditions Conditions(Marketplaces.House house) => new(house.NpcContextualId,
+            house.MaxItemLevel, house.MaxListings, house.Id, house.TaxPercentage, house.HoursOnSale,
+            house.TaxModificationPercentage, house.ItemTypes, house.Lots);
+
+        private static Game.ExchangeBidSellerStartedEvent SellerWindow(GameSession me, Marketplaces.House house)
         {
             var now = Clock();
             var mine = MarketplaceListings.OfAccount(house.Id, AccountOf(me))
-                                          .Select(l => (l, l.SecondsLeft(now)));
-            return MarketplaceProtocol.BuildSellerOpened(house, mine);
+                .Select(l => new Game.ItemToSellInBid(ListedItem(l),
+                    l.Price, checked((int)l.SecondsLeft(now)))).ToArray();
+            return new(mine, Conditions(house));
         }
 
         /// <summary>kla with a marketplace open: khd, ivx, hlm (R 308-311).</summary>
-        public static async Task CloseAsync()
+        public static async Task CloseAsync(GameSession me)
         {
-            var me = SessionContext.Current;
             me.State.Marketplace = null;
-            await SendAsync(me, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            await me.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             await InventoryAsync(me);
         }
 
@@ -202,63 +203,64 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task InventoryAsync(GameSession me)
         {
             await InventoryMessages.FromCatalogue.SendAsync(me);
-            await SendAsync(me, Op.Hlm, Array.Empty<byte>());
+#if !JONDO_PROTOCOL_3_8_1_2
+            await me.SendAsync(new Game.TagStoragesRefreshEvent([]));
+#endif
         }
 
         // ─── Browsing ───────────────────────────────────────────────────────────────────────
 
         /// <summary>kdk: follow an item type, answered with what is on sale of it; or stop, unanswered.</summary>
-        public static async Task TypeAsync(byte[] payload)
+        public static async Task TypeAsync(GameSession me, Game.ExchangeBidHouseTypeRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? kdk = ConnectionProtocol.ReadPayload(payload, Op.Kdk);
-            if (window == null || kdk == null) return;
-            int type = (int)VarOf(kdk, 4);
-            if (VarOf(kdk, 2) == 0)
+            if (window == null) return;
+            int type = request.TypeId;
+            if (!request.Follow)
             {
                 window.UnfollowType(type);
                 return;
             }
             if (!house.Accepts(type)) return;
             window.FollowType(type);
-            await SendAsync(me, Op.Kda, MarketplaceProtocol.BuildTypeItems(type, MarketplaceListings.ItemsOf(house.Id, type).ToList()));
+            await me.SendAsync(new Game.ExchangeTypesExchangerDescriptionForUserEvent(MarketplaceListings.ItemsOf(house.Id, type).ToArray(), type));
         }
 
         /// <summary>
         /// keh: follow an item, answered with its offers. Stopping is answered with a bare kbt
         /// only when the item was followed: the client sends it twice and E 198-200 answers once.
         /// </summary>
-        public static async Task ItemAsync(byte[] payload)
+        public static async Task ItemAsync(GameSession me, Game.ExchangeBidHouseSearchRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? keh = ConnectionProtocol.ReadPayload(payload, Op.Keh);
-            if (window == null || keh == null) return;
-            int gid = (int)VarOf(keh, 1);
+            if (window == null) return;
+            int gid = request.ObjectGid;
             int type = Forgemagic.TemplateOf(gid)?.Type ?? 0;
-            if (VarOf(keh, 2) == 0)
+            if (!request.Follow)
             {
                 if (window.UnfollowItem(gid))
-                    await SendAsync(me, Op.Kbt, MarketplaceProtocol.BuildItemOffers(type, gid, Array.Empty<MarketplaceListings.OfferView>()));
+                    await me.SendAsync(new Game.ExchangeBidHouseItemListEvent(type, gid, []));
                 return;
             }
             window.FollowItem(gid);
             // Nothing past its time is shown: a lot can run out while the window is open.
             await SweepExpiredAsync();
-            await SendAsync(me, Op.Kbt, MarketplaceProtocol.BuildItemOffers(type, gid, MarketplaceListings.OffersOf(house, gid)));
+            var offers = MarketplaceListings.OffersOf(house, gid);
+            await me.SendAsync(ItemOffers(type, gid, offers));
         }
 
+        internal static Game.ExchangeBidHouseItemListEvent ItemOffers(int type, int gid, IEnumerable<MarketplaceListings.OfferView> offers)
+            => new(type, gid, offers.Select(o => new Game.BidExchangerObject(o.Id, Effects(o.Effects, o.Gid), o.Gid, o.Prices)).ToArray());
+
         /// <summary>kbz: an item's prices for whoever is about to sell it (kcq).</summary>
-        public static async Task PriceAsync(byte[] payload)
+        public static async Task PriceAsync(GameSession me, Game.ExchangeBidHousePriceRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? kbz = ConnectionProtocol.ReadPayload(payload, Op.Kbz);
-            if (window == null || kbz == null) return;
-            int gid = (int)VarOf(kbz, 1);
-            await SendAsync(me, Op.Kcq, MarketplaceProtocol.BuildSellerPrices(
-                gid, MarketplaceEvents.WithReference(gid, MarketplaceListings.AveragePrice(gid)), MarketplaceListings.LowestPrices(house, gid)));
+            if (window == null) return;
+            int gid = request.ObjectGid;
+            var average = MarketplaceEvents.WithReference(gid, MarketplaceListings.AveragePrice(gid));
+            var lowest = MarketplaceListings.LowestPrices(house, gid);
+            await me.SendAsync(new Game.ExchangeBidPriceForSellerEvent(average, new(lowest)));
         }
 
         /// <summary>
@@ -319,21 +321,16 @@ namespace Jondo.Unity.Server.Handlers
         /// The kamas leave the buyer, the lot goes into his bag, and its price into the seller's
         /// bank.
         /// </summary>
-        public static async Task BuyAsync(byte[] payload)
+        public static async Task BuyAsync(GameSession me, Game.ExchangeBidHouseBuyRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? kbm = ConnectionProtocol.ReadPayload(payload, Op.Kbm);
-            if (window == null || kbm == null || window.Selling) return;
-            int offerId = (int)VarOf(kbm, 1);
-            long price = VarOf(kbm, 2);
-            int lot = (int)VarOf(kbm, 3);
+            if (window == null || window.Selling) return;
+            var (offerId, price, lot) = request;
             if (price <= 0 || house.LotIndex(lot) < 0) return;
 
             if (me.State.Kamas < price)
             {
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceCannotAfford));
+                await WarningAsync(me, InfoMessages.MarketplaceCannotAfford);
                 return;
             }
 
@@ -342,12 +339,12 @@ namespace Jondo.Unity.Server.Handlers
             if (bought == null)
             {
                 Console.WriteLine($"[Marketplaces] {me.CharacterId} cannot buy offer {offerId} x{lot} at {price}: {refusal}.");
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceSoldOut));
+                await WarningAsync(me, InfoMessages.MarketplaceSoldOut);
                 return;
             }
             var (listing, offer) = bought.Value;
 
+            using var actor = SessionContext.Push(me); // Character persistence and the bag mirror.
             me.State.Kamas -= listing.Price;
             DatabaseManager.SaveCurrentCharacter();
             var received = TradeHandler.Receive(listing.Gid, listing.Quantity, MarketplaceEvents.PurchasedEffects(listing));
@@ -360,39 +357,29 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // The seller's credit must not depend on a buyer or follower still having a working socket.
+            bool paid = await Bank.AddKamasAsync(listing.SellerAccountId, listing.Price);
+            if (!paid) Console.WriteLine($"[Marketplaces] The bank of account {listing.SellerAccountId} refused the {listing.Price} kamas of listing {listing.Id}.");
             await OfferChangedAsync(house, offer, added: false);
-            await SendAsync(me, Op.Ivf, ConnectionProtocol.BuildKamas(me.State.Kamas));
-            await SendAsync(me, received.Value.Opcode, received.Value.Body);
-            await SendAsync(me, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(me.State), Capacity(me)));
-            await SendAsync(me, Op.Lqn, MarketplaceProtocol.BuildPurchaseNotice(
-                listing.Gid, received.Value.Uid, listing.Quantity, listing.Price));
-            await SendAsync(me, Op.Kcx, MarketplaceProtocol.BuildBought(offer.Id));
-
-            await PaySellerAsync(listing);
+            await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
+            await me.SendAsync(received.Value.Update);
+            await WeightAsync(me);
+            await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.Purchase,
+                [listing.Gid.ToString(), received.Value.Uid.ToString(), listing.Quantity.ToString(), listing.Price.ToString()]));
+            await me.SendAsync(new Game.ExchangeBidHouseBuyResultEvent(true));
+            if (paid) await NotifySellerPaidAsync(listing);
             MarketplaceEvents.Bought(listing, me.CharacterId);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} buys {listing.Gid} x{listing.Quantity} for " +
                               $"{listing.Price} from account {listing.SellerAccountId} (listing {listing.Id}).");
         }
 
-        /// <summary>The price of a sold lot into its seller's bank, and a word to him if he is here.</summary>
-        internal static async Task PaySellerAsync(MarketplaceListings.Listing listing)
-        {
-            if (!await Bank.AddKamasAsync(listing.SellerAccountId, listing.Price))
-            {
-                Console.WriteLine($"[Marketplaces] The bank of account {listing.SellerAccountId} refused " +
-                                  $"the {listing.Price} kamas of listing {listing.Id}.");
-                return;
-            }
-            await NotifySellerPaidAsync(listing);
-        }
-
+        /// <summary>A connected seller learns that the sale proceeds reached the account bank.</summary>
         internal static async Task NotifySellerPaidAsync(MarketplaceListings.Listing listing)
         {
             var seller = SessionRegistry.FindByCharacter(listing.SellerCharacterId);
             if (seller == null || !seller.IsInWorld) return;
-            await SendAsync(seller, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                InfoMessages.Info, InfoMessages.MarketplaceSoldLinked,
-                listing.Price.ToString(), "", listing.Gid.ToString(), listing.Quantity.ToString()));
+            await seller.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.MarketplaceSoldLinked,
+                [listing.Price.ToString(), "", listing.Gid.ToString(), listing.Quantity.ToString()]));
             await TellSellerAsync(listing);
         }
 
@@ -402,15 +389,12 @@ namespace Jondo.Unity.Server.Handlers
         /// kge: a lot of a stack in the bag goes on sale. The tax is paid now; the lot leaves the
         /// bag and lives in the marketplace until someone buys it or its seller takes it back.
         /// </summary>
-        public static async Task SellAsync(byte[] payload)
+        public static async Task SellAsync(GameSession me, Game.ExchangeObjectMovePricedRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? kge = ConnectionProtocol.ReadPayload(payload, Op.Kge);
-            if (window == null || kge == null || !window.Selling) return;
-            long price = VarOf(kge, 1);
-            long uid = VarOf(kge, 2);
-            int lot = (int)VarOf(kge, 3);
+            if (window == null || !window.Selling) return;
+            var (price, uid, lot) = request;
+            using var actor = SessionContext.Push(me); // Equipment and character persistence.
 
             var item = Equipment.ByUid(uid);
             if (item == null || item.Position != Equipment.Bag || price <= 0 || house.LotIndex(lot) < 0
@@ -423,8 +407,7 @@ namespace Jondo.Unity.Server.Handlers
             var template = Forgemagic.TemplateOf(item.Template);
             if (template == null || !house.Accepts(template.Type))
             {
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceWrongCategory));
+                await WarningAsync(me, InfoMessages.MarketplaceWrongCategory);
                 return;
             }
             if (house.MaxItemLevel > 0 && template.Level > house.MaxItemLevel)
@@ -436,16 +419,14 @@ namespace Jondo.Unity.Server.Handlers
             long account = AccountOf(me);
             if (house.MaxListings > 0 && MarketplaceListings.OfAccount(house.Id, account).Count >= house.MaxListings)
             {
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceTooManyListings));
+                await WarningAsync(me, InfoMessages.MarketplaceTooManyListings);
                 return;
             }
 
             long tax = house.Tax(price);
             if (me.State.Kamas < tax)
             {
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceCannotPayTax));
+                await WarningAsync(me, InfoMessages.MarketplaceCannotPayTax);
                 return;
             }
 
@@ -457,8 +438,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Could not be written: the lot goes back where it was.
                 var back = TradeHandler.Receive(given.Value.Gid, lot, given.Value.Effects);
-                await SendAsync(me, given.Value.Opcode, given.Value.Body);
-                if (back != null) await SendAsync(me, back.Value.Opcode, back.Value.Body);
+                await me.SendAsync(given.Value.Update);
+                if (back != null) await me.SendAsync(back.Value.Update);
                 return;
             }
             var (listing, offer, isNew) = added.Value;
@@ -466,11 +447,11 @@ namespace Jondo.Unity.Server.Handlers
             me.State.Kamas -= tax;
             DatabaseManager.SaveCurrentCharacter();
 
-            await SendAsync(me, Op.Ivf, ConnectionProtocol.BuildKamas(me.State.Kamas));
-            await SendAsync(me, Op.Kes, MarketplaceProtocol.BuildListed(listing, listing.SecondsLeft(Clock())));
+            await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
+            await me.SendAsync(new Game.ExchangeBidHouseItemAddedEvent(ListedItem(listing), listing.Price, listing.SecondsLeft(Clock())));
             await OfferChangedAsync(house, offer, added: isNew);
-            await SendAsync(me, given.Value.Opcode, given.Value.Body);
-            await SendAsync(me, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(me.State), Capacity(me)));
+            await me.SendAsync(given.Value.Update);
+            await WeightAsync(me);
             MarketplaceEvents.Added(listing);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} puts {listing.Gid} x{lot} on sale in {house.Name} " +
                               $"for {price} (tax {tax}), listing {listing.Id}.");
@@ -480,26 +461,21 @@ namespace Jondo.Unity.Server.Handlers
         /// kcr in sell mode on one of the account's listings: the lot comes back to the bag.
         /// INFERRED, see the remarks.
         /// </summary>
-        /// <returns>False when no marketplace is open to sell, so that the kcr goes elsewhere.</returns>
-        public static async Task<bool> WithdrawAsync(byte[] payload)
+        public static async Task WithdrawAsync(GameSession me, Game.ExchangeObjectMoveRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            if (window == null || !window.Selling) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            long id = VarOf(kcr, 2);
-            if (id <= 0 || id > int.MaxValue) return true;
+            if (window == null || !window.Selling || request.Quantity >= 0 || request.ObjectUid <= 0) return;
+            int id = request.ObjectUid;
 
-            var taken = MarketplaceListings.Withdraw(house, AccountOf(me), (int)id);
+            var taken = MarketplaceListings.Withdraw(house, AccountOf(me), id);
             if (taken == null)
             {
                 Console.WriteLine($"[Marketplaces] {me.CharacterId} cannot take back listing {id}.");
-                return true;
+                return;
             }
             var (listing, offer) = taken.Value;
 
-            var received = TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects);
+            var received = CommissionHandler.As(me, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
             if (received == null)
             {
                 Console.WriteLine($"[Marketplaces] Listing {listing.Id} could not reach {me.CharacterId}'s bag.");
@@ -507,29 +483,24 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                await SendAsync(me, received.Value.Opcode, received.Value.Body);
-                await SendAsync(me, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(me.State), Capacity(me)));
+                await me.SendAsync(received.Value.Update);
+                await WeightAsync(me);
             }
             await OfferChangedAsync(house, offer, added: false);
-            await SendAsync(me, Op.Ken, MarketplaceProtocol.BuildSellerRemoved(listing.Id));
+            await me.SendAsync(new Game.ExchangeBidHouseItemRemovedEvent(listing.Id));
             Console.WriteLine($"[Marketplaces] {me.CharacterId} takes back listing {listing.Id} ({listing.Gid} x{listing.Quantity}).");
-            return true;
         }
 
         /// <summary>
         /// kch: a new price for one of the seller's lots, the tax paid now. See the remarks: read
         /// off the client, no capture changes a price.
         /// </summary>
-        public static async Task ChangePriceAsync(byte[] payload)
+        public static async Task ChangePriceAsync(GameSession me, Game.ExchangeObjectModifyPricedRequest request)
         {
-            var me = SessionContext.Current;
             var window = WindowOf(me, out var house);
-            byte[]? kch = ConnectionProtocol.ReadPayload(payload, Op.Kch);
-            if (window == null || kch == null || !window.Selling) return;
-            long id = VarOf(kch, 1);
-            long price = VarOf(kch, 2);
-            int lot = (int)VarOf(kch, 3);
-            if (id <= 0 || id > int.MaxValue || price <= 0) return;
+            if (window == null || !window.Selling) return;
+            var (id, price, lot) = request;
+            if (id <= 0 || price <= 0) return;
 
             long account = AccountOf(me);
             var listing = MarketplaceListings.OfAccount(house.Id, account).FirstOrDefault(l => l.Id == id);
@@ -542,8 +513,7 @@ namespace Jondo.Unity.Server.Handlers
             long tax = house.ModificationTax(listing.Price, price);
             if (me.State.Kamas < tax)
             {
-                await SendAsync(me, Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                    InfoMessages.Warning, InfoMessages.MarketplaceCannotPayTax));
+                await WarningAsync(me, InfoMessages.MarketplaceCannotPayTax);
                 return;
             }
 
@@ -552,11 +522,11 @@ namespace Jondo.Unity.Server.Handlers
             var (before, after, offer) = changed.Value;
 
             me.State.Kamas -= tax;
-            DatabaseManager.SaveCurrentCharacter();
+            using (SessionContext.Push(me)) DatabaseManager.SaveCurrentCharacter();
 
-            await SendAsync(me, Op.Ivf, ConnectionProtocol.BuildKamas(me.State.Kamas));
-            await SendAsync(me, Op.Ken, MarketplaceProtocol.BuildSellerRemoved(after.Id));
-            await SendAsync(me, Op.Kes, MarketplaceProtocol.BuildListed(after, after.SecondsLeft(Clock())));
+            await me.SendAsync(new Game.KamasUpdateEvent(me.State.Kamas));
+            await me.SendAsync(new Game.ExchangeBidHouseItemRemovedEvent(after.Id));
+            await me.SendAsync(new Game.ExchangeBidHouseItemAddedEvent(ListedItem(after), after.Price, after.SecondsLeft(Clock())));
             await OfferChangedAsync(house, offer, added: false);
             MarketplaceEvents.PriceChanged(after, before.Price);
             Console.WriteLine($"[Marketplaces] {me.CharacterId} prices listing {after.Id} ({after.Gid} x{after.Quantity}) " +
@@ -566,16 +536,12 @@ namespace Jondo.Unity.Server.Handlers
         // ─── The sales history ──────────────────────────────────────────────────────────────
 
         /// <summary>lar: the sales history window opened, and gets the account's history.</summary>
-        public static async Task SalesHistoryAsync()
-        {
-            var me = SessionContext.Current;
-            await SendAsync(me, Op.Las, SalesHistoryOf(AccountOf(me)));
-        }
+        public static Task SalesHistoryAsync(GameSession me) => me.SendAsync(SalesHistoryOf(AccountOf(me)));
 
         /// <summary>An account's sales history as las carries it, as far back as it is kept.</summary>
-        public static byte[] SalesHistoryOf(long accountId)
-            => MarketplaceProtocol.BuildSalesHistory(
-                MarketplaceListings.HistoryOf(accountId, Clock() - MarketplaceListings.HistoryDepth));
+        private static Game.SalesHistoryEvent SalesHistoryOf(long accountId)
+            => MarketplaceProtocol.SalesHistory(
+                MarketplaceListings.HistoryOf(accountId, Clock() - MarketplaceListings.HistoryDepth), ItemEffectMessages.FromCatalogue);
 
         /// <summary>The las a character is given at world entry: null when there is nothing in it.</summary>
         public static Jondo.Unity.Protocol.Game.SalesHistoryEvent? SalesHistoryAtEntry(long characterId, long sessionAccountId)
@@ -597,8 +563,8 @@ namespace Jondo.Unity.Server.Handlers
             using var viewer = SessionContext.Push(seller);
             var window = seller.State.Marketplace;
             if (window != null && window.Selling && window.House == listing.House)
-                await SendAsync(seller, Op.Ken, MarketplaceProtocol.BuildSellerRemoved(listing.Id));
-            await SendAsync(seller, Op.Las, SalesHistoryOf(listing.SellerAccountId));
+                await seller.SendAsync(new Game.ExchangeBidHouseItemRemovedEvent(listing.Id));
+            await seller.SendAsync(SalesHistoryOf(listing.SellerAccountId));
         }
 
         // ─── Everybody else ─────────────────────────────────────────────────────────────────
@@ -616,11 +582,12 @@ namespace Jondo.Unity.Server.Handlers
                 using var viewer = SessionContext.Push(session);
                 if (offer.Gone)
                 {
-                    await SendAsync(session, Op.Kgv, MarketplaceProtocol.BuildOfferRemoved(offer.Gid, offer.ItemType, offer.Id));
+                    await session.SendAsync(new Game.ExchangeBidHouseInListRemovedEvent(offer.Gid, offer.ItemType, offer.Id));
                     continue;
                 }
-                if (added) await SendAsync(session, Op.Kfi, MarketplaceProtocol.BuildOfferAdded(offer));
-                await SendAsync(session, Op.Kgp, MarketplaceProtocol.BuildOfferUpdated(offer));
+                var effects = Effects(offer.Effects, offer.Gid);
+                if (added) await session.SendAsync(new Game.ExchangeBidHouseInListAddedEvent(effects, offer.ItemType, offer.Gid, offer.Prices, offer.Id));
+                await session.SendAsync(new Game.ExchangeBidHouseInListUpdatedEvent(offer.Prices, offer.Id, effects, offer.Gid, offer.ItemType));
             }
         }
 
@@ -653,8 +620,8 @@ namespace Jondo.Unity.Server.Handlers
                 var received = CommissionHandler.As(seller, () => TradeHandler.Receive(listing.Gid, listing.Quantity, listing.Effects));
                 if (received != null)
                 {
-                    await SendAsync(seller, received.Value.Opcode, received.Value.Body);
-                    await SendAsync(seller, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(seller.State), Capacity(seller)));
+                    await seller.SendAsync(received.Value.Update);
+                    await WeightAsync(seller);
                     return;
                 }
             }

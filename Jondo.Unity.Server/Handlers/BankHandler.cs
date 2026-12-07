@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -63,8 +64,8 @@ namespace Jondo.Unity.Server.Handlers
         /// Whether the bank is open for this session. The map is kept rather than a flag, so a
         /// window left open by a jump somewhere else stops taking items the moment the map changes.
         /// </summary>
-        public static bool IsOpen
-            => SessionContext.State.BankMapId != 0 && SessionContext.State.BankMapId == SessionContext.State.MapId;
+        internal static bool IsOpenFor(GameSession session) => session.State.BankMapId != 0 && session.State.BankMapId == session.MapId;
+        public static bool IsOpen => IsOpenFor(SessionContext.Current);
 
         /// <summary>The effect the bank reply carries in the ios, frame 74.</summary>
         public static readonly IReadOnlyList<long> ConsultReplyEffects = new long[] { BankProtocol.ConsultEffect };
@@ -110,24 +111,24 @@ namespace Jondo.Unity.Server.Handlers
         ///   a player short of the fee gets the client's own sentence for it (see
         ///   <see cref="BankProtocol.FeeUnpaid"/>) and no window.
         /// </remarks>
-        public static async Task OpenAsync(NetworkStream stream)
+        public static async Task OpenAsync(GameSession session)
         {
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason));
+            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
 
-            long account = SessionContext.Current.AccountId;
-            long character = SessionContext.State.CharacterId;
-            if (!Bankers.MayOpen(SessionContext.State.CharacterLevel))
+            long account = session.AccountId;
+            long character = session.CharacterId;
+            if (!Bankers.MayOpen(session.State.CharacterLevel))
             {
                 Console.WriteLine($"[Bank] {character} is under level {Bankers.MinimumLevel}: no chest.");
                 return;
             }
 
-            var opening = await Bank.OpenAsync(account, character, SessionContext.State.Kamas);
+            var opening = await Bank.OpenAsync(account, character, session.State.Kamas);
             if (opening == null) return;
 
             if (!opening.Paid)
             {
-                await SendAsync(stream, Op.Lqn, BankProtocol.BuildFeeUnpaid(opening.Fee));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationPopup, BankProtocol.FeeUnpaid, [opening.Fee.ToString(CultureInfo.InvariantCulture)]));
                 Console.WriteLine($"[Bank] {character} cannot pay the {opening.Fee} kamas of the bank.");
                 return;
             }
@@ -137,25 +138,25 @@ namespace Jondo.Unity.Server.Handlers
                 // Taken off the purse as it stands now, not written over it: the figure handed to
                 // the bank was read before the wait, and whatever left the purse meanwhile from
                 // another connection -- a commission's payment -- came back with it.
-                SessionContext.State.Kamas -= opening.Fee;
-                CharacterRewards.Save();
-                await SendAsync(stream, Op.Lqn, BankProtocol.BuildFeePaid(opening.Fee));
-                await SendAsync(stream, Op.Ivf, ConnectionProtocol.BuildKamas(SessionContext.State.Kamas));
+                session.State.Kamas -= opening.Fee;
+                using (SessionContext.Push(session)) CharacterRewards.Save();
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, BankProtocol.FeePaid, [opening.Fee.ToString(CultureInfo.InvariantCulture)]));
+                await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
             }
 
-            SessionContext.State.BankMapId = SessionContext.State.MapId;
-            await SendAsync(stream, Op.Kci, BankProtocol.BuildOpened());
-            await SendAsync(stream, Op.Iwb, BankProtocol.BuildContent(opening.Items, opening.Kamas));
+            session.State.BankMapId = session.MapId;
+            await session.SendAsync(new Game.ExchangeStartedWithStorageEvent(BankProtocol.Slots, Game.ExchangeType.Bank));
+            await session.SendAsync(InventoryMessages.FromCatalogue.Storage(opening.Items, opening.Kamas));
 
             Console.WriteLine($"[Bank] Opened for account {account}: {opening.Items.Count} stack(s), " +
                               $"{opening.Kamas} kamas, fee {opening.Fee}.");
         }
 
         /// <summary>Close (kla): khd { f3: 11 }, frames 88-89, the same as any storage.</summary>
-        public static async Task CloseAsync(NetworkStream stream)
+        public static Task CloseAsync(GameSession session)
         {
-            SessionContext.State.BankMapId = 0;
-            await SendAsync(stream, Op.Khd, ConnectionProtocol.BuildStorageClosed());
+            session.State.BankMapId = 0;
+            return session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
         }
 
         // ─── Items ──────────────────────────────────────────────────────────────
@@ -164,24 +165,13 @@ namespace Jondo.Unity.Server.Handlers
         /// kcr with the bank open. False when the bank is not open, so the next window in line
         /// gets it.
         /// </summary>
-        public static async Task<bool> MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> MoveAsync(GameSession session, int quantity, long uid)
         {
-            if (!IsOpen) return false;
-
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-
-            long quantity = 0, uid = 0;
-            foreach (var field in ProtoMessage.Parse(kcr).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) quantity = (int)field.VarIntValue;   // int32: -1 is ten bytes of ones
-                else if (field.FieldNumber == 2) uid = field.VarIntValue;
-            }
+            if (!IsOpenFor(session)) return false;
             if (uid == 0 || quantity == 0) return true;
 
-            await MoveOneAsync(stream, uid, quantity);
-            await AfterMovingAsync(stream);
+            await MoveOneAsync(session, uid, quantity);
+            await AfterMovingAsync(session);
             return true;
         }
 
@@ -189,10 +179,12 @@ namespace Jondo.Unity.Server.Handlers
         /// One stack in (a positive quantity) or out (a negative one), with the frames that tell the
         /// client: kcr's answer, and each of the transfers' (kez, kcg, kgx, kck, kdd).
         /// </summary>
-        private static async Task<bool> MoveOneAsync(NetworkStream stream, long uid, long quantity)
+        private static async Task<bool> MoveOneAsync(GameSession session, long uid, long quantity)
         {
-            long account = SessionContext.Current.AccountId;
-            long character = SessionContext.State.CharacterId;
+            using var context = SessionContext.Push(session); // Equipment and legacy inventory mirror.
+            long account = session.AccountId;
+            long character = session.CharacterId;
+            var items = InventoryMessages.FromCatalogue;
 
             if (quantity > 0)
             {
@@ -206,11 +198,11 @@ namespace Jondo.Unity.Server.Handlers
                 Equipment.Remove(deposit.FromUid, deposit.Moved);
                 RefreshLegacyInventory(character);
 
-                await SendAsync(stream, Op.Itd, ConnectionProtocol.BuildItemArrived(1, deposit.InBank));
+                await session.SendAsync(new Game.StorageObjectUpdateEvent(items.StoredItem(deposit.InBank)));
                 if (deposit.LeftInBag == 0)
-                    await SendAsync(stream, Op.Ium, ConnectionProtocol.BuildItemGone(deposit.FromUid));
+                    await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)uid)));
                 else
-                    await SendAsync(stream, Op.Ivj, ConnectionProtocol.BuildItemQuantity(deposit.FromUid, deposit.LeftInBag));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)uid), deposit.LeftInBag), []));
             }
             else
             {
@@ -226,23 +218,23 @@ namespace Jondo.Unity.Server.Handlers
                 RefreshLegacyInventory(character);
 
                 if (withdrawal.Merged)
-                    await SendAsync(stream, Op.Ivj, ConnectionProtocol.BuildItemQuantity(withdrawal.InBag.Uid, withdrawal.InBag.Quantity));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)withdrawal.InBag.Uid), withdrawal.InBag.Quantity), []));
                 else
-                    await SendAsync(stream, Op.Iua, ConnectionProtocol.BuildItemArrived(3, withdrawal.InBag));
+                    await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined, items.StoredItem(withdrawal.InBag)));
 
                 if (withdrawal.LeftInBank == null)
-                    await SendAsync(stream, Op.Itc, ConnectionProtocol.BuildItemGone(withdrawal.FromUid));
+                    await session.SendAsync(new Game.StorageObjectRemovedEvent(checked((int)uid)));
                 else
-                    await SendAsync(stream, Op.Itd, ConnectionProtocol.BuildItemArrived(1, withdrawal.LeftInBank));
+                    await session.SendAsync(new Game.StorageObjectUpdateEvent(items.StoredItem(withdrawal.LeftInBank)));
             }
             return true;
         }
 
         /// <summary>The bag's weight, and the same bank for another character of the account at a counter.</summary>
-        private static async Task AfterMovingAsync(NetworkStream stream)
+        private static async Task AfterMovingAsync(GameSession session)
         {
-            await SendAsync(stream, Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State)));
-            await RefreshWindowsAsync(SessionContext.Current.AccountId, SessionContext.Current.Id);
+            await session.SendAsync(new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)), checked((int)ConnectionProtocol.Capacity(session.State))));
+            await RefreshWindowsAsync(session.AccountId, session.Id);
         }
 
         // ─── Transfers ──────────────────────────────────────────────────────────
@@ -252,77 +244,21 @@ namespace Jondo.Unity.Server.Handlers
         /// by emq): kez «everything to the bank» and kgx «what the bank has already» from the bag's
         /// side (BankPlayerInventoryBehavior), kcg «everything to the bag» and kck «what the bag has
         /// already» from the bank's (BankBehavior), and kdd { 1 the stacks } a selection into the
-        /// bank, sent in batches of 71. Dofus 2's ExchangeObjectTransfert*Message, the same five.
+        /// bank, sent in batches of up to 800 UIDs.
         /// INFERRED: no capture presses them; each stack moves as a kcr would move it.
         /// False when the bank is not open.
         /// </summary>
-        public static async Task<bool> TransferAsync(NetworkStream stream, byte[] payload, string op)
+        internal static async Task<bool> TransferAsync(GameSession session, Game.GameRequest request)
         {
-            if (!IsOpen) return false;
-            long account = SessionContext.Current.AccountId;
-
-            List<(long Uid, long Quantity)> moves;
-            switch (op)
-            {
-                case "kez":
-                    moves = BagStacks().Select(i => (i.Uid, (long)i.Quantity)).ToList();
-                    break;
-                case "kgx":
-                {
-                    var inBank = Bank.ItemsOf(account).Select(i => i.Gid).ToHashSet();
-                    moves = BagStacks().Where(i => inBank.Contains(i.Template)).Select(i => (i.Uid, (long)i.Quantity)).ToList();
-                    break;
-                }
-                case "kcg":
-                    moves = Bank.ItemsOf(account).Select(i => (i.Uid, -(long)i.Quantity)).ToList();
-                    break;
-                case "kck":
-                {
-                    var inBag = BagStacks().Select(i => i.Template).ToHashSet();
-                    moves = Bank.ItemsOf(account).Where(i => inBag.Contains(i.Gid)).Select(i => (i.Uid, -(long)i.Quantity)).ToList();
-                    break;
-                }
-                case "kdd":
-                {
-                    byte[]? kdd = ConnectionProtocol.ReadPayload(payload, "kdd");
-                    if (kdd == null) return true;
-                    var fields = ProtoMessage.Parse(kdd).Fields;
-                    var uids = PackedOrSingle(fields, 1);
-                    var quantities = PackedOrSingle(fields, 2);
-                    var bag = BagStacks().ToDictionary(i => i.Uid);
-                    moves = new List<(long, long)>();
-                    for (int k = 0; k < uids.Count; k++)
-                    {
-                        if (!bag.TryGetValue(uids[k], out var item)) continue;
-                        long wanted = k < quantities.Count && quantities[k] > 0 ? Math.Min(quantities[k], item.Quantity) : item.Quantity;
-                        moves.Add((item.Uid, wanted));
-                    }
-                    break;
-                }
-                case "kcz":
-                {
-                    // «Transférer les objets visibles» from the bank's side: kcz { 2 the stacks }.
-                    byte[]? kcz = ConnectionProtocol.ReadPayload(payload, "kcz");
-                    if (kcz == null) return true;
-                    var uids = PackedOrSingle(ProtoMessage.Parse(kcz).Fields, 2).ToHashSet();
-                    moves = Bank.ItemsOf(account).Where(i => uids.Contains(i.Uid)).Select(i => (i.Uid, -(long)i.Quantity)).ToList();
-                    break;
-                }
-                default:
-                    return false;
-            }
-
+            if (!IsOpenFor(session)) return false;
+            var moves = StorageTransfers.Plan(session, request, () => Bank.ItemsOf(session.AccountId));
             int moved = 0;
             foreach (var (uid, quantity) in moves)
-                if (await MoveOneAsync(stream, uid, quantity)) moved++;
-            await AfterMovingAsync(stream);
-            Console.WriteLine($"[Bank] {SessionContext.State.CharacterName}: {op}, {moved} of {moves.Count} stack(s) moved.");
+                if (await MoveOneAsync(session, uid, quantity)) moved++;
+            await AfterMovingAsync(session);
+            Console.WriteLine($"[Bank] {session.State.CharacterName}: {moved} of {moves.Count} stack(s) moved.");
             return true;
         }
-
-        /// <summary>The bag's stacks, the worn ones aside.</summary>
-        private static List<Equipment.Item> BagStacks()
-            => Equipment.All.Where(i => i.Position == Equipment.Bag).ToList();
 
         /// <summary>A repeated int32 field's values, packed or one by one.</summary>
         internal static List<long> PackedOrSingle(IEnumerable<ProtoField> fields, int number)
@@ -376,18 +312,10 @@ namespace Jondo.Unity.Server.Handlers
         /// kee with the bank open: kamas in (positive) or out (negative). False when the bank is
         /// not open. Inference throughout; see the remarks on the class.
         /// </summary>
-        public static async Task<bool> KamasAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> KamasAsync(NetworkStream stream, long amount)
         {
             if (!IsOpen) return false;
 
-            byte[]? kee = ConnectionProtocol.ReadPayload(payload, Op.Kee);
-            if (kee == null) return true;
-
-            long amount = 0;
-            foreach (var field in ProtoMessage.Parse(kee).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) amount = field.VarIntValue;
-            }
             if (amount == 0) return true;
 
             long account = SessionContext.Current.AccountId;
@@ -434,8 +362,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (session.AccountId != accountId) continue;
                 if (except.HasValue && session.Id == except.Value) continue;
 
-                var state = session.State;
-                if (state.BankMapId == 0 || state.BankMapId != state.MapId) continue;
+                if (!IsOpenFor(session)) continue;
                 windows.Add(session);
             }
             if (windows.Count == 0) return;
@@ -446,14 +373,12 @@ namespace Jondo.Unity.Server.Handlers
             await turn.WaitAsync().ConfigureAwait(false);
             try
             {
-                var items = Bank.ItemsOf(accountId);
-                var kamas = Bank.KamasOf(accountId);
+                var content = InventoryMessages.FromCatalogue.Storage(Bank.ItemsOf(accountId), Bank.KamasOf(accountId));
                 foreach (var session in windows)
                 {
+                    if (!session.IsInWorld || session.AccountId != accountId || !IsOpenFor(session)) continue;
                     try
                     {
-                        using var viewer = SessionContext.Push(session);
-                        byte[] content = ConnectionProtocol.Push(Op.Iwb, BankProtocol.BuildContent(items, kamas));
                         await session.SendAsync(content).ConfigureAwait(false);
                     }
                     catch (Exception ex)

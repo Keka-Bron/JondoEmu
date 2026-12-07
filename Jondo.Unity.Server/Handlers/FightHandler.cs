@@ -868,7 +868,7 @@ namespace Jondo.Unity.Server.Handlers
             // and whoever came with him ("Les compagnons et les invocations profiteront également
             // de ces bonus"); only the owner got them.
             // A camouflage lasts «hasta que entres en algún combate» (SlotLookHandler).
-            SlotLookHandler.TakeOffForFight();
+            SlotLookHandler.TakeOffForFight(SessionContext.Current);
 
             // A mutated character fights as his monster, at its grade (Mutations).
             if (Managers.Mutations.Current() is { } mutation)
@@ -13351,7 +13351,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (yaLasTenia.Contains(pieza.Uid))
                 {
-                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)pieza.Uid), pieza.Quantity)));
+                    await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined, new(checked((int)pieza.Uid), pieza.Quantity), []));
                     continue;
                 }
                 await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
@@ -13564,10 +13564,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
                     InfoMessages.FreeText, [avisoDelSueno]));
             // And the dream's result window, with its code to copy.
-#if !JONDO_PROTOCOL_3_8_1_2
-            // The dream result's seed, route, bonuses and owner are used but not mapped.
             if (resultadoDelSueno != null) await session.SendAsync(resultadoDelSueno);
-#endif
 
             await session.SendAsync(new Game.ContextDestroyEvent());
             await session.SendAsync(new Game.ContextCreationEvent(Game.GameContext.RolePlay));

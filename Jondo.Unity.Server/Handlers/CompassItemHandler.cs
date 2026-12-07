@@ -1,5 +1,4 @@
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -30,20 +29,20 @@ namespace Jondo.Unity.Server.Handlers
         public const int PlainCompass = 0;
 
         /// <summary>A compass used: its flag on the world map. False when the item is no compass.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var compass = effects.FirstOrDefault(e => e.EffectId == CompassByReferenceEffect);
             if (compass == null) return false;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
             // A flower of another part of the day has had its time: it is swapped for the one of
             // the hour, and that one points.
             if (HourItems.CurrentFor(item.Template, Almanax.Clock()) is int current && current != item.Template)
             {
-                if (!await Equipment.TakeAsync(stream, item.Template, 1)) return true;
-                if (!await Equipment.GiveAsync(stream, current, 1))
+                if (!await Equipment.TakeAsync(session.Stream!, item.Template, 1)) return true;
+                if (!await Equipment.GiveAsync(session.Stream!, current, 1))
                 {
                     Program.LogDebug($"[Items] Compass {item.Template}: could not hand over {current}.");
                     return true;
@@ -62,7 +61,7 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream!,
                 ConnectionProtocol.Push("lsd", BuildCompass(PlainCompass, map.PosX, map.PosY)));
             Program.LogDebug($"[Items] Compass {item.Template} points at [{map.PosX},{map.PosY}] (map {mapId}).");
             return true;

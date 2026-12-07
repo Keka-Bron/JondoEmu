@@ -40,10 +40,22 @@ public sealed class NovemberProtocolTests
     }
 
     [Fact]
-    public void An_unbound_November_enum_value_fails_semantic_conversion()
+    public void Server_not_allowed_uses_November_wire_value_four_and_keeps_correlation()
     {
         // SelectServerResponse.error (oneof tag 2), ServerNotAllowed (wire value 4).
-        Assert.Throws<ConnectionConversionException>(() => _codec.Decode(Convert.FromHexString("1207220210040A0161")));
+        byte[] wire = Convert.FromHexString("1207220210040A0161");
+        var expected = new ConnectionResponse("a",
+            new SelectServerResponse(new SelectServerError(SelectServerErrorReason.ServerNotAllowed)));
+        Assert.Equal(expected, _codec.Decode(wire));
+
+        // Envelope writer emits the correlation field before the payload.
+        Assert.Equal(Convert.FromHexString("12070A016122021004"), _codec.Encode(expected));
+    }
+
+    [Fact]
+    public void An_unknown_November_enum_value_fails_semantic_conversion()
+    {
+        Assert.Throws<ConnectionConversionException>(() => _codec.Decode(Convert.FromHexString("1207220210050A0161")));
     }
 }
 #endif

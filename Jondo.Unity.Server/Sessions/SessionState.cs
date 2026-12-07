@@ -8,7 +8,15 @@ namespace Jondo.Unity.Server
     public sealed class SessionState
     {
         // Player Identity
-        public long CharacterId { get; set; }
+        public long CharacterId
+        {
+            get;
+            set
+            {
+                if (field != value) LeaveMap();
+                field = value;
+            }
+        }
         public string CharacterName { get; set; } = "";
         public int CharacterLevel { get; set; } = 1;
         public int Breed { get; set; }
@@ -25,7 +33,35 @@ namespace Jondo.Unity.Server
         internal IReadOnlyList<Jondo.Unity.Protocol.Game.ChatChannel>? ActiveChatChannels { get; set; }
 
         // Positioning
-        public long MapId { get; set; }
+        public long MapId
+        {
+            get;
+            set
+            {
+                if (field != value) LeaveMap();
+                field = value;
+            }
+        }
+        // A delayed close only owns the exact opening that scheduled it.
+        internal Dictionary<int, object> TimedDoors { get; } = new();
+        internal Managers.Resources.Harvest? Harvest { get; set; }
+        internal void CancelHarvest()
+        {
+            if (Harvest is { } harvest) Managers.Resources.Release(harvest);
+            Harvest = null;
+        }
+        internal void LeaveMap()
+        {
+            CancelHarvest();
+            TravelWindow = null;
+            HouseDialog = null;
+            Storage = null;
+            BankMapId = 0;
+            IsChestOpen = false;
+            Marketplace = null;
+            CloseDocument();
+            TimedDoors.Clear();
+        }
         public int CellId { get; set; }
         public int Orientation { get; set; } = 1;
 
@@ -224,7 +260,7 @@ namespace Jondo.Unity.Server
 
         // Session-local UI/dialog state. These used to be static fields in handlers.
         /// <summary>The map of the zaap open right now, to charge from the right place.</summary>
-        public long OpenZaapMapId { get; set; }
+        internal Network.TravelWindow? TravelWindow { get; set; }
 
         /// <summary>
         /// Which door the house one is in was entered through, to leave through that same one.
@@ -276,6 +312,14 @@ namespace Jondo.Unity.Server
         /// is its own, answered with the empty kld of «abrir libro el escudo de feca y leerlo».
         /// </summary>
         public bool DocumentOpen { get; set; }
+        internal (int Element, int Accept)? NoticeOffer { get; set; }
+
+        internal void CloseDocument()
+        {
+            DocumentOpen = false;
+            DocumentItemTemplate = 0;
+            NoticeOffer = null;
+        }
         public int DocumentItemTemplate { get; set; }
 
         /// <summary>
@@ -311,7 +355,11 @@ namespace Jondo.Unity.Server
         /// stands on a bag's map with him, its furniture and its owner's line on the map all go by
         /// it (MerkasakoHandler.BagOwnerOf).
         /// </summary>
-        public long HavenBagOwnerId { get; set; }
+        public long HavenBagOwnerId
+        {
+            get;
+            set { if (field != value) LeaveMap(); field = value; }
+        }
         public bool IsChestOpen { get; set; }
 
         /// <summary>

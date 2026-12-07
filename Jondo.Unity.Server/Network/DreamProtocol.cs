@@ -50,25 +50,10 @@ namespace Jondo.Unity.Server.Network
         ///
         /// And always the five rows: one room, then two to four per row, then one.
         /// </remarks>
-        public static byte[] BuildDreamMap(Dreams.Sueno? sueno)
-        {
-            if (sueno == null) return Array.Empty<byte>();
-
-            var dentro = Pb.New()
-                .VarIfNotZero(1, sueno.Arena)
-                .VarIfNotZero(2, sueno.DreamPoints)
-                .Str(3, sueno.Nombre)
-                .VarIfNotZero(4, sueno.Tormentas);
-            foreach (var bono in sueno.Ganados) dentro.Msg(7, BonusEntry(bono));
-            dentro.Var(8, Dreams.DreamerLevel(sueno))
-                  .VarIfNotZero(10, sueno.DreamerLevels)
-                  .Var(13, sueno.Dificultad)
-                  .Var(14, 1)
-                  .Var(15, 1)
-                  .Str(16, Texto(sueno.Actual));
-
-            return Pb.New().Msg(1, dentro.Msg(17, Graph(sueno, sueno.Franja))).Build();
-        }
+        internal static InfiniteDreamHubEvent Hub(Dreams.Sueno? dream) => new(dream == null ? null : new(
+            dream.Arena, dream.DreamPoints, dream.Nombre, dream.Tormentas, "", dream.Ganados.Select(SnapshotBonus).ToArray(),
+            Dreams.DreamerLevel(dream), dream.DreamerLevels, false, dream.Dificultad, true, true, Texto(dream.Actual),
+            [SnapshotMap(dream, dream.Franja)]));
 
         /// <summary>
         /// One band of the dream: its rooms, the rooms behind and its edges.
@@ -96,37 +81,6 @@ namespace Jondo.Unity.Server.Network
             // The fountain that opens the band goes first, as in the capture.
             rooms.Sort((a, b) => a.Fila != b.Fila ? a.Fila.CompareTo(b.Fila) : a.Id.CompareTo(b.Id));
             return rooms;
-        }
-
-        private static Pb Graph(Dreams.Sueno sueno, int franja)
-        {
-            var rooms = RoomsInBand(sueno, franja);
-            var graph = Pb.New();
-            foreach (var sala in rooms)
-            {
-                graph.Msg(1, Pb.New()
-                    .Str(1, Texto(sala.Id))
-                    .Msg(2, RoomBody(sala)));
-            }
-
-            graph.VarIfNotZero(2, franja - 1);
-            foreach (int visited in sueno.Visited) graph.Str(3, Texto(visited));
-
-            foreach (var sala in rooms)
-            {
-                // The fountain that closes the band leads into the next one: its edges are there.
-                bool closesThisBand = Dreams.Closes(sala) && sala.Franja == franja;
-                if (sala.Salidas.Count == 0 || closesThisBand) continue;
-
-                var destinos = Pb.New();
-                foreach (int destino in sala.Salidas) destinos.Str(1, Texto(destino));
-
-                graph.Msg(4, Pb.New()
-                    .Str(1, Texto(sala.Id))
-                    .Msg(2, destinos));
-            }
-
-            return graph;
         }
 
         /// <summary>

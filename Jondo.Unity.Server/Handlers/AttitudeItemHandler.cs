@@ -1,8 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -42,21 +41,20 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>An attitude item used: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             if (!effects.Any(e => e.EffectId is ScrollEffect or PotionEffect)) return false;
             int attitude = AttitudeOf(DatabaseManager.GetItemTemplateType(item.Template), effects);
             if (attitude == 0) return false;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
-            if (!await Emotes.LearnAsync(SessionContext.Current, attitude))
+            if (!await Emotes.LearnAsync(session, attitude))
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.AttitudeAlreadyKnown)));
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, InfoMessages.AttitudeAlreadyKnown, []));
                 return true;
             }
-            await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid);
+            await ItemUseHandler.SpendOneAsync(session, item.Uid);
             return true;
         }
     }

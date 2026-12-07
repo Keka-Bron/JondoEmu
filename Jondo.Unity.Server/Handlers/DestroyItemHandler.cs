@@ -23,25 +23,10 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class DestroyItemHandler
     {
-        public static async Task DestroyAsync(NetworkStream stream, byte[] payload)
+        public static async Task DestroyAsync(GameSession session, Jondo.Unity.Protocol.Game.ObjectDeleteRequest request)
         {
-            byte[]? iuw = ConnectionProtocol.ReadPayload(payload, Op.Iuw);
-            if (iuw == null) return;
-
-            long uid = 0;
-            int quantity = 0;
-
-            // It comes wrapped: f2 { f2: uid, f3: how many }.
-            foreach (var field in ProtoMessage.Parse(iuw).Fields)
-            {
-                if (field.FieldNumber != 2 || field.WireType != 2) continue;
-                foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                {
-                    if (inner.WireType != 0) continue;
-                    if (inner.FieldNumber == 2) uid = inner.VarIntValue;
-                    else if (inner.FieldNumber == 3) quantity = (int)inner.VarIntValue;
-                }
-            }
+            using var context = SessionContext.Push(session);
+            var (uid, quantity) = request.Object;
             if (uid == 0) return;
 
             var item = Equipment.ByUid(uid);
@@ -52,34 +37,16 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             int destruye = quantity <= 0 || quantity >= item.Quantity ? item.Quantity : quantity;
-            bool entero = destruye >= item.Quantity;
+            int remaining = item.Quantity - destruye;
 
             if (!DatabaseManager.DestroyCharacterItem(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, uid, destruye)) return;
             Equipment.Remove(uid, destruye);
 
-            if (entero)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid)));
-            }
-            else
-            {
-                // There is still some: the stack's new total, the ivj. An iua would be ADDED by the
-                // client to the stack it shows, ten destroyed down to seven showing seventeen.
-                var queda = HavenBagStore.FromInventory(Jondo.Unity.Server.Network.SessionContext.State.CharacterId, uid);
-                if (queda != null)
-                {
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(uid, queda.Quantity)));
-                }
-            }
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun,
-                    ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            await session.SendAsync(InventoryMessages.StackRemaining(uid, remaining));
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[Inventory] Destroyed {destruye} of {uid}" +
-                              (entero ? " (whole)." : "."));
+                              (remaining == 0 ? " (whole)." : "."));
         }
     }
 }

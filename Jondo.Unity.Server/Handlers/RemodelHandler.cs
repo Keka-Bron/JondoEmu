@@ -1,9 +1,7 @@
 using System;
 using System.Linq;
-using System.Net.Sockets;
-using System.Text;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -36,16 +34,13 @@ namespace Jondo.Unity.Server.Handlers
     {
         public const int NameEffect = 850, ColorsEffect = 851, SexEffect = 852;
 
-        /// <summary>The popups (type 4) of the client's info messages.</summary>
-        private const int Popup = 4;
         private const int NameNextTime = 41, SexNextTime = 44, ChangeAlreadyWaiting = 43, NameNotAvailable = 40;
 
-
-        private static Task SendAsync(NetworkStream stream, string op, byte[] body)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(op, body));
+        private static Task PopupAsync(GameSession session, int messageId)
+            => session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationPopup, messageId, []));
 
         /// <summary>A name, colour or sex change potion used: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             bool colors = effects.Any(e => e.EffectId == ColorsEffect);
@@ -53,20 +48,19 @@ namespace Jondo.Unity.Server.Handlers
                        : effects.Any(e => e.EffectId == SexEffect) ? CharacterRemodel.Change.Sex
                        : CharacterRemodel.Change.None;
             if (change == CharacterRemodel.Change.None && !colors) return false;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
 
-            long character = SessionContext.State.CharacterId;
-            if (change == CharacterRemodel.Change.None) return await UnlockPaletteAsync(stream, item, character);
+            long character = session.CharacterId;
+            if (change == CharacterRemodel.Change.None) return await UnlockPaletteAsync(session, item);
 
             if (!CharacterRemodel.Request(character, change))
             {
-                await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(Popup, ChangeAlreadyWaiting));
+                await PopupAsync(session, ChangeAlreadyWaiting);
                 return true;
             }
-            await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid);
-            await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(Popup,
-                change == CharacterRemodel.Change.Name ? NameNextTime : SexNextTime));
-            Console.WriteLine($"[Remodel] {SessionContext.State.CharacterName} will change {change} on the next connection.");
+            await ItemUseHandler.SpendOneAsync(session, item.Uid);
+            await PopupAsync(session, change == CharacterRemodel.Change.Name ? NameNextTime : SexNextTime);
+            Console.WriteLine($"[Remodel] {session.State.CharacterName} will change {change} on the next connection.");
             return true;
         }
 
@@ -74,20 +68,21 @@ namespace Jondo.Unity.Server.Handlers
         /// A colour change potion: one more palette slot for the appearance window. With every slot
         /// open the potion is refused and kept. The session's turn keeps two uses from racing.
         /// </summary>
-        private static async Task<bool> UnlockPaletteAsync(NetworkStream stream, Equipment.Item item, long character)
+        private static async Task<bool> UnlockPaletteAsync(GameSession session, Equipment.Item item)
         {
+            long character = session.CharacterId;
             if (ColorPaletteManager.GetSlotsUnlocked(character) >= ColorPaletteManager.TotalSlots)
             {
-                await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet));
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet, []));
                 return true;
             }
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid)) return true;
             if (!ColorPaletteManager.UnlockSlot(character))
-                Console.WriteLine($"[Remodel] {SessionContext.State.CharacterName} spent potion {item.Template} but no slot was unlocked.");
+                Console.WriteLine($"[Remodel] {session.State.CharacterName} spent potion {item.Template} but no slot was unlocked.");
 
             if (DatabaseManager.GetCharacterById(character) is { } dbCharacter)
-                await SessionContext.Current.SendAsync(ColorPaletteManager.BuildAppearanceEvent(dbCharacter));
-            Console.WriteLine($"[Remodel] {SessionContext.State.CharacterName} has {ColorPaletteManager.GetSlotsUnlocked(character)} palette slots (potion {item.Template}).");
+                await session.SendAsync(ColorPaletteManager.BuildAppearanceEvent(dbCharacter));
+            Console.WriteLine($"[Remodel] {session.State.CharacterName} has {ColorPaletteManager.GetSlotsUnlocked(character)} palette slots (potion {item.Template}).");
             return true;
         }
 
@@ -95,22 +90,18 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task OnEnterWorldAsync(GameSession session, DbCharacter character)
         {
             if (CharacterRemodel.PendingOf(character.Id) != CharacterRemodel.Change.Name) return;
-            await session.SendAsync(new Jondo.Unity.Protocol.Game.CharacterNameSuggestionEvent(character.Name));
+            await session.SendAsync(new CharacterNameSuggestionEvent(character.Name));
         }
 
-        /// <summary>lvw { f1: the new name }: taken if a change is waiting and the name is free and well made.</summary>
-        public static async Task RenameAsync(NetworkStream stream, byte[] payload, long accountId)
+        /// <summary>Accepts a rename only when a change is waiting and the name is valid and available.</summary>
+        public static async Task RenameAsync(GameSession session, CharacterRenameRequest request, int uid)
         {
-            byte[]? lvw = ConnectionProtocol.ReadPayload(payload, "lvw");
-            if (lvw == null) return;
-            string name = ProtoMessage.Parse(lvw).Fields.FirstOrDefault(f => f.FieldNumber == 1 && f.WireType == 2) is { } field
-                ? Encoding.UTF8.GetString(field.BytesValue).Trim() : "";
-
-            var state = SessionContext.State;
+            var state = session.State;
             if (CharacterRemodel.PendingOf(state.CharacterId) != CharacterRemodel.Change.Name) return;
+            string name = request.NewName.Trim();
             if (!CharacterNames.IsValid(name) || !DatabaseManager.RenameCharacter(state.CharacterId, name))
             {
-                await SendAsync(stream, Op.Lqn, ConnectionProtocol.BuildInfoMessage(Popup, NameNotAvailable));
+                await PopupAsync(session, NameNotAvailable);
                 Console.WriteLine($"[Remodel] {state.CharacterName} cannot be called «{name}».");
                 return;
             }
@@ -118,9 +109,8 @@ namespace Jondo.Unity.Server.Handlers
             string before = state.CharacterName;
             CharacterRemodel.Clear(state.CharacterId);
             state.CharacterName = name;
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Answer("lwd", Pb.New().Str(2, name).Build(), ConnectionProtocol.RequestId(payload)));
-            await SlotLookHandler.RedrawAsync(stream);
+            await session.SendAsync(new CharacterUpdatedNameEvent(name), uid);
+            await SlotLookHandler.RedrawAsync(session);
             Console.WriteLine($"[Remodel] {before} is now called {name}.");
         }
     }

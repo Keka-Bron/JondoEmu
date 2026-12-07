@@ -243,6 +243,6 @@ namespace Jondo.Unity.Tests.World
         /// <summary>The planning table's message: the ids, packed in f1.</summary>
         [Fact]
         public void The_planning_tables_hunts_travel_packed()
-            => Assert.Equal("0a03050810", Convert.ToHexString(TreasureHuntProtocol.BuildLegendaryHunts(new[] { 5, 8, 16 })).ToLowerInvariant());
+            => Assert.Equal("0a03050810", Convert.ToHexString(CaptureBody.Of("hhg", new Jondo.Unity.Protocol.Game.TreasureHuntLegendaryEvent([5, 8, 16]))).ToLowerInvariant());
     }
 }

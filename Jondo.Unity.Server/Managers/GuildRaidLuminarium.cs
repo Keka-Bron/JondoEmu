@@ -2,7 +2,6 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -126,11 +125,11 @@ namespace Jondo.Unity.Server.Managers
         /// A raid member clicks a fish: it and its neighbours switch, for everyone of his raid on the
         /// map; all lit, the goal that opens the next floor is met. Returns whether it was a fish.
         /// </summary>
-        public static Task<bool> PressAsync(NetworkStream stream, long characterId, long mapId, int elementId, int skillId)
-            => PressAsync(stream, GuildRaidManager.RaidOf(characterId), mapId, elementId, skillId);
+        public static Task<bool> PressAsync(GameSession session, int elementId, int skillId)
+            => PressAsync(session, GuildRaidManager.RaidOf(session.CharacterId), session.MapId, elementId, skillId);
 
         /// <summary>A fish clicked on a raid's board (see the overload by character).</summary>
-        public static async Task<bool> PressAsync(NetworkStream stream, RaidInstance raid, long mapId, int elementId, int skillId)
+        public static async Task<bool> PressAsync(GameSession? session, RaidInstance raid, long mapId, int elementId, int skillId)
         {
             var kind = raid == null ? null : Raids.Of(raid.RaidId);
             var board = kind == null ? null : BoardOf(kind);
@@ -139,11 +138,7 @@ namespace Jondo.Unity.Server.Managers
             int index = board.Value.Fish.FindIndex(f => f.Id == elementId);
             if (index < 0) return false;
 
-            if (stream != null)
-            {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iwi, ConnectionProtocol.BuildInteractiveUseEnded(elementId, skillId)));
-            }
+            if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
             var opener = GuildRaidManager.OpenerOf(raid.RaidId, board.Value.Floor + 1);
             if (opener != null && raid.GoalAt(opener.Id) >= 1) return true;      // already solved
@@ -158,28 +153,17 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (lit[i] == before[i]) continue;
                 var fish = board.Value.Fish[i];
-                await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Iwf,
-                    ConnectionProtocol.BuildElementState(fish.Cell, fish.Id, lit[i] ? Lit : Out)));
+                await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(
+                    new(fish.Id, fish.Cell, lit[i] ? Lit : Out, false)));
             }
 
             if (lit.All(l => l) && opener != null)
             {
                 await GuildRaidManager.AdvanceGoalAsync(raid, opener.Id, Math.Max(1, opener.Value));
-                await TellRaidOnMapAsync(raid, mapId, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildNotice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name))));
+                await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, InfoMessages.Notice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name)));
                 Console.WriteLine($"[Raid] {raid.Uuid}: the Luminarium is lit; floor {board.Value.Floor + 1} opens.");
             }
             return true;
-        }
-
-        /// <summary>A frame to the raid's members standing on a map.</summary>
-        private static async Task TellRaidOnMapAsync(RaidInstance raid, long mapId, byte[] frame)
-        {
-            foreach (long member in raid.Members.ToList())
-            {
-                var session = SessionRegistry.FindByCharacter(member);
-                if (session != null && session.State.MapId == mapId) await session.SendAsync(frame);
-            }
         }
 
         /// <summary>A finished raid's board goes.</summary>

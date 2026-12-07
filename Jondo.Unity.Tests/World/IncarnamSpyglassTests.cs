@@ -1,6 +1,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -89,10 +90,9 @@ namespace Jondo.Unity.Tests.World
                 await using var pipe = await ClientPipe.OpenAsync(Account, Character, map, "Spyglass-looker");
                 using var context = SessionContext.Push(pipe.Session);
 
-                await InteractiveActionHandler.UseAsync(pipe.Session, ConnectionProtocol.Push(Op.Iwo,
-                    Pb.New().Var(1, Readables.ViewInstance(element, index)).Var(2, element).Build()));
+                await InteractiveActionHandler.UseAsync(pipe.Session, new InteractiveUseRequest(Readables.ViewInstance(element, index), element, null));
 
-                Assert.Equal(ConnectionProtocol.BuildElementInUse(element, skill, Character), await pipe.Next(Op.Iwn));
+                Assert.Equal(Jondo.Unity.Tests.CaptureBody.Started(element, skill, Character), await pipe.Next(Op.Iwn));
                 Assert.Equal(Pb.New().Var(2, document).Build(), await pipe.Next(Op.Kkt));
                 Assert.True(pipe.Session.State.DocumentOpen);
             }

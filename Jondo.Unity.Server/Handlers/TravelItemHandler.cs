@@ -66,13 +66,13 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// A travel item used: false when the item is no such thing, so the caller tries the rest.
         /// </summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var clock = effects.FirstOrDefault(e => TimeClocks.StepOf(e.EffectId) != 0);
             if (clock != null)
             {
-                await TimeTravelAsync(stream, item, TimeClocks.StepOf(clock.EffectId));
+                await TimeTravelAsync(session, item, TimeClocks.StepOf(clock.EffectId));
                 return true;
             }
             var travel = TravelOf(effects);
@@ -80,7 +80,8 @@ namespace Jondo.Unity.Server.Handlers
 
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+            var stream = session.Stream!;
 
             switch (travel.EffectId)
             {
@@ -152,7 +153,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task GoAsync(NetworkStream stream, long itemUid, long mapId, int cellId)
         {
             long from = SessionContext.State.MapId;
-            int landed = await TeleportHandler.ToMapAsync(stream, mapId, cellId);
+            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId, cellId);
             if (landed < 0) return;
             await ItemUseHandler.SpendOneAsync(SessionContext.Current, itemUid);
             Console.WriteLine($"[Travel] {SessionContext.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
@@ -163,21 +164,21 @@ namespace Jondo.Unity.Server.Handlers
         /// the cell the holder stands on, and the watch kept for the next jump. Where it leads
         /// nowhere it is refused.
         /// </summary>
-        private static async Task TimeTravelAsync(NetworkStream stream, Equipment.Item item, int step)
+        private static async Task TimeTravelAsync(GameSession session, Equipment.Item item, int step)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return;
 
             long to = TimeClocks.Destination(MapManager.GetMapInfo(me.MapId), step, MapManager.Maps.Values);
             if (to == 0)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
                     ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
                 return;
             }
             long from = me.MapId;
-            int landed = await TeleportHandler.ToMapAsync(stream, to, me.CellId);
+            int landed = await TeleportHandler.ToMapAsync(session, to, me.CellId);
             if (landed >= 0)
                 Console.WriteLine($"[Travel] {me.CharacterName}: watch {item.Template} {from} -> {to}, cell {landed}.");
         }
@@ -217,7 +218,7 @@ namespace Jondo.Unity.Server.Handlers
                 TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(stream, door.Value, instance);
+            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
         }
 
         /// <summary>
@@ -256,7 +257,7 @@ namespace Jondo.Unity.Server.Handlers
                 TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
             if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(stream, door.Value, instance);
+            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
         }
 
         // ─── The anklas' choice ─────────────────────────────────────────────────

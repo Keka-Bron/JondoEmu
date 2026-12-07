@@ -8,6 +8,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Economy
 {
@@ -286,13 +287,13 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.Add(four, 392, 4, Equipment.Bag, null);
 
                     // Frames 11-13: iwn, kci 17, the content -- empty.
-                    await BinHandler.OpenAsync(first.ToClient, element, Bins.UseSkill);
-                    Assert.Equal(ConnectionProtocol.BuildElementInUse(element, Bins.UseSkill, thrower), await first.Next(Op.Iwn));
+                    await BinHandler.OpenAsync(first.Session, element, Bins.UseSkill);
+                    Assert.Equal(CaptureBody.Started(element, Bins.UseSkill, thrower), await first.Next(Op.Iwn));
                     Assert.Equal(Hex("08641811"), await first.Next(Op.Kci));
                     Assert.Empty(await first.Next(Op.Iwb));
 
                     // Thrown in: itd, ium, iun, the chest's frames.
-                    Assert.True(await StorageHandler.MoveAsync(first.ToClient, Kcr(4, four)));
+                    Assert.True(await StorageHandler.MoveAsync(first.Session, Kcr(4, four)));
                     await first.Next(Op.Itd);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(four), await first.Next(Op.Ium));
                     await first.Next(Op.Iun);
@@ -301,14 +302,14 @@ namespace Jondo.Unity.Tests.Economy
                 long inBin = Assert.Single(StorageStacks.ItemsOf(bin)).Uid;
                 using (SessionContext.Push(second.Session))
                 {
-                    await BinHandler.OpenAsync(second.ToClient, element, Bins.UseSkill);
+                    await BinHandler.OpenAsync(second.Session, element, Bins.UseSkill);
                     await second.Next(Op.Iwn);
                     await second.Next(Op.Kci);
                     var content = ProtoMessage.Parse(await second.Next(Op.Iwb)).Fields;
                     Assert.Single(content, f => f.FieldNumber == 1);
 
                     // Frames 31-34: one out, iua with a new uid, itd with the three left.
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     await second.Next(Op.Iua);
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 3, inBin)), await second.Next(Op.Itd));
                     await second.Next(Op.Iun);
@@ -318,18 +319,18 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Frames 35-38: the next joins the bag's stack, ivj 2, and two are left.
                     long bagStack = Equipment.All.Single(i => i.Template == 392).Uid;
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(bagStack, 2), await second.Next(Op.Ivj));
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(392, 2, inBin)), await second.Next(Op.Itd));
                     await second.Next(Op.Iun);
                     await first.Next(Op.Itd);
 
-                    await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin));
+                    await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin));
                     await second.Take(3);
                     await first.Next(Op.Itd);
 
                     // Frames 44-47: the last, ivj 4 and itc.
-                    Assert.True(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.True(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(bagStack, 4), await second.Next(Op.Ivj));
                     Assert.Equal(ConnectionProtocol.BuildItemGone(inBin), await second.Next(Op.Itc));
                     await second.Next(Op.Iun);
@@ -337,10 +338,10 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(4, InBag(picker, bagStack));
 
                     // Frames 83-84: the cross.
-                    Assert.True(await StorageHandler.CloseAsync(second.ToClient));
+                    Assert.True(await StorageHandler.CloseAsync(second.Session));
                     Assert.Equal(Hex("180b"), await second.Next(Op.Khd));
                     Assert.False(StorageHandler.IsOpen);
-                    Assert.False(await StorageHandler.MoveAsync(second.ToClient, Kcr(-1, inBin)));
+                    Assert.False(await StorageHandler.MoveAsync(second.Session, Kcr(-1, inBin)));
                 }
             }
             finally
@@ -364,14 +365,14 @@ namespace Jondo.Unity.Tests.Economy
                     long three = Give(character, 17626, 3);
                     Equipment.Add(three, 17626, 3, Equipment.Bag, null);
 
-                    await ChestHandler.OpenAsync(pipe.ToClient, 516924, Merkasako.ChestSkill);
+                    await ChestHandler.OpenAsync(pipe.Session, 516924, Merkasako.ChestSkill);
                     await pipe.Next(Op.Iwn);
                     Assert.Equal(Hex("08ffffffff071813"), await pipe.Next(Op.Kci));
                     await pipe.Next(Op.Iwb);
 
                     // In, one of three: what leaves first (ivj, two left in the bag), then itd with a
                     // new uid -- the order of frames 18-20.
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(1, three));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(1, three));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(three, 2), await pipe.Next(Op.Ivj));
                     var inChest = Assert.Single(StorageStacks.ItemsOf(chest));
                     Assert.NotEqual(three, inChest.Uid);
@@ -380,17 +381,17 @@ namespace Jondo.Unity.Tests.Economy
 
                     // Out with -1: ONE unit, not the whole stack; itc first, then it lands on the
                     // bag's stack, which makes three again.
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(1, three));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(1, three));
                     await pipe.Take(3);
                     Assert.Equal(2, StorageStacks.ItemsOf(chest).Single().Quantity);
 
-                    await ChestHandler.MoveAsync(pipe.ToClient, Kcr(-1, inChest.Uid));
+                    await ChestHandler.MoveAsync(pipe.Session, Kcr(-1, inChest.Uid));
                     Assert.Equal(ConnectionProtocol.BuildItemArrived(1, Stack(17626, 1, inChest.Uid)), await pipe.Next(Op.Itd));
                     Assert.Equal(ConnectionProtocol.BuildItemQuantity(three, 2), await pipe.Next(Op.Ivj));
                     await pipe.Next(Op.Iun);
                     Assert.Equal(1, StorageStacks.ItemsOf(chest).Single().Quantity);
 
-                    await ChestHandler.CloseAsync(pipe.ToClient);
+                    await ChestHandler.CloseAsync(pipe.Session);
                     Assert.Equal(Hex("180b"), await pipe.Next(Op.Khd));
                 }
             }
@@ -405,7 +406,7 @@ namespace Jondo.Unity.Tests.Economy
         /// chest has already (kgx), everything (kez), a selection out (kcz) and everything back (kcg). They went to the bank alone, which was not open, and nothing moved.
         /// </summary>
         [Fact]
-        public async Task The_transfer_buttons_fill_and_empty_the_haven_bag_chest()
+        public async Task Bulk_storage_buttons_fill_and_empty_only_the_open_haven_bag_chest()
         {
             const long account = 8_810_000_021, character = 8_810_100_021;
             var chest = StorageStacks.HavenBag(character);
@@ -416,46 +417,53 @@ namespace Jondo.Unity.Tests.Economy
             {
                 using (SessionContext.Push(pipe.Session))
                 {
-                    long four = Give(character, 17626, 4);
-                    Equipment.Add(four, 17626, 4, Equipment.Bag, null);
+                    long one = Give(character, 17626, 1);
+                    Equipment.Add(one, 17626, 1, Equipment.Bag, null);
+                    long three = Give(character, 17626, 3);
+                    Equipment.Add(three, 17626, 3, Equipment.Bag, null);
                     long two = Give(character, 17627, 2);
                     Equipment.Add(two, 17627, 2, Equipment.Bag, null);
                     long seven = Give(character, 17628, 7);
                     Equipment.Add(seven, 17628, 7, Equipment.Bag, null);
 
                     // No chest open: not the storage's.
-                    Assert.False(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kez"), "kez"));
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    Task Dispatch(Game.GameRequest request) => pipe.DispatchAsync(request, entry);
+                    using var wrong = SessionContext.Push(GameSession.SinSocket());
+                    await Dispatch(new Game.ExchangeObjectTransferAllFromInventoryRequest());
+                    Assert.Empty(Contents());
 
-                    await ChestHandler.OpenAsync(pipe.ToClient, 516924, Merkasako.ChestSkill);
+                    await ChestHandler.OpenAsync(pipe.Session, 516924, Merkasako.ChestSkill);
                     await pipe.Take(3);
 
                     // A selection: one of the four, all of the seven.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient,
-                        ConnectionProtocol.Push("kdd", Pb.New().Packed(1, new System.Collections.Generic.List<long> { four, seven })
-                                                              .Packed(2, new System.Collections.Generic.List<long> { 1, 0 }).Build()), "kdd"));
+                    await Dispatch(new Game.ExchangeObjectTransferListFromInventoryRequest([(int)one, (int)seven]));
                     Assert.Equal(new[] { (17626, 1), (17628, 7) }, Contents());
 
                     // What the chest has already: the three other 17626, not the 17627.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kgx"), "kgx"));
+                    await Dispatch(new Game.ExchangeObjectTransferExistingFromInventoryRequest());
                     Assert.Equal(new[] { (17626, 4), (17628, 7) }, Contents());
 
                     // Everything.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kez"), "kez"));
+                    await Dispatch(new Game.ExchangeObjectTransferAllFromInventoryRequest());
                     Assert.Equal(new[] { (17626, 4), (17627, 2), (17628, 7) }, Contents());
-                    Assert.DoesNotContain(Equipment.All, i => i.Position == Equipment.Bag && i.Template is 17626 or 17627 or 17628);
+                    Assert.Empty(pipe.Session.State.EquipmentItems);
 
                     // A selection out, from the chest's side: the 17627.
                     long twoInChest = StorageStacks.ItemsOf(chest).Single(i => i.Gid == 17627).Uid;
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient,
-                        ConnectionProtocol.Push("kcz", Pb.New().Packed(2, new System.Collections.Generic.List<long> { twoInChest }).Build()), "kcz"));
+                    await Dispatch(new Game.ExchangeObjectTransferListToInventoryRequest([(int)twoInChest]));
+                    Assert.Equal(new[] { (17626, 4), (17628, 7) }, Contents());
+
+                    // Only kinds already in the bag qualify for this button.
+                    await Dispatch(new Game.ExchangeObjectTransferExistingToInventoryRequest());
                     Assert.Equal(new[] { (17626, 4), (17628, 7) }, Contents());
 
                     // Everything back.
-                    Assert.True(await StorageHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kcg"), "kcg"));
+                    await Dispatch(new Game.ExchangeObjectTransferAllToInventoryRequest());
                     Assert.Empty(StorageStacks.ItemsOf(chest));
-                    Assert.Equal(13, Equipment.All.Where(i => i.Position == Equipment.Bag && i.Template is 17626 or 17627 or 17628).Sum(i => i.Quantity));
+                    Assert.Equal(13, pipe.Session.State.EquipmentItems.Values.Sum(i => i.Quantity));
 
-                    await ChestHandler.CloseAsync(pipe.ToClient);
+                    await ChestHandler.CloseAsync(pipe.Session);
                 }
             }
             finally
@@ -469,5 +477,99 @@ namespace Jondo.Unity.Tests.Economy
 
         private static byte[] Kcr(long quantity, long uid)
             => ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, quantity).Var(2, uid).Build());
+
+        [Fact]
+        public async Task Bulk_storage_trade_precedes_chest_and_bank_only_after_world_entry()
+        {
+            const long character = 8_810_100_032, map = 162795538;
+            await using var actor = await ClientPipe.OpenAsync(character, character, map, enterWorld: false);
+            await using var partner = await ClientPipe.OpenAsync(character + 1, character + 1, map);
+            var trade = new Trade { SourceId = character, TargetId = character + 1, Accepted = true };
+            actor.Session.State.Trade = partner.Session.State.Trade = trade;
+            actor.Session.State.IsChestOpen = true;
+            actor.Session.State.BankMapId = map;
+            actor.Session.State.EquipmentItems[31] = new() { Uid = 31, Template = 17626, Quantity = 2, Position = Equipment.Bag };
+            actor.Session.State.EquipmentItems[32] = new() { Uid = 32, Template = 2469, Quantity = 1, Position = 2 };
+            var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+            using var wrong = SessionContext.Push(partner.Session);
+            await actor.DispatchAsync(new Game.ExchangeObjectTransferAllFromInventoryRequest(), entry);
+            Assert.Empty(trade.OfferOf(character));
+            actor.Session.EnterWorld();
+            await actor.DispatchAsync(new Game.ExchangeObjectTransferAllFromInventoryRequest(), entry);
+            Assert.Equal((31L, 2), Assert.Single(trade.OfferOf(character)));
+            var local = await actor.NextEvent<Game.ExchangeObjectsAddedEvent>();
+            var remote = await partner.NextEvent<Game.ExchangeObjectsAddedEvent>();
+            Assert.False(local.Remote);
+            Assert.True(remote.Remote);
+            Assert.Equal(31, Assert.Single(remote.Objects).Item.Uid);
+            await actor.DispatchAsync(new Game.ExchangeObjectTransferAllToInventoryRequest(), entry);
+            Assert.Empty(trade.OfferOf(character));
+            Assert.Equal(new Game.ExchangeObjectRemovedEvent(31, false), await actor.NextEvent<Game.ExchangeObjectRemovedEvent>());
+            Assert.Equal(new Game.ExchangeObjectRemovedEvent(31, true), await partner.NextEvent<Game.ExchangeObjectRemovedEvent>());
+        }
+
+        [Fact]
+        public async Task Bulk_storage_and_single_moves_respect_the_active_exchange_until_it_closes()
+        {
+            const long character = 8_810_100_034;
+            await using var actor = await ClientPipe.OpenAsync(character, character, 162795538, enterWorld: false);
+            await using var partner = await ClientPipe.OpenAsync(character + 1, character + 1, 162795538);
+            var state = actor.Session.State;
+            var trade = new Trade { SourceId = character, TargetId = character + 1, Accepted = true };
+            state.Trade = partner.Session.State.Trade = trade;
+            state.IsChestOpen = true;
+            state.OpenPrismCrystals = 999;
+            state.EquipmentItems[31] = new() { Uid = 31, Template = 17626, Quantity = 3, Position = Equipment.Bag };
+            var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+            using var wrong = SessionContext.Push(partner.Session);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(999, state.OpenPrismCrystals);
+            actor.Session.EnterWorld();
+            await actor.DispatchAsync(new Game.ExchangeObjectMoveRequest(2, 31), entry);
+            Assert.Empty(trade.OfferOf(character)); // The open prism refuses this item, never handing it to the trade.
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(0, state.OpenPrismCrystals);
+            var closed = new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Same(trade, state.Trade);
+            await actor.DispatchAsync(new Game.ExchangeObjectMoveRequest(2, 31), entry);
+            Assert.Equal((31L, 2), Assert.Single(trade.OfferOf(character)));
+            Assert.False((await actor.NextEvent<Game.ExchangeObjectsAddedEvent>()).Remote);
+            Assert.True((await partner.NextEvent<Game.ExchangeObjectsAddedEvent>()).Remote);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Equal(closed, await partner.NextEvent<Game.ExchangeLeaveEvent>());
+            Assert.Null(state.Trade);
+            Assert.True(state.IsChestOpen);
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.False(state.IsChestOpen);
+            Assert.Equal(closed, await actor.NextEvent<Game.ExchangeLeaveEvent>());
+            state.OpenDialogueNpcId = 123;
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog), await actor.NextEvent<Game.DialogLeaveEvent>());
+            await actor.DispatchAsync(new Game.DialogLeaveRequest(), entry);
+            Assert.Equal(new Game.DialogLeaveEvent(Game.DialogType.DialogTeleporter), await actor.NextEvent<Game.DialogLeaveEvent>());
+        }
+
+        [Fact]
+        public async Task Bulk_storage_selected_deposit_moves_whole_stacks_once()
+        {
+            const long character = 8_810_100_031;
+            var place = StorageStacks.HavenBag(character);
+            Forget(place, character);
+            await using var actor = await ClientPipe.OpenAsync(character, character, 162795538);
+            try
+            {
+                long uid = Give(character, 17626, 7);
+                actor.Session.State.EquipmentItems[uid] = new() { Uid = uid, Template = 17626, Quantity = 7, Position = Equipment.Bag };
+                actor.Session.State.IsChestOpen = true;
+                int selected = checked((int)uid);
+                await actor.DispatchAsync(new Game.ExchangeObjectTransferListFromInventoryRequest([0, selected, selected]),
+                    new(actor.Session, new GameEntryBackend()));
+                Assert.Equal(7, Assert.Single(StorageStacks.ItemsOf(place)).Quantity);
+                Assert.Equal(0, InBag(character, uid));
+            }
+            finally { Forget(place, character); }
+        }
     }
 }

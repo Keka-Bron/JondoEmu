@@ -198,13 +198,12 @@ characteristic, weekly-reset or movement handlers first.
 
 Typed dispatch explicitly owns its implemented request types, including refused actions
 and intentional no-ops. A handled request skips the entire raw chain and its diagnostics;
-an explicit entry-service close result ends the session immediately. Only the default
-dispatch result enters legacy routing, using the original bytes and routing text. This
-retains unmigrated requests and special cases during migration without running a second
-handler after typed handling.
+an explicit entry-service close result ends the session immediately. Without legacy
+routing, a decoded request left unhandled logs one error with its type and UID, and
+the session continues.
 
 Successful decoding alone does not claim a request: decoded requests without a typed
-handler still reach legacy routing and, if unhandled there too, warning/unknown-packet
+handler on the legacy profile still reach raw routing and, if unhandled there too, warning/unknown-packet
 recording. Codec conversion/protobuf errors also select this fallback. Missing mappings
 fall back without a separate decode diagnostic; malformed mapped payloads retain that
 diagnostic. Handler, persistence and transport failures propagate. There is no per-packet handled flag.
@@ -1074,11 +1073,9 @@ The refreshed August import adds `ShortcutEmote.EmoteId`, `ShortcutSmiley.Smiley
 `ShortcutOutfit.OutfitUuid` and `ShortcutCosmeticObject.Enable`/`ObjectGid`. Cosmetic
 enablement is independent of its template identifier. Existing item GID/UID, preset
 UUID and spell bindings are retained; other unmapped extras follow the explicit
-outbound omission policy. `ShortcutStorageCodec` parses each historical stored blob
-and calls the generated common-message conversion directly, without constructing an
-envelope or intermediate full-bar packet. The strict `ItemShortcuts.ReadForSnapshot`
-query preserves slot order and propagates failures rather than publishing an empty
-or partial bar; stored rows remain unchanged. Both bar snapshots are captured before
+outbound omission policy. `ShortcutStorageCodec` is used only to upgrade historical blobs.
+`ItemShortcuts.Of` reads typed SQLite rows, preserves slot order and propagates failures
+rather than publishing an empty or partial bar. Both bar snapshots are captured before
 either is sent, including the empty general-bar replacement.
 
 `GameEntryMapMessages.SendAsync` now accepts neither manifest rows nor a legacy
@@ -1297,8 +1294,7 @@ The nested `jrn.futg` message and `futj` integer remain unmapped, with no positi
 native-use witness and incomplete caller coverage. The separate `jqj` selection
 boolean retains its [client-unused/omit decision](populated-unmapped-fields.md#guild-hall-selection-boolean-jqj-tag-1).
 
-Jondo imports these bindings from the reviewed August schema/mapping pair through
-`Import/import-remap.py`. The stable model and JSON case names distinguish
+The checked-in August bindings and stable model distinguish
 `GuildHallInformation`, `GuildHallCustomizationInformation` and
 `GuildHallSelectionInformation`. `GuildMembershipEvent.SkinId` replaces the former
 context placeholder without changing its wire tag or existing send values.
@@ -1608,28 +1604,14 @@ exception, `messages`, `enums`, the four `gameEnvelope` roles, and optional
 See the [shared mapping contract](connection-protocol.md#mapping-contract) for
 field, case and enum bindings. Stable-model edits are a separate source change.
 
-For a reviewed remap-format mapping/schema pair, use the adapter:
-
-```sh
-python3 Jondo.Unity.Protocol.Game.Wire/Import/import-remap.py \
-  --schema /path/to/game.proto \
-  --mapping /path/to/reviewed-game.json \
-  --bindings Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json \
-  --version 3.6.10.10
-```
-
-The adapter preserves existing C# member names and construction policies and adds
-new reviewed bindings. Migrate changed type identities, maintained oneof case names
-and intentional member renames explicitly in the models/bindings before importing.
-The normal importer validates and publishes the adapted C# mapping. Generated
-conversions are validated by the subsequent build.
+### Local binding conventions
 
 Keep Jondo's response bindings for `jyc`, `jqy` and `ltd` (`jxp`, `jrz` and
 `lvq` in 3.8.1.2) when merging Remap exports. Jondo sends the fight list, fight
 details and arena modes with the original request UID; the arena captures also
 show that correlation. Remap's event classification is not used for these three.
-The August `OutfitAuraChangedEvent.AuraEmoteId` binding is locally reviewed and
-must also be preserved. The `FightPingsRequest` name belongs to `ijm`/`ikl`,
+Both profiles bind the reviewed `emote_id` to the existing optional
+`OutfitAuraChangedEvent.AuraEmoteId`. The `FightPingsRequest` name belongs to `ijm`/`ikl`,
 which retain their entry handler; `kaz`/`kbs` are the distinct `FightMapRequest`.
 
 The importer accepts Game's proto3 schema subset (messages, enums, maps, oneofs,

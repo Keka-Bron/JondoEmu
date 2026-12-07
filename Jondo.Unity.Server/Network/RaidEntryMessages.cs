@@ -19,6 +19,12 @@ internal static class RaidEntryMessages
                 id, character?.Breed ?? 0, key, SocialStatusMessages.Status(session?.State), character?.Name ?? "");
             participants.Add(key, new(participant.Group == 0 ? null : participant.Group, null, card, State(raid, id)));
         }
+        return new(new(participants, raid.RaidId, GuildRaidProtocol.IsoDate(raid.EndsUtc),
+            GuildRaidProtocol.KeyOf(raid.CaptainId), RunningState(raid)), board.Uuid);
+    }
+
+    internal static RunningRaidState RunningState(RaidInstance raid)
+    {
         var goals = new Dictionary<int, RaidGoalState>();
         foreach (var goal in GuildRaidCatalogue.GoalsOf(raid.RaidId))
             if (raid.Goals.TryGetValue(goal.Id, out int value))
@@ -26,9 +32,7 @@ internal static class RaidEntryMessages
                     ? new RaidGoalStateCaseCompleted(new()) : new RaidGoalStateCaseInProgress(new(value))));
 
         // The client score is signed int32. Never wrap a larger stored score.
-        var state = new RunningRaidState(checked((int)raid.Score), goals, raid.Health, GuildRaidManager.VariablesOf(raid));
-        return new(new(participants, raid.RaidId, GuildRaidProtocol.IsoDate(raid.EndsUtc),
-            GuildRaidProtocol.KeyOf(raid.CaptainId), state), board.Uuid);
+        return new(checked((int)raid.Score), goals, raid.Health, GuildRaidManager.VariablesOf(raid));
     }
 
     internal static RunningRaidParticipantState State(RaidInstance raid, long id)

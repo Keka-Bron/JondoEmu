@@ -49,10 +49,13 @@ public sealed class CharacteristicRefreshTests
             Assert.False(await CharacterRewards.GiveExperienceAsync(pipe.ToClient, 1000, serverBonus: false));
             Assert.Equal(RecordingCodec.Token, await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
                 .WaitAsync(TimeSpan.FromSeconds(5)));
-            Assert.Equal(CharacterRewards.BuildExperienceGained(1000), await pipe.Next(Op.Kuf));
+            Assert.Equal(RecordingCodec.Token, await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)
+                .WaitAsync(TimeSpan.FromSeconds(5)));
+            Assert.Equal(new CharacterExperienceGainEvent(1000), codec.Frames[1].Content);
         }
 
-        var frame = Assert.Single(codec.Frames);
+        Assert.Equal(fail ? 1 : 2, codec.Frames.Count);
+        var frame = codec.Frames[0];
         var stats = Assert.IsType<CharacterCharacteristicsEvent>(frame.Content).Stats;
         Assert.Equal(before + 1000, stats.Experience);
         Assert.Equal(before + 1000, session.State.Experience);
@@ -129,7 +132,7 @@ public sealed class CharacteristicRefreshTests
         public byte[] Encode(GameFrame frame)
         {
             Frames.Add(frame);
-            Assert.IsType<CharacterCharacteristicsEvent>(frame.Content);
+            Assert.True(frame.Content is CharacterCharacteristicsEvent or CharacterExperienceGainEvent);
             if (fail) throw Failure;
             return Token;
         }

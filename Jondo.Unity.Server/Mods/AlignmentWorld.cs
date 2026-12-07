@@ -83,7 +83,7 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
         if (SessionRegistry.FindByCharacter(characterId) is not { } session) return;
         using var context = SessionContext.Push(session);
         await CharacteristicsMessages.Live.SendAsync(session);
-        await SlotLookHandler.RedrawAsync(session.Stream);
+        await SlotLookHandler.RedrawAsync(session);
     }
 
     public async Task LeaveArenaQueueAsync(long characterId)

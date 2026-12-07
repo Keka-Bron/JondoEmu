@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -77,7 +78,11 @@ namespace Jondo.Unity.Server.Handlers
     public static class PartyFollowHandler
     {
         /// <summary>One frame for one character.</summary>
-        public readonly record struct Delivery(long To, byte[] Frame);
+        internal readonly record struct Delivery(long To, byte[]? Frame, GameEvent? Event)
+        {
+            internal Delivery(long to, byte[] frame) : this(to, frame, null) { }
+            internal Delivery(long to, GameEvent message) : this(to, null, message) { }
+        }
 
         /// <summary>
         /// What the handler needs of the leader: who he is and where. A <see cref="MapId"/> of 0
@@ -132,7 +137,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (leader.MapId > 0)
                 {
                     plan.Add(new Delivery(memberId, PartyFollowProtocol.BuildLeaderPosition(
-                        leader.Id, leader.MapId, leader.Map, leader.CellId)));
+                        leader.MapId, leader.Map, leader.CellId)));
                 }
             }
 
@@ -277,8 +282,7 @@ namespace Jondo.Unity.Server.Handlers
             var followers = Parties.FollowersOf(leader.Id);
             if (followers.Count == 0) return plan;
 
-            byte[] where = PartyFollowProtocol.BuildLeaderPosition(
-                leader.Id, leader.MapId, leader.Map, leader.CellId);
+            var where = PartyFollowProtocol.BuildLeaderPosition(leader.MapId, leader.Map, leader.CellId);
             foreach (long follower in followers) plan.Add(new Delivery(follower, where));
             return plan;
         }
@@ -347,6 +351,12 @@ namespace Jondo.Unity.Server.Handlers
             {
                 try
                 {
+                    if (delivery.Event is { } message)
+                    {
+                        var recipient = delivery.To == requester && stream != null ? SessionContext.Current : SessionRegistry.FindByCharacter(delivery.To);
+                        if (recipient != null) await recipient.SendAsync(message);
+                        continue;
+                    }
                     if (stream != null && delivery.To == requester)
                     {
                         await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, delivery.Frame);

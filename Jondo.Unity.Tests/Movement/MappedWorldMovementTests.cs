@@ -83,6 +83,22 @@ public sealed class MappedWorldMovementTests
     }
 
     [Fact]
+    public async Task Long_walk_broadcasts_every_crossing_including_the_last_straight_run()
+    {
+        LoadWorld();
+        using var mover = new Peer(MapId);
+        mover.Session.State.CellId = 520;
+        // Final movement request in the November 29 trace (uid 48).
+        await WorldMoveHandler.ConfirmMovementAsync(mover.Session,
+            new(MapId, [25096, 29108, 24999, 28899, 28737], false));
+        var move = Assert.IsType<GameMapMovementEvent>(Codec.Decode(Assert.Single(mover.Packets)).Content);
+        Assert.Equal(new[] { 520, 492, 464, 436, 423, 395, 367, 339, 311, 283, 255, 227,
+            213, 200, 186, 173, 159, 146, 132, 119, 105, 92, 78, 65 }, move.Cells);
+        Assert.Equal(65, mover.Session.State.PendingMovementCellId);
+        Assert.Equal(7, mover.Session.State.Orientation);
+    }
+
+    [Fact]
     public async Task Cancellation_and_confirmation_clear_the_right_sessions_pending_movement()
     {
         LoadWorld();
@@ -134,7 +150,7 @@ public sealed class MappedWorldMovementTests
 
         // Once told, not again for the next step.
         mover.Packets.Clear();
-        await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(5 << 12) | 114, (3 << 12) | 100], false));
+        await WorldMoveHandler.ConfirmMovementAsync(mover.Session, new(MapId, [(7 << 12) | 114, (7 << 12) | 100], false));
         Assert.DoesNotContain(mover.Packets, p => Codec.ReadEnvelope(p).Alias == "kur");
 
         mover.Session.State.EquipmentItems.Clear();

@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -23,19 +24,20 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     // The item bar: two slots, emptied with ivr { 2 slot } each.
-                    ItemShortcuts.Put(character, 3, Pb.New().Var(2, 3).Msg(9, Pb.New().Var(2, 289).Var(3, 1)).Build());
-                    ItemShortcuts.Put(character, 7, Pb.New().Var(2, 7).Msg(9, Pb.New().Var(2, 289).Var(3, 2)).Build());
-                    await ItemBarHandler.ClearAsync(pipe.ToClient, ConnectionProtocol.Push("iuz", Array.Empty<byte>()));
-                    Assert.Equal(new byte[] { 0x10, 0x03 }, await pipe.Next("ivr"));
-                    Assert.Equal(new byte[] { 0x10, 0x07 }, await pipe.Next("ivr"));
+                    ItemShortcuts.Put(character, new(3, new ShortcutCaseShortcutObjectItem(new(289, 1))));
+                    ItemShortcuts.Put(character, new(7, new ShortcutCaseShortcutObjectItem(new(289, 2))));
+                    SpellChoices.PutInBar(1, 12736);
+                    SpellChoices.PutInBar(4, 12738);
+                    await ItemBarHandler.ClearAsync(pipe.Session, new(ShortcutBar.General));
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.General, 3), await pipe.NextEvent<ShortcutBarRemovedEvent>());
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.General, 7), await pipe.NextEvent<ShortcutBarRemovedEvent>());
                     Assert.Empty(ItemShortcuts.Of(character));
 
                     // The spell bar: ivr { 1 1, 2 slot }, and nothing left saved.
-                    SpellChoices.PutInBar(1, 12736);
-                    SpellChoices.PutInBar(4, 12738);
-                    await ItemBarHandler.ClearAsync(pipe.ToClient, ConnectionProtocol.Push("iuz", Pb.New().Var(1, 1).Build()));
-                    Assert.Equal(ConnectionProtocol.BuildShortcutRemoved(1, 1), await pipe.Next("ivr"));
-                    Assert.Equal(ConnectionProtocol.BuildShortcutRemoved(4, 1), await pipe.Next("ivr"));
+                    Assert.Equal(12736, SpellChoices.SpellInSlot(1));
+                    await ItemBarHandler.ClearAsync(pipe.Session, new(ShortcutBar.Spell));
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.Spell, 1), await pipe.NextEvent<ShortcutBarRemovedEvent>());
+                    Assert.Equal(new ShortcutBarRemovedEvent(ShortcutBar.Spell, 4), await pipe.NextEvent<ShortcutBarRemovedEvent>());
                     Assert.Empty(SpellChoices.Bar);
                 }
             }

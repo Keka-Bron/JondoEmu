@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -30,18 +31,10 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class ItemUseHandler
     {
-        public static async Task UseAsync(GameSession session, byte[] payload)
+        public static async Task UseAsync(GameSession session, Game.ObjectUseRequest request)
         {
             using var context = SessionContext.Push(session);
-            byte[]? iuu = ConnectionProtocol.ReadPayload(payload, Op.Iuu);
-            if (iuu == null) return;
-
-            long uid = 0;
-            foreach (var field in ProtoMessage.Parse(iuu).Fields)
-                if (field.FieldNumber == 3 && field.WireType == 0) uid = field.VarIntValue;
-            if (uid == 0) return;
-
-            await UseOneAsync(session, uid);
+            if (request.ObjectUid != 0) await UseOneAsync(session, request.ObjectUid);
         }
 
         /// <summary>
@@ -50,19 +43,10 @@ namespace Jondo.Unity.Server.Handlers
         /// double click uses it, until the count is reached or the stack is gone; one use that
         /// spends nothing -- a book read, an item refused -- stops it, so it is not done again.
         /// </summary>
-        public static async Task UseSeveralAsync(GameSession session, byte[] payload)
+        public static async Task UseSeveralAsync(GameSession session, Game.ObjectUseMultipleRequest request)
         {
             using var context = SessionContext.Push(session);
-            byte[]? ivs = ConnectionProtocol.ReadPayload(payload, Op.Ivs);
-            if (ivs == null) return;
-
-            long uid = 0, count = 0;
-            foreach (var field in ProtoMessage.Parse(ivs).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) uid = field.VarIntValue;
-                else if (field.FieldNumber == 2) count = field.VarIntValue;
-            }
+            var (uid, count) = request;
             if (uid == 0 || count <= 0) return;
 
             int used = 0;
@@ -97,13 +81,13 @@ namespace Jondo.Unity.Server.Handlers
             if (await ConquestHandler.UseRolePotionAsync(stream, item)) return;
 
             // A travel item: the recall potion, a city's, one's home, an ankla's choice.
-            if (await TravelItemHandler.TryUseAsync(stream, item)) return;
+            if (await TravelItemHandler.TryUseAsync(session, item)) return;
 
             // Bread, meat, fish, a potion or a beer: life or energy back.
-            if (await RecoveryItemHandler.TryUseAsync(stream, item)) return;
+            if (await RecoveryItemHandler.TryUseAsync(session, item)) return;
 
             // A scroll, or a bread that raises a characteristic for good, within its bound.
-            if (await ScrollItemHandler.TryUseAsync(stream, item)) return;
+            if (await ScrollItemHandler.TryUseAsync(session, item)) return;
 
             // A book: its document opens, and the book stays.
             if (await ReadingItemHandler.TryReadAsync(session, item)) return;
@@ -111,7 +95,7 @@ namespace Jondo.Unity.Server.Handlers
             // A compass: a flag on the world map where its map reference is, and the compass stays.
             // One that is also a quest objective (effect 30) goes on to it below: the detector of
             // «¿Dónde está Bizcana?» (15283) points the way and its use is objective 8373.
-            if (await CompassItemHandler.TryUseAsync(stream, item)
+            if (await CompassItemHandler.TryUseAsync(session, item)
                 && !DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template))
                     .Any(e => e.EffectId == ReadingItemHandler.ObjectiveEffect && e.Value != 0)) return;
 
@@ -131,13 +115,13 @@ namespace Jondo.Unity.Server.Handlers
             // of Dofzzbz's laboratory (31559) opens the thermoprobe (HA=782) on every use, its
             // objective long ticked.
             if (objectiveEffects.Count > 0 && BonusItemHandler.GivesAlterations(itemEffects, item.Template)
-                && await BonusItemHandler.TryUseAsync(stream, item)) return;
+                && await BonusItemHandler.TryUseAsync(session, item)) return;
 
             if (objectiveEffects.Count > 0)
             {
                 // Its own condition first: Nistracolamus' holy waters of «Eterno descanso» call
                 // their spirit out only on its map («Qo=14181&Pm=190842368»).
-                if (!await CriterionHoldsAsync(stream, item)) return;
+                if (!await CriterionHoldsAsync(session, item)) return;
                 bool any = false;
                 foreach (var effect in objectiveEffects)
                     any |= await Quests.CompleteByReplyAsync(session, 0, effect.Value);
@@ -175,7 +159,7 @@ namespace Jondo.Unity.Server.Handlers
                     var journey = itemEffects.FirstOrDefault(e => e.EffectId is TravelItemHandler.MapReferenceEffect
                                                                       or TravelItemHandler.OtherMapReferenceEffect);
                     if (journey != null && Managers.TravelData.TryMapReference(journey.Value, out long toMap, out int toCell))
-                        await TeleportHandler.ToMapAsync(stream, toMap, toCell);
+                        await TeleportHandler.ToMapAsync(session, toMap, toCell);
 
                     // And the fight it opens (905: the monster in its second number, its grade in the
                     // first): the «Muestra de mejunje» of «El remedio milagroso» (15140) brings out
@@ -189,22 +173,22 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // A name or sex change potion: the change waits for the next connection.
-            if (await RemodelHandler.TryUseAsync(stream, item)) return;
+            if (await RemodelHandler.TryUseAsync(session, item)) return;
 
             // A face, a body or a pose for the appearance window: unlocked for the account.
-            if (await AppearanceUnlockItemHandler.TryUseAsync(stream, item)) return;
+            if (await AppearanceUnlockItemHandler.TryUseAsync(session, item)) return;
 
             // An attitude scroll or potion: the attitude learnt.
-            if (await AttitudeItemHandler.TryUseAsync(stream, item)) return;
+            if (await AttitudeItemHandler.TryUseAsync(session, item)) return;
 
             // An experience scroll, the character's or a job's.
             if (await ExperienceItemHandler.TryUseAsync(session, item)) return;
 
             // A candy, a dragobone, an elixir: an alteration, or a boost food in its slot.
-            if (await BonusItemHandler.TryUseAsync(stream, item)) return;
+            if (await BonusItemHandler.TryUseAsync(session, item)) return;
 
             // A spell scroll: a special spell learnt.
-            if (await SpellItemHandler.TryUseAsync(stream, item)) return;
+            if (await SpellItemHandler.TryUseAsync(session, item)) return;
 
             // A purse of kamas (effect 194, ┬½+#1 kamas┬╗): the Bourses de 1000, 5000 and 10000 Kamas.
             // Nothing handled it, and using one did nothing at all. A box with kamas besides (the
@@ -216,7 +200,7 @@ namespace Jondo.Unity.Server.Handlers
             if (purse != null && box == null)
             {
                 long kamas = KamasOf(purse);
-                if (kamas <= 0 || !await CriterionHoldsAsync(stream, item)) return;
+                if (kamas <= 0 || !await CriterionHoldsAsync(session, item)) return;
                 if (!await SpendOneAsync(session, uid)) return;
                 await Managers.CharacterRewards.GiveKamasAsync(stream, kamas);
                 Console.WriteLine($"[Items] Purse {item.Template} (uid {uid}) opened: {kamas} kamas.");
@@ -261,8 +245,7 @@ namespace Jondo.Unity.Server.Handlers
                                                           effect.DiceSide.ToString())));
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            await InventoryMessages.WeighAsync(session);
 
             await TickQuestObjectivesAsync(session, objectives);
 
@@ -336,11 +319,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             for (int used = 0; used < quantity; used++)
                 await Achievements.CountAsync(session, "EI", template, defer: session.Stream == null);
-            await session.SendAsync(left > 0
-                ? ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(uid, left))
-                : ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid)));
-            if (weigh) await session.SendAsync(ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(session.State), ConnectionProtocol.Capacity(session.State))));
+            await session.SendAsync(InventoryMessages.StackRemaining(uid, left));
+            if (weigh) await InventoryMessages.WeighAsync(session);
         }
 
         /// <summary>
@@ -349,17 +329,13 @@ namespace Jondo.Unity.Server.Handlers
         /// the real server answers an ankla and a scroll, «No cumples los requisitos.» otherwise --
         /// and nothing is spent (<see cref="ItemCriteria.RefusalOf"/>).
         /// </summary>
-        internal static async Task<bool> CriterionHoldsAsync(NetworkStream stream, Equipment.Item item)
+        internal static async Task<bool> CriterionHoldsAsync(GameSession session, Equipment.Item item)
         {
-            // In the client's words, which the criterion reader speaks: «Qo=X» is objective X in hand
-            // -- Nistracolamus' holy water «Qo=14181&Pm=190842368», the crunchy carrot of «Guewa y
-            // Paz» «Qa=920&Qo=5604» --, «Qo!X» not in hand.
+            using var context = SessionContext.Push(session); // ItemCriteria reads the active character's facts.
             string criterion = DatabaseManager.GetItemTemplateCriterion(item.Template);
             if (ItemCriteria.Holds(criterion)) return true;
-
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ItemCriteria.RefusalOf(criterion))));
-            Console.WriteLine($"[Items] {SessionContext.State.CharacterName} cannot use item {item.Template}: «{criterion}».");
+            await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, ItemCriteria.RefusalOf(criterion), []));
+            Console.WriteLine($"[Items] {session.State.CharacterName} cannot use item {item.Template}: «{criterion}».");
             return false;
         }
 
@@ -428,8 +404,7 @@ namespace Jondo.Unity.Server.Handlers
         /// between, as the Trool fair's potion does: ium, its kub, then the iun.
         /// </summary>
         internal static Task WeighAsync(NetworkStream stream)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Iun,
-                ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            => InventoryMessages.WeighAsync(SessionContext.Current);
 
         private static Task WriteAsync(NetworkStream stream, byte[] frame)
             => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);

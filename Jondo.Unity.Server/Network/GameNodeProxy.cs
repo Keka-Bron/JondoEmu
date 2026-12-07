@@ -226,10 +226,6 @@ namespace Jondo.Unity.Server.Network
                 }
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
-                else if (payloadStr.Contains("type.ankama.com/hir"))
-                {
-                    await ZaapTravelHandler.TellCostAsync(stream, payload);
-                }
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
                 // to be the character list request of an earlier protocol; in 3.6 it is «ignore».
                 else if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
@@ -259,28 +255,12 @@ namespace Jondo.Unity.Server.Network
                 // A quest no longer followed.
                 else if (payloadStr == Op.Uri("idv")) QuestHandler.Unfollow(payload);
                 else if (payloadStr == Op.Uri("iek")) QuestHandler.Reorder(payload);
-                // A document's «start the quest» button.
-                else if (payloadStr == Op.Uri("ido")) await QuestHandler.StartFromDocumentAsync(session, payload);
                 // The «Cours du marché» window, an item's price history.
                 else if (payloadStr == Op.Uri(Op.Itj)) await MarketplaceHandler.PriceHistoryAsync(stream, payload);
-                // The transfer buttons: everything, what is already there, a selection -- onto a
-                // trade's table when one is open, a chest, a bin or the haven bag chest when one is,
-                // into the bank otherwise.
-                else if (payloadStr == Op.Uri("kez") || payloadStr == Op.Uri("kgx") || payloadStr == Op.Uri("kcg")
-                         || payloadStr == Op.Uri("kck") || payloadStr == Op.Uri("kdd") || payloadStr == Op.Uri("kcz"))
-                {
-                    string transfer = payloadStr.Substring(payloadStr.LastIndexOf('/') + 1);
-                    if (!await TradeHandler.TransferAsync(stream, payload, transfer)
-                        && !await StorageHandler.TransferAsync(stream, payload, transfer))
-                        await BankHandler.TransferAsync(stream, payload, transfer);
-                }
                 // The zaap window's «Guardar»: the position saved at that zaap.
-                else if (payloadStr == Op.Uri("hip")) await ZaapTravelHandler.SaveAsync(stream);
                 // The guidebook's suggestions: the cards asked for, and a card locked.
                 else if (payloadStr == Op.Uri("hmo")) await ActivitySuggestionHandler.SuggestAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hmp")) await ActivitySuggestionHandler.LockAsync(stream, payload);
-                // A shortcut bar emptied whole.
-                else if (payloadStr == Op.Uri("iuz")) await ItemBarHandler.ClearAsync(stream, payload);
                 // The party leader's «que me sigan».
                 else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
                 // A party invitation withdrawn, and the party window's lock.
@@ -306,22 +286,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("lyn")) await CosmeticCollectionHandler.AddAsync(stream, payload);
                 else if (payloadStr == Op.Uri("lxh")) await CosmeticCollectionHandler.RemoveAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri(Op.Hmj)) await MimicryHandler.CreateAsync(stream, payload);
-                // The «Conjuntos» window: the character's builds.
-                else if (payloadStr == Op.Uri("ifg")) await PresetHandler.PlayerStateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igp")) await PresetHandler.CreateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ihf")) await PresetHandler.RenameAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iid")) await PresetHandler.IconAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igy")) await PresetHandler.SpellsAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iha")) await PresetHandler.PointsAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ify")) await PresetHandler.PlaceItemAsync(stream, payload);
-                else if (payloadStr == Op.Uri("ihs")) await PresetHandler.SaveAsync(stream, payload);
-                else if (payloadStr == Op.Uri("igo")) await PresetHandler.DiscardAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iin")) await PresetHandler.UpdateAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iiy")) await PresetHandler.DeleteAsync(stream, payload);
-                else if (payloadStr == Op.Uri("iio")) await PresetHandler.EquipAsync(session, payload);
-                else if (payloadStr == Op.Uri("ihg")) await PresetHandler.OutfitAsync(stream, payload);
-                // The Rename window's new name, after a name change potion.
-                else if (payloadStr == Op.Uri("lvw")) await RemodelHandler.RenameAsync(stream, payload, sessionAccountId);
                 else if (payloadStr == Op.Uri("hom"))
                 {
                     // The spouse's information, asked with the contact lists: nobody here is
@@ -334,10 +298,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr.Contains(Op.Uri(Op.Kts)))
                 {
                     await ExperienceLimitHandler.SetAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuk)))
-                {
-                    await EquipmentHandler.MoveAsync(stream, payload, sessionAccountId);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Ktm)))
                 {
@@ -617,7 +577,7 @@ namespace Jondo.Unity.Server.Network
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iez)))
                     await Handlers.PrismHandler.AttackAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ifd)))
-                    await Handlers.PrismHandler.TeleportListAsync(stream);
+                    await Handlers.PrismHandler.TeleportListAsync(session);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iey)))
                     await Handlers.PrismHandler.CrystalWindowAsync(stream);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Med)))
@@ -967,37 +927,10 @@ namespace Jondo.Unity.Server.Network
                     await DreamHandler.AnswerInvitationAsync(session, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
                     await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (payloadStr.Contains(Op.Uri(Op.Iwo)))
-                {
-                    // All the elements go through the same registry; it decides which action is
-                    // behind without mixing data between maps or between sockets.
-                    await InteractiveActionHandler.UseAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Izv)))
-                {
-                    // A house's plaque, asked for by the sale window.
-                    await HouseHandler.InfoAsync(stream, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jab)))
                 {
                     // «Ir» from a list of houses: one's own, or the guild's.
                     await HouseHandler.GoToHouseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jan)))
-                {
-                    // The house sale window's answer: on sale at a price, or off sale.
-                    await HouseHandler.SellAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jad)))
-                {
-                    // A buyer's yes: see HouseHandler.BuyAsync.
-                    await HouseHandler.BuyAsync(session, payload, Op.Jad);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jal)))
-                {
-                    // A buyer's yes, with the price, or an owner throwing somebody out of his house.
-                    if (!await HouseHandler.BuyAsync(session, payload, Op.Jal))
-                        await HouseHandler.KickAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Jai)))
                 {
@@ -1018,21 +951,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Another page of it.
                     await EstateAgencyHandler.PageAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Khv)))
-                {
-                    // An owner's code keypad: the door's or a chest's.
-                    await HouseHandler.ChangeCodeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Khw)))
-                {
-                    // A stranger's code keypad: a locked door or chest.
-                    await HouseHandler.UseCodeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jll)))
-                {
-                    // Another tab of the guild chest.
-                    await GuildChestHandler.SelectTabAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri("kgy")))
                 {
@@ -1085,125 +1003,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // Closing the management menu.
                     await MerkasakoHandler.CloseEditorAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kcr)))
-                {
-                    // Moving an item between the bag and the chest. The same kcr lays a stack on a
-                    // commission's offer, on a workshop's bench, or on a magus table.
-                    // And in a marketplace open to sell, it takes a lot back off sale.
-                    // And a house chest, a bin or the guild chest.
-                    // And a tax collector's equipment open to be modified.
-                    if (!await TaxCollectorHandler.MoveItemAsync(stream, payload)
-                        && !await PrismHandler.MoveCrystalAsync(stream, payload)
-                        && !await CommissionHandler.OfferAsync(stream, payload)
-                        && !await TradeHandler.MoveAsync(stream, payload)
-                        && !await NpcBarterHandler.MoveAsync(stream, payload)
-                        && !await WorkshopHandler.MoveAsync(stream, payload)
-                        && !await BankHandler.MoveAsync(stream, payload)
-                        && !await StorageHandler.MoveAsync(stream, payload)
-                        && !await MarketplaceHandler.WithdrawAsync(payload))
-                        await ChestHandler.MoveAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kdk)))
-                {
-                    // A marketplace: follow an item type, or stop.
-                    await MarketplaceHandler.TypeAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Keh)))
-                {
-                    // A marketplace: follow an item and see its offers, or stop.
-                    await MarketplaceHandler.ItemAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbm)))
-                {
-                    // A marketplace: buy a lot.
-                    await MarketplaceHandler.BuyAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbz)))
-                {
-                    // A marketplace open to sell: an item's prices.
-                    await MarketplaceHandler.PriceAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kge)))
-                {
-                    // A marketplace open to sell: a lot goes on sale.
-                    await MarketplaceHandler.SellAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kch)))
-                {
-                    // A marketplace open to sell: a new price for a lot on sale.
-                    await MarketplaceHandler.ChangePriceAsync(payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lar)))
-                {
-                    // The sales history window opened: the account's history.
-                    await MarketplaceHandler.SalesHistoryAsync();
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kew)))
-                {
-                    // A recipe picked in the workshop's list.
-                    await WorkshopHandler.SelectRecipeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kdx)))
-                {
-                    // How many times to craft it.
-                    await WorkshopHandler.CountAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kep)))
-                {
-                    // Ready: a commission's customer, or in a workshop the craft button.
-                    if (!await CommissionHandler.ReadyAsync(stream, payload)
-                        && !await TradeHandler.ReadyAsync(stream, payload)
-                        && !await NpcBarterHandler.ReadyAsync(stream, payload))
-                        await WorkshopHandler.CraftAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kcj)))
-                {
-                    // A rune on the magus table.
-                    await WorkshopHandler.RuneAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbj)))
-                {
-                    // Break what is on the grinder.
-                    await WorkshopHandler.BreakAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kbl)))
-                {
-                    // An invitation to a commission, from the magus or from the customer.
-                    await CommissionHandler.InviteAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kgi)))
-                {
-                    // Accepting it, or a trade.
-                    if (!await CommissionHandler.AcceptAsync(stream)) await TradeHandler.AcceptAsync();
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kgd)))
-                {
-                    // The magus moves one of the customer's stacks onto the table or back.
-                    await CommissionHandler.MoveAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Irl)))
-                {
-                    // A job's settings as an artisan.
-                    await ArtisanHandler.SettingsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kef)))
-                {
-                    // In or out of the public artisans' list.
-                    await ArtisanHandler.ToggleListingAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Isr)))
-                {
-                    // One job's artisans.
-                    await ArtisanHandler.ListAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kee)))
-                {
-                    // Kamas in an exchange: a commission's payment, the bank's, or a trade's.
-                    if (!await CommissionHandler.PaymentAsync(stream, payload)
-                        && !await BankHandler.KamasAsync(stream, payload)
-                        && !await HouseHandler.KamasAsync(stream))
-                        await TradeHandler.KamasAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Keu)))
                 {
@@ -1305,123 +1104,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // That window's Save button.
                     await WardrobeHandler.SaveAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuw)))
-                {
-                    // Destroying an inventory item.
-                    await DestroyItemHandler.DestroyAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itm)))
-                {
-                    // An item used on another character: the scissors of «Los mechones de la gloria».
-                    await ItemOnCharacterHandler.UseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuu)))
-                {
-                    // Using an item: a box, an alliance's potion or prism, a travel item.
-                    await ItemUseHandler.UseAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Ivs)))
-                {
-                    // «Utiliser plusieurs»: the same item used several times.
-                    await ItemUseHandler.UseSeveralAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itw)))
-                {
-                    // A pet fed from the «Alimentar» window.
-                    await PetFeedHandler.FeedAsync(stream, payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/kla"))
-                {
-                    // The dialogue's close button. It goes empty and expects an answer: khd if what
-                    // is open is the chest or an NPC's shop, kld if it is the zaap list.
-                    //
-                    // The client sends the kla TWICE in a row on closing a shop, with less than
-                    // a millisecond in between, and the real server answers a single khd. Since the
-                    // first already leaves the shop closed, the second falls into the zaap and goes off with a
-                    // kld the client ignores, the same as today.
-                    //
-                    // And THE CONVERSATION, which was missing here. There was a second branch for the kla further
-                    // down, with NpcHandler.CloseAsync, and it was never reached: this one catches it
-                    // first and it went off through the zaap, which sends the kld with reason 10. The one for closing
-                    // a conversation is 1 —98 of the captured kld carry it— and with 10 the
-                    // client leaves the window up. That is why the cross never closed.
-                    //
-                    // It goes BEFORE the zaap because the zaap is the default case and has no guard
-                    // of its own: with the conversation open, any order that puts the zaap first
-                    // takes the X that belonged to the dialogue.
-                    if (await TaxCollectorHandler.CloseExchangeAsync(stream)) { }
-                    else if (await PrismHandler.CloseCrystalWindowAsync(stream)) { }
-                    else if (await CommissionHandler.CloseAsync()) { }
-                    else if (await TradeHandler.CloseAsync()) { }
-                    else if (await NpcBarterHandler.CloseAsync(stream)) { }
-                    else if (MarketplaceHandler.IsOpen) await MarketplaceHandler.CloseAsync();
-                    else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(SessionContext.Current);
-                    else if (BankHandler.IsOpen) await BankHandler.CloseAsync(stream);
-                    else if (await HouseHandler.CloseDialogAsync(stream)) { }
-                    else if (await EstateAgencyHandler.CloseAsync(stream)) { }
-                    else if (StorageHandler.IsOpen) await StorageHandler.CloseAsync(stream);
-                    else if (ChestHandler.IsOpen) await ChestHandler.CloseAsync(stream);
-                    else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(stream);
-                    else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
-                    else if (await TaxCollectorHandler.CloseTalkAsync(stream)) { }
-                    // A document -- a book, a notice -- closes with the empty kld of the book
-                    // capture. Last but the zaap: a book left open must not take another window's X.
-                    else if (await ReadingItemHandler.CloseAsync(stream)) { }
-                    else await ZaapTravelHandler.CloseAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Hjc)))
-                {
-                    // He has chosen a destination in the zaap list.
-                    entryService.OnMapChange();
-                    await ZaapTravelHandler.TravelAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hmt)))
-                {
-                    // Swapping a spell for its variant. Before, it fell into the list of messages that
-                    // are silently ignored, which is why choosing a variant did nothing.
-                    await SpellHandler.HandleVariantAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Itz)))
-                {
-                    // Setting a slot of the shortcut bar. The server answers with the very same
-                    // entry it was given, and it also records where it ended up: otherwise, the bar is
-                    // rebuilt the same every session and whatever the player places is lost on leaving.
-                    //
-                    //   itz: f2 { f2: slot, f6 { f2: spell } }, f3: which bar
-                    // Without f6 the slot is being emptied — answer with ivr, not an emptied ivk.
-                    byte[]? itz = ConnectionProtocol.ReadPayload(payload, Op.Itz);
-                    // The item bar's: an item, an emote or a build, kept as it came (ItemShortcuts).
-                    if (itz != null && (ProtoMessage.Parse(itz).Fields
-                            .FirstOrDefault(f => f.FieldNumber == 3 && f.WireType == 0)?.VarIntValue ?? 0) == Managers.ItemShortcuts.Bar)
-                    {
-                        await ItemBarHandler.SetAsync(stream, itz);
-                    }
-                    else if (itz != null)
-                    {
-                        int clearedSlot = RememberShortcut(itz);
-                        if (clearedSlot >= 0)
-                            await WriteShortcutRemovedAsync(stream, clearedSlot);
-                        else
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Ivk, itz));
-                    }
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iul)))
-                {
-                    // Right-click → remove from the bar.
-                    //
-                    //   iul: f1: which bar, f2: slot
-                    //   answer: ivr { f1: bar, f2: slot } — not an emptied ivk
-                    await ClearShortcutAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iuv)))
-                {
-                    // Drag one slot onto another.
-                    //
-                    //   iuv: f1: first slot, f2: second slot, f3: which bar
-                    //   answer: ivk per filled slot, ivr per emptied one (ghost icon otherwise)
-                    await SwapShortcutsAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Kea)))
                 {
@@ -1551,10 +1233,57 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
-            var result = await DispatchTypedAsync(session, DecodeRequest(session, payload), entryService);
-            if (result != GameEntryResult.Unhandled || !UsesLegacyRouting) return result;
+            var frame = DecodeRequest(session, payload);
+            var result = await DispatchTypedAsync(session, frame, entryService);
+            if (result != GameEntryResult.Unhandled) return result;
+            if (!UsesLegacyRouting)
+            {
+                if (frame?.Content is Game.GameRequest request)
+                    Program.LogDebug($"[Game Node][ERROR] Unhandled typed request: {request.GetType().Name} (UID: {frame.Uid})");
+                return result;
+            }
             await dispatchLegacy();
             return GameEntryResult.Handled;
+        }
+
+        private static async Task MoveInExchangeAsync(GameSession session, Game.ExchangeObjectMoveRequest move)
+        {
+            if (move.ObjectUid <= 0 || move.Quantity is 0 or int.MinValue) return;
+            using var actor = SessionContext.Push(session); // Equipment and the older exchange services use the ambient actor.
+            var stream = session.Stream!;
+            var (quantity, uid) = move;
+            if (await TaxCollectorHandler.MoveItemAsync(stream, quantity, uid) || await PrismHandler.MoveCrystalAsync(stream, quantity, uid)
+                || await CommissionHandler.OfferAsync(session, quantity, uid) || await TradeHandler.MoveAsync(session, quantity, uid)
+                || await NpcBarterHandler.MoveAsync(session, quantity, uid) || await WorkshopHandler.MoveAsync(session, quantity, uid)
+                || await BankHandler.MoveAsync(session, quantity, uid) || await StorageHandler.MoveInWindowAsync(session, quantity, uid)) return;
+            if (session.State.Marketplace?.Selling == true) await MarketplaceHandler.WithdrawAsync(session, move);
+            else if (session.State.IsChestOpen)
+                await StorageHandler.MoveAsync(session, Managers.StorageStacks.HavenBag(session.CharacterId), quantity, uid, goneFirst: true);
+        }
+
+        private static async Task BulkTransferAsync(GameSession session, Game.GameRequest request)
+        {
+            if (!await TradeHandler.TransferAsync(session, request) && !await StorageHandler.TransferAsync(session, request))
+                await BankHandler.TransferAsync(session, request);
+        }
+
+        private static async Task CloseDialogAsync(GameSession session)
+        {
+            using var actor = SessionContext.Push(session);
+            if (session.State.TravelWindow != null) { await ZaapTravelHandler.CloseAsync(session); return; }
+            if (await ReadingItemHandler.CloseAsync(session)) return;
+            if (await TaxCollectorHandler.CloseExchangeAsync(session) || await PrismHandler.CloseCrystalWindowAsync(session)
+                || await CommissionHandler.CloseAsync() || await TradeHandler.CloseAsync() || await NpcBarterHandler.CloseAsync(session)) return;
+            if (session.State.Marketplace != null) await MarketplaceHandler.CloseAsync(session);
+            else if (WorkshopHandler.IsOpen) await WorkshopHandler.CloseAsync(session);
+            else if (BankHandler.IsOpenFor(session)) await BankHandler.CloseAsync(session);
+            else if (await HouseHandler.CloseDialogAsync(session) || await EstateAgencyHandler.CloseAsync(session)) return;
+            else if (StorageHandler.CurrentFor(session) != null) await StorageHandler.CloseAsync(session);
+            else if (session.State.IsChestOpen) await ChestHandler.CloseAsync(session);
+            else if (NpcHandler.IsShopOpen) await NpcHandler.CloseShopAsync(session);
+            else if (NpcHandler.IsDialogueOpen) await NpcHandler.CloseAsync(session);
+            else if (!await TaxCollectorHandler.CloseTalkAsync(session))
+                await ZaapTravelHandler.CloseAsync(session); // No window: repeated leave uses the teleporter close reason.
         }
 
         /// <summary>Best-effort semantic decoding; only the August profile has a raw fallback.</summary>
@@ -1585,7 +1314,9 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchTypedAsync(GameSession session, Game.GameFrame? frame,
             GameEntryService entryService, CharacteristicsHandler? characteristics = null)
         {
-            if (frame?.Content is not Game.GameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
+            if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
+            if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
@@ -1597,11 +1328,137 @@ namespace Jondo.Unity.Server.Network
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
                     break;
+                case Game.CharacterRenameRequest rename:
+                    if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);
+                    break;
+                case Game.ObjectUseRequest useItem:
+                    if (GameEntryDispatch.IsAllowed(session, useItem)) await ItemUseHandler.UseAsync(session, useItem);
+                    break;
+                case Game.ObjectUseMultipleRequest multiple:
+                    if (GameEntryDispatch.IsAllowed(session, multiple)) await ItemUseHandler.UseSeveralAsync(session, multiple);
+                    break;
+                case Game.ObjectUseOnCharacterRequest targeted:
+                    if (GameEntryDispatch.IsAllowed(session, targeted)) await ItemOnCharacterHandler.UseAsync(session, targeted);
+                    break;
+                case Game.ObjectFeedRequest feed:
+                    if (GameEntryDispatch.IsAllowed(session, feed)) await PetFeedHandler.FeedAsync(session, feed);
+                    break;
+                case Game.ObjectDeleteRequest destroy:
+                    if (GameEntryDispatch.IsAllowed(session, destroy)) await DestroyItemHandler.DestroyAsync(session, destroy);
+                    break;
+                case Game.ObjectSetPositionRequest position:
+                    if (GameEntryDispatch.IsAllowed(session, position)) await EquipmentHandler.MoveAsync(session, position);
+                    break;
+                case Game.ShortcutBarAddRequest addShortcut:
+                    if (GameEntryDispatch.IsAllowed(session, addShortcut)) await ItemBarHandler.SetAsync(session, addShortcut);
+                    break;
+                case Game.ShortcutBarRemoveRequest removeShortcut:
+                    if (GameEntryDispatch.IsAllowed(session, removeShortcut)) await ItemBarHandler.RemoveAsync(session, removeShortcut);
+                    break;
+                case Game.ShortcutBarSwapRequest swap:
+                    if (GameEntryDispatch.IsAllowed(session, swap)) await ItemBarHandler.SwapAsync(session, swap);
+                    break;
+                case Game.ShortcutBarClearRequest clear:
+                    if (GameEntryDispatch.IsAllowed(session, clear)) await ItemBarHandler.ClearAsync(session, clear);
+                    break;
+                case Game.SpellVariantActivationRequest variant:
+                    if (GameEntryDispatch.IsAllowed(session, variant)) await SpellHandler.HandleVariantAsync(session, variant);
+                    break;
                 case Game.NpcGenericActionRequest action:
                     if (GameEntryDispatch.IsAllowed(session, action)) await NpcHandler.InteractAsync(session, action);
                     break;
+                case Game.InteractiveUseRequest use:
+                    if (GameEntryDispatch.IsAllowed(session, use))
+                    {
+                        long source = session.MapId;
+                        await InteractiveActionHandler.UseAsync(session, use);
+                        if (session.MapId != source) entryService.OnMapChange();
+                    }
+                    break;
+                case Game.TeleportRequest travel:
+                    if (GameEntryDispatch.IsAllowed(session, travel))
+                        await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
+                    break;
+                case Game.HouseInformationRequest info:
+                    if (GameEntryDispatch.IsAllowed(session, info)) await HouseHandler.InfoAsync(session, info, frame.Uid.Value);
+                    break;
+                case Game.HouseBuyRequest buy:
+                    if (GameEntryDispatch.IsAllowed(session, buy)) await HouseHandler.ConfirmPurchaseAsync(session, buy.ProposedPrice);
+                    break;
+                case Game.HouseKickRequest kick:
+                    if (GameEntryDispatch.IsAllowed(session, kick))
+                        await HouseHandler.KickAsync(session, kick.PlayerId);
+                    break;
+                case Game.HouseSellRequest sell:
+                    if (GameEntryDispatch.IsAllowed(session, sell)) await HouseHandler.SetSaleAsync(session, sell.Amount, sell.ForSale, sell.InstanceId);
+                    break;
+                case Game.LockableChangeCodeRequest change:
+                    if (GameEntryDispatch.IsAllowed(session, change))
+                        await HouseHandler.ChangeCodeAsync(session, change.Code);
+                    break;
+                case Game.LockableUseCodeRequest code:
+                    if (GameEntryDispatch.IsAllowed(session, code))
+                    {
+                        long source = session.MapId;
+                        await HouseHandler.UseCodeAsync(session, code.Code);
+                        if (session.MapId != source) entryService.OnMapChange();
+                    }
+                    break;
+                case Game.GuildChestTabSelectRequest tab:
+                    if (GameEntryDispatch.IsAllowed(session, tab))
+                        await GuildChestHandler.SelectTabAsync(session, tab.TabNumber);
+                    break;
+                case Game.GameRequest transfer and (Game.ExchangeObjectTransferAllFromInventoryRequest or Game.ExchangeObjectTransferAllToInventoryRequest
+                    or Game.ExchangeObjectTransferExistingFromInventoryRequest or Game.ExchangeObjectTransferExistingToInventoryRequest
+                    or Game.ExchangeObjectTransferListFromInventoryRequest or Game.ExchangeObjectTransferListToInventoryRequest):
+                    if (GameEntryDispatch.IsAllowed(session, transfer)) await BulkTransferAsync(session, transfer);
+                    break;
+                case Game.ExchangeObjectMoveRequest move:
+                    if (GameEntryDispatch.IsAllowed(session, move)) await MoveInExchangeAsync(session, move);
+                    break;
+                case Game.ExchangeObjectMovePricedRequest list:
+                    if (GameEntryDispatch.IsAllowed(session, list)) await MarketplaceHandler.SellAsync(session, list);
+                    break;
+                case Game.ExchangeObjectModifyPricedRequest reprice:
+                    if (GameEntryDispatch.IsAllowed(session, reprice)) await MarketplaceHandler.ChangePriceAsync(session, reprice);
+                    break;
+                case Game.ExchangeBidHouseBuyRequest purchase:
+                    if (GameEntryDispatch.IsAllowed(session, purchase)) await MarketplaceHandler.BuyAsync(session, purchase);
+                    break;
+                case Game.ExchangeBidHouseTypeRequest type:
+                    if (GameEntryDispatch.IsAllowed(session, type)) await MarketplaceHandler.TypeAsync(session, type);
+                    break;
+                case Game.ExchangeBidHouseSearchRequest search:
+                    if (GameEntryDispatch.IsAllowed(session, search)) await MarketplaceHandler.ItemAsync(session, search);
+                    break;
+                case Game.ExchangeBidHousePriceRequest quote:
+                    if (GameEntryDispatch.IsAllowed(session, quote)) await MarketplaceHandler.PriceAsync(session, quote);
+                    break;
+                case Game.SalesHistoryRequest history:
+                    if (GameEntryDispatch.IsAllowed(session, history)) await MarketplaceHandler.SalesHistoryAsync(session);
+                    break;
+                case Game.ZaapRespawnSaveRequest save:
+                    if (GameEntryDispatch.IsAllowed(session, save)) await ZaapTravelHandler.SaveAsync(session);
+                    break;
+#if !JONDO_PROTOCOL_3_8_1_2
+                case Game.ZaapPriceRequest price:
+                    if (GameEntryDispatch.IsAllowed(session, price)) await ZaapTravelHandler.TellCostAsync(session, price.MapId);
+                    break;
+#endif
+                case Game.DialogLeaveRequest leave:
+                    if (GameEntryDispatch.IsAllowed(session, leave)) await CloseDialogAsync(session);
+                    break;
                 case Game.NpcDialogReplyRequest reply:
                     if (GameEntryDispatch.IsAllowed(session, reply)) await NpcHandler.ReplyAsync(session, reply);
+                    break;
+                case Game.QuestStartRequest start:
+                    if (GameEntryDispatch.IsAllowed(session, start)) await QuestHandler.StartFromDocumentAsync(session, start);
+                    break;
+                case Game.InventorySourceSelectionRequest { Context: Game.InventorySourceContext.Craft } inventory when session.State.Workshop != null:
+                    if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
+                    break;
+                case Game.JobCrafterDirectoryListRequest directory:
+                    if (GameEntryDispatch.IsAllowed(session, directory)) await ArtisanHandler.ListAsync(session, directory.JobId);
                     break;
                 case Game.QuestStepInformationRequest step:
                     if (GameEntryDispatch.IsAllowed(session, step)) await Managers.Quests.SendStepAsync(session, step.QuestId);
@@ -1797,157 +1654,6 @@ namespace Jondo.Unity.Server.Network
                     foreach (long value in AllVarInts(field.BytesValue, depth + 1)) yield return value;
                 }
             }
-        }
-
-        /// <summary>
-        /// Records the bar slot the client has just set.
-        ///
-        ///   itz: f2 { f2: slot, f6 { f2: spell } }, f3: which bar
-        ///
-        /// Read from a real capture of dragging three spells from the panel to the bar: the client
-        /// sends one itz for each and the server returns the same content in an ivk. Slot
-        /// zero does not travel, like every zero in proto3, and an entry without f6 is a slot being emptied.
-        /// Storing it is what keeps the bar the same in the next session.
-        /// </summary>
-        /// <returns>The cleared slot when the itz emptied one, otherwise -1.</returns>
-        private static int RememberShortcut(byte[] itz)
-        {
-            try
-            {
-                int bar = 0;
-                byte[]? shortcut = null;
-                foreach (var field in ProtoMessage.Parse(itz).Fields)
-                {
-                    if (field.FieldNumber == 2 && field.WireType == 2) shortcut = field.BytesValue;
-                    else if (field.FieldNumber == 3 && field.WireType == 0) bar = (int)field.VarIntValue;
-                }
-
-                if (shortcut == null || bar != ConnectionProtocol.SpellBar) return -1;
-
-                int slot = 0, spellId = 0;
-                bool hasSpell = false;
-                foreach (var field in ProtoMessage.Parse(shortcut).Fields)
-                {
-                    if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 6 && field.WireType == 2)
-                    {
-                        hasSpell = true;
-                        foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                        {
-                            if (inner.FieldNumber == 2 && inner.WireType == 0)
-                                spellId = (int)inner.VarIntValue;
-                        }
-                    }
-                }
-
-                if (hasSpell)
-                {
-                    Managers.SpellChoices.PutInBar(slot, spellId);
-                    return -1;
-                }
-                else
-                {
-                    Managers.SpellChoices.RemoveFromBar(slot);
-                    return slot;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the itz: {ex.Message}");
-                return -1;
-            }
-        }
-
-        /// <summary>
-        /// Clears one spell-bar slot (iul) and tells the client with ivr.
-        /// </summary>
-        private static async Task ClearShortcutAsync(NetworkStream stream, byte[] frame)
-        {
-            try
-            {
-                byte[]? body = ConnectionProtocol.ReadPayload(frame, Op.Iul);
-                if (body == null) return;
-
-                // Proto iul / ShortcutBarRemoveRequest: f1 bar, f2 slot. Traffic always has
-                // f1 = 1 (spell bar) and f2 = the slot being cleared. Reading them the other
-                // way around made bar == slot and the handler bail out on every right-click.
-                int bar = 0, slot = 0;
-                foreach (var field in ProtoMessage.Parse(body).Fields)
-                {
-                    if (field.FieldNumber == 1 && field.WireType == 0) bar = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 2 && field.WireType == 0) slot = (int)field.VarIntValue;
-                }
-
-                if (bar == Managers.ItemShortcuts.Bar)
-                {
-                    await ItemBarHandler.RemoveAsync(stream, slot);
-                    return;
-                }
-                if (bar != ConnectionProtocol.SpellBar) return;
-
-                Managers.SpellChoices.RemoveFromBar(slot);
-                await WriteShortcutRemovedAsync(stream, slot);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the iul: {ex.Message}");
-            }
-        }
-
-        /// <summary>
-        /// Swaps two spell-bar slots (iuv). Filled slots get an ivk; emptied ones get an ivr
-        /// so the source icon does not stay behind after a drag onto an empty slot.
-        /// </summary>
-        private static async Task SwapShortcutsAsync(NetworkStream stream, byte[] frame)
-        {
-            try
-            {
-                byte[]? body = ConnectionProtocol.ReadPayload(frame, Op.Iuv);
-                if (body == null) return;
-
-                int first = 0, second = 0, bar = 0;
-                foreach (var field in ProtoMessage.Parse(body).Fields)
-                {
-                    if (field.FieldNumber == 1 && field.WireType == 0) first = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 2 && field.WireType == 0) second = (int)field.VarIntValue;
-                    else if (field.FieldNumber == 3 && field.WireType == 0) bar = (int)field.VarIntValue;
-                }
-
-                if (bar == Managers.ItemShortcuts.Bar)
-                {
-                    await ItemBarHandler.SwapAsync(stream, first, second);
-                    return;
-                }
-                if (bar != ConnectionProtocol.SpellBar) return;
-
-                Managers.SpellChoices.SwapBarSlots(first, second);
-
-                await WriteShortcutSlotAsync(stream, first);
-                if (second != first) await WriteShortcutSlotAsync(stream, second);
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[Game Node] Could not read the iuv: {ex.Message}");
-            }
-        }
-
-        private static async Task WriteShortcutSlotAsync(NetworkStream stream, int slot)
-        {
-            int? spell = Managers.SpellChoices.SpellInSlot(slot);
-            if (spell == null)
-            {
-                await WriteShortcutRemovedAsync(stream, slot);
-                return;
-            }
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivk, ConnectionProtocol.BuildShortcutChanged(slot, spell.Value)));
-        }
-
-        private static async Task WriteShortcutRemovedAsync(NetworkStream stream, int slot)
-        {
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivr, ConnectionProtocol.BuildShortcutRemoved(slot)));
         }
 
     }

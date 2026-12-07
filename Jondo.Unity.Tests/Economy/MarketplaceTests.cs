@@ -24,6 +24,9 @@ namespace Jondo.Unity.Tests.Economy
     {
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
+        private static T Captured<T>(string opcode, string hex) where T : GameEvent
+            => Assert.IsType<T>(new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(ConnectionProtocol.Push(opcode, Hex(hex))).Content);
+
         private const int EquipmentHouse = 1262, RuneHouse = 1264;
 
         /// <summary>The settings of E, frames 8 and 234, after their f1 and f3.</summary>
@@ -127,22 +130,19 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(Hex("0a05d6cc019f0b1015"), MarketplaceProtocol.BuildTypeItems(21, new[] { 26198, 1439 }));
 
             // E 200: the keh that stops following.
-            Assert.Equal(Hex("081010b154"), MarketplaceProtocol.BuildItemOffers(16, 10801, Array.Empty<MarketplaceListings.OfferView>()));
+            Assert.Empty(Captured<ExchangeBidHouseItemListEvent>(Op.Kbt, "081010b154").ItemDescriptions);
 
             // E 205: ring 853, three offers, one per roll.
-            var offers = new[]
-            {
-                Offer(3316, 853, 9, new[] { new Effect(123, 7, 0, 0) }, 850, 0, 0, 0),
-                Offer(147239, 853, 9, new[] { new Effect(125, 34, 0, 0), new Effect(123, 5, 0, 0) }, 2599, 0, 0, 0),
-                Offer(3315, 853, 9, new[] { new Effect(123, 6, 0, 0), new Effect(124, 2, 0, 0) }, 2000, 0, 0, 0),
-            };
-            Assert.Equal(Hex("080910d5061a1508f41922042007587b28d5063205d20600000040091a1c08a7fe0822042022587d22042005587b" +
-                             "28d5063205a71400000040091a1b08f31922042006587b22042002587c28d5063205d00f0000004009"),
-                         MarketplaceProtocol.BuildItemOffers(9, 853, offers));
+            var rings = Captured<ExchangeBidHouseItemListEvent>(Op.Kbt,
+                "080910d5061a1508f41922042007587b28d5063205d20600000040091a1c08a7fe0822042022587d22042005587b" +
+                "28d5063205a71400000040091a1b08f31922042006587b22042002587c28d5063205d00f0000004009");
+            Assert.Equal((9, 853), (rings.ObjectType, rings.ObjectGid));
+            Assert.Equal(new[] { (3316, 850L), (147239, 2599L), (3315, 2000L) },
+                rings.ItemDescriptions.Select(o => (o.ObjectUid, o.Prices[0])));
 
             // R 49: rune 10057, one offer with a price for every lot size but the last.
-            Assert.Equal(Hex("084e10c94e1a1b08abb40222052001589b0628c94e3209b620c3df02ffb41800404e"),
-                         MarketplaceProtocol.BuildItemOffers(78, 10057, new[] { Offer(39467, 10057, 78, new[] { new Effect(795, 1, 0, 0) }, 4150, 44995, 399999, 0) }));
+            var runes = Captured<ExchangeBidHouseItemListEvent>(Op.Kbt, "084e10c94e1a1b08abb40222052001589b0628c94e3209b620c3df02ffb41800404e");
+            Assert.Equal(new long[] { 4150, 44995, 399999, 0 }, Assert.Single(runes.ItemDescriptions).Prices);
         }
 
         [Fact]
@@ -153,7 +153,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(Hex("08c3ecc41f"), ConnectionProtocol.BuildKamas(66139715));
             Assert.Equal(Hex("10fc01220338353322093533363833373834352201312203383530"),
                          MarketplaceProtocol.BuildPurchaseNotice(853, 536837845, 1, 850));
-            Assert.Equal(Hex("10f4192001"), MarketplaceProtocol.BuildBought(3316));
+            Assert.True(Captured<ExchangeBidHouseBuyResultEvent>(Op.Kcx, "10f4192001").Bought);
 
             // R 79: a lot of one of rune 1523 bought at 198; the next one of one is 199.
             Assert.Equal(Hex("120ac701e61080aa01fba60d18c93222042005587d28f30b304e"),
@@ -175,7 +175,9 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(Hex("1205e70700000018a78f0c22042007587b28d5063009"), MarketplaceProtocol.BuildOfferUpdated(offer));
 
             // E 243: what a seller is told of ring 853 before pricing it.
-            Assert.Equal(Hex("18d50620f9022a070a05d00f000000"), MarketplaceProtocol.BuildSellerPrices(853, 377, new long[] { 2000, 0, 0, 0 }));
+            var quote = Captured<ExchangeBidPriceForSellerEvent>(Op.Kcq, "18d50620f9022a070a05d00f000000");
+            Assert.Equal(377, quote.AveragePrice);
+            Assert.Equal(new long[] { 2000, 0, 0, 0 }, quote.BidPriceForSeller!.MinimalPrices);
         }
 
         private static MarketplaceListings.OfferView Offer(int id, int gid, int type, Effect[] effects, params long[] prices)
@@ -185,14 +187,14 @@ namespace Jondo.Unity.Tests.Economy
 
         private sealed class Scene : IDisposable
         {
-            public readonly List<(GameSession To, string Opcode, byte[] Body)> Sent = new();
+            private readonly List<(GameSession To, byte[] Packet)> _sent = new();
+            private readonly Jondo.Unity.Protocol.Game.Wire.GameCodec _codec = new();
             private readonly List<GameSession> _sessions = new();
 
             public Scene()
             {
                 Marketplaces.Initialize();
                 MarketplaceListings.Initialize();
-                MarketplaceHandler.Sent = (to, op, body) => { lock (Sent) Sent.Add((to, op, body)); };
                 var now = DateTime.UtcNow;
                 MarketplaceHandler.Clock = () => now;
                 using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -203,7 +205,12 @@ namespace Jondo.Unity.Tests.Economy
             public GameSession Player(long id, long account, long kamas)
             {
                 MarketplaceListings.EraseAccount(account);
-                var session = GameSession.SinSocket();
+                GameSession session = null!;
+                session = new GameSession(_codec, packet =>
+                {
+                    lock (_sent) _sent.Add((session, packet));
+                    return Task.CompletedTask;
+                });
                 session.BindAccount(account, 1);
                 session.State.CharacterId = id;
                 session.State.MapId = 212600837;
@@ -227,12 +234,24 @@ namespace Jondo.Unity.Tests.Economy
 
             public List<(string Opcode, byte[] Body)> To(GameSession session)
             {
-                lock (Sent) return Sent.Where(s => s.To == session).Select(s => (s.Opcode, s.Body)).ToList();
+                lock (_sent) return _sent.Where(s => s.To == session).Select(s => _codec.ReadEnvelope(s.Packet))
+                    .Select(e => (e.Alias, e.Content.Value.ToByteArray())).ToList();
+            }
+
+            public List<GameEvent> Events(GameSession session)
+            {
+                lock (_sent) return _sent.Where(s => s.To == session).Select(s => (GameEvent)_codec.Decode(s.Packet).Content).ToList();
+            }
+
+            public void ClearMessages() { lock (_sent) _sent.Clear(); }
+
+            public void AssertLastPacket(GameSession session, GameEvent expected)
+            {
+                lock (_sent) Assert.Equal(_codec.Encode(new(expected)), _sent.Last(s => s.To == session).Packet);
             }
 
             public void Dispose()
             {
-                MarketplaceHandler.Sent = null;
                 MarketplaceHandler.Clock = () => DateTime.UtcNow;
                 foreach (var session in _sessions)
                 {
@@ -252,18 +271,107 @@ namespace Jondo.Unity.Tests.Economy
 
         private static async Task OpenToSell(GameSession session, int element)
         {
-            await As(session, () => MarketplaceHandler.OpenAsync(element, Marketplaces.Skill));
+            await MarketplaceHandler.OpenAsync(session, element, Marketplaces.Skill);
             await As(session, async () => Assert.True(await MarketplaceHandler.ModeAsync(session,
                 new(MarketplaceProtocol.SellAction, 212600837, (int)MarketplaceProtocol.NoNpc))));
         }
 
+        private static async Task Dispatch(GameSession session, GameRequest request)
+        {
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            var result = await GameNodeProxy.DispatchPacketAsync(session, codec.Encode(new(request, 1)),
+                new GameEntryService(session, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatch"));
+            Assert.Equal(GameEntryResult.Handled, result);
+        }
+
         private static Task Sell(GameSession session, long price, long uid, int lot)
-            => As(session, () => MarketplaceHandler.SellAsync(ConnectionProtocol.Push(Op.Kge,
-                Pb.New().Var(1, price).Var(2, uid).Var(3, lot).Build())));
+            => Dispatch(session, new ExchangeObjectMovePricedRequest(price, checked((int)uid), lot));
 
         private static Task Buy(GameSession session, int offer, long price, int lot)
-            => As(session, () => MarketplaceHandler.BuyAsync(ConnectionProtocol.Push(Op.Kbm,
-                Pb.New().Var(1, offer).Var(2, price).Var(3, lot).Build())));
+            => Dispatch(session, new ExchangeBidHouseBuyRequest(offer, price, lot));
+
+        [Fact]
+        public async Task Marketplace_transactions_settle_the_quoted_lot_and_notify_only_its_participants_and_followers()
+        {
+            using var scene = new Scene();
+            var seller = scene.Player(9_000_000_181, 9_000_000_181, 1_000);
+            var buyer = scene.Player(9_000_000_182, 9_000_000_182, 2_000);
+            var observer = scene.Player(9_000_000_183, 9_000_000_183, 0);
+            using var wrong = SessionContext.Push(observer);
+            long ring = scene.Give(seller, 853, 2, "[[123,7,0,0]]");
+            await OpenToSell(seller, 522691);
+            await MarketplaceHandler.OpenAsync(buyer, 522691, Marketplaces.Skill);
+            await MarketplaceHandler.OpenAsync(observer, 522691, Marketplaces.Skill);
+            await Follow(buyer, 853);
+            scene.ClearMessages();
+            await Sell(seller, 999, ring, 1);
+            var listed = Assert.Single(scene.Events(seller).OfType<ExchangeBidHouseItemAddedEvent>());
+            Assert.Equal((853, 1, 999L), (listed.Item!.Gid, listed.Item.Quantity, listed.Price));
+            var added = Assert.Single(scene.Events(buyer).OfType<ExchangeBidHouseInListAddedEvent>());
+            Assert.Equal(999L, added.Prices[0]);
+            Assert.Empty(scene.Events(observer));
+
+            await ChangePrice(seller, listed.Item.Uid, 800, 1);
+            await Dispatch(seller, new ExchangeBidHousePriceRequest(853));
+            scene.AssertLastPacket(seller, new ExchangeBidPriceForSellerEvent(MarketplaceListings.AveragePrice(853), new([800, 0, 0, 0])));
+            await Dispatch(buyer, new ExchangeBidHouseTypeRequest(true, 9));
+            Assert.Contains(853, Assert.IsType<ExchangeTypesExchangerDescriptionForUserEvent>(scene.Events(buyer).Last()).TypeDescription);
+            await Follow(buyer, 853);
+            scene.AssertLastPacket(buyer, new ExchangeBidHouseItemListEvent(9, 853,
+                [new(added.ObjectUid, listed.Item.Effects, 853, [800, 0, 0, 0])]));
+            await Buy(buyer, added.ObjectUid, 999, 1);
+            Assert.Equal(InfoMessages.MarketplaceSoldOut, Assert.IsType<TextInformationEvent>(scene.Events(buyer).Last()).MessageId);
+            long bank = Bank.KamasOf(seller.AccountId);
+            scene.ClearMessages();
+            await Buy(buyer, added.ObjectUid, 800, 1);
+            var receipt = scene.Events(buyer);
+            Assert.Equal(added.ObjectUid, Assert.IsType<ExchangeBidHouseInListRemovedEvent>(receipt.First()).ObjectUid);
+            scene.AssertLastPacket(buyer, new ExchangeBidHouseBuyResultEvent(true));
+            Assert.Equal((853, 1), (Assert.Single(Bag(buyer)).Template, Assert.Single(Bag(buyer)).Quantity));
+            Assert.Equal(1200, buyer.State.Kamas);
+            Assert.Equal(972, seller.State.Kamas);
+            Assert.Equal(bank + 800, Bank.KamasOf(seller.AccountId));
+            Assert.Empty(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            Assert.Equal(listed.Item.Uid, Assert.Single(scene.Events(seller).OfType<ExchangeBidHouseItemRemovedEvent>()).SellId);
+            var history = Assert.IsType<SalesHistoryEvent>(scene.Events(seller).Last());
+            Assert.Equal(800, Assert.Single(history.Entries).Kamas);
+            Assert.Empty(scene.Events(observer));
+            Assert.Same(observer, SessionContext.Current);
+        }
+
+        [Fact]
+        public async Task Marketplace_transactions_require_world_entry_a_current_window_and_the_sellers_account()
+        {
+            using var scene = new Scene();
+            var seller = scene.Player(9_000_000_184, 9_000_000_184, 1_000);
+            var other = scene.Player(9_000_000_185, 9_000_000_185, 1_000);
+            using var wrong = SessionContext.Push(other);
+            long ring = scene.Give(seller, 853, 1);
+            seller.LeaveWorld();
+            seller.State.Marketplace = new() { House = EquipmentHouse, Selling = true };
+            await Sell(seller, 999, ring, 1);
+            Assert.Empty(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            seller.EnterWorld();
+            seller.State.MapId++;
+            await Sell(seller, 999, ring, 1);
+            Assert.Equal(1_000, seller.State.Kamas);
+            await MarketplaceHandler.OpenAsync(seller, 522691, Marketplaces.Skill);
+            await Sell(seller, 999, ring, 1); // buyer mode
+            Assert.Single(Bag(seller));
+            await OpenToSell(seller, 522691);
+            await Sell(seller, 999, ring, 1);
+            var lot = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            await OpenToSell(other, 522691);
+            await ChangePrice(other, lot.Id, 100, 1);
+            await Dispatch(other, new ExchangeObjectMoveRequest(-1, lot.Id));
+            await Dispatch(seller, new ExchangeObjectMoveRequest(1, lot.Id));
+            Assert.Equal(999, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Price);
+            await Dispatch(seller, new ExchangeObjectMoveRequest(-1, lot.Id));
+            Assert.Empty(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            Assert.Equal(853, Assert.Single(Bag(seller)).Template);
+            Assert.Empty(Bag(other));
+            Assert.Equal(1000, other.State.Kamas);
+        }
 
         [Theory]
         [InlineData(false)]
@@ -366,8 +474,7 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         private static Task Follow(GameSession session, int gid)
-            => As(session, () => MarketplaceHandler.ItemAsync(ConnectionProtocol.Push(Op.Keh,
-                Pb.New().Var(1, gid).Var(2, 1).Build())));
+            => Dispatch(session, new ExchangeBidHouseSearchRequest(gid, true));
 
         private static List<Server.Managers.Equipment.Item> Bag(GameSession session)
         {
@@ -404,8 +511,7 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(ConnectionProtocol.BuildItemGone(ring), sold[2].Body);
 
             // Taken back: the kcr the client sends for what it drags out of an exchange.
-            await As(seller, async () => Assert.True(await MarketplaceHandler.WithdrawAsync(ConnectionProtocol.Push(Op.Kcr,
-                Pb.New().Var(1, -1).Var(2, listing.Id).Build()))));
+            await Dispatch(seller, new ExchangeObjectMoveRequest(-1, listing.Id));
             Assert.Empty(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
             var back = Assert.Single(Bag(seller));
             Assert.Equal((853, 1), (back.Template, back.Quantity));
@@ -439,13 +545,16 @@ namespace Jondo.Unity.Tests.Economy
             Assert.Equal(100_000 - 4 - 43 - 44 - 435, seller.State.Kamas);
 
             // The buyer sees one offer, the cheapest lot of each size.
-            await As(buyer, () => MarketplaceHandler.OpenAsync(522693, Marketplaces.Skill));
+            await MarketplaceHandler.OpenAsync(buyer, 522693, Marketplaces.Skill);
             await Follow(buyer, 1523);
             var offers = MarketplaceListings.OffersOf(House(RuneHouse), 1523);
             var offer = Assert.Single(offers);
             Assert.Equal(new long[] { 198, 2150, 21760, 0 }, offer.Prices);
-            Assert.Contains(scene.To(buyer), s => s.Opcode == Op.Kbt
-                && s.Body.SequenceEqual(MarketplaceProtocol.BuildItemOffers(78, 1523, offers)));
+            var shown = Assert.IsType<ExchangeBidHouseItemListEvent>(scene.Events(buyer).Last());
+            Assert.Equal((78, 1523), (shown.ObjectType, shown.ObjectGid));
+            var row = Assert.Single(shown.ItemDescriptions);
+            Assert.Equal(offer.Id, row.ObjectUid);
+            Assert.Equal(offer.Prices, row.Prices);
 
             await Buy(buyer, offer.Id, 2150, 10);
 
@@ -515,7 +624,7 @@ namespace Jondo.Unity.Tests.Economy
             await Sell(seller, 198, runes, 1);
             var offer = MarketplaceListings.OffersOf(House(RuneHouse), 1525).Single();
 
-            await As(buyer, () => MarketplaceHandler.OpenAsync(522693, Marketplaces.Skill));
+            await MarketplaceHandler.OpenAsync(buyer, 522693, Marketplaces.Skill);
             await Buy(buyer, offer.Id, 198, 1);
             Assert.Equal(100, buyer.State.Kamas);
             Assert.Empty(Bag(buyer));
@@ -578,8 +687,8 @@ namespace Jondo.Unity.Tests.Economy
 
             Assert.True(Marketplaces.TryGetByElement(515221, out var astrub));   // Astrub's equipment
             Assert.Equal(EquipmentHouse, astrub.Id);
-            await As(buyer, () => MarketplaceHandler.OpenAsync(515221, Marketplaces.Skill));
-            await As(buyer, () => MarketplaceHandler.TypeAsync(ConnectionProtocol.Push(Op.Kdk, Pb.New().Var(2, 1).Var(4, 9).Build())));
+            await MarketplaceHandler.OpenAsync(buyer, 515221, Marketplaces.Skill);
+            await Dispatch(buyer, new ExchangeBidHouseTypeRequest(true, 9));
             var kda = scene.To(buyer).Last(s => s.Opcode == Op.Kda).Body;
             Assert.Contains(853, TypeItems(kda));
             Assert.Contains(853, MarketplaceListings.ItemsOf(EquipmentHouse, 9));
@@ -587,14 +696,14 @@ namespace Jondo.Unity.Tests.Economy
 
             // A type the marketplace does not take is not answered.
             int before = scene.To(buyer).Count;
-            await As(buyer, () => MarketplaceHandler.TypeAsync(ConnectionProtocol.Push(Op.Kdk, Pb.New().Var(2, 1).Var(4, 78).Build())));
+            await Dispatch(buyer, new ExchangeBidHouseTypeRequest(true, 78));
             Assert.Equal(before, scene.To(buyer).Count);
 
             // Following, then not: the bare kbt once, however many times the client says it.
             await Follow(buyer, 853);
-            var unfollow = ConnectionProtocol.Push(Op.Keh, Pb.New().Var(1, 853).Build());
-            await As(buyer, () => MarketplaceHandler.ItemAsync(unfollow));
-            await As(buyer, () => MarketplaceHandler.ItemAsync(unfollow));
+            var unfollow = new ExchangeBidHouseSearchRequest(853, false);
+            await Dispatch(buyer, unfollow);
+            await Dispatch(buyer, unfollow);
             Assert.Single(scene.To(buyer), s => s.Opcode == Op.Kbt && s.Body.SequenceEqual(Hex("080910d506")));
         }
 
@@ -659,7 +768,7 @@ namespace Jondo.Unity.Tests.Economy
             await OpenToSell(seller, 522691);
             await Sell(seller, 999, ring, 1);
             var listing = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
-            await As(buyer, () => MarketplaceHandler.OpenAsync(522691, Marketplaces.Skill));
+            await MarketplaceHandler.OpenAsync(buyer, 522691, Marketplaces.Skill);
             await Follow(buyer, 853);
 
             // Cheaper: 1 % of 800.
@@ -717,7 +826,7 @@ namespace Jondo.Unity.Tests.Economy
                 var one = MarketplaceListings.OfAccount(RuneHouse, seller.AccountId).First(l => l.Quantity == 1);
 
                 // Bought while the seller's window is open: it loses the lot, and the history comes.
-                await As(buyer, () => MarketplaceHandler.OpenAsync(522693, Marketplaces.Skill));
+                await MarketplaceHandler.OpenAsync(buyer, 522693, Marketplaces.Skill);
                 await Buy(buyer, MarketplaceListings.OffersOf(House(RuneHouse), 1523).Single().Id, 2150, 10);
                 Assert.Contains(scene.To(seller), s => s.Opcode == Op.Ken && s.Body.SequenceEqual(MarketplaceProtocol.BuildSellerRemoved(ten.Id)));
 
@@ -733,7 +842,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(las, scene.To(seller).Last(s => s.Opcode == Op.Las).Body);
 
                 // Asked for by the window.
-                await As(seller, () => MarketplaceHandler.SalesHistoryAsync());
+                await Dispatch(seller, new SalesHistoryRequest());
                 Assert.Equal(las, scene.To(seller).Last(s => s.Opcode == Op.Las).Body);
                 var entry = MarketplaceHandler.SalesHistoryAtEntry(seller.CharacterId, seller.AccountId);
                 byte[] entryFrame = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Encode(new(entry!));
@@ -775,8 +884,7 @@ namespace Jondo.Unity.Tests.Economy
         }
 
         private static Task ChangePrice(GameSession session, int listing, long price, int lot)
-            => As(session, () => MarketplaceHandler.ChangePriceAsync(ConnectionProtocol.Push(Op.Kch,
-                Pb.New().Var(1, listing).Var(2, price).Var(3, lot).Build())));
+            => Dispatch(session, new ExchangeObjectModifyPricedRequest(listing, price, lot));
 
         // ─── Server mods ────────────────────────────────────────────────────────────────────
 
@@ -862,7 +970,7 @@ namespace Jondo.Unity.Tests.Economy
                 await ChangePrice(seller, listing.Id, 800, 1);
                 Assert.Equal((listing.Id, 800L, 999L), (heard.Changed.Single().Listing.Id, heard.Changed[0].Listing.Price, heard.Changed[0].Previous));
 
-                await As(buyer, () => MarketplaceHandler.OpenAsync(522691, Marketplaces.Skill));
+                await MarketplaceHandler.OpenAsync(buyer, 522691, Marketplaces.Skill);
                 await Follow(buyer, 853);
                 var offer = MarketplaceListings.OffersOf(House(EquipmentHouse), 853).Single(o => o.Prices[0] == 800);
                 await Buy(buyer, offer.Id, 800, 1);

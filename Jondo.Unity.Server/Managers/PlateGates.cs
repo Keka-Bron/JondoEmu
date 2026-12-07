@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Net.Sockets;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Maps;
 
@@ -47,10 +46,6 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>An open gate's elements (INFERRED); 0 is the element as its map draws it.</summary>
         public const int Open = 1;
-
-        /// <summary>A jrg's state: the cell walkable, or not.</summary>
-        private const int Walkable = 0;
-        private const int Blocked = 1;
 
         public sealed class Gate
         {
@@ -178,11 +173,10 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool MayPass(long mapId, int elementId) => !IsGateElement(mapId, elementId) || IsOpen(mapId);
 
-        public static Task TellShutAsync(NetworkStream stream, long mapId = 0)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                    Handlers.CommandTexts.Get(SessionContext.State.Language,
-                        On(mapId) is { Lever: not 0 } ? "gate.lever" : "gate.shut"))));
+        public static Task TellShutAsync(GameSession session, long mapId)
+            => session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText,
+                [Handlers.CommandTexts.Get(session.State.Language, On(mapId) is { Lever: not 0 } ? "gate.lever" : "gate.shut")]));
 
         /// <summary>
         /// A gate's lever pulled: it opens if the others on the map stand on its plates in its
@@ -190,7 +184,7 @@ namespace Jondo.Unity.Server.Managers
         /// on a plate (INFERRED: «un personnage actionne le levier» is one more than those on the
         /// slabs). False when that element is no gate's lever.
         /// </summary>
-        public static async Task<bool> PulledAsync(NetworkStream stream, long mapId, int elementId, long pullerId)
+        public static async Task<bool> PulledAsync(GameSession puller, long mapId, int elementId)
         {
             if (On(mapId) is not { } gate || gate.Lever == 0 || gate.Lever != elementId) return false;
             if (IsOpen(mapId)) return true;
@@ -198,7 +192,7 @@ namespace Jondo.Unity.Server.Managers
             var held = new Dictionary<int, string>();
             foreach (var session in SessionRegistry.OnMap(mapId))
             {
-                if (session.State.CharacterId == pullerId || session.State.IsInFight) continue;
+                if (session.State.CharacterId == puller.CharacterId || session.State.IsInFight) continue;
                 int at = session.State.CellId;
                 if (!gate.Plates.Contains(at) || held.ContainsKey(at)) continue;
                 bool counts;
@@ -210,7 +204,7 @@ namespace Jondo.Unity.Server.Managers
             if (!Reproduces(gate, held.Keys))
             {
                 Console.WriteLine($"[PlateGates] The lever of {mapId} gives nothing: plates held {string.Join(", ", held.Keys.OrderBy(c => c))}.");
-                await TellShutAsync(stream, mapId);
+                await TellShutAsync(puller, mapId);
                 return true;
             }
             await OpenAsync(gate, $"its lever, with {string.Join(", ", held.Values)} on its plates");
@@ -255,10 +249,11 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Claims the open window once, then shows and announces it and schedules its close.</summary>
         private static async Task<bool> OpenAsync(Gate gate, string cause)
         {
+            DateTime expires;
             lock (_lock)
             {
                 if (_openUntil.TryGetValue(gate.MapId, out var until) && until > DateTime.UtcNow) return false;
-                _openUntil[gate.MapId] = DateTime.UtcNow + gate.OpenFor;
+                _openUntil[gate.MapId] = expires = DateTime.UtcNow + gate.OpenFor;
             }
 
             Console.WriteLine($"[PlateGates] The gate of {gate.MapId} opens: {cause}.");
@@ -269,34 +264,36 @@ namespace Jondo.Unity.Server.Managers
                         DatabaseManager.RememberElement(session.State.CharacterId, gate.Marks);
             if (gate.Announce is { } announce)
             {
-                byte[] said = ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(announce.Type, announce.Id));
-                foreach (var session in SessionRegistry.All())
-                    if (session.Stream != null) await session.SendAsync(said);
+                await SessionRegistry.SendToAsync(SessionRegistry.InWorld(), new TextInformationEvent((TextInformationType)announce.Type, announce.Id, []));
             }
-            _ = ShutLaterAsync(gate);
+            _ = ShutLaterAsync(gate, expires);
             return true;
         }
 
-        private static async Task ShutLaterAsync(Gate gate)
+        private static async Task ShutLaterAsync(Gate gate, DateTime expires)
         {
             try
             {
                 await Task.Delay(gate.OpenFor + TimeSpan.FromMilliseconds(200));
-                if (IsOpen(gate.MapId)) return;
+                lock (_lock)
+                {
+                    if (_openUntil.GetValueOrDefault(gate.MapId) != expires) return;
+                    _openUntil.Remove(gate.MapId);
+                }
                 await ShowAsync(gate, open: false);
                 Console.WriteLine($"[PlateGates] The gate of {gate.MapId} shuts.");
 
                 foreach (var session in SessionRegistry.OnMap(gate.MapId))
                 {
-                    if (session.Stream == null || session.State.IsInFight) continue;
+                    if (session.State.IsInFight) continue;
                     if (!gate.Inside.Contains(session.State.CellId)) continue;
                     using var turn = await session.EnterTurnAsync();
                     using (SessionContext.Push(session))
                     {
-                        if (session.State.MapId != gate.MapId || !gate.Inside.Contains(session.State.CellId)) continue;
+                        if (IsOpen(gate.MapId) || !session.IsInWorld || session.State.IsInFight || session.MapId != gate.MapId || !gate.Inside.Contains(session.State.CellId)) continue;
                         if (gate.Stays.Length > 0 && PlayerCriteria.Met(gate.Stays, gate.MapId)) continue;
                         Console.WriteLine($"[PlateGates] {session.State.CharacterName} is put back outside the gate of {gate.MapId}.");
-                        await Handlers.TeleportHandler.ToMapAsync(session.Stream, gate.MapId, gate.Outside);
+                        await Handlers.TeleportHandler.ToMapAsync(session, gate.MapId, gate.Outside);
                     }
                 }
             }
@@ -310,22 +307,17 @@ namespace Jondo.Unity.Server.Managers
         {
             if (gate.Obstacles.Length > 0)
             {
-                var list = Pb.New();
-                foreach (int cell in gate.Obstacles) list.Msg(1, Obstacle(cell, open ? Walkable : Blocked));
-                await SessionRegistry.BroadcastToMapAsync(gate.MapId, ConnectionProtocol.Push(Op.Jqx, list.Build()));
+                var state = open ? MapObstacleState.ObstacleOpened : MapObstacleState.ObstacleClosed;
+                await SessionRegistry.BroadcastToMapAsync(gate.MapId, new MapObstacleUpdateEvent(gate.Obstacles.Select(cell => new MapObstacle(cell, state)).ToArray()));
             }
 
             foreach (int elementId in DrawnOf(gate))
             {
                 var element = Interactives.ByElementId(gate.MapId, elementId);
                 if (element.Id == 0) continue;
-                await SessionRegistry.BroadcastToMapAsync(gate.MapId, ConnectionProtocol.Push(Op.Iwf,
-                    ConnectionProtocol.BuildElementState(element.Cell, element.Id, open ? Open : 0)));
+                await SessionRegistry.BroadcastToMapAsync(gate.MapId, new StatedElementUpdatedEvent(new(element.Id, element.Cell, open ? Open : 0, false)));
             }
         }
-
-        /// <summary>jrg { f1: state, f2: cell }; a zero state is left out, as proto3 writes it.</summary>
-        private static Pb Obstacle(int cell, int state) => Pb.New().VarIfNotZero(1, state).Var(2, cell);
 
         private static Dictionary<long, Gate> Load()
         {

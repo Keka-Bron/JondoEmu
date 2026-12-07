@@ -11,6 +11,7 @@ using Jondo.Unity.Tests.Economy;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Quests
 {
@@ -35,8 +36,6 @@ namespace Jondo.Unity.Tests.Quests
             try { command.ExecuteNonQuery(); } catch (SqliteException) { }
         }
 
-        private static byte[] Ido(int quest) => ConnectionProtocol.Push("ido", Pb.New().Var(1, quest).Build());
-
         [Fact]
         public async Task A_poster_starts_its_quest_once()
         {
@@ -52,39 +51,34 @@ namespace Jondo.Unity.Tests.Quests
                     QuestEngine.LoadFrom(Character);
 
                     // No document open: the button does not exist, nothing starts.
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    var start = new Jondo.Unity.Protocol.Game.QuestStartRequest(Poster);
+                    await pipe.DispatchAsync(start, entry);
                     Assert.False(QuestEngine.Log!.Active(Poster));
 
                     pipe.Session.State.DocumentOpen = true;
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
+                    await pipe.DispatchAsync(start, entry);
                     // «Nueva misión» (lqn 54) goes before every ief of the tutorial capture.
-                    await pipe.Next(Op.Lqn);
-                    var started = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(
-                        await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(5)));
-                    Assert.Equal(new Jondo.Unity.Protocol.Game.QuestStartedEvent(Poster), started.Content);
+                    await pipe.NextEvent<Game.TextInformationEvent>();
+                    Assert.Equal(new Game.QuestStartedEvent(Poster), await pipe.NextEvent<Game.QuestStartedEvent>());
                     Assert.True(QuestEngine.Log!.Active(Poster));
-                    await pipe.Next(Op.Idu);
+                    await pipe.NextEvent<Game.QuestStepInformationEvent>();
+                    await pipe.NextEvent<Game.NpcsMapQuestStatusUpdateEvent>();
 
                     // Again: «No puedes empezar una misión ya empezada», as the capture answers.
-                    await QuestHandler.StartFromDocumentAsync(pipe.Session, Ido(Poster));
-                    while (true)
-                    {
-                        var (opcode, body) = await pipe.NextAny();
-                        if (opcode != Op.Lqn) continue;
-                        Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, QuestHandler.AlreadyStarted), body);
-                        break;
-                    }
+                    await pipe.DispatchAsync(start, entry);
+                    var warning = await pipe.NextEvent<Game.TextInformationEvent>();
+                    Assert.Equal(Game.TextInformationType.TextInformationError, warning.MessageType);
+                    Assert.Equal(QuestHandler.AlreadyStarted, warning.MessageId);
 
                     // Followed (iec), the box comes back with it on entering the world (iel); no
                     // longer followed (idv), it does not.
                     await QuestHandler.DetailAsync(pipe.Session, ConnectionProtocol.Push(Op.Iec,
                         Pb.New().Var(1, Poster).Var(2, -1).Build()));
-                    await pipe.Next(Op.Idu);
+                    await pipe.NextEvent<Game.QuestStepInformationEvent>();
                     await QuestEngine.SendJournalAsync(pipe.Session, box: true);
-                    await pipe.Next(Op.Idr);
-                    var iel = ProtoMessage.Parse(await pipe.Next(Op.Iel)).Fields;
-                    var entry = ProtoMessage.Parse(Assert.Single(iel).BytesValue);
-                    Assert.Equal(Poster, entry.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
+                    await pipe.NextEvent<Game.QuestsEvent>();
+                    Assert.Equal(Poster, Assert.Single((await pipe.NextEvent<Game.QuestsFollowedEvent>()).Quests).QuestId);
 
                     QuestHandler.Unfollow(ConnectionProtocol.Push("idv", Pb.New().Var(1, Poster).Var(2, -1).Build()));
                     Assert.DoesNotContain(Poster, FollowedQuests.Of(Character));

@@ -92,7 +92,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Expeditions] {state.CharacterName} resumes {expedition.Name} at room " +
                                   $"{expedition.Rooms.IndexOf(room) + 1} of {expedition.Rooms.Count}.");
-                await TeleportHandler.ToMapAsync(stream, room);
+                await TeleportHandler.ToMapAsync(SessionContext.Current, room);
             }
             else
             {

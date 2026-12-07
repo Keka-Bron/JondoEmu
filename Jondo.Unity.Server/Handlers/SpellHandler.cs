@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -15,7 +16,7 @@ namespace Jondo.Unity.Server.Handlers
     /// it wants, and the server answers two things:
     ///
     ///   iuq   for each slot of the bar that had the old half, with the new one inside
-    ///   hng   the new spell and the grade the character's level gives it
+     ///   hng   confirmation that the chosen spell is effective
     ///
     /// Taken from four real captures: absorción for furia and back, liberación for magnetismo and
     /// llamilla for llamita. In the magnetismo one two iuq came out because the old spell was on two
@@ -40,16 +41,11 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool MayChangeVariants(bool inFight, Jondo.Unity.World.Fights.FightState? fight)
             => !inFight || fight == Jondo.Unity.World.Fights.FightState.Placement;
 
-        public static async Task HandleVariantAsync(NetworkStream stream, byte[] payload)
+        public static async Task HandleVariantAsync(GameSession session, SpellVariantActivationRequest request)
         {
-            byte[]? hmt = ConnectionProtocol.ReadPayload(payload, Op.Hmt);
-            if (hmt == null) return;
-
-            int wanted = 0;
-            foreach (var field in ProtoMessage.Parse(hmt).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) wanted = (int)field.VarIntValue;
-            }
+            using var context = SessionContext.Push(session);
+            var stream = session.Stream!;
+            int wanted = request.SpellId;
             if (wanted == 0) return;
 
             var pair = SpellTable.PairOf(wanted);
@@ -91,12 +87,10 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int slot in slots)
             {
                 SpellChoices.PutInBar(slot, wanted);
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Iuq, ConnectionProtocol.BuildShortcutChanged(slot, wanted)));
+                await session.SendAsync(new ShortcutBarReplacedEvent(ShortcutBarMessages.Spell(slot, wanted), ShortcutBar.Spell));
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hng, ConnectionProtocol.BuildSpellSwapped(wanted, grade)));
+            await session.SendAsync(new SpellVariantActivationEvent(wanted, Effective: true));
 
             await FightHandler.RefreshPlayerSpellBarAsync(stream);
 

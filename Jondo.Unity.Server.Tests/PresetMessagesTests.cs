@@ -28,7 +28,10 @@ public sealed class PresetMessagesTests
         var ambient = GameSession.SinSocket();
         ambient.State.ScrolledStrength = 999;
         using var context = SessionContext.Push(ambient);
-        var snapshot = new PresetMessages(backend, Effects()).Snapshot(owner, new() { Id = 71_001, Level = 137 }, rows);
+        var character = new DbCharacter { Id = owner.CharacterId, Level = 137 };
+        var snapshot = new PresetMessages(backend, Effects()).Snapshot(owner, character, rows);
+        Assert.Same(character, backend.LookCharacter);
+        Assert.Same(owner, backend.BaseValueOwner);
         Assert.Same(ambient, SessionContext.Actual);
         Assert.Equal(new[] { "z-first", "a-second" }, snapshot.CharacterPresetInfoById.Keys);
         var entry = snapshot.CharacterPresetInfoById["z-first"];
@@ -90,7 +93,7 @@ public sealed class PresetMessagesTests
     }
 
     [Fact]
-    public void Nested_source_failure_propagates_and_restores_ambient_owner()
+    public void Nested_source_failure_propagates_and_preserves_ambient_owner()
     {
         var ambient = GameSession.SinSocket();
         using var context = SessionContext.Push(ambient);
@@ -104,10 +107,12 @@ public sealed class PresetMessagesTests
     private sealed class Backend : IPresetMessagesBackend
     {
         internal bool Overflow, Fail;
+        internal DbCharacter? LookCharacter;
+        internal GameSession? BaseValueOwner;
         internal readonly List<int> Colors = [0x01112233];
         public PresetLook Looks(DbCharacter character, IReadOnlyList<(int Position, Equipment.Item Item)> placed)
         {
-            Assert.Equal(character.Id, SessionContext.Current.CharacterId);
+            LookCharacter = character;
             if (Fail) throw new IOException("preset source failed");
             return new(new(Colors.ToArray(), 0, 1, [150], placed.Select(row => row.Item.Template).ToArray(), []), new([], 3, 639, [], [], []));
         }
@@ -115,7 +120,7 @@ public sealed class PresetMessagesTests
             => new Dictionary<int, long> { [Stat.Strength] = Overflow ? (long)int.MaxValue + 1 : 30, [Stat.Pods] = 7 };
         public long BaseValue(int id, int level, GameSession owner)
         {
-            Assert.Same(owner, SessionContext.Actual);
+            BaseValueOwner = owner;
             return id == Stat.Pods ? 9000 + level : 0;
         }
         public bool HasOutfit(long characterId, string uuid) => uuid == "owned-outfit";

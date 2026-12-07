@@ -60,6 +60,26 @@ namespace Jondo.Unity.Tests.Economy
             return payload;
         }
 
+        private static readonly Jondo.Unity.Protocol.Game.Wire.GameCodec GameCodec = new();
+
+        public async Task<T> NextEvent<T>() where T : GameEvent
+        {
+            var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
+            return Assert.IsType<T>(GameCodec.Decode(bytes).Content);
+        }
+
+        public async Task<T> NextResponse<T>(int uid) where T : GameResponse
+        {
+            var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
+            var frame = GameCodec.Decode(bytes);
+            Assert.Equal(uid, frame.Uid);
+            return Assert.IsType<T>(frame.Content);
+        }
+
+        public async Task DispatchAsync(GameRequest request, GameEntryService entry, int uid = 0)
+            => Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(Session,
+                GameCodec.Encode(new(request, uid)), entry, () => throw new InvalidOperationException("Unexpected legacy dispatch")));
+
         /// <summary>The next frame, whatever it is: its opcode and payload.</summary>
         public async Task<(string Opcode, byte[] Payload)> NextAny()
         {

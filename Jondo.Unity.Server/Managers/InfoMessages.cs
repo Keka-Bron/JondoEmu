@@ -1,4 +1,6 @@
 ﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
+using System.Globalization;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,6 +42,12 @@ namespace Jondo.Unity.Server.Managers
     /// </summary>
     public static class InfoMessages
     {
+        internal static TextInformationEvent Notice(string text) => new(TextInformationType.TextInformationMessage, FreeText, [text]);
+
+        internal static TextInformationEvent ItemChange(int message, int quantity, int item) =>
+            new(TextInformationType.TextInformationMessage, message,
+                [quantity.ToString(CultureInfo.InvariantCulture), item.ToString(CultureInfo.InvariantCulture)]);
+
         /// <summary>Normal information. Proto3 does not send the field.</summary>
         public const int Info = 0;
 

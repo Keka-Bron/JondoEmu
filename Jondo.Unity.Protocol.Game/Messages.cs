@@ -160,6 +160,10 @@ public sealed record CharacterLookComplementCaseGrade(AllianceInformation Value)
 
 public sealed record CharacterNameSuggestionEvent(string Suggestion) : GameEvent;
 
+public sealed record CharacterRenameRequest(string NewName) : GameRequest;
+
+public sealed record CharacterUpdatedNameEvent(string Name) : GameResponse;
+
 public sealed record CharacterNameSuggestionRequest() : GameRequest;
 
 public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId);
@@ -266,9 +270,11 @@ public sealed record ExchangeBuyRequest(int ObjectGid, int Quantity) : GameReque
 
 public sealed record ExchangeCraftResultEvent(CraftResult Result, ExchangeCraftResultEventComplementCase ComplementCase) : GameEvent;
 
+[JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseNone), "None")]
 [JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseObjectGid), "ObjectGid")]
 [JsonDerivedType(typeof(ExchangeCraftResultEventComplementCaseObject), "Object")]
 public abstract record ExchangeCraftResultEventComplementCase;
+public sealed record ExchangeCraftResultEventComplementCaseNone : ExchangeCraftResultEventComplementCase;
 public sealed record ExchangeCraftResultEventComplementCaseObjectGid(int Value) : ExchangeCraftResultEventComplementCase;
 public sealed record ExchangeCraftResultEventComplementCaseObject(ExchangeCraftResultWithObjectDescription Value) : ExchangeCraftResultEventComplementCase;
 
@@ -284,7 +290,11 @@ public sealed record ExchangeObjectRemovedEvent(int ObjectUid, bool Remote) : Ga
 
 public sealed record ExchangeObjectRemovedFromBagEvent(int ObjectUid, bool Remote) : GameEvent;
 
+#if JONDO_PROTOCOL_3_8_1_2
 public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float FmPower) : GameEvent;
+#else
+public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float? FmPower) : GameEvent;
+#endif
 
 public sealed record FightAIFighterInformation(FightAIFighterInformationCase FighterCase);
 
@@ -1084,7 +1094,7 @@ public sealed record ObjectMovementEvent(int ObjectUid, int Position) : GameEven
 
 public enum ObjectOrigin { OriginUndefined, OriginQuest, Unknown2, Unknown3 }
 
-public sealed record ObjectQuantityEvent(ObjectOrigin Origin, ObjectUidWithQuantity Object) : GameEvent;
+public sealed record ObjectQuantityEvent(ObjectOrigin Origin, ObjectUidWithQuantity Object, IReadOnlyList<ObjectStorageQuantity> StorageQuantities) : GameEvent;
 
 public sealed record ObjectSetPositionRequest(int Quantity, int ObjectUid, int Position) : GameRequest;
 
@@ -1093,6 +1103,11 @@ public enum ObjectStorage { Unknown0, Inventory, Bank, HavenBag }
 public sealed record ObjectStorageQuantity(int Quantity, ObjectStorage Storage);
 
 public sealed record ObjectUidWithQuantity(int ObjectUid, int Quantity);
+
+public sealed record ObjectUseRequest(int ObjectUid) : GameRequest;
+public sealed record ObjectUseMultipleRequest(int ObjectUid, int Quantity) : GameRequest;
+public sealed record ObjectUseOnCharacterRequest(long PlayerId, int ObjectUid) : GameRequest;
+public sealed record ObjectFeedRequest(int ObjectUid, IReadOnlyList<ObjectUidWithQuantity> Meal) : GameRequest;
 
 public sealed record OptionalFeaturesEvent(IReadOnlyList<int> Features) : GameEvent;
 
@@ -1177,6 +1192,10 @@ public sealed record Shortcut(int SlotId, ShortcutCase ShortcutCase);
 public enum ShortcutBar { General, Spell }
 
 public sealed record ShortcutBarAddRequest(Shortcut Shortcut, ShortcutBar BarType) : GameRequest;
+public sealed record ShortcutBarClearRequest(ShortcutBar BarType) : GameRequest;
+
+public sealed record SpellVariantActivationRequest(int SpellId) : GameRequest;
+public sealed record SpellVariantActivationEvent(int SpellId, bool Effective) : GameEvent;
 
 public sealed record ShortcutBarContentEvent(IReadOnlyList<Shortcut> Shortcuts, ShortcutBar BarType) : GameEvent;
 
@@ -1190,6 +1209,7 @@ public sealed record ShortcutBarReplacedEvent(Shortcut Shortcut, ShortcutBar Bar
 
 public sealed record ShortcutBarSwapRequest(int FirstSlotId, int SecondSlotId, ShortcutBar BarType) : GameRequest;
 
+[JsonDerivedType(typeof(ShortcutCaseNone), "None")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutObjectItem), "ShortcutObjectItem")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutPreset), "ShortcutPreset")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutSpell), "ShortcutSpell")]
@@ -1198,6 +1218,7 @@ public sealed record ShortcutBarSwapRequest(int FirstSlotId, int SecondSlotId, S
 [JsonDerivedType(typeof(ShortcutCaseShortcutCosmeticObject), "ShortcutCosmeticObject")]
 [JsonDerivedType(typeof(ShortcutCaseShortcutOutfit), "ShortcutOutfit")]
 public abstract record ShortcutCase;
+public sealed record ShortcutCaseNone : ShortcutCase;
 public sealed record ShortcutCaseShortcutObjectItem(ShortcutObjectItem Value) : ShortcutCase;
 public sealed record ShortcutCaseShortcutPreset(ShortcutPreset Value) : ShortcutCase;
 public sealed record ShortcutCaseShortcutSpell(ShortcutSpell Value) : ShortcutCase;
@@ -1545,6 +1566,61 @@ public sealed record OutfitLookUpdatedEvent(string OutfitId, EntityLook? Look) :
 
 public sealed record OutfitsLoadedEvent(IReadOnlyList<Outfit> Outfits, Outfit? Current) : GameEvent;
 
+public enum OutfitDraftTarget { ExistingOutfit, Draft }
+public sealed record OutfitDraftRequest(OutfitDraftTarget Target) : GameRequest;
+public sealed record OutfitDraftResponse(Outfit? Outfit) : GameEvent;
+public sealed record OutfitCreateEmptyRequest(int HeadId, int PictogramId, string Name, ColorPalette? Colors) : GameRequest;
+public sealed record OutfitDuplicateRequest(string OutfitUuid, string Name, int PictogramId) : GameRequest;
+#if JONDO_PROTOCOL_3_8_1_2
+public sealed record OutfitCreationResponse(bool Success, Outfit? OutfitCreated) : GameResponse;
+#else
+public sealed record OutfitCreationResponse(bool Success, Outfit? OutfitCreated, string OutfitUuid) : GameResponse;
+#endif
+public sealed record OutfitSaveRequest() : GameRequest;
+public sealed record OutfitSaveResponse(bool Success) : GameResponse;
+public sealed record OutfitUpdateRequest(string OutfitUuid, string Name, int PictogramId, bool Favorite) : GameRequest;
+public sealed record OutfitUpdateResponse(bool Success) : GameResponse;
+public sealed record OutfitRemoveRequest(string OutfitUuid) : GameRequest;
+public sealed record OutfitRemoveResponse(bool Success) : GameResponse;
+public sealed record OutfitRefreshLookRequest() : GameRequest;
+public sealed record OutfitEquipRequest(string OutfitUuid) : GameRequest;
+public sealed record OutfitEquipResponse(bool Success, Outfit? Outfit) : GameResponse;
+public sealed record OutfitEquipFaceRequest(int HeadId) : GameRequest;
+public sealed record OutfitEquipFaceResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipBodyRequest(int BodyId) : GameRequest;
+public sealed record OutfitEquipBodyResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipColorsRequest(ColorPalette? Colors) : GameRequest;
+public sealed record OutfitEquipColorsResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipAuraRequest(int? EmoteId) : GameRequest;
+public sealed record OutfitEquipAuraResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipIdleRequest(int IdleId) : GameRequest;
+public sealed record OutfitEquipIdleResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipTitleRequest(int? TitleId) : GameRequest;
+public sealed record OutfitEquipTitleResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipOrnamentRequest(int? OrnamentId) : GameRequest;
+public sealed record OutfitEquipOrnamentResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipObjectRequest(ObjectSlot Slot, int? Gid, int? SkinId) : GameRequest;
+public sealed record OutfitEquipObjectResponse(bool Success) : GameResponse;
+public sealed record OutfitEquipObjectBestSlotRequest(int Gid, int? SkinId) : GameRequest;
+public sealed record OutfitEquipObjectBestSlotResponse(bool Success, ObjectSlot? Slot) : GameResponse;
+public sealed record OutfitInvisibilityActivationRequest(ObjectSlot Slot, bool Hidden) : GameRequest;
+public sealed record OutfitInvisibilityActivationResponse(bool Success) : GameResponse;
+
+public enum CosmeticInventoryAddResult { Error, Duplicate, Success }
+public enum CosmeticCollectionKind { Cosmetic, Head, Body, Idle }
+public sealed record CosmeticInventoryAddObjectsRequest(IReadOnlyList<int> Uids) : GameRequest;
+public sealed record CosmeticInventoryAddObjectsResponse(IReadOnlyDictionary<int, CosmeticInventoryAddResult> ResultByUid) : GameEvent;
+public sealed record CosmeticInventoryAddedEvent(IReadOnlyList<int> AddedIds, ObjectItem? Object, CosmeticCollectionKind CollectionKind) : GameEvent;
+public sealed record CosmeticInventoryPopObjectsRequest(IReadOnlyList<int> Gids) : GameRequest;
+public sealed record CosmeticRemoval(IReadOnlyList<int> RemovedIds);
+public sealed record CosmeticInventoryPopObjectsResponse(IReadOnlyDictionary<int, CosmeticRemoval> RemovedByGid) : GameEvent;
+
+public enum ClientUIType { Undefined, TeleportGuildHouse, TeleportGuildPaddock, ObjectMimicry, LegendaryTreasureQuest, TeleportHouse }
+public sealed record ClientUIOpenedEvent(ClientUIType Type, int? ObjectUid) : GameEvent;
+public enum MimicryResult { Error, PlayerBusy, HostNotMimickable, HostWrapped, Duplicate, Success }
+public sealed record MimicryRequest(int SymbiontUid, int HostUid) : GameRequest;
+public sealed record MimicryResponse(MimicryResult Result) : GameEvent;
+
 public sealed record PresetCharacteristicsDetails(int FromInitialBonus, int FromAllocated, int FromBonus, int FromBase, int? Limit, int FromEquipment);
 
 public sealed record PresetCharacteristicsInfo(IReadOnlyDictionary<int, PresetCharacteristicsDetails> CharacteristicDetailsById);
@@ -1552,6 +1628,68 @@ public sealed record PresetCharacteristicsInfo(IReadOnlyDictionary<int, PresetCh
 public sealed record PresetEquipment(int Gid, int? Uid, IReadOnlyList<ObjectEffect> Effects);
 
 public sealed record PresetListEvent(IReadOnlyDictionary<string, CharacterPresetInfo> CharacterPresetInfoById, IReadOnlyDictionary<string, ForgettableSpellPresetInfo> ForgettableSpellPresetInfoById) : GameEvent;
+
+public sealed record CharacterPresetCurrentStateRequest : GameRequest;
+public sealed record CharacterPresetCurrentStateResponse(CharacterPresetInfo? Preset) : GameResponse;
+public sealed record CharacterPresetCreateRequest(PresetOrigin? Origin, int SymbolId, string Name) : GameRequest;
+public sealed record PresetOrigin(PresetOriginCase OriginCase);
+[JsonDerivedType(typeof(PresetOriginCaseNone), "None")]
+[JsonDerivedType(typeof(PresetOriginCaseClone), "Clone")]
+[JsonDerivedType(typeof(PresetOriginCaseEmpty), "Empty")]
+[JsonDerivedType(typeof(PresetOriginCasePlayer), "Player")]
+public abstract record PresetOriginCase;
+public sealed record PresetOriginCaseNone : PresetOriginCase;
+public sealed record PresetOriginCaseClone(PresetClone Value) : PresetOriginCase;
+public sealed record PresetOriginCaseEmpty(EmptyPreset Value) : PresetOriginCase;
+public sealed record PresetOriginCasePlayer(PlayerCopy Value) : PresetOriginCase;
+public sealed record PresetClone(string PresetUuidToClone);
+public sealed record EmptyPreset;
+public sealed record PlayerCopy;
+
+public sealed record CharacterPresetCreateResponse(CharacterPresetCreateResult ResultCase) : GameResponse;
+[JsonDerivedType(typeof(CharacterPresetCreateResultNone), "None")]
+[JsonDerivedType(typeof(CharacterPresetCreateResultSuccess), "Success")]
+public abstract record CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateResultNone : CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateResultSuccess(CharacterPresetCreateSuccess Value) : CharacterPresetCreateResult;
+public sealed record CharacterPresetCreateSuccess(CharacterPresetInfo? PresetInfo);
+
+public sealed record PresetRenameRequest(string PresetUuid, string Name) : GameRequest;
+public sealed record PresetRenameResponse : GameResponse;
+public sealed record PresetSymbolUpdateRequest(string PresetUuid, int SymbolId) : GameRequest;
+public sealed record PresetSymbolUpdateResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetSpellUpdateRequest(SpellPreset? SpellPreset, string PresetUuid) : GameRequest;
+public sealed record PresetSpellUpdateResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetStatUpdateRequest(string PresetUuid, IReadOnlyDictionary<int, int> StatById) : GameRequest;
+public sealed record PresetStatUpdateResponse(PresetCharacteristicsInfo? CharacteristicsInfo, bool IsSuccess) : GameResponse;
+public sealed record PresetEquipmentUpdateRequest(string CharacterPresetUuid, PresetEquipmentAction ActionCase) : GameRequest;
+[JsonDerivedType(typeof(PresetEquipmentActionNone), "None")]
+[JsonDerivedType(typeof(PresetEquipmentActionSetItem), "SetItem")]
+public abstract record PresetEquipmentAction;
+public sealed record PresetEquipmentActionNone : PresetEquipmentAction;
+public sealed record PresetEquipmentActionSetItem(PresetSetItem Value) : PresetEquipmentAction;
+public sealed record PresetSetItem(int Position, int ItemUid);
+public sealed record PresetEquipmentUpdateResponse(PresetEquipmentRefresh? EquipmentRefresh, bool IsSuccess) : GameResponse;
+public sealed record PresetEquipmentRefresh(PresetCharacteristicsInfo? CharacteristicsInfo, PresetLook? PresetLook);
+public sealed record PresetSaveRequest(string Uuid) : GameRequest;
+public sealed record PresetSaveResponse(bool IsSuccess) : GameResponse;
+public sealed record CharacterPresetResetRequest(string Uuid) : GameRequest;
+public sealed record CharacterPresetResetResponse(CharacterPresetInfo? PresetInfo, bool IsSuccess) : GameResponse;
+public sealed record CharacterPresetSetResponse(bool IsSuccess, CharacterPresetInfo? PresetInfo) : GameResponse;
+public sealed record CharacterPresetInfoRequest(string PresetUuid) : GameRequest;
+public sealed record CharacterPresetInfoResponse(bool IsSuccess, CharacterPresetInfo? Info) : GameResponse;
+public sealed record PresetDeleteRequest(string PresetUuid) : GameRequest;
+public sealed record PresetDeleteResponse(bool IsSuccess) : GameResponse;
+public sealed record PresetOutfitUpdateRequest(string OutfitUuid, string PresetUuid) : GameRequest;
+public sealed record PresetOutfitUpdateResponse(bool IsSuccess, PresetLook? UpdatedLook) : GameResponse;
+public sealed record PresetUseRequest(string PresetUuid) : GameRequest;
+public sealed record PresetUseResponse(PresetUseResult ResultCase) : GameResponse;
+[JsonDerivedType(typeof(PresetUseResultNone), "None")]
+[JsonDerivedType(typeof(PresetUseResultCode), "ResultEnum")]
+public abstract record PresetUseResult;
+public sealed record PresetUseResultNone : PresetUseResult;
+public sealed record PresetUseResultCode(PresetUseResultEnum Value) : PresetUseResult;
+public enum PresetUseResultEnum { Ok, ErrorCooldown, ErrorBadPresetUuid, ErrorInvalidState, ErrorUnknown, ErrorInvalidData, MissingSpells }
 
 public sealed record PresetLook(EntityLook? LookWithoutOutfit, EntityLook? LookWithOutfit);
 
@@ -1682,7 +1820,9 @@ public sealed record TaxCollectorMovementsOfflineEvent(IReadOnlyList<TaxCollecto
 
 public sealed record TitleSelectedEvent() : GameEvent;
 
-public sealed record TitleSelectionErrorEvent() : GameEvent;
+public enum TinselSelectError { Undefined, Invalid, Already }
+public sealed record TitleSelectionErrorEvent(TinselSelectError Reason) : GameEvent;
+public sealed record OrnamentSelectErrorEvent(TinselSelectError Reason) : GameEvent;
 
 public sealed record TitlesAndOrnamentsEvent(IReadOnlyList<int> Titles, IReadOnlyList<int> Ornaments) : GameEvent;
 

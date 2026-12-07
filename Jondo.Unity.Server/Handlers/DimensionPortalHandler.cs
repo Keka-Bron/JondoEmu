@@ -73,7 +73,7 @@ namespace Jondo.Unity.Server.Handlers
             var state = SessionContext.State;
             if (state.IsInFight || portal.MapId != state.MapId) return;
             Console.WriteLine($"[Portals] {state.CharacterName} crosses the village's portal to {portal.Dimension.Name}.");
-            await TeleportHandler.ToMapAsync(stream, portal.Dimension.EntryMap, portal.Dimension.EntryCell);
+            await TeleportHandler.ToMapAsync(SessionContext.Current, portal.Dimension.EntryMap, portal.Dimension.EntryCell);
         }
 
         private static Task WriteAsync(NetworkStream stream, byte[] frame)

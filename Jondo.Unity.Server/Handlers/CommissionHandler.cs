@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
+using Game = Jondo.Unity.Protocol.Game;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -66,8 +66,15 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class CommissionHandler
     {
-        private static Task SendAsync(GameSession? session, string opcode, byte[] body)
-            => session == null ? Task.CompletedTask : session.SendAsync(ConnectionProtocol.Push(opcode, body));
+        private static Task SendAsync(GameSession? session, Game.GameEvent message)
+            => session?.SendAsync(message) ?? Task.CompletedTask;
+
+        private static Task RefreshTagsAsync(GameSession session)
+#if JONDO_PROTOCOL_3_8_1_2
+            => Task.CompletedTask;
+#else
+            => session.SendAsync(new Game.TagStoragesRefreshEvent([]));
+#endif
 
         /// <summary>Something done as another character: their inventory, their kamas, their database rows.</summary>
         internal static T As<T>(GameSession session, Func<T> action)
@@ -78,15 +85,9 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Invitation ─────────────────────────────────────────────────────────────────────
 
         /// <summary>kbl: an invitation, sent by the magus or by the customer.</summary>
-        public static async Task InviteAsync(NetworkStream stream, byte[] payload)
+        public static async Task InviteAsync(GameSession me, Game.ExchangeMultiCraftRequest request)
         {
-            byte[]? kbl = ConnectionProtocol.ReadPayload(payload, Op.Kbl);
-            if (kbl == null) return;
-            long target = VarOf(kbl, 1);
-            int skillId = (int)VarOf(kbl, 2);
-            int role = (int)VarOf(kbl, 3);
-
-            var me = SessionContext.Current;
+            var (target, skillId, role) = request;
             var other = SessionRegistry.FindByCharacter(target);
             if (other == null || !other.IsInWorld || target == me.CharacterId || other.MapId != me.MapId)
             {
@@ -94,7 +95,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             if (!SkillManager.TryGet(skillId, out var skill) || !skill.IsForgemagus
-                || (role != WorkshopProtocol.CrafterRole && role != WorkshopProtocol.CustomerRole))
+                || (role != Game.ExchangeType.MulticraftCrafter && role != Game.ExchangeType.MulticraftCustomer))
             {
                 Console.WriteLine($"[Commission] Skill {skillId} with role {role}: only the magus tables take commissions.");
                 return;
@@ -110,13 +111,12 @@ namespace Jondo.Unity.Server.Handlers
                 .Any(i => i.Actions.Any(a => a.Kind == InteractiveActionKind.Workshop && a.SkillId == skillId));
             if (!atTable)
             {
-                await me.SendAsync(ConnectionProtocol.Push(Op.Kdv,
-                    WorkshopProtocol.BuildCommissionImpossible(WorkshopProtocol.TooFar)));
+                await me.SendAsync(new Game.ExchangeErrorEvent(Game.ExchangeError.RequestCharacterToolTooFar));
                 Console.WriteLine($"[Commission] No table with skill {skillId} on map {me.MapId}.");
                 return;
             }
 
-            bool iAmCrafter = role == WorkshopProtocol.CrafterRole;
+            bool iAmCrafter = role == Game.ExchangeType.MulticraftCrafter;
             var commission = new Commission
             {
                 CrafterId = iAmCrafter ? me.CharacterId : target,
@@ -128,20 +128,19 @@ namespace Jondo.Unity.Server.Handlers
             other.State.Commission = commission;
             me.State.Workshop = null;
 
-            int otherRole = iAmCrafter ? WorkshopProtocol.CustomerRole : WorkshopProtocol.CrafterRole;
-            await me.SendAsync(ConnectionProtocol.Push(Op.Kgu, WorkshopProtocol.BuildCommissionRequested(target, role, me.CharacterId)));
-            await me.SendAsync(ConnectionProtocol.Push(Op.Hlm));
-            await other.SendAsync(ConnectionProtocol.Push(Op.Kgu, WorkshopProtocol.BuildCommissionRequested(me.CharacterId, otherRole, me.CharacterId)));
-            await other.SendAsync(ConnectionProtocol.Push(Op.Hlm));
+            var otherRole = iAmCrafter ? Game.ExchangeType.MulticraftCustomer : Game.ExchangeType.MulticraftCrafter;
+            await me.SendAsync(new Game.ExchangeMultiCraftRequestedEvent(target, role, me.CharacterId));
+            await RefreshTagsAsync(me);
+            await other.SendAsync(new Game.ExchangeMultiCraftRequestedEvent(me.CharacterId, otherRole, me.CharacterId));
+            await RefreshTagsAsync(other);
             Console.WriteLine($"[Commission] {me.CharacterId} invites {target} to skill {skillId}, as the " +
                               (iAmCrafter ? "magus." : "customer."));
         }
 
         /// <summary>kgi: the one invited accepts.</summary>
         /// <returns>False when there is no commission waiting for this character.</returns>
-        public static async Task<bool> AcceptAsync(NetworkStream stream)
+        public static async Task<bool> AcceptAsync(GameSession me)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             if (commission == null || commission.Accepted || commission.InviterId == me.CharacterId) return commission != null;
 
@@ -162,10 +161,10 @@ namespace Jondo.Unity.Server.Handlers
             int job = skill.ParentJobId;
             int level = crafter.State.JobLevel(job);
             long experience = crafter.State.Jobs.TryGetValue(job, out var progress) ? progress.Experience : 0;
-            await SendAsync(customer, Op.Iss, WorkshopProtocol.BuildOtherJob(job, JobExperience.Next(level), level,
-                JobExperience.Floor(level), experience, crafter.CharacterId));
-            await SendAsync(customer, Op.Kgw, WorkshopProtocol.BuildCustomerOpened(level, commission.SkillId));
-            await SendAsync(crafter, Op.Keg, WorkshopProtocol.BuildCrafterOpened(commission.SkillId));
+            await SendAsync(customer, new Game.JobExperienceOtherPlayerUpdateEvent(new(job, JobExperience.Next(level), level,
+                JobExperience.Floor(level), experience), crafter.CharacterId));
+            await SendAsync(customer, new Game.ExchangeMultiCraftParticipantStartedEvent(level, commission.SkillId));
+            await SendAsync(crafter, new Game.ExchangeMultiCraftSkillStartedEvent(commission.SkillId));
             Console.WriteLine($"[Commission] {me.CharacterId} accepts: magus {crafter.CharacterId} (job {job} " +
                               $"level {level}), customer {customer.CharacterId}, skill {commission.SkillId}.");
             return true;
@@ -175,15 +174,10 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>kcr from the customer: a stack laid down on the offer, or taken back.</summary>
         /// <returns>False when this character is no customer of an open commission.</returns>
-        public static async Task<bool> OfferAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> OfferAsync(GameSession me, int delta, long uid)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             if (commission == null || !commission.Accepted || commission.CustomerId != me.CharacterId) return false;
-            byte[]? kcr = ConnectionProtocol.ReadPayload(payload, Op.Kcr);
-            if (kcr == null) return true;
-            int delta = (int)VarOf(kcr, 1);
-            long uid = VarOf(kcr, 2);
 
             await commission.Gate.WaitAsync();
             try
@@ -193,24 +187,24 @@ namespace Jondo.Unity.Server.Handlers
                 if (bench != null && (bench.Item == uid || bench.RuneSlot?.Uid == uid || bench.SignatureSlot?.Uid == uid))
                     return true;   // on the table: the magus decides
 
-                var item = Equipment.ByUid(uid);
+                var item = me.State.EquipmentItems.GetValueOrDefault(uid);
                 int index = commission.Offer.FindIndex(o => o.Uid == uid);
                 int had = index >= 0 ? commission.Offer[index].Quantity : 0;
-                int now = item == null || item.Position != Equipment.Bag ? 0 : Math.Clamp(had + delta, 0, item.Quantity);
+                int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
                 if (now == had) return true;
 
                 if (now == 0)
                 {
                     commission.Offer.RemoveAt(index);
-                    await me.SendAsync(ConnectionProtocol.Push(Op.Keo, WorkshopProtocol.BuildUnoffered(uid)));
-                    await SendAsync(crafter, Op.Keo, WorkshopProtocol.BuildUnoffered(uid));
+                    await me.SendAsync(new Game.ExchangeObjectRemovedFromBagEvent(checked((int)uid), false));
+                    await SendAsync(crafter, new Game.ExchangeObjectRemovedFromBagEvent(checked((int)uid), false));
                 }
                 else
                 {
                     if (index >= 0) commission.Offer[index] = (uid, now);
                     else commission.Offer.Add((uid, now));
-                    await me.SendAsync(ConnectionProtocol.Push(Op.Ked, WorkshopProtocol.BuildOffered(item!.Template, item.Effects, now, uid, remote: false)));
-                    await SendAsync(crafter, Op.Ked, WorkshopProtocol.BuildOffered(item.Template, item.Effects, now, uid, remote: true));
+                    await me.SendAsync(new Game.ExchangeObjectAddedToBagEvent(WorkshopMessages.Stack(item!, now), false));
+                    await SendAsync(crafter, new Game.ExchangeObjectAddedToBagEvent(WorkshopMessages.Stack(item!, now), true));
                 }
                 await NotReadyAsync(commission, me, crafter);
             }
@@ -219,45 +213,39 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>kee from the customer: what they will pay.</summary>
-        public static async Task<bool> PaymentAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> PaymentAsync(GameSession me, long quantity)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             if (commission == null || !commission.Accepted || commission.CustomerId != me.CharacterId) return false;
-            byte[]? kee = ConnectionProtocol.ReadPayload(payload, Op.Kee);
-            if (kee == null) return true;
 
             await commission.Gate.WaitAsync();
             try
             {
-                commission.Payment = Math.Clamp(VarOf(kee, 1), 0, me.State.Kamas);
+                commission.Payment = Math.Clamp(quantity, 0, me.State.Kamas);
                 var crafter = SessionRegistry.FindByCharacter(commission.CrafterId);
                 await NotReadyAsync(commission, me, crafter);
-                byte[] kcl = ConnectionProtocol.Push(Op.Kcl, WorkshopProtocol.BuildPayment(commission.Payment));
-                await me.SendAsync(kcl);
-                await SendAsync(crafter, Op.Kcl, WorkshopProtocol.BuildPayment(commission.Payment));
+                var payment = new Game.ExchangeCraftPaymentModifiedEvent(commission.Payment);
+                await me.SendAsync(payment);
+                await SendAsync(crafter, payment);
             }
             finally { commission.Gate.Release(); }
             return true;
         }
 
         /// <summary>kep from the customer: ready, or not.</summary>
-        public static async Task<bool> ReadyAsync(NetworkStream stream, byte[] payload)
+        public static async Task<bool> ReadyAsync(GameSession me, bool ready)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             if (commission == null || !commission.Accepted || commission.CustomerId != me.CharacterId) return false;
-            byte[]? kep = ConnectionProtocol.ReadPayload(payload, Op.Kep);
-            if (kep == null) return true;
 
             await commission.Gate.WaitAsync();
             try
             {
-                commission.CustomerReady = VarOf(kep, 1) != 0;
+                commission.CustomerReady = ready;
                 var crafter = SessionRegistry.FindByCharacter(commission.CrafterId);
-                byte[] kgt = WorkshopProtocol.BuildReady(commission.CustomerReady, me.CharacterId);
-                await me.SendAsync(ConnectionProtocol.Push(Op.Kgt, kgt));
-                await SendAsync(crafter, Op.Kgt, kgt);
+                var notice = new Game.ExchangeReadyEvent(commission.CustomerReady, me.CharacterId);
+                await me.SendAsync(notice);
+                await SendAsync(crafter, notice);
             }
             finally { commission.Gate.Release(); }
             return true;
@@ -267,9 +255,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             if (!commission.CustomerReady) return;
             commission.CustomerReady = false;
-            byte[] kgt = WorkshopProtocol.BuildReady(false, customer.CharacterId);
-            await customer.SendAsync(ConnectionProtocol.Push(Op.Kgt, kgt));
-            await SendAsync(crafter, Op.Kgt, kgt);
+            var notice = new Game.ExchangeReadyEvent(false, customer.CharacterId);
+            await customer.SendAsync(notice);
+            await SendAsync(crafter, notice);
         }
 
         // ─── The magus ──────────────────────────────────────────────────────────────────────
@@ -278,23 +266,21 @@ namespace Jondo.Unity.Server.Handlers
         /// kgd from the magus: one of the customer's stacks onto the table -- the item, a rune, a
         /// signature -- or back to the offer.
         /// </summary>
-        public static async Task MoveAsync(NetworkStream stream, byte[] payload)
+        public static async Task MoveAsync(GameSession me, Game.ExchangeObjectMoveFromBagRequest move)
         {
-            var me = SessionContext.Current;
             var commission = me.State.Commission;
             var bench = me.State.Workshop;
-            byte[]? kgd = ConnectionProtocol.ReadPayload(payload, Op.Kgd);
             if (commission == null || !commission.Accepted || commission.CrafterId != me.CharacterId
-                || bench?.Commission != commission || kgd == null) return;
-            int delta = (int)VarOf(kgd, 1);
-            long uid = VarOf(kgd, 4);
+                || bench?.Commission != commission) return;
+            var (delta, uid) = move;
+            if (delta == 0 || uid <= 0) return;
 
             await commission.Gate.WaitAsync();
             try
             {
                 var customer = SessionRegistry.FindByCharacter(commission.CustomerId);
                 if (customer == null) return;
-                var item = As(customer, () => Equipment.ByUid(uid));
+                var item = customer.State.EquipmentItems.GetValueOrDefault((long)uid);
                 if (item == null) return;
 
                 if (delta > 0)
@@ -317,12 +303,10 @@ namespace Jondo.Unity.Server.Handlers
                     else return;
 
                     commission.Offer.RemoveAt(index);
-                    await me.SendAsync(ConnectionProtocol.Push(Op.Keo, WorkshopProtocol.BuildUnoffered(uid)));
-                    await me.SendAsync(ConnectionProtocol.Push(Op.Kfb,
-                        WorkshopProtocol.BuildAdded(item.Template, item.Effects, quantity, uid, withFloat: false)));
-                    await SendAsync(customer, Op.Keo, WorkshopProtocol.BuildUnoffered(uid));
-                    await SendAsync(customer, Op.Kfb,
-                        WorkshopProtocol.BuildAdded(item.Template, item.Effects, quantity, uid, withFloat: false, remote: true));
+                    await me.SendAsync(new Game.ExchangeObjectRemovedFromBagEvent(checked((int)uid), false));
+                    await me.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item, quantity)));
+                    await SendAsync(customer, new Game.ExchangeObjectRemovedFromBagEvent(checked((int)uid), false));
+                    await SendAsync(customer, WorkshopMessages.Added(WorkshopMessages.Stack(item, quantity), remote: true));
                     return;
                 }
 
@@ -334,12 +318,10 @@ namespace Jondo.Unity.Server.Handlers
 
                 int back = Math.Max(1, item.Quantity);
                 commission.Offer.Add((uid, back));
-                await me.SendAsync(ConnectionProtocol.Push(Op.Kfs, WorkshopProtocol.BuildRemoved(uid)));
-                await me.SendAsync(ConnectionProtocol.Push(Op.Ked,
-                    WorkshopProtocol.BuildOffered(item.Template, item.Effects, back, uid, remote: false)));
-                await SendAsync(customer, Op.Kfs, WorkshopProtocol.BuildRemoved(uid, remote: true));
-                await SendAsync(customer, Op.Ked,
-                    WorkshopProtocol.BuildOffered(item.Template, item.Effects, back, uid, remote: true));
+                await me.SendAsync(WorkshopMessages.Removed(uid));
+                await me.SendAsync(new Game.ExchangeObjectAddedToBagEvent(WorkshopMessages.Stack(item!, back), false));
+                await SendAsync(customer, WorkshopMessages.Removed(uid, remote: true));
+                await SendAsync(customer, new Game.ExchangeObjectAddedToBagEvent(WorkshopMessages.Stack(item!, back), true));
             }
             finally { commission.Gate.Release(); }
         }
@@ -397,15 +379,16 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     if (paid > 0)
                     {
-                        await SendAsync(crafter, Op.Lqs, WorkshopProtocol.BuildPaymentLine(paid));
-                        await SendAsync(crafter, Op.Lqn, WorkshopProtocol.BuildPaymentInfo(paid));
-                        await SendAsync(crafter, Op.Ivf, ConnectionProtocol.BuildKamas(crafter.State.Kamas));
+                        var amount = paid.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                        await crafter.SendAsync(new Game.SystemMessageDisplayEvent(false, 64, ["+", amount]));
+                        await crafter.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, 594, ["+", amount]));
+                        await crafter.SendAsync(new Game.KamasUpdateEvent(crafter.State.Kamas));
                     }
                     await CloseWindowAsync(crafter, commission);
                 }
                 if (customer != null)
                 {
-                    if (paid > 0) await SendAsync(customer, Op.Ivf, ConnectionProtocol.BuildKamas(customer.State.Kamas));
+                    if (paid > 0) await customer.SendAsync(new Game.KamasUpdateEvent(customer.State.Kamas));
                     await CloseWindowAsync(customer, commission);
                 }
                 Console.WriteLine($"[Commission] Magus {commission.CrafterId} and customer {commission.CustomerId}: " +
@@ -416,18 +399,12 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static async Task CloseWindowAsync(GameSession session, Commission commission)
         {
-            if (commission.Accepted) await SendAsync(session, Op.Kcl, WorkshopProtocol.BuildPayment(0));
-            await SendAsync(session, Op.Khd, ConnectionProtocol.BuildShopClosed());
+            if (commission.Accepted) await session.SendAsync(new Game.ExchangeCraftPaymentModifiedEvent(0));
+            await session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
             if (commission.Accepted)
                 await InventoryMessages.FromCatalogue.SendAsync(session);
-            await SendAsync(session, Op.Hlm, Array.Empty<byte>());
+            await RefreshTagsAsync(session);
         }
 
-        private static long VarOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-                if (f.FieldNumber == field && f.WireType == 0) return f.VarIntValue;
-            return 0;
-        }
     }
 }

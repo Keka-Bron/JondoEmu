@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Concurrent;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -48,9 +46,10 @@ namespace Jondo.Unity.Server.Handlers
         /// Where a travel to an anomaly leaves the character in session, and noted as his: its place's
         /// entry and arrival cell (-1 when not measured), or the measured landing when there is no place.
         /// </summary>
-        public static (long Map, int Cell) Travel(int subAreaId)
+        internal static void RecordArrival(long characterId, int subAreaId) => _travelledTo[characterId] = subAreaId;
+
+        internal static (long Map, int Cell) Arrival(int subAreaId)
         {
-            _travelledTo[SessionContext.State.CharacterId] = subAreaId;
             var place = AnomalyPlaces.Of(subAreaId);
             if (place == null || MapManager.GetMapInfo(place.Entry) == null) return (Anomalies.ArrivalMap, -1);
             return (place.Entry, place.Arrival > 0 ? place.Arrival : -1);
@@ -165,10 +164,10 @@ namespace Jondo.Unity.Server.Handlers
         /// A place's exit: back to the zaap of the anomaly he came through, or of one that opens on
         /// this place now, or of the first.
         /// </summary>
-        public static async Task ExitAsync(NetworkStream stream, Interactives.Element element, int skillId)
+        public static async Task ExitAsync(GameSession session, Interactives.Element element, int skillId)
         {
-            long me = SessionContext.State.CharacterId;
-            var place = AnomalyPlaces.ByEntry(SessionContext.State.MapId);
+            long me = session.CharacterId;
+            var place = AnomalyPlaces.ByEntry(session.MapId);
             Anomalies.Anomaly target = default;
             bool found = _travelledTo.TryGetValue(me, out int travelled) && Anomalies.TryGet(travelled, out target)
                          && AnomalyPlaces.Of(travelled) == place;
@@ -179,24 +178,21 @@ namespace Jondo.Unity.Server.Handlers
                 target = now.Count > 0 ? now[0] : Anomalies.All[0];
             }
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(element.Id, skillId, me)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, element.Id, skillId));
             var zaap = Interactives.ZaapElements(target.MapId);
             int cell = zaap.Count > 0 ? FightHandler.CellBeside(target.MapId, zaap[0].Cell) : TeleportHandler.MapCentre;
-            int landed = await TeleportHandler.ToMapAsync(stream, target.MapId, cell);
+            int landed = await TeleportHandler.ToMapAsync(session, target.MapId, cell);
             if (landed >= 0)
-                Console.WriteLine($"[Anomalies] {SessionContext.State.CharacterName} leaves {place?.Name} for the " +
+                Console.WriteLine($"[Anomalies] {session.State.CharacterName} leaves {place?.Name} for the " +
                                   $"anomaly «{target.Name}»'s zaap, map {target.MapId}.");
         }
 
         /// <summary>A clock of Noximilian's Workshop: the hour of Paris, or four hours on for the wrong one.</summary>
-        public static async Task ClockAsync(NetworkStream stream, Interactives.Element element, int skillId)
+        public static async Task ClockAsync(GameSession session, Interactives.Element element, int skillId)
         {
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(element.Id, skillId, SessionContext.State.CharacterId)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, element.Id, skillId));
             var (message, hour, minute) = ClockReading(element.Gfx == AnomalyPlaces.WrongClock, DateTimeOffset.UtcNow);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildSystemMessage(message, hour, minute)));
+            await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, message, [hour, minute]));
         }
 
         /// <summary>
@@ -212,7 +208,5 @@ namespace Jondo.Unity.Server.Handlers
                 : (ClockSays, paris.Hour.ToString("00"), minute);
         }
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

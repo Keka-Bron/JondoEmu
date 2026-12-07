@@ -1,9 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -15,9 +14,6 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class InteractiveWaysHandler
     {
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
         /// <summary>What of such an element the current character is offered, or null for any other element.</summary>
         public static IReadOnlyList<InteractiveAction>? VisibleActions(RegisteredInteractive interactive)
         {
@@ -38,33 +34,25 @@ namespace Jondo.Unity.Server.Handlers
             return own.Concat(open).ToList();
         }
 
-        /// <summary>An element as the current character sees it (iwm): f3 { f1 1, f4 each skill { uid, skill, name }, f5, f6 }.</summary>
-        public static byte[] BuildElement(RegisteredInteractive interactive)
-        {
-            var declaration = Pb.New().Var(1, 1);
-            foreach (var action in VisibleActions(interactive) ?? interactive.Actions)
-                declaration.Msg(4, Pb.New().Var(1, action.SkillInstanceId).Var(2, action.SkillId).VarIfNotZero(3, action.SkillNameId));
-            declaration.Var(5, interactive.Element.Id).Var(6, interactive.Type);
-            return Pb.New().Msg(3, declaration).Build();
-        }
-
         /// <summary>
         /// The map's elements with ways, declared again to the current character: what he is
         /// offered changes as he reads his temple's book, in the very room of the statue.
         /// </summary>
-        public static async Task RefreshAsync(NetworkStream stream, long mapId)
+        public static async Task RefreshAsync(GameSession session, long mapId)
         {
+            using var scope = SessionContext.Push(session);
             foreach (var interactive in InteractiveRegistry.OnMap(mapId))
             {
                 if (!InteractiveWays.Has(mapId, interactive.Element.Id)) continue;
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Iwm, BuildElement(interactive)));
+                await session.SendAsync(new InteractiveElementUpdatedEvent(MapInteractiveMessages.Registered(interactive, session.AccountId).Element));
             }
         }
 
         /// <summary>A way taken: the element in use (iwn), then the map its name leads to.</summary>
-        public static async Task UseAsync(NetworkStream stream, RegisteredInteractive interactive, InteractiveAction action)
+        public static async Task UseAsync(GameSession actor, RegisteredInteractive interactive, InteractiveAction action)
         {
-            var state = SessionContext.State;
+            using var scope = SessionContext.Push(actor);
+            var state = actor.State;
             var ways = InteractiveWays.Of(interactive.MapId, interactive.Element.Id);
             var way = ways == null ? null : InteractiveWays.WayOf(ways, action.SkillId, action.SkillNameId);
             if (way == null || way.ToMap == 0) return;
@@ -72,18 +60,26 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Refused as a passage is (TeleportHandler): the client hears why, and the element is
                 // released so that it may be asked for again once the criterion holds.
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                        InfoMessages.Warning, ItemCriteria.RefusalOf(way.Criterion))));
+                await actor.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,
+                    ItemCriteria.RefusalOf(way.Criterion), []));
                 Console.WriteLine($"[Ways] Element {interactive.Element.Id} on {interactive.MapId}: «{way.Criterion}» not met.");
-                await TeleportHandler.RefuseAsync(stream, interactive.Element.Id, action.SkillId,
+                await TeleportHandler.RefuseAsync(actor, interactive.Element.Id, action.SkillId,
                                                   interactive.Element.Cell, interactive.Type);
                 return;
             }
-            await SessionRegistry.BroadcastToMapAsync(state.MapId, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(interactive.Element.Id, action.SkillId, state.CharacterId)));
+            var started = InteractiveUseMessages.Started(actor, interactive.Element.Id, action.SkillId);
+            // Everyone who saw this use start must see it finish before the traveller leaves.
+            var peers = actor.Map.Recipients(actor.Id, fightId: 0);
+            async Task Cycle(GameSession viewer)
+            {
+                await viewer.SendAsync(started);
+                await InteractiveUseMessages.ReleaseAsync(viewer, interactive.Element.Id, action.SkillId,
+                    interactive.Element.Cell, interactive.Type);
+            }
+            await Cycle(actor);
+            await SessionRegistry.SendToAsync(peers, Cycle);
             Console.WriteLine($"[Ways] {state.CharacterName} takes way {(way.Skill != 0 ? way.Skill : way.Name)} of element {interactive.Element.Id} to {way.ToMap}.");
-            await TeleportHandler.ToMapAsync(stream, way.ToMap, way.ToCell);
+            await TeleportHandler.ToMapAsync(actor, way.ToMap, way.ToCell);
         }
     }
 }

@@ -25,29 +25,49 @@ internal sealed class PresetMessages(IPresetMessagesBackend backend, ItemEffectM
 
     internal PresetListEvent Snapshot(GameSession owner, DbCharacter character, IEnumerable<CharacterPresets.Preset> presets)
     {
-        using var context = SessionContext.Push(owner);
         var result = new Dictionary<string, CharacterPresetInfo>();
         foreach (var preset in presets)
-        {
-            var placed = new List<(int Position, Equipment.Item Item)>();
-            foreach (var (position, uid) in preset.Items)
-                if (Equipment.IsWorn(position) && owner.State.EquipmentItems.TryGetValue(uid, out var item))
-                    placed.Add((position, item));
-
-            var equipment = placed.ToDictionary(row => row.Position, row => new PresetEquipment(row.Item.Template,
-                checked((int)row.Item.Uid), effects.Effects(row.Item.Effects, itemId: row.Item.Template)));
-            var spells = new SpellPreset(preset.Spells.ToDictionary(row => row.Key, row => new SpellPositions(row.Value.ToArray())));
-            // Created is the only stored date. Retain its exact text at the reviewed
-            // last-modification field; do not invent a new timestamp or storage policy.
-            result[preset.Uuid] = new(backend.Looks(character, placed), preset.Icon,
-                Characteristics(owner, character.Level, preset.Points, backend.Bonuses(placed)), preset.Name, equipment,
-                preset.Created, spells, false,
-                preset.Outfit.Length > 0 && backend.HasOutfit(character.Id, preset.Outfit) ? preset.Outfit : "", preset.Uuid);
-        }
+            result[preset.Uuid] = Card(owner, character, preset);
         // There is no forgettable-preset source in this sender. Its type-only values
         // are not synthesized.
         return new(result, new Dictionary<string, ForgettableSpellPresetInfo>());
     }
+
+    private static List<(int Position, Equipment.Item Item)> Placed(GameSession owner, CharacterPresets.Preset preset)
+    {
+        var placed = new List<(int, Equipment.Item)>();
+        foreach (var (position, uid) in preset.Items)
+            if (Equipment.IsWorn(position) && owner.State.EquipmentItems.TryGetValue(uid, out var item))
+                placed.Add((position, item));
+        return placed;
+    }
+
+    internal CharacterPresetInfo Card(GameSession owner, DbCharacter character, CharacterPresets.Preset preset, bool current = false)
+    {
+        var placed = Placed(owner, preset);
+        var equipment = placed.ToDictionary(row => row.Position, row => new PresetEquipment(row.Item.Template,
+            checked((int)row.Item.Uid), effects.Effects(row.Item.Effects, owner.State.Language, row.Item.Template)));
+        var spells = new SpellPreset(preset.Spells.ToDictionary(row => row.Key, row => new SpellPositions(row.Value.ToArray())));
+        var bonuses = current
+            ? Equipment.BonusesOf(owner.State.EquipmentItems.Values.Select(item => (item.Position, item)))
+            : backend.Bonuses(placed);
+        var outfit = current ? Outfits.EquippedOf(character.Id) :
+            preset.Outfit.Length > 0 && backend.HasOutfit(character.Id, preset.Outfit) ? preset.Outfit : "";
+        return new(backend.Looks(character, placed), current ? 0 : preset.Icon, Characteristics(owner, character.Level, preset.Points, bonuses),
+            current ? CharacterPresets.PlayerStateName : preset.Name, equipment, preset.Created, spells, false, outfit, preset.Uuid);
+    }
+
+    internal PresetEquipmentRefresh Refresh(GameSession owner, DbCharacter character, CharacterPresets.Preset preset)
+    {
+        var placed = Placed(owner, preset);
+        return new(Characteristics(owner, character.Level, preset.Points, backend.Bonuses(placed)), backend.Looks(character, placed));
+    }
+
+    internal PresetCharacteristicsInfo Sheet(GameSession owner, DbCharacter character, CharacterPresets.Preset preset)
+        => Characteristics(owner, character.Level, preset.Points, backend.Bonuses(Placed(owner, preset)));
+
+    internal PresetLook Look(GameSession owner, DbCharacter character, CharacterPresets.Preset preset)
+        => backend.Looks(character, Placed(owner, preset));
 
     internal PresetCharacteristicsInfo Characteristics(GameSession owner, int level,
         IReadOnlyDictionary<int, int> points, IReadOnlyDictionary<int, long> equipment)

@@ -9603,7 +9603,7 @@ message kfa {
 message kfb {
     repeated lec fxea = 1 ;
      bool fxeb = 2 ;
-     float fxec = 3 ;
+    optional float fxec = 3 ;
 }
 message kfe {
      kfc fxet = 1 ;

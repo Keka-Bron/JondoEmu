@@ -30,6 +30,14 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Direct smithmagic rune response
+
+August [smithmagic captures](interactives.md#103-smithmagic) show boolean tag **2** set to
+`true` on `ExchangeObjectMoveAndSetReadyResponse` (`kdb`). This field is unused and is
+omitted. Both August (`kdb`) and beta (`kgc`) send an empty typed response with the
+direct rune request's UID. The craft result is a separate event; applying a slotted
+rune via Ready does not send this response.
+
 ## After-selection omission policy
 
 The following fields are **unused for outbound construction**, by the project's
@@ -82,6 +90,29 @@ outbound policy decision, not proof that the field is globally unused. Real-clie
 welcome/selection acceptance remains to be checked.
 
 ## 1. Populated but unused in the inspected client flow
+
+### Marketplace offer list, seller quote and purchase receipt
+
+The equipment-market capture (E) cited in [MarketplaceHandler](../Jondo.Unity.Server/Handlers/MarketplaceHandler.cs)
+contains three non-default int32 fields that the inspected August marketplace handlers do not consume:
+
+| Owner and field (August property ID) | Capture evidence | What the client forwards to the UI |
+|---|---|---|
+| `BidExchangerObject` / `kbt.kbs.kbr`, tag **8** (`199721`); path `kbt.3[*] → 8` | E 205: **9** in each ring offer, also present as the outer item type. | The offer-list loops at `0x4e146f0`, `0x4e25880` and `0x4e266a0` read each row's offer UID, item GID, effects and lot prices. None reads the nested type. Keep the mapped outer type. |
+| `ExchangeBidPriceForSellerEvent` / `kcq`, tag **3** (`199807`) | E 243: **853**, the ring being priced. | `0x4e1d470` and `0x4e28c60` forward the average and minimum lot prices only. |
+| `ExchangeBidHouseBuyResultEvent` / `kcx`, tag **2** (`199842`) | E 219: **3316**, the purchased offer. | `0x4e169d0` and `0x4e1cab0` forward only the mapped `Bought` flag. |
+
+Both profiles send the typed events and omit these extras, with no raw fallback or remap blocker.
+`code.identify_decoys` reported **indeterminate** for all three on `jondo-11-08-2026` because native
+caller coverage is incomplete. The non-use finding is specific to the inspected marketplace flows.
+
+### Interactive use ended: `InteractiveUseEndedEvent` / `iwi`, tag 3
+
+The default-profile `BuildInteractiveUseEnded` and `BuildGatherFinished` writers used
+to put the finished skill ID (for example, **114** for a passage) in int32 tag **3**
+(`frru`). The client does not use this field. All use-ended sends now use the typed event:
+the default event carries only `ElementId` (tag **1**), and the beta event has no
+mapped payload fields. `InteractiveUsedEvent`, which starts the use, still carries `SkillId`.
 
 ### Fight entry: `UpdateLifePointsEvent` / `kuq`, tags 1–4
 
@@ -167,7 +198,8 @@ or meaning of its scalar.
 | TitleSelectionErrorEvent / `hii` | Tag **1**, enum | **Documented capture measurement:** numeric value **2** in the retired entry reconstruction. | A registered handler exists, but inspection did not establish a message-rooted load of this enum into logging/gameplay state. |
 | TitleSelectedEvent / `hid` | Tag **1**, int32 | **Historical code:** the retired `BuildTitleUpdated` wrote a nonzero title ID unless `Wardrobe.None` (0). The 15 November emulator capture carried **77**. This is local producer/traffic evidence, not an official-server capture value. | **Omitted** under the [wardrobe construction policy](#wardrobe-construction-policy). Renewed MCP review remains indeterminate, with no positive business-use witness. |
 
-The `hii` enum declares values 0/1/2, but their meanings are not established here.
+The later reviewed exports bind this field as `TitleSelectionErrorEvent.Reason`
+(`TinselSelectError`: Undefined, Invalid, Already) on both Game profiles.
 For `hou`, neither acknowledgement semantics nor a `community` field mapping is
 established. Incomplete native-call coverage prevents a global non-use conclusion
 for these scalar payloads.
@@ -216,6 +248,18 @@ remap tasks.
 no compatibility path is introduced for them. Other rows retain historical producer
 and native findings for their feature scopes. Builder labels such as `Arena` and
 `Level` do not independently prove protocol semantics.
+
+### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
+
+**Population:** On Game `3.6.10.10`, the former `PartyFollowProtocol.BuildLeaderPosition`
+writer sent the leader’s character ID in int64 tag **1** (`fpwf`). The default-build
+captures retained in [`PartyFollowTests`](../Jondo.Unity.Tests/Network/PartyFollowTests.cs) include it.
+
+**Finding and decision:** Remap’s `code.identify_decoys` on `jondo-11-08-2026` classified
+property **195170** (backing field **265998**) as **indeterminate**: it found no client-use
+witness, and native caller coverage was incomplete. Leave tag 1 unmapped and omit it from
+semantic sends; the reviewed fields are coordinates (tag 3) and cell ID (tag 4). This is not
+a confirmed decoy, and the classification does not extend to `3.8.1.2`.
 
 ### Fight placement: announcement and join summary
 

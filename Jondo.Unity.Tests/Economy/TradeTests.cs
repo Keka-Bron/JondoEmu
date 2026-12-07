@@ -5,6 +5,7 @@ using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Network;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 using Effect = Jondo.Unity.Server.Managers.Equipment.ItemEffect;
 
 namespace Jondo.Unity.Tests.Economy
@@ -98,24 +99,20 @@ namespace Jondo.Unity.Tests.Economy
                 await As(asked, TradeHandler.AcceptAsync);
                 Assert.True(trade.Accepted);
 
-                await As(asker, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 4_000).Build())));
-                await As(asked, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 99_999).Build())));
+                await TradeHandler.KamasAsync(asker, 4_000);
+                await TradeHandler.KamasAsync(asked, 99_999);
                 Assert.Equal(4_000, trade.KamasOf(asker.CharacterId));
                 Assert.Equal(3_000, trade.KamasOf(asked.CharacterId));   // no more than one has
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 9).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
                 Assert.Contains(asker.CharacterId, trade.Ready);
 
                 // A change on the table takes the "ready" back.
-                await As(asked, () => TradeHandler.KamasAsync(null!, ConnectionProtocol.Push(Op.Kee,
-                    Pb.New().Var(1, 2_000).Build())));
+                await TradeHandler.KamasAsync(asked, 2_000);
                 Assert.Empty(trade.Ready);
 
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 Assert.True(trade.Ended);
                 Assert.Null(asker.State.Trade);
@@ -192,14 +189,11 @@ namespace Jondo.Unity.Tests.Economy
                 await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
                     Pb.New().Var(2, asked.CharacterId).Build())));
                 await As(asked, TradeHandler.AcceptAsync);
-                await As(asker, () => TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr,
-                    Pb.New().Var(1, 1).Var(2, whole).Build())));
-                await As(asker, () => TradeHandler.MoveAsync(null!, ConnectionProtocol.Push(Op.Kcr,
-                    Pb.New().Var(1, 4).Var(2, stack).Build())));
+                await TradeHandler.MoveAsync(asker, 1, whole);
+                await TradeHandler.MoveAsync(asker, 4, stack);
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 using (SessionContext.Push(asker))
                 {
@@ -265,9 +259,8 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(3 * weight, (long)opened.Fields.Find(f => f.FieldNumber == 5)!.VarIntValue);
                 Assert.DoesNotContain(opened.Fields, f => f.FieldNumber == 8);   // the asked carries nothing
 
-                byte[] ready = ConnectionProtocol.Push(Op.Kep, Pb.New().Var(1, 1).Var(2, 3).Build());
-                await As(asker, () => TradeHandler.ReadyAsync(null!, ready));
-                await As(asked, () => TradeHandler.ReadyAsync(null!, ready));
+                await TradeHandler.ReadyAsync(asker, true);
+                await TradeHandler.ReadyAsync(asked, true);
 
                 var mine = seen.ConvertAll(p => codec.ReadEnvelope(p))
                                .FindAll(e => e.Alias == Op.Keq)
@@ -300,7 +293,7 @@ namespace Jondo.Unity.Tests.Economy
             try
             {
                 // No trade open: not the trade's.
-                Assert.False(await TransferAs(asker, "kez", Pb.New().Build()));
+                Assert.False(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
 
                 await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
                     Pb.New().Var(2, asked.CharacterId).Build())));
@@ -308,21 +301,20 @@ namespace Jondo.Unity.Tests.Economy
                 var trade = asker.State.Trade!;
                 var table = trade.OfferOf(asker.CharacterId);
 
-                // A selection: the whole stack, or how many is asked.
-                Assert.True(await TransferAs(asker, "kdd", Pb.New().Packed(1, new List<long> { 11, 13 }).Packed(2, new List<long> { 0, 3 }).Build()));
-                Assert.Equal(new[] { (11L, 4), (13L, 3) }, table);
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferListFromInventoryRequest([11, 13])));
+                Assert.Equal(new[] { (11L, 4), (13L, 7) }, table);
 
                 // Those of a kind already laid: the other 6902 joins, whole.
-                Assert.True(await TransferAs(asker, "kgx", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
                 Assert.Contains((12L, 2), table);
                 Assert.Equal(3, table.Count);
 
                 // Everything: the 6903 goes whole.
-                Assert.True(await TransferAs(asker, "kez", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                 Assert.Contains((13L, 7), table);
 
                 // Everything back.
-                Assert.True(await TransferAs(asker, "kcg", Pb.New().Build()));
+                Assert.True(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllToInventoryRequest()));
                 Assert.Empty(table);
             }
             finally
@@ -330,12 +322,6 @@ namespace Jondo.Unity.Tests.Economy
                 SessionRegistry.Unregister(asker);
                 SessionRegistry.Unregister(asked);
             }
-        }
-
-        private static async Task<bool> TransferAs(GameSession session, string op, byte[] body)
-        {
-            using (SessionContext.Push(session))
-                return await TradeHandler.TransferAsync(null!, ConnectionProtocol.Push(op, body), op);
         }
 
         private static async Task<bool> CloseAs(GameSession session)

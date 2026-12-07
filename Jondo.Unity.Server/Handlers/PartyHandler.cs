@@ -568,8 +568,7 @@ namespace Jondo.Unity.Server.Handlers
             if (!Parties.Promote(party, nuevo)) return;
 
             // The imk goes completely empty: it does not even carry a payload.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Imk));
+            await SessionContext.Current.SendAsync(PartyFollowProtocol.BuildFollowSwitch(false));
 
             foreach (long quien in Parties.MembersOf(party))
             {

@@ -97,6 +97,7 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task InteractAsync(GameSession session, Game.NpcGenericActionRequest request)
         {
             using var context = SessionContext.Push(session);
+            session.State.CloseDocument();
             var stream = session.Stream;
             if (await MarketplaceHandler.ModeAsync(session, request)) return;
             var (action, mapId, contextualId) = request;
@@ -1388,6 +1389,8 @@ namespace Jondo.Unity.Server.Handlers
             var stream = session.Stream;
             long reply = request.ReplyId;
 
+            if (await ReadingItemHandler.ReplyToNoticeAsync(session, request.ReplyId)) return;
+
             if (await DungeonHandler.TryResumeAsync(stream, reply)) return;
             if (await DungeonHandler.TryCallPartyAsync(stream, reply)) return;
 
@@ -1441,7 +1444,7 @@ namespace Jondo.Unity.Server.Handlers
                 await CloseAsync(session);
                 // The fight itself, started as every written fight is: at his level when the row
                 // says so, with its incarnation, waves and quest rules, and what it chains to.
-                await ScriptedFightHandler.StartAsync(stream, npcFight, SessionContext.State.MapId);
+                await ScriptedFightHandler.StartAsync(session, npcFight, session.MapId);
                 return;
             }
 
@@ -1492,7 +1495,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (sentence == 0)
                 {
                     await CloseAsync(session);
-                    if (then is { } where) await TeleportHandler.ToMapAsync(stream, where.Map, where.Cell);
+                    if (then is { } where) await TeleportHandler.ToMapAsync(session, where.Map, where.Cell);
                     return;
                 }
                 SessionContext.State.OpenDialogueMessage = sentence;
@@ -1565,7 +1568,7 @@ namespace Jondo.Unity.Server.Handlers
             if (banker != null && reply == banker.Consult)
             {
                 CerrarConversacion();
-                await BankHandler.OpenAsync(stream);
+                await BankHandler.OpenAsync(session);
                 return;
             }
 
@@ -1596,7 +1599,7 @@ namespace Jondo.Unity.Server.Handlers
                         await GiveFromReplyAsync(stream, exitChoice);
                 }
                 await CloseAsync(session);
-                await TeleportHandler.ToMapAsync(stream, dungeonExit);
+                await TeleportHandler.ToMapAsync(session, dungeonExit);
                 return;
             }
 
@@ -1629,22 +1632,6 @@ namespace Jondo.Unity.Server.Handlers
                 int drawn = elegidaAhora.DrawQuest(Managers.Quests.MayTake);
                 Console.WriteLine($"[NPC] Reply {reply} draws quest {drawn} out of {string.Join(",", elegidaAhora.StartsQuestOneOf)}.");
                 elegidaAhora = elegidaAhora.Drawn(drawn);
-            }
-
-            // Is it the answer that accepts an offer that was read? Then there is no NPC involved:
-            // the question was asked by a notice, and accepting it is what records having read it. It
-            // is checked here because the ioy arrives loose, without saying where it came from.
-            var oferta = Readables.ByAcceptReply(reply);
-            if (oferta != null)
-            {
-                if (SessionContext.State.ElementsUsed.Add(oferta.Value.Element))
-                {
-                    DatabaseManager.RememberElement(GameState.CharacterId, oferta.Value.Element);
-                }
-
-                Console.WriteLine($"[Readables] Offer of element {oferta.Value.Element} accepted.");
-                await CloseAsync(stream);
-                return;
             }
 
             // What the reply hands over all at once (Nibe Lula's samples): all of them, or the line
@@ -1939,7 +1926,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
 
                 await CloseAsync(session);
-                await TeleportHandler.ToMapAsync(stream, passage.DestinationMapId, passage.DestinationCellId);
+                    await TeleportHandler.ToMapAsync(session, passage.DestinationMapId, passage.DestinationCellId);
                 return;
             }
 
@@ -1985,7 +1972,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (elegidaAhora.PhantomPhoenix != 0) await PhantomHandler.TellAsync(SessionContext.Current);
 
                 // The orbalantir's, after the map change: the mutation taken away or given.
-                if (elegidaAhora.EndsMutation) await MutationHandler.EndAsync(stream);
+                if (elegidaAhora.EndsMutation) await MutationHandler.EndAsync(session);
                 if (elegidaAhora.GivesMutation != 0) await MutationHandler.GiveAsync(stream, elegidaAhora.GivesMutation);
                 return;
             }
@@ -2453,13 +2440,11 @@ namespace Jondo.Unity.Server.Handlers
         /// single khd. That is why it closes at the first and the second falls away by itself: with no shop
         /// open any more, GameNodeProxy takes it to the zaap and that one has nothing open either.
         /// </summary>
-        public static async Task CloseShopAsync(NetworkStream stream)
+        public static Task CloseShopAsync(GameSession session)
         {
-            OpenShop = 0;
-            OpenShopNpc = 0;
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Khd, ConnectionProtocol.BuildShopClosed()));
+            session.State.OpenNpcShopId = 0;
+            session.State.OpenNpcShopNpcId = 0;
+            return session.SendAsync(new Game.ExchangeLeaveEvent(false, Game.DialogType.DialogExchange));
         }
 
         /// <summary>

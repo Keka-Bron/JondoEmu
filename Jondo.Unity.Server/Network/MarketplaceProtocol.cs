@@ -79,24 +79,6 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>
-        /// One item's offers (kbt): { f1: type, f2: item, f3 (repeated) { f1: offer, f4: effects,
-        /// f5: item, f6: packed price of each lot size, 0 for none, f8: type } }. Without offers it
-        /// is f1 and f2 alone, which is also the answer to the keh that stops following.
-        /// </summary>
-        public static byte[] BuildItemOffers(int itemType, int gid, IEnumerable<MarketplaceListings.OfferView> offers)
-        {
-            var kbt = Pb.New().Var(1, itemType).Var(2, gid);
-            foreach (var offer in offers)
-            {
-                var body = Pb.New().Var(1, offer.Id);
-                ConnectionProtocol.AddEffects(body, 4, offer.Effects, offer.Gid);
-                body.Var(5, offer.Gid).Packed(6, offer.Prices).Var(8, offer.ItemType);
-                kbt.Msg(3, body);
-            }
-            return kbt.Build();
-        }
-
-        /// <summary>
         /// An offer of a followed item changed (kgp): { f2: packed prices, f3: offer, f4: effects,
         /// f5: item, f6: type }.
         /// </summary>
@@ -120,10 +102,6 @@ namespace Jondo.Unity.Server.Network
         /// <summary>An offer of a followed item is gone (kgv): { f1: item, f2: type, f4: offer }.</summary>
         public static byte[] BuildOfferRemoved(int gid, int itemType, int offerId)
             => Pb.New().Var(1, gid).Var(2, itemType).Var(4, offerId).Build();
-
-        /// <summary>A purchase went through (kcx): { f2: offer, f4: true }.</summary>
-        public static byte[] BuildBought(int offerId)
-            => Pb.New().Var(2, offerId).Var(4, 1).Build();
 
         /// <summary>
         /// The seller's lot is on sale (kes): { f1: the item, f2: price, f4: seconds on sale }.
@@ -188,13 +166,6 @@ namespace Jondo.Unity.Server.Network
             ConnectionProtocol.AddEffects(kfa, 2, Equipment.ParseEffects(listing.Effects), listing.Gid);
             return kfa.Var(3, listing.Gid).Var(4, listing.Quantity);
         }
-
-        /// <summary>
-        /// The prices of an item for whoever sells it (kcq): { f3: item, f4: average price, f5 {
-        /// f1: packed lowest price of each lot size } }.
-        /// </summary>
-        public static byte[] BuildSellerPrices(int gid, long average, IReadOnlyList<long> lowest)
-            => Pb.New().Var(3, gid).VarIfNotZero(4, average).Msg(5, Pb.New().Packed(1, lowest)).Build();
 
         /// <summary>
         /// What was bought, in the chat (lqn, type 0, text 252): "$quantity{2} x {{item,{0},{1}}}

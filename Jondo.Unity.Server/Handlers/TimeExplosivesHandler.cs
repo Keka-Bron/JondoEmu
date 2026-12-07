@@ -64,7 +64,7 @@ namespace Jondo.Unity.Server.Handlers
                 // A quest that asks for the workshop itself is heard first.
                 if (Quests.ClickWaits(mapId, elementId)) return false;
                 Console.WriteLine($"[TimeExplosives] The workshop does not make skill {action.SkillId}'s explosives now.");
-                await TeleportHandler.RefuseAsync(stream, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
+                await TeleportHandler.RefuseAsync(session, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
                 return true;
             }
 
@@ -73,7 +73,7 @@ namespace Jondo.Unity.Server.Handlers
             var log = Quests.Log;
             if (place == null || log == null || !Pending(place))
             {
-                await TeleportHandler.RefuseAsync(stream, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
+                await TeleportHandler.RefuseAsync(session, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
                 return true;
             }
 
@@ -83,17 +83,16 @@ namespace Jondo.Unity.Server.Handlers
             if (verdict == TimeExplosives.Verdict.Nothing)
             {
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} has nothing to set off with skill {action.SkillId}.");
-                await TeleportHandler.RefuseAsync(stream, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
+                await TeleportHandler.RefuseAsync(session, elementId, action.SkillId, interactive.Element.Cell, interactive.Type);
                 return true;
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, action.SkillId, state.CharacterId)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, action.SkillId));
 
             if (verdict == TimeExplosives.Verdict.Expel)
             {
                 Console.WriteLine($"[TimeExplosives] {state.CharacterName} sets off the wrong explosives and is thrown out of the dimension.");
-                await TeleportHandler.ToMapAsync(stream, book.ExpelMap, book.ExpelCell);
+                await TeleportHandler.ToMapAsync(session, book.ExpelMap, book.ExpelCell);
                 return true;
             }
 

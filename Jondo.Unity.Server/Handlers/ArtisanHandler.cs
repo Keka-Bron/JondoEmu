@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
@@ -27,8 +26,7 @@ namespace Jondo.Unity.Server.Handlers
     ///             and go and isq { f1: who, f2: job } when one leaves the list
     ///   close     C kla                 S khd { f3: 11 }
     ///
-    /// An entry is { f1 { f2: job, f3: minimum level, f4: free, f5: job level }, f2 { f1 { f1: 1 },
-    /// f2: name, f3: breed, f4: id, f5: sex, f7 { f1: map } } }. Only connected characters appear,
+    /// Each entry identifies the job and its artisan. Only connected characters appear,
     /// the one asking included: "verme" in the capture that lists itself and then looks.
     ///
     /// The settings a character never touched are the ones the capture's untouched jobs show:
@@ -83,33 +81,22 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>irl: one job's settings changed.</summary>
-        public static async Task SettingsAsync(NetworkStream stream, byte[] payload)
+        public static async Task SettingsAsync(GameSession session, JobCrafterDirectorySettings? setting)
         {
-            byte[]? irl = ConnectionProtocol.ReadPayload(payload, Op.Irl);
-            if (irl == null) return;
-            var state = SessionContext.State;
-            foreach (var f in ProtoMessage.Parse(irl).Fields)
+            var state = session.State;
+            if (setting != null && setting.JobId != 0 && JobManager.TryGet(setting.JobId, out _))
             {
-                if (f.FieldNumber != 1 || f.WireType != 2) continue;
-                int job = 0, minLevel = 0;
-                bool free = false;
-                foreach (var g in ProtoMessage.Parse(f.BytesValue).Fields)
-                {
-                    if (g.WireType != 0) continue;
-                    if (g.FieldNumber == 3) job = (int)g.VarIntValue;
-                    else if (g.FieldNumber == 4) free = g.VarIntValue != 0;
-                    else if (g.FieldNumber == 5) minLevel = (int)Math.Clamp(g.VarIntValue, 0, 200);
-                }
-                if (job == 0 || !JobManager.TryGet(job, out _)) continue;
-
+                int job = setting.JobId;
                 var before = SettingOf(state, job);
-                var now = before with { MinLevel = minLevel, Free = free };
-                if (now == before) continue;
-                state.CrafterSettings[job] = now;
-                DatabaseManager.SaveCrafterSetting(state.CharacterId, job, now);
-                if (now.Listed) await AnnounceAsync(SessionContext.Current, job, listed: true);
+                var now = before with { MinLevel = Math.Clamp(setting.MinLevel, 0, 200), Free = setting.Free };
+                if (now != before)
+                {
+                    state.CrafterSettings[job] = now;
+                    DatabaseManager.SaveCrafterSetting(state.CharacterId, job, now);
+                    if (now.Listed) await AnnounceAsync(session, job, listed: true);
+                }
             }
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Isd, BuildSettings(state)));
+            await session.SendAsync(Settings(state, Jobs()));
         }
 
         // ─── Listing ────────────────────────────────────────────────────────────────────────
@@ -123,37 +110,34 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>kef: in or out of the public list, job by job.</summary>
-        public static async Task ToggleListingAsync(NetworkStream stream, byte[] payload)
+        public static async Task ToggleListingAsync(GameSession me, IReadOnlyList<int> jobs)
         {
-            byte[]? kef = ConnectionProtocol.ReadPayload(payload, Op.Kef);
-            if (kef == null) return;
-            var me = SessionContext.Current;
-            var toggled = new List<(int Job, bool Listed)>();
-            foreach (int job in PackedOf(kef, 2))
+            var toggled = new List<JobBookSubscription>();
+            foreach (int job in jobs)
             {
                 if (!JobManager.TryGet(job, out _)) continue;
                 var now = SettingOf(me.State, job) with { Listed = !SettingOf(me.State, job).Listed };
                 me.State.CrafterSettings[job] = now;
                 DatabaseManager.SaveCrafterSetting(me.CharacterId, job, now);
-                toggled.Add((job, now.Listed));
+                toggled.Add(new(job, now.Listed));
             }
             if (toggled.Count == 0) return;
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iro, BuildListing(toggled)));
+            await me.SendAsync(new JobBookSubscriptionEvent(toggled));
             foreach (var (job, listed) in toggled) await AnnounceAsync(me, job, listed);
             Console.WriteLine($"[Artisans] {me.State.CharacterName}: " +
-                              string.Join(", ", toggled.Select(t => $"job {t.Job} {(t.Listed ? "listed" : "off the list")}")) + ".");
+                               string.Join(", ", toggled.Select(t => $"job {t.JobId} {(t.Subscribed ? "listed" : "off the list")}")) + ".");
         }
 
         /// <summary>
         /// Tells whoever has this job's list open: isv when the artisan is (still) in it, isq when
         /// they left it.
         /// </summary>
-        private static async Task AnnounceAsync(GameSession artisan, int job, bool listed)
+        internal static async Task AnnounceAsync(GameSession artisan, int job, bool listed)
         {
-            byte[] message = listed
-                ? ConnectionProtocol.Push(Op.Isv, Pb.New().Msg(1, Entry(artisan, job)).Build())
-                : ConnectionProtocol.Push(Op.Isq, Pb.New().Var(1, artisan.CharacterId).Var(2, job).Build());
+            GameEvent message = listed
+                ? new JobCrafterDirectoryEntryUpdateEvent(Entry(artisan, job))
+                : new JobCrafterDirectoryEntryRemoveEvent(artisan.CharacterId);
             foreach (var reader in SessionRegistry.InWorld().Where(s => s.State.DirectoryJob == job))
                 await reader.SendAsync(message);
         }
@@ -164,23 +148,22 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (job, setting) in artisan.State.CrafterSettings.ToList())
             {
                 if (!setting.Listed) continue;
-                byte[] isq = ConnectionProtocol.Push(Op.Isq, Pb.New().Var(1, artisan.CharacterId).Var(2, job).Build());
+                var removed = new JobCrafterDirectoryEntryRemoveEvent(artisan.CharacterId);
                 foreach (var reader in SessionRegistry.InWorld().Where(s => s.State.DirectoryJob == job && s != artisan))
-                    await reader.SendAsync(isq);
+                    await reader.SendAsync(removed);
             }
         }
 
         // ─── The book and the list ──────────────────────────────────────────────────────────
 
         /// <summary>The book of a workshop: its window, with the workshop's jobs.</summary>
-        public static async Task OpenBookAsync(NetworkStream stream, int elementId, int skillId)
+        public static async Task OpenBookAsync(GameSession session, int elementId, int skillId)
         {
-            var state = SessionContext.State;
+            var state = session.State;
             var jobs = Workshops.BookJobsOn(state.MapId);
             state.Workshop = new WorkshopHandler.Bench { ElementId = elementId, SkillId = skillId, Book = true };
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
-                ConnectionProtocol.BuildElementInUse(elementId, skillId, state.CharacterId)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kfj, BuildBook(jobs)));
+            await session.SendAsync(InteractiveUseMessages.Started(session, elementId, skillId));
+            await session.SendAsync(new JobCrafterDirectoryOpenEvent(jobs));
             Console.WriteLine($"[Artisans] Book {elementId} opened: jobs {string.Join(", ", jobs)}.");
         }
 
@@ -188,66 +171,27 @@ namespace Jondo.Unity.Server.Handlers
         public static byte[] BuildBook(IEnumerable<int> jobs) => Pb.New().Packed(2, jobs.Select(j => (long)j)).Build();
 
         /// <summary>isr: one job's artisans.</summary>
-        public static async Task ListAsync(NetworkStream stream, byte[] payload)
+        internal static async Task ListAsync(GameSession reader, int job)
         {
-            byte[]? isr = ConnectionProtocol.ReadPayload(payload, Op.Isr);
-            if (isr == null) return;
-            int job = 0;
-            foreach (var f in ProtoMessage.Parse(isr).Fields)
-                if (f.FieldNumber == 2 && f.WireType == 0) job = (int)f.VarIntValue;
-            if (job == 0) return;
+            if (job <= 0) return;
 
-            SessionContext.State.DirectoryJob = job;
-            var artisans = SessionRegistry.InWorld()
-                .Where(s => s.CharacterId != 0 && SettingOf(s.State, job).Listed).ToList();
-            var isf = Pb.New();
-            foreach (var artisan in artisans) isf.Msg(1, Entry(artisan, job));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Isf, isf.Build()));
-            Console.WriteLine($"[Artisans] Job {job}: {artisans.Count} artisan(s) listed.");
+            reader.State.DirectoryJob = job;
+            var entries = SessionRegistry.InWorld().Where(s => SettingOf(s.State, job).Listed)
+                .Select(s => Entry(s, job)).ToArray();
+            await reader.SendAsync(new JobCrafterDirectoryListEvent(entries));
+            Console.WriteLine($"[Artisans] Job {job}: {entries.Length} artisan(s) listed.");
         }
 
         /// <summary>One artisan of the list: the job as they practise it, and who and where they are.</summary>
-        public static Pb Entry(GameSession artisan, int job)
+        internal static JobCrafterDirectoryEntry Entry(GameSession artisan, int job)
         {
             var state = artisan.State;
             var s = SettingOf(state, job);
-            return Pb.New()
-                .Msg(1, Pb.New().Var(2, job).VarIfNotZero(3, s.MinLevel).VarIfNotZero(4, s.Free ? 1 : 0)
-                                .VarIfNotZero(5, state.JobLevel(job)))
-                .Msg(2, Pb.New()
-                    .Msg(1, Pb.New().Var(1, OnlineStatus))
-                    .Str(2, state.CharacterName)
-                    .Var(3, state.Breed)
-                    .Var(4, state.CharacterId)
-                    .VarIfNotZero(5, state.Sex)
-                    .Msg(7, Pb.New().Var(1, state.MapId)));
+            return new(new(job, s.MinLevel, s.Free, state.JobLevel(job)),
+                new(new(CharacterStatusStatus.Available, ""), state.CharacterName, state.Breed, state.CharacterId,
+                    CanCraftLegendary: false, // The character's quest-line unlock is not tracked yet.
+                    ShowCoordinates: false, Coordinates: new(state.MapId, 0, 0, 0), Gender: SocialStatusMessages.Gender(state.Sex)));
         }
 
-        /// <summary>The f2.f1.f1 of every captured entry: 1.</summary>
-        private const int OnlineStatus = 1;
-
-        private static IEnumerable<int> PackedOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-            {
-                if (f.FieldNumber != field) continue;
-                if (f.WireType == 0) { yield return (int)f.VarIntValue; continue; }
-                if (f.WireType != 2) continue;
-                byte[] packed = f.BytesValue;
-                int i = 0;
-                while (i < packed.Length)
-                {
-                    long v = 0; int shift = 0;
-                    while (i < packed.Length)
-                    {
-                        byte b = packed[i++];
-                        v |= (long)(b & 0x7f) << shift;
-                        if ((b & 0x80) == 0) break;
-                        shift += 7;
-                    }
-                    yield return (int)v;
-                }
-            }
-        }
     }
 }

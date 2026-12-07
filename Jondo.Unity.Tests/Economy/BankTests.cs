@@ -9,6 +9,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Economy
 {
@@ -440,47 +441,47 @@ namespace Jondo.Unity.Tests.Economy
                     Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
 
                     Assert.False(BankHandler.IsOpen);
-                    Assert.False(await BankHandler.MoveAsync(null!, Kcr(1, uid)));
+                    Assert.False(await BankHandler.MoveAsync(player, 1, uid));
 
                     // Under level 10 there is no chest.
                     player.State.CharacterLevel = Bankers.MinimumLevel - 1;
-                    await BankHandler.OpenAsync(null!);
+                    await BankHandler.OpenAsync(player);
                     Assert.False(BankHandler.IsOpen);
                     player.State.CharacterLevel = Bankers.MinimumLevel;
 
-                    await BankHandler.OpenAsync(null!);
+                    await BankHandler.OpenAsync(player);
                     Assert.True(BankHandler.IsOpen);
                     Assert.Equal(1_000, player.State.Kamas);   // nothing inside yet, nothing to pay
 
                     // In: gone from the bag and from the session's inventory.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(1, uid)));
+                    Assert.True(await BankHandler.MoveAsync(player, 1, uid));
                     Assert.Null(Equipment.ByUid(uid));
                     var stored = Assert.Single(Bank.ItemsOf(account));
 
                     // Out, with the -1 of frame 61: back under a new uid.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(-1, stored.Uid)));
+                    Assert.True(await BankHandler.MoveAsync(player, -1, stored.Uid));
                     Assert.Empty(Bank.ItemsOf(account));
                     var back = Assert.Single(Equipment.All, i => i.Template == 17626);
                     Assert.NotEqual(stored.Uid, back.Uid);
                     Assert.Equal(1, InBag(character, back.Uid));
 
                     // Kamas in and out.
-                    Assert.True(await BankHandler.KamasAsync(null!, Kee(300)));
+                    Assert.True(await BankHandler.KamasAsync(null!, 300));
                     Assert.Equal(700, player.State.Kamas);
                     Assert.Equal(300, Bank.KamasOf(account));
-                    Assert.True(await BankHandler.KamasAsync(null!, Kee(-100)));
+                    Assert.True(await BankHandler.KamasAsync(null!, -100));
                     Assert.Equal(800, player.State.Kamas);
                     Assert.Equal(200, Bank.KamasOf(account));
 
-                    await BankHandler.CloseAsync(null!);
+                    await BankHandler.CloseAsync(player);
                     Assert.False(BankHandler.IsOpen);
-                    Assert.False(await BankHandler.KamasAsync(null!, Kee(1)));
+                    Assert.False(await BankHandler.KamasAsync(null!, 1));
 
                     // Put something in, and the next opening costs one kama.
-                    await BankHandler.OpenAsync(null!);
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(1, back.Uid)));
-                    await BankHandler.CloseAsync(null!);
-                    await BankHandler.OpenAsync(null!);
+                    await BankHandler.OpenAsync(player);
+                    Assert.True(await BankHandler.MoveAsync(player, 1, back.Uid));
+                    await BankHandler.CloseAsync(player);
+                    await BankHandler.OpenAsync(player);
                     Assert.Equal(799, player.State.Kamas);
 
                     // A window left open does not follow its owner to another map.
@@ -516,30 +517,29 @@ namespace Jondo.Unity.Tests.Economy
                     long first = Give(character, 17626, 1), second = Give(character, 289, 5);
                     Equipment.Add(first, 17626, 1, Equipment.Bag, null);
                     Equipment.Add(second, 289, 5, Equipment.Bag, null);
-                    await BankHandler.OpenAsync(null!);
+                    await BankHandler.OpenAsync(player);
 
                     // A selection: only the first.
-                    var kdd = ConnectionProtocol.Push("kdd", Pb.New().Packed(1, new List<long> { first }).Build());
-                    Assert.True(await BankHandler.TransferAsync(null!, kdd, "kdd"));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferListFromInventoryRequest([checked((int)first)])));
                     Assert.Single(Bank.ItemsOf(account));
 
                     // Everything else in, then everything out.
-                    Assert.True(await BankHandler.TransferAsync(null!, ConnectionProtocol.Push("kez"), "kez"));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                     Assert.Equal(2, Bank.ItemsOf(account).Count);
                     Assert.DoesNotContain(Equipment.All, i => i.Position == Equipment.Bag && (i.Template == 17626 || i.Template == 289));
 
-                    Assert.True(await BankHandler.TransferAsync(null!, ConnectionProtocol.Push("kcg"), "kcg"));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllToInventoryRequest()));
                     Assert.Empty(Bank.ItemsOf(account));
                     Assert.Contains(Equipment.All, i => i.Template == 289 && i.Quantity == 5);
 
                     // What the bank already has: a second stack of 289 joins it, 17626 stays.
-                    Assert.True(await BankHandler.MoveAsync(null!, Kcr(2, Equipment.All.First(i => i.Template == 289).Uid)));
-                    Assert.True(await BankHandler.TransferAsync(null!, ConnectionProtocol.Push("kgx"), "kgx"));
+                    Assert.True(await BankHandler.MoveAsync(player, 2, Equipment.All.First(i => i.Template == 289).Uid));
+                    Assert.True(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferExistingFromInventoryRequest()));
                     Assert.Equal(5, Bank.ItemsOf(account).Where(i => i.Gid == 289).Sum(i => i.Quantity));
                     Assert.Contains(Equipment.All, i => i.Template == 17626 && i.Position == Equipment.Bag);
 
-                    await BankHandler.CloseAsync(null!);
-                    Assert.False(await BankHandler.TransferAsync(null!, ConnectionProtocol.Push("kez"), "kez"));
+                    await BankHandler.CloseAsync(player);
+                    Assert.False(await BankHandler.TransferAsync(player, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
                 }
             }
             finally
@@ -549,11 +549,45 @@ namespace Jondo.Unity.Tests.Economy
             }
         }
 
-        private static byte[] Kcr(long quantity, long uid)
-            => ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, quantity).Var(2, uid).Build());
+        [Fact]
+        public async Task Bulk_storage_bank_refreshes_only_the_accounts_open_windows_and_expires_on_leaving()
+        {
+            const long account = 8_800_000_039, character = 8_800_100_039, map = 217059328;
+            Forget([account], [character]);
+            await using var actor = await ClientPipe.OpenAsync(account, character, map);
+            await using var viewer = await ClientPipe.OpenAsync(account, character + 1, map);
+            await using var stranger = await ClientPipe.OpenAsync(account + 1, character + 2, map);
+            try
+            {
+                actor.Session.State.CharacterLevel = Bankers.MinimumLevel;
+                viewer.Session.State.BankMapId = stranger.Session.State.BankMapId = map;
+                using var wrong = SessionContext.Push(stranger.Session);
+                await BankHandler.OpenAsync(actor.Session);
+                await actor.NextEvent<Game.DialogLeaveEvent>();
+                Assert.Equal(Game.ExchangeType.Bank, (await actor.NextEvent<Game.ExchangeStartedWithStorageEvent>()).ExchangeType);
+                await actor.NextEvent<Game.StorageInventoryContentEvent>();
+                long uid = Give(character, 17626, 4);
+                actor.Session.State.EquipmentItems[uid] = new() { Uid = uid, Template = 17626, Position = Equipment.Bag, Quantity = 4 };
+                var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+                await actor.DispatchAsync(new Game.ExchangeObjectTransferAllFromInventoryRequest(), entry);
+                var arrived = (await actor.NextEvent<Game.StorageObjectUpdateEvent>()).Object!.Item;
+                Assert.Equal(4, arrived.Quantity);
+                Assert.Equal(uid, (await actor.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
+                await actor.NextEvent<Game.InventoryWeightEvent>();
+                var refresh = await viewer.NextEvent<Game.StorageInventoryContentEvent>();
+                Assert.Equal(arrived.Uid, Assert.Single(refresh.Objects).Item.Uid);
 
-        private static byte[] Kee(long kamas)
-            => ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, kamas).Build());
+                actor.Session.State.MapId = map + 1;
+                actor.Session.State.MapId = map;
+                await actor.DispatchAsync(new Game.ExchangeObjectTransferAllToInventoryRequest(), entry);
+                Assert.Equal(arrived.Uid, Assert.Single(Bank.ItemsOf(account)).Uid);
+                Assert.Empty(actor.Session.State.EquipmentItems);
+                await actor.Quiet();
+                await stranger.Quiet();
+            }
+            finally { Forget([account], [character]); }
+        }
+
     }
 
     /// <summary>
@@ -655,7 +689,7 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, 17626, 1, Equipment.Bag, null));
                     Equipment.Add(uid, 17626, 1, Equipment.Bag, null);
 
-                    await BankHandler.MoveAsync(toClient, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, 1).Var(2, uid).Build()));
+                    await BankHandler.MoveAsync(player, 1, uid);
                     var inBank = ProtoMessage.Parse(await Next(fromServer, Op.Itd)).Fields.Single();
                     long bankUid = ProtoMessage.Parse(ProtoMessage.Parse(inBank.BytesValue).Fields.Single(f => f.FieldNumber == 5).BytesValue)
                                                .Fields.Single(f => f.FieldNumber == 4).VarIntValue;
@@ -664,20 +698,20 @@ namespace Jondo.Unity.Tests.Economy
                     await Next(fromServer, Op.Iun);
 
                     // And out again with the -1 of frame 61: iua, itc, the pods.
-                    await BankHandler.MoveAsync(toClient, ConnectionProtocol.Push(Op.Kcr, Pb.New().Var(1, -1).Var(2, bankUid).Build()));
+                    await BankHandler.MoveAsync(player, -1, bankUid);
                     await Next(fromServer, Op.Iua);
                     Assert.Equal(ConnectionProtocol.BuildItemGone(bankUid), await Next(fromServer, Op.Itc));
                     await Next(fromServer, Op.Iun);
 
                     // Kamas in: the purse, and the bank again with its total in f2.
-                    await BankHandler.KamasAsync(toClient, ConnectionProtocol.Push(Op.Kee, Pb.New().Var(1, 278).Build()));
+                    await BankHandler.KamasAsync(toClient, 278);
                     Assert.Equal(ConnectionProtocol.BuildKamas(66_138_000), await Next(fromServer, Op.Ivf));
                     var again = ProtoMessage.Parse(await Next(fromServer, Op.Iwb)).Fields;
                     Assert.Equal(1397, again.Count(f => f.FieldNumber == 1));
                     Assert.Equal(278, again.Single(f => f.FieldNumber == 2).VarIntValue);
 
                     // Frames 88-89: the cross.
-                    await BankHandler.CloseAsync(toClient);
+                    await BankHandler.CloseAsync(player);
                     Assert.Equal(Hex("180b"), await Next(fromServer, Op.Khd));
                     Assert.False(BankHandler.IsOpen);
 

@@ -44,7 +44,7 @@ public sealed class AchievementStateFlowTests : IDisposable
     {
         const int job = 28;
         long experience = JobExperience.Floor(10);
-        var codec = new RecordingCodec { FailAt = fail ? 0 : -1 };
+        var codec = new RecordingCodec { FailAt = fail ? 2 : -1 }; // fail delivery of the achievement after the job events
         var sent = new List<byte[]>();
         var source = new GameSession(codec, packet => { sent.Add(packet); return Task.CompletedTask; });
         source.State.CharacterId = Character;
@@ -66,9 +66,12 @@ public sealed class AchievementStateFlowTests : IDisposable
         Assert.Equal(experience, DatabaseManager.LoadJobExperience(Character)[job]);
         Assert.Equal(200, wrong.State.JobLevel(job));
         Assert.Empty(DatabaseManager.LoadJobExperience(wrong.CharacterId));
-        Assert.Equal(Jondo.Unity.Protocol.Op.Isz, ConnectionProtocol.ReadOpcode(sent[0]));
-        Assert.Equal(Jondo.Unity.Protocol.Op.Irq, ConnectionProtocol.ReadOpcode(sent[1]));
-        var entry = Assert.IsType<AchievementFinishedEvent>(Assert.Single(codec.Frames).Content).Achievement!;
+        Assert.Equal(3, codec.Frames.Count);
+        var up = Assert.IsType<JobLevelUpEvent>(codec.Frames[0].Content);
+        Assert.Equal((job, 10), (up.Job!.JobId, up.NewLevel));
+        var progress = Assert.Single(Assert.IsType<JobExperiencesUpdateEvent>(codec.Frames[1].Content).Experiences);
+        Assert.Equal((job, 10, experience), (progress.JobId, progress.JobLevel, progress.JobXp));
+        var entry = Assert.IsType<AchievementFinishedEvent>(codec.Frames[2].Content).Achievement!;
         Assert.Equal(new AchievedAchievement(137, Character, 14, 0), entry);
         Assert.Equal((14, false), Assert.Single(DatabaseManager.LoadAchievements(Character)));
         Assert.Equal(fail ? 2 : 3, sent.Count);

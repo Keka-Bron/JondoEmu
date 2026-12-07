@@ -90,8 +90,8 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     int before = Equipment.All.Count();
-                    await LotteryHandler.DrawAsync(pipe.ToClient, element, Lottery.Skill);
-                    Assert.Equal(ConnectionProtocol.BuildElementInUse(element, Lottery.Skill, character), await pipe.Next(Op.Iwn));
+                    await LotteryHandler.DrawAsync(pipe.Session, element, Lottery.Skill);
+                    Assert.Equal(Jondo.Unity.Tests.CaptureBody.Started(element, Lottery.Skill, character), await pipe.Next(Op.Iwn));
                     var reason = Assert.Single(ProtoMessage.Parse(await pipe.Next(Op.Jbs)).Fields);
                     Assert.Equal(3, reason.FieldNumber);
                     Assert.Equal(ConnectionProtocol.LotteryAlreadyUsed, reason.VarIntValue);

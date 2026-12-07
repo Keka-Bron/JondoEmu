@@ -1,89 +1,65 @@
-using System.Linq;
-using System.Net.Sockets;
-using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
-namespace Jondo.Unity.Server.Handlers
+namespace Jondo.Unity.Server.Handlers;
+
+internal static class ItemBarHandler
 {
-    /// <summary>
-    /// The item bar's three requests (ItemShortcuts), the same three as the spell bar's with the
-    /// bar number 0 left out, as proto3 leaves zeros out:
-    /// <code>
-    ///   itz { 2 shortcut }           -> ivk, the same body       a slot set
-    ///   iul { 2 slot }               -> ivr { 2 slot }           a slot emptied
-    ///   iuv { 1 slot, 2 slot }       -> ivk / ivr per slot       two slots swapped
-    /// </code>
-    /// The first two MEASURED with a build in «Conjuntos/crear nuevo conjunto…» (slot 18); the
-    /// swap is the spell bar's, which the client sends for both.
-    /// </summary>
-    public static class ItemBarHandler
+    internal static Task SetAsync(GameSession session, ShortcutBarAddRequest request)
     {
-        private static long Me => SessionContext.State.CharacterId;
+        using var context = SessionContext.Push(session);
+        var (shortcut, bar) = request;
+        if (shortcut.ShortcutCase is ShortcutCaseNone) return RemoveAsync(session, new(bar, shortcut.SlotId));
+        if (bar == ShortcutBar.General) ItemShortcuts.Put(session.CharacterId, shortcut);
+        else if (bar == ShortcutBar.Spell && shortcut.ShortcutCase is ShortcutCaseShortcutSpell spell)
+            SpellChoices.PutInBar(shortcut.SlotId, spell.Value.SpellId);
+        else return Task.CompletedTask;
+        return session.SendAsync(new ShortcutBarRefreshEvent(shortcut, bar));
+    }
 
-        /// <summary>itz on the item bar: kept and echoed, or emptied when it holds nothing.</summary>
-        public static async Task SetAsync(NetworkStream stream, byte[] itz)
+    internal static Task RemoveAsync(GameSession session, ShortcutBarRemoveRequest request)
+    {
+        using var context = SessionContext.Push(session);
+        var (bar, slot) = request;
+        if (bar == ShortcutBar.General) ItemShortcuts.Remove(session.CharacterId, slot);
+        else SpellChoices.RemoveFromBar(slot);
+        return session.SendAsync(new ShortcutBarRemovedEvent(bar, slot));
+    }
+
+    internal static async Task ClearAsync(GameSession session, ShortcutBarClearRequest request)
+    {
+        using var context = SessionContext.Push(session);
+        if (request.BarType == ShortcutBar.General)
         {
-            var shortcut = ProtoMessage.Parse(itz).Fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 2)?.BytesValue;
-            if (shortcut == null) return;
-            int slot = ItemShortcuts.SlotOf(shortcut);
-            if (!ItemShortcuts.HoldsSomething(shortcut))
-            {
-                await RemoveAsync(stream, slot);
-                return;
-            }
-            ItemShortcuts.Put(Me, slot, shortcut);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Ivk, itz));
+            foreach (int slot in ItemShortcuts.Clear(session.CharacterId))
+                await session.SendAsync(new ShortcutBarRemovedEvent(ShortcutBar.General, slot));
+            return;
         }
+        foreach (int slot in SpellChoices.Bar.Keys.Order().ToArray()) await RemoveAsync(session, new(request.BarType, slot));
+    }
 
-        /// <summary>iul on the item bar.</summary>
-        public static async Task RemoveAsync(NetworkStream stream, int slot)
-        {
-            ItemShortcuts.Remove(Me, slot);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivr, ConnectionProtocol.BuildShortcutRemoved(slot, ItemShortcuts.Bar)));
-        }
-
-        /// <summary>iuv on the item bar.</summary>
-        public static async Task SwapAsync(NetworkStream stream, int first, int second)
+    internal static async Task SwapAsync(GameSession session, ShortcutBarSwapRequest request)
+    {
+        using var context = SessionContext.Push(session);
+        var (first, second, bar) = request;
+        Shortcut? left, right;
+        if (bar == ShortcutBar.General)
         {
             if (first == second) return;
-            var (atFirst, atSecond) = ItemShortcuts.Swap(Me, first, second);
-            await WriteSlotAsync(stream, first, atFirst);
-            await WriteSlotAsync(stream, second, atSecond);
+            (left, right) = ItemShortcuts.Swap(session.CharacterId, first, second);
         }
-
-        /// <summary>
-        /// The bar's «vaciar» (iuz, the client's UIActionBar.ClearBarAction): every slot of that bar
-        /// emptied, each with its ivr. The bar is the message's number, 1 the spells' and left out
-        /// for the items'. The weapon stays: its slot is the fist's, on every bar. INFERRED: no
-        /// capture presses it; each slot is answered as iul answers one.
-        /// </summary>
-        public static async Task ClearAsync(NetworkStream stream, byte[] payload)
+        else
         {
-            byte[]? iuz = ConnectionProtocol.ReadPayload(payload, "iuz");
-            if (iuz == null) return;
-            long bar = ProtoMessage.Parse(iuz).Fields.Where(f => f.WireType == 0).Select(f => (long)f.VarIntValue).DefaultIfEmpty(0).Max();
-
-            if (bar == ConnectionProtocol.SpellBar)
-            {
-                foreach (int slot in SpellChoices.Bar.Keys.OrderBy(s => s).ToList())
-                {
-                    SpellChoices.RemoveFromBar(slot);
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                        ConnectionProtocol.Push(Op.Ivr, ConnectionProtocol.BuildShortcutRemoved(slot, ConnectionProtocol.SpellBar)));
-                }
-                return;
-            }
-
-            foreach (int slot in ItemShortcuts.Of(Me).Keys.ToList())
-                await RemoveAsync(stream, slot);
+            SpellChoices.SwapBarSlots(first, second);
+            left = Spell(first);
+            right = Spell(second);
         }
+        await SendSlot(first, left);
+        if (first != second) await SendSlot(second, right);
 
-        private static Task WriteSlotAsync(NetworkStream stream, int slot, byte[]? shortcut)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, shortcut == null
-                ? ConnectionProtocol.Push(Op.Ivr, ConnectionProtocol.BuildShortcutRemoved(slot, ItemShortcuts.Bar))
-                : ConnectionProtocol.Push(Op.Ivk, Pb.New().Bytes(2, shortcut).Build()));
+        static Shortcut? Spell(int slot) => SpellChoices.SpellInSlot(slot) is int id ? ShortcutBarMessages.Spell(slot, id) : null;
+        Task SendSlot(int slot, Shortcut? value) => session.SendAsync(value == null
+            ? (GameEvent)new ShortcutBarRemovedEvent(bar, slot) : new ShortcutBarRefreshEvent(value, bar));
     }
 }

@@ -49,9 +49,6 @@ namespace Jondo.Unity.Server.Network
 
         // ─── Answers ─────────────────────────────────────────────────────────────────────
 
-        /// <summary>hsb: opens the breeding window on a paddock.</summary>
-        public static byte[] BuildOpenWindow(int paddock) => Pb.New().VarIfNotZero(1, paddock).Build();
-
         private static Pb RideMap(Pb target, int field, IEnumerable<Stable.StoredRide> rides)
         {
             foreach (var ride in rides)

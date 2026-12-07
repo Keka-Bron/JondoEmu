@@ -3,6 +3,8 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Tests.World;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -142,7 +144,8 @@ namespace Jondo.Unity.Tests.Social
             CharacterPresets.Forget(character);
             try
             {
-                await using var pipe = await ClientPipe.OpenAsync(Account + 1, character, 990_100_081, "Atuendo-Dos");
+                var actions = new PresetActions();
+                await using var pipe = await ClientPipe.OpenAsync(Account + 1, character, 990_100_081, "Atuendo-Dos", actions);
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.CharacterLevel = 50;
@@ -150,29 +153,27 @@ namespace Jondo.Unity.Tests.Social
                     var me = DatabaseManager.GetCharacterById(character)!;
                     var retro = Outfits.Create(character, "Retro", 2, Outfits.Worn(me) with { Body = Retro, Idle = RetroIdle })!;
 
-                    await PresetHandler.CreateAsync(pipe.ToClient, ConnectionProtocol.Push("igp",
-                        Pb.New().Msg(1, Pb.New().EmptyMsg(2)).Var(2, 4).Str(4, "Conjunto").Build()));
-                    string build = Text(Field(Field(await pipe.Next("igk"), 1)!.BytesValue, 1)!.BytesValue, 10);
-
-                    // Linked: the answer carries the build, naming the outfit.
-                    await PresetHandler.OutfitAsync(pipe.ToClient, ConnectionProtocol.Push("ihg",
-                        Pb.New().Str(1, retro.Uuid).Str(2, build).Build()));
-                    byte[] ihu = await pipe.Next("ihu");
-                    Assert.Equal(1, (int)Field(ihu, 1)!.VarIntValue);
-                    Assert.Equal(retro.Uuid, Text(Field(ihu, 2)!.BytesValue, 9));
+                    var created = await actions.Ask<CharacterPresetCreateResponse>(pipe, new CharacterPresetCreateRequest(null, 4, "Conjunto"));
+                    string build = Assert.IsType<CharacterPresetCreateResultSuccess>(created.ResultCase).Value.PresetInfo!.Uuid;
+                    var linked = await actions.Ask<PresetOutfitUpdateResponse>(pipe, new PresetOutfitUpdateRequest(retro.Uuid, build), -5);
+                    Assert.True(linked.IsSuccess);
+                    Assert.NotNull(linked.UpdatedLook);
 
                     // Someone else's outfit is not linked.
-                    await PresetHandler.OutfitAsync(pipe.ToClient, ConnectionProtocol.Push("ihg",
-                        Pb.New().Str(1, Guid.NewGuid().ToString()).Str(2, build).Build()));
-                    Assert.Null(Field(await pipe.Next("ihu"), 1));
+                    var refused = await actions.Ask<PresetOutfitUpdateResponse>(pipe, new PresetOutfitUpdateRequest(Guid.NewGuid().ToString(), build));
+                    Assert.Equal(new PresetOutfitUpdateResponse(false, null), refused);
                     Assert.Equal(retro.Uuid, CharacterPresets.Find(character, build)!.Outfit);
 
                     // Put on, the build puts the outfit on.
-                    await PresetHandler.EquipAsync(pipe.Session, ConnectionProtocol.Push("iio", Pb.New().Str(1, build).Build()));
-                    await Until(pipe, "ihq");
+                    var frames = await actions.Send(pipe, new PresetUseRequest(build), 5);
+                    PresetActions.AssertEquipped(frames[^1], 5);
                     Assert.Equal(retro.Uuid, Outfits.EquippedOf(character));
                     Assert.Equal(Retro, Wardrobe.BodyOf(character));
                     Assert.Equal(RetroIdle, Wardrobe.IdleOf(character));
+                    var unlinked = await actions.Ask<PresetOutfitUpdateResponse>(pipe, new PresetOutfitUpdateRequest("", build));
+                    Assert.True(unlinked.IsSuccess);
+                    Assert.NotNull(unlinked.UpdatedLook);
+                    Assert.Empty(CharacterPresets.Find(character, build)!.Outfit);
                 }
             }
             finally

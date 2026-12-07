@@ -273,13 +273,6 @@ namespace Jondo.Unity.Server.Network
             if (jsq != CapturedJsq)
                 failures.Add($"jsq: the answer to jqi does not match the capture ({jsq})");
 
-            // A teleport releases its use before leaving the map. Without that iwi the client can
-            // leave the element busy and not draw its graphic again on coming back.
-            var ended = ProtoMessage.Parse(
-                ConnectionProtocol.BuildInteractiveUseEnded(515742, 114));
-            if (Varint(ended, 1) != 515742 || Varint(ended, 3) != 114)
-                failures.Add("iwi: interactive-use end must carry ElementId in f1 and USE114 in f3");
-
             // And the two containers of kub that are not f4. The client throws a
             // NullReferenceException and drops the whole sheet when one of these goes out in the
             // wrong field, which is what left the characteristics button greyed out.

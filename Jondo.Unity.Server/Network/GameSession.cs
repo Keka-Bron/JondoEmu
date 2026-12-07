@@ -161,7 +161,11 @@ namespace Jondo.Unity.Server.Network
             IsInWorld = true;
         }
 
-        public void LeaveWorld() => IsInWorld = false;
+        public void LeaveWorld()
+        {
+            State.LeaveMap();
+            IsInWorld = false;
+        }
     }
 
     /// <summary>

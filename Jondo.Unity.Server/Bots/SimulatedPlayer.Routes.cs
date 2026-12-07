@@ -161,16 +161,16 @@ namespace Jondo.Unity.Server.Bots
                     else
                     {
                         await WalkNextToAsync(session, step.Cell, stop);
-                        await SendAsync(Op.Iwo, Pb.New().Var(1, step.Instance).Var(2, step.Element).Build());
+                        await UseInteractiveAsync(step.Instance, step.Element);
                     }
                     return await WithinAsync(_arrived.Task) == step.To;
 
                 default:
                     await WalkNextToAsync(session, step.Cell, stop);
                     _arrived = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
-                    await SendAsync(Op.Iwo, Pb.New().Var(1, step.Instance).Var(2, step.Element).Build());
+                    await UseInteractiveAsync(step.Instance, step.Element);
                     await Task.Delay(800, stop);
-                    await SendAsync(Op.Hjc, Pb.New().Var(3, step.To).Build());
+                    await WriteFrameAsync(GameCodec.Encode(new(new Jondo.Unity.Protocol.Game.TeleportRequest(step.To), -1)));
                     return await WithinAsync(_arrived.Task) == step.To;
             }
         }

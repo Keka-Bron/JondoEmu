@@ -437,9 +437,9 @@ namespace Jondo.Unity.Tests.World
                 using (SessionContext.Push(pipe.Session))
                 {
                     Equipment.Add(piece.Uid, 28204, 1, Equipment.Bag, null);
-                    await EquipmentHandler.MoveAsync(pipe.ToClient,
-                        ConnectionProtocol.Push(Op.Iuk, Pb.New().Var(2, piece.Uid).Var(3, 4).Build()));
-                    Assert.Equal(Pb.New().Var(1, piece.Uid).Var(2, Equipment.Bag).Build(), await pipe.Next(Op.Ivq));
+                    await EquipmentHandler.MoveAsync(pipe.Session, new(1, checked((int)piece.Uid), 4));
+                    Assert.Equal(new Jondo.Unity.Protocol.Game.ObjectMovementEvent(checked((int)piece.Uid), Equipment.Bag),
+                        await pipe.NextEvent<Jondo.Unity.Protocol.Game.ObjectMovementEvent>());
                     Assert.Equal(Equipment.Bag, Equipment.ByUid(piece.Uid).Position);
                 }
             }
@@ -656,8 +656,8 @@ namespace Jondo.Unity.Tests.World
 
                 await using var pipe = await Economy.ClientPipe.OpenAsync(990000030, 990000031, TaxCollectorHandler.TopsMap);
                 using (SessionContext.Push(pipe.Session))
-                    await TaxCollectorHandler.ShowTopsAsync(pipe.ToClient, TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill);
-                Assert.Equal(ConnectionProtocol.BuildElementInUse(TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill, 990000031),
+                    await TaxCollectorHandler.ShowTopsAsync(pipe.Session, TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill);
+                Assert.Equal(CaptureBody.Started(TaxCollectorHandler.TopsBoard, TaxCollectorHandler.TopsSkill, 990000031),
                              await pipe.Next(Op.Iwn));
                 var (_, blocks) = Fields(await pipe.Next(Op.Hks));
                 string[] world = blocks[1].Select(b => Fields(b).Blocks[12][0]).Select(System.Text.Encoding.UTF8.GetString).ToArray();
@@ -696,9 +696,9 @@ namespace Jondo.Unity.Tests.World
             await using var pipe = await Economy.ClientPipe.OpenAsync(990000020, 990000021, 1);
             using (SessionContext.Push(pipe.Session))
             {
-                Assert.False(await TaxCollectorHandler.CloseTalkAsync(pipe.ToClient));
+                Assert.False(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                 pipe.Session.State.OpenActorDialogue = -40001;
-                Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.ToClient));
+                Assert.True(await TaxCollectorHandler.CloseTalkAsync(pipe.Session));
                 Assert.Equal(ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason),
                              await pipe.Next(Op.Kld));
                 Assert.Equal(0, pipe.Session.State.OpenActorDialogue);

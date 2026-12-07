@@ -138,11 +138,11 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The window's X (kla): the empty answer of a conversation's. False when it is not open.</summary>
-        public static async Task<bool> CloseAsync(NetworkStream? stream)
+        public static async Task<bool> CloseAsync(GameSession session)
         {
-            if (!IsOpen) return false;
-            SessionContext.State.EstateFilter = null;
-            await SendAsync(stream, Op.Kld, ConnectionProtocol.BuildDialogClosed(ConnectionProtocol.NpcDialogCloseReason));
+            if (session.State.EstateFilter == null) return false;
+            session.State.EstateFilter = null;
+            await session.SendAsync(new Protocol.Game.DialogLeaveEvent(Protocol.Game.DialogType.DialogDialog));
             return true;
         }
 

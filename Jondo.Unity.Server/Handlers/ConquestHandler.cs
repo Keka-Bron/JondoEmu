@@ -445,7 +445,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             long id = SessionContext.State.CharacterId;
             if (id == 0 || !AllianceStore.TakesPartInAva(id) || !InWarZone(id)) return false;
-            await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, refusal)));
+            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, refusal, []));
             return true;
         }
 

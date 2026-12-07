@@ -128,7 +128,7 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         // Xelorium chest's second ambush), or an ambush on the way in: started during the map
         // reply, as the titan's.
         public Task StartEntryFightAsync(GameSession session)
-            => ScriptedFightHandler.OnMapLoadedAsync(StreamOf(session), session.CharacterId, session.MapId);
+            => ScriptedFightHandler.OnMapLoadedAsync(session);
         public Task RestoreGuildHallAsync(GameSession session)
             => GuildHallHandler.OnMapLoadedAsync(session);
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;

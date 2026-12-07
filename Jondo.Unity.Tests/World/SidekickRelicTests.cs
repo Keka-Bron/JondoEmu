@@ -3,7 +3,6 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -59,7 +58,7 @@ namespace Jondo.Unity.Tests.World
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, DarknessRelic, 1, Equipment.Bag, ""));
                     Equipment.Add(uid, DarknessRelic, 1, Equipment.Bag, "");
 
-                    await ItemUseHandler.UseAsync(pipe.Session, ConnectionProtocol.Push(Op.Iuu, Pb.New().Var(3, uid).Build()));
+                    await ItemUseHandler.UseAsync(pipe.Session, new(checked((int)uid)));
 
                     Assert.Null(Equipment.ByUid(uid));
                     var signal = Assert.Single(Equipment.All, i => i.Template == DarknessSignal);

@@ -45,8 +45,7 @@ public sealed class EmotePedestalTests
             Emotes.LoadFrom(Character);
             Assert.DoesNotContain(emote, pipe.Session.State.Emotes);
 
-            await InteractiveActionHandler.UseAsync(pipe.Session, ConnectionProtocol.Push(Op.Iwo,
-                Pb.New().Var(1, Interactives.SkillInstanceOf(pedestal)).Var(2, pedestal).Build()));
+            await InteractiveActionHandler.UseAsync(pipe.Session, new InteractiveUseRequest(Interactives.SkillInstanceOf(pedestal), pedestal, null));
 
             Assert.Contains(emote, pipe.Session.State.Emotes);
             Assert.Contains(emote, DatabaseManager.LoadEmotes(Character));

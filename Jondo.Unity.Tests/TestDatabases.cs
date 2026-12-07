@@ -56,11 +56,21 @@ namespace Jondo.Unity.Tests
                 using var db = new SqliteConnection(Paths.WorldConnectionString);
                 db.Open();
                 Jondo.Unity.Server.Database.Migrations.CharacterColorsMigration.Apply(db);
+                Jondo.Unity.Server.Database.Migrations.ColorPalettePalettesMigration.Apply(db);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Tests] world.db's character colours could not be migrated: {ex.Message}");
             }
+        }
+
+        [ModuleInitializer]
+        internal static void GeneralShortcutsMigrated()
+        {
+            if (!File.Exists(Paths.WorldDb)) return;
+            using var db = new SqliteConnection(Paths.WorldConnectionString);
+            db.Open();
+            Jondo.Unity.Server.Database.Migrations.ShortcutRowsMigration.Apply(db);
         }
 
         /// <summary>

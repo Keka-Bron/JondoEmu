@@ -1,5 +1,8 @@
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -29,6 +32,34 @@ namespace Jondo.Unity.Tests.World
         public void Trocar_is_action_2()
         {
             Assert.Equal(2, Npcs.Exchange);
+        }
+
+        [Fact]
+        public async Task Barter_uses_the_requesting_players_bag_and_revalidates_it_on_ready()
+        {
+            const int uid = 81745;
+            await using var player = await ClientPipe.OpenAsync(8_810_101_001, 8_810_101_001, 1);
+            var other = GameSession.SinSocket();
+            other.State.Barter = new() { NpcId = 836 };
+            using var context = SessionContext.Push(other);
+            var state = player.Session.State;
+            state.Barter = new() { NpcId = 836 };
+            state.EquipmentItems[uid] = new() { Uid = uid, Template = 8145, Position = Equipment.Bag, Quantity = 2 };
+
+            Assert.True(await NpcBarterHandler.MoveAsync(player.Session, 2, uid));
+            var laid = await player.NextEvent<ExchangeObjectsAddedEvent>();
+            Assert.False(laid.Remote);
+            Assert.Equal(uid, Assert.Single(laid.Objects).Item.Uid);
+            var offer = await player.NextEvent<ExchangeObjectsAddedEvent>();
+            Assert.True(offer.Remote);
+            Assert.Equal(8525, Assert.Single(offer.Objects).Item.Gid);
+
+            state.EquipmentItems.Remove(uid);
+            Assert.True(await NpcBarterHandler.ReadyAsync(player.Session, true));
+            Assert.Equal(new ExchangeLeaveEvent(false, DialogType.DialogExchange), await player.NextEvent<ExchangeLeaveEvent>());
+            Assert.Null(state.Barter);
+            Assert.Empty(other.State.Barter.Laid);
+            Assert.Same(other, SessionContext.Actual);
         }
     }
 }

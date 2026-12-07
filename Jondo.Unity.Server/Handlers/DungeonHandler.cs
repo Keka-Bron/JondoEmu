@@ -545,7 +545,7 @@ namespace Jondo.Unity.Server.Handlers
             // out: leaving it goes back through the portal that leads in.
             if (exit == SessionContext.State.MapId) exit = DungeonManager.OutsideOf(exit);
             if (exit == 0) return false;
-            return await TeleportHandler.ToMapAsync(stream, exit) >= 0;
+            return await TeleportHandler.ToMapAsync(SessionContext.Current, exit) >= 0;
         }
 
         /// <summary>Whether this map is the last room of a dungeon, where the boss stands.</summary>

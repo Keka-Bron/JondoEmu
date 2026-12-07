@@ -94,7 +94,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A life or energy item used: false when the item is no such thing.</summary>
-        public static async Task<bool> TryUseAsync(NetworkStream stream, Equipment.Item item)
+        public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
             var effects = DatabaseManager.GetItemEffectsData(DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var recovery = RecoveryOf(effects);
@@ -102,7 +102,8 @@ namespace Jondo.Unity.Server.Handlers
 
             var me = SessionContext.State;
             if (me.IsInFight || me.FightId != 0) return true;
-            if (!await ItemUseHandler.CriterionHoldsAsync(stream, item)) return true;
+            if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+            var stream = session.Stream!;
 
             long character = me.CharacterId;
             var now = DateTime.UtcNow;
@@ -122,13 +123,13 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
 
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid, weigh: false)) return true;
+            if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
 
             RestingLife.Set(character, missing - life, now);
             me.RegenerationStartedUtc = now;
             if (gained > 0) Energy.Set(character, energy + gained);
 
-            await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
+            await CharacteristicsMessages.Live.SendAsync(session);
             await WriteAsync(stream, ConnectionProtocol.BuildRegenerationStarted(ConnectionProtocol.RegenerationRateNow()));
             if (life > 0)
                 await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
