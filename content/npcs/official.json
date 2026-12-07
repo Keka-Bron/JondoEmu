@@ -16987,7 +16987,7 @@
      "npc": 4418,
      "cell": 330,
      "orientation": 1,
-     "criterion": "Qa=1960&Qo<13940",
+     "criterion": "Qa=1960&Qo>13939&Qo<13940",
      "name": "Rathrosk",
      "kept": "authored in Jondo, not shown to the capturing character"
     }

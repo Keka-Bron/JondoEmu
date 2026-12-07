@@ -1033,7 +1033,10 @@ namespace Jondo.Unity.Server.Handlers
         private static bool CraftAllowed(int resultId, out string criterion)
         {
             criterion = DatabaseManager.GetItemTemplateCriterion(resultId, "craftFeasibleCriterion");
-            return Managers.ItemCriteria.Holds(criterion);
+            // «Qo!X» on an objective that wants an item brought reads as that item not carried, as
+            // for a soul: the bamboo pieces of «La desglaciación» ask «Qa=582&Qo<3821&Qo!3821&PO!34206»,
+            // 3821 being «bring the prototype 11292», shown the whole step long.
+            return Managers.ItemCriteria.Holds(SoulCaptureHandler.AsCarried(criterion));
         }
 
         private static long VarOf(byte[] body, int field)

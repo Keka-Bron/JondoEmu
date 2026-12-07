@@ -835,14 +835,6 @@
       "why": "The other veteran móguard, on the chest's other side; away like his colleague. INFERRED."
     },
     {
-      "map": 188486152,
-      "npc": 4418,
-      "cell": 330,
-      "orientation": 1,
-      "criterion": "Qa=1960&Qo<13940",
-      "why": "Rathrosk at the móguices' machine, until he leaves the room with the character (13940). INFERRED: the middle of the machine room."
-    },
-    {
       "map": 101717512,
       "npc": 4414,
       "cell": 302,
@@ -12980,6 +12972,149 @@
       "orientation": 1,
       "criterion": "Qa=2121&Qo>15971&Qo<15973",
       "why": "INFERRED Dofus pour les noobs («Les sentiers de la guerre»): Maisial back in Yova Etna's tent after the last vision (15972 «Contarle lo que has visto»)."
+    },
+    {
+      "map": 54176040,
+      "npc": 1307,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=582&Qo>3815&Qo<3820",
+      "why": "Zobie, la grumete [-84,-40] (Dofus pour les noobs, «La fonte des glaces»): the sailor girl who agrees to work in the ice village if escorted. INFERRED cell."
+    },
+    {
+      "map": 54163769,
+      "npc": 1307,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=582&Qo>3819",
+      "why": "Zobie, la grumete, arrived at the ice-village worksite [-60,-57] (Dofus pour les noobs, «La fonte des glaces»): escorted there, no attack. INFERRED cell."
+    },
+    {
+      "map": 54531097,
+      "npc": 1290,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=582",
+      "why": "Kristina Pielhova (Valy Domidat) in the Frigost workshop [-75,-38] (Dofus pour les noobs, «La fonte des glaces»), same cell as her row for 577."
+    },
+    {
+      "map": 137365762,
+      "npc": 1088,
+      "cell": 402,
+      "orientation": 7,
+      "criterion": "Qa=1558&Qo>8900&Qo<8901",
+      "why": "Snori Nairb, first visitor of «Desde el infierno» (8901), once the disguise is on (8900) and until his visit ends. INFERRED cell: walkable, two or three moves from the cells in front of the sign (346, 359, 387, 388), facing them; Dofus pour les noobs («Depuis l'enfer»)."
+    },
+    {
+      "map": 137365762,
+      "npc": 2303,
+      "cell": 402,
+      "orientation": 7,
+      "criterion": "Qa=1558&Qo>8901&Qo<8902",
+      "why": "Lalat, second visitor of 1558 (8902). INFERRED cell: walkable, two or three moves from the cells in front of the sign (346, 359, 387, 388), facing them; Dofus pour les noobs («Depuis l'enfer»)."
+    },
+    {
+      "map": 137365762,
+      "npc": 2623,
+      "cell": 402,
+      "orientation": 7,
+      "criterion": "Qa=1558&Qo>8902&Qo<8903",
+      "why": "Kannibal el Lector, third visitor of 1558 (8903). INFERRED cell: walkable, two or three moves from the cells in front of the sign (346, 359, 387, 388), facing them; Dofus pour les noobs («Depuis l'enfer»)."
+    },
+    {
+      "map": 137365762,
+      "npc": 2570,
+      "cell": 402,
+      "orientation": 7,
+      "criterion": "Qa=1558&Qo>8903&Qo<8906",
+      "why": "Jack, el Tripudo, the killer of 1558: comes as the fourth visitor (8904), fights (8905) and stays to be questioned (8906). INFERRED cell: walkable, two or three moves from the cells in front of the sign (346, 359, 387, 388), facing them; Dofus pour les noobs («Depuis l'enfer»)."
+    },
+    {
+      "map": 137365762,
+      "npc": 2570,
+      "cell": 371,
+      "remove": true,
+      "why": "The derived placement (datos/npc_spawns_derived.json, «wanted by quest 1558») showed Jack on the map at all times; he only comes as the fourth visitor (row above)."
+    },
+    {
+      "map": 54172454,
+      "npc": 1322,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=631&Qo<3845",
+      "why": "Docker enrubé [-77,-38] (Dofus pour les noobs, «Épis d'Emi»): no capture or data places him; he stands in the Burgo while the vaccines are handed out. INFERRED cell."
+    },
+    {
+      "map": 188486152,
+      "npc": 4418,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=1960&Qo>13939&Qo<13940",
+      "why": "Rathrosk after the lock is broken: the dragon metamorphoses into the grey squirrel (31045, look 4931) and waits to leave the room with the character (13940). Cell INFERRED: in front of the cage, on the rails."
+    },
+    {
+      "map": 188486152,
+      "npc": 4357,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=1960&Qo<13939",
+      "why": "Rathrosk the young dragon, locked in the cage drum of the móguices' machine (DPLN «Ça sent le gaz»: «vous découvrez un petit dragon enfermé», its screenshot shows him inside the bars of the drum between the big wheel and the tower). Cell INFERRED from that screenshot against the client's own drawing of the map; he stays until the lock is broken (13939)."
+    },
+    {
+      "map": 54164785,
+      "npc": 1325,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "SD=1&Qa!636",
+      "why": "The wounded hunter on Sunday at [-62,-49] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54167854,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=2&Qa!636",
+      "why": "The wounded hunter on Monday at [-68,-46] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54168880,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=3&Qa!636",
+      "why": "The wounded hunter on Tuesday at [-70,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54162741,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=4&Qa!636",
+      "why": "The wounded hunter on Wednesday at [-58,-53] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54166320,
+      "npc": 1325,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "SD=5&Qa!636",
+      "why": "The wounded hunter on Thursday at [-65,-48] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54162745,
+      "npc": 1325,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "SD=6&Qa!636",
+      "why": "The wounded hunter on Friday at [-58,-57] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
+    },
+    {
+      "map": 54164276,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=7&Qa!636",
+      "why": "The wounded hunter on Saturday at [-61,-52] (Dofus pour les noobs, «Blessure de chasse»: his position changes with the day of the week); gone while 636 is under way, as he walks behind the character. Cell INFERRED."
     }
   ]
 }

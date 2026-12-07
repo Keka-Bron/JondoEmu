@@ -79,6 +79,7 @@ namespace Jondo.Unity.Server.Handlers
         /// 34209 to Jauel», in the same step as 13679 --, so read as «not in hand» it could never hold
         /// while the objective is shown, and the quest asks for the soul right then. Read this way it
         /// is the «PO!» guard the other soul rows carry («Qs=903&amp;Qo&lt;2677&amp;PO!34236»): one soul.
+        /// The crafts of quest items read their «craftFeasibleCriterion» the same way (WorkshopHandler).
         /// </summary>
         internal static string AsCarried(string criterion)
             => System.Text.RegularExpressions.Regex.Replace(criterion, @"Qo!(\d+)", m =>

@@ -15349,6 +15349,263 @@
    "map": 202900994,
    "afterObjectives": [15970],
    "why": "«Encuentra un modo de liberarte de la visión»: the chain round the rock, struck with the pickaxe, brings the prison guards (6074, «Laminage»). Dofus pour les noobs («Les sentiers de la guerre»)."
+  },
+  {
+   "objective": 3816,
+   "quest": 582,
+   "kind": "reply",
+   "why": "«Encuentra voluntarios para trabajar en el pueblo de hielo» (885816): Clarys Togatos (Clarisse Tosha) [-82,-42] accepts to speak of the labour need to her customers, for a favour later: «Aceptar» (7911). Dofus pour les noobs, «La fonte des glaces».",
+   "replies": [7911],
+   "afterObjectives": [3815],
+   "anyOrder": true
+  },
+  {
+   "objective": 3817,
+   "quest": 582,
+   "kind": "reply",
+   "why": "«Encuentra voluntarios ...» (885817): Zobie, la grumete [-84,-40], «Aceptar» (7908) after the proposal (7907); she then asks to be escorted. Dofus pour les noobs, «La fonte des glaces».",
+   "replies": [7908],
+   "afterObjectives": [3815],
+   "anyOrder": true
+  },
+  {
+   "objective": 3818,
+   "quest": 582,
+   "kind": "reply",
+   "why": "«Encuentra voluntarios ...» (885818): Adalid Esvergunzao (Chef Rhonté) [-76,-33] refuses to lend his sailors; the proposal itself (7909) closes it, his refusal is 7891. Dofus pour les noobs, «La fonte des glaces».",
+   "replies": [7909],
+   "afterObjectives": [3815],
+   "anyOrder": true
+  },
+  {
+   "objective": 3819,
+   "quest": 582,
+   "kind": "reply",
+   "why": "«Encuentra voluntarios ...» (885819): Kristina Pielhova (Valy Domidat) [-75,-38] agrees if the player finds a handyman for her four breeding prototypes: «Aceptar» (7913) after 7912. Dofus pour les noobs, «La fonte des glaces».",
+   "replies": [7913],
+   "afterObjectives": [3815],
+   "anyOrder": true
+  },
+  {
+   "objective": 3820,
+   "quest": 582,
+   "kind": "enter",
+   "map": 54163769,
+   "afterObjectives": [3817],
+   "why": "«Escolta a Zobie, la grumete, hasta Mac Friguer» (885820): arriving on the worksite map [-60,-57] (54163769) after Zobie agreed (3817). Zobie does not walk behind the character (no follower model for an NPC without an item); she stands on the worksite afterwards. No attack on the way (Dofus pour les noobs, «La fonte des glaces»)."
+  },
+  {
+   "objective": 8900,
+   "quest": 1558,
+   "kind": "walk",
+   "map": 137365762,
+   "cells": [387, 388],
+   "afterObjectives": [8899],
+   "requires": [{"item": 15620, "count": 1}, {"item": 15622, "count": 1}],
+   "gives": [{"item": 15634, "count": 1}],
+   "showsNpc": 1088,
+   "why": "«Utiliza el disfraz poniéndote delante del cartel» (885318): standing in front of the sign (element 485567, cell 360) with the clothes box 15620 and the cosmetics sphere 15622 puts the disguise 15634 on (roleplay buff, appearance 1144, gone on the next step) and the first visitor comes («Placez vous devant le panneau indicateur. Vous vous transformerez alors en femme», Dofus pour les noobs («Depuis l'enfer»)). INFERRED cells: the walkable ones within two moves of the sign; the guide's picture is not available."
+  },
+  {
+   "objective": 8901,
+   "quest": 1558,
+   "kind": "walk",
+   "map": 137365762,
+   "cells": [387, 388],
+   "afterObjectives": [8900],
+   "requires": [{"item": 15620, "count": 1}, {"item": 15622, "count": 1}],
+   "gives": [{"item": 15634, "count": 1}],
+   "onlyGives": true,
+   "why": "«Espera la visita del asesino» (Snori Nairb's visit, closed by his reply): back in front of the sign the disguise is put on again if a step took it off; the objective stays. INFERRED: the same trigger as 8900, so a character who moved is not stuck."
+  },
+  {
+   "objective": 8902,
+   "quest": 1558,
+   "kind": "walk",
+   "map": 137365762,
+   "cells": [387, 388],
+   "afterObjectives": [8900],
+   "requires": [{"item": 15620, "count": 1}, {"item": 15622, "count": 1}],
+   "gives": [{"item": 15634, "count": 1}],
+   "onlyGives": true,
+   "why": "«Espera la visita del asesino» (Lalat's visit, closed by his reply): back in front of the sign the disguise is put on again if a step took it off; the objective stays. INFERRED: the same trigger as 8900, so a character who moved is not stuck."
+  },
+  {
+   "objective": 8903,
+   "quest": 1558,
+   "kind": "walk",
+   "map": 137365762,
+   "cells": [387, 388],
+   "afterObjectives": [8900],
+   "requires": [{"item": 15620, "count": 1}, {"item": 15622, "count": 1}],
+   "gives": [{"item": 15634, "count": 1}],
+   "onlyGives": true,
+   "why": "«Espera la visita del asesino» (Kannibal's visit, closed by his reply): back in front of the sign the disguise is put on again if a step took it off; the objective stays. INFERRED: the same trigger as 8900, so a character who moved is not stuck."
+  },
+  {
+   "objective": 8904,
+   "quest": 1558,
+   "kind": "walk",
+   "map": 137365762,
+   "cells": [387, 388],
+   "afterObjectives": [8900],
+   "requires": [{"item": 15620, "count": 1}, {"item": 15622, "count": 1}],
+   "gives": [{"item": 15634, "count": 1}],
+   "onlyGives": true,
+   "why": "«Espera la visita del asesino» (Jack's visit, closed by his reply): back in front of the sign the disguise is put on again if a step took it off; the objective stays. INFERRED: the same trigger as 8900, so a character who moved is not stuck."
+  },
+  {
+   "objective": 8907,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8910|Qo>8912",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Isidor Ifraf (head 15573), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 8908,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8910|Qo>8912",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Isidor Ifraf (head 15573), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 8909,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8908|Qo>8912",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Trebor Sonderan (follower 15574), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 8910,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8908|Qo>8912",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Trebor Sonderan (follower 15574), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 8911,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8908|Qo>8910",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Franca Lucho (head 15573), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 8912,
+   "quest": 1558,
+   "kind": "objectives",
+   "criterion": "Qo>8908|Qo>8910",
+   "anyOrder": true,
+   "why": "One of three ends: Jack goes to Franca Lucho (head 15573), or to one of the other two; this one closes once another is handed over («À vous de choisir la map que vous voulez pour livrer Jacques à l'une des trois personnes», Dofus pour les noobs («Depuis l'enfer»)). The three pairs are done in any order."
+  },
+  {
+   "objective": 4116,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«Ve a ver a Abuelo»: the first of fifteen things Albert Pess lists; they are done in any order (Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»)), the hand-over is all at once."
+  },
+  {
+   "objective": 4117,
+   "quest": 674,
+   "kind": "click",
+   "anyOrder": true,
+   "afterObjectives": [4116],
+   "elements": [{"map": 54537249, "element": 458241}],
+   "gives": [{"item": 11698, "count": 1}],
+   "why": "«Ve a la bodega de Abuelo y sírvete» (885860): the tap of the cellar under his house (Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»): «cliquez sur la tireuse»); it fills the Artisanal Friswein (11698). INFERRED element: the cellar's one prop without a skill (gfx 702256, cell 230)."
+  },
+  {
+   "objective": 4118,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4119,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4120,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4121,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4122,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4123,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "Cereal or plant: the guide has the character choose one of the two, so the other talk is never done by itself; Albert's hand-over reply ends both."
+  },
+  {
+   "objective": 4124,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4125,
+   "quest": 674,
+   "kind": "reply",
+   "replies": [8321],
+   "anyOrder": true,
+   "why": "«Llévale un cereal o una planta experimental a Albert Pess» (885862): done by the all-at-once hand-over (8321) in which he takes the cereal or the plant."
+  },
+  {
+   "objective": 4126,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4127,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4128,
+   "quest": 674,
+   "kind": "reply",
+   "replies": [8321],
+   "anyOrder": true,
+   "why": "«Consigue una ardilla de las nieves viva ... y llévaselo a Albert Pess» (885863): done by the all-at-once hand-over (8321) in which he takes the squeezed juice (11701), crafted by an alchemist from the living cromagmunk."
+  },
+  {
+   "objective": 4129,
+   "quest": 674,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 4130,
+   "quest": 674,
+   "kind": "click",
+   "onlyGives": true,
+   "anyOrder": true,
+   "afterObjectives": [4129],
+   "elements": [{"map": 54165808, "element": 458244}],
+   "spawns": {"monster": 2963, "count": 2, "attacks": true},
+   "why": "«Consigue las raíces hénikas y llévaselas a Albert Pess» (885864): Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»): picking the plant south of the sawmill [-64,-48] brings out its guardians at once, and beaten they drop the Manuva Roots (11704, the client's own drop of Diogene with the criterion Qo=4130). The group (Diogene, count INFERRED) and the element (the map's one prop without a skill, gfx 1375, cell 131) are INFERRED; the hand-over is Albert's 8321."
   }
   ]
 }
