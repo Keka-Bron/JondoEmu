@@ -371,6 +371,25 @@ public sealed class TypedCombatMovementTests
     }
 
     [Fact]
+    public async Task A_map_change_to_the_map_he_is_on_is_ignored()
+    {
+        // The client asks twice for the map it is going to (the autopilot, or a follower); the
+        // second, read from the border cell it landed on, sent it back out (120063490 cell 266,
+        // back Left to 120062978).
+        await using var pipe = await Pipe.OpenAsync();
+        const int here = 120063490, back = 120062978;
+        if (MapManager.GetMapInfo(here) == null) MapManager.Initialize();
+        Assert.NotNull(MapManager.GetMapInfo(back));
+        pipe.Session.State.MapId = here;
+        pipe.Session.State.CellId = 266;
+        pipe.Start(Codec.Encode(new(new MapChangeRequest(here, true), -1)));
+        Assert.Empty(await pipe.DrainToBarrier());
+        Assert.Equal(here, pipe.Session.MapId);
+        Assert.Equal(266, pipe.Session.State.CellId);
+        await pipe.Finish();
+    }
+
+    [Fact]
     public async Task Typed_border_crossing_preserves_departure_load_clock_and_zaap_order()
     {
         await using var pipe = await Pipe.OpenAsync();
