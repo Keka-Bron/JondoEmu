@@ -1148,10 +1148,18 @@
    "why": "«Trata de forzar la cerradura de la reja con las herramientas»: the gate forced and the vault entered (193463296); the gate's route opens once Finney has led the character to it (Qo>13924, the client's own)."
   },
   {
+   "objective": 4666,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4664],  
+   "why": "«Bring the trap to Otomai's Apprentice» only accessible after talking to Unterix Unter; Dofus pour les noobs: «Enfin allez voir l'Apprenti d'Otomaï dans la mine en [10,-19]»"
+  },
+  {
    "objective": 4674,
    "quest": 718,
    "elements": [{"map": 193332227, "element": 516092}],
    "afterObjectives": [4666],
+   "anyOrder": true,
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "A plasmogrine bait on the clovers of [8,-19] (cell 144), as Dofus pour les noobs places it."
@@ -1161,6 +1169,7 @@
    "quest": 718,
    "elements": [{"map": 193331715, "element": 516093}],
    "afterObjectives": [4666],
+   "anyOrder": true,
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "A plasmogrine bait on the stake at the top of the quarry, [9,-19] (cell 155), as Dofus pour les noobs places it."
@@ -1170,6 +1179,7 @@
    "quest": 718,
    "elements": [{"map": 193331714, "element": 516094}],
    "afterObjectives": [4666],
+   "anyOrder": true,
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "A plasmogrine bait on the white flowers of [9,-20] (cell 317), as Dofus pour les noobs places it."
@@ -1179,6 +1189,7 @@
    "quest": 718,
    "elements": [{"map": 193200130, "element": 516096}],
    "afterObjectives": [4666],
+   "anyOrder": true,
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "A plasmogrine bait on the ferns of [10,-20] (cell 410), as Dofus pour les noobs places it."
@@ -1188,6 +1199,7 @@
    "quest": 718,
    "elements": [{"map": 193200131, "element": 516098}],
    "afterObjectives": [4666],
+   "anyOrder": true,
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "A plasmogrine bait on the bone at the foot of the ladder, [10,-19] (cell 205), as Dofus pour les noobs places it."
@@ -1200,6 +1212,41 @@
    "requires": [{"item": 12400, "count": 1}],
    "spends": true,
    "why": "The last bait, inside the mine: the heap of grass at the foot of the TNT barrel (516099, cell 232), once the other five lead the beast here."
+  },
+  {
+   "objective": 4673,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4681],  
+   "why": "«Defeat the beast» only accessible after talking to Otomai's Apprentice; Dofus pour les noobs: «Parlez à l'Apprenti d'Otomaï qui vous demande de vaincre la bête»"
+  },
+  {
+   "objective": 4669,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4668],
+   "why": "«Talk to Jykel» only accessible after talking to Otomai's Apprentice; Dofus pour les noobs: «Parlez à Jykel qui vous apprend qu'il a utilisé une potion de transformation»"
+  },
+  {
+   "objective": 4670,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4669],
+   "why": "«Talk to Otomai's Apprentice» discussion between Otomai's Apprentice and Jykel; Dofus pour les noobs: «Reparlez à l'Apprenti d'Otomaï pour lui apprendre ce que le gobelin vous a dit»"
+  },
+  {
+   "objective": 4671,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4670],
+   "why": "«Talk to Jykel» discussion between Otomai's Apprentice and Jykel; Dofus pour les noobs: «Parlez à Jykel qui vous apprend qu'il a bien trouvé de la plasmogrine»"
+  },
+  {
+   "objective": 4672,
+   "quest": 718,
+   "kind": "order",
+   "afterObjectives": [4671],
+   "why": "«Talk to Otomai's Apprentice» discussion between Otomai's Apprentice and Jykel; Dofus pour les noobs: «Reparlez à l'Apprenti d'Otomaï pour lui apprendre que quelqu'un a volé la plasmogrine»"
   },
   {
    "objective": 14047,

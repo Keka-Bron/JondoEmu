@@ -2154,8 +2154,15 @@ namespace Jondo.Unity.Server.Managers
                 if (Revealed(step, objective, run)) return true;
 
                 var binding = Bindings.Of(id);
+
+                // If AfterObjectives is explicitely set, make sure all objectives are done before the current is reached
+                if (binding != null && binding.Kind != QuestBindingKind.Objectives
+                    && binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !doneElsewhere(before)))
+                    return false;
+
                 if (objective.MonsterId != 0 && binding?.Lost != true)
                     return !Handlers.QuestWatcher.BehindOtherWork(step, objective, run);
+                    
                 return binding != null
                        && (binding.Kind == QuestBindingKind.Gather || binding.Kind == QuestBindingKind.Beat)
                        && binding.AfterObjectives.All(before => run.Done.Contains(before) || doneElsewhere(before));
