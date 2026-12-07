@@ -18,8 +18,9 @@ namespace Jondo.Unity.Server.Handlers
     ///   server   jbs { f2: 406096900 }    with a prize
     ///   server   jbs { f3: 1 }            refused
     ///
-    /// f2 has the shape of an item identifier, so the prize's goes there. f3 is the refusal reason and
-    /// it is never used here: the machine does not run out.
+    /// f2 has the shape of an item identifier, so the prize's goes there. f3 is the refusal reason: the
+    /// machine does not run out here, so it only refuses when the server's settings turn it off
+    /// (<see cref="ServerSettings.HavenBagLottery"/>).
     ///
     /// After it the item goes to the bag, which is our business -- the real server delivers it by
     /// another road the capture does not get to show --, and the weight.
@@ -35,6 +36,16 @@ namespace Jondo.Unity.Server.Handlers
             await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                 ConnectionProtocol.Push(Op.Iwn, ConnectionProtocol.BuildElementInUse(
                     elementId, skillId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)));
+
+            // Turned off in the server's settings: the machine refuses, as the real one does once
+            // it has been used that day, and nothing comes out.
+            if (!ServerSettings.Current.HavenBagLottery)
+            {
+                Console.WriteLine("[Lottery] Off in the server's settings; the machine refuses.");
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
+                    ConnectionProtocol.Push(Op.Jbs, ConnectionProtocol.BuildLotteryRefused()));
+                return;
+            }
 
             var prize = Lottery.Draw(Jondo.Unity.Server.Network.SessionContext.State.CharacterId);
             if (prize == null)

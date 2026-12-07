@@ -60,7 +60,8 @@ internal sealed class ServerSettingsView : UserControl
             Number("MaxAp", null, s.MaxActionPoints, 0, 30, 1, "", v => s.MaxActionPoints = (int)v),
             Number("MaxMp", "CapHint", s.MaxMovementPoints, 0, 20, 1, "", v => s.MaxMovementPoints = (int)v),
             Toggle("NoEnergy", "NoEnergyHint", s.NoEnergyLoss, v => s.NoEnergyLoss = v),
-            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v));
+            Toggle("Hardcore", "HardcoreHint", s.Hardcore, v => s.Hardcore = v),
+            Toggle("Lottery", "LotteryHint", s.HavenBagLottery, v => s.HavenBagLottery = v));
         var startingBonuses = Card("StartingBonuses",
             Number("StartingKamas", "StartingKamasHint", s.StartingKamas, 0, 1_000_000_000L, 1, "", v => s.StartingKamas = (long)v),
             Number("StartingScrollStats", "StartingScrollStatsHint", s.StartingScrollStats, 0, 10_000, 1, "", v => s.StartingScrollStats = (int)v),

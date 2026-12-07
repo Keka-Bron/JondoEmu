@@ -995,6 +995,16 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildLotteryResult(long prizeUid)
             => Pb.New().Var(2, prizeUid).Build();
 
+        /// <summary>
+        /// The lottery machine says no (jbs): the reason in f3 and no prize. The capture of a refused
+        /// draw, for having already used it that day, carries f3: 1.
+        /// </summary>
+        public static byte[] BuildLotteryRefused(int reason = LotteryAlreadyUsed)
+            => Pb.New().Var(3, reason).Build();
+
+        /// <summary>The one refusal reason captured: the machine was already used that day.</summary>
+        public const int LotteryAlreadyUsed = 1;
+
         /// <summary>The chest closed (khd). In the capture it carries f3: 11.</summary>
         public static byte[] BuildStorageClosed() => Pb.New().Var(3, StorageCloseReason).Build();
 
