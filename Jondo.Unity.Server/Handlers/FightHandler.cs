@@ -11669,7 +11669,8 @@ namespace Jondo.Unity.Server.Handlers
             // And a spell a guide says the monster only gains while an enemy carries a state
             // (MonsterSpellGates): the Waddicts' Twagón, once somebody is in Chocomatose.
             bool Allowed(Managers.MonsterTactics.Spell s) => !refused.Contains(s.Id) && Managers.SpellCriteria.Allows(monster, s.Id, s.Grade)
-                                                             && Managers.MonsterSpellGates.Open(fight, monster, s.Id);
+                                                             && Managers.MonsterSpellGates.Open(fight, monster, s.Id)
+                                                             && Managers.MonsterBehaviours.MayCast(monster);
 
             for (int step = 0; step < TopeDeLanzamientosPorTurno; step++)
             {

@@ -222,6 +222,13 @@ namespace Jondo.Unity.World.Combat
         /// </summary>
         public const int DisableState = 952;
 
+        /// <summary>
+        /// "Cambia el comportamiento del monstruo": the row's value (or first die) names the
+        /// behaviour the monster keeps while it lasts -- the Osavora herds' Apático (31049) is 5,
+        /// Agresivo 1, En Pánico 2, Protector 6. See Managers.MonsterBehaviours.
+        /// </summary>
+        public const int MonsterBehaviour = 2188;
+
         /// <summary>Cast another spell. This is the one that makes triggers work.</summary>
         public const int CastSpell = 792;
 

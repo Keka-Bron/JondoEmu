@@ -6688,6 +6688,9 @@ namespace Jondo.Unity.Server.Managers
                 CaducaEnRonda = Caduca(efecto, ronda),
                 EmpiezaEnRonda = Empieza(efecto, ronda),
                 Apila = SeApila(efecto),
+                // A monster's behaviour (2188) is read back by the AI from the row's own numbers.
+                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.DiceNum : 0,
+                Valor = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.Value : 0,
             }, combate.SiguienteEmbrujo);
 
             return new Outcome
