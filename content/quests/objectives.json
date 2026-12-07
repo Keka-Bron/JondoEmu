@@ -15187,14 +15187,6 @@
    "afterObjectives": [14428]
   },
   {
-   "objective": 14431,
-   "quest": 2038,
-   "kind": "reply",
-   "why": "Bruce Quito (4616), back after Kobur: «Me hubiera gustado saber que uno de los niños se había fugado» (39685) opens the way to the fight. Dofus pour les noobs, «À la recherche de Crocoburio».",
-   "replies": [39685],
-   "afterObjectives": [14430]
-  },
-  {
    "objective": 14432,
    "quest": 2038,
    "kind": "beat",
