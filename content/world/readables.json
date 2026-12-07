@@ -823,6 +823,27 @@
    "document": 618,
    "why": "«Lee la transcripción de la profecía selotrop» (2120, 15937): the transcription the bibliomancy leaves, document 618. Dofus pour les noobs («Rêves translucides»): «Félicitations le sortilège a fonctionné et vous pouvez enfin lire correctement la suite des notes». INFERRED: the lectern 488059 (graphic 48817, cell 191) carries it; the guide names no element."
   },
-    {"map": 146146562, "element": 486831, "document": 389, "why": "The Historibúho Compendium (document 389, client documents data) of the museum's Hall of the Past: 1584 «Lee el compendio en el museo» (Dofus pour les noobs, «Les origines du mal»)."}
+    {"map": 146146562, "element": 486831, "document": 389, "why": "The Historibúho Compendium (document 389, client documents data) of the museum's Hall of the Past: 1584 «Lee el compendio en el museo» (Dofus pour les noobs, «Les origines du mal»)."},
+    {
+      "map": 154010374,
+      "element": 489417,
+      "views": [
+        {"skill": 311, "document": 442},
+        {"skill": 312, "document": 441},
+        {"skill": 314, "document": 443},
+        {"skill": 316, "document": 438}
+      ],
+      "why": "Dr Seezme's telescope at Incarnam's north edge [-1,-6] (graphic 42502, cell 234; objective 9824 of «Bird's-eye» asks to use it). Each sight is a skill of the client's SkillsDataRoot, element action 16: 311 «Look Towards Astrub», 312 «Sufokia», 314 «Nolifis Island», 316 «Moon Island»; each opens the client's fullscreen picture of that place (DocumentsDataRoot: 442 «Astrub», 441 «Sufokia», 443 «Nolifis Island», 438 «Moon Island»). Which sights this one offers: Gamosaurus, «Solution de la quête : Vu du ciel» (Matu Vuh: Moon, Grobe, Sufokia, Astrub). INFERRED: the order of the skills, and that the answer is the reading's iwn + kkt (no capture uses a telescope)."
+    },
+    {
+      "map": 154010113,
+      "element": 489418,
+      "views": [
+        {"skill": 310, "document": 439},
+        {"skill": 313, "document": 440},
+        {"skill": 315, "document": 444}
+      ],
+      "why": "Galilea's telescope over the lake, [-1,1] (graphic 32525, cell 369; objective 9826 of «Bird's-eye» asks to use it). Skills of the client's SkillsDataRoot, element action 16: 310 «Look Towards Sidimote», 313 «Frigost», 315 «Ohwymi»; pictures of its DocumentsDataRoot: 439 «Sidimote», 440 «Frigost Island», 444 «Ohwymi». Which sights this one offers: Gamosaurus, «Solution de la quête : Vu du ciel» (Galilea: Saharach, Frigost, Sidimote). INFERRED: the order of the skills, and that the answer is the reading's iwn + kkt (no capture uses a telescope)."
+    }
   ]
 }

@@ -67,7 +67,56 @@ namespace Jondo.Unity.World.Content
         /// the extra field Ankama's replies carry is on 184 of the 429 captured ones and almost
         /// none are quest replies — so it is said here, where a person writing the tree knows.
         /// </remarks>
-        public int StartsQuest { get; init; }
+        public int StartsQuest { get => _startsQuest; init => _startsQuest = value; }
+        private int _startsQuest;
+
+        /// <summary>
+        /// Quests this reply hands over one of, drawn at random among those the character may take
+        /// now («startsQuestOneOf»); none when none of them is open to him.
+        /// </summary>
+        /// <remarks>
+        /// Darwin Chester's «Me presento voluntario» gives one of his five hunts (1294-1298), and
+        /// Dofus pour les noobs says the hunt is random («il vous confiera au hasard l'une des cinq
+        /// quêtes de chasse qu'il propose»). Each hunt's own criterion asks that none of the others
+        /// is under way, and the fifth also wants 1309 finished, so the draw is only among the ones
+        /// whose start condition holds: a fixed pick or a reply per hunt would be a substitute.
+        /// </remarks>
+        public IReadOnlyList<int> StartsQuestOneOf { get => _startsQuestOneOf; init => _startsQuestOneOf = value; }
+        private IReadOnlyList<int> _startsQuestOneOf = Array.Empty<int>();
+
+        /// <summary>Every quest this reply can hand over: <see cref="StartsQuest"/> and <see cref="StartsQuestOneOf"/>.</summary>
+        public IEnumerable<int> QuestsItStarts()
+        {
+            if (StartsQuest != 0) yield return StartsQuest;
+            foreach (int quest in StartsQuestOneOf.Distinct())
+                if (quest != 0 && quest != StartsQuest) yield return quest;
+        }
+
+        /// <summary>
+        /// The quest this reply hands over to a character: <see cref="StartsQuest"/> as written, or,
+        /// for a «startsQuestOneOf» reply, one drawn at random among the quests
+        /// <paramref name="mayTake"/> allows; zero when it allows none.
+        /// </summary>
+        public int DrawQuest(Func<int, bool> mayTake, Random? random = null)
+        {
+            if (StartsQuestOneOf.Count == 0) return StartsQuest;
+            var open = QuestsItStarts().Where(mayTake).ToList();
+            if (open.Count == 0) return 0;
+            return open[(random ?? Random.Shared).Next(open.Count)];
+        }
+
+        /// <summary>
+        /// This same choice handing over <paramref name="quest"/> alone, as a plain «startsQuest»:
+        /// the draw of a «startsQuestOneOf» reply settled once, so that everything after it (the
+        /// start, the companions sharing it, an objective it does) sees one quest.
+        /// </summary>
+        public DialogueChoice Drawn(int quest)
+        {
+            var copy = (DialogueChoice)MemberwiseClone();
+            copy._startsQuest = quest;
+            copy._startsQuestOneOf = Array.Empty<int>();
+            return copy;
+        }
 
         /// <summary>True when the reply is for somebody who has already finished the quest.</summary>
         public bool AfterQuest { get; init; }
@@ -585,7 +634,8 @@ namespace Jondo.Unity.World.Content
         /// item to carry or hand over, a quest it starts or comes before, an interactive used.
         /// </summary>
         public bool Gated => Criterion.Length > 0 || MinLevel != 0 || BelowLevel != 0 || Holds != 0
-                             || Takes != 0 || TakesAll.Count > 0 || StartsQuest != 0 || BeforeQuest != 0
+                             || Takes != 0 || TakesAll.Count > 0 || StartsQuest != 0 || StartsQuestOneOf.Count > 0
+                             || BeforeQuest != 0
                              || AfterElement != 0 || BeforeElement != 0 || MarksBelow.Count > 0 || MarksReached.Count > 0;
 
         public override string ToString()
@@ -1269,6 +1319,7 @@ namespace Jondo.Unity.World.Content
                             Quest = (int)Number(choice, "quest"),
                             Step = (int)Number(choice, "step"),
                             StartsQuest = (int)Number(choice, "startsQuest"),
+                            StartsQuestOneOf = Numbers(choice, "startsQuestOneOf").Select(o => (int)o).ToArray(),
                             AfterObjective = (int)Number(choice, "afterObjective"),
                             AfterObjectives = Numbers(choice, "afterObjectives").Select(o => (int)o).ToArray(),
                             BeforeObjective = (int)Number(choice, "beforeObjective"),
@@ -1454,6 +1505,12 @@ namespace Jondo.Unity.World.Content
                             if (choice.Quest != 0) writer.WriteNumber("quest", choice.Quest);
                             if (choice.Step != 0) writer.WriteNumber("step", choice.Step);
                             if (choice.StartsQuest != 0) writer.WriteNumber("startsQuest", choice.StartsQuest);
+                            if (choice.StartsQuestOneOf.Count > 0)
+                            {
+                                writer.WriteStartArray("startsQuestOneOf");
+                                foreach (int q in choice.StartsQuestOneOf) writer.WriteNumberValue(q);
+                                writer.WriteEndArray();
+                            }
                             if (choice.AfterQuest) writer.WriteBoolean("afterQuest", true);
                             if (choice.AfterObjective != 0)
                                 writer.WriteNumber("afterObjective", choice.AfterObjective);
@@ -1744,7 +1801,7 @@ namespace Jondo.Unity.World.Content
             "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
-            "startsQuest", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
+            "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"
         };

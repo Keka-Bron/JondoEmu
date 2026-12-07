@@ -118,6 +118,9 @@ namespace Jondo.Unity.Tests.Content
             var tokens = new HashSet<string>();
             foreach (var key in QuestKeys)
                 if (IntOrNull(choice, key) is int q) tokens.Add("quest " + q);
+            // A reply that draws one of several quests serves each of them (Darwin Chester's hunts).
+            foreach (var q in Array(choice, "startsQuestOneOf"))
+                if (q.ValueKind == JsonValueKind.Number && q.TryGetInt32(out var drawn)) tokens.Add("quest " + drawn);
             foreach (var key in ObjectiveKeys)
                 if (IntOrNull(choice, key) is int o) tokens.Add("objective " + o);
             return tokens;

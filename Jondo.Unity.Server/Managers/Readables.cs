@@ -61,8 +61,37 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public int Type { get; init; }
 
+            /// <summary>
+            /// The sights of a spyglass, each offered by a skill of its own and opening its own
+            /// picture: Incarnam's two telescopes «Look Towards Astrub» (311) and the rest, each a
+            /// fullscreen document of the client's (442 «Astrub»). Empty for a plain reading.
+            /// </summary>
+            public View[] Views { get; init; } = System.Array.Empty<View>();
+
             public bool Asks => Question != 0 && Accept != 0;
+
+            /// <summary>
+            /// The sight a use picks by its skill instance: the instances run from the element's own
+            /// (<see cref="ViewInstance"/>), one per sight in the row's order. A lone sight is also
+            /// picked by an instance of zero, an absent proto3 field.
+            /// </summary>
+            public View? ViewFor(int elementId, int skillInstanceId)
+            {
+                if (skillInstanceId == 0 && Views.Length == 1) return Views[0];
+                for (int i = 0; i < Views.Length; i++)
+                    if (ViewInstance(elementId, i) == skillInstanceId) return Views[i];
+                return null;
+            }
         }
+
+        /// <summary>One sight of a spyglass: the skill it is offered with and the document it opens.</summary>
+        public readonly record struct View(int Skill, int Document);
+
+        /// <summary>
+        /// The skill instance of a spyglass's sight: the element's own, then the next ones, as the
+        /// registry gives an element with several skills its contiguous instances.
+        /// </summary>
+        public static int ViewInstance(int elementId, int index) => Interactives.SkillInstanceOf(elementId) + index;
 
         /// <summary>
         /// Swapped whole on a reload, never changed in place: maps being built read it from other
@@ -147,11 +176,22 @@ namespace Jondo.Unity.Server.Managers
                         foreach (var version in versions.EnumerateArray())
                             if (version.TryGetInt32(out int d) && d > 0) documents.Add(d);
 
-                    if (element == 0 || (document == 0 && documents.Count == 0)) continue;
+                    var views = new List<View>();
+                    if (row.TryGetProperty("views", out var sights) && sights.ValueKind == JsonValueKind.Array)
+                        foreach (var sight in sights.EnumerateArray())
+                        {
+                            if (sight.ValueKind != JsonValueKind.Object) continue;
+                            int skill = (int)Number(sight, "skill");
+                            int shows = (int)Number(sight, "document");
+                            if (skill > 0 && shows > 0) views.Add(new View(skill, shows));
+                        }
+
+                    if (element == 0 || (document == 0 && documents.Count == 0 && views.Count == 0)) continue;
                     into[(map, element)] = new Readable
                     {
-                        Document = document != 0 ? document : documents[0],
+                        Document = document != 0 ? document : documents.Count > 0 ? documents[0] : views[0].Document,
                         Documents = documents.ToArray(),
+                        Views = views.ToArray(),
                         Question = (int)Number(row, "question"),
                         Accept = (int)Number(row, "accept"),
                         Decline = (int)Number(row, "decline"),

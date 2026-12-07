@@ -1056,6 +1056,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static bool ItsQuestIsOpenToHim(Jondo.Unity.World.Content.DialogueChoice choice)
         {
+            // A reply that draws one of several quests is open while any of them is: Darwin
+            // Chester's volunteer reply, hidden once none of his five hunts can be taken.
+            if (choice.StartsQuestOneOf.Count > 0) return choice.DrawQuest(Managers.Quests.MayTake) != 0;
             int quest = choice.StartsQuest != 0 ? choice.StartsQuest : choice.BeforeQuest;
             if (quest == 0) return true;
             var diario = SessionContext.State.Quests;
@@ -1424,6 +1427,8 @@ namespace Jondo.Unity.Server.Handlers
                 // And the quest it hands over, first: the prince of Wey's «À votre service» starts
                 // «Le Pwince Monseigneuw» and the fight against the fat tofu at once, and the fight's
                 // first objective has to be in hand when the fight ends.
+                if (fightChoice != null && fightChoice.StartsQuestOneOf.Count > 0)
+                    fightChoice = fightChoice.Drawn(fightChoice.DrawQuest(Managers.Quests.MayTake));
                 if (fightChoice != null && fightChoice.StartsQuest != 0)
                     await Managers.Quests.StartAsync(session, fightChoice.StartsQuest);
                 // Or the quest it ends there and then, with nothing paid: Gobatchef's goblins called
@@ -1615,6 +1620,15 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[NPC] Reply {reply} is not offered on line {frase!.Message} to this character; ignored.");
                 await CloseAsync(stream);
                 return;
+            }
+
+            // A reply that hands over one of several quests draws it now, among those this character
+            // may take, and goes on as if it named that one: Darwin Chester's random hunt.
+            if (elegidaAhora != null && elegidaAhora.StartsQuestOneOf.Count > 0)
+            {
+                int drawn = elegidaAhora.DrawQuest(Managers.Quests.MayTake);
+                Console.WriteLine($"[NPC] Reply {reply} draws quest {drawn} out of {string.Join(",", elegidaAhora.StartsQuestOneOf)}.");
+                elegidaAhora = elegidaAhora.Drawn(drawn);
             }
 
             // Is it the answer that accepts an offer that was read? Then there is no NPC involved:

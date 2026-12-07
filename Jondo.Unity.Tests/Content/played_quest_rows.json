@@ -2058,6 +2058,11 @@
   {"file":"npcs/dialogues.json","npc":1387,"map":0,"opening":8319},
   {"file":"npcs/dialogues.json","npc":1387,"map":0,"opening":8320}
   ],
+  "680": [
+  {"file":"npcs/dialogues.json","npc":1281,"map":0,"opening":8449},
+  {"file":"npcs/dialogues.json","npc":1281,"map":0,"line":8240,"reply":8457},
+  {"file":"npcs/dialogues.json","npc":1281,"map":0,"line":8449,"reply":8458}
+  ],
   "681": [
   {"file":"npcs/dialogues.json","npc":58,"map":0,"line":39,"reply":8349},
   {"file":"npcs/dialogues.json","npc":58,"map":0,"line":8506,"reply":8551},
@@ -3065,6 +3070,21 @@
   {"file":"npcs/spawns.json","npc":1922,"map":192675842,"cell":344,"_list":"spawns"}
   ],
   "1294": [
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":81655},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":16808},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":59687,"reply":81653}
+  ],
+  "1295": [
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":81655},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":16808},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":59687,"reply":81653}
+  ],
+  "1296": [
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":81655},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":16808},
+  {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":59687,"reply":81653}
+  ],
+  "1297": [
   {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":81655},
   {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":14378,"reply":16808},
   {"file":"npcs/dialogues.json","npc":2000,"map":108791296,"line":59687,"reply":81653}

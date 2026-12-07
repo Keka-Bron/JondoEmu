@@ -17,6 +17,8 @@
     "",
     "  startsQuest  this reply hands that quest over. Not the same as `quest`: this one is how a",
     "               quest begins, so it is offered to somebody who has NOT got it.",
+    "  startsQuestOneOf  a list: the reply hands over ONE of them, drawn at random among those whose",
+    "               start condition holds for the character (none if none does): Darwin Chester's hunts.",
     "  quest        only offered while that quest is under way.",
     "  step         and only while it is on that step.",
     "  afterQuest   only offered once the quest is finished.",
@@ -117317,14 +117319,18 @@
         {
           "message": 14378,
           "choices": [
-            { "reply": 81655, "next": 59687, "criterion": "Qf=626&PL>179&Qa!1294" },
-            { "reply": 16808, "quest": 1294, "completes": 7154, "params": [[30, 7154]], "criterion": "Qa=1294&PO>14136,49" }
+            { "reply": 81655, "next": 59687, "criterion": "Qf=626&PL>179&Qa!1294&Qa!1295&Qa!1296&Qa!1297&Qa!1298" },
+            { "reply": 16808, "quest": 1294, "completes": 7154, "params": [[30, 7154]], "criterion": "Qa=1294&PO>14136,49" },
+            { "reply": 16808, "quest": 1295, "completes": 7155, "params": [[30, 7155]], "criterion": "Qa=1295&PO>14137,49" },
+            { "reply": 16808, "quest": 1296, "completes": 7156, "params": [[30, 7156]], "criterion": "Qa=1296&PO>14138,49" },
+            { "reply": 16808, "quest": 1297, "completes": 7157, "params": [[30, 7157]], "criterion": "Qa=1297&PO>14139,49" },
+            { "reply": 16808, "quest": 1298, "completes": 7158, "params": [[30, 7158]], "criterion": "Qa=1298&PO>14140,49" }
           ]
         },
         {
           "message": 59687,
           "choices": [
-            { "reply": 81653, "next": 59690, "startsQuest": 1294, "params": [[34, 1294]] }
+            { "reply": 81653, "next": 59690, "startsQuestOneOf": [1294, 1295, 1296, 1297, 1298] }
           ]
         },
         {
@@ -117334,7 +117340,7 @@
           ]
         }
       ],
-      "why": "«El quinto elemento» (1294): Darwin Chester at the Harebourg castle gate. Greeting 14378; «¿Quién se ocupa de la caza?» (81655) gets 59687; «Me presento voluntario» (81653) starts the quest with 59690 (kill 50, loot on their corpses); «Darle los materiales...» (16808) hands over 50 of item 14136 (taken) for objective 7154. Dofus pour les noobs («Le cinquième élément»). Message order INFERRED. «El quinto elemento» (1294): Darwin Chester at the Harebourg castle gate. Greeting 14378; «¿Quién se ocupa de la caza?» (81655) gets 59687; «Me presento voluntario» (81653) starts the quest with 59690 (kill 50, loot on their corpses); «Darle los materiales...» (16808) hands over 50 of item 14136 (taken) for objective 7154. Dofus pour les noobs («Le cinquième élément»). Message order INFERRED."
+      "why": "Darwin Chester at the Harebourg castle gate gives the five hunts 1294-1298 («El quinto elemento», «Quedarse planchado», «Chaquetón negro», «Lata de conserva», «Siniestrado»). Greeting 14378; «¿Quién se ocupa de la caza?» (81655) gets 59687 while no hunt is under way; «Me presento voluntario» (81653) starts ONE hunt drawn at random among those whose criterion holds (startsQuestOneOf) and gets 59690 (kill 50, loot on their corpses); «Darle los materiales...» (16808) hands over 50 of the hunt's item (14136..14140) for its objective (7154..7158), the objective taking the items. Dofus pour les noobs («Le cinquième élément», «Pousse mousse»: the hunt is random). Message order INFERRED from the 3.6 client ids."
     },
     {
       "npc": 780,

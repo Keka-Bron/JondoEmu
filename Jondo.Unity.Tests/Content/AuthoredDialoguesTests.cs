@@ -152,27 +152,28 @@ namespace Jondo.Unity.Tests.Content
                 {
                     foreach (var choice in line.Choices)
                     {
-                        if (choice.StartsQuest == 0) continue;
-
-                        var quest = book.Of(choice.StartsQuest);
-                        if (quest == null)
+                        foreach (int started in choice.QuestsItStarts())
                         {
-                            wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +
-                                      $"{choice.StartsQuest}, which is not in the catalogue");
-                            continue;
-                        }
+                            var quest = book.Of(started);
+                            if (quest == null)
+                            {
+                                wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +
+                                          $"{started}, which is not in the catalogue");
+                                continue;
+                            }
 
-                        if (quest.Givers.Count == 0) continue;
+                            if (quest.Givers.Count == 0) continue;
 
-                        // A giver standing on the same map is the same scene, not another quest's
-                        // page: the catalogue names Volkaragnar 3922 for 2037 at his forge, while the
-                        // replies that hand it over (39477, 39480) are in the template of 3923 there.
-                        bool his = quest.Givers.Any(g => g.NpcId == tree.NpcId
-                                                        || (tree.MapId != 0 && g.MapId == tree.MapId));
-                        if (!his)
-                        {
-                            wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +
-                                      $"{choice.StartsQuest} \"{quest.Name}\", which that NPC does not give");
+                            // A giver standing on the same map is the same scene, not another quest's
+                            // page: the catalogue names Volkaragnar 3922 for 2037 at his forge, while the
+                            // replies that hand it over (39477, 39480) are in the template of 3923 there.
+                            bool his = quest.Givers.Any(g => g.NpcId == tree.NpcId
+                                                            || (tree.MapId != 0 && g.MapId == tree.MapId));
+                            if (!his)
+                            {
+                                wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +
+                                          $"{started} \"{quest.Name}\", which that NPC does not give");
+                            }
                         }
                     }
                 }
@@ -204,14 +205,16 @@ namespace Jondo.Unity.Tests.Content
                 {
                     foreach (var choice in line.Choices)
                     {
-                        if (choice.StartsQuest == 0) continue;
-                        if (!handedOn.TryGetValue(choice.StartsQuest, out var lines))
-                            handedOn[choice.StartsQuest] = lines = new List<long>();
-                        lines.Add(line.Message);
-                        // The old quests' declared line is the one said once it is accepted:
-                        // Monabella's «Gracias por querer ayudar a una pobre cortesana» follows the
-                        // reply that hands «La belle ermite» over.
-                        if (choice.Next != 0) lines.Add(choice.Next);
+                        foreach (int started in choice.QuestsItStarts())
+                        {
+                            if (!handedOn.TryGetValue(started, out var lines))
+                                handedOn[started] = lines = new List<long>();
+                            lines.Add(line.Message);
+                            // The old quests' declared line is the one said once it is accepted:
+                            // Monabella's «Gracias por querer ayudar a una pobre cortesana» follows the
+                            // reply that hands «La belle ermite» over.
+                            if (choice.Next != 0) lines.Add(choice.Next);
+                        }
                     }
                 }
 
@@ -272,7 +275,7 @@ namespace Jondo.Unity.Tests.Content
                 if (line == null) continue;
                 foreach (var choice in line.Choices)
                 {
-                    if (choice.StartsQuest != 0 && message != from && handing.Contains(message)) return true;
+                    if (choice.QuestsItStarts().Any() && message != from && handing.Contains(message)) return true;
                     if (choice.Next != 0) queue.Enqueue(choice.Next);
                 }
             }
@@ -321,7 +324,7 @@ namespace Jondo.Unity.Tests.Content
                 {
                     foreach (var choice in line.Choices)
                     {
-                        if (choice.StartsQuest != 0) marked.Add(choice.StartsQuest);
+                        marked.UnionWith(choice.QuestsItStarts());
                     }
                 }
 

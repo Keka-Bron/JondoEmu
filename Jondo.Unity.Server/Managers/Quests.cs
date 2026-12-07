@@ -2359,7 +2359,7 @@ namespace Jondo.Unity.Server.Managers
                 if (!seen.Add(line.Message)) continue;
                 foreach (var choice in line.Choices)
                 {
-                    if (choice.StartsQuest != 0) found.Add(choice.StartsQuest);
+                    found.UnionWith(choice.QuestsItStarts());
                     if (!choice.Ends && tree.Line(choice.Next) is { } next) queue.Enqueue(next);
                 }
             }
@@ -2461,9 +2461,9 @@ namespace Jondo.Unity.Server.Managers
                 {
                     foreach (var choice in line.Choices)
                     {
-                        if (choice.StartsQuest != 0 && !offers.Contains(choice.StartsQuest))
+                        foreach (int started in choice.QuestsItStarts())
                         {
-                            offers.Add(choice.StartsQuest);
+                            if (!offers.Contains(started)) offers.Add(started);
                         }
                     }
                 }
@@ -2509,7 +2509,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     foreach (var choice in line.Choices)
                     {
-                        if (choice.StartsQuest == questId) return true;
+                        if (choice.QuestsItStarts().Contains(questId)) return true;
                     }
                 }
 

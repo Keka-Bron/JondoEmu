@@ -66,6 +66,25 @@ namespace Jondo.Unity.Server.Handlers
             // Is it something to be read? It goes before quests because a notice is not an
             // objective: the tavern's job offer does not appear in any step of the quest it opens,
             // and it still has to be shown.
+            // A spyglass: the sight its skill names, in use with that skill and then its picture, as
+            // any reading. The quest that asks for it to be used («Use Dr Seezme's telescope») hears
+            // the click after the sight is shown.
+            if (lectura is { Views.Length: > 0 })
+            {
+                var view = lectura.ViewFor(elementId, skillInstanceId);
+                if (view == null)
+                {
+                    Console.WriteLine($"[Readables] Element {elementId} of {mapId} has no sight for instance {skillInstanceId}.");
+                    return;
+                }
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Iwn,
+                    ConnectionProtocol.BuildElementInUse(elementId, view.Value.Skill, SessionContext.State.CharacterId)));
+                await ReadingItemHandler.OpenAsync(stream, view.Value.Document);
+                Console.WriteLine($"[Readables] Element {elementId} of {mapId} shows document {view.Value.Document} (skill {view.Value.Skill}).");
+                await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId);
+                return;
+            }
+
             if (lectura != null)
             {
                 // In use by whoever reads it, then the document: iwn and kkt, the order of every
