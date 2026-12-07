@@ -13179,6 +13179,14 @@
       "orientation": 1,
       "criterion": "Qa=644&Qo<3923",
       "why": "Maho tse tungelado, the gélifux chief the convoy's attackers answer to («Parlez au Maho Tsétougivré», Dofus pour les noobs «Le convoi, le sage aussi»); there while 644 asks for the fight. Cell INFERRED (where a gélifux group of the map stands)."
+    },
+    {
+      "map": 192937992,
+      "npc": 4370,
+      "cell": 262,
+      "orientation": 3,
+      "criterion": "Qf!2005&Qo<13796",
+      "why": "Mega Jug'Onh, who sends the character against the strongest monsters (2005 «La vuelta al mundo»), in the peasants' workshop [7,-24] until the Famished Sunflower's Barn is left (13796). INFERRED cell. Dofus pour les noobs, «Le tour du monde»."
     }
   ]
 }

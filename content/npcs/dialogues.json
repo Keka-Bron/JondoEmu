@@ -88,7 +88,99 @@
       "why": "PortailIncarnam.pcapng, frames 106-125: click portal actor -20001 (template 4398); question 30637, reply 36979; question 30638, reply 36977 closes the dialogue and loads Astrub 192416776. The destination cell remains configured in interactives/teleports.json. Whoever is on «Destino Astrub» and has seen Master Anemó gets the portal's other opening, 30636, with «Sí, quiero ir a Astrub.» (36980) through the same passage."
     },
   {"npc": 2180, "map": 118229250, "opening": 16342, "lines": [{"message": 16342, "choices": [{"reply": 19439, "next": 16343}]}, {"message": 16343, "choices": [{"reply": 19438, "next": 16344}]}, {"message": 16344, "choices": [{"reply": 19437, "next": 16345}]}, {"message": 16345, "choices": [{"reply": 19436, "next": 16346}]}, {"message": 16346, "choices": [{"reply": 19435, "next": 16347}]}, {"message": 16347, "choices": [{"reply": 19434, "teachesEmote": 29, "next": 16348}]}, {"message": 16348, "choices": []}], "_byHand": true, "why": "Shaca backstage at Dramak's Theatre: each line has the one reply the client ships for it, in the order the text follows (her question, the dagger, her story, the new hand, the poor show, the lesson); following her instructions teaches the Juggle emote, 29."},
-  {"npc": 2345, "map": 0, "opening": 59923, "lines": [{"message": 59923, "choices": [{"reply": 82197, "startsQuest": 2539, "next": 59925}, {"reply": 82220, "startsQuest": 2538, "next": 59937}, {"reply": 82222, "startsQuest": 2540, "next": 59938}, {"reply": 82224, "startsQuest": 2541, "next": 59939}, {"reply": 82226, "startsQuest": 2542, "next": 59940}, {"reply": 82228, "startsQuest": 2543, "next": 59941}, {"reply": 82203, "next": 59928}, {"reply": 82212, "next": 59927}, {"reply": 82206, "next": 59930}, {"reply": 82207, "next": 59931}, {"reply": 82199}]}, {"message": 59925, "choices": [{"reply": 82196}]}, {"message": 59937, "choices": [{"reply": 82219}]}, {"message": 59938, "choices": [{"reply": 82221}]}, {"message": 59939, "choices": [{"reply": 82223}]}, {"message": 59940, "choices": [{"reply": 82225}]}, {"message": 59941, "choices": [{"reply": 82227}]}, {"message": 59928, "choices": [{"reply": 82201, "next": 59929}, {"reply": 82205}]}, {"message": 59927, "choices": [{"reply": 82209, "next": 59929}, {"reply": 82210}]}, {"message": 59929, "choices": [{"reply": 82200}, {"reply": 82202}]}, {"message": 59930, "choices": [{"reply": 82216}]}, {"message": 59931, "choices": [{"reply": 82218}]}], "_byHand": true},
+  {
+      "npc": 2345,
+      "map": 0,
+      "opening": 59923,
+      "_byHand": true,
+      "lines": [
+        {
+          "message": 59923,
+          "choices": [
+            { "reply": 82197, "startsQuest": 2539, "next": 59925 },
+            { "reply": 82220, "startsQuest": 2538, "next": 59937 },
+            { "reply": 82222, "startsQuest": 2540, "next": 59938 },
+            { "reply": 82224, "startsQuest": 2541, "next": 59939 },
+            { "reply": 82226, "startsQuest": 2542, "next": 59940 },
+            { "reply": 82228, "startsQuest": 2543, "next": 59941 },
+            { "reply": 82203, "next": 59928 },
+            { "reply": 82212, "next": 59927 },
+            { "reply": 82206, "next": 59930, "quest": 1483, "completes": 8341, "params": [[30, 8341]], "afterObjective": 8340 },
+            { "reply": 82207, "next": 59931 },
+            { "reply": 82199 }
+          ]
+        },
+        {
+          "message": 59925,
+          "choices": [
+            { "reply": 82196 }
+          ]
+        },
+        {
+          "message": 59937,
+          "choices": [
+            { "reply": 82219 }
+          ]
+        },
+        {
+          "message": 59938,
+          "choices": [
+            { "reply": 82221 }
+          ]
+        },
+        {
+          "message": 59939,
+          "choices": [
+            { "reply": 82223 }
+          ]
+        },
+        {
+          "message": 59940,
+          "choices": [
+            { "reply": 82225 }
+          ]
+        },
+        {
+          "message": 59941,
+          "choices": [
+            { "reply": 82227 }
+          ]
+        },
+        {
+          "message": 59928,
+          "choices": [
+            { "reply": 82201, "next": 59929, "startsQuest": 1483, "params": [[34, 1483]], "criterion": "Qf!1483&Qa!1483&PL>19" },
+            { "reply": 82205 }
+          ]
+        },
+        {
+          "message": 59927,
+          "choices": [
+            { "reply": 82209, "next": 59929, "startsQuest": 1483, "params": [[34, 1483]], "criterion": "Qf!1483&Qa!1483&PL>19" },
+            { "reply": 82210 }
+          ]
+        },
+        {
+          "message": 59929,
+          "choices": [
+            { "reply": 82200 },
+            { "reply": 82202 }
+          ]
+        },
+        {
+          "message": 59930,
+          "choices": [
+            { "reply": 82216 }
+          ]
+        },
+        {
+          "message": 59931,
+          "choices": [
+            { "reply": 82218 }
+          ]
+        }
+      ]
+    },
   {
       "npc": 4355,
       "map": 0,
@@ -45992,7 +46084,8 @@
       "opening": 7593,
       "openings": [
         { "after": 2484, "message": 7599 },
-        { "quest": 2484, "message": 7601 }
+        { "quest": 2484, "message": 7601 },
+        { "quest": 494, "message": 7601 }
       ],
       "lines": [
         {
@@ -46033,6 +46126,7 @@
           "choices": [
             { "reply": 70388 },
             { "reply": 70392, "quest": 2484, "next": 7598, "completes": 18913, "params": [[30, 18913]] },
+            { "reply": 70392, "quest": 494, "next": 7598, "completes": 3532, "params": [[30, 3532]] },
             { "reply": 70389 }
           ]
         },
@@ -46045,6 +46139,7 @@
         {
           "message": 7599,
           "choices": [
+            { "reply": 7602, "startsQuest": 494, "params": [[34, 494]], "next": 7597, "criterion": "Qf=2484&Qf!494&Qa!494" },
             { "reply": 7603 }
           ]
         },
@@ -61011,6 +61106,10 @@
       "npc": 1577,
       "map": 0,
       "opening": 11439,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "quest": 896, "objective": 5525, "message": 11444, "pending": 5526 }
+      ],
       "lines": [
         {
           "message": 11439,
@@ -61019,11 +61118,39 @@
             { "reply": 12707, "next": 11441 }
           ]
         },
-        { "message": 11440, "choices": [] },
-        { "message": 11441, "choices": [] }
+        {
+          "message": 11440,
+          "choices": []
+        },
+        {
+          "message": 11441,
+          "choices": [
+            { "reply": 12717, "next": 11445 }
+          ]
+        },
+        {
+          "message": 11445,
+          "choices": [
+            { "reply": 12709, "startsQuest": 896, "params": [[34, 896]], "next": 30451, "criterion": "Qf!896&Qa!896&PL>19" },
+            { "reply": 12710 }
+          ]
+        },
+        {
+          "message": 30451,
+          "choices": []
+        },
+        {
+          "message": 11444,
+          "choices": [
+            { "reply": 12718, "quest": 896, "completes": 5526, "params": [[30, 5526]], "next": 11446, "afterObjective": 5525 }
+          ]
+        },
+        {
+          "message": 11446,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
     },
   {
       "npc": 540,
@@ -61265,6 +61392,7 @@
       "npc": 2354,
       "map": 0,
       "opening": 17479,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 17479,
@@ -61275,22 +61403,69 @@
         {
           "message": 17481,
           "choices": [
-            { "reply": 20934 }
+            { "reply": 20934 },
+            { "reply": 20933, "startsQuest": 1482, "params": [[34, 1482]], "criterion": "Qf!1482&Qa!1482" }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way."
     },
   {
       "npc": 4370,
       "map": 0,
       "opening": 30437,
-      "lines": [
-        { "message": 30437, "choices": [] }
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "quest": 2005, "objective": 13796, "message": 30443, "pending": 13797 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 30437,
+          "choices": [
+            { "reply": 36701, "next": 30438 }
+          ]
+        },
+        {
+          "message": 30438,
+          "choices": [
+            { "reply": 36700, "next": 30439, "criterion": "Qf!2005&Qa!2005&PL>14" },
+            { "reply": 36697, "next": 30442 }
+          ]
+        },
+        {
+          "message": 30439,
+          "choices": [
+            { "reply": 36699, "next": 30440 }
+          ]
+        },
+        {
+          "message": 30440,
+          "choices": [
+            { "reply": 36698, "startsQuest": 2005, "params": [[34, 2005]], "next": 30441, "criterion": "Qf!2005&Qa!2005&PL>14" }
+          ]
+        },
+        {
+          "message": 30441,
+          "choices": [
+            { "reply": 36696 }
+          ]
+        },
+        {
+          "message": 30442,
+          "choices": []
+        },
+        {
+          "message": 30443,
+          "choices": [
+            { "reply": 36703, "quest": 2005, "completes": 13797, "params": [[30, 13797]], "next": 30444, "afterObjective": 13796 }
+          ]
+        },
+        {
+          "message": 30444,
+          "choices": []
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde»."
     },
   {
       "npc": 465,
@@ -117107,6 +117282,94 @@
         }
       ],
       "why": "«El convoy y el sinvengo» (644): «Luchar contra los gélifux.» (7991) starts the fight (npc_fights.json). «El convoy y el sinvengo» (644): «Luchar contra los gélifux.» (7991) starts the fight (npc_fights.json)."
+    },
+    {
+      "npc": 1280,
+      "map": 0,
+      "opening": 7880,
+      "openings": [
+        { "quest": 584, "step": 1161, "message": 7881 }
+      ],
+      "lines": [
+        {
+          "message": 7880,
+          "choices": [
+            { "reply": 7893, "next": 7881, "criterion": "Qf=582&Qa!584&PO!11277" },
+            { "reply": 7846 }
+          ]
+        },
+        {
+          "message": 7881,
+          "choices": [
+            { "reply": 7894, "next": 7880, "startsQuest": 584, "params": [[34, 584]], "criterion": "Qa!584" },
+            { "reply": 7896, "next": 7880, "quest": 584, "completes": 3805, "params": [[30, 3805]], "holds": 11106, "holdsCount": 1, "criterion": "Qa=584" },
+            { "reply": 7895 }
+          ]
+        }
+      ],
+      "why": "Agnès Pahp (1280) on the frozen lake [-63,-58]: «Adopción efímera» (584, Dofus pour les noobs, «Adoption éphémère» (584)): her plans for the abandoned animals (7880), «¿Qué vas a hacer mientras tanto?» (7893) -> the offer of an orphan pekegüino for an inverluza (7881, the step's own dialog); «Voy a buscar inverluzas.» (7894) starts the quest; handing the fish 11106 over with «Vale.» (7896) ticks 3805 and the reward 239 (the pekegüino 11277) follows. Reply order of 7894/7896 is INFERRED from the texts (her template has no dedicated hand-over reply). The tree replaces her whole talk: quest 595's step lines (8548, 8557, 8576) are not served yet. Agnès Pahp (1280) on the frozen lake [-63,-58]: «Adopción efímera» (584, Dofus pour les noobs, «Adoption éphémère» (584)): her plans for the abandoned animals (7880), «¿Qué vas a hacer mientras tanto?» (7893) -> the offer of an orphan pekegüino for an inverluza (7881, the step's own dialog); «Voy a buscar inverluzas.» (7894) starts the quest; handing the fish 11106 over with «Vale.» (7896) ticks 3805 and the reward 239 (the pekegüino 11277) follows. Reply order of 7894/7896 is INFERRED from the texts (her template has no dedicated hand-over reply). The tree replaces her whole talk: quest 595's step lines (8548, 8557, 8576) are not served yet."
+    },
+    {
+      "npc": 2000,
+      "map": 108791296,
+      "opening": 14378,
+      "lines": [
+        {
+          "message": 14378,
+          "choices": [
+            { "reply": 81655, "next": 59687, "criterion": "Qf=626&PL>179&Qa!1294" },
+            { "reply": 16808, "quest": 1294, "completes": 7154, "params": [[30, 7154]], "criterion": "Qa=1294&PO>14136,49" }
+          ]
+        },
+        {
+          "message": 59687,
+          "choices": [
+            { "reply": 81653, "next": 59690, "startsQuest": 1294, "params": [[34, 1294]] }
+          ]
+        },
+        {
+          "message": 59690,
+          "choices": [
+            { "reply": 81654 }
+          ]
+        }
+      ],
+      "why": "«El quinto elemento» (1294): Darwin Chester at the Harebourg castle gate. Greeting 14378; «¿Quién se ocupa de la caza?» (81655) gets 59687; «Me presento voluntario» (81653) starts the quest with 59690 (kill 50, loot on their corpses); «Darle los materiales...» (16808) hands over 50 of item 14136 (taken) for objective 7154. Dofus pour les noobs («Le cinquième élément»). Message order INFERRED. «El quinto elemento» (1294): Darwin Chester at the Harebourg castle gate. Greeting 14378; «¿Quién se ocupa de la caza?» (81655) gets 59687; «Me presento voluntario» (81653) starts the quest with 59690 (kill 50, loot on their corpses); «Darle los materiales...» (16808) hands over 50 of item 14136 (taken) for objective 7154. Dofus pour les noobs («Le cinquième élément»). Message order INFERRED."
+    },
+    {
+      "npc": 780,
+      "map": 190318594,
+      "opening": 13770,
+      "lines": [
+        {
+          "message": 13770,
+          "choices": [
+            { "reply": 15920 }
+          ]
+        }
+      ],
+      "why": "Mawy in the Famished Sunflower's Barn exit room: 13770 after the boss, «Salir.» leaves (dungeon_exits.json). Mawy in the Famished Sunflower's Barn exit room: 13770 after the boss, «Salir.» leaves (dungeon_exits.json)."
+    },
+    {
+      "npc": 798,
+      "map": 193730560,
+      "opening": 3290,
+      "lines": [
+        {
+          "message": 3290,
+          "choices": [
+            { "reply": 2945, "next": 3291 },
+            { "reply": 2946 }
+          ]
+        },
+        {
+          "message": 3291,
+          "choices": [
+            { "reply": 2946 }
+          ]
+        }
+      ],
+      "why": "Yglu in the Sandy Castle exit room: 3290 after Mob the Sponge, «Dejarte llevar» hears his 3291, «Salir corriendo» (2946) leaves (dungeon_exits.json). Yglu in the Sandy Castle exit room: 3290 after Mob the Sponge, «Dejarte llevar» hears his 3291, «Salir corriendo» (2946) leaves (dungeon_exits.json)."
     }
   ]
 }

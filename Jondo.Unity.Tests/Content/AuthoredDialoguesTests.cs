@@ -242,7 +242,8 @@ namespace Jondo.Unity.Tests.Content
         /// step names the Twelve's 30471, while 3.6 gives the class its own, 51447 «como forjalanza
         /// no entras en esta categoría».
         /// </summary>
-        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447 };
+        // «Mazmorra veraniega» (896) names 11444, and Penelop says 11445, a line with the same text.
+        private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445 };
 
         /// <summary>
         /// Quests whose declared line sits on a branch the tree does not author yet. «La proie des

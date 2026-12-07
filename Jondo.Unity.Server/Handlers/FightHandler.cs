@@ -12135,7 +12135,11 @@ namespace Jondo.Unity.Server.Handlers
         /// the spirit, and they spent it on the empty cells round them before walking up; row by
         /// row it is worth the lives it takes, so they walk up first. A sub-cast beside the kill
         /// does not change that: the Hungry Sunflower's Atiborramiento (28837) eats the enemy at
-        /// his contact and casts its second grade, a shield and MP, on himself.
+        /// his contact and casts its second grade, a shield and MP, on himself. The kill may name
+        /// only some of the enemies: Kordis's Carnivora (1961) kills an enemy summon («J») within
+        /// six cells and puts him in his glyph phase (64) -- «OS une invocation à 6PO maximum»,
+        /// Dofus pour les noobs, quest 603. Read as «A» only, it was weighed as a mechanic worth
+        /// nothing, he never cast it, and his white glyph never came.
         /// </summary>
         internal static bool KillsEnemiesOnly(int spell, int grade)
         {
@@ -12143,7 +12147,8 @@ namespace Jondo.Unity.Server.Handlers
                 .Where(e => !Managers.EffectEngine.EsMarcadorDeGuion(e.EffectId) && !e.ForClientOnly)
                 .ToList();
             bool Kills(Managers.SpellEffect e) => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Kill
-                                       && HasMask(e.TargetMask ?? "", "A") && !HasMask(e.TargetMask ?? "", "a")
+                                       && (HasMask(e.TargetMask ?? "", "A") && !HasMask(e.TargetMask ?? "", "a")
+                                           || NamesEnemiesOnly(e.TargetMask ?? ""))
                                        && string.Equals(e.Triggers ?? "I", Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase);
             // What the caster gives himself beside the kill -- Zampavoro's Zampada (6077) heals him and
             // gives him a movement point -- is the kill's reward and does not make it a mechanic:
@@ -12195,6 +12200,24 @@ namespace Jondo.Unity.Server.Handlers
             return working.Count > 0
                    && working.All(e => e.EffectId == Jondo.Unity.World.Combat.EffectSupport.Visibility
                                        && NamesItsSideOnly(e.TargetMask ?? ""));
+        }
+
+        /// <summary>
+        /// Whether a mask names somebody of the other side -- an uppercase class, «A», «J», «L» --
+        /// and nobody of the caster's, a lowercase one. «c» and «C» are the caster; longer parts
+        /// are conditions on whoever the classes name.
+        /// </summary>
+        private static bool NamesEnemiesOnly(string mask)
+        {
+            bool enemy = false;
+            foreach (var raw in mask.Split(','))
+            {
+                string part = raw.Trim();
+                if (part.Length != 1 || part is "c" or "C") continue;
+                if (!char.IsUpper(part[0])) return false;
+                enemy = true;
+            }
+            return enemy;
         }
 
         /// <summary>
