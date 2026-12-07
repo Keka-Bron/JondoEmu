@@ -426,3 +426,7 @@ win. Final weapon and reward 9263 x10 not yet validated; no count change.
 All 24 distinct catalogue quest IDs have persisted completion on Tebesvalidation:
 1858=1796590304, 1859=1796596947, 1860=1796592110, 1861=1796592691, 1862=1796594986, 1863=1796604912, 1864=1796606420, 1865=1796608182, 1866=1796608500, 1870=1796593909, 1871=1796583078, 1872=1796592765, 1873=1796613423, 1874=1796585310, 1875=1796602793, 1876=1796613780, 1877=1796612310, 1878=1796610173, 1879=1796612140, 1880=1796612309, 1881=1796612433, 1882=1796587170, 1883=1796614749, 1884=1796616319.
 The previous 23/24 provisional aggregate is now 24/24 with no double counting of the unidentified upstream five-quest baseline. Overall quest coverage 732/1976 (37.0% rounded); other areas unchanged.
+
+## Upstream integration validation (2026-12-07)
+
+Ported onto JondoEmu main at `5efc61810830300c0d56269717039e576c7b441b`. The server and test projects built successfully. All 324 selected automated tests passed (quest suite, VolcanoFurnaceTests, InteractiveGiftShareTests and BrakmarPrisonArrivalTests), with zero failures and zero skips. The original 24 native-client completions were recorded on Dofus Infinite, not replayed end-to-end on this port. The main server was not changed.
