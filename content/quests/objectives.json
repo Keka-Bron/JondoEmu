@@ -852,7 +852,7 @@
    "objective": 14130,
    "quest": 1987,
    "kind": "order",
-   "afterObjectives": [14129],  
+   "afterObjectives": [14129],
    "why": "«Find the map: Describe the Ruffians» only accessible after talking to Igor Ant; Dofus pour les noobs: «Allez donc en [-3,-15]»"
   },
   {
@@ -907,14 +907,14 @@
    "objective": 14142,
    "quest": 1987,
    "kind": "order",
-   "afterObjectives": [14141],  
+   "afterObjectives": [14141],
    "why": "«Talk to Jobe Sentre»; Dofus pour les noobs: «Parlez à Paule Amploa - Discuter des problèmes rencontrés par Vangey»"
   },
   {
    "objective": 14143,
    "quest": 1987,
    "kind": "order",
-   "afterObjectives": [14142],  
+   "afterObjectives": [14142],
    "why": "«Talk to Vangey»; Dofus pour les noobs: «Reparlez à Vangey qui vous en apprendra un peu plus sur la forgemagie»"
   },
   {

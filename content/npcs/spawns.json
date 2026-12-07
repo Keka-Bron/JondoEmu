@@ -1301,8 +1301,8 @@
       "npc": 4455,
       "cell": 441,
       "orientation": 7,
-      "criterion": "(Qa=1987&Qo>14140)|Qf=1987",
-      "why": "Vangey at the Council Tower's ground floor once brought back (14140), and after. INFERRED cell, before Archi."
+      "criterion": "Qa=1987&Qo>14140",
+      "why": "Vangey at the Council Tower's ground floor once brought back (14140), until the quest ends: no later step uses him. INFERRED cell, before Archi."
     },
     {
       "map": 189530117,
