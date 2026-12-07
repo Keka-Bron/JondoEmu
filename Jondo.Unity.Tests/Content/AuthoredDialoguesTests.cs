@@ -249,12 +249,9 @@ namespace Jondo.Unity.Tests.Content
         private static readonly Dictionary<int, long> SaidIn36 = new() { [2467] = 51447, [896] = 11445 };
 
         /// <summary>
-        /// Quests whose declared line sits on a branch the tree does not author yet. «La proie des
-        /// vérités» (2518) names 58605, said after a lost ordeal against Kroketh's hounds («Me
-        /// derrotaron en la ordalía», 80167); the ordeal objective is a «beat» one, so only the won
-        /// branch (80172, handing 2518 over on 58609) is reachable until a lost ordeal is modelled.
+        /// Quests whose declared line sits on a branch the tree does not author yet.
         /// </summary>
-        private static readonly HashSet<int> DeclaredOnAnUnauthoredBranch = new() { 2518 };
+        private static readonly HashSet<int> DeclaredOnAnUnauthoredBranch = new();
 
         /// <summary>
         /// Whether the declared line leads, reply after reply, to one that hands the quest over:

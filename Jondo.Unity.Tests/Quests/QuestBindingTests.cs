@@ -317,6 +317,9 @@ namespace Jondo.Unity.Tests.Quests
                         // Nor a talk the guide makes a fight (1584's timorous Vintydés): the hello
                         // leaves it to the won fight (Quests.CompleteNpcObjectiveAsync).
                         bringsOut |= binding.Kind == QuestBindingKind.Beat && objective.NpcId != 0;
+                        // Nor an arrival at the map a talk names when its NPC is gone from it (Ripley
+                        // Scott's empty cabin): no hello there could close it.
+                        bringsOut |= binding.Kind == QuestBindingKind.Enter && binding.NpcAway;
                         if (objective.TypeId != QuestCatalogue.FreeText && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
                         {
@@ -336,6 +339,7 @@ namespace Jondo.Unity.Tests.Quests
                             QuestBindingKind.Gather when binding.ItemId == 0 => "no item",
                             QuestBindingKind.Read when binding.Elements.Count == 0 && binding.ItemId == 0 => "no element nor book",
                             QuestBindingKind.Beat when binding.MonsterId == 0 && binding.AnyOfMonsters.Count == 0 => "no monster",
+                            QuestBindingKind.Quests when binding.Quests.Count == 0 => "no quests",
                             _ => "",
                         };
 

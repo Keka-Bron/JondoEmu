@@ -2664,6 +2664,17 @@
       "toMap": 137365764,
       "toCell": 325,
       "why": "Sramvil [6,-1] (Cima tenebrosa): the arch leads to [5,-1] (137365764), whose door goes up to [5,-2] and on to Trebor Sonderan's map [6,-2] (1557, 1558 delivery). The 3.6 client's map data gives [5,-1] only a left and a bottom border (to the old street map and to [6,-1]) and nothing leads into it, so a way in is authored, as for [4,1]. INFERRED: the arch (it led back to 136052996, still reached through the street door 485400 and [5,-1]'s own left border) and the landing cell 325 (walkable)."
+    },
+    {
+      "map": 126091543,
+      "element": 484909,
+      "cell": 68,
+      "gfx": 44295,
+      "type": 0,
+      "skill": 114,
+      "toMap": 126878209,
+      "toCell": 469,
+      "why": "Dientes de Piedra [-5,-52]: the cave mouth (element 484909, skill 114) leads into the ritual grotto 126878209 («Gruta del ritual», quests 1480/1481), whose own exit element 505616 at cell 483 leads back to cell 68 of this map. INFERRED landing cell: 469, a step from that exit."
     }
   ]
 }

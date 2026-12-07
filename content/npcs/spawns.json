@@ -4368,7 +4368,7 @@
       "npc": 2304,
       "cell": 300,
       "orientation": 7,
-      "criterion": "((PL>134)|Qa=1476|Qf=1476|Qa=1477|Qf=1477)&(Qa!1477|Qo<8262|Qo>8270)",
+      "criterion": "((PL>134)|Qa=1476|Qf=1476|Qa=1477|Qf=1477)&(Qa!1477|Qo<8262|Qo>8270)&((Qa!1480&Qf!1480)|(Qa=1480&Qo<8321)|Qf=1481)",
       "why": "Elin Térprete beside Lalat at the Stone Teeth [-6,-53] (Dofus pour les noobs, «Niera bien qui niera le dernier»: «une interprète tout simplement nommée Linter Prette en [-6,-53]»), wherever Lalat is, except while she goes with the character to the tied kanigs (8262 to 8270). INFERRED cell: next to Lalat, facing her."
     },
     {
@@ -13187,6 +13187,199 @@
       "orientation": 3,
       "criterion": "Qf!2005&Qo<13796",
       "why": "Mega Jug'Onh, who sends the character against the strongest monsters (2005 «La vuelta al mundo»), in the peasants' workshop [7,-24] until the Famished Sunflower's Barn is left (13796). INFERRED cell. Dofus pour les noobs, «Le tour du monde»."
+    },
+    {
+      "map": 126878209,
+      "npc": 2316,
+      "cell": 313,
+      "orientation": 3,
+      "criterion": "(Qa=1480&Qo>8316)|(Qf=1480&Qf!1481)",
+      "why": "Ripley Scott at his ritual in the grotto [-5,-52] from the supervisor's tip (8316) until «Más torpe, ni entrenando» (1481) is over. INFERRED cell 313: the blood-stained floor before the altar."
+    },
+    {
+      "map": 126878209,
+      "npc": 1904,
+      "cell": 384,
+      "orientation": 5,
+      "criterion": "(Qa=1480&Qo>8322)|(Qf=1480&Qf!1481)",
+      "why": "Graslahad arrives at the ritual grotto once Ripley Scott was threatened again (8322) («Gralahad qui viens d'arriver sur la map»). INFERRED cell 384."
+    },
+    {"map": 201590018, "npc": 5301, "cell": 285, "orientation": 3, "criterion": "Qa=2111&Qo>15716&Qo<15718", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors trapped under the beam ([2,-2]): «Saca a Filco Nors de los escombros» (15718)."},
+    {"map": 201590018, "npc": 5295, "cell": 285, "orientation": 3, "criterion": "Qa=2111&Qo>15717&Qo<15721", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors freed, before and after the first fight (15719-15721)."},
+    {"map": 201591811, "npc": 5295, "cell": 315, "orientation": 3, "criterion": "Qa=2111&Qo>15720&Qo<15724", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Filco Nors waits in the cellar next door («Te esperaré en el sótano»): the faded ring is handed over here (15723)."},
+    {"map": 201591809, "npc": 5393, "cell": 284, "orientation": 3, "criterion": "Qa=2111&Qo>15723&Qo<15725", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Denn Kratz's corpse before the Blood Throne: «Remarquer un papier proche de l'échafaud» (15724)."},
+    {"map": 201590273, "npc": 5345, "cell": 240, "orientation": 3, "criterion": "Qa=2111&Qo>15731&Qo<15733", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Temporal anomaly rift (5345) that opens where the time prism is used near the fiancee's body (15731/15732)."},
+    {"map": 201589760, "npc": 5345, "cell": 310, "orientation": 3, "criterion": "Qa=2111&Qo>15733&Qo<15734", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Second temporal anomaly rift at [2,0] (15733)."},
+    {"map": 201590787, "npc": 5296, "cell": 269, "orientation": 3, "criterion": "Qa=2111&Qo>15731&Qo<15733", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Grita Hamson in the past, threatened by a scout (15732) and after the fight (15840)."},
+    {"map": 201590787, "npc": 5302, "cell": 300, "orientation": 3, "criterion": "Qa=2111&Qo>15731&Qo<15733", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): The scout (5302) threatening Grita Hamson: the fight starts from Grita's reply 50756."},
+    {"map": 201589763, "npc": 5297, "cell": 310, "orientation": 3, "criterion": "Qa=2111&Qo>15733&Qo<15739", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Denn Kratz at the gates of the village before the war: both fights (15734) and his story (15735)."},
+    {"map": 201591809, "npc": 5317, "cell": 300, "orientation": 3, "criterion": "Qa=2111&Qo>15738", "why": "INFERRED Dofus pour les noobs («Le jour le plus long»): Guerra before her dungeon (15739) and again after her defeat (16008)."},
+    {
+      "map": 126878209,
+      "npc": 2304,
+      "cell": 355,
+      "orientation": 5,
+      "criterion": "(Qa=1480&Qo>8321)|(Qf=1480&Qf!1481)",
+      "why": "Elin Térprete in the ritual grotto once she agreed to follow the character (8321, quest 1480) and until «Más torpe, ni entrenando» (1481) is over. INFERRED cell 355, to the left of Ripley Scott and clear of Graslahad."
+    },
+    {
+      "map": 76808706,
+      "npc": 1456,
+      "cell": 215,
+      "orientation": 3,
+      "why": "Mar Bella (Juju), the barmaid of the Bar Akouda ([-44,44], interior 76808706): the quest 759 «Casktel gratis» hands its voucher (12580) in to her (4805, reply 9513). INFERRED cell: at the end of the bar counter, in the open (cell 144 behind it is hidden by the awning). Dofus pour les noobs «Coquetel gratuit»."
+    },
+    {
+      "map": 88081174,
+      "npc": 5464,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16126&Qo<16127",
+      "why": "Juliero, brought back to Amakna by his own needle (2135, 16127). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «Il vous téléporte alors devant la maison de l'horloge d'Amakna. Reparlez à Joullier»."
+    },
+    {
+      "map": 164496397,
+      "npc": 5464,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16130&Qo<16150",
+      "why": "Juliero waits outside the travellers' tower (2135, 16150). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «retrouvez Joullier dehors en [-22,-23]»."
+    },
+    {
+      "map": 54534169,
+      "npc": 5470,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16133&Qo<16135",
+      "why": "Gerar Ado (Richard Hue of the guide) in the Silver Tavern [-77,-44] (2135, 16134). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «Direction la Taverne d'Argent... Richard Hue»."
+    },
+    {
+      "map": 54169901,
+      "npc": 5463,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16134&Qo<16135",
+      "why": "The Mekantapajaros at [-72,-45] (2135, 16135). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «Allez en [-72,-45] et parlez au Mékapouvantail»."
+    },
+    {
+      "map": 161219588,
+      "npc": 5474,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16136&Qo<16137&PO!22373",
+      "why": "Bloated Garrapocha of Ecaflipus [0,-6!] (2135, 16137-16140), gone once its orichor is carried. INFERRED map and cell; Dofus pour les noobs («La source de tous les maux»): «Allez en Ecaflipus [0,-6!] et parlez à...»."
+    },
+    {
+      "map": 160957955,
+      "npc": 5476,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16136&Qo<16137&PO!22372",
+      "why": "Elite Kartush of Srambad [3,3!] (2135, 16137-16140), gone once its orichor is carried. INFERRED map and cell; Dofus pour les noobs («La source de tous les maux»): «Allez en Srambad [3,3!] et parlez à...»."
+    },
+    {
+      "map": 129238531,
+      "npc": 5473,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16136&Qo<16137&PO!22371",
+      "why": "Jingling Antesoro of Enutrosor [-2,-1!] (2135, 16137-16140), gone once its orichor is carried. INFERRED map and cell; Dofus pour les noobs («La source de tous les maux»): «Allez en Enutrosor [-2,-1!] et parlez à...»."
+    },
+    {
+      "map": 145097730,
+      "npc": 5475,
+      "cell": 271,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16136&Qo<16137&PO!22370",
+      "why": "Unstable Cublak of Xelorium [2,7!] (2135, 16137-16140), gone once its orichor is carried. INFERRED map and cell; Dofus pour les noobs («La source de tous les maux»): «Allez en Xelorium [2,7!] et parlez à...»."
+    },
+    {
+      "map": 202899464,
+      "npc": 5469,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa!2135",
+      "why": "The derived layer puts Martalo's second template (5469, wanted by 2138) here with no criterion; 2135's lines and the client's reply ids live on 4822, so 5469 is hidden while 2135 is open (otherwise two Martalos stand in the sanctuary). Same cell as the derived row so the gated row overrides it."
+    },
+    {
+      "map": 202899464,
+      "npc": 4822,
+      "cell": 346,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16140&Qo<16143|Qa=2135&Qo>16147&Qo<16149",
+      "why": "Martalo again in the sanctuary for the 'speak to the watchers' step (16142) and the report (16148). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «Parlez à Martalo»."
+    },
+    {
+      "map": 202899464,
+      "npc": 5464,
+      "cell": 331,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16140&Qo<16143",
+      "why": "Juliero gets back his chronoglob in the sanctuary and offers the teleport (16141, 16143). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): «rendre le signe de son chronoglob... est prêt à vous y téléporter»."
+    },
+    {
+      "map": 204212224,
+      "npc": 5467,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16142&Qo<16143",
+      "why": "Deseccan Shark (2135, 16143). INFERRED host map: the guide's «Fonds Marins» map was not found in the data (no sub-area of that name, no objective map), so the cave map hosts it. INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204212224,
+      "npc": 5464,
+      "cell": 360,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16142&Qo<16146",
+      "why": "Juliero keeping the air bubble, then beside the Guardian (16144-16145). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204212224,
+      "npc": 5477,
+      "cell": 246,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16144&Qo<16145",
+      "why": "Corrupted Guardian blocking the way to the source (2135, 16145). Cave of consciousness subarea 940, left neighbour of the sphere map. INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204213248,
+      "npc": 5446,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16146&Qo<16147",
+      "why": "Servitude among the four riders at the source (16147). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204213248,
+      "npc": 5317,
+      "cell": 249,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16146&Qo<16147",
+      "why": "War among the four riders (16147). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204213248,
+      "npc": 5352,
+      "cell": 352,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16146&Qo<16147",
+      "why": "Misery among the four riders (16147). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 204213248,
+      "npc": 5411,
+      "cell": 414,
+      "orientation": 1,
+      "criterion": "Qa=2135&Qo>16146&Qo<16147",
+      "why": "Corruption among the four riders (16147). INFERRED cell; Dofus pour les noobs («La source de tous les maux»): "
+    },
+    {
+      "map": 174588929,
+      "npc": 3708,
+      "cell": 316,
+      "orientation": 3,
+      "criterion": "Qa=1839&Qo>12167&Qo<12168",
+      "why": "Zigg appears next to Laurence once the entrails are handed in (DPLN «La cité des truites»: «Soudain Zigg apparait»). INFERRED cell: beside Laurence (315)."
     }
   ]
 }

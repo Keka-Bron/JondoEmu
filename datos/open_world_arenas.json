@@ -1,0 +1,424 @@
+{
+ "_comment": [
+  "The fight maps of the subareas that have no arena of their own (no map at (0, 0) with the",
+  "arena flags and 40 walkable cells), with monsters or harvestables, on the world's grid and no",
+  "dungeon. Each subarea's pool is the",
+  "family of arenas drawn most like its maps: every map votes for the arena whose scenery",
+  "(background, sortable and foreground gfx, multiset Jaccard) is most like its own; the family",
+  "is that arena and the ones of its subarea drawn like it (0.5 or more). Proved on the capture",
+  "where 212602887 (subarea 973) was fought on 212736260, one of the five «Fight maps» (1036)",
+  "drawn most like it. Written by tools/extract_open_world_arenas.py; read by",
+  "MapManager.ResolveArenaMapId when the subarea's own rule finds no arena.",
+  "votes: maps whose best arena is of the family; likeness: their mean likeness to it."
+ ],
+ "subareas": [
+  {
+   "subArea": 3,
+   "name": "Ingalsses' Fields",
+   "arenas": [
+    88218887,
+    88218889,
+    88218891,
+    88218893,
+    88218895
+   ],
+   "from": 1021,
+   "votes": "22 of 53",
+   "likeness": 0.63
+  },
+  {
+   "subArea": 25,
+   "name": "Wabbit Tunnels",
+   "arenas": [
+    106826240,
+    106826242,
+    106826244,
+    106826246,
+    106826248
+   ],
+   "from": 161,
+   "votes": "3 of 3",
+   "likeness": 0.298
+  },
+  {
+   "subArea": 170,
+   "name": "Scaraleaf Plain",
+   "arenas": [
+    88218887,
+    88218889,
+    88218891,
+    88218893,
+    88218895
+   ],
+   "from": 1021,
+   "votes": "31 of 82",
+   "likeness": 0.554
+  },
+  {
+   "subArea": 465,
+   "name": "Grassy Plains Village",
+   "arenas": [
+    231999488,
+    231999490,
+    231999492,
+    231999746,
+    231999748
+   ],
+   "from": 1036,
+   "votes": "17 of 30",
+   "likeness": 0.434
+  },
+  {
+   "subArea": 471,
+   "name": "Putrid Peat Bog",
+   "arenas": [
+    232001536,
+    232001538,
+    232001540,
+    232001794,
+    232001796
+   ],
+   "from": 1036,
+   "votes": "14 of 15",
+   "likeness": 0.501
+  },
+  {
+   "subArea": 616,
+   "name": "Entrance to Harebourg's Castle",
+   "arenas": [
+    111153932
+   ],
+   "from": 1036,
+   "votes": "4 of 10",
+   "likeness": 0.177
+  },
+  {
+   "subArea": 797,
+   "name": "Alliance Temple",
+   "arenas": [
+    122029320
+   ],
+   "from": 812,
+   "votes": "2 of 6",
+   "likeness": 0.057
+  },
+  {
+   "subArea": 798,
+   "name": "Abandoned Labowatowies",
+   "arenas": [
+    106826240,
+    106826242,
+    106826244,
+    106826246,
+    106826248
+   ],
+   "from": 161,
+   "votes": "13 of 18",
+   "likeness": 0.342
+  },
+  {
+   "subArea": 804,
+   "name": "Splash Zone",
+   "arenas": [
+    117834761,
+    117834763
+   ],
+   "from": 1036,
+   "votes": "11 of 12",
+   "likeness": 0.275
+  },
+  {
+   "subArea": 805,
+   "name": "Undertow Rooms",
+   "arenas": [
+    117834761,
+    117834763
+   ],
+   "from": 1036,
+   "votes": "11 of 13",
+   "likeness": 0.297
+  },
+  {
+   "subArea": 806,
+   "name": "Abyss Rooms",
+   "arenas": [
+    117834761,
+    117834763
+   ],
+   "from": 1036,
+   "votes": "12 of 12",
+   "likeness": 0.265
+  },
+  {
+   "subArea": 817,
+   "name": "Abandoned Halls",
+   "arenas": [
+    106826240,
+    106826242,
+    106826244,
+    106826246,
+    106826248
+   ],
+   "from": 161,
+   "votes": "5 of 7",
+   "likeness": 0.346
+  },
+  {
+   "subArea": 833,
+   "name": "Conqueror's Corner",
+   "arenas": [
+    134227968,
+    134227970,
+    134227972,
+    134228226,
+    134228228
+   ],
+   "from": 1036,
+   "votes": "8 of 17",
+   "likeness": 0.167
+  },
+  {
+   "subArea": 862,
+   "name": "Submerged Relics",
+   "arenas": [
+    113251843,
+    113252865,
+    113252867
+   ],
+   "from": 785,
+   "votes": "7 of 13",
+   "likeness": 0.055
+  },
+  {
+   "subArea": 863,
+   "name": "Realm of the Trituns",
+   "arenas": [
+    193727495,
+    193727497
+   ],
+   "from": 1036,
+   "votes": "5 of 13",
+   "likeness": 0.475
+  },
+  {
+   "subArea": 865,
+   "name": "Tritun Depths",
+   "arenas": [
+    204211459
+   ],
+   "from": 935,
+   "votes": "12 of 13",
+   "likeness": 0.601
+  },
+  {
+   "subArea": 866,
+   "name": "Rygurgal Plateau",
+   "arenas": [
+    184812557
+   ],
+   "from": 1036,
+   "votes": "8 of 18",
+   "likeness": 0.108
+  },
+  {
+   "subArea": 867,
+   "name": "Rygurgal Pit",
+   "arenas": [
+    184812557
+   ],
+   "from": 1036,
+   "votes": "5 of 11",
+   "likeness": 0.05
+  },
+  {
+   "subArea": 868,
+   "name": "Rygurgal Abyss",
+   "arenas": [
+    184812557
+   ],
+   "from": 1036,
+   "votes": "7 of 14",
+   "likeness": 0.106
+  },
+  {
+   "subArea": 887,
+   "name": "Labyrinth of Deleterious Winds",
+   "arenas": [
+    172233745,
+    172233747,
+    172234767,
+    172234769,
+    172234771
+   ],
+   "from": 886,
+   "votes": "10 of 13",
+   "likeness": 0.583
+  },
+  {
+   "subArea": 891,
+   "name": "Volcano Forge",
+   "arenas": [
+    178914816,
+    178914818,
+    178914820,
+    178914822,
+    178914824
+   ],
+   "from": 1036,
+   "votes": "2 of 7",
+   "likeness": 0.077
+  },
+  {
+   "subArea": 897,
+   "name": "Silent Wrecks",
+   "arenas": [
+    204211459
+   ],
+   "from": 935,
+   "votes": "26 of 43",
+   "likeness": 0.679
+  },
+  {
+   "subArea": 956,
+   "name": "Kingdom of Ink",
+   "arenas": [
+    210634240,
+    210635264,
+    210635266
+   ],
+   "from": 1036,
+   "votes": "26 of 32",
+   "likeness": 0.072
+  },
+  {
+   "subArea": 969,
+   "name": "Pandamonium",
+   "arenas": [
+    215221253
+   ],
+   "from": 967,
+   "votes": "3 of 11",
+   "likeness": 0.355
+  },
+  {
+   "subArea": 985,
+   "name": "Bowels of Brakmar",
+   "arenas": [
+    216929793,
+    216929795,
+    216929797,
+    216929799,
+    216929801
+   ],
+   "from": 1036,
+   "votes": "11 of 23",
+   "likeness": 0.105
+  },
+  {
+   "subArea": 1038,
+   "name": "Lord Crow's Library",
+   "arenas": [
+    159121420,
+    159122444,
+    159123468,
+    159124492
+   ],
+   "from": 1036,
+   "votes": "16 of 16",
+   "likeness": 0.202
+  },
+  {
+   "subArea": 1119,
+   "name": "Seemyool Reef",
+   "arenas": [
+    184812557
+   ],
+   "from": 1036,
+   "votes": "16 of 37",
+   "likeness": 0.029
+  },
+  {
+   "subArea": 1127,
+   "name": "Protectors' Field",
+   "arenas": [
+    195303940,
+    195303942
+   ],
+   "from": 43,
+   "votes": "4 of 7",
+   "likeness": 0.19
+  },
+  {
+   "subArea": 1130,
+   "name": "Sanctuary Castle",
+   "arenas": [
+    224792323,
+    224792325,
+    224792327,
+    224792329,
+    224792331
+   ],
+   "from": 1029,
+   "votes": "7 of 18",
+   "likeness": 0.092
+  },
+  {
+   "subArea": 1132,
+   "name": "Moraympress's Plateau",
+   "arenas": [
+    241438725,
+    241439749,
+    241441797
+   ],
+   "from": 536,
+   "votes": "10 of 16",
+   "likeness": 0.053
+  },
+  {
+   "subArea": 1133,
+   "name": "Underwater Cliff",
+   "arenas": [
+    241438725,
+    241439749,
+    241441797
+   ],
+   "from": 536,
+   "votes": "8 of 14",
+   "likeness": 0.057
+  },
+  {
+   "subArea": 1134,
+   "name": "Crabinator's Burrow",
+   "arenas": [
+    241438725,
+    241439749,
+    241441797
+   ],
+   "from": 536,
+   "votes": "8 of 15",
+   "likeness": 0.058
+  },
+  {
+   "subArea": 1135,
+   "name": "Abyssal Ossuary",
+   "arenas": [
+    157287429,
+    157288453,
+    157290501
+   ],
+   "from": 847,
+   "votes": "6 of 11",
+   "likeness": 0.128
+  },
+  {
+   "subArea": 1136,
+   "name": "Willorka's Darkbottom",
+   "arenas": [
+    26214402
+   ],
+   "from": 452,
+   "votes": "2 of 3",
+   "likeness": 0.05
+  }
+ ]
+}

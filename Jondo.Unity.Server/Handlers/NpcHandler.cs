@@ -1634,35 +1634,34 @@ namespace Jondo.Unity.Server.Handlers
                 elegidaAhora = elegidaAhora.Drawn(drawn);
             }
 
-            // What the reply hands over all at once (Nibe Lula's samples): all of them, or the line
-            // that says one is missing and nothing else -- no objective, no quest.
-            if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0)
+            // What the reply hands over all at once (Nibe Lula's samples): check all of them before
+            // charging kamas or leaving any mark, so a refused payment never consumes items or marks.
+            if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0
+                && elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(i) < elegidaAhora.TakesCount))
             {
-                if (elegidaAhora.TakesAll.Any(i => Managers.Equipment.HowMany(i) < elegidaAhora.TakesCount))
+                var falta = elegidaAhora.RefusedNext == 0 ? null
+                    : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
+                                  ?.Line(elegidaAhora.RefusedNext);
+                if (falta == null)
                 {
-                    var falta = elegidaAhora.RefusedNext == 0 ? null
-                        : NpcDialogues.For(SessionContext.State.OpenDialogueNpcId, SessionContext.State.OpenDialogueMapId)
-                                      ?.Line(elegidaAhora.RefusedNext);
-                    if (falta == null)
-                    {
-                        await CloseAsync(stream);
-                        return;
-                    }
-                    SessionContext.State.OpenDialogueMessage = falta.Message;
-                    await PreguntarAsync(session, falta.Message, LasQueTocan(falta),
-                                         Npcs.TemplateOf(SessionContext.State.OpenDialogueNpcId), falta);
-                    Console.WriteLine($"[NPC] Reply {reply}: something to hand over is missing; line {falta.Message}.");
+                    await CloseAsync(stream);
                     return;
                 }
-                // A door's reply hands them over only once the door has opened, below: Lorkos keeps
-                // the two relics with the key, and a door that stays shut -- no key, the week's
-                // keyring entry spent -- must not keep them.
-                if (elegidaAhora.Door.Length == 0) await TakeAllAsync(stream, elegidaAhora);
+                SessionContext.State.OpenDialogueMessage = falta.Message;
+                await PreguntarAsync(session, falta.Message, LasQueTocan(falta),
+                                     Npcs.TemplateOf(SessionContext.State.OpenDialogueNpcId), falta);
+                Console.WriteLine($"[NPC] Reply {reply}: something to hand over is missing; line {falta.Message}.");
+                return;
             }
 
-            // The mark the reply leaves («marks»): the heap of filings that has given its handful.
-            if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
-                DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+            // A reply that both charges kamas and takes an item must verify the item (and its quest
+            // gate, if any) before charging kamas.
+            if (elegidaAhora != null && elegidaAhora.Takes != 0
+                && (Managers.Equipment.HowMany(elegidaAhora.Takes) < elegidaAhora.TakesCount
+                    || (elegidaAhora.StartsQuest != 0 && !ItsQuestIsOpenToHim(elegidaAhora))))
+            {
+                return;
+            }
 
             // A paid passage that leads nowhere from here is not paid for: the reply is wrong for this
             // map (Capitã Isabella Utissier's «Pagar 100 kamas e embarcar.» offered again in Albuera
@@ -1678,8 +1677,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            // Does the answer buy something? Before the quest, because a purchase that fails must not
-            // leave the conversation halfway with the quest already started.
+            // Does the answer buy something? Before the quest, takesAll consumption and marks, because
+            // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;
             if (elegidaAhora != null && (elegidaAhora.BuysItem != 0 || elegidaAhora.BuysPrice > 0))
             {
@@ -1706,6 +1705,16 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
             }
+
+            // A door's reply hands them over only once the door has opened, below: Lorkos keeps
+            // the two relics with the key, and a door that stays shut -- no key, the week's
+            // keyring entry spent -- must not keep them.
+            if (elegidaAhora != null && elegidaAhora.TakesAll.Count > 0 && elegidaAhora.Door.Length == 0)
+                await TakeAllAsync(stream, elegidaAhora);
+
+            // The mark the reply leaves («marks»): the heap of filings that has given its handful.
+            if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
+                DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
 
             // Does the answer touch the dream points? It is the fountain's shop, which has no protocol
             // of its own: it is this same dialogue, and what it buys is written in the answer.

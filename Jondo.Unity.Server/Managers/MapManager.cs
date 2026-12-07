@@ -413,7 +413,24 @@ namespace Jondo.Unity.Server
                     .ToList();
             }
 
-            if (arenas.Count == 0) return roleplayMapId;
+            // A subarea with no arena of its own fights on the family of arenas drawn most like its
+            // maps (datos/open_world_arenas.json). The real game never fights on the roleplay map:
+            // a capture's fight at [-28,-54] (subarea 973, 212602887) was played on 212736260, one
+            // of the five «Fight maps» (1036) drawn most like it. Before this, the 34 open-world
+            // subareas with monsters or harvestables and no arena -- Ingalsses' Fields (3) among
+            // them -- fought on their roleplay maps.
+            if (arenas.Count == 0)
+            {
+                arenas = OpenWorldArenasOf(info.SubAreaId).Where(maps.ContainsKey).OrderBy(id => id).ToList();
+                // And one in neither -- a quest's cave with two maps and no monsters, the
+                // Cueva de la conciencia (940) -- fights on the «Fight maps» (1036) themselves,
+                // still never on the roleplay map. Unless the map flags fight cells of its own:
+                // a boss room with no board (Missiz Freezz's) is fought on itself, as measured.
+                if (arenas.Count == 0 && Managers.MapPlacements.Of(roleplayMapId) == null)
+                    arenas = maps.Values.Where(m => m.SubAreaId == FightMapsSubArea && IsArena(m))
+                                        .Select(m => m.MapId).OrderBy(id => id).ToList();
+                return arenas.Count == 0 ? roleplayMapId : arenas[(int)(Math.Abs(roleplayMapId) % arenas.Count)];
+            }
 
             // The same block of ids first. A subarea's arenas can come in more than one family:
             // the Edge of the Evil Forest (22) has five next to its maps (882176xx) and five
@@ -440,6 +457,51 @@ namespace Jondo.Unity.Server
             // No recognizable offset: deterministic assignment so that at least the same map
             // always ends up using the same arena.
             return arenas[(int)(Math.Abs(roleplayMapId) % arenas.Count)];
+        }
+
+        /// <summary>The client's «Fight maps» subarea: boards borrowed by places with none of their own.</summary>
+        public const int FightMapsSubArea = 1036;
+
+        /// <summary>The file of the open world's borrowed fight maps, in datos/.</summary>
+        public const string OpenWorldArenasFile = "open_world_arenas.json";
+
+        private static Dictionary<int, long[]>? _openWorldArenas;
+        private static readonly object _openWorldLock = new object();
+
+        /// <summary>
+        /// The arenas a subarea with none of its own fights on: the family of arenas drawn most like
+        /// its maps, out of the client's map bundles (tools/extract_open_world_arenas.py). Empty
+        /// when the subarea is not in the file.
+        /// </summary>
+        public static IReadOnlyList<long> OpenWorldArenasOf(int subAreaId)
+        {
+            lock (_openWorldLock)
+            {
+                _openWorldArenas ??= ReadOpenWorldArenas();
+                return _openWorldArenas.TryGetValue(subAreaId, out var pool) ? pool : Array.Empty<long>();
+            }
+        }
+
+        private static Dictionary<int, long[]> ReadOpenWorldArenas()
+        {
+            var pools = new Dictionary<int, long[]>();
+            try
+            {
+                string path = Paths.Resolve(OpenWorldArenasFile);
+                if (!File.Exists(path)) return pools;
+                using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(path));
+                foreach (var entry in doc.RootElement.GetProperty("subareas").EnumerateArray())
+                {
+                    int subArea = entry.GetProperty("subArea").GetInt32();
+                    long[] arenas = entry.GetProperty("arenas").EnumerateArray().Select(a => a.GetInt64()).Where(a => a > 0).ToArray();
+                    if (arenas.Length > 0) pools[subArea] = arenas;
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[MapManager] Could not read {OpenWorldArenasFile}: {ex.Message}");
+            }
+            return pools;
         }
 
         /// <summary>Cells walkable during a fight; falls back to the roleplay ones when there is no data.</summary>

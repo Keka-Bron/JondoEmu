@@ -287,6 +287,32 @@ public sealed class TypedCombatMovementTests
     }
 
     [Fact]
+    public async Task A_taken_monster_that_dies_in_its_own_turn_passes_it_at_once()
+    {
+        // The Cascasuario a Sram took over blew itself up (2174) and the turn waited out its
+        // clock: dead, it was no longer his to pass.
+        await using var pipe = await Pipe.OpenAsync();
+        using var fight = new Battle(pipe.Session);
+        var taken = new Fighter { Id = -91_011, IsMonster = true, MonsterId = 1, CellId = fight.Path[2],
+            MaxHP = 100, CurrentHP = 100, MaxAP = 6, CurrentAP = 6, MaxMP = 3, CurrentMP = 3,
+            DrivenBy = pipe.Session.CharacterId };
+        fight.Fight.Rojo.Add(taken);
+        fight.Fight.TurnOrder.Insert(0, taken);
+        Assert.Same(taken, fight.Fight.CurrentFighter);
+
+        taken.CurrentHP = 0;
+        var passes = typeof(FightHandler).GetMethod("TurnOfTheDeadPassesAsync", BindingFlags.Static | BindingFlags.NonPublic)!;
+        bool passed;
+        using (SessionContext.Push(pipe.Session))
+            passed = await (Task<bool>)passes.Invoke(null, [pipe.Session.Stream, fight.Fight])!;
+        var events = pipe.Codec.Encoded.Select(f => f.Content).ToArray();
+
+        Assert.True(passed);
+        Assert.NotSame(taken, fight.Fight.CurrentFighter);
+        Assert.Equal(taken.Id, Assert.Single(events.OfType<FightTurnEndEvent>()).CharacterId);
+    }
+
+    [Fact]
     public async Task Typed_walk_flushes_a_pending_fight_end_instead_of_spending_more_mp()
     {
         await using var pipe = await Pipe.OpenAsync();

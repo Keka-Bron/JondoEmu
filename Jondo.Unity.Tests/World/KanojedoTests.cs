@@ -218,7 +218,7 @@ namespace Jondo.Unity.Tests.World
         {
             MeasuredArenas.Forget();
             // The four kanojedos, and the guided tutorial's three fights.
-            Assert.Equal(7, MeasuredArenas.Count);
+            Assert.Equal(8, MeasuredArenas.Count);
             Assert.Equal(241438725, MeasuredArenas.Of(241438721));
             Assert.Equal(99222029, MeasuredArenas.Of(99090957));
             Assert.Equal(146803972, MeasuredArenas.Of(146801922));

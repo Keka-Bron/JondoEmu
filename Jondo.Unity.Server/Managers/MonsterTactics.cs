@@ -861,7 +861,21 @@ namespace Jondo.Unity.Server.Managers
 
             bool dying = monster.MaxHP > 0 && monster.CurrentHP * 100 / monster.MaxHP < 25
                          && !spells.Any(s => s.Heal > 0);
-            var attack = spells.Where(s => s.Damage > 0 && !s.OnSelf).OrderByDescending(s => s.Damage / Math.Max(1, s.Cost)).FirstOrDefault();
+            // Close-range self-centred blows (MaxRange 0 with a zone of 1 to 3 cells, not an
+            // inverted circle) count as melee attacks: excluding every OnSelf spell hid melee
+            // AoEs like the Zombruto's Cumul des Mandales (9452, G1) and left a weaker ranged
+            // spell to pull the monster away. Likewise, a spell whose DamageMasks currently
+            // match no living enemy (such as the Macrab's 9464 on "A,E872") is passed over while
+            // another blow can deal damage now, so the monster does not kite to an inert range.
+            bool MeleeAroundSelf(Spell s) => s.OnSelf && s.Zone is > 0 and <= 3 && s.ZoneRow?.Forma != 'I';
+            bool DamagesSomeoneNow(Spell s)
+                => s.DamageMasks.Count == 0
+                   || s.DamageMasks.Any(m => EffectEngine.CasterQualifies(monster, m)
+                                             && enemies.Any(e => EffectEngine.CumpleLaMascara(monster, e, m)));
+            var attacks = spells.Where(s => s.Damage > 0 && (!s.OnSelf || MeleeAroundSelf(s))).ToList();
+            var activeAttacks = attacks.Where(DamagesSomeoneNow).ToList();
+            var attack = (activeAttacks.Count > 0 ? activeAttacks : attacks)
+                .OrderByDescending(s => s.Damage / Math.Max(1, s.Cost)).FirstOrDefault();
             bool ranged = attack != null && (attack.MinRange >= 2 || attack.MaxRange >= 4);
 
             IEnumerable<KeyValuePair<int, List<int>>> cells = reach;

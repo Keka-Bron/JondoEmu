@@ -4505,7 +4505,7 @@ namespace Jondo.Unity.Server.Handlers
                 // Walking into your own wall can now kill you, so this is a real way for a fight
                 // to end, and it was ending nowhere: the check only ran after a cast, after a
                 // monster turn and on quitting.
-                await CheckFightOverAsync(stream, fight);
+                if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(stream, fight);
                 return;
             }
 
@@ -4515,7 +4515,23 @@ namespace Jondo.Unity.Server.Handlers
             // Not only his own death: the trap he walked into hits its whole area, and a Sram
             // stepping on his own trap killed the last enemy with the fight still waiting for
             // the end of his turn to notice.
-            await CheckFightOverAsync(stream, fight);
+            if (!await CheckFightOverAsync(stream, fight)) await TurnOfTheDeadPassesAsync(stream, fight);
+        }
+
+        /// <summary>
+        /// The one whose turn it is died in it, by his own hand -- a monster taken over by a foe
+        /// that blew itself up (the Cascasuario's 2174), a trap or wall walked into -- with the
+        /// fight still on: the turn passes at once, as it does for one dying on starting it. Left
+        /// waiting, it ran down its clock: a taken monster is no longer its taker's once dead, so
+        /// his «Pasar turno» was refused. True when it passed.
+        /// </summary>
+        private static async Task<bool> TurnOfTheDeadPassesAsync(NetworkStream stream, FightInstance fight)
+        {
+            if (fight.State != Jondo.Unity.World.Fights.FightState.Ongoing || fight.FinPendiente != 0) return false;
+            if (fight.CurrentFighter is not { IsAlive: false } dead) return false;
+            Program.LogDebug($"[Fight] {dead.Id} died in their own turn; the turn is passed.");
+            await PassTurnAsync(stream);
+            return true;
         }
 
         /// <summary>
@@ -5656,6 +5672,8 @@ namespace Jondo.Unity.Server.Handlers
 
             if (await EffectEndedTheFightAsync(stream, fight)) return;
             if (await CheckFightOverAsync(stream, fight, cierre)) return;
+
+            if (await TurnOfTheDeadPassesAsync(stream, fight)) return;
 
             // A chess piece's move: on its cell, it is placed (GuildRaidEfedra).
             await Managers.GuildRaidEfedra.AfterCastAsync(stream, fight, caster);

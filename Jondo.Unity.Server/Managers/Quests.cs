@@ -1800,6 +1800,27 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// Closes active objectives bound to <paramref name="finishedQuestId"/> finishing
+        /// (<see cref="QuestBindingKind.Quests"/>): e.g. Frigost's daily harvest and craft
+        /// meta-quests 1268 and 1269 closing alongside the village quest that launched them.
+        /// </summary>
+        private static async Task AfterQuestFinishedAsync(GameSession session, int finishedQuestId)
+        {
+            using var context = SessionContext.Push(session);
+            var log = Log;
+            if (log == null || _book == null) return;
+            foreach (var binding in Bindings.ClosedByQuest(finishedQuestId))
+            {
+                if (binding.QuestId == finishedQuestId) continue;
+                var run = log.Run(binding.QuestId);
+                if (run == null || run.Finished || run.Done.Contains(binding.ObjectiveId)) continue;
+                if (binding.Criterion.Length > 0 && !ItemCriteria.Holds(binding.Criterion)) continue;
+                if (binding.AfterObjectives.Any(before => !run.Done.Contains(before) && !log.ObjectiveDone(before))) continue;
+                await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+            }
+        }
+
+        /// <summary>
         /// «Abandonar el tutorial», confirmed (idt): every quest of the tutorial validated in the
         /// journal, the «Set del intrépido» given, and the character put where the tutorial ends
         /// (content/quests/tutorial.json).
@@ -2049,6 +2070,16 @@ namespace Jondo.Unity.Server.Managers
             // (SendStepAsync writes nothing without a stream): «Consejo de clase» started for a
             // companion by his master's talk asks his own class's master only.
             await SendStepAsync(session, questId);
+
+            // Companion quests that launch automatically alongside this one
+            // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
+            // repeat schedule and criterion through StartAsync, socketless runs included.
+            foreach (var companion in Bindings.StartedByQuest(questId))
+            {
+                if (companion.Starts == 0 || companion.Starts == questId) continue;
+                await StartAsync(session, companion.Starts);
+            }
+
             if (!session.HasTransport) return true;
 
             // Objectives that wait on others already done: «Bienvenido a Frigost» (649) is taken once
@@ -2713,6 +2744,9 @@ namespace Jondo.Unity.Server.Managers
                 // And whatever that finished quest has earned. 259 achievements hang from finishing one, and
                 // the tutorial's 8518 «Primer tiempo» is literally (Qf=2511).
                 await Achievements.AfterQuestAsync(session, questId);
+
+                // Objectives closed by this quest finishing (kind "quests").
+                await AfterQuestFinishedAsync(session, questId);
             }
 
             // What a validated objective earns (Qo): the tutorial's «Primer tiempo» follows idz 3173.
@@ -2747,6 +2781,7 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         private static async Task PayAsync(GameSession session, int stepId)
         {
+            if (SessionContext.State.CharacterId == 0) return;
             var stream = session.Stream;
             var step = _book?.Step(stepId);
             if (step == null || step.Rewards.Count == 0) return;

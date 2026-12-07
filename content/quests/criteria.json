@@ -140,6 +140,33 @@
     {
       "objective": 18751,
       "criterion": "PG=20"
+    },
+    {
+      "objective": 5688,
+      "criterion": "Qf=934",
+      "why": "937 «Los cristales son rocas» is one quest with two clans' hand-ins: Franklin Gon's (5688) is for whoever joined Kohrog (934), Elmo Ostaza's (5689) for whoever joined Lantamai (935). Dofus pour les noobs «Cristal Rasha»."
+    },
+    {
+      "objective": 5689,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 5655,
+      "criterion": "Qf=934",
+      "why": "927 «Casca a los saurios (para aficionados)»: «go and see Franklin Gon» (5655) is for whoever joined Kohrog (934) and «go and see Elmo Ostaza» (5656) for whoever joined Lantamai (935): one clan chief each."
+    },
+    {
+      "objective": 5656,
+      "criterion": "Qf=935"
+    },
+    {
+      "objective": 8622,
+      "criterion": "Qf=934",
+      "why": "931 «Cuidado con los cascasaurios novatos»: the blood samples go to Franklin Gon (8622) for whoever joined Kohrog (934) and to Elmo Ostaza (8623) for whoever joined Lantamai (935)."
+    },
+    {
+      "objective": 8623,
+      "criterion": "Qf=935"
     }
   ]
 }

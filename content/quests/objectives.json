@@ -13085,7 +13085,10 @@
    "monster": 8148,
    "map": 236453888,
    "afterObjectives": [19374],
-   "why": "Undergo Kroketh's ordeal: the hounds beaten (Dofus pour les noobs, «La proie des vérités» and «Devoir de réserve»)."
+   "orDefeat": true,
+   "winMarks": -2517001,
+   "loseMarks": -2517002,
+   "why": "Undergo Kroketh's ordeal: winning or losing against the hounds closes the objective and records the outcome (-2517001 won, -2517002 lost) so Ocra, Kroketh and the Priestess branch on it (client lines 58510/58511, 58577/58578, 58601-58613; Dofus pour les noobs, «La proie des vérités»)."
   },
   {
    "objective": 19359,
@@ -15642,6 +15645,129 @@
    "kind": "enter",
    "map": 64225280,
    "why": "«Encuentra el paso en el Bosque Petrificado» (603): the secret passage of the Petrified Forest at [-74,-67] (floor passage 60036102 cell 421), whoever takes it (Dofus pour les noobs, «Monstre aux plantes»: even those without the key can). Entering Kordis' map ticks it."
+  },
+  {
+   "objective": 15974,
+   "quest": 2122,
+   "kind": "read",
+   "elements": [{"map": 203689218, "element": 518006}],
+   "why": "«Encuentra información acerca de los mundos de los Jinetes en el santuario» (821532): the half-open book of the library (Martalo's right neighbour) shows «Notas del consejo» (824422, document 622). Dofus pour les noobs («Les quatre volontés»): «cliquez sur le livre entre ouvert ... Notes du conseil». INFERRED element: 518006 is the one whose document is titled so."
+  },
+  {
+   "objective": 8313,
+   "quest": 1480,
+   "kind": "enter",
+   "map": 126616576,
+   "npcAway": true,
+   "afterObjectives": [8312],
+   "why": "«Ve a ver a Ripley Scott» (8313) once the chatty slave has told: «Allez voir Ripley Scott dans sa cabanne en [-2,-57], cependant, il a mystérieusement disparu» (Dofus pour les noobs «Un mâle et fils»): he is gone from the cabin (spawn criterion Qo<8312), so arriving at the cabin closes it."
+  },
+    {"objective": 15717, "quest": 2111, "kind": "enter", "map": 201590018, "afterObjectives": [15716], "why": "«Averigua de dónde viene la llamada de auxilio»: the village [2,-2]. Dofus pour les noobs («Le jour le plus long»)"},
+    {"objective": 15718, "quest": 2111, "kind": "reply", "replies": [50886], "afterObjectives": [15717], "why": "«Saca a Filco Nors de los escombros»: closed by «Ayudar para que se pueda liberar» (50886). INFERRED reply."},
+    {"objective": 15719, "quest": 2111, "kind": "reply", "replies": [50725], "afterObjectives": [15718], "why": "«Asegúrate de que Filco Nors está bien»: «¿Te encuentras bien?» (50725). INFERRED reply."},
+    {"objective": 15721, "quest": 2111, "kind": "reply", "replies": [50727, 50726], "afterObjectives": [15720], "why": "«Busca a la prometida de Filco Nors»: accepting (50727 / 50726). Dofus pour les noobs («Le jour le plus long»)"},
+    {"objective": 15722, "quest": 2111, "kind": "click", "elements": [{"map": 201590273, "element": 517884}], "afterObjectives": [15721], "gives": [{"item": 21990, "count": 1}], "why": "«Examina el cadáver»: the skeleton at [3,1] (element 517884) carries the faded ring (21990). Dofus pour les noobs («Le jour le plus long»)"},
+    {"objective": 15724, "quest": 2111, "kind": "reply", "replies": [50957], "afterObjectives": [15723], "why": "«Impide la ejecución de Denn Kratz»: too late, «Notar un papel cerca del patíbulo» (50957) on the corpse (5393)."},
+    {"objective": 15731, "quest": 2111, "kind": "use", "afterObjectives": [15730], "why": "«Utiliza el prisma temporal cerca del cadáver de la prometida»: the time prism (21989, effect 30, its own criterion Pm=201590273)."},
+    {"objective": 15732, "quest": 2111, "kind": "reply", "replies": [50756], "afterObjectives": [15731], "why": "«Entra en la anomalía y protege a Grita Hamson»: «Interponerte entre el monstruo y ella» (50756) starts the solo fight."},
+    {"objective": 15733, "quest": 2111, "kind": "reply", "replies": [50769], "afterObjectives": [15840], "why": "«Sal de la anomalía y utiliza el prisma temporal para intervenir en la batalla»: INFERRED. The prism (21989) carries the client criterion Qo=15731&Pm=201590273, so it cannot be used a second time at [2,0]; the step closes on Grita's leave reply (50769) and the second rift appears at [2,0]."},
+    {"objective": 15734, "quest": 2111, "kind": "reply", "replies": [51880], "afterObjectives": [15733], "why": "«Vence a los generales de Guerra»: after the first fight, «Luchar contra Tizónidas» (51880) starts the last one."},
+    {"objective": 15738, "quest": 2111, "kind": "enter", "map": 201591809, "afterObjectives": [15735], "why": "«Vuelve al patíbulo»: the Blood Throne door [4,-3]."},
+    {"objective": 16008, "quest": 2111, "kind": "reply", "replies": [50801], "afterObjectives": [15740], "why": "«Vuelve a hablar con Guerra»: after her defeat, the last reply (50801). Dofus pour les noobs («Le jour le plus long»)"},
+    {"objective": 7044, "quest": 1268, "kind": "quests", "starts": 1268, "quests": [530, 531, 532, 533, 534, 535], "why": "«Le calendrier des récoltes» (1268, «Achever une des quêtes de récolte de la bourgade»): no giver; Dofus pour les noobs says it launches automatically the first time per day any of the six Frigost village harvest quests (530-535) starts and finishes when one finishes."},
+    {"objective": 7045, "quest": 1269, "kind": "quests", "starts": 1269, "quests": [1270, 1271, 1272, 1273, 1274, 1275, 1276, 1277, 1278, 1279, 1280, 1281, 1282, 1283, 1284, 1285], "why": "«J'aurais voulu être un artisan» (1269, «Achever une des quêtes d'artisanat de la bourgade»): no giver; Dofus pour les noobs says it launches automatically the first time per day any of the sixteen Frigost village craft quests (1270-1285) starts and finishes when one finishes."},
+  {
+   "objective": 8326,
+   "quest": 1481,
+   "elements": [{"map": 126094103, "element": 484911}],
+   "gives": [{"item": 15154, "count": 1}],
+   "why": "«Consigue 1 martillo kanig» (8326): «Le marteau Kanig se récupère en [0,-52] sur une charrette» (Dofus pour les noobs «Boulétisation»); the client's quest prop 484911 of that map gives the kanig hammer 15154. INFERRED: which prop of the four is the cart."
+  },
+  {
+   "objective": 8331,
+   "quest": 1481,
+   "elements": [{"map": 126616576, "element": 484912}],
+   "gives": [{"item": 15155, "count": 1}],
+   "why": "«Consigue 1 muñeca de Ripley Scott» (8331): «Ramassez la poupée posée au sol près de la peluche du gros tofus» (Dofus pour les noobs «Boulétisation») in the cabin [-2,-57]; prop 484912 gives the doll 15155. INFERRED: the prop."
+  },
+  {
+   "objective": 5623,
+   "quest": 934,
+   "kind": "click",
+   "elements": [{"map": 76286989, "element": 462010}],
+   "why": "«Mancha la bandera de Robintomai» (885478): the yellow flag of Robintomai, element 462010 (graphic 31071), clicked from [-49,47]. Dofus pour les noobs «Kapla !». INFERRED element: the island's only prop of the flag graphic."
+  },
+  {
+   "objective": 5625,
+   "quest": 935,
+   "kind": "click",
+   "elements": [{"map": 76284416, "element": 462011}],
+   "why": "«Mancha la bandera de Explingon» (885483): the red flag of Explingon, element 462011 (graphic 31071), clicked from [-54,34]. Dofus pour les noobs «Survivant !». INFERRED element: the island's only prop of the flag graphic."
+  },
+  {
+   "objective": 4818,
+   "quest": 761,
+   "kind": "click",
+   "elements": [{"map": 76416012, "element": 461878}],
+   "why": "«Implora a Osamodas en el islote Zamodaz» (885465): the offering altar, element 461878 on cell 374 (the golden table next to the NPC in the map drawing), clicked after the offering. Dofus pour les noobs «Divine divinité». INFERRED element."
+  },
+  {
+   "objective": 12244,
+   "quest": 1851,
+   "kind": "reply",
+   "replies": [32293],
+   "why": "«Responde correctamente a las preguntas de Ágata» (721118): her last right answer (32293, «Yo soy aventurero antes que nada»); Dofus pour les noobs «À plus dans l'muldobus»."
+  },
+  {
+   "objective": 5688,
+   "quest": 937,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«Entrégale 20 cristales de roca a Franklin Gon» and its Robintomai twin 5689 are the two clans' versions of one task (Dofus pour les noobs «Cristal Rasha»): either may be handed over first."
+  },
+  {
+   "objective": 5689,
+   "quest": 937,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 8632,
+   "quest": 937,
+   "kind": "order",
+   "anyOrder": true
+  },
+  {
+   "objective": 16128,
+   "quest": 2135,
+   "kind": "enter",
+   "map": 202899464,
+   "afterObjectives": [16127],
+   "why": "«Acompaña a Juliero al santuario de la Última Esperanza»: arriving at the sanctuary with Juliero. Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 16132,
+   "quest": 2135,
+   "kind": "enter",
+   "map": 54175022,
+   "afterObjectives": [16131],
+   "why": "«Ve al antiguo taller de la teniente Rynwi en el burgo»: the ski shop at Frigost [-82,-46]. INFERRED map: three maps share the coordinates, 54175022 is the outdoor one. Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 16133,
+   "quest": 2135,
+   "kind": "click",
+   "elements": [{"map": 54534173, "element": 518154}],
+   "afterObjectives": [16132],
+   "why": "«Busca en los archivos qué ha pasado con el contenido del taller»: the ground-floor shelf of the archive tower [-78,-43] holding the auction register. INFERRED element: 518154 is the quest-range element of the interior map. Dofus pour les noobs («La source de tous les maux»)."
+  },
+  {
+   "objective": 16146,
+   "quest": 2135,
+   "kind": "click",
+   "elements": [{"map": 204213248, "element": 518285}],
+   "afterObjectives": [16145],
+   "why": "«Examina la fuente de poder de los jinetes»: the quest-range element 518285 (gfx 65278) of the map right of the Guardian's. Dofus pour les noobs («La source de tous les maux»): «cliquez sur la sphère de pouvoir au centre de la map»."
   }
   ]
 }
