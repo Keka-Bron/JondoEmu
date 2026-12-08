@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine;
 using Il2CppCore.Rendering;
@@ -88,15 +90,42 @@ namespace JondoOpenWorld
 
         /// <summary>Ctrl+F9 (which 0) changes the mode, Ctrl+F10 (which 1) turns the neighbours' actors on and off,
         /// Ctrl+F11 (which 2) draws tall buildings whole or ended at their map.</summary>
+        // Any keyboard: the harness swaps in a virtual one as Keyboard.current, the player has their own. The list
+        // is kept (every read through the bridge leaves a box in the game's heap) and the keys are looked at only
+        // while Ctrl is down.
+        private static UnityEngine.InputSystem.Keyboard[] _keyboards;
+        private static int _keyboardsAt = -1000, _hotkeysAt = -1;
+        private static readonly bool[] _hotkeys = new bool[3];
         private static bool HotkeyPressed(int which = 0)
         {
-            // Any keyboard: the harness swaps in a virtual one as Keyboard.current, the player has his own.
-            foreach (var device in UnityEngine.InputSystem.InputSystem.devices)
+            if (_hotkeysAt != _frame)
             {
-                var kb = device.TryCast<UnityEngine.InputSystem.Keyboard>();
-                if (kb != null && (which == 0 ? kb.f9Key : which == 1 ? kb.f10Key : kb.f11Key).wasPressedThisFrame && kb.ctrlKey.isPressed) return true;
+                _hotkeysAt = _frame;
+                _hotkeys[0] = _hotkeys[1] = _hotkeys[2] = false;
+                if (_keyboards == null || _frame - _keyboardsAt >= 120)
+                {
+                    var found = new List<UnityEngine.InputSystem.Keyboard>();
+                    foreach (var device in UnityEngine.InputSystem.InputSystem.devices)
+                    {
+                        var kb = device.TryCast<UnityEngine.InputSystem.Keyboard>();
+                        if (kb != null) found.Add(kb);
+                    }
+                    _keyboards = found.ToArray();
+                    _keyboardsAt = _frame;
+                }
+                foreach (var kb in _keyboards)
+                {
+                    try
+                    {
+                        if (!kb.ctrlKey.isPressed) continue;
+                        _hotkeys[0] |= kb.f9Key.wasPressedThisFrame;
+                        _hotkeys[1] |= kb.f10Key.wasPressedThisFrame;
+                        _hotkeys[2] |= kb.f11Key.wasPressedThisFrame;
+                    }
+                    catch { _keyboards = null; }
+                }
             }
-            return false;
+            return _hotkeys[which];
         }
 
         internal static void SetLiveActors(bool on)
@@ -187,7 +216,7 @@ namespace JondoOpenWorld
                 HideUnplaced();
                 Spend("unplaced", t9);
                 foreach (var (mapId, r) in ByMap.ToList())
-                    if (r != null && r.currentMapRendered && !Placed.Contains(r.Pointer))
+                    if (Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered)
                     {
                         PlaceNow(main, mapId, r);
                         if (mapId == id) { MakeShadow(id); OwnShadowsMade++; }    // the copy of the current map waits for the player to leave
@@ -196,6 +225,7 @@ namespace JondoOpenWorld
                 PlaceLateObjects();
                 Spend("lateobjects", t9);
                 // At once: a map placed or dropped in this frame is never drawn with the old rules.
+                AlphaTick();
                 CullIfChanged(main);
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
@@ -387,7 +417,8 @@ namespace JondoOpenWorld
         // A neighbour's LateUpdate interleaves the centre map's entities into its own meshes (qdo): skipped.
         public static bool SkipExtraLateUpdate(MapRenderer __instance)
         {
-            if (__instance != null && ExtraPtrs.Contains(__instance.Pointer) && __instance.currentMapRendered) return false;
+            PatchCalls["SkipExtraLateUpdate"] = PatchCalls.TryGetValue("SkipExtraLateUpdate", out var pc__) ? pc__ + 1 : 1;
+            if (!ReferenceEquals(__instance, null) && ExtraPtrs.Contains(__instance.Pointer) && __instance.currentMapRendered) return false;
             ClearQueueList();
             return true;
         }
@@ -398,6 +429,8 @@ namespace JondoOpenWorld
         // and so does every LateUpdate after it - the current map never orders its entities again (characters and
         // NPCs hidden behind the decor or not drawn). The list is emptied before every LateUpdate.
         private static PropertyInfo _queueProp;
+        private static Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase _queueList;
+        private static int _queueListAt, _queueSize;
         private static bool _queueSearched;
         public static int StaleQueueClears;
         private static string _queueNote = "";
@@ -417,11 +450,23 @@ namespace JondoOpenWorld
                     MelonLogger.Msg("[OpenWorld] queue list " + _queueNote + " -> " + (_queueProp?.Name ?? "none"));
                 }
                 if (_queueProp == null) return;
-                var list = _queueProp.GetValue(null);
-                if (list == null) return;
-                var lt = list.GetType();
-                if ((int)lt.GetProperty("Count").GetValue(list) == 0) return;
-                lt.GetMethod("Clear").Invoke(list, null);
+                // Twenty times a frame: the list is kept and its size read from its field (List.Count through
+                // the bridge comes back boxed in the game's heap). It is read again when it was replaced.
+                if (_queueList == null || _frame - _queueListAt >= 300)
+                {
+                    _queueList = _queueProp.GetValue(null) as Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase;
+                    _queueListAt = _frame;
+                    _queueSize = -1;
+                    if (_queueList != null)
+                    {
+                        IntPtr field = IL2CPP.il2cpp_class_get_field_from_name(IL2CPP.il2cpp_object_get_class(_queueList.Pointer), "_size");
+                        if (field != IntPtr.Zero) _queueSize = (int)IL2CPP.il2cpp_field_get_offset(field);
+                    }
+                }
+                if (_queueList == null) return;
+                if (_queueSize > 0) { if (Marshal.ReadInt32(_queueList.Pointer, _queueSize) == 0) return; }
+                else if ((int)_queueList.GetType().GetProperty("Count").GetValue(_queueList) == 0) return;
+                _queueList.GetType().GetMethod("Clear").Invoke(_queueList, null);
                 StaleQueueClears++;
             }
             catch (Exception ex) { if (_queueNote.Length < 200) _queueNote += " | " + ex.Message; }
@@ -527,7 +572,8 @@ namespace JondoOpenWorld
         // swallow its exceptions only, never the main renderer's.
         public static Exception ExtraLateUpdateFinalizer(MapRenderer __instance, Exception __exception)
         {
-            if (__instance == null) return __exception;
+            PatchCalls["ExtraLateUpdateFinalizer"] = PatchCalls.TryGetValue("ExtraLateUpdateFinalizer", out var pc__) ? pc__ + 1 : 1;
+            if (ReferenceEquals(__instance, null)) return __exception;
             bool extra = ExtraPtrs.Contains(__instance.Pointer);
             if (!extra) try { GiveQueuesBack(); } catch { }
             if (__exception == null) return null;

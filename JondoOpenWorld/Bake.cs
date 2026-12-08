@@ -34,15 +34,15 @@ namespace JondoOpenWorld
                 PlaceRoot(g.transform, p);
             }
             // Nothing is drawn under the renderer's own object: its position only tells where the map is.
-            r.gameObject.transform.position = own ? Vector3.zero : p;
+            r.gameObject.transform.position = own ? default(Vector3) : p;
         }
 
         /// <summary>One root named map_&lt;id&gt;: decor by its vertices, every separate object one by one.</summary>
         private static void PlaceRoot(Transform root, Vector3 p)
         {
-            var at = _bake ? Vector3.zero : p;
+            var at = _bake ? default(Vector3) : p;
             if (root.parent == null && (root.position - at).sqrMagnitude > 0.0001f) root.position = at;
-            var inside = _bake ? p : Vector3.zero;
+            var inside = _bake ? p : default(Vector3);
             for (int i = 0; i < root.childCount; i++)
             {
                 var c = root.GetChild(i);
@@ -52,13 +52,13 @@ namespace JondoOpenWorld
                     var mesh = mf != null ? mf.sharedMesh : null;
                     if (mesh != null && mesh.isReadable)
                     {
-                        if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = Vector3.zero;
+                        if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = default(Vector3);
                         ShiftMesh(mesh, inside);
                     }
                     else if ((c.localPosition - inside).sqrMagnitude > 0.0001f) c.localPosition = inside;
                     continue;
                 }
-                if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = Vector3.zero;
+                if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = default(Vector3);
                 PlaceObjects(c, inside);
             }
         }
@@ -67,18 +67,21 @@ namespace JondoOpenWorld
         // coordinates, some of them a while after the map is drawn. A container moved to the neighbour's offset
         // leaves the late ones one map away (a container cannot tell which came before). So a container never
         // moves: each of its objects is found at its map coordinates and gets the offset itself, once.
-        private static readonly Dictionary<int, (Transform t, Vector3 off, Vector3 at)> Moved = new Dictionary<int, (Transform, Vector3, Vector3)>();
+        private static readonly Dictionary<IntPtr, (Transform t, Vector3 off, Vector3 at)> Moved = new Dictionary<IntPtr, (Transform, Vector3, Vector3)>();
 
         /// <returns>How many objects already placed had to be placed again (the client set them or they move).</returns>
         private static int PlaceObjects(Transform container, Vector3 p)
         {
             int again = 0;
-            for (int i = 0; i < container.childCount; i++)
+            // Each read through the IL2CPP bridge (even "k == null" or GetInstanceID) leaves a boxed value in the
+            // game's heap: an object here costs one read, its place. The cached children are read again when
+            // their count changes; one destroyed in between throws and is skipped.
+            foreach (var k in ChildrenOf(container))
             {
-                var k = container.GetChild(i);
-                var here = k.localPosition;
-                var off = Vector3.zero;
-                int key = k.GetInstanceID();
+                Vector3 here;
+                try { here = LocalPositionOf(k); } catch { continue; }
+                var off = default(Vector3);
+                var key = k.Pointer;
                 if (Moved.TryGetValue(key, out var m))
                 {
                     off = m.off;
@@ -86,7 +89,7 @@ namespace JondoOpenWorld
                     // its place without the offset) or it moves on its own (it carries the offset already).
                     float moved = Dist2(here, m.at);
                     if (moved > 0.01f && Dist2(here, m.at.x - m.off.x, m.at.y - m.off.y, m.at.z - m.off.z) < moved)
-                        off = Vector3.zero;
+                        off = default(Vector3);
                     else if (moved <= 0.01f && Dist2(p, off) < 0.0001f) continue;
                     again++;
                 }
@@ -108,28 +111,31 @@ namespace JondoOpenWorld
         {
             foreach (var (mapId, r) in ByMap)
             {
-                if (r == null || !Placed.Contains(r.Pointer) || mapId == _centerId || !Wanted.TryGetValue(mapId, out var p)) continue;
+                if (!Alive(r) || !Placed.Contains(r.Pointer) || mapId == _centerId || !Wanted.TryGetValue(mapId, out var p)) continue;
                 if (!_bake) continue;
-                foreach (var g in new[] { r.dfkh, r.dfkn })
-                    if (g != null) PlaceContainers(g.transform, p);
+                var (ra, rb) = MapRoots(r);
+                if (Alive(ra)) PlaceContainers(ra, p);
+                if (Alive(rb)) PlaceContainers(rb, p);
                 if (OtherRoots.TryGetValue(mapId, out var list))
                     foreach (var t in list)
-                        if (t != null) PlaceContainers(t, p);
+                        if (Alive(t)) PlaceContainers(t, p);
             }
         }
 
         private static void PlaceContainers(Transform root, Vector3 p)
         {
-            for (int i = 0; i < root.childCount; i++)
+            foreach (var c in ChildrenOf(root))
             {
-                var c = root.GetChild(i);
-                int n = c.childCount;
+                int n;
+                try { n = ChildCountOf(c); } catch { continue; }
                 if (n == 0 || DecorCached(c)) continue;
                 var ptr = c.Pointer;
                 if (Containers.TryGetValue(ptr, out var was) && was.count == n && !was.lively &&
                     was.at.x == p.x && was.at.y == p.y && (_frame + (int)((long)ptr >> 4)) % 6 != 0) continue;
                 if (Containers.Count > 8192) Containers.Clear();
-                Containers[ptr] = (n, p, PlaceObjects(c, p) > 0);
+                bool lively = PlaceObjects(c, p) > 0;
+                if (lively && !NameOf.ContainsKey(ptr)) NameCached(c);
+                Containers[ptr] = (n, p, lively);
             }
         }
 
@@ -174,9 +180,7 @@ namespace JondoOpenWorld
             Baked.TryGetValue(mesh.Pointer, out var b);
             var delta = p - b.off;
             if (delta.sqrMagnitude < 0.0001f) return;
-            var verts = (Vector3[])mesh.vertices;
-            Add(verts, delta);
-            mesh.vertices = verts;
+            ShiftVertices(mesh, delta);
             Wrote(mesh);
             // A culled mesh holds collapsed pieces: it stays culled (the picture must not change while the world
             // moves by one map); the vertices it gets back at the next cull move with it, and so do the cut copies.

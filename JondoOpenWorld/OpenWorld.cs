@@ -63,6 +63,7 @@ namespace JondoOpenWorld
         private static readonly Dictionary<string, int> SkippedCalls = new Dictionary<string, int>();
         public static bool SkipWhileExtraLoads(System.Reflection.MethodBase __originalMethod)
         {
+            PatchCalls["SkipWhileExtraLoads"] = PatchCalls.TryGetValue("SkipWhileExtraLoads", out var pc__) ? pc__ + 1 : 1;
             if (!_suppress && _stepExtra == IntPtr.Zero) return true;
             string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
             SkippedCalls.TryGetValue(n, out int c);
@@ -81,6 +82,7 @@ namespace JondoOpenWorld
         public static int SkippedCsr;
         public static bool SkipExtraCsr(object[] __args)
         {
+            PatchCalls["SkipExtraCsr"] = PatchCalls.TryGetValue("SkipExtraCsr", out var pc__) ? pc__ + 1 : 1;
             if (__args.Length == 0 || !(__args[0] is Il2Cpp.csr e)) return true;
             long id = e.dhgj;
             if (!ExtraIds.Contains(id)) return true;
@@ -147,6 +149,7 @@ namespace JondoOpenWorld
         public override void OnUpdate()
         {
             PerfFrame();
+            if (_allocTrack) AllocMark("game.frame");
             TraceCameraEarly();
             if (_suppress && _frame >= _suppressUntil) _suppress = false;
             long t0 = Clock();
@@ -170,7 +173,7 @@ namespace JondoOpenWorld
         private static MapRenderer _main;
         private static MapRenderer Main()
         {
-            if (_main != null && !ExtraPtrs.Contains(_main.Pointer)) return _main;
+            if (Alive(_main) && !ExtraPtrs.Contains(_main.Pointer)) return _main;
             _main = null;
             foreach (var r in UnityEngine.Object.FindObjectsOfType<MapRenderer>())
                 if (!Extra.Any(e => e.Pointer == r.Pointer)) return _main = r;
@@ -179,6 +182,7 @@ namespace JondoOpenWorld
 
         public override void OnLateUpdate()
         {
+            if (_allocTrack) AllocMark("game.update");
             WatchTick();
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
@@ -314,6 +318,121 @@ namespace JondoOpenWorld
                     if (a.Length > 1) Time.timeScale = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine($"timeScale {Time.timeScale}");
                     break;
+                case "loading":
+                    if (a.Length > 1) Application.backgroundLoadingPriority = (UnityEngine.ThreadPriority)int.Parse(a[1]);
+                    if (a.Length > 2) UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = ulong.Parse(a[2]) * 1000UL;
+                    sb.AppendLine($"background loading {Application.backgroundLoadingPriority}; gc {UnityEngine.Scripting.GarbageCollector.GCMode} incremental {UnityEngine.Scripting.GarbageCollector.isIncremental} " +
+                                  $"slice {UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1000} us; heap {GC.GetTotalMemory(false) / 1048576} MB managed (mod)");
+                    break;
+                case "alloc":
+                    if (a.Length > 1) { _allocTrack = a[1] != "0"; AllocBy.Clear(); _allocSince = Clock(); _heapLast = 0; }
+                    sb.AppendLine(AllocReport());
+                    break;
+                case "mathtest":
+                {
+                    int n = 2000; float acc = 0; var v = new Vector3(1.5f, 2.5f, 3f); var w = new Vector2(3f, 4f);
+                    long Heap() => Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    void T(string what, Action f) { long h0 = Heap(); for (int i = 0; i < n; i++) f(); sb.Append($"{what} {(Heap() - h0) / (double)n:0} B; "); }
+                    T("RoundToInt", () => acc += Mathf.RoundToInt(acc * 0.001f));
+                    T("FloorToInt", () => acc += Mathf.FloorToInt(acc * 0.001f));
+                    T("Lerp", () => acc += Mathf.Lerp(0f, 1f, 0.5f));
+                    T("Clamp", () => acc += Mathf.Clamp(acc, 0f, 1f));
+                    T("Exp", () => acc += Mathf.Exp(-0.1f));
+                    T("MoveTowards", () => acc += Mathf.MoveTowards(0f, 1f, 0.1f));
+                    T("v3+", () => { var x = v + v; acc += x.x; });
+                    T("v3-", () => { var x = v - v; acc += x.x; });
+                    T("v3*", () => { var x = v * 2f; acc += x.x; });
+                    T("v3.sqrMagnitude", () => acc += v.sqrMagnitude);
+                    T("v3.magnitude", () => acc += v.magnitude);
+                    T("v3.Lerp", () => acc += Vector3.Lerp(v, v, 0.5f).x);
+                    T("v2.magnitude", () => acc += w.magnitude);
+                    T("v2-", () => acc += (w - w).x);
+                    T("v2 from v3", () => acc += ((Vector2)v).x);
+                    T("new v3", () => acc += new Vector3(1, 2, 3).x);
+                    T("Time.unscaledDeltaTime", () => acc += Time.unscaledDeltaTime);
+                    T("Time.frameCount", () => acc += Time.frameCount);
+                    sb.AppendLine($"({acc:0})");
+                    break;
+                }
+                case "tickbench":
+                {
+                    // tickbench actors|order|crops|gate|camera|lateobjects [n]: the game heap each call of a tick grows by.
+                    int n = a.Length > 2 ? int.Parse(a[2]) : 200;
+                    Action f = (a.Length > 1 ? a[1] : "") switch
+                    {
+                        "actors" => ActorTick, "order" => OrderTick, "crops" => CropTick, "gate" => () => { _gateDirty = true; GateTick(); },
+                        "camera" => CameraTick, "anim" => AnimWatchTick, _ => null
+                    };
+                    if (f == null) { sb.AppendLine("tickbench actors|order|crops|gate|camera|anim [n]"); break; }
+                    long h0 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); long c0 = Clock();
+                    for (int i = 0; i < n; i++) f();
+                    long h1 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    sb.AppendLine($"{a[1]}: {(h1 - h0) / (double)n:0} B and {(Clock() - c0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency / n:0.000} ms a call over {n}");
+                    break;
+                }
+                case "boxtest":
+                {
+                    int n = a.Length > 1 ? int.Parse(a[1]) : 10000;
+                    var t = _entitiesRoot ?? Camera.main?.transform;
+                    if (t == null) { sb.AppendLine("nothing to test on"); break; }
+                    long h0 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); int sum = 0;
+                    for (int i = 0; i < n; i++) sum += t.childCount;
+                    long h1 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); float fx = 0;
+                    for (int i = 0; i < n; i++) fx += t.position.x;
+                    long h2 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); int nul = 0;
+                    for (int i = 0; i < n; i++) if (t == null) nul++;
+                    long h3 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    for (int i = 0; i < n; i++) if (t.gameObject.activeSelf) nul++;
+                    long h4 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    sb.AppendLine($"bytes per call: childCount {(h1 - h0) / (double)n:0.0}, position {(h2 - h1) / (double)n:0.0}, == null {(h3 - h2) / (double)n:0.0}, gameObject.activeSelf {(h4 - h3) / (double)n:0.0}");
+                    long f0 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); int fs = 0; float ff = 0; int alive = 0;
+                    for (int i = 0; i < n; i++) fs += ChildCountOf(t);
+                    long f1 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    for (int i = 0; i < n; i++) ff += PositionOf(t).x;
+                    long f2 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    for (int i = 0; i < n; i++) if (Alive(t)) alive++;
+                    long f3 = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+                    var lp = LocalPositionOf(t); var lw = t.localPosition; var pw = t.position;
+                    sb.AppendLine($"fast ({FastNote}): childCount {(f1 - f0) / (double)n:0.0} B (same {fs == sum}), position {(f2 - f1) / (double)n:0.0} B (same {Math.Abs(ff - fx) < 1f}), alive {(f3 - f2) / (double)n:0.0} B ({alive == n}); " +
+                                  $"local {lp} vs {lw}; world {PositionOf(t)} vs {pw}");
+                    break;
+                }
+                case "patchlist":
+                case "unpatch":
+                {
+                    // patchlist: every patched method with its parameter types; unpatch NAME: takes the mod's patch
+                    // method NAME off every method it is on (a probe: restart the client afterwards).
+                    foreach (var m in HarmonyLib.Harmony.GetAllPatchedMethods().ToList())
+                    {
+                        var info = HarmonyLib.Harmony.GetPatchInfo(m);
+                        var mine = info.Prefixes.Concat(info.Postfixes).Concat(info.Finalizers).Select(x => x.PatchMethod).ToList();
+                        if (a[0] == "unpatch")
+                        {
+                            foreach (var pm in mine.Where(x => a.Length > 1 && x.Name == a[1]))
+                            { new HarmonyLib.Harmony(info.Owners.First()).Unpatch(m, pm); sb.AppendLine("unpatched " + m.DeclaringType?.Name + "." + m.Name); break; }
+                            continue;
+                        }
+                        sb.AppendLine($"{m.DeclaringType?.Name}.{m.Name}({string.Join(", ", m.GetParameters().Select(x => x.ParameterType.Name))}) <- {string.Join(",", mine.Select(x => x.Name))}");
+                    }
+                    break;
+                }
+                case "patchcalls":
+                    sb.AppendLine($"frame {_frame}: " + string.Join(" ", PatchCalls.OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value}")));
+                    PatchCalls.Clear();
+                    break;
+                case "lively":
+                {
+                    int lively = 0, objs = 0; var names = new Dictionary<string, int>();
+                    foreach (var (ptr, c) in Containers)
+                        if (c.lively)
+                        {
+                            lively++; objs += c.count;
+                            string n = NameOf.TryGetValue(ptr, out var nm) ? nm : "?";
+                            names[n] = names.TryGetValue(n, out int k) ? k + c.count : c.count;
+                        }
+                    sb.AppendLine($"containers {Containers.Count}, lively {lively} with {objs} objects: " + string.Join(" ", names.OrderByDescending(x => x.Value).Take(10).Select(x => $"{x.Key}:{x.Value}")));
+                    break;
+                }
                 case "gate":
                     if (a.Length > 1)
                     {
@@ -540,6 +659,25 @@ namespace JondoOpenWorld
                     foreach (var kv in counts.OrderByDescending(x => x.Value)) sb.AppendLine($"  {kv.Value} {kv.Key}");
                     break;
                 }
+                case "mapanim":
+                {
+                    // mapanim 0|1: the animators of every drawn neighbour's objects off or on (a probe).
+                    bool on = a.Length > 1 && a[1] == "1"; int n = 0; var kinds = new Dictionary<string, int>();
+                    foreach (var (mapId, r) in ByMap)
+                    {
+                        if (!Alive(r) || mapId == _centerId) continue;
+                        var (ra, rb) = MapRoots(r);
+                        foreach (var root in new[] { ra, rb })
+                            if (Alive(root))
+                                foreach (var an in root.GetComponentsInChildren<Il2CppAnkama.Animations.Animator2D>(true)) { an.enabled = on; n++; }
+                        foreach (var root in new[] { ra, rb })
+                            if (Alive(root))
+                                foreach (var c in root.GetComponentsInChildren<Behaviour>(true))
+                                { var k = c.GetIl2CppType().Name; kinds[k] = kinds.TryGetValue(k, out int x) ? x + 1 : 1; }
+                    }
+                    sb.AppendLine($"{n} map animators {(on ? "on" : "off")}; behaviours: " + string.Join(" ", kinds.OrderByDescending(x => x.Value).Select(x => $"{x.Key}:{x.Value}")));
+                    break;
+                }
                 case "actoranim":
                 {
                     bool on = a.Length > 1 && a[1] == "1"; int n = 0;
@@ -580,6 +718,7 @@ namespace JondoOpenWorld
                 case "perf":
                     if (a.Length > 1) _slowMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine(FrameStats());
+                    { int g = GameCollections(), m = System.GC.CollectionCount(0); sb.AppendLine($"collections since the last perf: game {g - _gcAtPerf}, mod {m - _modGcAtPerf}"); _gcAtPerf = g; _modGcAtPerf = m; }
                     sb.AppendLine($"slow frames (over {_slowMs} ms): {SlowFrames.Count}");
                     foreach (var line in SlowFrames) sb.AppendLine(line);
                     SlowFrames.Clear();

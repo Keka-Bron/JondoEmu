@@ -49,6 +49,8 @@ namespace JondoOpenWorld
             public Vector3[] Verts;         // the copy's own triangles, to know whether they cover the character
             public int[] Tris;
             public float Alpha = 1f;
+            public Transform LayerT, GoT;   // kept: each read of .transform is a new object in the game's heap
+            public GameObject LayerGo;
         }
         private static readonly List<Crop> Crops = new List<Crop>();
         private static readonly List<string> CropNotes = new List<string>();
@@ -186,12 +188,12 @@ namespace JondoOpenWorld
         private static void SyncCrop(Crop c, bool refresh)
         {
             var mesh = c.LayerMesh;
-            int count = mesh.subMeshCount;
+            int count = SubMeshCountOf(mesh);
             bool Holds(int s)
             {
                 if (s < 0 || s >= count) return false;
-                var d = mesh.GetSubMesh(s);
-                return c.IndexAt >= d.indexStart && c.IndexAt < d.indexStart + d.indexCount;
+                var d = SubMeshOf(mesh, s);
+                return c.IndexAt >= d.start && c.IndexAt < d.start + d.count;
             }
             int sub = c.Sub;
             if (!Holds(sub))
@@ -214,26 +216,27 @@ namespace JondoOpenWorld
         private static void CropTick()
         {
             Vector3? player = null;
-            try { var pl = Player(); if (pl != null) player = pl.position; } catch { }
+            try { var pl = Player(); if (Alive(pl)) player = PositionOf(pl); } catch { }
             for (int i = Crops.Count - 1; i >= 0; i--)
             {
                 var c = Crops[i];
                 try
                 {
-                    if (c.Go == null) { Crops.RemoveAt(i); continue; }
-                    if (c.Layer == null || c.LayerMesh == null)
+                    if (!Alive(c.Go)) { Crops.RemoveAt(i); continue; }
+                    if (!Alive(c.Layer) || !Alive(c.LayerMesh))
                     {
                         UnityEngine.Object.Destroy(c.Go);
                         if (c.Mesh != null) UnityEngine.Object.Destroy(c.Mesh);
                         Crops.RemoveAt(i);
                         continue;
                     }
-                    bool on = c.Layer.enabled && c.Layer.gameObject.activeInHierarchy;
-                    if (c.Go.activeSelf != on) c.Go.SetActive(on);
+                    if (ReferenceEquals(c.LayerT, null)) { c.LayerT = c.Layer.transform; c.LayerGo = c.Layer.gameObject; c.GoT = c.Go.transform; }
+                    bool on = EnabledOf(c.Layer) && ActiveInHierarchyOf(c.LayerGo);
+                    if (ActiveSelfOf(c.Go) != on) c.Go.SetActive(on);
                     if (!on) continue;
                     // A map change recentres the world and moves every map: the copy goes with its layer.
-                    var lt = c.Layer.transform; var gt = c.Go.transform;
-                    if (gt.position != lt.position) gt.position = lt.position;
+                    var lp = PositionOf(c.LayerT); var gp = PositionOf(c.GoT);
+                    if (gp.x != lp.x || gp.y != lp.y || gp.z != lp.z) c.GoT.position = lp;
                     SyncCrop(c, (_frame + i) % 30 == 0);
                     if (c.Tall) FadeBehind(c, player);
                 }
@@ -252,13 +255,15 @@ namespace JondoOpenWorld
         private static void FadeBehind(Crop c, Vector3? player)
         {
             float want = 1f;
-            if (player.HasValue && c.Rend != null)
+            if (player.HasValue && Alive(c.Rend))
             {
-                var b = c.Rend.bounds; var p = player.Value;
+                var b = BoundsOf(c.Rend); var p = player.Value;
                 // Its feet farther back than the piece's base, and the piece's own triangles over its body: the box
                 // alone is mostly empty around a roof or a crown, and faded houses the character only stood near.
-                if (p.x > b.min.x && p.x < b.max.x && p.y > b.min.y + 20f && p.y < b.max.y
-                    && (Covers(c, p + new Vector3(0, 35f, 0)) || Covers(c, p + new Vector3(0, 75f, 0))))
+                // Bounds.min and max are calls through the bridge: the box from its fields.
+                var bc = b.m_Center; var be = b.m_Extents;
+                if (p.x > bc.x - be.x && p.x < bc.x + be.x && p.y > bc.y - be.y + 20f && p.y < bc.y + be.y
+                    && (Covers(c, new Vector3(p.x, p.y + 35f, p.z)) || Covers(c, new Vector3(p.x, p.y + 75f, p.z))))
                     want = _behindAlpha;
             }
             if (Math.Abs(want - c.Alpha) < 0.005f) return;

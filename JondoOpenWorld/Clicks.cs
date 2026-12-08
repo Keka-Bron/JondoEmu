@@ -39,7 +39,10 @@ namespace JondoOpenWorld
         }
 
         public static bool BordersOff(Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape __instance)
-            => _mode == 0 || _indoor || SideOpen(__instance);
+            {
+                PatchCalls["BordersOff"] = PatchCalls.TryGetValue("BordersOff", out var pc__) ? pc__ + 1 : 1;
+                return _mode == 0 || _indoor || SideOpen(__instance);
+            }
 
         /// <summary>
         /// A border side whose neighbour the mod does not draw (none outdoors, not loaded yet, or a map that is not
@@ -66,7 +69,7 @@ namespace JondoOpenWorld
         {
             var mouse = UnityEngine.InputSystem.Mouse.current;
             HoverTick(mouse);
-            if (mouse != null && mouse.leftButton.wasReleasedThisFrame)
+            if (!ReferenceEquals(mouse, null) && mouse.leftButton.wasReleasedThisFrame)
             {
                 var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
                 if (cam != null)
@@ -117,7 +120,7 @@ namespace JondoOpenWorld
 
         private static void HoverTick(UnityEngine.InputSystem.Mouse mouse)
         {
-            if (mouse == null || _frame % 3 != 0) return;
+            if (ReferenceEquals(mouse, null) || _frame % 3 != 0) return;
             bool want = false;
             try
             {
@@ -173,10 +176,10 @@ namespace JondoOpenWorld
         {
             bool elsewhere = main.dfkf != _hopFrom;
             var pl = Player();
-            if (!elsewhere && pl != null)
+            if (!elsewhere && Alive(pl))
             {
-                var at = new Vector2(pl.position.x, pl.position.y);
-                if ((at - _hopAt).sqrMagnitude > 0.01f) { _hopAt = at; _hopStillSince = Time.unscaledTime; }
+                var at = Vec.Xy(PositionOf(pl));
+                if (Vec.Sq(at, _hopAt) > 0.01f) { _hopAt = at; _hopStillSince = Time.unscaledTime; }
                 if (Time.unscaledTime < _hopStillSince + 6f) return;
             }
             else if (!elsewhere) return;
@@ -236,7 +239,7 @@ namespace JondoOpenWorld
                     var n = (c.x + dx, c.y + dy);
                     if (first.ContainsKey(n) || !at.TryGetValue(n, out var there)) continue;
                     long id = NeighbourOf(at[c].dfkf, dir, (dir == 0 ? data.rightNeighbourId : dir == 4 ? data.leftNeighbourId : dir == 6 ? data.topNeighbourId : data.bottomNeighbourId));
-                    if (id <= 0 || there.dfkf != id || BorderCell(at[c], dir, Vector2.zero) < 0) continue;
+                    if (id <= 0 || there.dfkf != id || BorderCell(at[c], dir, default(Vector2)) < 0) continue;
                     first[n] = c == (0, 0) ? (dir, id) : first[c];
                     queue.Enqueue(n);
                 }
@@ -269,7 +272,7 @@ namespace JondoOpenWorld
                 };
                 if (!edge) continue;
                 var c = new Vector2(-580.5f + col * 86f + (row % 2) * 43f, 483.75f - row * 21.5f);
-                float dist = (c - goal).sqrMagnitude;
+                float dist = Vec.Sq(c, goal);
                 if (dist < bestD) { bestD = dist; best = i; }
             }
             return best;

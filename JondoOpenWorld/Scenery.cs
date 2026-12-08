@@ -56,7 +56,7 @@ namespace JondoOpenWorld
             var done = (off, _fixPivots, _depthByRow, _orderNeighbours, _orderNeighbours && Orders.ContainsKey(mapId));
             if (SceneryDone.TryGetValue(r.Pointer, out var last) && last == done) return;
             SceneryDone[r.Pointer] = done;
-            ShiftPivots(r, _fixPivots ? off : Vector3.zero);
+            ShiftPivots(r, _fixPivots ? off : default(Vector3));
             SetDepth(r, _depthByRow ? CellOf(off).y : 0, _depthByRow);
             if (_depthByRow) OrderPieces(mapId, r);
         }

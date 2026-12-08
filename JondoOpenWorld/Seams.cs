@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace JondoOpenWorld
 {
@@ -18,40 +19,77 @@ namespace JondoOpenWorld
         private static float _overlaySize = 100f;        // smaller pieces are left alone
         private static readonly Dictionary<int, (int w, int h, byte[] a)> AlphaOf = new Dictionary<int, (int, int, byte[])>();
 
-        /// <summary>The texture's alpha at a quarter of its size, read back from the GPU once.</summary>
+        /// <summary>
+        /// The texture's alpha at a quarter of its size, read back from the GPU once. The read is asked for and
+        /// comes some frames later (ReadPixels waited for the GPU to finish the frame: tens of ms a texture); until
+        /// then the texture has no map and the layer that needs it waits (AlphaTick runs the cull again).
+        /// </summary>
         private static (int w, int h, byte[] a) AlphaMap(Texture tex)
         {
             if (tex == null) return default;
             int key = tex.GetInstanceID();
             if (AlphaOf.TryGetValue(key, out var m)) return m;
+            RequestAlpha(tex, key);
+            return default;
+        }
+
+        private static readonly Dictionary<int, (AsyncGPUReadbackRequest req, RenderTexture rt, int w, int h, int at)> AlphaPending =
+            new Dictionary<int, (AsyncGPUReadbackRequest, RenderTexture, int, int, int)>();
+        public static int AlphaReadsAsked, AlphaReadsFailed;
+
+        private static void RequestAlpha(Texture tex, int key)
+        {
+            if (AlphaPending.ContainsKey(key)) return;
             if (AlphaOf.Count > 512) AlphaOf.Clear();
             int w = Math.Max(1, tex.width / 4), h = Math.Max(1, tex.height / 4);
-            var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
-            var before = RenderTexture.active;
-            byte[] alpha = null;
+            RenderTexture rt = null;
             try
             {
+                rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
                 Graphics.Blit(tex, rt);
-                RenderTexture.active = rt;
-                var copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
-                copy.ReadPixels(new Rect(0, 0, w, h), 0, 0);
-                copy.Apply();
-                // One copy of the whole block (RGBA, alpha fourth): reading the pixels one by one went through
-                // the IL2CPP bridge for each of them.
-                var raw = (byte[])copy.GetRawTextureData();
-                alpha = new byte[w * h];
-                if (raw.Length >= alpha.Length * 4)
-                    for (int i = 0; i < alpha.Length; i++) alpha[i] = raw[i * 4 + 3];
-                else
-                {
-                    var px = copy.GetPixels32();
-                    for (int i = 0; i < alpha.Length; i++) alpha[i] = px[i].a;
-                }
-                UnityEngine.Object.Destroy(copy);
+                var req = AsyncGPUReadback.Request(rt, 0, TextureFormat.RGBA32);
+                AlphaPending[key] = (req, rt, w, h, _frame);
+                AlphaReadsAsked++;
             }
-            catch { alpha = null; }
-            finally { RenderTexture.active = before; RenderTexture.ReleaseTemporary(rt); }
-            return AlphaOf[key] = (w, h, alpha);
+            catch
+            {
+                if (rt != null) RenderTexture.ReleaseTemporary(rt);
+                AlphaOf[key] = (w, h, null);
+                AlphaReadsFailed++;
+            }
+        }
+
+        /// <summary>Each frame: takes in the reads that came, and has the cull run again for the layers that waited.</summary>
+        internal static void AlphaTick()
+        {
+            if (AlphaPending.Count == 0) return;
+            List<int> done = null;
+            foreach (var (key, p) in AlphaPending)
+            {
+                var req = p.req;
+                bool late = _frame - p.at > 300;
+                if (!req.done && !late) continue;
+                (done ??= new List<int>()).Add(key);
+                byte[] alpha = null;
+                try
+                {
+                    if (req.done && !req.hasError)
+                    {
+                        var raw = req.GetData<byte>(0).ToArray();
+                        alpha = new byte[p.w * p.h];
+                        if (raw.Length >= alpha.Length * 4)
+                            for (int i = 0; i < alpha.Length; i++) alpha[i] = raw[i * 4 + 3];
+                        else alpha = null;
+                    }
+                }
+                catch { alpha = null; }
+                if (alpha == null) AlphaReadsFailed++;
+                AlphaOf[key] = (p.w, p.h, alpha);
+                RenderTexture.ReleaseTemporary(p.rt);
+            }
+            if (done == null) return;
+            foreach (int key in done) AlphaPending.Remove(key);
+            _cullAgain = true;
         }
 
         /// <summary>
@@ -108,13 +146,10 @@ namespace JondoOpenWorld
             return result;
         }
 
-        /// <summary>How solid the asked pieces of a mesh are, measured once each (kept with the mesh's pieces).</summary>
-        /// <summary>Textures read back from the GPU still allowed in this cull: each costs tens of milliseconds, and
-        /// a new row of maps brings dozens. The rest wait for the next frames' culls.</summary>
-        private const int AlphaReadsPerCull = 2;
-        private static int _alphaReadsLeft;
+        /// <summary>Set when the cull has to run again: a read it waited for came, or it ran out of time.</summary>
         private static bool _cullAgain;
 
+        /// <summary>How solid the asked pieces of a mesh are, measured once each (kept with the mesh's pieces).</summary>
         /// <returns>False when a texture it needed had to wait: nothing was measured, ask again later.</returns>
         private static bool MeasureAlpha(MeshPieces p, Renderer rend, Vector2[] uv, HashSet<int> wanted)
         {
@@ -129,9 +164,18 @@ namespace JondoOpenWorld
                 var tex = mat.mainTexture;
                 if (tex != null && !AlphaOf.ContainsKey(tex.GetInstanceID())) needed.Add(tex.GetInstanceID());
             }
-            // The first layer of a cull always goes, however many it needs, or a layer with more would never fit.
-            if (needed.Count > _alphaReadsLeft && _alphaReadsLeft < AlphaReadsPerCull) { _cullAgain = true; return false; }
-            _alphaReadsLeft = Math.Max(0, _alphaReadsLeft - needed.Count);
+            // Textures not read yet are asked for; the layer waits for them (AlphaTick runs the cull again).
+            if (needed.Count > 0)
+            {
+                for (int s = 0; s < mats.Length; s++)
+                {
+                    var mat = mats[s];
+                    if (mat == null || !mat.HasProperty("_MainTex")) continue;
+                    var tex = mat.mainTexture;
+                    if (tex != null && needed.Contains(tex.GetInstanceID())) RequestAlpha(tex, tex.GetInstanceID());
+                }
+                return false;
+            }
             var total = new Dictionary<int, int>();
             foreach (int c in wanted) p.Alpha[c] = 1f;
             var sum = new Dictionary<int, (int opaque, int covered)>();

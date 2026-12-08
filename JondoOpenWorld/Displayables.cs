@@ -29,8 +29,13 @@ namespace JondoOpenWorld
                     catch (Exception ex) { MelonLogger.Warning($"[OpenWorld] patch {m.Name}: {ex.Message}"); }
         }
 
+        private static readonly Dictionary<IntPtr, string> ClassNames = new Dictionary<IntPtr, string>();
+        private static readonly Dictionary<IntPtr, bool> ExtraRootOf = new Dictionary<IntPtr, bool>();
+        private static int _extraRootRing = -1;
+
         public static bool SkipExtraDisplayable(MethodBase __originalMethod, object[] __args)
         {
+            PatchCalls["SkipExtraDisplayable"] = PatchCalls.TryGetValue("SkipExtraDisplayable", out var pc__) ? pc__ + 1 : 1;
             string name = __originalMethod.Name;
             bool skip = false;
             try
@@ -47,15 +52,24 @@ namespace JondoOpenWorld
                     }
                     else if (__args[0] is Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase o)
                     {
-                        string type = o.Cast<Il2CppSystem.Object>().GetIl2CppType().Name;
+                        // Called for every displayable in every frame: the type's name is kept per class and the
+                        // answer per object (names and wrappers are new objects in the game's heap each time).
+                        var cls = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(o.Pointer);
+                        if (!ClassNames.TryGetValue(cls, out var type)) ClassNames[cls] = type = o.Cast<Il2CppSystem.Object>().GetIl2CppType().Name;
                         if (type == "Interactive") skip = extraLoading;
                         // An EntityDisplay (animated element, character) is left alone: skipping a neighbour's made the
                         // current map's interleave fail far more often, not less.
                         else if (type == "EntityDisplay") skip = false;
                         else
                         {
-                            var c = o.TryCast<Component>();
-                            if (c != null) skip = IsExtraRoot(c.transform.root.name);
+                            if (_extraRootRing != _ringVersion) { ExtraRootOf.Clear(); _extraRootRing = _ringVersion; }
+                            if (!ExtraRootOf.TryGetValue(o.Pointer, out skip))
+                            {
+                                var c = o.TryCast<Component>();
+                                skip = c != null && IsExtraRoot(c.transform.root.name);
+                                if (ExtraRootOf.Count > 4096) ExtraRootOf.Clear();
+                                ExtraRootOf[o.Pointer] = skip;
+                            }
                         }
                     }
                     if (Samples.Count < 60) Samples.Add($"{name} extraLoading={extraLoading} skip={skip}");

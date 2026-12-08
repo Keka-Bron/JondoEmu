@@ -231,7 +231,7 @@ namespace JondoOpenWorld
             if (_shadow != null && _shadowId == id) return;
             if (_ownShadowFor == id || Wanted.ContainsKey(id) || Failed.Contains(id) || !IsOutdoor(id)) return;
             _ownShadowFor = id;
-            Wanted[id] = Vector3.zero;
+            Wanted[id] = default(Vector3);
             Pending.Enqueue(id);
             OwnShadowLoads++;
         }
@@ -312,7 +312,7 @@ namespace JondoOpenWorld
             if (_shadowRoots.Count > 0) OtherRoots[id] = _shadowRoots;
             _shadowRoots = new List<Transform>();
             ByMap[id] = r;
-            Wanted[id] = Vector3.zero;
+            Wanted[id] = default(Vector3);
             Placed.Add(r.Pointer);
             ShadowsShown++;
             if (_trace) TraceMain($"shadow of {id} shown: {RootState(r)}");

@@ -40,12 +40,12 @@ namespace JondoOpenWorld
         private static List<(int x, int y)> NeededCells(float margin)
         {
             var set = new HashSet<(int, int)>(CellsIn(_lastPlayer, _zoom, margin));
-            if (_loadAhead && _heading.magnitude > 40f)
-                foreach (var c in CellsIn(_lastPlayer + _heading * _aheadSeconds, _zoom, margin)) set.Add(c);
+            if (_loadAhead && Vec.Sq(_heading) > 40f * 40f)
+                foreach (var c in CellsIn(Vec.Add(_lastPlayer, Vec.Mul(_heading, _aheadSeconds)), _zoom, margin)) set.Add(c);
             if (_goal.HasValue) set.Add(CellAt(_goal.Value.x, _goal.Value.y));
             set.Remove((0, 0));
             var p = _lastPlayer;
-            return set.OrderBy(c => (new Vector2(c.Item1 * MapW, c.Item2 * MapH) - p).sqrMagnitude).Take(_mostMaps).ToList();
+            return set.OrderBy(c => Vec.Sq(new Vector2(c.Item1 * MapW, c.Item2 * MapH), p)).Take(_mostMaps).ToList();
         }
 
         /// <summary>Drawn or awaited maps out of sight for a while are dropped.</summary>

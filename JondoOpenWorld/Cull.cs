@@ -63,6 +63,8 @@ namespace JondoOpenWorld
         }
         private static readonly Dictionary<IntPtr, MeshPieces> PieceCache = new Dictionary<IntPtr, MeshPieces>();
         public static int PiecesRead;
+        public static double ReadMs;
+        public static (double ms, int subs, int verts, int idx) SlowestRead;
 
         internal static readonly List<string> PieceMisses = new List<string>();
         private static MeshPieces PiecesOf(Mesh mesh)
@@ -74,11 +76,12 @@ namespace JondoOpenWorld
                 if (p.Id == id && p.VertexCount == count) return p;
                 Touched.Remove(key); Original.Remove(key); OriginalUv.Remove(key);     // another mesh at a used address
             }
+            long tRead = Clock();
             PieceMisses.Add($"{(PieceCache.TryGetValue(key, out var was) ? $"changed (id {was.Id}->{id}, vertices {was.VertexCount}->{count})" : "new")} {count}v");
             if (PieceMisses.Count > 12) PieceMisses.RemoveAt(0);
             p = new MeshPieces { Id = id, VertexCount = count };
-            var verts = Original.TryGetValue(key, out var whole) ? whole : (Vector3[])mesh.vertices;
-            p.Off = Baked.TryGetValue(key, out var baked) ? baked.off : Vector3.zero;
+            var verts = Original.TryGetValue(key, out var whole) ? whole : GetVertices(mesh);
+            p.Off = Baked.TryGetValue(key, out var baked) ? baked.off : default(Vector3);
             int subs = mesh.subMeshCount;
             var all = new List<int>();
             p.SubStart = new int[subs + 1];
@@ -108,6 +111,9 @@ namespace JondoOpenWorld
             }
             PieceCache[key] = p;
             PiecesRead++;
+            double ms = (Clock() - tRead) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            ReadMs += ms;
+            if (ms > SlowestRead.ms) SlowestRead = (ms, subs, verts.Length, p.Tris.Length);
             return p;
         }
 
@@ -248,12 +254,72 @@ namespace JondoOpenWorld
         private static float Shared((float x0, float y0, float x1, float y1) b, Box r) =>
             Math.Max(0f, Math.Min(b.x1, r.xMax) - Math.Max(b.x0, r.xMin)) * Math.Max(0f, Math.Min(b.y1, r.yMax) - Math.Max(b.y0, r.yMin));
 
+        private sealed class KnownLayer
+        {
+            public MeshFilter Mf; public Mesh Mesh; public Transform T; public MeshPieces P;
+            public bool Sortable, Foreground, Background;
+            public Dictionary<int, (float x0, float y0, float x1, float y1)> Groups;
+            public Vector3 GroupsAt, GroupsOff; public int GroupsCount;
+        }
+        // Per map root, its readable mesh layers: listing them asks the engine for every filter, mesh, name and
+        // flag, so a cull that only goes on with what the last one put off reuses the list.
+        private static readonly Dictionary<IntPtr, List<KnownLayer>> LayersOfRoot = new Dictionary<IntPtr, List<KnownLayer>>();
+        private static int _layersRing = -1;
+        public static int LayerListsMade;
+
+        private static List<KnownLayer> KnownLayers(GameObject root, bool rerun, StringBuilder sb)
+        {
+            IntPtr key = root.Pointer;
+            if (rerun && sb == null && LayersOfRoot.TryGetValue(key, out var list))
+            {
+                bool fine = true;
+                foreach (var k in list) if (!Alive(k.Mf) || !Alive(k.Mesh)) { fine = false; break; }
+                if (fine) return list;
+            }
+            LayersOfRoot.TryGetValue(key, out var old);
+            list = new List<KnownLayer>();
+            foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+            {
+                var mesh = mf.sharedMesh;
+                if (mesh == null || !mesh.isReadable) continue;
+                var was = old?.Find(k => k.Mf.Pointer == mf.Pointer && k.Mesh.Pointer == mesh.Pointer);
+                if (was != null)
+                {
+                    // The same mesh object: its pieces still hold unless it was rebuilt with other vertices.
+                    if (was.P != null && !(PieceCache.TryGetValue(mesh.Pointer, out var cached) && ReferenceEquals(cached, was.P))) was.P = null;
+                    if (was.P != null && was.P.VertexCount != mesh.vertexCount) was.P = null;
+                    list.Add(was);
+                    continue;
+                }
+                string name = mf.gameObject.name;
+                list.Add(new KnownLayer { Mf = mf, Mesh = mesh, T = mf.transform, Sortable = name.StartsWith("Layer_"), Foreground = name.StartsWith("MergedForeground"), Background = name.StartsWith("MergedBackground"),
+                                          P = PieceCache.TryGetValue(mesh.Pointer, out var known) && known.Id == mesh.GetInstanceID() && known.VertexCount == mesh.vertexCount ? known : null });
+            }
+            LayersOfRoot[key] = list;
+            LayerListsMade++;
+            if (LayersOfRoot.Count > 200)
+                foreach (var dead in LayersOfRoot.Where(e => e.Value.Count == 0 || !Alive(e.Value[0].Mf)).Select(e => e.Key).ToList()) LayersOfRoot.Remove(dead);
+            return list;
+        }
+
         private static int _cullStamp;
+        // A new row of maps brings dozens of layers to read and rule on: a cull stops taking new ones after this
+        // many milliseconds and goes on in the next frame (the layers done keep their answer and are skipped).
+        private static float _cullBudgetMs = 6f;
+        private static long _cullStart;
+        public static int CullsCut, LayersPutOff;
+
+        private static bool CullOverBudget(StringBuilder sb) =>
+            sb == null && _cullBudgetMs > 0 && (Clock() - _cullStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > _cullBudgetMs;
 
         internal static void Cull(MapRenderer main, StringBuilder sb)
         {
             _cullStamp++;
-            _alphaReadsLeft = sb != null ? int.MaxValue : AlphaReadsPerCull;
+            _cullStart = Clock();
+            int putOff = 0;
+            // A cull that goes on with what the last one put off keeps the layers that one listed.
+            bool rerun = _cullAgain && _ringVersion == _layersRing;
+            _layersRing = _ringVersion;
             _cullAgain = false;
             GateCullStart();
             TallNotes.Clear();
@@ -270,19 +336,19 @@ namespace JondoOpenWorld
             for (int i = 0; i < maps.Count; i++)
             {
                 var root = maps[i].r.dfkh;
-                if (root == null) continue;
-                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
+                if (!Alive(root)) continue;
+                foreach (var known in KnownLayers(root, rerun, sb))
                 {
-                    var mesh = mf.sharedMesh;
-                    if (mesh == null || !mesh.isReadable) continue;
-                    string name = mf.gameObject.name;
-                    var p = PiecesOf(mesh);
+                    var mf = known.Mf; var mesh = known.Mesh;
+                    // A mesh not read yet waits for the next frame when this one has had its share.
+                    if (known.P == null && CullOverBudget(sb)) { putOff++; continue; }
+                    var p = known.P ??= PiecesOf(mesh);
                     if (p.VertexCount == 0 || p.Tris.Length == 0) continue;
-                    var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = name.StartsWith("Layer_"), Foreground = name.StartsWith("MergedForeground"), Background = name.StartsWith("MergedBackground") };
+                    var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = known.Sortable, Foreground = known.Foreground, Background = known.Background };
                     // The boxes follow the mesh: where it was baked since they were read, and where its object stands.
-                    var now = Baked.TryGetValue(mesh.Pointer, out var baked) ? baked.off : Vector3.zero;
-                    var moved = now - p.Off;
-                    if (moved.sqrMagnitude > 0.0001f)
+                    var now = Baked.TryGetValue(mesh.Pointer, out var baked) ? baked.off : default(Vector3);
+                    var moved = new Vector3(now.x - p.Off.x, now.y - p.Off.y, now.z - p.Off.z);
+                    if (Vec.Sq(moved) > 0.0001f)
                     {
                         foreach (int c in p.Boxes.Keys.ToList())
                         {
@@ -291,12 +357,14 @@ namespace JondoOpenWorld
                         }
                         p.Off = now;
                     }
-                    var at = mf.transform.position;
-                    if (at.sqrMagnitude < 0.0001f) l.Groups = p.Boxes;
+                    var at = PositionOf(known.T);
+                    if (Vec.Sq(at) < 0.0001f) l.Groups = p.Boxes;
+                    else if (known.Groups != null && known.GroupsAt == at && known.GroupsOff == p.Off && known.GroupsCount == p.Boxes.Count) l.Groups = known.Groups;
                     else
                     {
                         l.Groups = new Dictionary<int, (float, float, float, float)>(p.Boxes.Count);
                         foreach (var (c, b) in p.Boxes) l.Groups[c] = (b.x0 + at.x, b.y0 + at.y, b.x1 + at.x, b.y1 + at.y);
+                        known.Groups = l.Groups; known.GroupsAt = at; known.GroupsOff = p.Off; known.GroupsCount = p.Boxes.Count;
                     }
                     layers.Add(l);
                     if (!maps[i].centre && (l.Sortable || l.Foreground || l.Background)) GateSee(mf, p, maps[i].r.dfkf, at);
@@ -386,6 +454,12 @@ namespace JondoOpenWorld
                     continue;
                 }
                 Spend("cull.sig", tSig);
+                if (CullOverBudget(sb))
+                {
+                    foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
+                    putOff++;
+                    continue;
+                }
                 long tPieces = Clock();
                 p.RuleSig = sig; p.RuleDone = true;
                 var hide = new HashSet<int>();
@@ -434,7 +508,7 @@ namespace JondoOpenWorld
                 }
                 Spend("cull.pieces", tPieces);
                 Vector3[] whole = null;
-                Vector3[] Whole() => whole ??= Original.TryGetValue(key, out var w) ? w : (Vector3[])mesh.vertices;
+                Vector3[] Whole() => whole ??= Original.TryGetValue(key, out var w) ? w : GetVertices(mesh);
                 Vector2[] WholeUv()
                 {
                     if (p.Uv != null) return p.Uv;
@@ -530,10 +604,10 @@ namespace JondoOpenWorld
                 if (hide.Count == 0 && (trims.Count == 0 || fromUv == null))
                 {
                     p.Trims = null;
-                    mesh.vertices = from;
+                    SetVertices(mesh, from);
                     Wrote(mesh);
                     try { mesh.RecalculateBounds(); } catch { }
-                    if (fromUv != null) mesh.uv = fromUv;
+                    if (fromUv != null) SetUv(mesh, fromUv);
                     Touched.Remove(key); Original.Remove(key); OriginalUv.Remove(key);
                     p.Hidden = null;
                     Spend("cull.write", t2);
@@ -564,11 +638,11 @@ namespace JondoOpenWorld
                 }
                 if (uvs != null && trims.Count > 0) TrimPieces(verts, uvs, comp, trims, layerAt);
                 p.Trims = uvs != null && trims.Count > 0 ? trims : null;
-                mesh.vertices = verts;
+                SetVertices(mesh, verts);
                 Wrote(mesh);
                 // Unity does not recompute the bounds for new vertices; stale ones keep the layer drawn off screen.
                 try { mesh.RecalculateBounds(); } catch { }
-                if (uvs != null) mesh.uv = uvs;
+                if (uvs != null) SetUv(mesh, uvs);
                 p.Hidden = hide;
                 Spend("cull.write", t2);
             }
@@ -589,7 +663,8 @@ namespace JondoOpenWorld
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
             GateCullEnd();
-            if (sb != null) { sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
+            if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
+            if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
         internal static void Uncull()
@@ -598,8 +673,8 @@ namespace JondoOpenWorld
             foreach (var (ptr, mesh) in Touched)
             {
                 if (mesh == null) continue;
-                if (Original.TryGetValue(ptr, out var v)) { mesh.vertices = v; Wrote(mesh); }
-                if (OriginalUv.TryGetValue(ptr, out var u)) mesh.uv = u;
+                if (Original.TryGetValue(ptr, out var v)) { SetVertices(mesh, v); Wrote(mesh); }
+                if (OriginalUv.TryGetValue(ptr, out var u)) SetUv(mesh, u);
             }
             foreach (var p in PieceCache.Values) { p.Hidden = null; p.Trims = null; p.RuleDone = false; }
             GiveSubmeshesBack();

@@ -12,12 +12,40 @@ namespace JondoOpenWorld
         private static long _perfLast;
         private static float _slowMs = 60f;
 
+        private static int _gcAtPerf, _modGcAtPerf;
         private static long Clock() => Stopwatch.GetTimestamp();
 
         private static void Spend(string what, long since)
         {
             double ms = (Clock() - since) * 1000.0 / Stopwatch.Frequency;
             Spent[what] = Spent.TryGetValue(what, out var x) ? x + ms : ms;
+            if (_allocTrack) AllocMark(what);
+        }
+
+        // Console "alloc 1": what grows the game's heap, part by part (the growth since the last mark goes to the
+        // part that ends now; a collection in between drops that sample). The game's collections stop the frame.
+        private static bool _allocTrack;
+        private static long _heapLast;
+        private static readonly Dictionary<string, long> AllocBy = new Dictionary<string, long>();
+        private static long _allocSince;
+
+        private static void AllocMark(string what)
+        {
+            long heap;
+            try { heap = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size(); } catch { return; }
+            long d = heap - _heapLast;
+            _heapLast = heap;
+            if (d > 0 && d < 512L << 20) AllocBy[what] = AllocBy.TryGetValue(what, out var x) ? x + d : d;
+        }
+
+        private static string AllocReport()
+        {
+            double secs = (Clock() - _allocSince) / (double)Stopwatch.Frequency;
+            long total = AllocBy.Values.Sum();
+            string s = $"game heap growth {total / 1048576.0:0.0} MB in {secs:0} s ({total / 1024.0 / System.Math.Max(1, secs):0} KB/s): " +
+                       string.Join(" ", AllocBy.OrderByDescending(kv => kv.Value).Take(20).Select(kv => $"{kv.Key} {kv.Value / 1024}K"));
+            AllocBy.Clear(); _allocSince = Clock();
+            return s;
         }
 
         /// <summary>At the start of a frame: the frame before, if it was slow, with what the mod did in it.</summary>

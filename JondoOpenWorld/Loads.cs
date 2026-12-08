@@ -202,6 +202,7 @@ namespace JondoOpenWorld
         /// <summary>A neighbour neither pauses nor resumes the game's network.</summary>
         public static bool QuietLock(System.Reflection.MethodBase __originalMethod)
         {
+            PatchCalls["QuietLock"] = PatchCalls.TryGetValue("QuietLock", out var pc__) ? pc__ + 1 : 1;
             if (_stepExtra == IntPtr.Zero) return true;
             if (__originalMethod.Name == "bkip") QuietPauses++; else QuietResumes++;
             return false;
@@ -210,6 +211,7 @@ namespace JondoOpenWorld
         private static readonly Dictionary<string, int> QuietCalls = new Dictionary<string, int>();
         public static bool SkipInExtraStep(System.Reflection.MethodBase __originalMethod)
         {
+            PatchCalls["SkipInExtraStep"] = PatchCalls.TryGetValue("SkipInExtraStep", out var pc__) ? pc__ + 1 : 1;
             if (_stepExtra == IntPtr.Zero) return true;
             string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
             QuietCalls.TryGetValue(n, out int c);
@@ -220,6 +222,7 @@ namespace JondoOpenWorld
         /// <summary>The services' resets: the current map's run, a neighbour's do not.</summary>
         public static bool SkipResetOfExtra(System.Reflection.MethodBase __originalMethod)
         {
+            PatchCalls["SkipResetOfExtra"] = PatchCalls.TryGetValue("SkipResetOfExtra", out var pc__) ? pc__ + 1 : 1;
             bool extra = _stepsHooked ? _stepExtra != IntPtr.Zero : _suppress;
             if (!extra)
             {
@@ -240,6 +243,7 @@ namespace JondoOpenWorld
         // second with an exception that ends the neighbour's whole load. The second copy is not registered.
         public static Exception SwallowDuplicateInteractive(Exception __exception)
         {
+            PatchCalls["SwallowDuplicateInteractive"] = PatchCalls.TryGetValue("SwallowDuplicateInteractive", out var pc__) ? pc__ + 1 : 1;
             if (__exception == null || ByMap.Count == 0) return __exception;
             DuplicateInteractives++;
             return null;
@@ -288,6 +292,7 @@ namespace JondoOpenWorld
 
         public static bool KeepNeighbourEntity(Il2CppCore.Rendering.Entity.Entity __instance, int __0)
         {
+            PatchCalls["KeepNeighbourEntity"] = PatchCalls.TryGetValue("KeepNeighbourEntity", out var pc__) ? pc__ + 1 : 1;
             Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase shown = null;
             try { shown = (Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)__instance.dgda ?? __instance.dgdc?.dgqu; } catch { }
             long id = KeptNeighbourOf(shown);              // by its EntitySprite, or its display's MeshRenderer
@@ -300,6 +305,7 @@ namespace JondoOpenWorld
 
         public static bool KeepNeighbourInteractive(Il2CppCore.Rendering.Sprites.Interactive.Interactive __instance)
         {
+            PatchCalls["KeepNeighbourInteractive"] = PatchCalls.TryGetValue("KeepNeighbourInteractive", out var pc__) ? pc__ + 1 : 1;
             long id = KeptNeighbourOf(__instance.dgao);    // by its InteractiveSprite
             if (id == 0) return true;
             if (!KeptInteractiveOf.TryGetValue(id, out var d)) KeptInteractiveOf[id] = d = new Dictionary<IntPtr, Il2CppCore.Rendering.Sprites.Interactive.Interactive>();

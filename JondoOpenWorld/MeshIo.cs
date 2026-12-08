@@ -1,0 +1,86 @@
+using System;
+using System.Collections.Generic;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
+using UnityEngine;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// Vertices and texture coordinates go to a mesh through an array of the game's that is kept per mesh and
+    /// filled in place: handing Unity a managed array made a new one in the game's heap each time (a quarter of a
+    /// megabyte for a layer), dozens per cull and per map change, and the game's collector stopped the frame.
+    /// The array kept also says what the mesh holds now, so a shift is made in it without reading the mesh back.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        private sealed class MeshBuffers
+        {
+            public Il2CppStructArray<Vector3> Verts;
+            public Il2CppStructArray<Vector2> Uv;
+            public bool VertsCurrent;       // the mesh holds exactly Verts (written from it last)
+            public int Id;                  // the mesh's instance id: another mesh may come at a freed address
+        }
+        private static readonly Dictionary<IntPtr, MeshBuffers> Buffers = new Dictionary<IntPtr, MeshBuffers>();
+        public static int BufferWrites, BufferShifts;
+
+        private static IntPtr DataOf(Il2CppArrayBase a) => a.Pointer + 4 * IntPtr.Size;     // past the array's header
+
+        private static MeshBuffers BuffersOf(Mesh mesh)
+        {
+            int id = mesh.GetInstanceID();
+            if (Buffers.TryGetValue(mesh.Pointer, out var b) && b.Id == id) return b;
+            if (Buffers.Count > 4096) Buffers.Clear();
+            return Buffers[mesh.Pointer] = new MeshBuffers { Id = id };
+        }
+
+        private static unsafe void SetVertices(Mesh mesh, Vector3[] v)
+        {
+            var b = BuffersOf(mesh);
+            if (b.Verts == null || b.Verts.Length != v.Length) b.Verts = new Il2CppStructArray<Vector3>(v.Length);
+            long bytes = (long)v.Length * sizeof(Vector3);
+            fixed (Vector3* src = v) Buffer.MemoryCopy(src, (void*)DataOf(b.Verts), bytes, bytes);
+            mesh.vertices = b.Verts;
+            b.VertsCurrent = true;
+            BufferWrites++;
+        }
+
+        private static unsafe void SetUv(Mesh mesh, Vector2[] uv)
+        {
+            var b = BuffersOf(mesh);
+            if (b.Uv == null || b.Uv.Length != uv.Length) b.Uv = new Il2CppStructArray<Vector2>(uv.Length);
+            long bytes = (long)uv.Length * sizeof(Vector2);
+            fixed (Vector2* src = uv) Buffer.MemoryCopy(src, (void*)DataOf(b.Uv), bytes, bytes);
+            mesh.uv = b.Uv;
+        }
+
+        /// <summary>The mesh's vertices now: from the kept array when the mesh was last written from it.</summary>
+        private static unsafe Vector3[] GetVertices(Mesh mesh)
+        {
+            if (Buffers.TryGetValue(mesh.Pointer, out var b) && b.VertsCurrent && b.Verts != null && b.Id == mesh.GetInstanceID() && b.Verts.Length == mesh.vertexCount)
+            {
+                var v = new Vector3[b.Verts.Length];
+                long bytes = (long)v.Length * sizeof(Vector3);
+                fixed (Vector3* dst = v) Buffer.MemoryCopy((void*)DataOf(b.Verts), dst, bytes, bytes);
+                return v;
+            }
+            return (Vector3[])mesh.vertices;
+        }
+
+        /// <summary>Moves every vertex of the mesh by delta: in the kept array when it is current, else read once.</summary>
+        private static unsafe void ShiftVertices(Mesh mesh, Vector3 delta)
+        {
+            if (Buffers.TryGetValue(mesh.Pointer, out var b) && b.VertsCurrent && b.Verts != null && b.Id == mesh.GetInstanceID() && b.Verts.Length == mesh.vertexCount)
+            {
+                var p = (Vector3*)DataOf(b.Verts);
+                float dx = delta.x, dy = delta.y, dz = delta.z;
+                for (int i = 0; i < b.Verts.Length; i++) { p[i].x += dx; p[i].y += dy; p[i].z += dz; }
+                mesh.vertices = b.Verts;
+                BufferShifts++;
+                return;
+            }
+            var v = (Vector3[])mesh.vertices;
+            Add(v, delta);
+            SetVertices(mesh, v);
+        }
+    }
+}
