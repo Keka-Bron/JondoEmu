@@ -512,11 +512,11 @@
   {
    "objective": 13939,
    "quest": 1960,
-   "elements": [{"map": 193200131, "element": 516098}],
+   "elements": [{"map": 193200131, "element": 515957}],
    "afterObjectives": [13938],
    "gives": [{"item": 19676, "count": 1}],
    "onlyGives": true,
-   "why": "The blue pickaxe in front of the quarry mine (Dofus pour les noobs: «Sortez devant la mine et cliquez sur la pioche bleue pour la récupérer»), element 516098 (graphic 7400) on cell 205: it only hands the móguiz pickaxe (19676) over; «Libera a Rathrosk» is Rathrosk's reply, which takes it."
+   "why": "The blue pickaxe in front of the quarry mine (Dofus pour les noobs: «Sortez devant la mine et cliquez sur la pioche bleue pour la récupérer»), element 515957 (graphic 63507, the blue pickaxe leaning on the mine cart, cell 481, read off the live client; the former 516098 is the bone of quest 718): it only hands the móguiz pickaxe (19676) over; «Libera a Rathrosk» is Rathrosk's reply, which takes it."
   },
   {
    "objective": 13940,
