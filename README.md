@@ -635,7 +635,7 @@ played through.
 | Pandala Island | `█████░░░░░` **55%** | 30/55 |
 | Enurado | `████████░░` **82%** | 27/33 |
 | Xelorium | `█████████░` **93%** | 26/28 |
-| Cania | `█████████░` **92%** | 24/26 |
+| Cania | `██████████` **100%** | 26/26 |
 | Incarnam | `██████████` **100%** | 24/24 |
 | Sidimote | `██████████` **100%** | 24/24 |
 | Wabbit Islands | `██████████` **100%** | 23/23 |
@@ -664,7 +664,7 @@ played through.
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
-| **All quests** | **43.2%** | **854/1976** |
+| **All quests** | **43.3%** | **856/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

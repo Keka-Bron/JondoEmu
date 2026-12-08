@@ -46318,9 +46318,9 @@
       "map": 166855168,
       "opening": 7593,
       "openings": [
-        { "after": 2484, "message": 7599 },
+        { "quest": 494, "message": 7601 },
         { "quest": 2484, "message": 7601 },
-        { "quest": 494, "message": 7601 }
+        { "after": 2484, "message": 7599 }
       ],
       "lines": [
         {
