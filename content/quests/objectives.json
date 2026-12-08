@@ -7759,11 +7759,10 @@
   {
    "objective": 18478,
    "quest": 2444,
-   "kind": "beat",
-   "monster": 3996,
+   "kind": "gather",
+   "item": 26368,
    "map": 149165056,
    "afterObjectives": [18477],
-   "gives": [{"item": 26368, "count": 1}],
    "why": "«Recupera el tesoro que robó Lasoberaña»: beating Lasobería in her lair drops the black egg automatically (Dofus pour les noobs)."
   },
   {
@@ -7942,6 +7941,7 @@
    "quest": 2445,
    "kind": "beat",
    "monsters": [6913, 6914, 6915],
+   "allMonsters": true,
    "map": 155976192,
    "afterObjectives": [18494],
    "why": "«Impide que los trools profanen la sepultura»: the three trolls beaten."
@@ -8293,7 +8293,8 @@
    "kind": "reply",
    "replies": [68008],
    "afterObjectives": [18505],
-   "spends": [{"item": 26367, "count": 1}, {"item": 26370, "count": 1}, {"item": 26372, "count": 1}],
+   "requires": [{"item": 26367, "count": 1}, {"item": 26370, "count": 1}, {"item": 26372, "count": 1}],
+   "spends": true,
    "why": "«Coloca tres ámbares purificados en el sello»: the red, brown and yellow purified ambers of the Ocre chain are spent."
   },
   {
@@ -15768,6 +15769,7 @@
    "elements": [{"map": 204213248, "element": 518285}],
    "afterObjectives": [16145],
    "why": "«Examina la fuente de poder de los jinetes»: the quest-range element 518285 (gfx 65278) of the map right of the Guardian's. Dofus pour les noobs («La source de tous les maux»): «cliquez sur la sphère de pouvoir au centre de la map»."
-  }
+  },
+  {"quest": 2453, "objective": 18560, "kind": "enter", "map": 221251588, "overridesMap": true, "afterObjectives": [18559], "requires": [{"item": 26766, "count": 1}], "why": "The catalogue map 220988932 is the exterior. The guard reply 68173 sends the disguised player into 221251588; the objective is discovery of the interior, not return to the exterior. The existing native discovery handler defers to an item-gated authored enter binding. Dofus pour les noobs, La campagne hallucinee; regression reproduces premature exterior completion."}
   ]
 }

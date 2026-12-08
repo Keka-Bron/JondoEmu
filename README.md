@@ -655,8 +655,8 @@ played through.
 | Sidimote | `██░░░░░░░░` **21%** | 5/24 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
 | Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
-| Evil Forest | `████████░░` **75%** | 3/4 |
-| **All quests** | **36.1%** | **713/1976** |
+| Evil Forest | `██████████` **100%** | 4/4 |
+| **All quests** | **36.1%** | **714/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

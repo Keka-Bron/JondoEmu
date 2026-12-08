@@ -21,7 +21,7 @@ internal interface IMapInformationBackend
     Task RestoreGargandiasAsync(GameSession session);
     Task RestoreGuildHallAsync(GameSession session);
     int SubAreaOf(long mapId);
-    Task EnterQuestMapAsync(GameSession session, int subAreaId);
+    Task<bool> EnterQuestMapAsync(GameSession session, int subAreaId);
     Task StartEntryFightAsync(GameSession session);
     Task EnterAchievementMapAsync(GameSession session, int subAreaId);
     Task EnterConquestMapAsync(GameSession session, int subAreaId);
@@ -70,7 +70,14 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         // These objectives belong to every map-information reply, not just the
         // once-per-world-entry initialization or the legacy map-load request.
         int subAreaId = backend.SubAreaOf(session.MapId);
-        await backend.EnterQuestMapAsync(session, subAreaId);
+        if (await backend.EnterQuestMapAsync(session, subAreaId))
+        {
+            // The initial actor snapshot precedes the map-arrival objective tick. A
+            // quest may reveal/hide an NPC on that *same* map (e.g. the Moguards who
+            // return after 1960/13940). Replace the actors once so the player does
+            // not have to leave and re-enter to see or talk to that NPC.
+            await RefreshActorsAsync(session, character);
+        }
         // A fight that waits on the way in (an npc_fights «enter» row, or the next of a written
         // chain) starts once the quests have seen the arrival: the brewery of «De la mano» is
         // discovered (16981) before Sumowa jumps out, or his win waits behind that objective.
@@ -132,13 +139,29 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         public Task RestoreGuildHallAsync(GameSession session)
             => GuildHallHandler.OnMapLoadedAsync(session);
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
-        public async Task EnterQuestMapAsync(GameSession session, int subAreaId)
+        public async Task<bool> EnterQuestMapAsync(GameSession session, int subAreaId)
         {
+            // Quest objectives tick after the first actor snapshot during a map
+            // reply. Snapshot only NPC placements with conditional visibility and
+            // reissue actors when one appears or disappears on the *same* map.
+            // Otherwise players had to leave/re-enter the quarry after objective
+            // 1960/13940 to make its veteran Moguards visible for the next fight.
+            long enteredMap = session.MapId;
+            bool conditional = Managers.Npcs.Of(enteredMap)
+                .Any(npc => !string.IsNullOrEmpty(npc.Criterion));
+            var previouslyVisible = conditional
+                ? Managers.Npcs.OnMap(enteredMap).Select(npc => (npc.ContextualId, npc.NpcId, npc.Cell)).ToHashSet()
+                : null;
             // A zone that takes a quest's alterations away as it is entered goes first: the quest
             // then sees the character as he arrives.
             using (SessionContext.Push(session))
                 await Managers.FightWinAlterations.OnSubAreaEnteredAsync(StreamOf(session), subAreaId);
-            await Managers.Quests.OnMapEnteredAsync(session, session.MapId, subAreaId);
+            await Managers.Quests.OnMapEnteredAsync(session, enteredMap, subAreaId);
+            if (!conditional || session.MapId != enteredMap || session.State.IsInFight)
+                return false;
+            var nowVisible = Managers.Npcs.OnMap(enteredMap)
+                .Select(npc => (npc.ContextualId, npc.NpcId, npc.Cell)).ToHashSet();
+            return !previouslyVisible!.SetEquals(nowVisible);
         }
         public Task EnterAchievementMapAsync(GameSession session, int subAreaId)
             => Managers.Achievements.OnMapEnteredAsync(session, session.MapId, subAreaId);

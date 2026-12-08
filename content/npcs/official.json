@@ -10542,7 +10542,7 @@
      "npc": 2854,
      "cell": 285,
      "orientation": 3,
-     "criterion": "(Qa=1620&Qo>9570)|Qf=1620",
+     "criterion": "(Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444",
      "name": "Silvosse",
      "kept": "authored in Jondo, not shown to the capturing character"
     }
@@ -22791,7 +22791,7 @@
      "npc": 6686,
      "cell": 383,
      "orientation": 1,
-     "criterion": "(PL>129&Qf=2445)|Qa=2446|Qf=2446",
+     "criterion": "(Qa=2445&Qo>18488)|Qf=2445|Qa=2446|Qf=2446",
      "name": "Espírito Sereno",
      "kept": "gives quest [2446] here; shown once it can be started (its start criterion), under way or done"
     }

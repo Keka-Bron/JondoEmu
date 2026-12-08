@@ -7584,7 +7584,7 @@
       "npc": 6680,
       "cell": 426,
       "orientation": 1,
-      "criterion": "Qa=2446&Qo>18502&Qo<18506&PO=26715&PO=26716",
+      "criterion": "Qa=2446&Qo>18502&Qo<18506&HA=80&PO=26716",
       "why": "The seal of Terrakurial, burning, revealed by the Enchanterelle blessing (26715) once Hell Mina has left (26716): Dofus pour les noobs, «Pas de fumée sans feu». Cell of the derived seal."
     },
     {

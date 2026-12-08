@@ -33,6 +33,16 @@
   },
   "commonInitials": {
     "_": "Common spells, any class, whose initial spell is cast at fight start like the classes' own: the known spell, then its initial. By hand, not by icon: the initial's type (1335) holds the spell's sub-casts too, with the same icon.",
+    "32260": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32270": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32271": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32272": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32273": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32274": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32275": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32276": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32277": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
+    "32278": { "initial": 32711, "name": "Capture net", "measured": "Client spell 32711: encounter-specific capture permission, including Karnhell (grade 5, state 7114)" },
     "18646": { "initial": 21976, "name": "Dominio de Invocaciones", "measured": "the level 50 poutch capture casts 21976 (level 57060) before the first turn, then its 18647 (51206); 21976 puts state 2131 and hands the summons to their owner, and casting 18646 then takes it all off (its 406 on 21976, 18646 and 18649) and back on" }
   }
 }
