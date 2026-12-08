@@ -66,7 +66,8 @@
     {"quest": 311, "criterion": "Ps=2&(Qa=310|Qf=310)&Qa!312&Qf!312", "why": "'Are Orders Orders?' follows 'Priority to the Documents' (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
     {"quest": 312, "criterion": "Ps=2&Qf=310&Qa!311&Qf!311", "why": "'They Call Me Snail' follows 'Priority to the Documents' when the spy has gone (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
     {"quest": 313, "criterion": "Ps=2&Qf=310&(Qf=311|Qf=312)&Qa!313&Qf!313", "why": "'Counter-Spy' follows 'Are Orders Orders?' or 'They Call Me Snail' (Dofus pour les noobs); the catalogue's Pa=66 can fail after the earlier steps raise the level."},
-    {"quest": 377, "criterion": "Ps=2&PL>29&Qf=376", "why": "'Lash' (Alignment 3, Dofus pour les noobs) is gated by the order it follows, 'The Professional'; the catalogue's Pa=2 is the rank at that step and fails once later steps raised it (the harness character had them done)."}
+    {"quest": 377, "criterion": "Ps=2&PL>29&Qf=376", "why": "'Lash' (Alignment 3, Dofus pour les noobs) is gated by the order it follows, 'The Professional'; the catalogue's Pa=2 is the rank at that step and fails once later steps raised it (the harness character had them done)."},
+    {"quest": 378, "criterion": "Ps=2&PL>29&Qf=377", "why": "'The Demented Dentist' (Alignment 4, Dofus pour les noobs) is gated by the order it follows, 'Un coup de fouet'; the catalogue's Pa=3 is the rank at that step and fails once later steps raised it (same as 377)."}
   ],
   "objectives": [
     {

@@ -643,26 +643,28 @@ played through.
 | Ohwymi | `██████░░░░` **56%** | 20/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
+| Archipelago of Vulkania | `██░░░░░░░░` **25%** | 15/60 |
 | Otomai Island | `██████████` **100%** | 14/14 |
-| Archipelago of Vulkania | `██░░░░░░░░` **23%** | 14/60 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
+| Bonta Alignment | `█░░░░░░░░░` **10%** | 11/115 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
-| Bonta Alignment | `█░░░░░░░░░` **8%** | 9/115 |
+| Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
-| Brakmar Alignment | `█░░░░░░░░░` **8%** | 9/120 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
 | Osavora | `███░░░░░░░` **29%** | 6/21 |
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
+| Fleaster Island | `███░░░░░░░` **31%** | 5/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
 | Almanax | `░░░░░░░░░░` **1%** | 4/390 |
+| Ecaflipus | `█░░░░░░░░░` **8%** | 2/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
-| Fleaster Island | `█░░░░░░░░░` **12%** | 2/16 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
-| Ecaflipus | `░░░░░░░░░░` **4%** | 1/24 |
-| **All quests** | **42.2%** | **833/1976** |
+| Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
+| Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
+| **All quests** | **42.7%** | **843/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

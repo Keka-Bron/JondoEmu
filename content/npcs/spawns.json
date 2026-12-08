@@ -13577,6 +13577,67 @@
       "cell": 327,
       "orientation": 1,
       "why": "Ghislaine (client npc 1348), wife of the murdered farmer of quest 643 'By the Skin of Your Teeth': she lives in the small house of the port [-81,-40] (map 54792207, door 457828 on 54174504). Cell 327 is INFERRED (a walkable cell near the door, in front of the table). Dofus pour les noobs (By the Skin of Your Teeth)."
+    },
+    {
+      "map": 223348999,
+      "npc": 6804,
+      "cell": 296,
+      "orientation": 1,
+      "why": "Yodo Ktor tends the wounded worker in front of the sawmill [39,-80] (Dofus pour les noobs, Dis scierie ?). INFERRED cell, walkable."
+    },
+    {
+      "map": 223346946,
+      "npc": 6810,
+      "cell": 311,
+      "orientation": 1,
+      "why": "Ragnar Tesano roofs a house at [36,-77] (Dofus pour les noobs, Dis scierie ?). INFERRED cell, walkable."
+    },
+    {
+      "map": 196346886,
+      "npc": 4863,
+      "cell": 296,
+      "orientation": 1,
+      "why": "Ketin Tineo, the chocolate-island keeper, at [-2,-1] (quest giver, Dofus pour les noobs, La melodie du bonheur). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 196346885,
+      "npc": 4863,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2069&Qo>14906&Qo<14912",
+      "why": "Ketin Tineo waits at [-2,-2] once the north bell is caged and the east one has fled (Dofus pour les noobs). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 196871174,
+      "npc": 4864,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2069&Qo<14905",
+      "why": "The winged bell of the north at [0,-4], which lets itself be caged (Dofus pour les noobs). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 196345860,
+      "npc": 4865,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2069&Qo<14909",
+      "why": "The winged bell of the east at [-4,-3], shy: it flees when approached (Dofus pour les noobs). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 196345861,
+      "npc": 4921,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=2069&Qo>14907&Qo<14909",
+      "why": "The east bell flees one map south, [-4,-2] (Dofus pour les noobs; the six fleeing variants 4921-4926 are one per map and direction). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 196346373,
+      "npc": 4925,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "Qa=2069&Qo>14907&Qo<14909",
+      "why": "The east bell flees one map to the right, [-3,-2], where the last leap lands it beside Ketin (Dofus pour les noobs). INFERRED cell, walkable; the guide gives only the map coordinates."
     }
   ]
 }

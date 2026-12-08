@@ -3101,6 +3101,19 @@
       "monsters": [{"monster": 2929, "grade": 0}],
       "marks": -643001,
       "why": "643 (885886): Ghislaine's meeting [-85,-42] from 19:00 on the server clock (SH>18); on arrival the Frigostien Saoul (2929) ambushes the character, a solo fight ('1 x combat (seul)'). Spells per the guide: Fatal Attack, Swindle, Inconspicuousness, Chakra Thrust. Dofus pour les noobs (By the Skin of Your Teeth)."
-    }
+    },
+    { "npc": 2937, "map": 212732163, "reply": 24887,
+      "monsters": [ { "monster": 365, "grade": 0 } ],
+      "why": "«A vista de pájaro» (61): «Lanzar un ataque aéreo contra el corbac» (24887) against the Lost Crobak (365), Dofus pour les noobs («À vol d'oiseau»): «Un combat se lance, il peut se faire à plusieurs» (not solo). The necklace comes from the monster's own drop." },
+    { "npc": 3134, "map": 161220622, "reply": 27825, "solo": true,
+      "monsters": [ { "monster": 4360, "grade": 0 } ],
+      "why": "«La chance aux chanceux» (1706): «Atacar a Martín Gala» (27825) after refusing to hand over the ingredients (Dofus pour les noobs: «il vous agresse»)." },
+    { "npc": 3135, "map": 161220622, "reply": 27828, "solo": true,
+      "monsters": [ { "monster": 4361, "grade": 0 } ],
+      "why": "«La chance aux chanceux» (1706): «Atacar a la discípula» (27828) against the Disciple of Nekineko (4361), fought alone (Dofus pour les noobs: «1 x combat (seul)»; Mot Curatif and Mot Interdit)." },
+    {"map": 225972993, "element": 529098, "solo": false, "criterion": "Qa=2463&Qo>18621&Qo<18622", "monsters": [{"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}], "why": "'Barre el suelo del aserradero': the top-left sawdust pile attacks with three montones de serrin (7256); it may be done in a group (Dofus pour les noobs, Dis scierie ?)."},
+    { "npc": 105, "map": 0, "reply": 41048, "solo": true,
+      "monsters": [ { "monster": 5693, "grade": 0 } ],
+      "why": "«La crisis de fe» (2056): Djonz's challenge (41048, «Aceptar el desafío»); Dofus pour les noobs («La crise de foi»): «Un combat se lance, il s'effectue seul»." }
   ]
 }

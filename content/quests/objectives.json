@@ -16174,6 +16174,215 @@
    "map": 54176554,
    "afterObjectives": [3927],
    "why": "643 'Go to the western district of Frigost Village from 19:00' (885886): the meeting is an ambush; the Frigostien Saoul (2929) attacks on arrival, fight started by the enter row of npc_fights.json for map 54176554 and closed by beating it. Dofus pour les noobs (By the Skin of Your Teeth)."
+  },
+  {
+   "objective": 9615,
+   "quest": 378,
+   "kind": "reply",
+   "replies": [63976],
+   "requires": [{"item": 1870, "count": 32}],
+   "spends": true,
+   "why": "'Consigue los dientes de chafer y llevaselos a Oto Mustam' (888008): exactly 32 Dientes de chafer (1870) handed to Oto at 'Darle todos los dientes' (63976); the reply takes them. Dofus pour les noobs (Le dentiste dement)."
+  },
+  {
+   "objective": 15134,
+   "quest": 2089,
+   "kind": "reply",
+   "replies": [47384],
+   "why": "«Encuentra un artesano carnicero en Cocuzko» (804653): talking to the butcher and asking for the 10 specialities (47384). Dofus pour les noobs. Dofus pour les noobs (Elle n'a pas fini d'aimer la viande)."
+  },
+  {
+   "objective": 1195,
+   "quest": 318,
+   "kind": "click",
+   "elements": [{"map": 217055238, "element": 521575}],
+   "afterObjectives": [1192],
+   "why": "«Busca pistas en el taller de los zapateros» (client text 891213): the straps hung above Alphonse Mel in the shoemakers' workshop [-30,-57] (the prop 521575, cell 273, the only one without a skill) gives the strap piece. Dofus pour les noobs («Un coupable idéal»); the element is INFERRED from the map's interactives."
+  },
+  {
+   "objective": 4705,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76286982, "element": 461894}],
+   "why": "«Encuentra la cabeza del tótem Herario» (client text): the purple crystal in the Monseleya crater [-49,40] (cell 378, graphic 983). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 4706,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76810756, "element": 461985}],
+   "why": "«Encuentra el cuerpo del tótem Herario» (client text): the wooden figure in the cabin at [-53,40] (cell 327, graphic 3299). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 4707,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76286989, "element": 462010}],
+   "why": "«Encuentra el brazo izquierdo del tótem Herario» (client text): the yellow flag at [-49,47] (graphic 31071, the one flag-clicking quest 934 uses). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 4708,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76284416, "element": 462011}],
+   "why": "«Encuentra el brazo derecho del tótem Herario» (client text): the red flag at [-54,34] (graphic 31071, the one quest 935 uses). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 4709,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76283912, "element": 461821}],
+   "why": "«Encuentra la pierna izquierda del tótem Herario» (client text): the tree with hanging trinkets near the caravan at [-55,42] (cell 302, graphic 30995). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 4710,
+   "quest": 741,
+   "kind": "click",
+   "elements": [{"map": 76810754, "element": 461822}],
+   "why": "«Encuentra la pierna derecha del tótem Herario» (client text): the bag of oranges in the cabin at [-48,40] (cell 345, graphic 700617). Dofus pour les noobs («Cratère d'admission»); the element is INFERRED from the map's interactives and a picture of it."
+  },
+  {
+   "objective": 18621,
+   "quest": 2463,
+   "kind": "click",
+   "elements": [{"map": 225972993, "element": 529099}],
+   "gives": [{"item": 27645, "count": 1}],
+   "afterObjectives": [18619],
+   "why": "'Agarra la escoba' (970713): the rudimentary broom (27645) against the three logs in the middle of the sawmill (element 529099, cell 372, gfx 344); the guide says to equip it in place of the weapon. INFERRED: element by position (middle of the workshop). Dofus pour les noobs (Dis, scierie ?)."
+  },
+  {
+   "objective": 18620,
+   "quest": 2463,
+   "kind": "click",
+   "times": 3,
+   "worn": [{"item": 27645, "count": 1}],
+   "afterObjectives": [18621],
+   "elements": [{"map": 225972993, "element": 529096}, {"map": 225972993, "element": 529097}, {"map": 225972993, "element": 529098}],
+   "why": "'Barre el suelo del aserradero' (970712): the three sawdust piles (529096 bottom-left, 529097 top-right, 529098 the one that attacks), clicked with the broom worn as weapon. Dofus pour les noobs (Dis, scierie ?)."
+  },
+  {
+   "objective": 18623,
+   "quest": 2463,
+   "kind": "click",
+   "elements": [{"map": 225972993, "element": 529100}],
+   "gives": [{"item": 27501, "count": 1}],
+   "afterObjectives": [18622],
+   "why": "'Ve al aserradero a por las tablas' (970711): the pile of planks at the left of the sawmill (element 529100, cell 379) hands the pine planks (27501). INFERRED: element by position. Dofus pour les noobs (Dis, scierie ?)."
+  },
+  {
+   "objective": 18624,
+   "quest": 2463,
+   "kind": "reply",
+   "replies": [68800],
+   "requires": [{"item": 27501, "count": 1}],
+   "spends": true,
+   "afterObjectives": [18623],
+   "why": "'Entrega las tablas a Ragnar Tesano' (970710): 'Poner las tablas en el suelo' (68800) hands the planks over. Dofus pour les noobs (Dis, scierie ?)."
+  },
+  {
+   "objective": 14905,
+   "quest": 2069,
+   "kind": "reply",
+   "replies": [43263],
+   "requires": [{"item": 20927, "count": 1}],
+   "spends": true,
+   "gives": [{"item": 20928, "count": 1}],
+   "why": "'Encuentra y trata de capturar la campanilla alada del norte' (788918): closing the cage on the north bell (43263) turns the empty cage 20927 into the caged north bell 20928. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14906,
+   "quest": 2069,
+   "kind": "reply",
+   "replies": [43267],
+   "requires": [{"item": 20927, "count": 1}],
+   "why": "'Encuentra y trata de capturar la campanilla alada del este' (788919): holding the cage out to the shy east bell (43267) only makes it flee (34354). Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14909,
+   "quest": 2069,
+   "kind": "reply",
+   "replies": [46770],
+   "afterObjectives": [14907],
+   "why": "'Trata de capturar la campanilla alada del este dirigiendola hacia Ketin Tineo' (792378): the last leap (46770) ends the chase. Ketin then hands the three other caged bells (south 20936, east 20937, west 20938) with 43258. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14912,
+   "quest": 2069,
+   "kind": "use", "anyOrder": true,
+   "requires": [{"item": 20938, "count": 1}],
+   "spends": true,
+   "afterObjectives": [14911],
+   "why": "'Libera la campanilla alada del oeste' (788928): the caged west bell used at [-4,-6]. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14913,
+   "quest": 2069,
+   "kind": "use", "anyOrder": true,
+   "requires": [{"item": 20937, "count": 1}],
+   "spends": true,
+   "afterObjectives": [14911],
+   "why": "'Libera la campanilla alada del este' (788929): the caged east bell used at [0,-6]. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14916,
+   "quest": 2069,
+   "kind": "use", "anyOrder": true,
+   "requires": [{"item": 20936, "count": 1}],
+   "spends": true,
+   "afterObjectives": [14911],
+   "why": "'Libera la campanilla alada del sur' (789018): the caged south bell used at [-2,-1]. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14914,
+   "quest": 2069,
+   "kind": "use", "anyOrder": true,
+   "requires": [{"item": 20928, "count": 1}],
+   "spends": true,
+   "afterObjectives": [14911],
+   "why": "'Libera la campanilla alada del norte' (788930): the caged north bell used at [-2,-11]. Dofus pour les noobs (La melodie du bonheur)."
+  },
+  {
+   "objective": 14800,
+   "quest": 2056,
+   "kind": "reply",
+   "replies": [41080],
+   "afterObjectives": [14799],
+   "why": "«Prueba la actividad aconsejada por Lilivonne Kah» (784613): the advised activity is the squirrel's «La manía de reciclar» (2061, map 196870152); Dofus pour les noobs («La crise de foi») says one of the activity quests must have been done before. Closed by reporting back to Lilivonne («He terminado la tarea que se me encomendó», 41080), offered only with 2061 finished."
+  },
+  {
+   "objective": 14790,
+   "quest": 2056,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«La crisis de fe» (2056): the Priestess lets the five interviewees be visited in any order (Dofus pour les noobs: «Il faut donc aller en ... »)."
+  },
+  {
+   "objective": 14791,
+   "quest": 2056,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«La crisis de fe» (2056): the Priestess lets the five interviewees be visited in any order (Dofus pour les noobs: «Il faut donc aller en ... »)."
+  },
+  {
+   "objective": 14792,
+   "quest": 2056,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«La crisis de fe» (2056): the Priestess lets the five interviewees be visited in any order (Dofus pour les noobs: «Il faut donc aller en ... »)."
+  },
+  {
+   "objective": 14795,
+   "quest": 2056,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«La crisis de fe» (2056): the Priestess lets the five interviewees be visited in any order (Dofus pour les noobs: «Il faut donc aller en ... »)."
+  },
+  {
+   "objective": 14793,
+   "quest": 2056,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "«La crisis de fe» (2056): Djonz's fight (14793) must not hold back the other interviewees, who can be visited in any order (Dofus pour les noobs)."
   }
   ]
 }
