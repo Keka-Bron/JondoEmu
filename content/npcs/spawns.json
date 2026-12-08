@@ -8178,8 +8178,8 @@
       "npc": 2339,
       "cell": 270,
       "orientation": 1,
-      "criterion": "Qa=2063&Qo>14870&Qo<14877",
-      "why": "Commander Qu in the travellers' tower (14875 and the talks before). INFERRED cell."
+      "criterion": "Qa=2063&Qo>14870&Qo<14877|Qa=1592&Qo>9145&Qo<9146",
+      "why": "Commander Qu in the travellers' tower (14875 and the talks before, and Retour vers le present 1592, objective 9146 after Doctor Hou). INFERRED cell; native QA found him missing for 1592."
     },
     {
       "map": 165152772,
@@ -11246,7 +11246,7 @@
     {
       "map": 145229323,
       "npc": 2688,
-      "cell": 357,
+      "cell": 400,
       "orientation": 1,
       "criterion": "Qa=1595&((Qo>9166&Qo<9168)|(Qo>9171&Qo<9175))",
       "why": "Rita Fulmetal (2688) threatened by the horademons on the corporal's map (1595 9167, 9173, 9174, Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
@@ -12194,7 +12194,7 @@
       "npc": 2664,
       "cell": 356,
       "orientation": 1,
-      "criterion": "Qa=1580",
+      "criterion": "Qa=1579|Qa=1580",
       "why": "Doctor Lebb in his lab while 1580 is under way, same cell as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     },
     {

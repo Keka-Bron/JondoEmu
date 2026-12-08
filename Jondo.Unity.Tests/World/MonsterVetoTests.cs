@@ -199,6 +199,23 @@ namespace Jondo.Unity.Tests.World
             Assert.Single(monsters, id => id == deminoball);
         }
 
+        [Theory]
+        [InlineData(145228295L)]
+        [InlineData(145228299L)]
+        [InlineData(145229319L)]
+        [InlineData(145229323L)]
+        public void Xelorium_outpost_rooms_do_not_spawn_or_replenish_roaming_groups(long mapId)
+        {
+            if (!World()) return;
+            Assert.True(MobSpawnManager.IsVetoed(mapId));
+            Assert.Empty(MobSpawnManager.GetMobsForMap(mapId));
+            Assert.Null(MobSpawnManager.RespawnOneGroup(mapId));
+            Assert.Empty(MobSpawnManager.GetMobsForMap(mapId));
+            Assert.False(MobSpawnManager.IsVetoed(145098752)); // outside the outpost
+            Assert.False(MobSpawnManager.IsVetoed(144967680)); // actual egg/farming map
+            Assert.NotEmpty(MobSpawnManager.GetMobsForMap(144967680));
+        }
+
         [Fact]
         public void A_vetoed_map_stays_empty_however_many_times_it_is_asked()
         {
