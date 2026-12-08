@@ -90,8 +90,7 @@ Both corrections were deployed and tested on the primary local server.
 
 ## 6 December 2026: native completion and rewards (latest session)
 
-The QA client was the isolated character Tebesvalidation (character 13825569,
-account 188940906). Its virtual input receiver rejected foreground ownership
+The QA client was an isolated QA character. Its virtual input receiver rejected foreground ownership
 (focused=False) and never used the user's mouse or keyboard. The client
 performed actual dialogue replies, fights, gathering and inventory consumption.
 The persisted CharacterQuests journal and CharacterItems inventory were
@@ -221,7 +220,7 @@ intermediate map passages.
 
 ## 7 December 2026: Champallucination restoration and native regression
 
-The QA character Tebesvalidation held exactly 20 real Fungus remains (18812)
+The QA character held exactly 20 real Fungus remains (18812)
 and objectives 12403, 12404 and 12405 were persisted. The first handover
 reply 32965 was absent because it incorrectly required its own objective
 12406 to be complete. After changing the prerequisite to 12405 and hot
@@ -423,7 +422,7 @@ win. Final weapon and reward 9263 x10 not yet validated; no count change.
 
 ### Sidimote final reconciliation
 
-All 24 distinct catalogue quest IDs have persisted completion on Tebesvalidation:
+All 24 distinct catalogue quest IDs have persisted completion on the QA character:
 1858=1796590304, 1859=1796596947, 1860=1796592110, 1861=1796592691, 1862=1796594986, 1863=1796604912, 1864=1796606420, 1865=1796608182, 1866=1796608500, 1870=1796593909, 1871=1796583078, 1872=1796592765, 1873=1796613423, 1874=1796585310, 1875=1796602793, 1876=1796613780, 1877=1796612310, 1878=1796610173, 1879=1796612140, 1880=1796612309, 1881=1796612433, 1882=1796587170, 1883=1796614749, 1884=1796616319.
 The previous 23/24 provisional aggregate is now 24/24 with no double counting of the unidentified upstream five-quest baseline. Overall quest coverage 732/1976 (37.0% rounded); other areas unchanged.
 

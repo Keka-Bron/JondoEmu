@@ -719,7 +719,7 @@
    "objective": 13997,
    "quest": 1988,
    "kind": "order",
-   "afterObjectives": [13996],  
+   "afterObjectives": [13996],
    "why": "«Talk to Virgil Onamaz»: Get info on lost book with Virgil Onamaz; Dofus pour les noobs: «Allez voir Nacf Virgil en [3,-17] qui vous apprend avoir malheureusement vendu la pile de livres»"
   },
   {
@@ -765,7 +765,7 @@
    "objective": 14008,
    "quest": 1990,
    "kind": "order",
-   "afterObjectives": [14007],  
+   "afterObjectives": [14007],
    "why": "«Talk to Aisling»: Need to get Crafted Leather Case from Ramane Itoo before; Dofus pour les noobs: «Retournez auprès de Aisling en [7,-19] pour montrer le parchemin»"
   },
   {
@@ -1200,7 +1200,7 @@
    "objective": 4666,
    "quest": 718,
    "kind": "order",
-   "afterObjectives": [4664],  
+   "afterObjectives": [4664],
    "why": "«Bring the trap to Otomai's Apprentice» only accessible after talking to Unterix Unter; Dofus pour les noobs: «Enfin allez voir l'Apprenti d'Otomaï dans la mine en [10,-19]»"
   },
   {
@@ -1266,7 +1266,7 @@
    "objective": 4673,
    "quest": 718,
    "kind": "order",
-   "afterObjectives": [4681],  
+   "afterObjectives": [4681],
    "why": "«Defeat the beast» only accessible after talking to Otomai's Apprentice; Dofus pour les noobs: «Parlez à l'Apprenti d'Otomaï qui vous demande de vaincre la bête»"
   },
   {
