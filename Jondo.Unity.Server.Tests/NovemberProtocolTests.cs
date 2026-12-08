@@ -26,6 +26,23 @@ public sealed class NovemberProtocolTests
     }
 
     [Fact]
+    public async Task Gift_claims_can_be_answered_at_character_selection_but_hunt_flags_require_world_entry()
+    {
+        var codec = new GameCodec();
+        var sent = new List<GameFrame>();
+        var session = new GameSession(codec, packet => { sent.Add(codec.Decode(packet)); return Task.CompletedTask; });
+        session.BindAccount(99_000_017, 1);
+        var entry = new GameEntryService(session, new GameEntryBackend());
+        GameRequest[] requests = [new TreasureHuntFlagRequest(TreasureHuntType.Classic, 2),
+            new TreasureHuntFlagRemoveRequest(2, TreasureHuntType.Classic),
+            new GameActionItemConsumeRequest(4, 0)]; // Invalid recipient: acknowledge without granting.
+        foreach (var request in requests)
+            Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session, codec.Encode(new(request, 0)),
+                entry, () => throw new InvalidOperationException("Unexpected August fallback")));
+        Assert.Equal(new GameFrame(new GameActionItemConsumedEvent(4)), Assert.Single(sent));
+    }
+
+    [Fact]
     public void November_server_selection_can_list_a_breed_21_character()
     {
         var servers = ConnectionAccountProjection.ServerList(

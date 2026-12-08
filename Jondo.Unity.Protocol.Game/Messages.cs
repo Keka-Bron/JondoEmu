@@ -895,6 +895,19 @@ public enum InventorySourceContext { Unknown0, BidHouse, Craft }
 
 public sealed record InventorySourceSelectionRequest(IReadOnlyList<ObjectStorage> AdditionalSources, InventorySourceContext Context) : GameRequest;
 
+public sealed record ExitRequest() : GameRequest;
+public sealed record ExperienceLimitRequest(int ExperienceLimitPercentage) : GameRequest;
+public sealed record ActivitySuggestionsRequest(int MinLevel, int MaxLevel, int AreaId, int ActivityCategoryId, int CardsNumber) : GameRequest;
+public sealed record ActivitySuggestionsEvent(IReadOnlyList<int> LockedActivities, IReadOnlyList<int> UnlockedActivities) : GameEvent;
+public sealed record ActivityLockRequest(int ActivityId) : GameRequest;
+public sealed record QuestObjectiveUnfollowRequest(int QuestId, int ObjectiveId) : GameRequest;
+public sealed record QuestObjectiveFollowRequest(int QuestId, int ObjectiveId) : GameRequest;
+public sealed record QuestObjectiveValidationRequest(int QuestId, int ObjectiveId) : GameRequest;
+public sealed record QuestsFollowedOrderRefreshRequest(IReadOnlyList<int> Quests) : GameRequest;
+public sealed record GameActionItemConsumeRequest(int ActionId, long PlayerId) : GameRequest;
+public sealed record GameActionItemConsumeAllRequest(long PlayerId) : GameRequest;
+public sealed record GameActionItemConsumedEvent(int ActionId) : GameEvent;
+
 public sealed record InventoryWeightEvent(int InventoryWeight, int WeightMax) : GameEvent;
 
 public sealed record ItemMinimalInformation(int ObjectGid, IReadOnlyList<ObjectEffect> Effects, ItemMinimalInformationComplementCase ComplementCase);
@@ -1345,6 +1358,8 @@ public sealed record AchievementRewardResultEvent(bool Success, int AchievementI
 
 public sealed record AchievementsAlmostFinishedDetailedEvent(IReadOnlyList<Achievement> AlmostFinishedAchievements) : GameEvent;
 
+public sealed record AchievementsAlmostFinishedDetailedRequest() : GameRequest;
+
 public sealed record AchievementsDetailedEvent(IReadOnlyList<Achievement> Achievements) : GameEvent;
 
 public sealed record AchievementsDetailedRequest(int CategoryId) : GameRequest;
@@ -1352,6 +1367,8 @@ public sealed record AchievementsDetailedRequest(int CategoryId) : GameRequest;
 public sealed record AchievementsEvent(IReadOnlyList<AchievedAchievement> AchievedAchievements) : GameEvent;
 
 public sealed record AchievementsPioneerRanksResponse(IReadOnlyList<AchievementPioneerRank> AchievementsPioneerRanks) : GameResponse;
+
+public sealed record AchievementsPioneerRanksRequest() : GameRequest;
 
 public sealed record AlignmentRankUpdateEvent(int AlignmentRank) : GameEvent;
 

@@ -73,14 +73,15 @@ namespace Jondo.Unity.Tests.Quests
 
                     // Followed (iec), the box comes back with it on entering the world (iel); no
                     // longer followed (idv), it does not.
-                    await QuestHandler.DetailAsync(pipe.Session, ConnectionProtocol.Push(Op.Iec,
-                        Pb.New().Var(1, Poster).Var(2, -1).Build()));
+                    await pipe.DispatchAsync(new Game.QuestObjectiveFollowRequest(Poster, -1), entry);
                     await pipe.NextEvent<Game.QuestStepInformationEvent>();
                     await QuestEngine.SendJournalAsync(pipe.Session, box: true);
                     await pipe.NextEvent<Game.QuestsEvent>();
                     Assert.Equal(Poster, Assert.Single((await pipe.NextEvent<Game.QuestsFollowedEvent>()).Quests).QuestId);
 
-                    QuestHandler.Unfollow(ConnectionProtocol.Push("idv", Pb.New().Var(1, Poster).Var(2, -1).Build()));
+                    await pipe.DispatchAsync(new Game.QuestObjectiveUnfollowRequest(Poster, 12), entry);
+                    Assert.Contains(Poster, FollowedQuests.Of(Character));
+                    await pipe.DispatchAsync(new Game.QuestObjectiveUnfollowRequest(Poster, -1), entry);
                     Assert.DoesNotContain(Poster, FollowedQuests.Of(Character));
                 }
             }

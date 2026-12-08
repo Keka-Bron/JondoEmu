@@ -61,9 +61,6 @@ namespace Jondo.Unity.Server.Network
                     ? new TreasureHuntStepCaseFollowDirectionToPoi(new(s.Poi, MapActorMessages.Facing(s.Direction)))
                     : new TreasureHuntStepCaseFollowDirection(new(s.Maps, MapActorMessages.Facing(s.Direction))))).ToArray());
 
-        public static byte[] BuildFlagAnswer(int type, int index, int result)
-            => Pb.New().VarIfNotZero(1, result).VarIfNotZero(2, index).VarIfNotZero(3, type).Build();
-
         /// <summary>The dig's answer; the wrong flags' count only when some were.</summary>
         public static byte[] BuildDigAnswer(int type, int result, int wrong)
         {

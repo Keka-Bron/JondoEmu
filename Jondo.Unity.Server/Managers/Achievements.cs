@@ -7,6 +7,7 @@ using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Achievements;
 using Jondo.Unity.World.Quests;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -579,40 +580,30 @@ namespace Jondo.Unity.Server.Managers
 
         // ─── The window ───────────────────────────────────────────────────────────
 
-        /// <summary>
-        /// The window has opened (mfe): the achievements closest to being earned (mgb).
-        /// </summary>
-        /// <remarks>
-        /// The one capture of the window sends mfe, mfp and mff and gets mgb, mfx and mfo back in
-        /// that order; each request is answered here with the answer in the same position. Which
-        /// request the real server answers with which message is not in the capture beyond that.
-        /// </remarks>
-        public static Task OpenedAsync(NetworkStream stream)
+        /// <summary>Send the character's closest achievements and their objective progress.</summary>
+        public static Task SendAlmostFinishedAsync(GameSession session)
         {
+            using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null) return Task.CompletedTask;
 
-            var list = log.AlmostFinished().Select(id => (id, (IReadOnlyList<ObjectiveProgress>)log.Progress(id)));
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Mgb, AchievementProtocol.BuildAlmostFinished(list)));
+            return session.SendAsync(new Game.AchievementsAlmostFinishedDetailedEvent(
+                log.AlmostFinished().Select(id => Detail(id, log.Progress(id))).ToArray()));
         }
 
-        /// <summary>
-        /// The window's second request (mfp): answered with an empty mfx on root 3, which is
-        /// exactly what the capture's real server sent. What would go in it is not known.
-        /// </summary>
-        public static Task SecondRequestAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Answer(Op.Mfx, null, ConnectionProtocol.RequestId(frame)));
+        /// <summary>Jondo currently returns an empty list of pioneer ranks.</summary>
+        public static Task SendPioneerRanksAsync(GameSession session, int uid)
+            => session.SendAsync(new Game.AchievementsPioneerRanksResponse([]), uid);
 
         /// <summary>One category of the window (mff): every achievement in it, with its progress (mfo).</summary>
-        public static Task CategoryAsync(NetworkStream stream, int categoryId)
+        public static Task CategoryAsync(GameSession session, int categoryId)
         {
+            using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || _book == null) return Task.CompletedTask;
 
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Mfo, AchievementProtocol.BuildDetailedList(CategoryList(log, categoryId))));
+            return session.SendAsync(new Game.AchievementsDetailedEvent(CategoryList(log, categoryId)
+                .Select(row => Detail(row.Achievement, row.Objectives)).ToArray()));
         }
 
         /// <summary>
@@ -661,14 +652,17 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>One achievement (mfm), answered with its objectives (mfg). INFERRED.</summary>
-        public static Task DetailsAsync(NetworkStream stream, int achievementId)
+        public static Task DetailsAsync(GameSession session, int achievementId)
         {
+            using var context = SessionContext.Push(session);
             var log = Log;
             if (log == null || achievementId <= 0 || _book?.Of(achievementId) == null) return Task.CompletedTask;
 
-            return Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Mfg, AchievementProtocol.BuildDetails(achievementId, log.Progress(achievementId))));
+            return session.SendAsync(new Game.AchievementDetailsEvent(Detail(achievementId, log.Progress(achievementId))));
         }
+
+        private static Game.Achievement Detail(int id, IEnumerable<ObjectiveProgress> objectives) => new(id,
+            objectives.Select(o => new Game.AchievementObjective(o.ObjectiveId, o.Maximum, o.Done ? null : o.Current)).ToArray());
 
         // ─── Paying ───────────────────────────────────────────────────────────────
 
@@ -704,7 +698,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (log.Has(achievementId) && !log.WasClaimed(achievementId) && Mine(achievementId)) owed.Add(achievementId);
             }
-            else
+            else if (achievementId == -1)
             {
                 owed.AddRange(log.Unclaimed().Where(Mine).OrderBy(i => i));
             }

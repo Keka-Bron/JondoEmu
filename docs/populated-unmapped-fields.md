@@ -30,6 +30,20 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Hunt flag and gift acknowledgements
+
+Independent client analysis confirmed that both supported Game profiles (`3.6.10.10`, also used by
+`3.6.10.11`, and `3.8.1.2`) ignore the following fields. Both servers therefore omit them when
+constructing these events. The tag numbers below are August tags only.
+
+| Event (August / beta) | Previously populated by the August writer | Typed delivery on both profiles |
+|---|---|---|
+| `TreasureHuntFlagAnswerEvent` (`hhq` / `hhh`) | Step index (tag 2) and hunt type (tag 3), when nonzero | Send only `Result` for placement and removal. A successful change is followed by the updated hunt; a refusal sends only the result. |
+| `GameActionItemConsumedEvent` (`jwj` / `jwc`) | Boolean at tag 3, true on grant and omitted on refusal | Send only `ActionId`, once per attempted gift. Refusal grants nothing. A successful grant to the active character follows the acknowledgement with the bag update and weight. |
+
+The omission applies to the acknowledgements only: hunt type and index still select the change, and
+gift ownership and destination checks still determine whether the item is granted.
+
 ## Direct smithmagic rune response
 
 August [smithmagic captures](interactives.md#103-smithmagic) show boolean tag **2** set to

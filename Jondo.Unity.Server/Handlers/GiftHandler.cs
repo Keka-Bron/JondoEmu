@@ -1,8 +1,6 @@
 using System;
-using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 
@@ -30,25 +28,14 @@ namespace Jondo.Unity.Server.Handlers
     public static class GiftHandler
     {
         /// <summary>jwm: one gift to one of the account's characters.</summary>
-        public static async Task ClaimAsync(NetworkStream stream, byte[] payload)
-        {
-            byte[]? jwm = ConnectionProtocol.ReadPayload(payload, "jwm");
-            if (jwm == null) return;
-            var fields = ProtoMessage.Parse(jwm).Fields;
-            int giftId = (int)(fields.FirstOrDefault(f => f.FieldNumber == 1 && f.WireType == 0)?.VarIntValue ?? 0);
-            long character = fields.FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 0)?.VarIntValue ?? 0;
-            await HandOutAsync(stream, giftId, character);
-        }
+        public static Task ClaimAsync(GameSession session, int giftId, long character)
+            => HandOutAsync(session, giftId, character);
 
         /// <summary>jth: every gift to one of the account's characters.</summary>
-        public static async Task ClaimAllAsync(NetworkStream stream, byte[] payload)
+        public static async Task ClaimAllAsync(GameSession session, long character)
         {
-            byte[]? jth = ConnectionProtocol.ReadPayload(payload, "jth");
-            if (jth == null) return;
-            long character = ProtoMessage.Parse(jth).Fields
-                .FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 0)?.VarIntValue ?? 0;
-            foreach (var gift in Gifts.Of(SessionContext.Current.AccountId))
-                await HandOutAsync(stream, gift.Id, character);
+            foreach (var gift in Gifts.Of(session.AccountId))
+                await HandOutAsync(session, gift.Id, character);
         }
 
         /// <summary>
@@ -57,28 +44,19 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static Task TellAsync(long accountId) => GiftService.Live.BroadcastAsync(accountId);
 
-        private static async Task HandOutAsync(NetworkStream stream, int giftId, long character)
+        private static async Task HandOutAsync(GameSession session, int giftId, long character)
         {
-            long account = SessionContext.Current.AccountId;
-            if (giftId <= 0 || character <= 0 || !DatabaseManager.CharacterBelongsToAccount(character, account))
-            {
-                await Write(stream, "jwj", Pb.New().Var(2, giftId).Build());
-                return;
-            }
-
-            var gift = Gifts.Take(account, giftId);
-            if (gift == null)
-            {
-                await Write(stream, "jwj", Pb.New().Var(2, giftId).Build());
-                return;
-            }
-
-            await Write(stream, "jwj", Pb.New().Var(2, gift.Id).Var(3, 1).Build());
-            bool playing = SessionContext.Current.IsInWorld && SessionContext.State.CharacterId == character;
+            using var actor = SessionContext.Push(session);
+            long account = session.AccountId;
+            var gift = giftId > 0 && character > 0 && DatabaseManager.CharacterBelongsToAccount(character, account)
+                ? Gifts.Take(account, giftId) : null;
+            await session.SendAsync(new GameActionItemConsumedEvent(giftId));
+            if (gift == null) return;
+            bool playing = session.IsInWorld && session.CharacterId == character;
             if (playing)
             {
-                await WorkshopHandler.GiveAsync(stream, gift.Gid, gift.Quantity);
-                await ItemUseHandler.WeighAsync(stream);
+                await WorkshopHandler.GiveAsync(session.Stream!, gift.Gid, gift.Quantity);
+                await InventoryMessages.WeighAsync(session);
             }
             else
             {
@@ -102,7 +80,5 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        private static Task Write(NetworkStream stream, string opcode, byte[] message)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(opcode, message));
     }
 }

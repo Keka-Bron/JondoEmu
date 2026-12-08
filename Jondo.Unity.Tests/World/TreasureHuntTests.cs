@@ -5,6 +5,8 @@ using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Game = Jondo.Unity.Protocol.Game;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -42,6 +44,29 @@ namespace Jondo.Unity.Tests.World
         {
             for (int i = hunt.Flags.Count; i < hunt.Steps.Count; i++)
                 Assert.Equal(TreasureHunts.FlagOk, TreasureHunts.PutFlag(grid, hunt, i, hunt.Steps[i].Target));
+        }
+
+        [Fact]
+        public async Task Flag_changes_acknowledge_before_sending_the_updated_hunt()
+        {
+            const long owner = 8_920_101_411;
+            const Game.TreasureHuntType type = Game.TreasureHuntType.Legendary;
+            await using var pipe = await ClientPipe.OpenAsync(owner, owner, TreasureHunts.MeasuredStart);
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            TreasureHunts.Save(new TreasureHunts.Hunt { CharacterId = owner, Type = (int)type,
+                StartMap = TreasureHunts.MeasuredStart, Steps = [new() { Direction = TreasureHunts.South, Maps = 1 }] });
+            try
+            {
+                await pipe.DispatchAsync(new Game.TreasureHuntFlagRequest(type, 2), entry);
+                Assert.Equal(Game.TreasureHuntFlagResult.TooMany, (await pipe.NextEvent<Game.TreasureHuntFlagAnswerEvent>()).Result);
+                await pipe.DispatchAsync(new Game.TreasureHuntFlagRequest(type, 0), entry);
+                Assert.Equal(Game.TreasureHuntFlagResult.Ok, (await pipe.NextEvent<Game.TreasureHuntFlagAnswerEvent>()).Result);
+                Assert.Equal(pipe.Session.MapId, Assert.Single((await pipe.NextEvent<Game.TreasureHuntEvent>()).Flags).MapId);
+                await pipe.DispatchAsync(new Game.TreasureHuntFlagRemoveRequest(0, type), entry);
+                Assert.Equal(Game.TreasureHuntFlagResult.Ok, (await pipe.NextEvent<Game.TreasureHuntFlagAnswerEvent>()).Result);
+                Assert.Empty((await pipe.NextEvent<Game.TreasureHuntEvent>()).Flags);
+            }
+            finally { TreasureHunts.End(owner, (int)type); TreasureHunts.Forget(owner); }
         }
 
         [Fact]

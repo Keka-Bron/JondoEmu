@@ -4,6 +4,96 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "klb": {
+      "name": "ExitRequest",
+      "kind": "request"
+    },
+    "kus": {
+      "name": "ExperienceLimitRequest",
+      "kind": "request",
+      "fields": {
+        "gbyq": "ExperienceLimitPercentage"
+      }
+    },
+    "hmh": {
+      "name": "ActivitySuggestionsRequest",
+      "kind": "request",
+      "fields": {
+        "fpeq": "ActivityCategoryId",
+        "fper": "AreaId",
+        "fpes": "CardsNumber",
+        "fpet": "MaxLevel",
+        "fpeu": "MinLevel"
+      }
+    },
+    "hmk": {
+      "name": "ActivitySuggestionsEvent",
+      "kind": "event",
+      "fields": {
+        "fpfj": "LockedActivities",
+        "fpfk": "UnlockedActivities"
+      }
+    },
+    "hml": {
+      "name": "ActivityLockRequest",
+      "kind": "request",
+      "fields": {
+        "fpfo": "ActivityId"
+      }
+    },
+    "iey": {
+      "name": "QuestObjectiveUnfollowRequest",
+      "kind": "request",
+      "fields": {
+        "frra": "ObjectiveId",
+        "frrb": "QuestId"
+      }
+    },
+    "iem": {
+      "name": "QuestsFollowedOrderRefreshRequest",
+      "kind": "request",
+      "fields": {
+        "froq": "Quests"
+      }
+    },
+    "ieo": {
+      "name": "QuestObjectiveValidationRequest",
+      "kind": "request",
+      "fields": {
+        "froz": "QuestId",
+        "frpa": "ObjectiveId"
+      }
+    },
+    "ifg": {
+      "name": "QuestObjectiveFollowRequest",
+      "kind": "request",
+      "fields": {
+        "frsp": "ObjectiveId",
+        "frsq": "QuestId"
+      }
+    },
+    "jwe": {
+      "name": "GameActionItemConsumeRequest",
+      "kind": "request",
+      "fields": {
+        "fyfs": "PlayerId",
+        "fyft": "ActionId"
+      }
+    },
+    "jws": {
+      "name": "GameActionItemConsumeAllRequest",
+      "kind": "request",
+      "fields": {
+        "fyig": "PlayerId"
+      }
+    },
+    "jwc": {
+      "name": "GameActionItemConsumedEvent",
+      "kind": "event",
+      "fields": {
+        "fyfg": "ActionId"
+      }
+    },
     "iji": {
       "name": "CharacterPresetCurrentStateRequest",
       "kind": "request"
@@ -7407,6 +7497,14 @@
       "defaultOnAbsence": [],
       "defaultOneofs": {},
       "kind": "event"
+    },
+    "mgo": {
+      "name": "AchievementsAlmostFinishedDetailedRequest",
+      "kind": "request"
+    },
+    "mgh": {
+      "name": "AchievementsPioneerRanksRequest",
+      "kind": "request"
     },
     "mgj": {
       "name": "AchievementsDetailedRequest",

@@ -4,6 +4,96 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "kjw": {
+      "name": "ExitRequest",
+      "kind": "request"
+    },
+    "kts": {
+      "name": "ExperienceLimitRequest",
+      "kind": "request",
+      "fields": {
+        "fzef": "ExperienceLimitPercentage"
+      }
+    },
+    "hmo": {
+      "name": "ActivitySuggestionsRequest",
+      "kind": "request",
+      "fields": {
+        "fmrk": "MaxLevel",
+        "fmrl": "CardsNumber",
+        "fmrm": "MinLevel",
+        "fmrn": "ActivityCategoryId",
+        "fmro": "AreaId"
+      }
+    },
+    "hmn": {
+      "name": "ActivitySuggestionsEvent",
+      "kind": "event",
+      "fields": {
+        "fmre": "UnlockedActivities",
+        "fmrf": "LockedActivities"
+      }
+    },
+    "hmp": {
+      "name": "ActivityLockRequest",
+      "kind": "request",
+      "fields": {
+        "fmrt": "ActivityId"
+      }
+    },
+    "idv": {
+      "name": "QuestObjectiveUnfollowRequest",
+      "kind": "request",
+      "fields": {
+        "foxd": "QuestId",
+        "foxe": "ObjectiveId"
+      }
+    },
+    "iek": {
+      "name": "QuestsFollowedOrderRefreshRequest",
+      "kind": "request",
+      "fields": {
+        "fozs": "Quests"
+      }
+    },
+    "idw": {
+      "name": "QuestObjectiveValidationRequest",
+      "kind": "request",
+      "fields": {
+        "foxi": "QuestId",
+        "foxj": "ObjectiveId"
+      }
+    },
+    "iec": {
+      "name": "QuestObjectiveFollowRequest",
+      "kind": "request",
+      "fields": {
+        "foye": "QuestId",
+        "foyg": "ObjectiveId"
+      }
+    },
+    "jwm": {
+      "name": "GameActionItemConsumeRequest",
+      "kind": "request",
+      "fields": {
+        "fvqn": "ActionId",
+        "fvqo": "PlayerId"
+      }
+    },
+    "jth": {
+      "name": "GameActionItemConsumeAllRequest",
+      "kind": "request",
+      "fields": {
+        "fvaz": "PlayerId"
+      }
+    },
+    "jwj": {
+      "name": "GameActionItemConsumedEvent",
+      "kind": "event",
+      "fields": {
+        "fvqi": "ActionId"
+      }
+    },
     "lvw": {
       "name": "CharacterRenameRequest",
       "kind": "request",
@@ -7515,6 +7605,14 @@
       "defaultOnAbsence": [],
       "defaultOneofs": {},
       "kind": "event"
+    },
+    "mfe": {
+      "name": "AchievementsAlmostFinishedDetailedRequest",
+      "kind": "request"
+    },
+    "mfp": {
+      "name": "AchievementsPioneerRanksRequest",
+      "kind": "request"
     },
     "mff": {
       "name": "AchievementsDetailedRequest",

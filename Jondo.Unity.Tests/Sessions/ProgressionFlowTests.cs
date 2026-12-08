@@ -12,6 +12,7 @@ using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
@@ -159,8 +160,7 @@ namespace Jondo.Unity.Tests.Sessions
 
                     // Pandala route capture, frames 2643-2646: mga -1 then kub, kuf {545}, mfs.
                     // The base 520 with the character's 5 % bonus, as the capture pays it.
-                    await AchievementHandler.ClaimAsync(at.Player,
-                        ConnectionProtocol.Push(Op.Mga, Hex("08ffffffffffffffffff01")));
+                    await Achievements.ClaimAsync(at.Player, -1);
 
                     await at.NextAsync(Op.Kub);
                     Assert.Equal(Hex("08a104"), await at.NextAsync(Op.Kuf));
@@ -168,8 +168,7 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.Equal(ExperienceTable.LevelFloor(200) + 545, at.Player.State.Experience);
 
                     // Paid once: a second claim finds nothing owed and says nothing.
-                    await AchievementHandler.ClaimAsync(at.Player,
-                        ConnectionProtocol.Push(Op.Mga, Hex("08a046")));
+                    await Achievements.ClaimAsync(at.Player, 8992);
                     await at.NothingAsync();
 
                     Assert.Contains((8992, true), DatabaseManager.LoadAchievements(Character));
@@ -182,7 +181,7 @@ namespace Jondo.Unity.Tests.Sessions
         }
 
         [Fact]
-        public async Task The_window_answers_its_three_requests_in_the_capture_s_order()
+        public async Task Achievement_window_requests_dispatch_independently_in_world()
         {
             if (!Available) return;
             Achievements.Load();
@@ -190,23 +189,29 @@ namespace Jondo.Unity.Tests.Sessions
 
             try
             {
-                await using var at = await Connected.OpenAsync();
-                using (SessionContext.Push(at.Player))
+                await using var pipe = await ClientPipe.OpenAsync(Account, Character, 207627266, enterWorld: false);
+                using (SessionContext.Push(pipe.Session))
                 {
                     Achievements.LoadFrom(Character);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    var almost = new AchievementsAlmostFinishedDetailedRequest();
+                    var ranks = new AchievementsPioneerRanksRequest();
+                    await pipe.DispatchAsync(almost, entry, 17);
+                    await pipe.DispatchAsync(ranks, entry, 18);
 
-                    // Chats\usando todos los chats, frames 103-108.
-                    await AchievementHandler.OpenedAsync(at.ToClient);
-                    await at.NextAsync(Op.Mgb);
+                    // Ask for ranks first: neither request depends on its companion. Any
+                    // premature reply above would precede this UID-zero response on the socket.
+                    pipe.Session.EnterWorld();
+                    await pipe.DispatchAsync(ranks, entry, 0);
+                    Assert.Empty((await pipe.NextResponse<AchievementsPioneerRanksResponse>(0)).AchievementsPioneerRanks);
+                    await pipe.DispatchAsync(almost, entry, 41);
+                    await pipe.NextEvent<AchievementsAlmostFinishedDetailedEvent>();
+                    await pipe.DispatchAsync(ranks, entry, -7);
+                    Assert.Empty((await pipe.NextResponse<AchievementsPioneerRanksResponse>(-7)).AchievementsPioneerRanks);
 
-                    await AchievementHandler.SecondRequestAsync(at.ToClient,
-                        Hex("12220a150a13747970652e616e6b616d612e636f6d2f6d667010ffffffffffffffffff01"));
-                    Assert.Empty(await at.NextAsync(Op.Mfx));
-
-                    await AchievementHandler.CategoryAsync(at.ToClient,
-                        Hex("12260a190a13747970652e616e6b616d612e636f6d2f6d66661202082810ffffffffffffffffff01"));
-                    var mfo = ProtoMessage.Parse(await at.NextAsync(Op.Mfo)).Fields;
-                    Assert.Equal(23, mfo.Count(f => f.FieldNumber == 2));
+                    await pipe.DispatchAsync(new AchievementsDetailedRequest(40), entry);
+                    Assert.Equal(23, (await pipe.NextEvent<AchievementsDetailedEvent>()).Achievements.Count);
+                    await pipe.Quiet();
                 }
             }
             finally

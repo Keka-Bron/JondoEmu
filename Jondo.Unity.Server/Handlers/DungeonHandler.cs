@@ -533,19 +533,19 @@ namespace Jondo.Unity.Server.Handlers
         /// MapInfoUI.ExitDungeon): out through its exterior exit. False, and nothing
         /// done, when the map has no dungeon exit or the player is fighting.
         /// </summary>
-        public static async Task<bool> LeaveAsync(NetworkStream stream)
+        public static async Task<bool> LeaveAsync(GameSession session)
         {
-            if (SessionContext.State.IsInFight) return false;
-            var dungeon = DungeonManager.OfRoom(SessionContext.State.MapId);
-            if (dungeon == null && DungeonExitRooms.At(SessionContext.State.MapId) is { } room)
+            if (session.State.IsInFight) return false;
+            var dungeon = DungeonManager.OfRoom(session.MapId);
+            if (dungeon == null && DungeonExitRooms.At(session.MapId) is { } room)
                 dungeon = DungeonManager.Get(room.Dungeon);
-            dungeon ??= DungeonManager.LobbyAt(SessionContext.State.MapId);
-            long exit = dungeon == null ? 0 : Expeditions.WayOut(dungeon, SessionContext.State.CharacterId);
+            dungeon ??= DungeonManager.LobbyAt(session.MapId);
+            long exit = dungeon == null ? 0 : Expeditions.WayOut(dungeon, session.CharacterId);
             // A lobby that is its dungeon's own exit (Al Howin's Vegetable Patch) has no door
             // out: leaving it goes back through the portal that leads in.
-            if (exit == SessionContext.State.MapId) exit = DungeonManager.OutsideOf(exit);
+            if (exit == session.MapId) exit = DungeonManager.OutsideOf(exit);
             if (exit == 0) return false;
-            return await TeleportHandler.ToMapAsync(SessionContext.Current, exit) >= 0;
+            return await TeleportHandler.ToMapAsync(session, exit) >= 0;
         }
 
         /// <summary>Whether this map is the last room of a dungeon, where the boss stands.</summary>

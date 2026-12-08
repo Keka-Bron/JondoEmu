@@ -242,25 +242,13 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The nuggets tab closing. Nothing to answer.
                 }
-                // The map panel's «leave the dungeon» and «leave the haven bag».
-                else if (payloadStr == Op.Uri("kjw")) await DungeonHandler.LeaveAsync(stream);
                 else if (payloadStr == Op.Uri("jaq")) await MerkasakoHandler.ExitAsync(stream);
                 else if (payloadStr == Op.Uri("jlh"))
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                // The shop's gifts: one, or all of them, to a character.
-                else if (payloadStr == Op.Uri("jwm")) await GiftHandler.ClaimAsync(stream, payload);
-                else if (payloadStr == Op.Uri("jth")) await GiftHandler.ClaimAllAsync(stream, payload);
-                // A quest no longer followed.
-                else if (payloadStr == Op.Uri("idv")) QuestHandler.Unfollow(payload);
-                else if (payloadStr == Op.Uri("iek")) QuestHandler.Reorder(payload);
                 // The «Cours du marché» window, an item's price history.
                 else if (payloadStr == Op.Uri(Op.Itj)) await MarketplaceHandler.PriceHistoryAsync(stream, payload);
-                // The zaap window's «Guardar»: the position saved at that zaap.
-                // The guidebook's suggestions: the cards asked for, and a card locked.
-                else if (payloadStr == Op.Uri("hmo")) await ActivitySuggestionHandler.SuggestAsync(stream, payload);
-                else if (payloadStr == Op.Uri("hmp")) await ActivitySuggestionHandler.LockAsync(stream, payload);
                 // The party leader's «que me sigan».
                 else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
                 // A party invitation withdrawn, and the party window's lock.
@@ -294,10 +282,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri("kon"))
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kts)))
-                {
-                    await ExperienceLimitHandler.SetAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Ktm)))
                 {
@@ -621,20 +605,6 @@ namespace Jondo.Unity.Server.Network
                     await Handlers.GuildHandler.RerollMissionAsync(stream, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jej)))
                     await Handlers.GuildHandler.InterestAsync(stream, payload);
-                // A divine dimension's world portal crossed (DimensionPortalHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hhu)))
-                    await Handlers.DimensionPortalHandler.UseAsync(stream, payload);
-                // The treasure hunts: flags, digs and give-ups (TreasureHuntHandler).
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hhv)))
-                    await Handlers.TreasureHuntHandler.FlagAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hhh)))
-                    await Handlers.TreasureHuntHandler.RemoveFlagAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hgj)))
-                    await Handlers.TreasureHuntHandler.DigAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hgn)))
-                    await Handlers.TreasureHuntHandler.GiveUpAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hhn)))
-                    await Handlers.TreasureHuntHandler.LegendaryAskedAsync(stream, payload);
                 // The automatic dungeon search (MatchmakingHandler).
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kjx)))
                     await Handlers.MatchmakingHandler.StateAsync(stream, payload);
@@ -1009,12 +979,6 @@ namespace Jondo.Unity.Server.Network
                     // Asking another player to trade.
                     await TradeHandler.RequestAsync(stream, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Itr)))
-                {
-                    // The client asks for its inventory again. Silenced until now; the real
-                    // server answers ivx and hlm the twelve times it is captured.
-                    await WorkshopHandler.InventoryAsync(SessionContext.Current);
-                }
                 else if (payloadStr.Contains("type.ankama.com/lyk"))
                 {
                     // Opening the appearance window.
@@ -1105,11 +1069,6 @@ namespace Jondo.Unity.Server.Network
                     // That window's Save button.
                     await WardrobeHandler.SaveAsync(session, payload);
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Kea)))
-                {
-                    // Buying something from the NPC with the shop open.
-                    await NpcHandler.BuyAsync(stream, payload);
-                }
                 else if (payloadStr.Contains(Op.Uri(Op.Kem)))
                 {
                     // Selling to the NPC with the shop open: «Vendre» and «Tout vendre».
@@ -1119,40 +1078,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // A line typed in the client's own staff console.
                     await StaffConsoleHandler.HandleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Idw)))
-                {
-                    // The client considers an objective met. It is the one who knows: the free-text
-                    // ones ask for pressing something in the interface and nothing of that is seen here.
-                    await QuestHandler.ObjectiveAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Iec)))
-                {
-                    // He asks about one of his quests, right after taking it.
-                    await QuestHandler.DetailAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Mga)))
-                {
-                    // He has pressed the button to claim an achievement. -1 is «all the ones you owe me».
-                    await AchievementHandler.ClaimAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Mfe)))
-                {
-                    // The achievement window opening: the ones closest to being earned.
-                    await AchievementHandler.OpenedAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Mfp)))
-                {
-                    await AchievementHandler.SecondRequestAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Mff)))
-                {
-                    // A category of the achievement window.
-                    await AchievementHandler.CategoryAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Mfm)))
-                {
-                    await AchievementHandler.DetailsAsync(stream, payload);
                 }
                 else if (payloadStr.Contains(Op.Uri(Op.Khl)))
                 {
@@ -1317,6 +1242,7 @@ namespace Jondo.Unity.Server.Network
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
@@ -1422,6 +1348,9 @@ namespace Jondo.Unity.Server.Network
                 case Game.ExchangeObjectModifyPricedRequest reprice:
                     if (GameEntryDispatch.IsAllowed(session, reprice)) await MarketplaceHandler.ChangePriceAsync(session, reprice);
                     break;
+                case Game.ExchangeBuyRequest buyFromNpc:
+                    if (GameEntryDispatch.IsAllowed(session, buyFromNpc)) await NpcHandler.BuyAsync(session, buyFromNpc);
+                    break;
                 case Game.ExchangeBidHouseBuyRequest purchase:
                     if (GameEntryDispatch.IsAllowed(session, purchase)) await MarketplaceHandler.BuyAsync(session, purchase);
                     break;
@@ -1454,7 +1383,8 @@ namespace Jondo.Unity.Server.Network
                 case Game.QuestStartRequest start:
                     if (GameEntryDispatch.IsAllowed(session, start)) await QuestHandler.StartFromDocumentAsync(session, start);
                     break;
-                case Game.InventorySourceSelectionRequest { Context: Game.InventorySourceContext.Craft } inventory when session.State.Workshop != null:
+                case Game.InventorySourceSelectionRequest inventory when UsesLegacyRouting ||
+                    (inventory.Context == Game.InventorySourceContext.Craft && session.State.Workshop != null):
                     if (GameEntryDispatch.IsAllowed(session, inventory)) await WorkshopHandler.InventoryAsync(session);
                     break;
                 case Game.JobCrafterDirectoryListRequest directory:

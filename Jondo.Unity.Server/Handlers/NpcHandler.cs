@@ -1406,7 +1406,7 @@ namespace Jondo.Unity.Server.Handlers
             if (await DungeonHandler.TryCallPartyAsync(stream, reply)) return;
 
             // A dimension's portal: its one reply goes through it.
-            if (await DimensionPortalHandler.ReplyAsync(stream, reply)) return;
+            if (await DimensionPortalHandler.ReplyAsync(session, reply)) return;
 
             // A reply that starts a fight (content/fights/npc_fights.json): the tutorial's chafers.
             long talkedOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;
@@ -2200,23 +2200,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Buying (kea). The client sends only the item and the quantity: the price is set by the server,
         /// which is the one that sent the catalogue.
         /// </summary>
-        public static async Task BuyAsync(NetworkStream stream, byte[] payload)
+        public static async Task BuyAsync(GameSession session, Game.ExchangeBuyRequest request)
         {
-            byte[]? kea = ConnectionProtocol.ReadPayload(payload, Op.Kea);
-            if (kea == null) return;
-
-            int gid = 0;
-            long quantity = 1;
-            foreach (var field in ProtoMessage.Parse(kea).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) gid = (int)field.VarIntValue;
-                else if (field.FieldNumber == 2) quantity = field.VarIntValue;
-            }
-
-            // The quantity is the client's, a varint as large as it likes: unbounded, price times
-            // quantity wrapped round -- a price below zero passes «has enough» and pays the buyer --
-            // and the (int) below made of it another number of items than the one charged for.
+            using var context = SessionContext.Push(session); // Equipment and the shop state use the ambient owner.
+            var (gid, quantity) = request;
+            // Quantity is a proto3 scalar: omitted and zero both mean no valid purchase.
             if (gid == 0 || quantity <= 0 || quantity > MaxPurchase)
             {
                 if (quantity > MaxPurchase) Console.WriteLine($"[NPC] Purchase of {quantity} x {gid} refused: over {MaxPurchase}.");
@@ -2240,10 +2228,10 @@ namespace Jondo.Unity.Server.Handlers
             // in the seven places a map change comes from -- walking, zaap, zaapi, dungeon door, house,
             // anomaly, end of fight -- is remembering seven times; this is once and does not depend on
             // the way out.
-            if (Managers.Npcs.Find(SessionContext.State.MapId, OpenShop) == null)
+            if (Managers.Npcs.Find(session.MapId, OpenShop) == null)
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} is not on map " +
-                                  $"{SessionContext.State.MapId}: the shop closes.");
+                                  $"{session.MapId}: the shop closes.");
                 Forget();
                 return;
             }
@@ -2251,7 +2239,7 @@ namespace Jondo.Unity.Server.Handlers
             // That the vendor who is open really has it: the catalogue is sent by us, so asking for
             // something else is not a valid purchase.
             if (!NpcShops.CanBuy(OpenShopNpc, gid,
-                    criterion => PlayerCriteria.Met(criterion, SessionContext.State.MapId), ShopSubscriptionDays, quantity))
+                    criterion => PlayerCriteria.Met(criterion, session.MapId), ShopSubscriptionDays, quantity))
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} does not sell item {gid}.");
                 return;
@@ -2297,9 +2285,9 @@ namespace Jondo.Unity.Server.Handlers
                     return;
                 }
             }
-            else if (GameState.Kamas < price)
+            else if (session.State.Kamas < price)
             {
-                Console.WriteLine($"[NPC] Item {gid} costs {price} and there are only {GameState.Kamas}.");
+                Console.WriteLine($"[NPC] Item {gid} costs {price} and there are only {session.State.Kamas}.");
                 return;
             }
 
@@ -2307,19 +2295,19 @@ namespace Jondo.Unity.Server.Handlers
             string effects = NpcShops.PurchasedEffects(OpenShopNpc, gid, DateTimeOffset.UtcNow);
 
             if (tokenShop == null
-                ? !DatabaseManager.InsertCharacterItem(uid, GameState.CharacterId, gid, (int)quantity, Equipment.Bag, effects)
-                : !DatabaseManager.BuyWithTokens(GameState.CharacterId, uid, gid, (int)quantity, effects,
+                ? !DatabaseManager.InsertCharacterItem(uid, session.CharacterId, gid, quantity, Equipment.Bag, effects)
+                : !DatabaseManager.BuyWithTokens(session.CharacterId, uid, gid, quantity, effects,
                     tokenUid, tokenShop.TokenGid, (int)price, tokenLeft))
             {
                 Console.WriteLine($"[NPC] Item {gid} could not be saved.");
                 return;
             }
 
-            Equipment.Add(uid, gid, (int)quantity, Equipment.Bag, effects);
+            Equipment.Add(uid, gid, quantity, Equipment.Bag, effects);
 
             if (tokenShop == null)
             {
-                GameState.Kamas -= price;
+                session.State.Kamas -= price;
                 DatabaseManager.SaveCurrentCharacter();
             }
             else
@@ -2327,61 +2315,44 @@ namespace Jondo.Unity.Server.Handlers
                 // SQLite has already paid for the item. Bring the session's two inventory views up to date.
                 Equipment.Remove(tokenUid, (int)price);
                 tokenLeft -= (int)price;
-                GameState.SetInventory(DatabaseManager.LoadInventory(GameState.CharacterId));
+                GameState.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));
             }
-
-            var bought = new HavenBagStore.StoredItem
-            {
-                Uid = uid,
-                Gid = gid,
-                Quantity = (int)quantity,
-                Effects = effects,
-            };
 
             // The order is the measured one, and the two rounds of ivf/iun too: the real server sends
             // them identical before and after the kdg. Since both carry the total and not an increment,
             // repeating them throws nothing off.
-            long capacity = ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State);
+            static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            List<string> parameters = [Number(gid), Number(uid), Number(quantity), Number(price)];
+            var balance = new Game.KamasUpdateEvent(session.State.Kamas);
 
             if (tokenShop == null)
             {
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        ConnectionProtocol.PurchaseMessage,
-                        gid.ToString(), uid.ToString(), quantity.ToString(), price.ToString())));
-
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    ConnectionProtocol.PurchaseMessage, parameters));
+                await session.SendAsync(balance);
             }
             else
             {
                 // The notice of the token purchase and the stack's new total. The ivj carries WHAT IS
                 // LEFT, not what was spent: it can be seen in the capture's rune marketplace, where the
                 // same stack goes 107 -> 117 -> 217 -> 1217.
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        ConnectionProtocol.TokenPurchaseMessage,
-                        gid.ToString(), uid.ToString(), quantity.ToString(), price.ToString(),
-                        tokenShop.TokenGid.ToString(), "0")));
-
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Ivj,
-                        ConnectionProtocol.BuildItemQuantity(tokenUid, tokenLeft)));
+                parameters.Add(Number(tokenShop.TokenGid));
+                parameters.Add("0");
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    ConnectionProtocol.TokenPurchaseMessage, parameters));
+                await session.SendAsync(new Game.ObjectQuantityEvent(Game.ObjectOrigin.OriginUndefined,
+                    new(checked((int)tokenUid), tokenLeft), []));
             }
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iua, ConnectionProtocol.BuildItemArrived(3, bought)));
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), capacity)));
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, ConnectionProtocol.Push(Op.Kdg));
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
-
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun, ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), capacity)));
+            await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                new(Equipment.Bag, false, InventoryMessages.FromCatalogue.Item(gid, Equipment.ParseEffects(effects),
+                    quantity, uid, session.State.Language))));
+            var weight = new Game.InventoryWeightEvent(checked((int)ConnectionProtocol.Carried(session.State)),
+                checked((int)ConnectionProtocol.Capacity(session.State)));
+            await session.SendAsync(weight);
+            await session.SendAsync(new Game.ExchangeBoughtEvent());
+            await session.SendAsync(balance);
+            await session.SendAsync(weight);
 
             Console.WriteLine(tokenShop == null
                 ? $"[NPC] Bought item {gid} x{quantity} (uid {uid}) for {price}; " +
@@ -2448,9 +2419,7 @@ namespace Jondo.Unity.Server.Handlers
                 earned += price;
                 sold++;
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, left > 0
-                    ? ConnectionProtocol.Push(Op.Ivj, ConnectionProtocol.BuildItemQuantity(uid, left))
-                    : ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(uid)));
+                await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(uid, left));
                 await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
                     ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
                         ConnectionProtocol.PurchaseMessage,

@@ -54,8 +54,10 @@ C->S  mfm  {1: achievement} -> S->C  mfg  one achievement     INFERRED: no captu
 sheet the claim changed. It used to be sent on earning; no longer.
 
 **The window**, in `Chats\usando todos los chats`, frames 103 to 108: `mfe`, `mfp` and
-`mff {40}` go up and `mgb`, `mfx` and `mfo` come down in that order. Each request is answered with the reply that
-holds the same position. The `mfo` of category 40 lists its **23 achievements, all of them**, earned or not,
+`mff {40}` go up and `mgb`, `mfx` and `mfo` come down in that order. The reviewed mappings identify `mfe`
+as the almost-finished request (beta `mgo`) and `mfp` as the pioneer-ranks request (beta `mgh`). The former
+sends an event without a UID; the latter returns the ranks response with the request's signed UID.
+The `mfo` of category 40 lists its **23 achievements, all of them**, earned or not,
 the pending ones first. Each objective carries `f1` the objective, `f2` out of how much, and `f4` how far it has got
 **even at zero** (`20 00`) while it is not done; a done one carries no `f4`. «Ez>1,99» travels as 91
 out of 100: the maximum is the threshold plus one. The `mgb` is six started achievements from six categories; how

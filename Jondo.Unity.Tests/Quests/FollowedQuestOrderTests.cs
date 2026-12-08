@@ -13,19 +13,21 @@ namespace Jondo.Unity.Tests.Quests
         private const long Character = 8_900_100_081;
 
         [Fact]
-        public void The_box_keeps_the_order_the_client_sends()
+        public async Task The_box_keeps_the_order_the_client_sends()
         {
             foreach (int quest in FollowedQuests.Of(Character)) FollowedQuests.Unfollow(Character, quest);
             var session = GameSession.SinSocket();
+            session.BindAccount(Character, 1);
             session.State.CharacterId = Character;
+            session.EnterWorld();
             try
             {
                 using (SessionContext.Push(session))
                 {
                     foreach (int quest in new[] { 1869, 724, 725, 730, 726 }) FollowedQuests.Follow(Character, quest);
 
-                    // iek { 1 [730, 1869, 725, 726] }, byte for byte.
-                    QuestHandler.Reorder(ConnectionProtocol.Push("iek", System.Convert.FromHexString("0a08da05cd0ed505d605")));
+                    var order = new Jondo.Unity.Protocol.Game.QuestsFollowedOrderRefreshRequest([730, 1869, 725, 726]);
+                    Assert.True(await PlayerActionDispatch.TryHandleAsync(session, order, 0, new GameEntryService(session, new GameEntryBackend())));
                     Assert.Equal(new[] { 730, 1869, 725, 726, 724 }, FollowedQuests.Of(Character).ToArray());
                 }
             }

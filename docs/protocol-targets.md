@@ -186,3 +186,20 @@ On beta, outfit linking (`iiw` → `ihv`) returns `PresetLook`, and equip (`iia`
 selects `PresetUseResultEnum.Ok` after the gameplay updates. Discard (`ijg` → `igw`) keeps
 the `CharacterPresetResetRequest` → `CharacterPresetSetResponse` pairing. The beta publish
 gate exercises these contracts in the typed preset and outfit-link flows.
+
+### Travel, XP, achievements, guidebook, quest tracking and gifts
+
+The strict Game exports including achievement startup are `9365bb4c40597e31a0f38e99cc8dae958fb41df0d8a7d50c57267a788ed40450`
+(default) and `05b83bcc79e0e0f8b61f6213606a0f732bc4f0e75cdff148c9bb490f826f5093` (beta).
+Both profiles bind all 22 requests. Portal use, dungeon exit, hunt dig/abandon/legendary,
+XP limit, achievement details/category/rewards, suggestions, lock toggle, and quest tracking use typed dispatch.
+Suggestion events keep locked and unlocked activities distinct. A whole-quest unfollow uses objective `-1`.
+Inventory selection retains the default inventory and tag-storage refresh; beta refreshes for an open craft workshop only.
+NPC purchases use typed requests and session events on both profiles. A purchase requires a positive quantity;
+an omitted scalar decodes as zero. Shop catalogue and NPC sell requests still use legacy paths.
+
+The in-world achievement window requests are independent. Almost-finished details (`mfe` → `mgb`, beta `mgo` → `mgp`)
+send an event. Pioneer ranks (`mfp` → `mfx`, beta `mgh` → `mhc`) return a response with the original signed UID.
+Flag placement/removal and single/all gift claims execute on both profiles. The session sends the flag result
+before the updated hunt on success, and one acknowledgement per gift before any active player's bag and weight
+updates. See the [field omission decisions](populated-unmapped-fields.md#hunt-flag-and-gift-acknowledgements).

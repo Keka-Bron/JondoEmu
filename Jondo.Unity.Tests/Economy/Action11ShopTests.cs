@@ -6,6 +6,7 @@ using Jondo.Unity.Server.Network;
 using Microsoft.Data.Sqlite;
 using Xunit;
 using QuestEngine = Jondo.Unity.Server.Managers.Quests;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Economy;
 
@@ -62,6 +63,11 @@ public sealed class Action11ShopTests
         var before = DateTimeOffset.UtcNow;
         await Buy(pipe, Hat);
         var bought = Assert.Single(DatabaseManager.LoadInventory(character));
+        var notice = await pipe.NextEvent<Game.TextInformationEvent>();
+        Assert.Equal(364, notice.MessageId);
+        Assert.Equal(new[] { Hat.ToString(), bought.Uid.ToString(), "1", cost.ToString(), Badge.ToString(), "0" }, notice.Parameters);
+        Assert.Equal(new Game.ObjectUidWithQuantity(checked((int)stack), 0), (await pipe.NextEvent<Game.ObjectQuantityEvent>()).Object);
+        await AssertPurchaseFinished(pipe, bought.Uid, 50_000);
         Assert.Equal(Hat, bought.ItemId);
         Assert.Equal(1, bought.Quantity);
         Assert.Equal(50_000, pipe.Session.State.Kamas);
@@ -101,8 +107,16 @@ public sealed class Action11ShopTests
         await Buy(pipe, sauce);
         Assert.Empty(DatabaseManager.LoadInventory(character));
         pipe.Session.State.Kamas = 2500;
+        await Buy(pipe, sauce, 0);
+        Assert.Empty(DatabaseManager.LoadInventory(character));
         await Buy(pipe, sauce);
-        Assert.Equal(sauce, Assert.Single(DatabaseManager.LoadInventory(character)).ItemId);
+        var bought = Assert.Single(DatabaseManager.LoadInventory(character));
+        Assert.Equal(sauce, bought.ItemId);
+        var notice = await pipe.NextEvent<Game.TextInformationEvent>();
+        Assert.Equal(252, notice.MessageId);
+        Assert.Equal(new[] { sauce.ToString(), bought.Uid.ToString(), "1", "2000" }, notice.Parameters);
+        Assert.Equal(500, (await pipe.NextEvent<Game.KamasUpdateEvent>()).Quantity);
+        await AssertPurchaseFinished(pipe, bought.Uid, 500);
         Assert.Equal(500, pipe.Session.State.Kamas);
     }
 
@@ -210,8 +224,17 @@ public sealed class Action11ShopTests
         return offer.Fields.Single(f => f.FieldNumber == 2).VarIntValue;
     }
 
-    private static async Task Buy(ClientPipe pipe, int gid)
-        => await NpcHandler.BuyAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Kea, Pb.New().Var(1, gid).Var(2, 1).Build()));
+    private static Task Buy(ClientPipe pipe, int gid, int quantity = 1)
+        => pipe.DispatchAsync(new Game.ExchangeBuyRequest(gid, quantity), new GameEntryService(pipe.Session, new GameEntryBackend()));
+
+    private static async Task AssertPurchaseFinished(ClientPipe pipe, long uid, long kamas)
+    {
+        Assert.Equal(uid, (await pipe.NextEvent<Game.ObjectAddedEvent>()).Object.Item.Uid);
+        var weight = await pipe.NextEvent<Game.InventoryWeightEvent>();
+        await pipe.NextEvent<Game.ExchangeBoughtEvent>();
+        Assert.Equal(kamas, (await pipe.NextEvent<Game.KamasUpdateEvent>()).Quantity);
+        Assert.Equal(weight, await pipe.NextEvent<Game.InventoryWeightEvent>());
+    }
 
     private static long Give(long character, int gid, int quantity)
     {

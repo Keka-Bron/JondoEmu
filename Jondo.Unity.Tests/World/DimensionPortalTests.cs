@@ -5,6 +5,7 @@ using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -17,6 +18,27 @@ namespace Jondo.Unity.Tests.World
     [Collection("MapManager")]
     public class DimensionPortalTests
     {
+        [Fact]
+        public async Task Portal_reply_closes_the_dialog_before_crossing()
+        {
+            var portal = DimensionPortals.OfType(1)!;
+            if (MapManager.GetMapInfo(portal.Dimension.EntryMap) == null) MapManager.Initialize();
+            var npc = Npcs.EnsureTemplate(portal.Dimension.PortalNpc)!;
+            await using var pipe = await ClientPipe.OpenAsync(8_920_101_839, 8_920_101_839, portal.MapId);
+            var state = pipe.Session.State;
+            state.OpenActorDialogue = portal.ContextId;
+            state.OpenDialogueNpcId = portal.Dimension.PortalNpc;
+            state.OpenDialogueMapId = portal.MapId;
+            state.OpenDialogueMessage = npc.DialogMessageId;
+            await pipe.DispatchAsync(new NpcDialogReplyRequest(checked((int)Assert.Single(npc.Replies))),
+                new GameEntryService(pipe.Session, new GameEntryBackend()));
+            Assert.Equal(new DialogLeaveEvent(DialogType.DialogDialog), await pipe.NextEvent<DialogLeaveEvent>());
+            await pipe.NextEvent<MapChangeOrientationEvent>();
+            Assert.Equal(new MapCurrentEvent(portal.Dimension.EntryMap), await pipe.NextEvent<MapCurrentEvent>());
+            Assert.Equal(0, state.OpenActorDialogue);
+            Assert.Equal(0, state.OpenDialogueNpcId);
+        }
+
         [Fact]
         public void Four_portals_stand_in_the_village()
         {

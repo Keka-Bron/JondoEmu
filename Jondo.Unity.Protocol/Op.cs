@@ -417,13 +417,10 @@ public static class Op
     /// <summary>The client asks for an achievement's reward: 1 = the achievement, or -1 for all.</summary>
     public const string Mga = "mga";
 
-    /// <summary>
-    /// C→S, empty: sent as the achievement window opens, first of three (mfe, mfp, mff). Answered
-    /// here with <see cref="Mgb"/>, the order the one capture of the window gives the answers in.
-    /// </summary>
+    /// <summary>C→S: request the almost-finished achievements reported in the <see cref="Mgb"/> event.</summary>
     public const string Mfe = "mfe";
 
-    /// <summary>C→S, empty: the second request of an opening achievement window. Answered with <see cref="Mfx"/>.</summary>
+    /// <summary>C→S: request pioneer ranks. The <see cref="Mfx"/> response carries this request's UID.</summary>
     public const string Mfp = "mfp";
 
     /// <summary>C→S: one category of the achievement window, f1 the category. Answered with <see cref="Mfo"/>.</summary>

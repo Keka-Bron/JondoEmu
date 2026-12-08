@@ -1,9 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
-using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -61,42 +59,39 @@ namespace Jondo.Unity.Tests.Economy
                 {
                     // Entry now uses this account's live list after its numeric HAAPI identity.
                     await GameEntryContinuationMessages.Live.SendAsync(pipe.Session);
-                    var codec = new GameCodec();
-                    var identity = Assert.IsType<HaapiSessionEvent>(codec.Decode(ConnectionProtocol.Push("jby", await pipe.Next("jby"))).Content);
+                    var identity = await pipe.NextEvent<HaapiSessionEvent>();
                     Assert.Equal(pipe.Session.HaapiSessionUid.ToString(System.Globalization.CultureInfo.InvariantCulture), identity.SessionUid);
-                    var atEntry = Assert.IsType<GameActionItemListEvent>(codec.Decode(ConnectionProtocol.Push(Op.Jtg, await pipe.Next(Op.Jtg))).Content);
+                    var atEntry = await pipe.NextEvent<GameActionItemListEvent>();
                     Assert.Equal(new long[] { first, second }, atEntry.Actions.Select(action => Assert.Single(action.ItemUids)));
 
                     // A gift granted while playing shows at once: the list again.
                     await GiftHandler.TellAsync(Account);
-                    var refreshed = Assert.IsType<GameActionItemListEvent>(new GameCodec().Decode(
-                        ConnectionProtocol.Push(Op.Jtg, await pipe.Next(Op.Jtg))).Content);
+                    var refreshed = await pipe.NextEvent<GameActionItemListEvent>();
                     Assert.Equal(new long[] { first, second }, refreshed.Actions.Select(action => Assert.Single(action.ItemUids)));
                     Assert.Equal(new[] { "Un regalo", "Otro regalo" }, refreshed.Actions.Select(action => action.Content!.Title));
 
                     // To the one playing: jwj, the item and the weight, as the shop capture has it.
-                    await GiftHandler.ClaimAsync(pipe.ToClient, ConnectionProtocol.Push("jwm",
-                        Pb.New().Var(1, first).Var(2, playing).Build()));
-                    var jwj = ProtoMessage.Parse(await pipe.Next("jwj")).Fields;
-                    Assert.Equal(first, jwj.Single(f => f.FieldNumber == 2).VarIntValue);
-                    Assert.Equal(1, jwj.Single(f => f.FieldNumber == 3).VarIntValue);
-                    await pipe.Next(Op.Iua);
-                    await pipe.Next(Op.Iun);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    await pipe.DispatchAsync(new GameActionItemConsumeRequest(first, playing), entry);
+                    Assert.Equal(first, (await pipe.NextEvent<GameActionItemConsumedEvent>()).ActionId);
+                    await pipe.NextEvent<ObjectAddedEvent>();
+                    await pipe.NextEvent<InventoryWeightEvent>();
                     Assert.Equal(3, ItemsOf(playing));
 
                     // Taken already: refused, nothing given.
-                    await GiftHandler.ClaimAsync(pipe.ToClient, ConnectionProtocol.Push("jwm",
-                        Pb.New().Var(1, first).Var(2, playing).Build()));
-                    Assert.DoesNotContain(ProtoMessage.Parse(await pipe.Next("jwj")).Fields, f => f.FieldNumber == 3);
+                    await pipe.DispatchAsync(new GameActionItemConsumeRequest(first, playing), entry);
+                    Assert.Equal(first, (await pipe.NextEvent<GameActionItemConsumedEvent>()).ActionId);
+                    Assert.Equal(3, ItemsOf(playing));
 
                     // All of them to the other character, who is not playing: into his bag.
-                    await GiftHandler.ClaimAllAsync(pipe.ToClient, ConnectionProtocol.Push("jth", Pb.New().Var(2, resting).Build()));
-                    Assert.Equal(second, ProtoMessage.Parse(await pipe.Next("jwj")).Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-                    Assert.Equal(2, ItemsOf(resting));
+                    int third = Gifts.Grant(Account, Rune, 4, "Otro más", "");
+                    await pipe.DispatchAsync(new GameActionItemConsumeAllRequest(resting), entry);
+                    Assert.Equal(second, (await pipe.NextEvent<GameActionItemConsumedEvent>()).ActionId);
+                    Assert.Equal(third, (await pipe.NextEvent<GameActionItemConsumedEvent>()).ActionId);
+                    Assert.Equal(6, ItemsOf(resting));
                     Assert.Empty(Gifts.Of(Account));
                     await GiftHandler.TellAsync(Account);
-                    Assert.Empty(Assert.IsType<GameActionItemListEvent>(codec.Decode(
-                        ConnectionProtocol.Push(Op.Jtg, await pipe.Next(Op.Jtg))).Content).Actions);
+                    Assert.Empty((await pipe.NextEvent<GameActionItemListEvent>()).Actions);
                 }
             }
             finally

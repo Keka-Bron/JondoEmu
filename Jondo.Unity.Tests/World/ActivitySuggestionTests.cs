@@ -3,8 +3,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
-using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -48,10 +48,26 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void The_answer_puts_the_locked_cards_first()
+        public async Task Toggling_a_card_changes_only_the_owners_locked_list()
         {
-            var hmn = ProtoMessage.Parse(ActivitySuggestionHandler.Build(new[] { 128 }, new[] { 130, 131 }));
-            Assert.Equal(new[] { 1, 2 }, hmn.Fields.Select(f => f.FieldNumber));
+            const long character = 8_920_101_337;
+            const int activity = 128;
+            ActivitySuggestions.SetLocked(character, activity, false);
+            try
+            {
+                await using var pipe = await ClientPipe.OpenAsync(character, character, 191105026);
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                var ask = new ActivitySuggestionsRequest(1, 200, ActivitySuggestions.AnyArea, 0, 3);
+                foreach (bool locked in new[] { true, false })
+                {
+                    await pipe.DispatchAsync(new ActivityLockRequest(activity), entry);
+                    await pipe.DispatchAsync(ask, entry);
+                    var cards = await pipe.NextEvent<ActivitySuggestionsEvent>(); // Lock itself sends nothing.
+                    Assert.Equal(locked, cards.LockedActivities.Contains(activity));
+                    if (locked) Assert.DoesNotContain(activity, cards.UnlockedActivities);
+                }
+            }
+            finally { ActivitySuggestions.SetLocked(character, activity, false); }
         }
     }
 }

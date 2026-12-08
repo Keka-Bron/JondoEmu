@@ -1,6 +1,5 @@
 using System;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
@@ -29,20 +28,15 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// The client says an objective is done (idw): f1 quest, f2 objective.
         /// </summary>
-        public static async Task ObjectiveAsync(GameSession session, byte[] payload)
+        public static async Task ObjectiveAsync(GameSession session, int questId, int objectiveId)
         {
-            byte[]? idw = ConnectionProtocol.ReadPayload(payload, Op.Idw);
-            if (idw == null) return;
-
-            int questId = Field(idw, 1);
-            int objectiveId = Field(idw, 2);
-            if (questId == 0 || objectiveId == 0) return;
+            if (questId <= 0 || objectiveId <= 0) return;
 
             // Only an objective the client alone can know is done (QuestClaims): a fight, an item
             // handed over or anything else the server works out is not taken on its word.
             if (!QuestClaims.ClientMayClaim(Quests.Book?.Objective(objectiveId), Quests.Bindings.Of(objectiveId)))
             {
-                Console.WriteLine($"[Quest] {SessionContext.State.CharacterName} claimed objective {objectiveId} " +
+                Console.WriteLine($"[Quest] {session.State.CharacterName} claimed objective {objectiveId} " +
                                   $"of quest {questId}, which the client cannot finish. Ignored.");
                 return;
             }
@@ -51,7 +45,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The client follows one of its quests (iec): f1 quest, f2 the objective or -1 for all.
+        /// The client follows one of its quests or an objective within it.
         /// </summary>
         /// <remarks>
         /// Seen 7 times across 4 captures, always right after a quest starts -- the client follows a
@@ -60,14 +54,10 @@ namespace Jondo.Unity.Server.Handlers
         /// current step, which is what the box draws, and kept so the box comes back on entering
         /// the world (<see cref="FollowedQuests"/>).
         /// </remarks>
-        public static async Task DetailAsync(GameSession session, byte[] payload)
+        public static async Task DetailAsync(GameSession session, int questId)
         {
             using var context = SessionContext.Push(session);
-            byte[]? iec = ConnectionProtocol.ReadPayload(payload, Op.Iec);
-            if (iec == null) return;
-
-            int questId = Field(iec, 1);
-            if (questId == 0) return;
+            if (questId <= 0) return;
 
             if (session.State.Quests?.Active(questId) == true) FollowedQuests.Follow(session.CharacterId, questId);
             await Quests.SendStepAsync(session, questId);
@@ -77,21 +67,9 @@ namespace Jondo.Unity.Server.Handlers
         /// The client no longer follows a quest (idv): f1 quest, f2 -1. The real server answers
         /// nothing («barco hacia vulkania», five of them).
         /// </summary>
-        public static void Unfollow(byte[] payload)
+        public static void Unfollow(GameSession session, int questId, int objectiveId)
         {
-            byte[]? idv = ConnectionProtocol.ReadPayload(payload, "idv");
-            if (idv == null) return;
-            int questId = Field(idv, 1);
-            if (questId != 0) FollowedQuests.Unfollow(SessionContext.State.CharacterId, questId);
-        }
-
-        /// <summary>The followed quests' box put in a new order (iek { 1 [quests] }); answered with nothing.</summary>
-        public static void Reorder(byte[] payload)
-        {
-            byte[]? iek = ConnectionProtocol.ReadPayload(payload, "iek");
-            if (iek == null) return;
-            var quests = BankHandler.PackedOrSingle(ProtoMessage.Parse(iek).Fields, 1).Select(q => (int)q).ToList();
-            FollowedQuests.Order(SessionContext.State.CharacterId, quests);
+            if (questId > 0 && objectiveId == -1) FollowedQuests.Unfollow(session.CharacterId, questId);
         }
 
         /// <summary>
@@ -127,31 +105,5 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>Info 626, a warning: «No puedes empezar una misión ya empezada».</summary>
         public const int AlreadyStarted = 626;
 
-        /// <summary>
-        /// One varint field, or zero.
-        /// </summary>
-        /// <remarks>
-        /// Walks the fields rather than indexing them. <c>ProtoMessage.Parse</c> is hardened
-        /// against a malformed body by stopping and returning what it managed to read, so the
-        /// field wanted may simply not be there — and indexing <c>Fields[0]</c> on a truncated
-        /// frame is how a handler takes the server down instead of ignoring a bad packet.
-        /// </remarks>
-        private static int Field(byte[] body, int number)
-        {
-            foreach (var field in ProtoMessage.Parse(body).Fields)
-            {
-                if (field.FieldNumber == number && field.WireType == 0)
-                {
-                    long value = field.VarIntValue;
-
-                    // Quest, step and objective ids all fit in an int. A varint that does not is
-                    // not a big id, it is a negative number the client wrote — iec carries -1 —
-                    // and letting it through as a wrapped int would look like a real id.
-                    return value > 0 && value <= int.MaxValue ? (int)value : 0;
-                }
-            }
-
-            return 0;
-        }
     }
 }

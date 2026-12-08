@@ -194,10 +194,10 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(pipe.Session))
             {
                 pipe.Session.State.IsInFight = true;
-                Assert.False(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.False(await DungeonHandler.LeaveAsync(pipe.Session));
                 Assert.Equal(ExitRoom, pipe.Session.State.MapId);
                 pipe.Session.State.IsInFight = false;
-                Assert.True(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.True(await DungeonHandler.LeaveAsync(pipe.Session));
                 Assert.Equal(Outside, pipe.Session.State.MapId);
             }
         }

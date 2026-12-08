@@ -1,6 +1,4 @@
-using System.Net.Sockets;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -20,19 +18,9 @@ namespace Jondo.Unity.Server.Handlers
     public static class ExperienceLimitHandler
     {
         /// <summary>The kts: the limit is stored and the client told it, as the real server does.</summary>
-        public static async Task SetAsync(NetworkStream stream, byte[] payload)
+        public static Task SetAsync(GameSession session, int percentage)
         {
-            byte[]? kts = ConnectionProtocol.ReadPayload(payload, Op.Kts);
-            if (kts == null) return;
-            int asked = 0;
-            foreach (var field in ProtoMessage.Parse(kts).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 0) asked = (int)field.VarIntValue;
-            }
-
-            int limit = ExperienceLimit.Set(SessionContext.State.CharacterId, asked);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hox, BuildSettings(limit)));
+            return session.SendAsync(Settings(ExperienceLimit.Set(session.CharacterId, percentage)));
         }
 
         /// <summary>
@@ -50,15 +38,5 @@ namespace Jondo.Unity.Server.Handlers
             => new(ExperienceLimit.Full + CombatExperience.CharacterBonusPercent,
                 ExperienceLimit.Full + SecondBonusPercent, limit);
 
-        /// <summary>Legacy settings payload for the limit-change request handler.</summary>
-        public static byte[] BuildSettings(int limit)
-        {
-            var settings = Settings(limit);
-            return Pb.New()
-                .Var(1, settings.ExperiencePercentage)
-                .Var(2, settings.SecondaryPercentage)
-                .VarIfNotZero(4, settings.ExperienceLimitPercentage)
-                .Build();
-        }
     }
 }

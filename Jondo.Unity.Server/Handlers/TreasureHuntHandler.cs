@@ -44,14 +44,8 @@ namespace Jondo.Unity.Server.Handlers
 
         private static readonly Random _dice = new();
 
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
-
-        private static Task SendHuntAsync(NetworkStream stream, TreasureHunts.Hunt hunt)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Hhf, TreasureHuntProtocol.BuildHunt(hunt)));
-
-        private static Task SendFinishedAsync(NetworkStream stream, int type)
-            => WriteAsync(stream, ConnectionProtocol.Push(Op.Hgm, TreasureHuntProtocol.BuildFinished(type)));
+        private static Task SendFinishedAsync(GameSession session, int type)
+            => session.SendAsync(new Game.TreasureHuntFinishedEvent((Game.TreasureHuntType)type));
 
         /// <summary>What the model answers a character: the hunt to launch, or why not.</summary>
         public static int Answer(TravelersTower.Dimension dimension, long characterId, int level,
@@ -235,82 +229,73 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A legendary hunt asked for (hhn): its map spent, and the hunt under way.</summary>
-        public static async Task LegendaryAskedAsync(NetworkStream stream, byte[] frame)
+        public static async Task LegendaryAskedAsync(GameSession session, int legendaryId)
         {
-            byte[] body = ConnectionProtocol.ReadPayload(frame, Op.Hhn);
-            if (body == null) return;
-            var state = SessionContext.State;
-            var legendary = LegendaryHunts.Of(TreasureHuntProtocol.ReadLegendaryAsked(body));
+            var state = session.State;
+            var legendary = LegendaryHunts.Of(legendaryId);
             int answer = LegendaryAnswer(legendary, TreasureHunts.Get(state.CharacterId, TreasureHunts.Legendary) != null,
                                          legendary == null ? 0 : Equipment.HowMany(legendary.MapItem),
                                          QuestUnderWay(legendary));
 
             TreasureHunts.Hunt? hunt = null;
-            if (answer == TreasureHunts.RequestOk && await Equipment.TakeAsync(stream, legendary!.MapItem, 1))
+            if (answer == TreasureHunts.RequestOk && await Equipment.TakeAsync(session, legendary!.MapItem, 1))
             {
                 hunt = TreasureHunts.Begin(TreasureHunts.World, state.CharacterId, TreasureHunts.Legendary,
                                            legendary.Id, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _dice);
                 if (hunt == null)
                 {
-                    await Equipment.GiveAsync(stream, legendary.MapItem, 1);
+                    await Equipment.GiveAsync(session, legendary.MapItem, 1);
                     answer = TreasureHunts.NoQuestFound;
                 }
             }
             else if (answer == TreasureHunts.RequestOk) answer = TreasureHunts.NotAvailable;
 
-            await SessionContext.Current.SendAsync(new Game.TreasureHuntAnswerEvent(Game.TreasureHuntType.Legendary, (Game.TreasureHuntAnswerResult)answer));
+            await session.SendAsync(new Game.TreasureHuntAnswerEvent(Game.TreasureHuntType.Legendary, (Game.TreasureHuntAnswerResult)answer));
             if (hunt == null) return;
 
             TreasureHunts.Save(hunt);
             Console.WriteLine($"[Hunts] {state.CharacterName} sets out on legendary hunt {hunt.Legendary} from {hunt.StartMap}.");
-            await SendHuntAsync(stream, hunt);
+            await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         /// <summary>A flag put on a step (hhv), on the map one stands on.</summary>
-        public static async Task FlagAsync(NetworkStream stream, byte[] frame)
+        public static async Task FlagAsync(GameSession session, int type, int index)
         {
-            byte[] body = ConnectionProtocol.ReadPayload(frame, Op.Hhv);
-            if (body == null) return;
-            var (type, index) = TreasureHuntProtocol.ReadFlagPut(body);
-            await FlagChangedAsync(stream, type, index, hunt =>
-                TreasureHunts.PutFlag(TreasureHunts.World, hunt, index, SessionContext.State.MapId));
+            await FlagChangedAsync(session, type, hunt =>
+                TreasureHunts.PutFlag(TreasureHunts.World, hunt, index, session.MapId));
         }
 
         /// <summary>A flag taken away (hhh).</summary>
-        public static async Task RemoveFlagAsync(NetworkStream stream, byte[] frame)
+        public static async Task RemoveFlagAsync(GameSession session, int type, int index)
         {
-            byte[] body = ConnectionProtocol.ReadPayload(frame, Op.Hhh);
-            if (body == null) return;
-            var (type, index) = TreasureHuntProtocol.ReadFlagRemoved(body);
-            await FlagChangedAsync(stream, type, index, hunt => TreasureHunts.RemoveFlag(hunt, index));
+            await FlagChangedAsync(session, type, hunt => TreasureHunts.RemoveFlag(hunt, index));
         }
 
-        private static async Task FlagChangedAsync(NetworkStream stream, int type, int index, Func<TreasureHunts.Hunt, int> change)
+        private static async Task FlagChangedAsync(GameSession session, int type, Func<TreasureHunts.Hunt, int> change)
         {
-            var hunt = TreasureHunts.Get(SessionContext.State.CharacterId, type);
-            int result = hunt == null || SessionContext.State.IsInFight ? TreasureHunts.FlagImpossible : change(hunt);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hhq, TreasureHuntProtocol.BuildFlagAnswer(type, index, result)));
+            var hunt = TreasureHunts.Get(session.CharacterId, type);
+            int result = hunt == null || session.State.IsInFight ? TreasureHunts.FlagImpossible : change(hunt);
+            await session.SendAsync(new Game.TreasureHuntFlagAnswerEvent((Game.TreasureHuntFlagResult)result));
             if (hunt == null || result != TreasureHunts.FlagOk) return;
             TreasureHunts.Save(hunt);
-            await SendHuntAsync(stream, hunt);
+            await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         /// <summary>
         /// A dig (hgj): the stage's flags judged. The next stage, a try spent, the hunt lost -- or, on
         /// the last stage, the fight against the fissure.
         /// </summary>
-        public static async Task DigAsync(NetworkStream stream, byte[] frame)
+        public static async Task DigAsync(GameSession session, Game.TreasureHuntType questType)
         {
-            byte[] body = ConnectionProtocol.ReadPayload(frame, Op.Hgj);
-            if (body == null) return;
-            int type = TreasureHuntProtocol.ReadType(body);
-            var state = SessionContext.State;
+            int type = (int)questType;
+            var state = session.State;
             var hunt = TreasureHunts.Get(state.CharacterId, type);
 
             var (result, wrong) = hunt == null || state.IsInFight
                 ? (TreasureHunts.DigImpossible, 0)
                 : TreasureHunts.Dig(TreasureHunts.World, hunt, state.MapId, _dice);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hht, TreasureHuntProtocol.BuildDigAnswer(type, result, wrong)));
+            await session.SendAsync(new Game.TreasureHuntDigAnswerEvent((Game.TreasureHuntDigResult)result,
+                wrong > 0 ? wrong : null, questType));
             if (hunt == null) return;
 
             switch (result)
@@ -318,18 +303,18 @@ namespace Jondo.Unity.Server.Handlers
                 case TreasureHunts.DigLost:
                     TreasureHunts.End(state.CharacterId, type);
                     Console.WriteLine($"[Hunts] {state.CharacterName} has lost the hunt.");
-                    await SendFinishedAsync(stream, type);
+                    await SendFinishedAsync(session, type);
                     return;
                 case TreasureHunts.DigWrong:
                 case TreasureHunts.DigNewStage:
                     TreasureHunts.Save(hunt);
-                    await SendHuntAsync(stream, hunt);
+                    await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
                     return;
                 case TreasureHunts.DigFinished:
                     TreasureHunts.Save(hunt);
-                    await SendHuntAsync(stream, hunt);
-                    if (hunt.Type == TreasureHunts.Classic) await FightTheTreasureAsync(stream, hunt);
-                    else await FightTheFissureAsync(stream, hunt);
+                    await session.SendAsync(TreasureHuntProtocol.Hunt(hunt));
+                    if (hunt.Type == TreasureHunts.Classic) await FightTheTreasureAsync(session.Stream!, hunt);
+                    else await FightTheFissureAsync(session.Stream!, hunt);
                     return;
             }
         }
@@ -391,25 +376,22 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>A give-up (hgn): refused within its first minute, otherwise the hunt over.</summary>
-        public static async Task GiveUpAsync(NetworkStream stream, byte[] frame)
+        public static async Task GiveUpAsync(GameSession session, int type)
         {
-            byte[] body = ConnectionProtocol.ReadPayload(frame, Op.Hgn);
-            if (body == null) return;
-            int type = TreasureHuntProtocol.ReadType(body);
-            var state = SessionContext.State;
+            var state = session.State;
             var hunt = TreasureHunts.Get(state.CharacterId, type);
             if (hunt == null) return;
 
             int wait = TreasureHunts.MinutesBeforeGivingUp(hunt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             if (wait > 0)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, GiveUpTooSoon, wait.ToString())));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError,
+                    GiveUpTooSoon, [wait.ToString()]));
                 return;
             }
             TreasureHunts.End(state.CharacterId, type);
             Console.WriteLine($"[Hunts] {state.CharacterName} gives the hunt up.");
-            await SendFinishedAsync(stream, type);
+            await SendFinishedAsync(session, type);
         }
 
         /// <summary>On entering the world: the hunts under way, as they stand.</summary>
@@ -434,7 +416,7 @@ namespace Jondo.Unity.Server.Handlers
                 var kind = TreasureQuests.OfQuest(hunt.Quest);
                 if (kind != null) await Equipment.GiveAsync(stream, kind.Chest, 1);
                 Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has beaten the Treasure.");
-                await SendFinishedAsync(stream, TreasureHunts.Classic);
+                await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
                 return;
             }
             hunt.Retries--;
@@ -442,11 +424,11 @@ namespace Jondo.Unity.Server.Handlers
             {
                 TreasureHunts.End(who, TreasureHunts.Classic);
                 Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to the Treasure: the hunt is lost.");
-                await SendFinishedAsync(stream, TreasureHunts.Classic);
+                await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
                 return;
             }
             TreasureHunts.Save(hunt);
-            await SendHuntAsync(stream, hunt);
+            await SessionContext.Current.SendAsync(TreasureHuntProtocol.Hunt(hunt));
         }
 
         /// <summary>
@@ -478,7 +460,7 @@ namespace Jondo.Unity.Server.Handlers
                     await Equipment.GiveAsync(stream, won ? legendary.Chest : legendary.MapItem, 1);
                     Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has " + (won ? "beaten" : "lost to") +
                                       $" criminal {legendary.Monster} of legendary hunt {legendary.Id}.");
-                    await SendFinishedAsync(stream, TreasureHunts.Legendary);
+                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
                     return;
                 }
 
@@ -489,7 +471,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         TreasureHunts.End(who, TreasureHunts.Legendary);
                         Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to {dimension.Name}'s fissure: the hunt is lost.");
-                        await SendFinishedAsync(stream, TreasureHunts.Legendary);
+                        await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
                     }
                     return;
                 }
@@ -505,7 +487,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     TreasureHunts.End(who, TreasureHunts.Legendary);
                     if (legendary.Chest > 0) await Equipment.GiveAsync(stream, legendary.Chest, 1);
-                    await SendFinishedAsync(stream, TreasureHunts.Legendary);
+                    await SendFinishedAsync(SessionContext.Current, TreasureHunts.Legendary);
                 }
                 return;
             }

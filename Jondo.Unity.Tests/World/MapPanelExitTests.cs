@@ -29,11 +29,11 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(pipe.Session))
             {
                 // Outside a dungeon the option does nothing.
-                Assert.False(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.False(await DungeonHandler.LeaveAsync(pipe.Session));
                 Assert.Equal(Exit, pipe.Session.State.MapId);
 
                 pipe.Session.State.MapId = Room;
-                Assert.True(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.True(await DungeonHandler.LeaveAsync(pipe.Session));
                 Assert.Equal(Exit, pipe.Session.State.MapId);
             }
         }
@@ -54,7 +54,7 @@ namespace Jondo.Unity.Tests.World
             using (SessionContext.Push(pipe.Session))
             {
                 pipe.Session.State.MapId = room;
-                Assert.True(await DungeonHandler.LeaveAsync(pipe.ToClient));
+                Assert.True(await DungeonHandler.LeaveAsync(pipe.Session));
                 Assert.Equal(MastodonExit, pipe.Session.State.MapId);
             }
         }

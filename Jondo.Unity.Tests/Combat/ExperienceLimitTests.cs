@@ -24,16 +24,16 @@ namespace Jondo.Unity.Tests.Combat
 
         /// <summary>100 to 50 is kts 0832 and hox 086910692032; back is kts 0864 and hox 086910692064.</summary>
         [Theory]
-        [InlineData("0832", "086910692032", 50)]
-        [InlineData("0864", "086910692064", 100)]
-        public async Task The_kts_is_answered_with_the_capture_s_hox(string kts, string hox, int limit)
+        [InlineData("086910692032", 50)]
+        [InlineData("086910692064", 100)]
+        public async Task The_limit_is_answered_with_the_capture_s_hox(string hox, int limit)
         {
             const long who = 8_999_101;
             await using var pipe = await ClientPipe.OpenAsync(who, who, 191105026, "Limitado");
             try
             {
                 using (SessionContext.Push(pipe.Session))
-                    await ExperienceLimitHandler.SetAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Kts, Hex(kts)));
+                    await pipe.DispatchAsync(new ExperienceLimitRequest(limit), new GameEntryService(pipe.Session, new GameEntryBackend()));
                 Assert.Equal(Hex(hox), await pipe.Next(Op.Hox));
                 Assert.Equal(limit, ExperienceLimit.Of(who));
 

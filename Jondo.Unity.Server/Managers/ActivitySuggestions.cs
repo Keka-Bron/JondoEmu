@@ -21,9 +21,8 @@ namespace Jondo.Unity.Server.Managers
     /// <para>
     /// Read in the client (GameSuggestionTabUI): it asks hmo { 1 level to, 2 cards -- always 50 --,
     /// 3 level from, 4 category or 0, 5 area or 32767 for any }, built from its action cvv; it
-    /// draws hmn's two lists of ids, f1 the locked cards and f2 the others (bsy); and a card's lock
-    /// sends hmp { 2 the activity }. Which list is the locked one is read off Dofus 2's
-    /// ActivitySuggestionsMessage, whose locked ids come first, the same order hmn keeps.
+    /// draws hmn's two lists of ids (August tag 2 locked, tag 1 unlocked); and a card's lock
+    /// sends hmp { 2 the activity } without an explicit lock state.
     /// INFERRED: no capture opens the tab. The draw is ours: random among those that fit.
     /// </para>
     /// <para>
