@@ -1,0 +1,8 @@
+{
+  "_comment": [
+    "Authored corrections for map borders. A missing toCell keeps the usual landing."
+  ],
+  "borders": [
+    {"map": 212601347, "way": "left", "toMap": 212600322, "why": "Bonta [-30,-57] leads west to the bank exterior [-31,-57]. The bundled MapScrolls points to 212600835 instead."}
+  ]
+}

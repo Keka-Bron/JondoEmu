@@ -8,8 +8,8 @@ using Jondo.Unity.Launcher;
 namespace Jondo.Unity.Server.Managers
 {
     /// <summary>
-    /// Map borders that lead somewhere other than the map next door, from the Dofus 2.73 world
-    /// graph (datos/border_passages_worldgraph_2.73.json, written by tools/extraer_bordes.py).
+    /// Map borders with a destination from the Dofus 2.73 world graph or from
+    /// an authored correction (content/maps/borders.json).
     /// </summary>
     /// <remarks>
     /// The client asks to cross a border with its own guess at the map behind it, the map data's
@@ -69,38 +69,43 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (_byBorder != null) return _byBorder;
                 var all = new List<Passage>();
-                string path = Paths.WorldGraphBorderPassagesJson;
-                try
-                {
-                    if (File.Exists(path))
-                    {
-                        using var doc = JsonDocument.Parse(File.ReadAllText(path));
-                        foreach (var entry in doc.RootElement.GetProperty("borders").EnumerateArray())
-                        {
-                            HashSet<int>? cells = null;
-                            if (entry.TryGetProperty("cells", out var list) && list.ValueKind == JsonValueKind.Array)
-                                cells = list.EnumerateArray().Select(c => c.GetInt32()).ToHashSet();
-                            int toCell = entry.TryGetProperty("toCell", out var landing)
-                                         && landing.ValueKind == JsonValueKind.Number ? landing.GetInt32() : -1;
-                            all.Add(new Passage(entry.GetProperty("map").GetInt64(),
-                                                entry.GetProperty("way").GetString() ?? "",
-                                                cells,
-                                                entry.TryGetProperty("criterion", out var c) ? c.GetString() ?? "" : "",
-                                                entry.GetProperty("toMap").GetInt64(),
-                                                toCell is >= 0 and < 560 ? toCell : -1));
-                        }
-                    }
-                }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"[Borders] {Path.GetFileName(path)} is unreadable: {ex.Message}");
-                }
+                Read(Paths.ContentFile("maps/borders.json"), all);
+                Read(Paths.WorldGraphBorderPassagesJson, all);
                 _byBorder = all
                     .GroupBy(p => (p.Map, p.Way))
                     .ToDictionary(g => g.Key,
                                   g => g.OrderByDescending(p => (p.Cells != null ? 2 : 0) + (p.Criterion.Length > 0 ? 1 : 0))
                                         .ToList());
                 return _byBorder;
+            }
+        }
+
+        private static void Read(string path, List<Passage> all)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                    foreach (var entry in doc.RootElement.GetProperty("borders").EnumerateArray())
+                    {
+                        HashSet<int>? cells = null;
+                        if (entry.TryGetProperty("cells", out var list) && list.ValueKind == JsonValueKind.Array)
+                            cells = list.EnumerateArray().Select(c => c.GetInt32()).ToHashSet();
+                        int toCell = entry.TryGetProperty("toCell", out var landing)
+                                     && landing.ValueKind == JsonValueKind.Number ? landing.GetInt32() : -1;
+                        all.Add(new Passage(entry.GetProperty("map").GetInt64(),
+                                            entry.GetProperty("way").GetString() ?? "",
+                                            cells,
+                                            entry.TryGetProperty("criterion", out var c) ? c.GetString() ?? "" : "",
+                                            entry.GetProperty("toMap").GetInt64(),
+                                            toCell is >= 0 and < 560 ? toCell : -1));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Borders] {Path.GetFileName(path)} is unreadable: {ex.Message}");
             }
         }
 

@@ -36,9 +36,15 @@ namespace Jondo.Unity.World.Content
 
         public int SkillId { get; init; }
 
+        /// <summary>Client display skills in the order they precede the traversal skill.</summary>
+        public IReadOnlyList<int>? MarkerSkills { get; init; }
+
         public long DestinationMapId { get; init; }
 
         public int DestinationCell { get; init; }
+
+        /// <summary>Allow this passage to land on a walkable edge connected to the map interior.</summary>
+        public bool AllowBorderLanding { get; init; }
 
         /// <summary>
         /// What whoever takes it has to meet, in the criterion language; empty for anybody. A
@@ -152,6 +158,8 @@ namespace Jondo.Unity.World.Content
                         continue;
                     }
 
+                    int skillId = entry.TryGetProperty("skill", out var skill) && skill.TryGetInt32(out int id)
+                        ? id : DefaultSkill;
                     var passage = new Passage
                     {
                         SourceMapId = map,
@@ -160,10 +168,12 @@ namespace Jondo.Unity.World.Content
                         SourceCell = (int)Long(entry, "cell"),
                         GfxId = (int)Long(entry, "gfx"),
                         InteractiveType = (int)Long(entry, "type"),
-                        SkillId = entry.TryGetProperty("skill", out var skill) && skill.TryGetInt32(out int id)
-                            ? id : DefaultSkill,
+                        SkillId = skillId,
+                        MarkerSkills = ReadMarkerSkills(entry, skillId),
                         DestinationMapId = Long(entry, "toMap"),
                         DestinationCell = (int)Long(entry, "toCell"),
+                        AllowBorderLanding = entry.TryGetProperty("allowBorderLanding", out var border)
+                            && border.ValueKind == JsonValueKind.True,
                         Criterion = entry.TryGetProperty("criterion", out var criterion) &&
                                     criterion.ValueKind == JsonValueKind.String ? criterion.GetString() ?? "" : "",
                         InsteadMapId = Long(entry, "insteadToMap"),
@@ -220,6 +230,20 @@ namespace Jondo.Unity.World.Content
         /// never answered with a map change.
         /// </remarks>
         public const int DefaultSkill = 184;
+
+        private static IReadOnlyList<int>? ReadMarkerSkills(JsonElement entry, int traversalSkill)
+        {
+            if (!entry.TryGetProperty("markerSkills", out var values) || values.ValueKind != JsonValueKind.Array)
+                return null;
+            var markers = new List<int>();
+            foreach (var value in values.EnumerateArray())
+            {
+                if (value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out int id)
+                    && id > 0 && id != traversalSkill && !markers.Contains(id))
+                    markers.Add(id);
+            }
+            return markers;
+        }
 
         /// <summary>
         /// The interactive type: <b>-1</b>, meaning the element has no special type.
@@ -282,8 +306,15 @@ namespace Jondo.Unity.World.Content
                     if (passage.GfxId != 0) writer.WriteNumber("gfx", passage.GfxId);
                     writer.WriteNumber("type", passage.InteractiveType);
                     writer.WriteNumber("skill", passage.SkillId);
+                    if (passage.MarkerSkills is { Count: > 0 } markers)
+                    {
+                        writer.WriteStartArray("markerSkills");
+                        foreach (int marker in markers) writer.WriteNumberValue(marker);
+                        writer.WriteEndArray();
+                    }
                     writer.WriteNumber("toMap", passage.DestinationMapId);
                     writer.WriteNumber("toCell", passage.DestinationCell);
+                    if (passage.AllowBorderLanding) writer.WriteBoolean("allowBorderLanding", true);
                     if (!string.IsNullOrEmpty(passage.Criterion)) writer.WriteString("criterion", passage.Criterion);
                     if (passage.InsteadMapId != 0)
                     {

@@ -191,6 +191,12 @@
       "from": 203688196,
       "cell": 70,
       "measured": "the movement capture of the Sanctuary of Last Hope: crossing the right border of Martalo's room (walk ending on 419) loads the library, and the next walk starts on 70"
+    },
+    {
+      "map": 212600325,
+      "from": 212599811,
+      "cell": 246,
+      "measured": "Bonta: south from [-32,-56] to [-32,-55], verified in game."
     }
   ]
 }

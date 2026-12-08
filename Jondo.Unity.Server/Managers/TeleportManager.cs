@@ -21,6 +21,8 @@ namespace Jondo.Unity.Server.Managers
         public int InteractiveType { get; init; }
         public int SkillId { get; init; }
 
+        public IReadOnlyList<int>? MarkerSkills { get; init; }
+
         /// <summary>
         /// What the client calls the skill, a row of its SkillNamesDataRoot -- "Pasar al pasillo",
         /// "Dirigirse a los calabozos" -- instead of the skill's own name; 0 for the skill's.
@@ -29,6 +31,7 @@ namespace Jondo.Unity.Server.Managers
 
         public long DestinationMapId { get; init; }
         public int DestinationCellId { get; init; }
+        public bool AllowBorderLanding { get; init; }
         public string SourceVersion { get; init; } = "";
         public string Confidence { get; init; } = "";
 
@@ -529,8 +532,10 @@ namespace Jondo.Unity.Server.Managers
                 GfxId = passage.GfxId,
                 InteractiveType = passage.InteractiveType,
                 SkillId = passage.SkillId,
+                MarkerSkills = passage.MarkerSkills,
                 DestinationMapId = passage.DestinationMapId,
                 DestinationCellId = passage.DestinationCell,
+                AllowBorderLanding = passage.AllowBorderLanding,
                 Criterion = passage.Criterion ?? "",
                 InsteadMapId = passage.InsteadMapId,
                 InsteadCellId = passage.InsteadCell,

@@ -107,7 +107,9 @@ namespace Jondo.Unity.Server.Handlers
                 toCell = route.InsteadCellId;
             }
 
-            int landed = await ToMapAsync(session, toMap, toCell);
+            bool allowBorderLanding = route.AllowBorderLanding && toMap == route.DestinationMapId
+                && toCell == route.DestinationCellId;
+            int landed = await ToMapAsync(session, toMap, toCell, admitted: null, allowBorderLanding: allowBorderLanding);
             if (landed >= 0)
                 Console.WriteLine($"[Teleport] Element {elementId}: {sourceMapId} -> " +
                                   $"{toMap}, cell {landed}.");
@@ -134,10 +136,10 @@ namespace Jondo.Unity.Server.Handlers
             => ToMapAsync(session, mapId, targetCell, admitted: null);
 
         internal static async Task<int> ToMapAsync(GameSession session, long mapId, int targetCell,
-            IReadOnlyList<Jondo.Unity.ServerMods.ICompanion>? admitted)
+            IReadOnlyList<Jondo.Unity.ServerMods.ICompanion>? admitted, bool allowBorderLanding = false)
         {
             if (!await CanTeleportAsync(session, mapId)) return -1;
-            return await MoveToMapAsync(session, mapId, targetCell, admitted);
+            return await MoveToMapAsync(session, mapId, targetCell, admitted, allowBorderLanding);
         }
 
         internal static async Task<bool> CanTeleportAsync(GameSession session, long mapId)
@@ -166,12 +168,15 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         internal static async Task<int> MoveToMapAsync(GameSession session, long mapId, int targetCell,
-            IReadOnlyList<Jondo.Unity.ServerMods.ICompanion>? admitted = null)
+            IReadOnlyList<Jondo.Unity.ServerMods.ICompanion>? admitted = null, bool allowBorderLanding = false)
         {
             using var scope = SessionContext.Push(session);
             var previousMap = session.Map;
             session.State.MapId = mapId;
-            session.State.CellId = MapManager.GetNearestWalkableCell(mapId, targetCell);
+            session.State.CellId = allowBorderLanding && targetCell is >= 0 and < 560
+                && MapManager.GetFightWalkable(mapId) != null
+                ? WorldMoveHandler.SafeBorderLanding(mapId, targetCell)
+                : MapManager.GetNearestWalkableCell(mapId, targetCell);
             DatabaseManager.SaveCharacter(session.State);
 
             // The other two maps involved: the one he leaves and the one he enters. Without this,

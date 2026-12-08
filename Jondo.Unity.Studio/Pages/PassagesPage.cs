@@ -365,6 +365,8 @@ namespace Jondo.Unity.Studio.Pages
             var key = new PassageKey(from.MapId, from.ElementId);
 
             _removed.Remove(key);
+            _authored.TryGetValue(key, out var existing);
+            int destinationCell = LandingFor(to, landing);
             _authored[key] = new Passage
             {
                 SourceMapId = from.MapId,
@@ -374,10 +376,14 @@ namespace Jondo.Unity.Studio.Pages
 
                 // The type measured for this drawing when there is one. Type 0 is not a fallback:
                 // it appears zero times in the 154 types observed across the captures.
-                InteractiveType = from.MeasuredType > 0 ? from.MeasuredType : TeleportContent.DefaultType,
+                InteractiveType = existing.MarkerSkills is { Count: > 0 } ? existing.InteractiveType
+                    : from.MeasuredType > 0 ? from.MeasuredType : TeleportContent.DefaultType,
                 SkillId = TeleportContent.DefaultSkill,
+                MarkerSkills = existing.MarkerSkills,
                 DestinationMapId = to.MapId,
-                DestinationCell = LandingFor(to, landing),
+                DestinationCell = destinationCell,
+                AllowBorderLanding = existing.AllowBorderLanding && existing.DestinationMapId == to.MapId
+                    && existing.DestinationCell == destinationCell,
             };
         }
 
