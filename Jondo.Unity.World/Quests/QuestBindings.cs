@@ -122,7 +122,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>What finishes it. See <see cref="QuestBindingKind"/>.</summary>
         public QuestBindingKind Kind { get; init; } = QuestBindingKind.Click;
 
-        /// <summary>The NPC to talk to, for <see cref="QuestBindingKind.Talk"/>.</summary>
+        /// <summary>The NPC to talk to for <see cref="QuestBindingKind.Talk"/>, or the
+        /// NPC that starts an explicitly bound Beat or Reply objective. For the latter two this
+        /// only drives the quest marker; talking never completes the fight or reply.</summary>
         public int NpcId { get; init; }
 
         /// <summary>One of these personal consequences is rolled after a successful click.</summary>

@@ -24,6 +24,7 @@ namespace Jondo.Unity.Server.Managers
     public static class CriterionActors
     {
         private static readonly Regex HeldItem = new(@"PO[=!<>EX](\d+)", RegexOptions.CultureInvariant);
+        private static readonly Regex QuestState = new(@"Q[afco][=!<>]\d+", RegexOptions.CultureInvariant);
         private static readonly Regex HeldAlteration = new(@"HA[=!](\d+)", RegexOptions.CultureInvariant);
 
         /// <summary>Whether a criterion asks about any of these item templates (its «PO» terms).</summary>
@@ -52,6 +53,64 @@ namespace Jondo.Unity.Server.Managers
 
         public static Task RefreshAlterationsAsync(GameSession session, IReadOnlyCollection<int> alterations)
             => alterations.Count == 0 ? Task.CompletedTask : RefreshMatchingAsync(session, criterion => NamesAlterations(criterion, alterations));
+
+        // Quest start/progress/finish can change a conditional NPC while its map is already open.
+        // Unlike a complementary map snapshot, the explicit show/remove events also remove actors
+        // that have disappeared. Only send the changed actors to this viewer; never broadcast.
+        private sealed class QuestNpcState
+        {
+            internal int Depth;
+            internal long Map;
+            internal Dictionary<long, Npcs.Spawn>? Before;
+        }
+
+        private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, QuestNpcState>
+            QuestNpcStates = new();
+
+        private static bool CanRefreshQuestNpcs(GameSession session)
+            => session.IsInWorld && session.HasTransport && session.MapId != 0 && !session.State.IsInFight;
+
+        private static Dictionary<long, Npcs.Spawn> VisibleQuestNpcs(long map)
+            => Npcs.Of(map).Where(n => QuestState.IsMatch(n.Criterion) && Npcs.VisibleNow(n))
+                .ToDictionary(n => n.ContextualId);
+
+        internal static IAsyncDisposable TrackQuestNpcs(GameSession session)
+        {
+            var state = QuestNpcStates.GetValue(session, _ => new QuestNpcState());
+            if (state.Depth++ == 0)
+            {
+                state.Map = session.MapId;
+                using var context = SessionContext.Push(session);
+                state.Before = CanRefreshQuestNpcs(session) && Npcs.Of(state.Map).Any(n => QuestState.IsMatch(n.Criterion))
+                    ? VisibleQuestNpcs(state.Map) : null;
+            }
+            return new QuestNpcScope(session, state);
+        }
+
+        private sealed class QuestNpcScope(GameSession session, QuestNpcState state) : IAsyncDisposable
+        {
+            private bool _disposed;
+            public async ValueTask DisposeAsync()
+            {
+                if (_disposed) return;
+                _disposed = true;
+                if (--state.Depth != 0) return;
+                var before = state.Before;
+                var map = state.Map;
+                state.Before = null;
+                if (before == null || !CanRefreshQuestNpcs(session) || session.MapId != map) return;
+                using var context = SessionContext.Push(session);
+                var after = VisibleQuestNpcs(map);
+                foreach (var npc in before.Values)
+                    if (!after.TryGetValue(npc.ContextualId, out var current)
+                        || current.NpcId != npc.NpcId || current.Cell != npc.Cell)
+                        await session.SendAsync(new Game.ContextRemoveElementEvent(npc.ContextualId));
+                foreach (var npc in after.Values)
+                    if (!before.TryGetValue(npc.ContextualId, out var previous)
+                        || previous.NpcId != npc.NpcId || previous.Cell != npc.Cell)
+                        await session.SendAsync(MapActorMessages.NpcShown(npc, map));
+            }
+        }
 
         private static async Task RefreshMatchingAsync(GameSession session, Func<string, bool> matches)
         {

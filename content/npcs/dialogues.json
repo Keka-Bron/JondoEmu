@@ -66906,7 +66906,7 @@
           "message": 30128,
           "choices": [
             { "reply": 36251, "next": 30129, "quest": 1939, "afterObjective": 13474, "beforeObjective": 13475 },
-            { "reply": 36252, "next": 30131, "quest": 1939, "afterObjective": 13475, "beforeObjective": 13484, "completes": 13476, "completesAll": [13476, 13477, 13478, 13479, 13480, 13481, 13482, 13483], "params": [[30, 13476]] },
+            { "reply": 36252, "next": 30131, "quest": 1939, "afterObjective": 13475, "beforeObjective": 13484, "completes": 13483, "completesAll": [13476, 13477, 13478, 13479, 13480, 13481, 13482, 13483], "params": [[30, 13483]] },
             { "reply": 36264, "next": 30141, "quest": 1939, "afterObjective": 13484, "beforeObjective": 13489 },
             { "reply": 36265, "next": 30142, "quest": 1939, "afterObjective": 13488, "beforeObjective": 13489, "completes": 13489, "params": [[30, 13489]] }
           ]
@@ -66974,7 +66974,7 @@
           "choices": []
         }
       ],
-      "why": "The priestess of Sadida (4208): «El arma letal» (1939). Objective 13475: «Enseñarle el trozo de necrónix golpeado.» (36251), the spell's offer (30129, «Confirmar.» 36250) and the list of components (30130, «Tomar nota de los componentes y marcharte.» 36249). The components (13476-13483) go with «Darle los componentes necesarios para el ritual del necrónix.» (36252), then the doll's sewing, her needle and the hunger of the doll (30131-30136) up to «Ir de caza para alimentar la muñeca.» (36253, objective 13484). «¿Cómo va la fabricación de la muñeca de embrujo?» (36264) repeats the hunger (30141) while the sacrifices are due; with all four eaten, «Parece que la muñeca ha saciado su hambre.» (36265, objective 13489) and the last spell (30142, «Todo listo.» 36267 -> 30143) bring the god (Dofus pour les noobs («L'arme fatale»)). The hand-over reply (36252) names 13476, the first of the bring objectives, as the one it does: the engine offers it only once that one is revealed and the others follow as it marks them."
+      "why": "The priestess of Sadida (4208): «El arma letal» (1939). Objective 13475: «Enseñarle el trozo de necrónix golpeado.» (36251), the spell's offer (30129, «Confirmar.» 36250) and the list of components (30130, «Tomar nota de los componentes y marcharte.» 36249). The components (13476-13483) go with «Darle los componentes necesarios para el ritual del necrónix.» (36252), then the doll's sewing, her needle and the hunger of the doll (30131-30136) up to «Ir de caza para alimentar la muñeca.» (36253, objective 13484). «¿Cómo va la fabricación de la muñeca de embrujo?» (36264) repeats the hunger (30141) while the sacrifices are due; with all four eaten, «Parece que la muñeca ha saciado su hambre.» (36265, objective 13489) and the last spell (30142, «Todo listo.» 36267 -> 30143) bring the god (Dofus pour les noobs («L'arme fatale»)). The hand-over reply (36252) names 13483, the last bring objective, so the engine processes the earlier ingredients in order before the final one. The same reply remains available for a partially completed delivery."
     },
   {
       "npc": 4210,
