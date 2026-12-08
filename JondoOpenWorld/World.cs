@@ -226,6 +226,9 @@ namespace JondoOpenWorld
                 // The sides do not always agree (one names no map, or one that cannot be drawn): any side's map
                 // that can be drawn is taken. While another side's map is still loading the cell stays open.
                 long id = named.FirstOrDefault(i => i != main.dfkf && !Failed.Contains(i) && !Wanted.ContainsKey(i) && IsOutdoor(i));
+                // No passage leads there (a town wall, a cliff): the map that stands at those world coordinates
+                // still shows through, or the view has a black hole where the game world goes on.
+                if (id <= 0 && !waiting) id = MapAtCell(main.dfkf, c);
                 if (id <= 0) { if (!waiting) Empty.Add(c); continue; }
                 Wanted[id] = new Vector3(c.x * MapW, c.y * MapH);
                 Pending.Enqueue(id);
@@ -263,6 +266,33 @@ namespace JondoOpenWorld
             catch { }
             return guess;
         }
+        /// <summary>
+        /// The outdoor map at cell <paramref name="c"/> from <paramref name="centre"/> on the same world map, by its
+        /// coordinates (DataCenter MapsCoordinateData): for the cells no scroll passage reaches. 0 when none.
+        /// </summary>
+        internal static long MapAtCell(long centre, (int x, int y) c)
+        {
+            try
+            {
+                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                var at = infos.GetMapInformationById(centre);
+                if (at == null) return 0;
+                var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot
+                    ?.GetMapsCoordinateByCoords(at.posX + c.x, at.posY - c.y);
+                if (coords?.mapIds == null) return 0;
+                long best = 0;
+                foreach (long id in coords.mapIds)
+                {
+                    if (id == centre || Failed.Contains(id) || Wanted.ContainsKey(id) || !IsOutdoor(id)) continue;
+                    var info = infos.GetMapInformationById(id);
+                    if (info == null || info.worldMap != at.worldMap) continue;
+                    if (best == 0 || info.hasPriorityOnWorldmap) best = id;
+                }
+                return best;
+            }
+            catch { return 0; }
+        }
+
         private static int _playerSeen;
         private static Transform Player()
         {
