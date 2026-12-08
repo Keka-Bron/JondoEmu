@@ -1,0 +1,35 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Text.Json;
+using Jondo.Unity.World.Quests;
+using Xunit;
+
+namespace Jondo.Unity.Tests.Content
+{
+    /// <summary>
+    /// content/quests/criteria.json holds two lists: quest start conditions ("criteria", by quest) and objective
+    /// conditions ("objectives", by objective). A quest row written into the objectives list is not read at all,
+    /// so every row has to carry the key of the list it stands in.
+    /// </summary>
+    public class AuthoredCriteriaShapeTests
+    {
+        [Fact]
+        public void Every_row_stands_in_the_list_its_key_belongs_to()
+        {
+            string path = Jondo.Unity.Launcher.Paths.ContentFile(QuestCriteria.AuthoredFile);
+            Assert.True(File.Exists(path), path);
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            var wrong = new List<string>();
+            foreach (var row in doc.RootElement.GetProperty("criteria").EnumerateArray())
+                if (!row.TryGetProperty("quest", out var quest) || quest.ValueKind != JsonValueKind.Number
+                    || !row.TryGetProperty("criterion", out _))
+                    wrong.Add("criteria: " + row.GetRawText());
+            if (doc.RootElement.TryGetProperty("objectives", out var objectives))
+                foreach (var row in objectives.EnumerateArray())
+                    if (!row.TryGetProperty("objective", out var objective) || objective.ValueKind != JsonValueKind.Number
+                        || !row.TryGetProperty("criterion", out _))
+                        wrong.Add("objectives: " + row.GetRawText());
+            Assert.True(wrong.Count == 0, string.Join("\n", wrong));
+        }
+    }
+}

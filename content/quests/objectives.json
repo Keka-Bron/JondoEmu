@@ -16079,6 +16079,101 @@
    "kind": "reply",
    "replies": [43223],
    "why": "'Take the small flying bell to find Lilivonne Kah' (789210): the small bell's 'Fly to the Chocoshop on Fleaster Island.' (43223); Lilivonne's own 14889 closes by talking to her."
+  },
+  {
+   "objective": 1165,
+   "quest": 313,
+   "kind": "reply",
+   "replies": [4001],
+   "gives": [{"item": 9108, "count": 1}],
+   "why": "'Intercept the spy' (887700): the spy on [-25,13] hands over the documents ('Take the documents and interrogate him.', 4001; Dofus pour les noobs). INFERRED reply."
+  },
+  {
+   "objective": 4157,
+   "quest": 604,
+   "kind": "reply",
+   "replies": [8400],
+   "requires": [{"item": 11273, "count": 1}],
+   "spends": true,
+   "why": "604 'Get information on the crystals' resonance' (885845): Asselo, 'Hand over the resonance crystal' (8401) -> 8351 'Where did you find that?' -> 'Explain what happened in the Fangs of Glass' (8400) -> 8352. Closed by 8400 spending the crystal 11273. Reply order INFERRED from Asselo's own ids. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4151,
+   "quest": 604,
+   "kind": "enter",
+   "map": 54166852,
+   "afterObjectives": [],
+   "why": "604 hint objective (type 4 with no map of its own, so the engine cannot close it): closes on stepping onto the map the guide names for crystal 1; the three maps are visited in order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4152,
+   "quest": 604,
+   "kind": "click",
+   "elements": [{"map": 54166852, "element": 458313}],
+   "afterObjectives": [4151],
+   "why": "604 'Make the crystals resonate': click the circled crystal of the map (element 458313); it waits for the map's own visit objective 4151, so the maps go in the guide's order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4153,
+   "quest": 604,
+   "kind": "enter",
+   "map": 54164291,
+   "afterObjectives": [4152],
+   "why": "604 hint objective (type 4 with no map of its own, so the engine cannot close it): closes on stepping onto the map the guide names for crystal 2; the three maps are visited in order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4154,
+   "quest": 604,
+   "kind": "click",
+   "elements": [{"map": 54164291, "element": 458314}],
+   "afterObjectives": [4153],
+   "why": "604 'Make the crystals resonate': click the circled crystal of the map (element 458314); it waits for the map's own visit objective 4153, so the maps go in the guide's order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4155,
+   "quest": 604,
+   "kind": "enter",
+   "map": 54164292,
+   "afterObjectives": [4154],
+   "why": "604 hint objective (type 4 with no map of its own, so the engine cannot close it): closes on stepping onto the map the guide names for crystal 3; the three maps are visited in order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 4156,
+   "quest": 604,
+   "kind": "click",
+   "elements": [{"map": 54164292, "element": 458315}],
+   "afterObjectives": [4155],
+   "why": "604 'Make the crystals resonate': click the circled crystal of the map (element 458315); it waits for the map's own visit objective 4155, so the maps go in the guide's order. Dofus pour les noobs (The Crystal Trance)."
+  },
+  {
+   "objective": 10102,
+   "quest": 436,
+   "kind": "enter",
+   "map": 219152384,
+   "why": "'Check the security of the throne room' (client text 887631): the Bontarian throne room [Dofus pour les noobs has no page]; arriving closes it."
+  },
+  {
+   "objective": 10108,
+   "quest": 437,
+   "kind": "enter",
+   "map": 219152384,
+   "why": "'Check the security of the throne room' (client text 887627): the Bontarian throne room [Dofus pour les noobs has no page]; arriving closes it."
+  },
+  {
+   "objective": 10114,
+   "quest": 438,
+   "kind": "enter",
+   "map": 219152384,
+   "why": "'Check the security of the throne room' (client text 887629): the Bontarian throne room [Dofus pour les noobs has no page]; arriving closes it."
+  },
+  {
+   "objective": 3928,
+   "quest": 643,
+   "kind": "beat",
+   "monster": 2929,
+   "map": 54176554,
+   "afterObjectives": [3927],
+   "why": "643 'Go to the western district of Frigost Village from 19:00' (885886): the meeting is an ambush; the Frigostien Saoul (2929) attacks on arrival, fight started by the enter row of npc_fights.json for map 54176554 and closed by beating it. Dofus pour les noobs (By the Skin of Your Teeth)."
   }
   ]
 }

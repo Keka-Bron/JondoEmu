@@ -62,7 +62,11 @@
       "quest": 1455,
       "criterion": "(Qa=1445|Qc=1445)&Qa!1446&Qa!1447&Qa!1448&Qa!1449&Qa!1450&Qa!1451&Qa!1452&Qa!1453&Qa!1454",
       "why": "The catalogue's «Qc=1445» read as «finished» would never let the first formation start: «L'école fantastique» and «Formation des … années» (Dofus pour les noobs) has it taken while «L'école fantastique» is in hand («Pour continuer cette quête, il vous faut maintenant… effectué l'un des quêtes ci-dessous»), and Skalo offers another category the same week once it is done."
-    }
+    },
+    {"quest": 311, "criterion": "Ps=2&(Qa=310|Qf=310)&Qa!312&Qf!312", "why": "'Are Orders Orders?' follows 'Priority to the Documents' (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
+    {"quest": 312, "criterion": "Ps=2&Qf=310&Qa!311&Qf!311", "why": "'They Call Me Snail' follows 'Priority to the Documents' when the spy has gone (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
+    {"quest": 313, "criterion": "Ps=2&Qf=310&(Qf=311|Qf=312)&Qa!313&Qf!313", "why": "'Counter-Spy' follows 'Are Orders Orders?' or 'They Call Me Snail' (Dofus pour les noobs); the catalogue's Pa=66 can fail after the earlier steps raise the level."},
+    {"quest": 377, "criterion": "Ps=2&PL>29&Qf=376", "why": "'Lash' (Alignment 3, Dofus pour les noobs) is gated by the order it follows, 'The Professional'; the catalogue's Pa=2 is the rank at that step and fails once later steps raised it (the harness character had them done)."}
   ],
   "objectives": [
     {
@@ -167,8 +171,6 @@
     {
       "objective": 8623,
       "criterion": "Qf=935"
-    },
-    {"quest": 311, "criterion": "Ps=2&(Qa=310|Qf=310)&Qa!312&Qf!312", "why": "'Are Orders Orders?' follows 'Priority to the Documents' (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
-    {"quest": 312, "criterion": "Ps=2&Qf=310&Qa!311&Qf!311", "why": "'They Call Me Snail' follows 'Priority to the Documents' when the spy has gone (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."}
+    }
   ]
 }

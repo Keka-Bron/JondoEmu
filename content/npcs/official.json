@@ -12412,7 +12412,7 @@
      "npc": 981,
      "cell": 287,
      "orientation": 1,
-     "criterion": "Qa=299",
+     "criterion": "Qa=299|(Qa=313&Qo<1165)",
      "name": "Espião fugitivo",
      "kept": "quest [299] sends the player to it on this map"
     }

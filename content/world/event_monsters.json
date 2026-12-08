@@ -39,6 +39,7 @@
       "area": 48,
       "joins": [2819, 3117, 3118, 3119],
       "why": "Kwismas: the Kwismas Minotoball (2819) and the Kwismas Dragoturkeys (3117, 3118, 3119) roam Frigost (area 48) among its own monsters while the server's Kwismas event runs."
-    }
+    },
+    {"event": 945, "area": 12, "joins": [5731, 5732, 5733, 5734, 5735, 5736, 5737, 5738, 5739, 5740, 5741, 5742, 5743, 5744, 5745, 5746, 5747, 5748], "why": "Pazcuak: the Pazcuak eggs (5731-5748, the client's own monsters of the event) wander among the groups of area 12 while the server's Pazcuak event runs (Dofus pour les noobs 'Fleaster Egg Hunt': the eggs appear in the monster groups of almost every zone). INFERRED area: one zone stands for them."}
   ]
 }

@@ -790,18 +790,33 @@
   ],
   "310": [
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64943},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64902},
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48709,"reply":64944},
-  {"file":"quests/criteria.json","quest":311,"_list":"objectives"},
-  {"file":"quests/criteria.json","quest":312,"_list":"objectives"},
+  {"file":"quests/criteria.json","quest":311,"_list":"criteria"},
+  {"file":"quests/criteria.json","quest":312,"_list":"criteria"},
+  {"file":"quests/criteria.json","quest":313,"_list":"criteria"},
   {"file":"quests/objectives.json","map":164103171,"objective":1161,"quest":310,"kind":"enter","_list":"bindings"}
   ],
   "311": [
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64897},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64902},
   {"file":"npcs/spawns.json","npc":979,"map":164103171,"cell":300,"_list":"spawns"},
-  {"file":"quests/criteria.json","quest":311,"_list":"objectives"},
-  {"file":"quests/criteria.json","quest":312,"_list":"objectives"},
+  {"file":"quests/criteria.json","quest":311,"_list":"criteria"},
+  {"file":"quests/criteria.json","quest":312,"_list":"criteria"},
+  {"file":"quests/criteria.json","quest":313,"_list":"criteria"},
   {"file":"quests/objectives.json","objective":1162,"quest":311,"kind":"reply","_list":"bindings"},
   {"file":"quests/objectives.json","map":164103171,"objective":-311,"quest":311,"kind":"enter","_list":"bindings"}
+  ],
+  "313": [
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64902},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64897},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":64899},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48722,"reply":64898},
+  {"file":"npcs/dialogues.json","npc":201,"map":0,"line":1241,"reply":5670},
+  {"file":"npcs/dialogues.json","npc":3061,"map":0,"line":22186,"reply":26719},
+  {"file":"npcs/dialogues.json","npc":3062,"map":0,"line":22189,"reply":62729},
+  {"file":"quests/criteria.json","quest":313,"_list":"criteria"},
+  {"file":"quests/objectives.json","objective":1165,"quest":313,"kind":"reply","_list":"bindings"}
   ],
   "375": [
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48047,"reply":64896},
@@ -814,10 +829,18 @@
   "376": [
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":63966},
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":63968},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":63970},
   {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48049,"reply":63965},
   {"file":"npcs/dialogues.json","npc":243,"map":0,"line":1049,"reply":751},
   {"file":"npcs/dialogues.json","npc":243,"map":0,"line":1052,"reply":750},
-  {"file":"npcs/dialogues.json","npc":312,"map":0,"line":1230,"reply":927}
+  {"file":"npcs/dialogues.json","npc":312,"map":0,"line":1230,"reply":927},
+  {"file":"quests/criteria.json","quest":377,"_list":"criteria"}
+  ],
+  "377": [
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":63970},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48039,"reply":63972},
+  {"file":"npcs/dialogues.json","npc":6401,"map":0,"line":48051,"reply":63969},
+  {"file":"quests/criteria.json","quest":377,"_list":"criteria"}
   ],
   "433": [
   {"file":"npcs/dialogues.json","npc":307,"map":0,"opening":1205},
@@ -845,6 +868,34 @@
   {"file":"npcs/dialogues.json","npc":6311,"map":0,"line":46976,"reply":62282},
   {"file":"npcs/dialogues.json","npc":6311,"map":0,"line":46976,"reply":62279},
   {"file":"npcs/dialogues.json","npc":6311,"map":0,"line":46994,"reply":62280}
+  ],
+  "436": [
+  {"file":"npcs/dialogues.json","npc":6393,"map":0,"line":47836,"reply":63585},
+  {"file":"npcs/dialogues.json","npc":6393,"map":0,"line":47836,"reply":63586},
+  {"file":"npcs/dialogues.json","npc":6393,"map":0,"line":47836,"reply":63555},
+  {"file":"npcs/dialogues.json","npc":6393,"map":0,"line":47840,"reply":63583},
+  {"file":"npcs/dialogues.json","npc":2996,"map":0,"line":21403,"reply":25695},
+  {"file":"npcs/spawns.json","npc":2996,"map":214696966,"cell":257,"_list":"spawns"},
+  {"file":"quests/objectives.json","map":219152384,"objective":10102,"quest":436,"kind":"enter","_list":"bindings"}
+  ],
+  "437": [
+  {"file":"npcs/dialogues.json","npc":6398,"map":0,"line":47930,"reply":63760},
+  {"file":"npcs/dialogues.json","npc":6398,"map":0,"line":47930,"reply":63764},
+  {"file":"npcs/dialogues.json","npc":6398,"map":0,"line":47930,"reply":63766},
+  {"file":"npcs/dialogues.json","npc":6398,"map":0,"line":47936,"reply":63758},
+  {"file":"npcs/dialogues.json","npc":2997,"map":0,"line":21416,"reply":25710},
+  {"file":"npcs/dialogues.json","npc":2997,"map":0,"line":21417,"reply":62722},
+  {"file":"npcs/spawns.json","npc":2997,"map":214696966,"cell":271,"_list":"spawns"},
+  {"file":"quests/objectives.json","map":219152384,"objective":10108,"quest":437,"kind":"enter","_list":"bindings"}
+  ],
+  "438": [
+  {"file":"npcs/dialogues.json","npc":2998,"map":0,"line":21421,"reply":25715},
+  {"file":"npcs/dialogues.json","npc":2998,"map":0,"line":21422,"reply":62723},
+  {"file":"npcs/dialogues.json","npc":6397,"map":0,"line":47975,"reply":63834},
+  {"file":"npcs/dialogues.json","npc":6397,"map":0,"line":47975,"reply":63837},
+  {"file":"npcs/dialogues.json","npc":6397,"map":0,"line":47975,"reply":63839},
+  {"file":"npcs/dialogues.json","npc":6397,"map":0,"line":47979,"reply":63833},
+  {"file":"quests/objectives.json","map":219152384,"objective":10114,"quest":438,"kind":"enter","_list":"bindings"}
   ],
   "458": [
   {"file":"npcs/dialogues.json","npc":439,"map":183765002,"line":10889,"reply":11999},
@@ -1776,6 +1827,18 @@
   {"file":"npcs/dialogues.json","npc":1248,"map":0,"line":7723,"reply":8104},
   {"file":"npcs/dialogues.json","npc":1248,"map":0,"line":8116,"reply":8105}
   ],
+  "604": [
+  {"file":"npcs/dialogues.json","npc":1372,"map":0,"line":8314,"reply":8401},
+  {"file":"npcs/dialogues.json","npc":1372,"map":0,"line":8351,"reply":8400},
+  {"file":"quests/fight_drops.json","item":11273,"_list":"drops"},
+  {"file":"quests/objectives.json","objective":4157,"quest":604,"kind":"reply","_list":"bindings"},
+  {"file":"quests/objectives.json","map":54166852,"objective":4151,"quest":604,"kind":"enter","_list":"bindings"},
+  {"file":"quests/objectives.json","objective":4152,"quest":604,"kind":"click","_list":"bindings"},
+  {"file":"quests/objectives.json","map":54164291,"objective":4153,"quest":604,"kind":"enter","_list":"bindings"},
+  {"file":"quests/objectives.json","objective":4154,"quest":604,"kind":"click","_list":"bindings"},
+  {"file":"quests/objectives.json","map":54164292,"objective":4155,"quest":604,"kind":"enter","_list":"bindings"},
+  {"file":"quests/objectives.json","objective":4156,"quest":604,"kind":"click","_list":"bindings"}
+  ],
   "605": [
   {"file":"npcs/dialogues.json","npc":1338,"map":0,"line":7990,"reply":8131}
   ],
@@ -1986,6 +2049,26 @@
   {"file":"npcs/dialogues.json","npc":1328,"map":0,"opening":7956},
   {"file":"npcs/dialogues.json","npc":1328,"map":0,"line":7954,"reply":7962},
   {"file":"npcs/dialogues.json","npc":1328,"map":0,"line":7954,"reply":7963}
+  ],
+  "643": [
+  {"file":"fights/npc_fights.json","map":54176554,"_list":"fights"},
+  {"file":"npcs/dialogues.json","npc":1237,"map":0,"line":7692,"reply":8010},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"opening":8003},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"opening":8012},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"opening":8003},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"opening":8005},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"line":8003,"reply":7996},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"line":8003,"reply":8004},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"line":8003,"reply":8011},
+  {"file":"npcs/dialogues.json","npc":1337,"map":0,"line":8004,"reply":7997},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"opening":8014},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"opening":8009},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"line":8009,"reply":8002},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"line":8009,"reply":8005},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"line":8014,"reply":8006},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"line":8016,"reply":8008},
+  {"file":"npcs/dialogues.json","npc":1348,"map":0,"line":8016,"reply":8009},
+  {"file":"quests/objectives.json","map":54176554,"objective":3928,"quest":643,"monster":2929,"kind":"beat","_list":"bindings"}
   ],
   "644": [
   {"file":"npcs/dialogues.json","npc":1339,"map":0,"opening":7999},
@@ -13657,7 +13740,13 @@
   "2066": [
   {"file":"npcs/dialogues.json","npc":4860,"map":0,"opening":34326},
   {"file":"npcs/dialogues.json","npc":4860,"map":0,"line":34326,"reply":43221},
+  {"file":"npcs/dialogues.json","npc":4803,"map":0,"line":33740,"reply":45240},
   {"file":"quests/objectives.json","objective":14888,"quest":2066,"kind":"reply","_list":"bindings"}
+  ],
+  "2072": [
+  {"file":"npcs/dialogues.json","npc":4803,"map":0,"line":33740,"reply":45240},
+  {"file":"npcs/dialogues.json","npc":4803,"map":0,"line":33740,"reply":45251},
+  {"file":"npcs/dialogues.json","npc":4803,"map":0,"line":34996,"reply":45236}
   ],
   "2078": [
   {"file":"fights/npc_fights.json","npc":4820,"map":0,"reply":46987,"_list":"fights"},

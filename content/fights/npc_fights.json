@@ -3092,6 +3092,15 @@
     {"npc": 3942, "map": 171706889, "reply": 33613, "solo": false, "monsters": [{"monster": 4918, "grade": 0}], "criterion": "Qa=1872&Qo>12518&Qo<12523", "why": "Dofus pour les noobs, Allumer le feu (https://www.dofuspourlesnoobs.com/allumer-le-feu.html); native NPC dialogue IDs and quest catalogue, inferred reply pairing."},
     {"npc": 3915, "map": 179178764, "reply": 33472, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."},
     {"npc": 3954, "map": 179178764, "reply": 33476, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."},
-    {"npc": 3955, "map": 179178764, "reply": 33477, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."}
+    {"npc": 3955, "map": 179178764, "reply": 33477, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "The Great Cultholio: two hostile cultists, male and female native templates; group fight."},
+    {
+      "map": 54176554,
+      "enter": true,
+      "solo": true,
+      "criterion": "Qa=643&Qo>3927&Qo<3928&SH>18",
+      "monsters": [{"monster": 2929, "grade": 0}],
+      "marks": -643001,
+      "why": "643 (885886): Ghislaine's meeting [-85,-42] from 19:00 on the server clock (SH>18); on arrival the Frigostien Saoul (2929) ambushes the character, a solo fight ('1 x combat (seul)'). Spells per the guide: Fatal Attack, Swindle, Inconspicuousness, Chakra Thrust. Dofus pour les noobs (By the Skin of Your Teeth)."
+    }
   ]
 }

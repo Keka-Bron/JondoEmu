@@ -25165,7 +25165,12 @@
             { "reply": 63966, "next": 48049, "beforeQuest": 376, "criterion": "Ps=2&Qf=375&PL>29" },
             { "reply": 63968, "next": 48050, "quest": 376, "completes": 9614, "params": [[30, 9614]] },
             { "reply": 64943, "next": 48709, "beforeQuest": 310, "criterion": "Ps=2&Qf=309&PL>149" },
-            { "reply": 64897, "next": 48711, "quest": 311, "completes": 2738, "params": [[30, 2738]] }
+            { "reply": 64897, "next": 48711, "quest": 311, "completes": 2738, "params": [[30, 2738]] },
+            { "reply": 64902, "next": 48722, "beforeQuest": 313, "criterion": "Ps=2&Qf=310&(Qf=311|Qf=312)&PL>149" },
+            { "reply": 64897, "next": 48723, "quest": 313, "completes": 1166, "params": [[30, 1166]], "gives": 17473 },
+            { "reply": 64899, "next": 48724, "quest": 313, "afterObjective": 10329, "beforeObjective": 10330, "completes": 10330, "params": [[30, 10330]] },
+            { "reply": 63970, "next": 48051, "beforeQuest": 377, "criterion": "Ps=2&Qf=376&PL>29" },
+            { "reply": 63972, "next": 48052, "quest": 377, "completes": 1543, "params": [[30, 1543]] }
           ]
         },
         {
@@ -25233,9 +25238,33 @@
         {
           "message": 48711,
           "choices": []
+        },
+        {
+          "message": 48722,
+          "choices": [
+            { "reply": 64898, "startsQuest": 313, "params": [[34, 313]] }
+          ]
+        },
+        {
+          "message": 48723,
+          "choices": []
+        },
+        {
+          "message": 48724,
+          "choices": []
+        },
+        {
+          "message": 48051,
+          "choices": [
+            { "reply": 63969, "startsQuest": 377, "params": [[34, 377]] }
+          ]
+        },
+        {
+          "message": 48052,
+          "choices": []
         }
       ],
-      "why": "Oto Mustam, Brakmar's chief [-25,33]. His template's greetings: 'An agent of good in Brakmar? Guards!' for a Bontarian, with 'Flee before you feel Oto Mustam's wrath.', 'What do we have here? A neutral soul?' for a neutral and 'The advantage when you run a city like Brakmar...' for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). His militia quests are not written yet. 'Rotten Business in Amakna' (Rotten Business in Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): 'Ask about the Edict of Velik.' (65176) gets his anger (48900), 'Beg his pardon in the hopes that he'll calm down.' (65175) his contempt (48901), 'Flatter him to try to get him to talk.' (65174) his feigned meekness (48902), 'Continue.' (65173) its limits (48903) and 'Leave.' (65172) is 7909. 'Crazy Clink' (375): whoever has sworn to Brakmar and has not started it asks 'Ask what your first mission is.' (63952) and gets the chafer fight (48040, 'Obey.' 64896 starts it), and 'Hand over Mak's bone.' (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs ('Crazy Clink')). 'Fate' (711): 'Start a conversation.' (65184) gets the order to look into Frigost (48907) and 'Leave for Frigost Island.' (65126) starts it; 'Hand over the archives.' (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs ('Destiny', note on the Brakmarian version 'Fate')). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives). Quest 376 (El profesional, Alignment 2). Dofus pour les noobs (Le professionnel). 63966 -> 48049 starts it with 63965; 63968 hands over the murderer's note (2043) and ends it. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quests 310 and 311. Dofus pour les noobs (Les documents avant tout / Les ordres sont-ils les ordres ?). 64943 -> 48709 starts 310 with 64944; 64897 hands the documents over for 311 (48711). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order)."
+      "why": "Oto Mustam, Brakmar's chief [-25,33]. His template's greetings: 'An agent of good in Brakmar? Guards!' for a Bontarian, with 'Flee before you feel Oto Mustam's wrath.', 'What do we have here? A neutral soul?' for a neutral and 'The advantage when you run a city like Brakmar...' for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). His militia quests are not written yet. 'Rotten Business in Amakna' (Rotten Business in Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): 'Ask about the Edict of Velik.' (65176) gets his anger (48900), 'Beg his pardon in the hopes that he'll calm down.' (65175) his contempt (48901), 'Flatter him to try to get him to talk.' (65174) his feigned meekness (48902), 'Continue.' (65173) its limits (48903) and 'Leave.' (65172) is 7909. 'Crazy Clink' (375): whoever has sworn to Brakmar and has not started it asks 'Ask what your first mission is.' (63952) and gets the chafer fight (48040, 'Obey.' 64896 starts it), and 'Hand over Mak's bone.' (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs ('Crazy Clink')). 'Fate' (711): 'Start a conversation.' (65184) gets the order to look into Frigost (48907) and 'Leave for Frigost Island.' (65126) starts it; 'Hand over the archives.' (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs ('Destiny', note on the Brakmarian version 'Fate')). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives). Quest 376 (The Professional, Alignment 2). Dofus pour les noobs (The Professional). 63966 -> 48049 starts it with 63965; 63968 hands over the murderer's note (2043) and ends it. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quests 310 and 311. Dofus pour les noobs (Priority to the Documents / Are Orders Orders?). 64943 -> 48709 starts 310 with 64944; 64897 hands the documents over for 311 (48711). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order). Quest 313 (Counter-Spy, Alignment 67). Dofus pour les noobs (Counter-Spy). 64902 -> 48722 starts it with 64898; 64897 hands the secret documents over (48723, he gives the poison pouch 17473); 64899 reports Selma (48724) and ends it. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 377 (Lash, Alignment 3). Dofus pour les noobs (Lash). 63970 -> 48051 starts it with 63969; 63972 hands over the 20 Dre Enredit potions (16404) and ends it (48052). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
     },
   {
       "npc": 6576,
@@ -46152,7 +46181,8 @@
             { "reply": 17108, "next": 14621, "criterion": "Qf=1317&Qf!1318&Qa!1318" },
             { "reply": 7906, "next": 7889, "quest": 582, "completes": 3815, "params": [[30, 3815]], "criterion": "Qa=582&Qo<3815" },
             { "reply": 8315, "next": 8280, "quest": 674, "completes": 4121, "params": [[30, 4121]], "gives": 11700, "criterion": "Qa=674&Qo=4121&Qf=649" },
-            { "reply": 8315, "next": 8281, "criterion": "Qa=674&Qo=4121&Qf!649" }
+            { "reply": 8315, "next": 8281, "criterion": "Qa=674&Qo=4121&Qf!649" },
+            { "reply": 8010, "next": 8018, "quest": 643, "afterObjective": 3929, "beforeObjective": 3930, "completes": 3930, "params": [[30, 3930]] }
           ]
         },
         {
@@ -46261,9 +46291,13 @@
         {
           "message": 8281,
           "choices": []
+        },
+        {
+          "message": 8018,
+          "choices": []
         }
       ],
-      "why": "«Una alcaldesa de hielo» (613): talking to the mayor ends it (3669), she gives the list of the town's people to meet (7709, «Si deseas conocer mejor la región»); Dofus pour les noobs «La maire de glace»: «La quête se termine en lui adressant la parole». «Full contact» (614, Dofus pour les noobs «Full Contact»: «Parlez à Maire Cantille: elle vous demande de rencontrer la plupart des habitants»): its step line 7709 is reached right after 613 (7723) or, later, by «¿Qué puedes contarme sobre Frigost?» (7738); «Vale.» (8156) on it starts 614. «Hasta luego.» (7846) leaves. INFERRED: which of her replies sits on 7709 and on the greeting. «Lo esencial está en el lago helado» (650, Dofus pour les noobs «L'essentiel est dans le lac gelé»): after 577, 578, 628, 629 and 579 are done, «La pesca ha vuelto al lago.» (8154) closes 4011 and 4066 and she answers 8159. INFERRED: 8154 is the reply the client carries for it; the catalogue's step line for the next quest, 8160, is not hooked up (651 needs seven further quests). Cantile for 1317: the three concerns (7187), the report on the magicians (7193), the Nordes (7207). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cantile after 1317: the three leads, then «Commencer votre quête» hands over 1318. Quest 1318 («Mission Solution»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14621-14625, replies 17109-17116). A character who finished 1317 and has not begun 1318 can still announce the decision (17108) and hear the leads. «La fonte des glaces» (582): the mayor's answer about the ice village (7889) after 7906, which ticks 3815. «La enfermedad» (674, Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»)): «Hacen falta más fondos para la investigación médica.» (8315) after «Bienvenido a Frigost» (649) hands the funds pledge (11700, objective 4121) with 8280; without it 8281."
+      "why": "'A Frosty Mayor' (613): talking to the mayor ends it (3669), she gives the list of the town's people to meet (7709, 'If you want to get to know the region better'); Dofus pour les noobs 'A Frosty Mayor': 'The quest ends by speaking to her'. 'Full Contact' (614, Dofus pour les noobs 'Full Contact': 'Talk to Mayor Cantille: she asks you to meet most of the inhabitants'): its step line 7709 is reached right after 613 (7723) or, later, by 'Ask for information about Frigost.' (7738); 'Ok.' (8156) on it starts 614. 'Leave.' (7846) leaves. INFERRED: which of her replies sits on 7709 and on the greeting. 'The Frozen Lake' (650, Dofus pour les noobs 'The Frozen Lake'): after 577, 578, 628, 629 and 579 are done, 'Fishing has started again in the Frozen Lake.' (8154) closes 4011 and 4066 and she answers 8159. INFERRED: 8154 is the reply the client carries for it; the catalogue's step line for the next quest, 8160, is not hooked up (651 needs seven further quests). Cantile for 1317: the three concerns (7187), the report on the magicians (7193), the Nordes (7207). Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cantile after 1317: the three leads, then 'Start your quest.' hands over 1318. Quest 1318 ('Snow Business'), Dofus pour les noobs 'Snow Business'; line and reply pairing INFERRED from the client message order (lines 14621-14625, replies 17109-17116). A character who finished 1317 and has not begun 1318 can still announce the decision (17108) and hear the leads. 'The Ice Foundry' (582): the mayor's answer about the ice village (7889) after 7906, which ticks 3815. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): 'Ask for extra funds for the medical research.' (8315) after 'Welcome to Frigost' (649) hands the funds pledge (11700, objective 4121) with 8280; without it 8281. 643: 8010 'Betray Ghislaine and Jean-Louis' -> 8018 (denounce them, objective 3930). Dofus pour les noobs (By the Skin of Your Teeth)."
     },
   {
       "npc": 1236,
@@ -64439,11 +64473,20 @@
       "npc": 201,
       "map": 0,
       "opening": 1241,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 1241, "choices": [] }
+        {
+          "message": 1241,
+          "choices": [
+            { "reply": 5670, "next": 6397, "quest": 313, "completes": 2740, "params": [[30, 2740]], "criterion": "Qa=313&Qo>1165&Qo<2740" }
+          ]
+        },
+        {
+          "message": 6397,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Quest 313 objective 2740: 5670 'Write and give false documents' -> 6397 (Larry Poller thanks him). Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
     },
   {
       "npc": 2015,
@@ -65714,11 +65757,23 @@
       "npc": 2998,
       "map": 0,
       "opening": 21421,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 21421, "choices": [] }
+        {
+          "message": 21421,
+          "choices": [
+            { "reply": 25715, "next": 21422, "criterion": "Qa=438&Qo<1708" }
+          ]
+        },
+        {
+          "message": 21422,
+          "names": true,
+          "choices": [
+            { "reply": 62723, "quest": 438, "completes": 1708, "params": [[30, 1708]], "gives": 17054 }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 438: 25715 -> 21422, then 62723 hands the item 17054 over (objective 1708). Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 3905,
@@ -66647,16 +66702,54 @@
       "npc": 6397,
       "map": 0,
       "opening": 47880,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47975 }
+      ],
       "lines": [
         {
           "message": 47880,
           "choices": [
             { "reply": 63656 }
           ]
+        },
+        {
+          "message": 47975,
+          "choices": [
+            { "reply": 63830, "next": 47977 },
+            { "reply": 63832, "next": 47978 },
+            { "reply": 63834, "next": 47979, "beforeQuest": 438, "criterion": "Qa!438&Qf!438&Ps=2&Pr=18&Pa>19" },
+            { "reply": 63837, "next": 47980, "quest": 438, "completes": 10110, "params": [[30, 10110]] },
+            { "reply": 63839, "next": 47981, "quest": 438, "afterObjective": 10114, "beforeObjective": 10115, "completes": 10115, "params": [[30, 10115]] }
+          ]
+        },
+        {
+          "message": 47977,
+          "choices": [
+            { "reply": 63828 }
+          ]
+        },
+        {
+          "message": 47978,
+          "choices": []
+        },
+        {
+          "message": 47979,
+          "choices": [
+            { "reply": 63833, "startsQuest": 438, "params": [[34, 438]] }
+          ]
+        },
+        {
+          "message": 47980,
+          "choices": []
+        },
+        {
+          "message": 47981,
+          "names": true,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 438 (Disciple of Brumario (Order of the Rotten Eye, Alse Tocreto; the documents from Paul Itico)): ready line 47975 (Ps=2&Pr=18&Pa>19); ask 63830 -> 47977, about 63832 -> 47978, join 63834 -> 47979, start 63833; hand-over 63837 -> 47980; palace report 63839 -> 47981. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 1011,
@@ -66672,31 +66765,105 @@
       "npc": 6393,
       "map": 0,
       "opening": 47809,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47836 }
+      ],
       "lines": [
         {
           "message": 47809,
           "choices": [
             { "reply": 63533 }
           ]
+        },
+        {
+          "message": 47836,
+          "choices": [
+            { "reply": 63581, "next": 47838 },
+            { "reply": 63582, "next": 47839 },
+            { "reply": 63585, "next": 47840, "beforeQuest": 436, "criterion": "Qa!436&Qf!436&Ps=2&Pr=18&Pa>19" },
+            { "reply": 63586, "next": 47842, "quest": 436, "completes": 10098, "params": [[30, 10098]] },
+            { "reply": 63555, "next": 47823, "quest": 436, "afterObjective": 10102, "beforeObjective": 10103, "completes": 10103, "params": [[30, 10103]] }
+          ]
+        },
+        {
+          "message": 47838,
+          "choices": [
+            { "reply": 63580 }
+          ]
+        },
+        {
+          "message": 47839,
+          "choices": []
+        },
+        {
+          "message": 47840,
+          "choices": [
+            { "reply": 63583, "startsQuest": 436, "params": [[34, 436]] }
+          ]
+        },
+        {
+          "message": 47842,
+          "choices": []
+        },
+        {
+          "message": 47823,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 436 (Disciple of Djaul (Order of the Bloody Heart, Kaffra Kyper; the heart of Lach Welesa)): ready line 47836 (Ps=2&Pr=18&Pa>19); ask 63581 -> 47838, about 63582 -> 47839, join 63585 -> 47840, start 63583; hand-over 63586 -> 47842; palace report 63555 -> 47823. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 6398,
       "map": 0,
       "opening": 47926,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47930 }
+      ],
       "lines": [
         {
           "message": 47926,
           "choices": [
             { "reply": 63740 }
           ]
+        },
+        {
+          "message": 47930,
+          "choices": [
+            { "reply": 63750, "next": 47932 },
+            { "reply": 63756, "next": 47935 },
+            { "reply": 63760, "next": 47936, "beforeQuest": 437, "criterion": "Qa!437&Qf!437&Ps=2&Pr=18&Pa>19" },
+            { "reply": 63764, "next": 47939, "quest": 437, "completes": 10104, "params": [[30, 10104]] },
+            { "reply": 63766, "next": 47940, "quest": 437, "afterObjective": 10108, "beforeObjective": 10109, "completes": 10109, "params": [[30, 10109]] }
+          ]
+        },
+        {
+          "message": 47932,
+          "choices": [
+            { "reply": 63749 }
+          ]
+        },
+        {
+          "message": 47935,
+          "choices": []
+        },
+        {
+          "message": 47936,
+          "choices": [
+            { "reply": 63758, "startsQuest": 437, "params": [[34, 437]] }
+          ]
+        },
+        {
+          "message": 47939,
+          "choices": []
+        },
+        {
+          "message": 47940,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 437 (Disciple of Hecate (Order of the Insane Spirit, Divad Dleifrepok; the golden snake from Gangsterist)): ready line 47930 (Ps=2&Pr=18&Pa>19); ask 63750 -> 47932, about 63756 -> 47935, join 63760 -> 47936, start 63758; hand-over 63764 -> 47939; palace report 63766 -> 47940. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 4197,
@@ -88638,7 +88805,8 @@
         {
           "message": 8314,
           "choices": [
-            { "reply": 35163, "quest": 1912, "beforeObjective": 13123, "next": 29310 }
+            { "reply": 35163, "quest": 1912, "beforeObjective": 13123, "next": 29310 },
+            { "reply": 8401, "next": 8351, "criterion": "Qa=604&PO>11273,0" }
           ]
         },
         {
@@ -88658,9 +88826,19 @@
           "choices": [
             { "reply": 35160, "quest": 1912, "completes": 13123, "params": [[30, 13123]] }
           ]
+        },
+        {
+          "message": 8351,
+          "choices": [
+            { "reply": 8400, "next": 8352, "quest": 604 }
+          ]
+        },
+        {
+          "message": 8352,
+          "choices": []
         }
       ],
-      "why": "«Une voix de crystal» (1912, 13123): Asselo at [-76,-71], «Évoquer sa sœur Kallishindri» (Dofus pour les noobs, «Une voix de crystal»): 35163 starts it, 29310-29312 are her sister's story and 35160 closes it. Reply order INFERRED from the message ids (the guide gives the story, not the replies). Her default line is 8314 (the sick-villager line 8219 needs a state the data does not give)."
+      "why": "'A Crystal-Clear Voice' (1912, 13123): Asselo at [-76,-71], 'Bring up her sister Kallishindri.' (Dofus pour les noobs, 'A Crystal-Clear Voice'): 35163 starts it, 29310-29312 are her sister's story and 35160 closes it. Reply order INFERRED from the message ids (the guide gives the story, not the replies). Her default line is 8314 (the sick-villager line 8219 needs a state the data does not give). 604 hand-over: 8401 -> 8351 -> 8400 -> 8352 (Dofus pour les noobs 'The Crystal Trance'). INFERRED order."
     },
     {
       "npc": 1999,
@@ -120367,6 +120545,241 @@
         }
       ],
       "why": "The small winged bell before the shop flies back to the pier (reply 43224). Dofus pour les noobs (L'ile flottante au chocolat). The small winged bell before the shop flies back to the pier (reply 43224). Dofus pour les noobs (L'ile flottante au chocolat)."
+    },
+    {
+      "npc": 981,
+      "map": 0,
+      "opening": 4655,
+      "lines": [
+        {
+          "message": 4655,
+          "choices": [
+            { "reply": 4001, "next": 4640 }
+          ]
+        },
+        {
+          "message": 4640,
+          "choices": []
+        }
+      ],
+      "why": "Quest 313 objective 1165: the spy 4655 surrenders; 4001 'Grab the documents and question him' -> 4640 hands over the secret Brakmarian documents. Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 313 objective 1165: the spy 4655 surrenders; 4001 'Grab the documents and question him' -> 4640 hands over the secret Brakmarian documents. Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3061,
+      "map": 0,
+      "opening": 22186,
+      "lines": [
+        {
+          "message": 22186,
+          "choices": [
+            { "reply": 26719, "next": 22187, "quest": 313, "completes": 10328, "params": [[30, 10328]], "gives": 17474 }
+          ]
+        },
+        {
+          "message": 22187,
+          "choices": [
+            { "reply": 62728 }
+          ]
+        }
+      ],
+      "why": "Quest 313 objective 10328: 26719 hands the poison pouch 17473 over; 22187 gives the poison flask 17474. Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 313 objective 10328: 26719 hands the poison pouch 17473 over; 22187 gives the poison flask 17474. Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3062,
+      "map": 0,
+      "opening": 22188,
+      "lines": [
+        {
+          "message": 22188,
+          "choices": [
+            { "reply": 26720, "next": 22189 }
+          ]
+        },
+        {
+          "message": 22189,
+          "choices": [
+            { "reply": 62729, "quest": 313, "completes": 10329, "params": [[30, 10329]], "takes": 17474, "takesCount": 1 }
+          ]
+        }
+      ],
+      "why": "Quest 313 objective 10329: 26720 offers the beer, 22189, 62729 leaves her with the poisoned drink (takes the flask 17474). Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 313 objective 10329: 26720 offers the beer, 22189, 62729 leaves her with the poisoned drink (takes the flask 17474). Dofus pour les noobs (Counter-Spy). INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 2996,
+      "map": 0,
+      "opening": 21403,
+      "lines": [
+        {
+          "message": 21403,
+          "choices": [
+            { "reply": 25695, "quest": 436, "completes": 1706, "params": [[30, 1706]], "gives": 17052, "criterion": "Qa=436&Qo<1706" },
+            { "reply": 25696, "next": 21404 }
+          ]
+        },
+        {
+          "message": 21404,
+          "choices": []
+        }
+      ],
+      "why": "Apprenticeship 436: 25695 'Rip his heart out' gives the heart 17052 for the master (Lach Welesa, objective 1706); 25696 -> 21404. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order. Apprenticeship 436: 25695 'Rip his heart out' gives the heart 17052 for the master (Lach Welesa, objective 1706); 25696 -> 21404. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
+    },
+    {
+      "npc": 2997,
+      "map": 0,
+      "opening": 21416,
+      "lines": [
+        {
+          "message": 21416,
+          "choices": [
+            { "reply": 25710, "next": 21417, "criterion": "Qa=437&Qo<1707" }
+          ]
+        },
+        {
+          "message": 21417,
+          "choices": [
+            { "reply": 62722, "quest": 437, "completes": 1707, "params": [[30, 1707]], "gives": 17053 }
+          ]
+        }
+      ],
+      "why": "Apprenticeship 437: 25710 -> 21417, then 62722 hands the item 17053 over (objective 1707). Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order. Apprenticeship 437: 25710 -> 21417, then 62722 hands the item 17053 over (objective 1707). Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
+    },
+    {
+      "npc": 4803,
+      "map": 0,
+      "opening": 33740,
+      "lines": [
+        {
+          "message": 33740,
+          "choices": [
+            { "reply": 45240, "next": 34994, "beforeQuest": 2072, "criterion": "PL>19&Qf=2066&Qa!2072" },
+            { "reply": 45251, "next": 35003, "quest": 2072, "completes": 14929, "params": [[30, 14929]] }
+          ]
+        },
+        {
+          "message": 34994,
+          "choices": [
+            { "reply": 45242, "next": 34995 }
+          ]
+        },
+        {
+          "message": 34995,
+          "choices": [
+            { "reply": 45238, "next": 34996 }
+          ]
+        },
+        {
+          "message": 34996,
+          "choices": [
+            { "reply": 45236, "startsQuest": 2072, "params": [[34, 2072]] },
+            { "reply": 45237, "next": 33740 }
+          ]
+        },
+        {
+          "message": 35003,
+          "choices": [
+            { "reply": 45254 }
+          ]
+        }
+      ],
+      "why": "Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 1337,
+      "map": 0,
+      "opening": 8003,
+      "openings": [
+        { "quest": 643, "objective": 3930, "message": 8003 },
+        { "quest": 643, "objective": 3926, "message": 8012 },
+        { "quest": 643, "objective": 3925, "message": 8003 },
+        { "quest": 643, "message": 8005 }
+      ],
+      "lines": [
+        {
+          "message": 8003,
+          "choices": [
+            { "reply": 7996, "next": 8004, "criterion": "Qf!643&Qa!643" },
+            { "reply": 8004, "quest": 643, "afterObjective": 3925, "beforeObjective": 3926, "completes": 3926, "params": [[30, 3926]], "next": 8012 },
+            { "reply": 8011, "quest": 643, "afterObjective": 3930, "beforeObjective": 3931, "completes": 3931, "params": [[30, 3931]], "next": 8019, "gives": 11196, "givesCount": 2 }
+          ]
+        },
+        {
+          "message": 8004,
+          "choices": [
+            { "reply": 7997, "startsQuest": 643, "params": [[34, 643]], "next": 8005 }
+          ]
+        },
+        {
+          "message": 8005,
+          "choices": []
+        },
+        {
+          "message": 8012,
+          "choices": []
+        },
+        {
+          "message": 8019,
+          "choices": []
+        }
+      ],
+      "why": "643 'By the Skin of Your Teeth': the Imprisoned Spirit starts it (8003 -> 7996 -> 8004 -> 7997 -> 8005 go and see his wife), then 8004 'Talk about his wife's scepticism' -> 8012 (the honeymoon story), and the last 8011 -> 8019 after the mayor. Reply order INFERRED from the ids. Dofus pour les noobs (By the Skin of Your Teeth). 643 'By the Skin of Your Teeth': the Imprisoned Spirit starts it (8003 -> 7996 -> 8004 -> 7997 -> 8005 go and see his wife), then 8004 'Talk about his wife's scepticism' -> 8012 (the honeymoon story), and the last 8011 -> 8019 after the mayor. Reply order INFERRED from the ids. Dofus pour les noobs (By the Skin of Your Teeth)."
+    },
+    {
+      "npc": 1348,
+      "map": 0,
+      "opening": 7704,
+      "openings": [
+        { "quest": 643, "objective": 3928, "message": 8014 },
+        { "quest": 643, "message": 8009 }
+      ],
+      "lines": [
+        {
+          "message": 7704,
+          "choices": [
+            { "reply": 64535 }
+          ]
+        },
+        {
+          "message": 8009,
+          "choices": [
+            { "reply": 8002, "quest": 643, "beforeObjective": 3925, "completes": 3925, "params": [[30, 3925]], "next": 8011 },
+            { "reply": 8005, "quest": 643, "afterObjective": 3926, "beforeObjective": 3927, "completes": 3927, "params": [[30, 3927]], "next": 8013 },
+            { "reply": 7846 }
+          ]
+        },
+        {
+          "message": 8011,
+          "choices": []
+        },
+        {
+          "message": 8013,
+          "choices": []
+        },
+        {
+          "message": 8014,
+          "choices": [
+            { "reply": 8006, "quest": 643, "beforeObjective": 3929, "next": 8015 },
+            { "reply": 7846 }
+          ]
+        },
+        {
+          "message": 8015,
+          "choices": [
+            { "reply": 8007, "next": 8016 }
+          ]
+        },
+        {
+          "message": 8016,
+          "choices": [
+            { "reply": 8008, "quest": 643, "beforeObjective": 3929, "completes": 3931, "completesAll": [3929, 3930, 3931], "params": [[30, 3931]], "givesKamas": 20000, "next": 8017 },
+            { "reply": 8009, "quest": 643, "beforeObjective": 3929, "completes": 3929, "params": [[30, 3929]] }
+          ]
+        },
+        {
+          "message": 8017,
+          "choices": []
+        }
+      ],
+      "why": "643: Ghislaine (house [-81,-40]). 8009 'Seb Atier sent you?': 8002 about the husband (3925) -> 8011, later 8005 honeymoon (3927) -> 8013 (meet after 19:00). After the ambush 8014: 8006 -> 8015 -> 8007 -> 8016: accept the 20,000 kamas (8008, ends the quest) or refuse (8009, go to the mayor). Reply order INFERRED from the ids. Dofus pour les noobs (By the Skin of Your Teeth). 643: Ghislaine (house [-81,-40]). 8009 'Seb Atier sent you?': 8002 about the husband (3925) -> 8011, later 8005 honeymoon (3927) -> 8013 (meet after 19:00). After the ambush 8014: 8006 -> 8015 -> 8007 -> 8016: accept the 20,000 kamas (8008, ends the quest) or refuse (8009, go to the mayor). Reply order INFERRED from the ids. Dofus pour les noobs (By the Skin of Your Teeth)."
     }
   ]
 }

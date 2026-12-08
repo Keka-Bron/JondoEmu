@@ -13554,6 +13554,29 @@
       "orientation": 1,
       "criterion": "Sc=945",
       "why": "The small winged bell before the shop of the Pazcuak island. INFERRED cell."
+    },
+    {
+      "map": 214696966,
+      "npc": 2996,
+      "cell": 257,
+      "orientation": 3,
+      "criterion": "Qa=436&Qo<1706",
+      "why": "Lach Welesa 'goes from tavern to tavern' (Kaffra Kyper 47840, client): placed in the Misery Inn of Brakmar [-21,39] while apprenticeship 436 is under way. INFERRED map and cell (no page for the quest)."
+    },
+    {
+      "map": 214696966,
+      "npc": 2997,
+      "cell": 271,
+      "orientation": 1,
+      "criterion": "Qa=437&Qo<1707",
+      "why": "Gangstérist, the smuggler of apprenticeship 437 who carries the golden snake covered in false scales (client 21417), placed in the Misery Inn of Brakmar [-21,39] while the quest is under way. INFERRED map and cell (no page for the quest)."
+    },
+    {
+      "map": 54792207,
+      "npc": 1348,
+      "cell": 327,
+      "orientation": 1,
+      "why": "Ghislaine (client npc 1348), wife of the murdered farmer of quest 643 'By the Skin of Your Teeth': she lives in the small house of the port [-81,-40] (map 54792207, door 457828 on 54174504). Cell 327 is INFERRED (a walkable cell near the door, in front of the table). Dofus pour les noobs (By the Skin of Your Teeth)."
     }
   ]
 }
