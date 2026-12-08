@@ -240,13 +240,17 @@ namespace JondoOpenWorld
         private static void MakeShadow(long id)
         {
             if (!ByMap.TryGetValue(id, out var r) || r == null) return;
+            long ts = Clock();
             ShowPlaced(id);
+            Spend("shadow.show", ts); ts = Clock();
             ForgetShadow(true);
+            Spend("shadow.forget", ts); ts = Clock();
             if (_shieldedId == id) { ShieldRenamed.Clear(); _shieldedId = 0; }   // it keeps its other name while hidden
             else Unshield();
             // The client has finished unloading the map before this one: only the new shadow's meshes are held back.
             Shielded.Clear();
             ShieldMeshes(r);
+            Spend("shadow.shield", ts); ts = Clock();
             EndView(id);
             DropKept(id);
             var meshes = LayerMeshes(r);
@@ -266,9 +270,11 @@ namespace JondoOpenWorld
             }
             _shadowRoots = OtherRoots.TryGetValue(id, out var roots) ? roots.Where(t => t != null).ToList() : new List<Transform>();
             OtherRoots.Remove(id);
+            Spend("shadow.keep", ts); ts = Clock();
             foreach (var g in new[] { r.dfkh, r.dfkn })
                 if (g != null) g.SetActive(false);
             foreach (var t in _shadowRoots) t.gameObject.SetActive(false);
+            Spend("shadow.off", ts);
             Placed.Remove(r.Pointer);
             ByMap.Remove(id); Wanted.Remove(id);
             if (!ExtraIds.Contains(id) || CsrSeen.ContainsKey(id)) { ExtraIds.Remove(id); CsrSeen.Remove(id); }

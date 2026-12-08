@@ -771,6 +771,9 @@ namespace JondoOpenWorld
                 case "volume":
                     Volumes(sb);
                     break;
+                case "unloadwatch":
+                    PatchUnloadWatch(sb);
+                    break;
                 case "watchdestroy":
                     PatchDestroyWatch(sb);
                     break;

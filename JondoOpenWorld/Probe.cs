@@ -299,6 +299,30 @@ namespace JondoOpenWorld
             }
         }
 
+        // Console "unloadwatch": who asks Unity to unload unused assets (a full scan of every asset, and a
+        // collection), and when.
+        private static bool _unloadWatched;
+        public static int UnloadsSeen;
+        public static void WatchUnload()
+        {
+            UnloadsSeen++;
+            string stack;
+            try { stack = Il2CppSystem.Environment.StackTrace; } catch (Exception ex) { stack = "no stack: " + ex.Message; }
+            MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} unload unused assets by " + stack.Replace((char)10, (char)124));
+        }
+
+        private static void PatchUnloadWatch(System.Text.StringBuilder sb)
+        {
+            if (_unloadWatched) { sb.AppendLine("unload watch already on, seen " + UnloadsSeen); return; }
+            _unloadWatched = true;
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(WatchUnload)));
+            foreach (var m in typeof(UnityEngine.Resources).GetMethods().Where(m => m.Name == "UnloadUnusedAssets"))
+            {
+                try { _harmony.Patch(m, prefix: prefix); sb.AppendLine("watching " + m); }
+                catch (Exception ex) { sb.AppendLine("not watching " + m + ": " + ex.Message); }
+            }
+        }
+
         /// <summary>Console "volume": every post-process volume in the scene and whose it is.</summary>
         private static void Volumes(StringBuilder sb)
         {
