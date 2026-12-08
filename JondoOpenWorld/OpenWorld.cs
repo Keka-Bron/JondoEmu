@@ -297,6 +297,10 @@ namespace JondoOpenWorld
                 case "cull":
                     Cull(Main(), sb);
                     break;
+                case "recull":
+                    Uncull();
+                    Cull(Main(), sb);
+                    break;
                 case "pipeline":
                 {
                     var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;

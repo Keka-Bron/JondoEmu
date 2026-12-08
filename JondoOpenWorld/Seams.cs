@@ -105,7 +105,7 @@ namespace JondoOpenWorld
             Vector2[] uv;
             try { uv = (Vector2[])mesh.uv; } catch { return result; }
             if (uv == null || uv.Length != verts.Length) return result;
-            var mats = rend.sharedMaterials;
+            var mats = WholeMaterials(rend);
             var sum = new Dictionary<int, (int opaque, int covered)>();
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
@@ -155,7 +155,7 @@ namespace JondoOpenWorld
         {
             if (wanted.Count == 0) return true;
             if (rend == null || uv == null || uv.Length != p.VertexCount) { foreach (int c in wanted) p.Alpha[c] = 1f; return true; }
-            var mats = rend.sharedMaterials;
+            var mats = WholeMaterials(rend);
             var needed = new HashSet<int>();
             for (int s = 0; s + 1 < p.SubStart.Length && s < mats.Length; s++)
             {

@@ -150,7 +150,8 @@ namespace JondoOpenWorld
         /// <summary>Re-applies the rules when the set of drawn maps changed (a neighbour was placed).</summary>
         private static void CullIfChanged(MapRenderer main)
         {
-            int sig = _ringVersion * 31 + (int)(main.dfkf & 0xFFFF);
+            // The same map loaded again (a teleport to it, the end of a fight) brings new meshes under the same id.
+            int sig = unchecked((_ringVersion * 31 + (int)(main.dfkf & 0xFFFF)) * 7919 + _mainResetFrame);
             if (sig == _culledSignature && !_cullAgain) return;
             _culledSignature = sig;
             long t0 = Clock();
@@ -577,6 +578,9 @@ namespace JondoOpenWorld
                     foreach (var (c, b) in groups)
                     {
                         if (hide.Contains(c) || !sizes.TryGetValue(c, out int nv) || (nv != 4 && nv != 6)) continue;
+                        // A translucent overlay (light, shade) is not ground: cut at the map's edge it ends in a
+                        // straight line over the next map's ground.
+                        if (p.Alpha.TryGetValue(c, out float seen) && seen < _overlayAlpha) continue;
                         var own = rects[i];
                         float t0x = b.x0, t0y = b.y0, t1x = b.x1, t1y = b.y1;
                         for (int j = 0; j < rects.Count; j++)

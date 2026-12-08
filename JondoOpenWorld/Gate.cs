@@ -136,8 +136,18 @@ namespace JondoOpenWorld
         }
 
         /// <summary>The material a slot had before the gate took it (the cut copies draw in its place).</summary>
-        private static Material TakenMaterial(MeshRenderer rend, int sub)
-            => GateOfRend.TryGetValue(rend.Pointer, out var g) && sub < g.Taken.Length ? g.Taken[sub] : null;
+        private static Material TakenMaterial(MeshRenderer rend, int sub) => TakenMaterial(rend.Pointer, sub);
+        private static Material TakenMaterial(IntPtr rend, int sub)
+            => GateOfRend.TryGetValue(rend, out var g) && sub < g.Taken.Length ? g.Taken[sub] : null;
+
+        /// <summary>A renderer's materials as it draws them when whole: the slots the gate took hold their own again.</summary>
+        private static Material[] WholeMaterials(Renderer rend)
+        {
+            var got = rend.sharedMaterials;
+            var mats = new Material[got.Length];
+            for (int s = 0; s < mats.Length; s++) mats[s] = got[s] ?? TakenMaterial(rend.Pointer, s);
+            return mats;
+        }
 
         private static void GateApply(GateState g)
         {
