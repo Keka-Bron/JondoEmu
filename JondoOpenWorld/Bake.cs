@@ -69,8 +69,10 @@ namespace JondoOpenWorld
         // moves: each of its objects is found at its map coordinates and gets the offset itself, once.
         private static readonly Dictionary<int, (Transform t, Vector3 off, Vector3 at)> Moved = new Dictionary<int, (Transform, Vector3, Vector3)>();
 
-        private static void PlaceObjects(Transform container, Vector3 p)
+        /// <returns>How many objects already placed had to be placed again (the client set them or they move).</returns>
+        private static int PlaceObjects(Transform container, Vector3 p)
         {
+            int again = 0;
             for (int i = 0; i < container.childCount; i++)
             {
                 var k = container.GetChild(i);
@@ -82,15 +84,24 @@ namespace JondoOpenWorld
                     off = m.off;
                     // Not where it was left: either the client set its place again (map coordinates: nearer to
                     // its place without the offset) or it moves on its own (it carries the offset already).
-                    if ((here - m.at).sqrMagnitude > 0.01f && (here - (m.at - m.off)).sqrMagnitude < (here - m.at).sqrMagnitude)
+                    float moved = Dist2(here, m.at);
+                    if (moved > 0.01f && Dist2(here, m.at.x - m.off.x, m.at.y - m.off.y, m.at.z - m.off.z) < moved)
                         off = Vector3.zero;
-                    else if ((here - m.at).sqrMagnitude <= 0.01f && (p - off).sqrMagnitude < 0.0001f) continue;
+                    else if (moved <= 0.01f && Dist2(p, off) < 0.0001f) continue;
+                    again++;
                 }
-                var delta = p - off;
-                if (delta.sqrMagnitude > 0.0001f) k.localPosition = here = here + delta;
+                float dx = p.x - off.x, dy = p.y - off.y, dz = p.z - off.z;
+                if (dx * dx + dy * dy + dz * dz > 0.0001f) { here.x += dx; here.y += dy; here.z += dz; k.localPosition = here; }
                 Moved[key] = (k, p, here);
             }
+            return again;
         }
+
+        // Per container: how many objects it held, where its map stood, and whether its objects move (the client
+        // sets their place again). Only a container that changed, or whose objects move, is gone through in
+        // each frame; the rest are checked a few times a second.
+        private static readonly Dictionary<IntPtr, (int count, Vector3 at, bool lively)> Containers =
+            new Dictionary<IntPtr, (int, Vector3, bool)>();
 
         /// <summary>Every frame: the separate objects of the drawn neighbours, so a late one never shows out of place.</summary>
         internal static void PlaceLateObjects()
@@ -112,8 +123,31 @@ namespace JondoOpenWorld
             for (int i = 0; i < root.childCount; i++)
             {
                 var c = root.GetChild(i);
-                if (!IsDecor(c.name) && c.childCount > 0) PlaceObjects(c, p);
+                int n = c.childCount;
+                if (n == 0 || DecorCached(c)) continue;
+                var ptr = c.Pointer;
+                if (Containers.TryGetValue(ptr, out var was) && was.count == n && !was.lively &&
+                    was.at.x == p.x && was.at.y == p.y && (_frame + (int)((long)ptr >> 4)) % 6 != 0) continue;
+                if (Containers.Count > 8192) Containers.Clear();
+                Containers[ptr] = (n, p, PlaceObjects(c, p) > 0);
             }
+        }
+
+        // Vector3's operators and a Transform's name cross the IL2CPP bridge on each call; this runs on every
+        // object of every drawn neighbour in every frame.
+        private static float Dist2(Vector3 a, Vector3 b) => Dist2(a, b.x, b.y, b.z);
+        private static float Dist2(Vector3 a, float x, float y, float z)
+        {
+            float dx = a.x - x, dy = a.y - y, dz = a.z - z;
+            return dx * dx + dy * dy + dz * dz;
+        }
+
+        private static readonly Dictionary<IntPtr, bool> DecorOf = new Dictionary<IntPtr, bool>();
+        private static bool DecorCached(Transform c)
+        {
+            if (DecorOf.TryGetValue(c.Pointer, out var d)) return d;
+            if (DecorOf.Count > 4096) DecorOf.Clear();
+            return DecorOf[c.Pointer] = IsDecor(c.name);
         }
 
         private static void ForgetMoved()
@@ -121,18 +155,33 @@ namespace JondoOpenWorld
             foreach (var key in Moved.Where(kv => kv.Value.t == null).Select(kv => kv.Key).ToList()) Moved.Remove(key);
         }
 
+        /// <summary>Moves every point by delta, field by field: Vector3's operators cross the IL2CPP bridge on
+        /// each call, which made a recentre (every vertex of every drawn map) take hundreds of milliseconds.</summary>
+        internal static void Add(Vector3[] v, Vector3 delta)
+        {
+            float dx = delta.x, dy = delta.y, dz = delta.z;
+            for (int i = 0; i < v.Length; i++) { var a = v[i]; a.x += dx; a.y += dy; a.z += dz; v[i] = a; }
+        }
+
+        /// <summary>How many times the mod rewrote each mesh's vertices: what was worked out from a mesh (the
+        /// neighbours' draw order) is worked out again only when this changed, not after every cull.</summary>
+        private static readonly Dictionary<IntPtr, int> MeshWrites = new Dictionary<IntPtr, int>();
+        private static void Wrote(Mesh mesh) => MeshWrites[mesh.Pointer] = WritesOf(mesh) + 1;
+        private static int WritesOf(Mesh mesh) => MeshWrites.TryGetValue(mesh.Pointer, out var n) ? n : 0;
+
         private static void ShiftMesh(Mesh mesh, Vector3 p)
         {
             Baked.TryGetValue(mesh.Pointer, out var b);
             var delta = p - b.off;
             if (delta.sqrMagnitude < 0.0001f) return;
             var verts = (Vector3[])mesh.vertices;
-            for (int i = 0; i < verts.Length; i++) verts[i] += delta;
+            Add(verts, delta);
             mesh.vertices = verts;
+            Wrote(mesh);
             // A culled mesh holds collapsed pieces: it stays culled (the picture must not change while the world
             // moves by one map); the vertices it gets back at the next cull move with it, and so do the cut copies.
             if (Original.TryGetValue(mesh.Pointer, out var whole))
-                for (int i = 0; i < whole.Length; i++) whole[i] += delta;
+                Add(whole, delta);
             ShiftCrops(mesh, delta);
             try { mesh.RecalculateBounds(); } catch { }
             if (p.sqrMagnitude < 0.0001f) Baked.Remove(mesh.Pointer); else Baked[mesh.Pointer] = (mesh, p);

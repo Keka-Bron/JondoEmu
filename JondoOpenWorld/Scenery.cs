@@ -51,6 +51,11 @@ namespace JondoOpenWorld
         {
             if (r == null || r.dfkh == null || !Placed.Contains(r.Pointer)) return;
             var off = Wanted[mapId];
+            // Walking every renderer and material of every drawn map at each new neighbour cost tens of
+            // milliseconds a time: a map is prepared again only when where it stands or the settings changed.
+            var done = (off, _fixPivots, _depthByRow, _orderNeighbours, _orderNeighbours && Orders.ContainsKey(mapId));
+            if (SceneryDone.TryGetValue(r.Pointer, out var last) && last == done) return;
+            SceneryDone[r.Pointer] = done;
             ShiftPivots(r, _fixPivots ? off : Vector3.zero);
             SetDepth(r, _depthByRow ? CellOf(off).y : 0, _depthByRow);
             if (_depthByRow) OrderPieces(mapId, r);
@@ -138,8 +143,12 @@ namespace JondoOpenWorld
             }
         }
 
+        private static readonly Dictionary<IntPtr, (Vector3 off, bool pivots, bool depth, bool order, bool ordered)> SceneryDone =
+            new Dictionary<IntPtr, (Vector3, bool, bool, bool, bool)>();
+
         private static void RestoreScenery()
         {
+            SceneryDone.Clear();
             foreach (var rend in OrderTouched.Values)
                 if (rend != null) rend.sortingOrder = 0;
             OrderTouched.Clear();
@@ -161,7 +170,7 @@ namespace JondoOpenWorld
         /// The same ownership rule as the merged meshes, for a map's separate objects (animated elements,
         /// interactives): one standing outside its own map's grid, over another drawn map, is a margin copy.
         /// </summary>
-        private static int CullObjects(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Rect> rects)
+        private static int CullObjects(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects)
         {
             int hidden = 0;
             for (int i = 0; i < maps.Count; i++)
@@ -198,6 +207,7 @@ namespace JondoOpenWorld
                     case "pivots": _fixPivots = on; break;
                     case "depth": _depthByRow = on; break;
                     case "bake": _bake = on; break;
+                    case "trim": _trimGround = on; Uncull(); _culledSignature = int.MinValue; break;
                     case "anim": _showAnimated = on; break;
                     case "inter": _showInteractives = on; break;
                     case "part": _showParticles = on; break;

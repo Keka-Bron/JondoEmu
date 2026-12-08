@@ -12,10 +12,11 @@ namespace JondoOpenWorld
     /// A standing piece is drawn whole by its own map, however tall. The game never shows more of it than its
     /// map's screen: a tower on the upper rows is cut by the top of the screen, and the map above was painted
     /// without it (grass and fences where the tower would rise). Side by side the tower covers that ground and
-    /// whoever walks on it. Such a piece ends at the edge of its own map: it is replaced by a copy cut there, which
-    /// fades out over a short band instead of ending in a straight edge, and over its stretch the map above keeps
-    /// its own sketch of the row under it, cut the other way. A piece the map above draws too (a sketch with the
-    /// same box) stays whole. Ctrl+F11 draws every piece whole again.
+    /// whoever walks on it. Such a piece is replaced by a copy of it, drawn whole, that turns translucent only while
+    /// the character is behind it (FadeBehind), as Wakfu does. The older rule (_fadeTall off) cut the copy at its
+    /// own map's edge with a short fade, and the map above kept its own sketch of the row under it, cut the other
+    /// way: roofs looked cut and blurred. A piece the map above draws too (a sketch with the same box) stays whole.
+    /// Ctrl+F11 draws every piece whole again, with no fade.
     /// </summary>
     public partial class OpenWorldMod
     {
@@ -23,6 +24,11 @@ namespace JondoOpenWorld
         private static float _tallRise = 150f;                      // a piece that rises less than this over the map above stays whole
         private static float _fadeBelow = 40f, _fadeAbove = 80f;    // the band of the fade, around the cut
         private static GameObject _cropRoot;
+        // As Wakfu does: a tall piece is drawn whole, and only while the character walks behind it does it turn
+        // translucent. Cutting it at its map's edge (the older rule, _fadeTall off) showed roofs cut and blurred.
+        private static bool _fadeTall = true;
+        private const float WholeCut = 1e7f;                        // the "cut" of a piece kept whole
+        private static float _behindAlpha = 0.35f;
 
         private sealed class Crop
         {
@@ -38,6 +44,11 @@ namespace JondoOpenWorld
             public bool Above;
             public int Stamp;               // the last cull that asked for it
             public IntPtr MeshPtr;
+            public bool Tall;               // kept whole: fades while the character is behind it
+            public Color[] Base;
+            public Vector3[] Verts;         // the copy's own triangles, to know whether they cover the character
+            public int[] Tris;
+            public float Alpha = 1f;
         }
         private static readonly List<Crop> Crops = new List<Crop>();
         private static readonly List<string> CropNotes = new List<string>();
@@ -193,7 +204,8 @@ namespace JondoOpenWorld
             c.Sub = sub;
             if (!refresh) return;
             var mats = c.Layer.sharedMaterials;
-            if (sub < mats.Length && mats[sub] != null) c.Rend.sharedMaterial = mats[sub];
+            var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
+            if (mat != null) c.Rend.sharedMaterial = mat;
             if (c.Rend.sortingLayerID != c.Layer.sortingLayerID) c.Rend.sortingLayerID = c.Layer.sortingLayerID;
             if (c.Rend.sortingOrder != c.Layer.sortingOrder) c.Rend.sortingOrder = c.Layer.sortingOrder;
         }
@@ -201,6 +213,8 @@ namespace JondoOpenWorld
         /// <summary>Every frame: the copies follow their layers (shown, place, material).</summary>
         private static void CropTick()
         {
+            Vector3? player = null;
+            try { var pl = Player(); if (pl != null) player = pl.position; } catch { }
             for (int i = Crops.Count - 1; i >= 0; i--)
             {
                 var c = Crops[i];
@@ -217,7 +231,11 @@ namespace JondoOpenWorld
                     bool on = c.Layer.enabled && c.Layer.gameObject.activeInHierarchy;
                     if (c.Go.activeSelf != on) c.Go.SetActive(on);
                     if (!on) continue;
+                    // A map change recentres the world and moves every map: the copy goes with its layer.
+                    var lt = c.Layer.transform; var gt = c.Go.transform;
+                    if (gt.position != lt.position) gt.position = lt.position;
                     SyncCrop(c, (_frame + i) % 30 == 0);
+                    if (c.Tall) FadeBehind(c, player);
                 }
                 catch (Exception ex)
                 {
@@ -225,6 +243,67 @@ namespace JondoOpenWorld
                     LastCropError = ex.GetType().Name + ": " + ex.Message;
                 }
             }
+        }
+
+        /// <summary>
+        /// The character stands behind a whole tall piece when the piece covers it on screen and its feet are above
+        /// the piece's base (farther back): the piece eases to translucent, and back when the character comes out.
+        /// </summary>
+        private static void FadeBehind(Crop c, Vector3? player)
+        {
+            float want = 1f;
+            if (player.HasValue && c.Rend != null)
+            {
+                var b = c.Rend.bounds; var p = player.Value;
+                // Its feet farther back than the piece's base, and the piece's own triangles over its body: the box
+                // alone is mostly empty around a roof or a crown, and faded houses the character only stood near.
+                if (p.x > b.min.x && p.x < b.max.x && p.y > b.min.y + 20f && p.y < b.max.y
+                    && (Covers(c, p + new Vector3(0, 35f, 0)) || Covers(c, p + new Vector3(0, 75f, 0))))
+                    want = _behindAlpha;
+            }
+            if (Math.Abs(want - c.Alpha) < 0.005f) return;
+            c.Alpha = Mathf.MoveTowards(c.Alpha, want, Time.unscaledDeltaTime * 3f);
+            if (c.Base == null || c.Mesh == null) return;
+            var cols = new Color[c.Base.Length];
+            for (int k = 0; k < cols.Length; k++) { var col = c.Base[k]; col.a *= c.Alpha; cols[k] = col; }
+            c.Mesh.colors = cols;
+        }
+
+        /// <summary>Console "behind": the whole tall pieces near the character, whether they cover it, their alpha.</summary>
+        internal static string Behind()
+        {
+            var sb = new StringBuilder();
+            Vector3? player = null;
+            try { var pl = Player(); if (pl != null) player = pl.position; } catch { }
+            sb.AppendLine($"player {(player.HasValue ? V(player.Value) : "none")}; tall copies {Crops.Count(c => c.Tall)}");
+            foreach (var c in Crops.Where(c => c.Tall && c.Rend != null))
+            {
+                var b = c.Rend.bounds;
+                if (player.HasValue && (player.Value - b.center).magnitude > 900f) continue;
+                bool cov = player.HasValue && (Covers(c, player.Value + new Vector3(0, 35f, 0)) || Covers(c, player.Value + new Vector3(0, 75f, 0)));
+                sb.AppendLine($"  box {V(b.min)}..{V(b.max)} on {c.Go.activeSelf} covers {cov} alpha {c.Alpha:0.00}");
+            }
+            return sb.ToString();
+        }
+
+        private static bool Covers(Crop c, Vector3 world)
+        {
+            try
+            {
+                if (c.Verts == null) { c.Verts = c.Mesh.vertices; c.Tris = c.Mesh.GetIndices(0); }
+                var q = c.Go.transform.InverseTransformPoint(world);
+                var v = c.Verts; var t = c.Tris;
+                for (int k = 0; k + 2 < t.Length; k += 3)
+                {
+                    Vector2 a = v[t[k]], b = v[t[k + 1]], d = v[t[k + 2]];
+                    float s1 = (b.x - a.x) * (q.y - a.y) - (b.y - a.y) * (q.x - a.x);
+                    float s2 = (d.x - b.x) * (q.y - b.y) - (d.y - b.y) * (q.x - b.x);
+                    float s3 = (a.x - d.x) * (q.y - d.y) - (a.y - d.y) * (q.x - d.x);
+                    if ((s1 >= 0 && s2 >= 0 && s3 >= 0) || (s1 <= 0 && s2 <= 0 && s3 <= 0)) return true;
+                }
+            }
+            catch { }
+            return false;
         }
 
         private static void ClearCrops()

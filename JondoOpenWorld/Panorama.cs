@@ -71,6 +71,7 @@ namespace JondoOpenWorld
         internal static void SetMode(int mode)
         {
             _mode = mode;
+            if (mode == 0) SetHoverCursor(false);
             SavePreferences();
             _zoom = Zooms[_mode];
             _zoomNow = 0;

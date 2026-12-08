@@ -24,7 +24,7 @@ namespace JondoOpenWorld
             if (tex == null) return default;
             int key = tex.GetInstanceID();
             if (AlphaOf.TryGetValue(key, out var m)) return m;
-            if (AlphaOf.Count > 96) AlphaOf.Clear();
+            if (AlphaOf.Count > 512) AlphaOf.Clear();
             int w = Math.Max(1, tex.width / 4), h = Math.Max(1, tex.height / 4);
             var rt = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32);
             var before = RenderTexture.active;
@@ -36,9 +36,17 @@ namespace JondoOpenWorld
                 var copy = new Texture2D(w, h, TextureFormat.RGBA32, false);
                 copy.ReadPixels(new Rect(0, 0, w, h), 0, 0);
                 copy.Apply();
-                var px = copy.GetPixels32();
+                // One copy of the whole block (RGBA, alpha fourth): reading the pixels one by one went through
+                // the IL2CPP bridge for each of them.
+                var raw = (byte[])copy.GetRawTextureData();
                 alpha = new byte[w * h];
-                for (int i = 0; i < alpha.Length; i++) alpha[i] = px[i].a;
+                if (raw.Length >= alpha.Length * 4)
+                    for (int i = 0; i < alpha.Length; i++) alpha[i] = raw[i * 4 + 3];
+                else
+                {
+                    var px = copy.GetPixels32();
+                    for (int i = 0; i < alpha.Length; i++) alpha[i] = px[i].a;
+                }
                 UnityEngine.Object.Destroy(copy);
             }
             catch { alpha = null; }
@@ -80,7 +88,7 @@ namespace JondoOpenWorld
                     }
                     if (map.a == null) continue;
                     Vector2 u0 = uv[tri[i]], u1 = uv[tri[i + 1]], u2 = uv[tri[i + 2]];
-                    float texels = Mathf.Abs((u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x)) / 2f * map.w * map.h;
+                    float texels = Math.Abs((u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x)) / 2f * map.w * map.h;
                     int n = Math.Min(400, Math.Max(4, (int)(texels / 8f)));
                     sum.TryGetValue(c, out var z);
                     for (int k = 1; k <= n; k++)
@@ -101,12 +109,31 @@ namespace JondoOpenWorld
         }
 
         /// <summary>How solid the asked pieces of a mesh are, measured once each (kept with the mesh's pieces).</summary>
-        private static void MeasureAlpha(MeshPieces p, Renderer rend, Vector2[] uv, HashSet<int> wanted)
+        /// <summary>Textures read back from the GPU still allowed in this cull: each costs tens of milliseconds, and
+        /// a new row of maps brings dozens. The rest wait for the next frames' culls.</summary>
+        private const int AlphaReadsPerCull = 2;
+        private static int _alphaReadsLeft;
+        private static bool _cullAgain;
+
+        /// <returns>False when a texture it needed had to wait: nothing was measured, ask again later.</returns>
+        private static bool MeasureAlpha(MeshPieces p, Renderer rend, Vector2[] uv, HashSet<int> wanted)
         {
-            if (wanted.Count == 0) return;
-            foreach (int c in wanted) p.Alpha[c] = 1f;
-            if (rend == null || uv == null || uv.Length != p.VertexCount) return;
+            if (wanted.Count == 0) return true;
+            if (rend == null || uv == null || uv.Length != p.VertexCount) { foreach (int c in wanted) p.Alpha[c] = 1f; return true; }
             var mats = rend.sharedMaterials;
+            var needed = new HashSet<int>();
+            for (int s = 0; s + 1 < p.SubStart.Length && s < mats.Length; s++)
+            {
+                var mat = mats[s];
+                if (mat == null || !mat.HasProperty("_MainTex")) continue;
+                var tex = mat.mainTexture;
+                if (tex != null && !AlphaOf.ContainsKey(tex.GetInstanceID())) needed.Add(tex.GetInstanceID());
+            }
+            // The first layer of a cull always goes, however many it needs, or a layer with more would never fit.
+            if (needed.Count > _alphaReadsLeft && _alphaReadsLeft < AlphaReadsPerCull) { _cullAgain = true; return false; }
+            _alphaReadsLeft = Math.Max(0, _alphaReadsLeft - needed.Count);
+            var total = new Dictionary<int, int>();
+            foreach (int c in wanted) p.Alpha[c] = 1f;
             var sum = new Dictionary<int, (int opaque, int covered)>();
             for (int s = 0; s + 1 < p.SubStart.Length; s++)
             {
@@ -124,9 +151,11 @@ namespace JondoOpenWorld
                     }
                     if (map.a == null) continue;
                     Vector2 u0 = uv[p.Tris[i]], u1 = uv[p.Tris[i + 1]], u2 = uv[p.Tris[i + 2]];
-                    float texels = Mathf.Abs((u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x)) / 2f * map.w * map.h;
+                    float texels = Math.Abs((u1.x - u0.x) * (u2.y - u0.y) - (u1.y - u0.y) * (u2.x - u0.x)) / 2f * map.w * map.h;
                     int n = Math.Min(400, Math.Max(4, (int)(texels / 8f)));
                     sum.TryGetValue(c, out var z);
+                    total.TryGetValue(c, out int all);
+                    total[c] = all + n;
                     for (int k = 1; k <= n; k++)
                     {
                         float r1 = k * 0.7548777f % 1f, r2 = k * 0.5698403f % 1f;
@@ -140,11 +169,16 @@ namespace JondoOpenWorld
                     sum[c] = z;
                 }
             }
-            foreach (var (c, z) in sum) p.Alpha[c] = z.covered >= 6 ? (float)z.opaque / z.covered : 1f;
+            foreach (var (c, z) in sum)
+            {
+                p.Alpha[c] = z.covered >= 6 ? (float)z.opaque / z.covered : 1f;
+                p.Cover[c] = total.TryGetValue(c, out int all) && all > 0 ? (float)z.covered / all : 1f;
+            }
+            return true;
         }
 
         /// <summary>Does the piece reach into another drawn map's own rectangle?</summary>
-        private static bool ReachesOther((float x0, float y0, float x1, float y1) b, List<Rect> rects, int own)
+        private static bool ReachesOther((float x0, float y0, float x1, float y1) b, List<Box> rects, int own)
         {
             for (int j = 0; j < rects.Count; j++)
             {

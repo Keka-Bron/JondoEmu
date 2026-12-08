@@ -119,7 +119,7 @@ namespace JondoOpenWorld
             {
                 if (c.LayerMesh == null || c.Mesh == null || c.LayerMesh.Pointer != mesh.Pointer) continue;
                 var v = (Vector3[])c.Mesh.vertices;
-                for (int i = 0; i < v.Length; i++) v[i] += delta;
+                Add(v, delta);
                 c.Mesh.vertices = v;
                 try { c.Mesh.RecalculateBounds(); } catch { }
             }

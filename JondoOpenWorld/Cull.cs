@@ -51,11 +51,15 @@ namespace JondoOpenWorld
             public readonly Dictionary<int, (float x0, float y0, float x1, float y1)> Boxes = new Dictionary<int, (float, float, float, float)>();
             public readonly Dictionary<int, int> Sizes = new Dictionary<int, int>();
             public readonly Dictionary<int, int> First = new Dictionary<int, int>();        // per piece, its first triangle in Tris
+            public readonly Dictionary<int, float> Cover = new Dictionary<int, float>();    // per piece, the share of its box that is painted at all
             public readonly Dictionary<int, float> Alpha = new Dictionary<int, float>();    // per piece, how solid (measured when asked)
             public Vector2[] Uv;                // the whole mesh's, never the collapsed ones
             public Color[] Cols;
             public bool ColsRead;
             public HashSet<int> Hidden;         // the pieces collapsed in the mesh now
+            public Dictionary<int, (float x0, float y0, float x1, float y1)> Trims;    // the ground pieces cut to their map now
+            public long RuleSig;                // what the rules saw around this layer the last time they ran on it
+            public bool RuleDone;
         }
         private static readonly Dictionary<IntPtr, MeshPieces> PieceCache = new Dictionary<IntPtr, MeshPieces>();
         public static int PiecesRead;
@@ -113,7 +117,7 @@ namespace JondoOpenWorld
             public MeshFilter Mf;
             public Mesh Mesh;
             public MeshPieces P;
-            public bool Sortable, Foreground;
+            public bool Sortable, Foreground, Background;
             public Dictionary<int, (float x0, float y0, float x1, float y1)> Groups;     // the pieces' boxes in the world
             public readonly Dictionary<int, float> Cuts = new Dictionary<int, float>();     // tall pieces that end at a height
         }
@@ -121,14 +125,27 @@ namespace JondoOpenWorld
         private static bool SameBox((float x0, float y0, float x1, float y1) a, (float x0, float y0, float x1, float y1) b) =>
             Math.Abs(a.x0 - b.x0) <= 8f && Math.Abs(a.x1 - b.x1) <= 8f && Math.Abs(a.y1 - b.y1) <= 8f;
 
-        private static Rect OwnRect(Vector3 origin) =>
-            new Rect(origin.x - 602f, origin.y + GridCentreY - 430f, 1204f, 860f);
+        private static Box OwnRect(Vector3 origin) =>
+            new Box(origin.x - 602f, origin.y + GridCentreY - 430f, origin.x + 602f, origin.y + GridCentreY + 430f);
+
+        /// <summary>A map's rectangle in plain managed code: UnityEngine.Rect's members go through the IL2CPP
+        /// bridge on every call, and the rules ask hundreds of thousands of them at each new neighbour.</summary>
+        internal readonly struct Box
+        {
+            public readonly float xMin, yMin, xMax, yMax;
+            public Box(float x0, float y0, float x1, float y1) { xMin = x0; yMin = y0; xMax = x1; yMax = y1; }
+            public float x => xMin;
+            public float y => yMin;
+            public bool Contains(float px, float py) => px >= xMin && px < xMax && py >= yMin && py < yMax;
+            public bool Contains(Vector2 v) => Contains(v.x, v.y);
+            public bool Overlaps(Box o) => o.xMax > xMin && o.xMin < xMax && o.yMax > yMin && o.yMin < yMax;
+        }
 
         /// <summary>Re-applies the rules when the set of drawn maps changed (a neighbour was placed).</summary>
         private static void CullIfChanged(MapRenderer main)
         {
             int sig = _ringVersion * 31 + (int)(main.dfkf & 0xFFFF);
-            if (sig == _culledSignature) return;
+            if (sig == _culledSignature && !_cullAgain) return;
             _culledSignature = sig;
             long t0 = Clock();
             Cull(main, null);
@@ -138,8 +155,139 @@ namespace JondoOpenWorld
             Spend("scenery", t0);
         }
 
+        private static long RuleSignature(LayerPieces l, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects,
+                                          List<List<(float x0, float x1)>> below, bool centre, bool[] fullGround)
+        {
+            unchecked
+            {
+                long h = 17;
+                void Add(long v) => h = h * 1000003 + v;
+                var o = maps[i].origin;
+                Add(_cropTall ? 1 : 0); Add(_trimGround ? 1 : 0); Add(_fadeTall ? 1 : 0); Add(_lightOnCentre ? 1 : 0); Add(centre ? 1 : 0);
+                Add((long)Math.Round(_tallRise)); Add((long)Math.Round(_overlayAlpha * 100)); Add((long)Math.Round(_overlaySize));
+                Add((long)Math.Round(_lightWidth)); Add((long)Math.Round(_veilWidth)); Add((long)Math.Round(_quadSize));
+                // The maps this layer's pieces reach, where they stand from this one (sorted: the order of the
+                // list changes). A map farther away than every piece of the layer cannot change its answer.
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                foreach (var b in l.Groups.Values)
+                {
+                    if (b.x0 < x0) x0 = b.x0; if (b.y0 < y0) y0 = b.y0;
+                    if (b.x1 > x1) x1 = b.x1; if (b.y1 > y1) y1 = b.y1;
+                }
+                var reach = new Box(Math.Min(x0, rects[i].xMin) - 16f, Math.Min(y0, rects[i].yMin) - 16f,
+                                            Math.Max(x1, rects[i].xMax) + 16f, Math.Max(y1, rects[i].yMax) + 16f);
+                var near = new List<long>();
+                for (int j = 0; j < rects.Count; j++)
+                {
+                    if (j == i || !rects[j].Overlaps(reach)) continue;
+                    float dx = rects[j].x - rects[i].x, dy = rects[j].y - rects[i].y;
+                    near.Add((((long)Math.Round(dx / 4f) << 20) ^ (long)Math.Round(dy / 4f)) * 2 + (fullGround[j] ? 1 : 0));
+                }
+                near.Sort();
+                foreach (var n in near) Add(n);
+                Add(-1);
+                foreach (var st in below[i].Select(st => ((long)Math.Round((st.x0 - o.x) / 4f) << 20) ^ (long)Math.Round((st.x1 - o.x) / 4f)).OrderBy(v => v)) Add(st);
+                Add(-2);
+                foreach (var (c, at) in l.Cuts.OrderBy(kv => kv.Key)) { Add(c); Add((long)Math.Round((at - o.y) / 4f)); }
+                return h;
+            }
+        }
+
+        /// <summary>
+        /// Cuts plain rectangles of ground back to a box (world): each corner is moved inside it and its texture
+        /// coordinate follows, read from the rectangle's own corners. A piece that is not a plain rectangle is
+        /// left as it is.
+        /// </summary>
+        private static bool _trimGround = true;
+        internal static readonly List<string> TrimNotes = new List<string>();
+        internal static int TrimsDone;
+
+        private static void TrimPieces(Vector3[] verts, Vector2[] uvs, int[] comp, Dictionary<int, (float x0, float y0, float x1, float y1)> trims, Vector3 at)
+        {
+            var of = new Dictionary<int, List<int>>();
+            for (int v = 0; v < verts.Length; v++)
+                if (trims.ContainsKey(comp[v])) { if (!of.TryGetValue(comp[v], out var list)) of[comp[v]] = list = new List<int>(6); list.Add(v); }
+            foreach (var (c, vs) in of)
+            {
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                foreach (int v in vs) { var q = verts[v]; x0 = Math.Min(x0, q.x); x1 = Math.Max(x1, q.x); y0 = Math.Min(y0, q.y); y1 = Math.Max(y1, q.y); }
+                if (x1 - x0 < 1f || y1 - y0 < 1f) continue;
+                // The ground's two triangles are often a couple of units apart at their corners.
+                float tol = Math.Max(3f, 0.005f * Math.Max(x1 - x0, y1 - y0));
+                int a = -1, bx = -1, by = -1;
+                bool plain = true;
+                foreach (int v in vs)
+                {
+                    var q = verts[v];
+                    bool left = Math.Abs(q.x - x0) < tol, right = Math.Abs(q.x - x1) < tol, low = Math.Abs(q.y - y0) < tol, high = Math.Abs(q.y - y1) < tol;
+                    if (!(left || right) || !(low || high)) { plain = false; break; }
+                    if (left && low) a = v; else if (right && low) bx = v; else if (left && high) by = v;
+                }
+                if (!plain || a < 0 || bx < 0 || by < 0)
+                {
+                    if (TrimNotes.Count < 20) TrimNotes.Add($"not plain: {vs.Count} verts " + string.Join(" ", vs.Select(v => $"{verts[v].x + at.x:0},{verts[v].y + at.y:0}")));
+                    continue;
+                }
+                TrimsDone++;
+                Vector2 u0 = uvs[a], du = uvs[bx], dv = uvs[by];
+                float dux = du.x - u0.x, duy = du.y - u0.y, dvx = dv.x - u0.x, dvy = dv.y - u0.y;
+                var t = trims[c];
+                float tx0 = t.x0 - at.x, tx1 = t.x1 - at.x, ty0 = t.y0 - at.y, ty1 = t.y1 - at.y;
+                foreach (int v in vs)
+                {
+                    var q = verts[v];
+                    q.x = Math.Min(Math.Max(q.x, tx0), tx1); q.y = Math.Min(Math.Max(q.y, ty0), ty1);
+                    float fx = (q.x - x0) / (x1 - x0), fy = (q.y - y0) / (y1 - y0);
+                    var uv = uvs[v]; uv.x = u0.x + fx * dux + fy * dvx; uv.y = u0.y + fx * duy + fy * dvy;
+                    verts[v] = q; uvs[v] = uv;
+                }
+            }
+        }
+
+        /// <summary>The materials taken from wholly hidden submeshes, per renderer, slot by slot.</summary>
+        private static readonly Dictionary<IntPtr, (MeshRenderer rend, Material[] taken)> Emptied =
+            new Dictionary<IntPtr, (MeshRenderer, Material[])>();
+
+        private static void EmptySubmeshes(MeshRenderer rend, MeshPieces p, HashSet<int> hide)
+        {
+            if (rend == null || p.SubStart == null) return;
+            var mats = rend.sharedMaterials;
+            Emptied.TryGetValue(rend.Pointer, out var e);
+            if (e.taken == null || e.rend == null || e.taken.Length != mats.Length) e = (rend, new Material[mats.Length]);
+            bool changed = false;
+            for (int s = 0; s + 1 < p.SubStart.Length && s < mats.Length; s++)
+            {
+                bool all = p.SubStart[s + 1] > p.SubStart[s];
+                for (int t = p.SubStart[s]; all && t < p.SubStart[s + 1]; t += 3)
+                    if (!hide.Contains(p.Comp[p.Tris[t]])) all = false;
+                if (all && mats[s] != null) { e.taken[s] = mats[s]; mats[s] = null; changed = true; }
+                else if (!all && mats[s] == null && e.taken[s] != null) { mats[s] = e.taken[s]; e.taken[s] = null; changed = true; }
+            }
+            if (!changed) return;
+            rend.sharedMaterials = mats;
+            Emptied[rend.Pointer] = e;
+        }
+
+        /// <summary>The material a slot had before it was emptied (for the cut copies, drawn in its place).</summary>
+        private static Material TakenMaterial(MeshRenderer rend, int sub) =>
+            Emptied.TryGetValue(rend.Pointer, out var e) && sub < e.taken.Length ? e.taken[sub] : null;
+
+        private static void GiveSubmeshesBack()
+        {
+            foreach (var (rend, taken) in Emptied.Values)
+            {
+                if (rend == null) continue;
+                var mats = rend.sharedMaterials;
+                bool changed = false;
+                for (int s = 0; s < mats.Length && s < taken.Length; s++)
+                    if (mats[s] == null && taken[s] != null) { mats[s] = taken[s]; changed = true; }
+                if (changed) rend.sharedMaterials = mats;
+            }
+            Emptied.Clear();
+        }
+
         /// <summary>The area a piece's box shares with a map's rectangle.</summary>
-        private static float Shared((float x0, float y0, float x1, float y1) b, Rect r) =>
+        private static float Shared((float x0, float y0, float x1, float y1) b, Box r) =>
             Math.Max(0f, Math.Min(b.x1, r.xMax) - Math.Max(b.x0, r.xMin)) * Math.Max(0f, Math.Min(b.y1, r.yMax) - Math.Max(b.y0, r.yMin));
 
         private static int _cullStamp;
@@ -147,11 +295,14 @@ namespace JondoOpenWorld
         internal static void Cull(MapRenderer main, StringBuilder sb)
         {
             _cullStamp++;
+            _alphaReadsLeft = sb != null ? int.MaxValue : AlphaReadsPerCull;
+            _cullAgain = false;
             TallNotes.Clear();
             var maps = new List<(MapRenderer r, Vector3 origin, bool centre)> { (main, main.gameObject.transform.position, true) };
             foreach (var (mapId, r) in ByMap)
                 if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf) maps.Add((r, Wanted[mapId], false));
             var rects = maps.Select(m => OwnRect(m.origin)).ToList();
+            int skipped = 0;
             int pieces = 0, margin = 0, light = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
             // First every layer's pieces, then the rules: a tall piece is measured against the map above.
             long t0 = Clock();
@@ -168,7 +319,7 @@ namespace JondoOpenWorld
                     string name = mf.gameObject.name;
                     var p = PiecesOf(mesh);
                     if (p.VertexCount == 0 || p.Tris.Length == 0) continue;
-                    var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = name.StartsWith("Layer_"), Foreground = name.StartsWith("MergedForeground") };
+                    var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = name.StartsWith("Layer_"), Foreground = name.StartsWith("MergedForeground"), Background = name.StartsWith("MergedBackground") };
                     // The boxes follow the mesh: where it was baked since they were read, and where its object stands.
                     var now = Baked.TryGetValue(mesh.Pointer, out var baked) ? baked.off : Vector3.zero;
                     var moved = now - p.Off;
@@ -203,6 +354,7 @@ namespace JondoOpenWorld
             // stretch the map above keeps its own sketches, from the edge up (Crop). Each side shows the game's
             // own picture and the two fade into each other at the edge.
             var below = maps.Select(_ => new List<(float x0, float x1)>()).ToList();     // per map, the stretches cut under it
+            long tTall = Clock();
             if (_cropTall)
                 foreach (var l in layers)
                 {
@@ -212,18 +364,47 @@ namespace JondoOpenWorld
                     foreach (var (c, b) in l.Groups)
                     {
                         float rise = b.y1 - line, width = b.x1 - b.x0;
-                        if (rise < _tallRise || width > _veilWidth || !rects[i].Contains(new Vector2((b.x0 + b.x1) / 2, b.y0))) continue;
+                        if (rise < _tallRise || width > _veilWidth || !rects[i].Contains((b.x0 + b.x1) / 2, b.y0)) continue;
                         int up = -1;
                         for (int j = 0; j < rects.Count && up < 0; j++)
-                            if (j != i && rects[j].Contains(new Vector2((b.x0 + b.x1) / 2, line + 10f))) up = j;
+                            if (j != i && rects[j].Contains((b.x0 + b.x1) / 2, line + 10f)) up = j;
                         if (up < 0) continue;
                         bool drawn = sketches[up].Any(s => SameBox(s, b));
-                        if (!drawn) { l.Cuts[c] = line; below[up].Add((b.x0, b.x1)); }
+                        if (!drawn)
+                        {
+                            l.Cuts[c] = _fadeTall ? WholeCut : line;
+                            if (!_fadeTall) below[up].Add((b.x0, b.x1));
+                        }
                         var o = maps[i].origin;
-                        TallNotes.Add($"map {maps[i].r.dfkf} x {b.x0 - o.x:0}..{b.x1 - o.x:0} rises {rise:0} {(drawn ? "whole" : "cut")}");
+                        TallNotes.Add($"map {maps[i].r.dfkf} x {b.x0 - o.x:0}..{b.x1 - o.x:0} rises {rise:0} {(drawn ? "whole" : _fadeTall ? "fades behind" : "cut")}");
                     }
                 }
+            Spend("cull.tall", tTall);
             var standing = layers.Where(l => l.Sortable).ToList();
+            // Which maps paint their whole rectangle with ground of their own: only towards those may a
+            // neighbour's ground be cut back, or the cut leaves holes where the margin was the only ground.
+            // A ground sheet counts only if it is painted all over and solid (a city's ground of isometric tiles
+            // ends in a zigzag at the edge and leaves the rest to the next map's margin).
+            var fullGround = new bool[maps.Count];
+            foreach (var l in layers)
+                if (l.Background && !fullGround[l.Map])
+                {
+                    var own = rects[l.Map];
+                    foreach (var (c, b) in l.Groups)
+                    {
+                        if (b.x0 > own.xMin + 2f || b.x1 < own.xMax - 2f || b.y0 > own.yMin + 2f || b.y1 < own.yMax - 2f) continue;
+                        if (_trimGround && !l.P.Cover.ContainsKey(c))
+                        {
+                            var uv = l.P.Uv ?? (OriginalUv.TryGetValue(l.Mesh.Pointer, out var ou) ? ou : null);
+                            if (uv == null) try { uv = (Vector2[])l.Mesh.uv; } catch { }
+                            if (uv != null && uv.Length == l.P.VertexCount) l.P.Alpha.Remove(c);
+                            if (uv == null || uv.Length != l.P.VertexCount ||
+                                !MeasureAlpha(l.P, l.Mf.GetComponent<MeshRenderer>(), uv, new HashSet<int> { c })) continue;
+                        }
+                        if (!l.P.Cover.TryGetValue(c, out float cover) || !l.P.Alpha.TryGetValue(c, out float solid)) continue;
+                        if (cover >= 0.97f && solid >= 0.9f) { fullGround[l.Map] = true; break; }
+                    }
+                }
             foreach (var l in layers)
             {
                 int i = l.Map;
@@ -231,18 +412,34 @@ namespace JondoOpenWorld
                 var mf = l.Mf; var mesh = l.Mesh; var p = l.P; var comp = p.Comp; var groups = l.Groups; var sizes = p.Sizes;
                 IntPtr key = mesh.Pointer;
                 meshes++;
+                // The rules read only this map's own rectangle, the maps next to it, the stretches cut under it
+                // and its tall pieces: when none of that changed (another map was placed farther away, or the
+                // world was recentred, which moves everything together), last time's answer stands. Running
+                // them on every layer of every drawn map at each new neighbour made the hitches.
+                long tSig = Clock();
+                long sig = RuleSignature(l, i, maps, rects, below, centre, fullGround);
+                if (p.RuleDone && p.RuleSig == sig)
+                {
+                    foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
+                    skipped++;
+                    Spend("cull.sig", tSig);
+                    continue;
+                }
+                Spend("cull.sig", tSig);
+                long tPieces = Clock();
+                p.RuleSig = sig; p.RuleDone = true;
                 var hide = new HashSet<int>();
                 var cuts = new List<(int piece, float at, bool above)>();
                 foreach (var (c, b) in groups)
                 {
                     pieces++;
                     // A standing piece belongs where its base stands; ground and overlays where their middle is.
-                    var anchor = sortable ? new Vector2((b.x0 + b.x1) / 2, b.y0) : new Vector2((b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2);
-                    bool outside = !rects[i].Contains(anchor);
+                    float ax = (b.x0 + b.x1) / 2, ay = sortable ? b.y0 : (b.y0 + b.y1) / 2;
+                    bool outside = !rects[i].Contains(ax, ay);
                     bool overOther = false;
                     if (outside)
                         for (int j = 0; j < rects.Count && !overOther; j++)
-                            if (j != i && rects[j].Contains(anchor)) overOther = true;
+                            if (j != i && rects[j].Contains(ax, ay)) overOther = true;
                     if (overOther)
                     {
                         // Over a stretch where the piece from below was cut, the sketch is this map's picture:
@@ -264,16 +461,18 @@ namespace JondoOpenWorld
                         for (int j = 0; j < rects.Count; j++) if (j != i) others += Shared(b, rects[j]);
                         if (others > own) { hide.Add(c); beyond++; continue; }
                     }
-                    // A veil of light or haze covers its whole map: wider than the foreground limit, or, among the
+                    // A veil of light or haze covers its whole map: wider (or taller: the dark frame some maps lay over
+                    // their edges reaches down over the next row) than the foreground limit, or, among the
                     // standing decor, wider than a map with its margins.
                     // A light layer can also be narrow and long: a plain quad (a full-rectangle sprite, as the
                     // translucent overlays are) that crosses into the next map and ends there in a straight edge.
                     float width = b.x1 - b.x0, height = b.y1 - b.y0;
                     bool quad = foreground && sizes[c] == 4 && Math.Max(width, height) > _quadSize;
-                    bool veil = (foreground && width > _lightWidth) || (sortable && width > _veilWidth) || quad;
+                    bool veil = (foreground && Math.Max(width, height) > _lightWidth) || (sortable && width > _veilWidth) || quad;
                     if (veil && (!centre || _lightOnCentre)) { hide.Add(c); light++; continue; }
                     if (l.Cuts.TryGetValue(c, out float cutAt)) cuts.Add((c, cutAt, false));
                 }
+                Spend("cull.pieces", tPieces);
                 Vector3[] whole = null;
                 Vector3[] Whole() => whole ??= Original.TryGetValue(key, out var w) ? w : (Vector3[])mesh.vertices;
                 Vector2[] WholeUv()
@@ -295,7 +494,11 @@ namespace JondoOpenWorld
                         {
                             if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
                             crop = MakeCrop(l, Whole(), WholeUv(), c, at, above);
-                            if (crop != null) { crop.CutMap = atMap; made++; }
+                            if (crop != null)
+                            {
+                                crop.CutMap = atMap; made++;
+                                if (at >= WholeCut) { crop.Tall = true; crop.Base = crop.Mesh.colors; }
+                            }
                         }
                         if (crop != null) crop.Stamp = _cullStamp;
                         if (above)
@@ -325,20 +528,52 @@ namespace JondoOpenWorld
                 if (unknown != null)
                 {
                     long t1 = Clock();
-                    MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown);
+                    // A layer whose textures have to wait is ruled again in a later cull, its overlays whole meanwhile.
+                    if (!MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown)) p.RuleDone = false;
                     foreach (int c in unknown)
                         if (p.Alpha.TryGetValue(c, out float alpha) && alpha < _overlayAlpha) { hide.Add(c); haze++; }
                     Spend("cull.alpha", t1);
                 }
-                if (p.Hidden == null ? hide.Count == 0 : p.Hidden.SetEquals(hide)) continue;
+                // The ground runs a little past its map on every side, and the next map paints its own ground there:
+                // where both are drawn, a translucent patch (water, shade) was blended twice and the strip showed
+                // the other map's version. A plain rectangle of ground is cut back to its own map on each side
+                // where a drawn map lies; elsewhere it keeps its margin.
+                var trims = new Dictionary<int, (float x0, float y0, float x1, float y1)>();
+                if (l.Background && _trimGround)
+                    foreach (var (c, b) in groups)
+                    {
+                        if (hide.Contains(c) || !sizes.TryGetValue(c, out int nv) || (nv != 4 && nv != 6)) continue;
+                        var own = rects[i];
+                        float t0x = b.x0, t0y = b.y0, t1x = b.x1, t1y = b.y1;
+                        for (int j = 0; j < rects.Count; j++)
+                        {
+                            if (j == i || !fullGround[j]) continue;
+                            var o = rects[j];
+                            bool rowsMeet = o.yMax > Math.Max(b.y0, own.yMin) + 1f && o.yMin < Math.Min(b.y1, own.yMax) - 1f;
+                            bool colsMeet = o.xMax > Math.Max(b.x0, own.xMin) + 1f && o.xMin < Math.Min(b.x1, own.xMax) - 1f;
+                            if (rowsMeet && b.x0 < own.xMin && o.xMax <= own.xMin + 1f && o.xMax > b.x0) t0x = Math.Max(t0x, own.xMin);
+                            if (rowsMeet && b.x1 > own.xMax && o.xMin >= own.xMax - 1f && o.xMin < b.x1) t1x = Math.Min(t1x, own.xMax);
+                            if (colsMeet && b.y0 < own.yMin && o.yMax <= own.yMin + 1f && o.yMax > b.y0) t0y = Math.Max(t0y, own.yMin);
+                            if (colsMeet && b.y1 > own.yMax && o.yMin >= own.yMax - 1f && o.yMin < b.y1) t1y = Math.Min(t1y, own.yMax);
+                        }
+                        if (t0x != b.x0 || t0y != b.y0 || t1x != b.x1 || t1y != b.y1) trims[c] = (t0x, t0y, t1x, t1y);
+                    }
+                bool sameTrims = (p.Trims?.Count ?? 0) == trims.Count && trims.All(kv => p.Trims.TryGetValue(kv.Key, out var w) && w == kv.Value);
+                if ((p.Hidden == null ? hide.Count == 0 : p.Hidden.SetEquals(hide)) && sameTrims) continue;
                 // Only a mesh whose hidden pieces changed is written again, from its whole vertices.
                 long t2 = Clock();
                 changed++;
                 var from = Whole();
                 var fromUv = WholeUv();
-                if (hide.Count == 0)
+                // A submesh with every piece hidden is still one draw call each frame: on a neighbour its material
+                // is taken away (nothing drawn, no call) and given back when a piece of it shows again.
+                if (!centre && (l.Sortable || l.Foreground || l.Background)) EmptySubmeshes(mf.GetComponent<MeshRenderer>(), p, hide);
+                if (hide.Count == 0 && (trims.Count == 0 || fromUv == null))
                 {
+                    p.Trims = null;
                     mesh.vertices = from;
+                    Wrote(mesh);
+                    try { mesh.RecalculateBounds(); } catch { }
                     if (fromUv != null) mesh.uv = fromUv;
                     Touched.Remove(key); Original.Remove(key); OriginalUv.Remove(key);
                     p.Hidden = null;
@@ -353,16 +588,27 @@ namespace JondoOpenWorld
                 // the same in every respect.
                 var verts = (Vector3[])from.Clone();
                 var uvs = fromUv != null ? (Vector2[])fromUv.Clone() : null;
+                // The point is the middle of the map's own rectangle, not the piece's own corner: a hidden piece
+                // beyond the map would stretch the mesh's bounds over the next maps, and Unity would draw the
+                // whole layer whenever any of that was on screen.
                 var first = new Dictionary<int, int>();
+                var layerAt = mf.transform.position;
+                float px = (rects[i].xMin + rects[i].xMax) / 2 - layerAt.x, py = (rects[i].yMin + rects[i].yMax) / 2 - layerAt.y;
                 for (int v = 0; v < verts.Length; v++)
                 {
                     int c = comp[v];
                     if (!hide.Contains(c)) continue;
                     if (!first.TryGetValue(c, out var f)) first[c] = f = v;
-                    verts[v] = verts[f];
+                    var pt = verts[f]; pt.x = px; pt.y = py;
+                    verts[v] = pt;
                     if (uvs != null) uvs[v] = uvs[f];
                 }
+                if (uvs != null && trims.Count > 0) TrimPieces(verts, uvs, comp, trims, layerAt);
+                p.Trims = uvs != null && trims.Count > 0 ? trims : null;
                 mesh.vertices = verts;
+                Wrote(mesh);
+                // Unity does not recompute the bounds for new vertices; stale ones keep the layer drawn off screen.
+                try { mesh.RecalculateBounds(); } catch { }
                 if (uvs != null) mesh.uv = uvs;
                 p.Hidden = hide;
                 Spend("cull.write", t2);
@@ -380,9 +626,10 @@ namespace JondoOpenWorld
             t0 = Clock();
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
-            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}";
+            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
+            if (sb != null) { sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
         internal static void Uncull()
@@ -391,10 +638,11 @@ namespace JondoOpenWorld
             foreach (var (ptr, mesh) in Touched)
             {
                 if (mesh == null) continue;
-                if (Original.TryGetValue(ptr, out var v)) mesh.vertices = v;
+                if (Original.TryGetValue(ptr, out var v)) { mesh.vertices = v; Wrote(mesh); }
                 if (OriginalUv.TryGetValue(ptr, out var u)) mesh.uv = u;
             }
-            foreach (var p in PieceCache.Values) p.Hidden = null;
+            foreach (var p in PieceCache.Values) { p.Hidden = null; p.Trims = null; p.RuleDone = false; }
+            GiveSubmeshesBack();
             Touched.Clear(); Original.Clear(); OriginalUv.Clear();
             foreach (var (ptr, rend) in QueueTouched)
                 if (rend != null && OriginalQueue.TryGetValue(ptr, out var q)) rend.material.renderQueue = q;

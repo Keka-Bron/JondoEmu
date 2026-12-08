@@ -130,10 +130,11 @@ namespace JondoOpenWorld
                     var applied = a.Placed ? a.Off : Vector3.zero;
                     // Not where it was left: the client put it on its path again in the current map's coordinates
                     // (nearer to its place without the offset), or it moved a step and carries the offset.
-                    if (a.Placed && (here - a.At).sqrMagnitude > 0.0001f && (here - (a.At - a.Off)).sqrMagnitude < (here - a.At).sqrMagnitude)
+                    float moved = a.Placed ? Dist2(here, a.At) : 0f;
+                    if (a.Placed && moved > 0.0001f && Dist2(here, a.At.x - a.Off.x, a.At.y - a.Off.y, a.At.z - a.Off.z) < moved)
                         applied = Vector3.zero;
-                    var delta = want - applied;
-                    if (delta.sqrMagnitude > 0.0001f) { here += delta; c.position = here; }
+                    float dx = want.x - applied.x, dy = want.y - applied.y, dz = want.z - applied.z;
+                    if (dx * dx + dy * dy + dz * dz > 0.0001f) { here.x += dx; here.y += dy; here.z += dz; c.position = here; }
                     a.Off = want; a.At = here; a.Placed = true;
                     // Its parts come and go (an aura, a mount, a quest mark): the order is given again now and then.
                     int order = drawn && _depthByRow ? -CellOf(want).y * 10 : 0;

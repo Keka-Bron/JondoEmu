@@ -29,7 +29,7 @@ namespace JondoOpenWorld
         private sealed class MapOrder
         {
             public IntPtr Mesh;             // the sortable mesh the keys were read from
-            public int Culled;              // and the cull it had then
+            public int Culled;              // and how many times the mod had written that mesh then
             public int[] Keys;              // per submesh, the cell of its first piece
             public int[] Rows;              // the same as rows that never go back (the pieces are stored back to front)
             public long Signature;
@@ -117,13 +117,13 @@ namespace JondoOpenWorld
             var rend = r.dfkk;
             if (mesh == null || rend == null || !mesh.isReadable || !Wanted.TryGetValue(mapId, out var off)) return;
             if (!Orders.TryGetValue(mapId, out var order)) Orders[mapId] = order = new MapOrder();
-            bool fresh = order.Keys == null || order.Mesh != mesh.Pointer || order.Keys.Length != mesh.subMeshCount || order.Culled != _culledSignature;
+            bool fresh = order.Keys == null || order.Mesh != mesh.Pointer || order.Keys.Length != mesh.subMeshCount || order.Culled != WritesOf(mesh);
             if (fresh)
             {
                 order.Keys = PieceKeys(mesh);
                 order.Rows = NeverBack(order.Keys.Select(k => k / 64).ToArray());
                 order.Mesh = mesh.Pointer;
-                order.Culled = _culledSignature;
+                order.Culled = WritesOf(mesh);
             }
             GatherActors(mapId, r, off);
             // Maps side by side are told apart by queue alone, so every map of a row counts on one scale: by rows
@@ -284,15 +284,15 @@ namespace JondoOpenWorld
         /// <summary>A place's rank in the client's order of cells, row after row; it holds beyond the map's own cells too.</summary>
         private static int SortKey(float x, float y)
         {
-            int row = Mathf.RoundToInt((483.75f - y) / 21.5f);
-            int col = Mathf.RoundToInt((x + 580.5f - (row & 1) * 43f) / 86f);
+            int row = (int)Math.Round((483.75f - y) / 21.5f);
+            int col = (int)Math.Round((x + 580.5f - (row & 1) * 43f) / 86f);
             return row * 64 + Math.Max(0, Math.Min(63, col + 24));
         }
 
         private static int GameCellAt(float x, float y)
         {
-            int row = Mathf.RoundToInt((483.75f - y) / 21.5f);
-            int col = Mathf.RoundToInt((x + 580.5f - (row & 1) * 43f) / 86f);
+            int row = (int)Math.Round((483.75f - y) / 21.5f);
+            int col = (int)Math.Round((x + 580.5f - (row & 1) * 43f) / 86f);
             return row * 14 + col;
         }
 

@@ -184,6 +184,7 @@ namespace JondoOpenWorld
             ActorTick(); Spend("late.actors", t0);
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1);
+            AnimWatchTick();
             t1 = Clock(); CameraTick(); Spend("late.camera", t1);
             WatchTick();
             Spend("late", t0);
@@ -480,6 +481,15 @@ namespace JondoOpenWorld
                     }
                     break;
                 }
+                case "animwatch":
+                    AnimWatch(a, sb);
+                    break;
+                case "behind":
+                    sb.Append(Behind());
+                    break;
+                case "cursor":
+                    sb.AppendLine(CursorState());
+                    break;
                 case "actors":
                     if (a.Length > 1) SetLiveActors(a[1] == "1");
                     sb.AppendLine(ActorStats());
@@ -509,6 +519,7 @@ namespace JondoOpenWorld
                     break;
                 case "perf":
                     if (a.Length > 1) _slowMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine(FrameStats());
                     sb.AppendLine($"slow frames (over {_slowMs} ms): {SlowFrames.Count}");
                     foreach (var line in SlowFrames) sb.AppendLine(line);
                     SlowFrames.Clear();
@@ -523,6 +534,23 @@ namespace JondoOpenWorld
                 }
                 case "meshes":
                     MeshCount(sb);
+                    break;
+                case "matstats":
+                    MatStats(a, sb);
+                    break;
+                case "batch":
+                    BatchEstimate(sb);
+                    break;
+                case "fps":
+                    if (a.Length > 1) Application.targetFrameRate = int.Parse(a[1]);
+                    if (a.Length > 2) QualitySettings.vSyncCount = int.Parse(a[2]);
+                    sb.AppendLine($"targetFrameRate {Application.targetFrameRate} vSyncCount {QualitySettings.vSyncCount} refresh {Screen.currentResolution.refreshRate}");
+                    break;
+                case "rends":
+                    RendSwitch(a, sb);
+                    break;
+                case "draws":
+                    Draws(sb);
                     break;
                 case "volume":
                     Volumes(sb);

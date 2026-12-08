@@ -83,6 +83,8 @@ namespace JondoOpenWorld
             // the player leaves is drawn by its shadow from now on (shown already if the client's load began).
             if (_keepShadow && ShowShadow(_centerId) && _adoptObjects)
                 try { AdoptObjects(_centerId, ByMap[_centerId]); } catch (Exception ex) { LastShadowError = "adopt: " + ex.Message; }
+            Spend("recentre.adopt", t0);
+            long tr = Clock();
             _ringVersion++;
             ExtraIds.Remove(newId); CsrSeen.Remove(newId);   // its "map rendered" event now belongs to the client
             var newList = Pending.Where(id => id != newId).ToList();
@@ -93,9 +95,9 @@ namespace JondoOpenWorld
                 var off = Wanted[mapId] - shift;
                 var (cx, cy) = CellOf(off);
                 if (mapId != newId && Math.Max(Math.Abs(cx), Math.Abs(cy)) > (_byView ? 4 : KeepRadius) && mapId != _loadingId)
-                { DestroyExtra(mapId); continue; }
+                { long td = Clock(); DestroyExtra(mapId); Spend("recentre.drop", td); continue; }
                 Wanted[mapId] = off;
-                if (ByMap.TryGetValue(mapId, out var r) && r != null && Placed.Contains(r.Pointer)) Place(r, off);
+                if (ByMap.TryGetValue(mapId, out var r) && r != null && Placed.Contains(r.Pointer)) { long tp = Clock(); Place(r, off); Spend("recentre.place", tp); }
             }
             _handoffId = ByMap.ContainsKey(newId) ? newId : 0;
             if (_goal.HasValue) _goal = _goal.Value - shift;
@@ -108,8 +110,12 @@ namespace JondoOpenWorld
             _camAt -= (Vector2)shift;
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
+            tr = Clock();
             AlignRoots();
+            Spend("recentre.align", tr);
+            tr = Clock();
             Scenery(null);
+            Spend("recentre.scenery", tr);
             Spend("recentre", t0);
             MelonLogger.Msg($"[OpenWorld] recentre on {newId}, kept {ByMap.Count} maps");
         }
@@ -367,11 +373,10 @@ namespace JondoOpenWorld
                 var target = _lookAt.HasValue ? new Vector3(_lookAt.Value.x, _lookAt.Value.y, cpos.z)      // console "look": a fixed point
                            : pl != null ? new Vector3(_lastPlayer.x, _lastPlayer.y, cpos.z) : cpos;
                 var next = Vector3.Lerp(cpos, target, k);
-                float limit = ZoomLimit(next, cams[0].aspect);
-                float want = Math.Min(_zoom, limit);
-                // The zoom gives way to an undrawn map gently, and comes back more gently still: a view that
-                // pumps at every map change is worse than a dark corner for a moment.
-                _zoomNow = _zoomNow <= 0 ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp((want < _zoomNow ? -3f : -1.5f) * dt));
+                // The zoom is the player's: the wheel sets it and nothing else moves it. Giving way to maps not
+                // drawn yet made the camera rise and fall on its own as the neighbours loaded and dropped.
+                float want = _zoom;
+                _zoomNow = _zoomNow <= 0 ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp(-8f * dt));
                 HideTransition();
                 foreach (var cam in cams)
                 {
@@ -396,31 +401,6 @@ namespace JondoOpenWorld
             }
             foreach (var r in _transition)
                 if (r.enabled) r.enabled = false;
-        }
-
-        /// <summary>The largest ortho size whose view covers only drawn maps (or cells where no map exists).</summary>
-        private static float ZoomLimit(Vector3 c, float aspect)
-        {
-            var covered = new HashSet<(int, int)>(Empty) { (0, 0) };
-            foreach (var (mapId, r) in ByMap)
-                if (r != null && Placed.Contains(r.Pointer)) covered.Add(CellOf(Wanted[mapId]));
-            bool Fits(float h)
-            {
-                var a = CellAt(c.x - h * aspect, c.y - h);
-                var b = CellAt(c.x + h * aspect, c.y + h);
-                for (int x = a.x; x <= b.x; x++)
-                    for (int y = a.y; y <= b.y; y++)
-                        if (!covered.Contains((x, y))) return false;
-                return true;
-            }
-            float lo = MinZoom, hi = MaxZoom;
-            if (!Fits(lo)) return lo;
-            for (int i = 0; i < 12; i++)
-            {
-                float mid = (lo + hi) / 2;
-                if (Fits(mid)) lo = mid; else hi = mid;
-            }
-            return lo;
         }
     }
 }
