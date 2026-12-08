@@ -374,6 +374,44 @@ namespace Jondo.Unity.Server.Network
             });
         }
 
+        /// <summary>
+        /// { at } or { reset }: the server's clock (QuestCriterion.Clock, which Almanax.Clock, the
+        /// hour «SH»/«Sh», the date «Sd»/«SG»/«SD», the almanax day «Ad», the yearly events «Sc» and
+        /// the world events «WE» all read) moved to «at», a Paris local time such as
+        /// "2026-12-16T19:05:00", and left ticking from there; «reset» puts it back on the real
+        /// time. Never saved: a restart resets it too. Answers the clock's Paris time and the shift.
+        /// </summary>
+        private static Respuesta TestClock(string cuerpo)
+        {
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(cuerpo.Length == 0 ? "{}" : cuerpo);
+                var root = doc.RootElement;
+                if (root.TryGetProperty("reset", out var reset) && reset.ValueKind == System.Text.Json.JsonValueKind.True)
+                    Jondo.Unity.World.Quests.QuestCriterion.ClockShift = TimeSpan.Zero;
+                else if (root.TryGetProperty("at", out var at))
+                {
+                    if (!DateTime.TryParse(at.GetString(), CultureInfo.InvariantCulture, DateTimeStyles.None, out var paris))
+                        return Mal(400, "at: a Paris local time, yyyy-MM-ddTHH:mm:ss");
+                    Jondo.Unity.World.Quests.QuestCriterion.ShiftClockTo(paris);
+                }
+            }
+            catch (Exception ex) when (ex is System.Text.Json.JsonException or InvalidOperationException or ArgumentException)
+            {
+                return Mal(400, ex.Message);
+            }
+            var shift = Jondo.Unity.World.Quests.QuestCriterion.ClockShift;
+            var now = Jondo.Unity.World.Quests.QuestCriterion.OnParisClock(Managers.Almanax.Clock());
+            Console.WriteLine($"[Clock] Test: the server's clock reads {now:yyyy-MM-dd HH:mm:ss} Paris (shift {(long)shift.TotalSeconds} s).");
+            return Bien(new
+            {
+                paris = now.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                shiftSeconds = (long)Math.Round(shift.TotalSeconds),
+                shifted = shift != TimeSpan.Zero,
+                almanaxDay = Managers.Almanax.Today()?.Id,
+            });
+        }
+
         /// <summary>«on» false lets the event go back to its dates; anything else holds it open.</summary>
         private static bool HeldOpen(string cuerpo)
         {

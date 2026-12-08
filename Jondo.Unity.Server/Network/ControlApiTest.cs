@@ -128,6 +128,7 @@ namespace Jondo.Unity.Server.Network
                 "unalter" => TestLoseAlteration(cuerpo),
                 "season" => TestSeason(cuerpo),
                 "events" => TestEvents(cuerpo),
+                "clock" => TestClock(cuerpo),
                 "reload" => TestReload(),
                 // A slot played without the Dofus client, and the console (ControlApiHeadless.cs).
                 "headless" => TestHeadless(cuerpo),

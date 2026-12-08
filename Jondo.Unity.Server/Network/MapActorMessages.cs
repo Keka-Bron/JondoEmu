@@ -119,7 +119,7 @@ internal static class MapActorMessages
     internal static ActorPositionInformation Npc(Npcs.Spawn npc, long mapId, ref Resolver? resolver)
     {
         var variant = npc.Variants.Count > 1
-            ? Npcs.VariantFor(npc, resolver ??= WorldEvents.Answering(GuildRaidManager.ResolverFor(GameState.CharacterId), DateTimeOffset.UtcNow))
+            ? Npcs.VariantFor(npc, resolver ??= WorldEvents.Answering(GuildRaidManager.ResolverFor(GameState.CharacterId), new DateTimeOffset(Almanax.Clock())))
             : null;
         var look = NpcLook(variant?.Bones ?? npc.Bones, variant?.Skins ?? npc.Skins, variant?.Colors ?? npc.Colors, variant?.Scales ?? npc.Scales);
         var offered = Quests.OfferedRightNowBy(npc.NpcId, mapId).ToArray();

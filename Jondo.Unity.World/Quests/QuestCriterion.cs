@@ -270,7 +270,46 @@ namespace Jondo.Unity.World.Quests
         /// the seasonal events read it through <c>Almanax.Clock</c>, which forwards here, so a test
         /// that sets the hour sets it for every criterion at once.
         /// </summary>
-        public static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+        /// <remarks>
+        /// The default clock is the real one moved by <see cref="ClockShift"/>, so the test harness
+        /// can play a quest that waits for 19:00 or the 16th of the month at any time of day.
+        /// </remarks>
+        public static Func<DateTime> Clock { get; set; } = () => DateTime.UtcNow.AddTicks(System.Threading.Interlocked.Read(ref _shiftTicks)).ToLocalTime();
+
+        private static long _shiftTicks;
+
+        /// <summary>
+        /// How far the server's default <see cref="Clock"/> runs ahead of (or behind) the real one.
+        /// Zero unless the test harness moved it; process-wide, never saved, so a restart resets it.
+        /// The shifted clock keeps ticking.
+        /// </summary>
+        public static TimeSpan ClockShift
+        {
+            get => TimeSpan.FromTicks(System.Threading.Interlocked.Read(ref _shiftTicks));
+            set => System.Threading.Interlocked.Exchange(ref _shiftTicks, value.Ticks);
+        }
+
+        /// <summary>
+        /// Moves the default clock so that it reads <paramref name="parisTime"/> on Paris's clock
+        /// now, and keeps ticking from there. Throws <see cref="ArgumentException"/> for an hour
+        /// Paris skips when the clocks go forward.
+        /// </summary>
+        public static void ShiftClockTo(DateTime parisTime)
+        {
+            var utc = TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(parisTime, DateTimeKind.Unspecified), Paris);
+            ClockShift = utc - DateTime.UtcNow;
+        }
+
+        /// <summary>
+        /// <paramref name="moment"/> on Paris's clock: UTC and local instants converted, unspecified
+        /// ones taken as already on it (see <see cref="ServerHour"/>).
+        /// </summary>
+        public static DateTime OnParisClock(DateTime moment) => moment.Kind switch
+        {
+            DateTimeKind.Utc => TimeZoneInfo.ConvertTimeFromUtc(moment, Paris),
+            DateTimeKind.Local => TimeZoneInfo.ConvertTime(new DateTimeOffset(moment), Paris).DateTime,
+            _ => moment,
+        };
 
         private static readonly TimeZoneInfo Paris = FindParis();
 
@@ -291,12 +330,7 @@ namespace Jondo.Unity.World.Quests
         /// already on Paris's clock so tests constructing plain <see cref="DateTime"/> values do not
         /// depend on the host machine's timezone.
         /// </summary>
-        public static int ServerHour(DateTime moment) => moment.Kind switch
-        {
-            DateTimeKind.Utc => TimeZoneInfo.ConvertTimeFromUtc(moment, Paris).Hour,
-            DateTimeKind.Local => TimeZoneInfo.ConvertTime(new DateTimeOffset(moment), Paris).Hour,
-            _ => moment.Hour,
-        };
+        public static int ServerHour(DateTime moment) => OnParisClock(moment).Hour;
 
         public static bool Understands(string op) => op switch
         {
