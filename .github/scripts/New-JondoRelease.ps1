@@ -84,6 +84,16 @@ if ($BundleServerMods) {
             $assets["mods/$id/$($file.Name)"] = "server-mod-$Platform-$id-$($file.Name)"
         }
     }
+    # Optional client mods: loose DLLs the server owner turns on from the Mods page.
+    foreach ($path in @('JondoOpenWorld/JondoOpenWorld.dll')) {
+        $source = Join-Path $root $path
+        if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {
+            throw "Missing built client DLL: $path. Run Build-ClientMods.ps1 before packaging."
+        }
+        $name = Split-Path -Leaf $path
+        Copy-Item -LiteralPath $source -Destination (Join-Path $mods $name)
+        $assets["mods/$name"] = "client-mod-$Platform-$name"
+    }
 }
 
 # The manifest.

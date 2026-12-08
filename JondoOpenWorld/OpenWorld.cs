@@ -1,0 +1,700 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using MelonLoader;
+using UnityEngine;
+using Il2CppCore.Rendering;
+
+[assembly: MelonInfo(typeof(JondoOpenWorld.OpenWorldMod), "JondoOpenWorld", "1.0.0", "Jondo")]
+[assembly: MelonGame("Ankama", "Dofus")]
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// Open world: the maps around the current one are drawn too, with their live actors when the server
+    /// sends them, and the camera zooms out. Off by default (Mode 0); Ctrl+F9 in game cycles the modes.
+    /// A debug console reads commands from cmd2_&lt;pid&gt;.txt (one per line) and answers in out2_&lt;pid&gt;.txt,
+    /// both in JONDO_OPENWORLD_DIR or else UserData\JondoOpenWorld.
+    /// </summary>
+    public partial class OpenWorldMod : MelonMod
+    {
+        private static readonly string Dir = Environment.GetEnvironmentVariable("JONDO_OPENWORLD_DIR") is { Length: > 0 } dir
+            ? dir : Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "JondoOpenWorld");
+        private static readonly List<MapRenderer> Extra = new List<MapRenderer>();
+        private static int _frame;
+        private string _cmd, _out;
+
+        // LoadMap sends cxi ("a map starts loading"); its listeners egz/eij reset the world services
+        // (gaq.Reset), which drops the session. While an extra renderer starts loading, they are skipped.
+        private static bool _suppress;
+        private static int _suppressUntil;
+        private static readonly List<string> Patched = new List<string>();
+
+        // Two maps side by side hold the same animated element in their margins, under the same id. The entity
+        // registry refuses the second one with an exception that ends the neighbour's whole load: the map never
+        // draws (a black hole in the world) and the client is left waiting for it, with the end of every walk held
+        // back until the next map loads (no map change at a border). The second copy is simply not registered.
+        public static int DuplicateEntities;
+        internal static readonly List<string> Listeners = new List<string>();
+        internal static readonly List<string> RefusedNames = new List<string>();
+        public static Exception SwallowDuplicateEntity(Exception __exception, object[] __args)
+        {
+            if (__exception == null || _mode == 0 || ByMap.Count == 0) return __exception;
+            DuplicateEntities++;
+            try
+            {
+                string name = "?";
+                if (__args != null && __args.Length > 0 && __args[0] is Il2CppCore.Rendering.Entity.Entity e)
+                {
+                    var sprite = ((Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)e.dgda)?.TryCast<Component>();
+                    if (sprite != null) name = sprite.gameObject.name + "@" + sprite.transform.root.name;
+                }
+                RefusedNames.Add(name);
+                if (RefusedNames.Count > 24) RefusedNames.RemoveAt(0);
+            }
+            catch { }
+            return null;
+        }
+
+        public static string SkippedWhileLoading = "";
+        private static readonly Dictionary<string, int> SkippedCalls = new Dictionary<string, int>();
+        public static bool SkipWhileExtraLoads(System.Reflection.MethodBase __originalMethod)
+        {
+            if (!_suppress && _stepExtra == IntPtr.Zero) return true;
+            string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
+            SkippedCalls.TryGetValue(n, out int c);
+            SkippedCalls[n] = c + 1;
+            SkippedWhileLoading = string.Join(" ", SkippedCalls.Select(kv => kv.Key + ":" + kv.Value));
+            return false;
+        }
+
+        // A neighbour's "map rendered" event (csr) must not reach the game, or ebu sends ContextReadyRequest for that
+        // map and the server releases the session. Only that one event: the id stays here from the neighbour's load
+        // until its event has gone by. Later the client may load the same map as its own (the player walks into it,
+        // and it is in memory, so it renders at once): that event must pass, or the server waits for ever for the
+        // client and the new map has no characters at all.
+        private static readonly HashSet<long> ExtraIds = new HashSet<long>();
+        private static readonly Dictionary<long, int> CsrSeen = new Dictionary<long, int>();
+        public static int SkippedCsr;
+        public static bool SkipExtraCsr(object[] __args)
+        {
+            if (__args.Length == 0 || !(__args[0] is Il2Cpp.csr e)) return true;
+            long id = e.dhgj;
+            if (!ExtraIds.Contains(id)) return true;
+            if (!CsrSeen.TryGetValue(id, out int seen)) CsrSeen[id] = seen = _frame;
+            if (_frame <= seen + 2) { SkippedCsr++; return false; }
+            ExtraIds.Remove(id); CsrSeen.Remove(id);
+            return true;
+        }
+
+        /// <summary>The neighbours whose event went by are no longer awaited.</summary>
+        private static void ExpireCsr()
+        {
+            foreach (var (id, seen) in CsrSeen.ToList())
+                if (_frame > seen + 2) { ExtraIds.Remove(id); CsrSeen.Remove(id); }
+        }
+
+        public override void OnInitializeMelon()
+        {
+            int pid = Environment.ProcessId;
+            _cmd = Path.Combine(Dir, $"cmd2_{pid}.txt");
+            _out = Path.Combine(Dir, $"out2_{pid}.txt");
+            _harmony = HarmonyInstance;
+            LoadPreferences();
+            PatchDisplayables(HarmonyInstance);
+            PatchBorders(HarmonyInstance);
+            PatchLoads(HarmonyInstance);
+            try { PatchPilot(); Patched.Add("pilot"); } catch (Exception ex) { Patched.Add("pilot:" + ex.Message); }
+            try
+            {
+                var fin = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SwallowDuplicateEntity)));
+                foreach (var m in typeof(Il2Cpp.ehb).GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                    if (m.Name == "xtj") { HarmonyInstance.Patch(m, finalizer: fin); Patched.Add("duplicate:" + m.Name + ":" + m.ReturnType.Name); }
+            }
+            catch (Exception ex) { Patched.Add("duplicate:" + ex.Message); }
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipWhileExtraLoads)));
+            var csrPrefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipExtraCsr)));
+            Type[] coreTypes;
+            try { coreTypes = typeof(Il2Cpp.csr).Assembly.GetTypes(); }
+            catch (System.Reflection.ReflectionTypeLoadException e) { coreTypes = e.Types.Where(x => x != null).ToArray(); }
+            foreach (var t in coreTypes)
+                foreach (var m in t.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
+                                               System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                {
+                    var ps = m.GetParameters();
+                    // Who listens to the other events a map load posts (listed only).
+                    if (ps.Length == 1 && (ps[0].ParameterType == typeof(Il2Cpp.csw) || ps[0].ParameterType == typeof(Il2Cpp.cvk) ||
+                                           ps[0].ParameterType == typeof(Il2Cpp.coc) || ps[0].ParameterType == typeof(Il2Cpp.cxi)))
+                        Listeners.Add(ps[0].ParameterType.Name + ":" + t.FullName + "." + m.Name);
+                    if (ps.Length != 1 || ps[0].ParameterType != typeof(Il2Cpp.csr)) continue;
+                    try { HarmonyInstance.Patch(m, prefix: csrPrefix); Patched.Add("csr:" + t.Name + "." + m.Name); }
+                    catch (Exception ex) { Patched.Add("csr:" + t.Name + "." + m.Name + ":" + ex.GetType().Name); }
+                }
+            foreach (var (type, names) in new[] { (typeof(Il2Cpp.egz), new[] { "omr", "xsh", "lia", "jpm", "hft" }),
+                                                   (typeof(Il2Cpp.eij), new[] { "gnp", "yix" }) })
+                foreach (var name in names)
+                {
+                    var m = type.GetMethod(name);
+                    if (m == null) { Patched.Add(name + ":missing"); continue; }
+                    try { HarmonyInstance.Patch(m, prefix: prefix); Patched.Add(name); }
+                    catch (Exception ex) { Patched.Add(name + ":" + ex.GetType().Name); }
+                }
+        }
+
+        public override void OnUpdate()
+        {
+            PerfFrame();
+            TraceCameraEarly();
+            if (_suppress && _frame >= _suppressUntil) _suppress = false;
+            long t0 = Clock();
+            PanoramaTick();
+            Spend("tick", t0);
+            PurgeBuried();
+            if (++_frame % 20 != 0 || !File.Exists(_cmd)) return;
+            string[] lines;
+            try { lines = File.ReadAllLines(_cmd); File.Delete(_cmd); }
+            catch { return; }
+            var sb = new StringBuilder();
+            foreach (var line in lines.Where(l => l.Trim().Length > 0))
+            {
+                sb.AppendLine("> " + line);
+                try { Run(line.Trim().Split(' ', StringSplitOptions.RemoveEmptyEntries), sb); }
+                catch (Exception ex) { sb.AppendLine("ERROR " + ex); }
+            }
+            File.AppendAllText(_out, sb.ToString());
+        }
+
+        private static MapRenderer _main;
+        private static MapRenderer Main()
+        {
+            if (_main != null && !ExtraPtrs.Contains(_main.Pointer)) return _main;
+            _main = null;
+            foreach (var r in UnityEngine.Object.FindObjectsOfType<MapRenderer>())
+                if (!Extra.Any(e => e.Pointer == r.Pointer)) return _main = r;
+            return null;
+        }
+
+        public override void OnLateUpdate()
+        {
+            WatchTick();
+            long t0 = Clock();
+            ActorTick(); Spend("late.actors", t0);
+            long t1 = Clock(); OrderTick(); Spend("late.order", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1);
+            t1 = Clock(); CameraTick(); Spend("late.camera", t1);
+            WatchTick();
+            Spend("late", t0);
+        }
+
+        private static bool _resetsPatched;
+        private static HarmonyLib.Harmony _harmony;
+
+        /// <summary>
+        /// LoadMap starts by clearing the services it was given: evl.yyv on dfjq and dfjr,
+        /// MapDisplayService.ven (ezm slot 14) on dfjt, and gaq.Reset on dfjl and dfjm. They are the main
+        /// map's own services, so for an extra renderer those calls are skipped while it starts loading.
+        /// </summary>
+        private static void PatchResets(MapRenderer main, StringBuilder sb)
+        {
+            if (_resetsPatched) return;
+            _resetsPatched = true;
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipResetOfExtra)));
+            var targets = new (string field, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase obj, string method)[]
+            {
+                ("dfjq", main.dfjq, "yyv"), ("dfjr", main.dfjr, "yyv"), ("dfjt", main.dfjt, "ven"),
+                ("dfjl", main.dfjl, "Reset"), ("dfjm", main.dfjm, "Reset"),
+            };
+            var assemblies = AppDomain.CurrentDomain.GetAssemblies().Where(x => x.GetName().Name.StartsWith("Il2Cpp")).ToArray();
+            foreach (var (field, obj, method) in targets)
+            {
+                string cls = obj == null ? "null" : Il2CppInterop.Runtime.IL2CPP.il2cpp_class_get_name(
+                    Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(obj.Pointer)) is var p && p != IntPtr.Zero
+                        ? System.Runtime.InteropServices.Marshal.PtrToStringAnsi(p) : "?";
+                Type t = null;
+                foreach (var asm in assemblies)
+                {
+                    Type[] types;
+                    try { types = asm.GetTypes(); }
+                    catch (System.Reflection.ReflectionTypeLoadException e) { types = e.Types.Where(x => x != null).ToArray(); }
+                    t = types.FirstOrDefault(x => x.Name == cls && x.GetMethods().Any(mm => mm.Name == method || mm.Name.EndsWith("_" + method)));
+                    if (t != null) break;
+                }
+                var m = t?.GetMethods().FirstOrDefault(mm => mm.Name == method) ?? t?.GetMethods().FirstOrDefault(mm => mm.Name.EndsWith("_" + method));
+                string state;
+                if (m == null) state = "method not found";
+                else
+                {
+                    try { _harmony.Patch(m, prefix: prefix); state = "patched " + t.FullName + "." + method; }
+                    catch (Exception ex) { state = ex.GetType().Name + " " + ex.Message; }
+                }
+                sb.AppendLine($"reset {field} runtime={cls}: {state}");
+            }
+        }
+
+        private static string V(Vector3 v) => $"({v.x:0.###},{v.y:0.###},{v.z:0.###})";
+
+        private static void Describe(MapRenderer r, StringBuilder sb, string tag)
+        {
+            var go = r.gameObject;
+            sb.AppendLine($"{tag} '{go.name}' pos={V(go.transform.position)} parent={(go.transform.parent ? go.transform.parent.name : "-")} " +
+                          $"mapId={r.dfkf} rendered={r.currentMapRendered} active={go.activeInHierarchy}");
+            foreach (var (name, g) in new[] { ("dfkh", r.dfkh), ("dfkn", r.dfkn) })
+                if (g != null)
+                    sb.AppendLine($"   {name} '{g.name}' pos={V(g.transform.position)} parent={(g.transform.parent ? g.transform.parent.name : "-")} children={g.transform.childCount}");
+            var mr = r.dfkk;
+            if (mr != null) sb.AppendLine($"   meshRenderer '{mr.gameObject.name}' bounds c={V(mr.bounds.center)} size={V(mr.bounds.size)} enabled={mr.enabled}");
+        }
+
+        private static void Run(string[] a, StringBuilder sb)
+        {
+            switch (a[0])
+            {
+                case "list":
+                {
+                    var main = Main();
+                    sb.AppendLine("patched: " + string.Join(",", Patched)); sb.AppendLine("skippedCsr=" + SkippedCsr);
+                    if (main != null) Describe(main, sb, "main");
+                    for (int i = 0; i < Extra.Count; i++) Describe(Extra[i], sb, $"extra{i}");
+                    foreach (var cam in Camera.allCameras)
+                        sb.AppendLine($"camera '{cam.name}' pos={V(cam.transform.position)} ortho={cam.orthographic} size={cam.orthographicSize} " +
+                                      $"aspect={cam.aspect:0.###} depth={cam.depth} mask={cam.cullingMask} clear={cam.clearFlags}");
+                    try
+                    {
+                        var oxg = typeof(Il2Cpp.oh).GetMethod("oxg");
+                        foreach (int c in new[] { 0, 1, 13, 14, 546, 559 })
+                            sb.AppendLine($"cell {c} -> {oxg?.Invoke(null, new object[] { c })}");
+                    }
+                    catch (Exception ex) { sb.AppendLine("cells: " + ex.Message); }
+                    break;
+                }
+                case "load":
+                {
+                    var main = Main() ?? throw new InvalidOperationException("no MapRenderer");
+                    long mapId = long.Parse(a[1]);
+                    var go = new GameObject($"OpenWorld Map Renderer {mapId}");
+                    var r = go.AddComponent<MapRenderer>();
+                    r.qcu(main.dfjh, main.dfji, main.dfjj, main.dfjk, main.dfjl, main.dfjn, main.dfjo, main.dfjp, main.dfjq,
+                          main.dfjr, main.dfjt, main.dfjy, main.dfjs, main.dfjz, main.dfka, main.dfju, main.dfjx, main.dfjv,
+                          main.dfjw, main.dfkb, main.dfjm);
+                    Extra.Add(r);
+                    PatchResets(main, sb);
+                    // The game preloads the metadata (MapDisplayService.ved -> qdg) and LoadMap waits for it.
+                    r.qdg(mapId);
+                    ExtraIds.Add(mapId);
+                    _suppress = true; _suppressUntil = _frame + 3;
+                    r.qdh(mapId);
+                    sb.AppendLine($"extra{Extra.Count - 1} loading {mapId}");
+                    break;
+                }
+                case "cull":
+                    Cull(Main(), sb);
+                    break;
+                case "uncull":
+                    Uncull();
+                    sb.AppendLine("restored");
+                    break;
+                case "svc":
+                    Services(sb);
+                    break;
+                case "disp":
+                    DisplayableStats(sb);
+                    break;
+                case "tree":
+                    Tree(a[1], a.Length > 2 ? int.Parse(a[2]) : 2, sb);
+                    break;
+                case "globals":
+                    Globals(sb, a.Length > 1);
+                    break;
+                case "shader":
+                    ShaderProps(sb);
+                    break;
+                case "mesh":
+                    MeshProbe(a, sb);
+                    break;
+                case "walk":
+                    _goal = new Vector3(float.Parse(a[1]), float.Parse(a[2]), 0); _hopTo = 0; _aim = false;
+                    if (Il2Cpp.oh.oxa(_goal.Value) >= 0) { _hopTo = Main().dfkf; sb.AppendLine("inside the current map"); }
+                    else { Hop(Main()); sb.AppendLine($"hop to {_hopTo} goal {_goal}"); }
+                    break;
+                case "scenery":
+                    SceneryCommand(a, sb);
+                    break;
+                case "anim":
+                    AnimProbe(a, sb);
+                    break;
+                case "matset":
+                    MatSet(a, sb);
+                    break;
+                case "mats":
+                    MatsProbe(sb);
+                    break;
+                case "mat":
+                    MatAt(a, sb);
+                    break;
+                case "wind":
+                    WindProbe(a, sb);
+                    break;
+                case "hdp":
+                    QueueProbe(sb);
+                    break;
+                case "block":
+                    BlockSet(a, sb);
+                    break;
+                case "late":
+                    LateStats(sb);
+                    break;
+                case "shader2":
+                {
+                    var sh = Main().dfkh.GetComponentsInChildren<MeshRenderer>(true).First(r => r.gameObject.name == "Layer_0").sharedMaterial.shader;
+                    for (int i = int.Parse(a[1]); i < sh.GetPropertyCount(); i++) sb.Append(sh.GetPropertyName(i)).Append(':').Append(sh.GetPropertyType(i).ToString()[0]).Append(' ');
+                    sb.AppendLine();
+                    break;
+                }
+                case "cams":
+                    Cams(sb);
+                    break;
+                case "roots":
+                    Roots(sb);
+                    break;
+                case "bench":
+                {
+                    var mm = Main();
+                    var mesh = mm.dfkh.GetComponentsInChildren<MeshFilter>(true).Select(f => f.sharedMesh).Where(x => x != null).OrderByDescending(x => x.vertexCount).First();
+                    double Ms(long t) => (Clock() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    long t0 = Clock(); var raw = mesh.vertices; double a1 = Ms(t0);
+                    t0 = Clock(); var managed = (Vector3[])raw; double a2 = Ms(t0);
+                    t0 = Clock(); var back = (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>)managed; double a3 = Ms(t0);
+                    t0 = Clock(); mesh.vertices = back; double a4 = Ms(t0);
+                    t0 = Clock(); var uv = (Vector2[])mesh.uv; double a5 = Ms(t0);
+                    t0 = Clock(); var tris = SubIndices(mesh, 0); double a6 = Ms(t0);
+                    t0 = Clock(); var mats = mm.dfkk.sharedMaterials; double a7 = Ms(t0);
+                    t0 = Clock(); mesh.RecalculateBounds(); double a8 = Ms(t0);
+                    sb.AppendLine($"mesh {mesh.vertexCount} vertices: read {a1:0.00} ms, to managed {a2:0.00}, to il2cpp {a3:0.00}, write {a4:0.00}, uv read+convert {a5:0.00}, triangles {a6:0.00} ({tris.Length}), " +
+                                  $"materials {a7:0.00} ({mats.Length}), bounds {a8:0.00}");
+                    sb.AppendLine("cull cache misses: " + string.Join("; ", PieceMisses));
+                    break;
+                }
+                case "view":
+                    ViewCommand(a, sb);
+                    break;
+                case "rootcheck":
+                {
+                    long t0 = Clock();
+                    var slow = UnityEngine.Object.FindObjectsOfType<Transform>().Where(t => t.parent == null).Select(t => t.Pointer).ToHashSet();
+                    double msSlow = (Clock() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    t0 = Clock();
+                    var fast = SceneRoots();
+                    double msFast = (Clock() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+                    var fastSet = fast.Select(t => t.Pointer).ToHashSet();
+                    sb.AppendLine($"whole search: {slow.Count} active roots in {msSlow:0.0} ms; scene roots: {fast.Count} in {msFast:0.0} ms; active roots missing from the scene roots {slow.Count(p => !fastSet.Contains(p))}; " +
+                                  $"map roots {fast.Count(t => t.name.StartsWith("map_") || t.name.StartsWith("shadow_"))}");
+                    break;
+                }
+                case "ents":
+                    Ents(sb);
+                    break;
+                case "probe":
+                    ProbeType(a[1], sb);
+                    break;
+                case "at":
+                    PiecesAt(a, sb);
+                    break;
+                case "sig":
+                {
+                    // sig <Type> [method...]: the signatures of a client type's methods
+                    var t = FindType(a[1]);
+                    if (t == null) { sb.AppendLine("no such type"); break; }
+                    foreach (var m in t.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static |
+                                                   System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                        if (a.Length == 2 ? !m.IsSpecialName : a.Skip(2).Contains(m.Name))
+                            sb.AppendLine($"{m.ReturnType.Name} {m.Name}({string.Join(", ", m.GetParameters().Select(q => q.ParameterType.Name + " " + q.Name))})");
+                    break;
+                }
+                case "objs":
+                    ObjectRoots(sb);
+                    break;
+                case "listeners":
+                    foreach (var l in Listeners) sb.AppendLine("  " + l);
+                    break;
+                case "keep":
+                    _keepObjects = a.Length < 2 || a[1] != "0";
+                    sb.AppendLine($"keep neighbours' objects at the client's resets: {_keepObjects}");
+                    break;
+                case "depthcheck":
+                    DepthCheck(sb);
+                    break;
+                case "order":
+                    if (a.Length > 1) { _orderNeighbours = a[1] != "0"; Orders.Clear(); if (a.Length > 2) _pieceUp = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); }
+                    sb.AppendLine(OrderStats());
+                    break;
+                case "queues":
+                    Queues(a, sb);
+                    break;
+                case "aliases":
+                    AliasList(sb);
+                    break;
+                case "frustum":
+                {
+                    // frustum [side] [OnMouseEnter|OnMouseUpAsButton|...]: the client's border shapes (side, collider,
+                    // whether the mod leaves the side to the client); with a side and an event, Unity's call is played
+                    // on that shape (the harness pointer does not reach Unity's OnMouse events).
+                    foreach (var shape in UnityEngine.Object.FindObjectsOfType<Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape>(true))
+                    {
+                        int side = (int)shape.dxpw;
+                        var col = shape.GetComponent<BoxCollider2D>();
+                        sb.AppendLine($"side {side} active {shape.gameObject.activeInHierarchy} open {SideOpen(shape)} collider {(col == null ? "none" : col.bounds.center + " " + col.bounds.size)}");
+                        if (a.Length > 2 && int.Parse(a[1]) == side)
+                        {
+                            var m = shape.GetType().GetMethod(a[2], System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
+                            if (m == null) sb.AppendLine("no method " + a[2]);
+                            else { m.Invoke(shape, null); sb.AppendLine("played " + a[2] + " on side " + side); }
+                        }
+                    }
+                    break;
+                }
+                case "borders":
+                {
+                    // borders: per side, the neighbour, whether the mod draws it, and the walkable cells that change map.
+                    var m = Main();
+                    var data = m == null ? null : (m.dfkd ?? m.dfke)?.mapData;
+                    if (data == null) { sb.AppendLine("no map"); break; }
+                    sb.AppendLine($"map {m.dfkf} indoor {_indoor}");
+                    foreach (var (dir, name) in new[] { (0, "right"), (2, "bottom"), (4, "left"), (6, "top") })
+                    {
+                        long nid = NeighbourOf(m.dfkf, dir, (dir == 0 ? data.rightNeighbourId : dir == 4 ? data.leftNeighbourId : dir == 6 ? data.topNeighbourId : data.bottomNeighbourId));
+                        bool drawn = ByMap.TryGetValue(nid, out var nr) && nr != null && Placed.Contains(nr.Pointer);
+                        var cells = new System.Collections.Generic.List<int>();
+                        int i = -1;
+                        foreach (var cell in data.cellsData)
+                        {
+                            i++;
+                            if (cell == null || !cell.mov) continue;
+                            int row = i / 14, col = i % 14, d = (int)cell.mapChangeData;
+                            bool edge = dir switch { 0 => col == 13 && (d & 131) != 0, 4 => col == 0 && (d & 56) != 0, 6 => row <= 1 && (d & 224) != 0, _ => row >= 38 && (d & 14) != 0 };
+                            if (edge) cells.Add(i);
+                        }
+                        sb.AppendLine($"{name}: {nid} outdoor {IsOutdoor(nid)} failed {Failed.Contains(nid)} drawn {drawn} cells {string.Join(",", cells)}");
+                    }
+                    break;
+                }
+                case "actors":
+                    if (a.Length > 1) SetLiveActors(a[1] == "1");
+                    sb.AppendLine(ActorStats());
+                    break;
+                case "movestate":
+                {
+                    var mv = Movement();
+                    if (mv == null) { sb.AppendLine("no movement service"); break; }
+                    foreach (var pr in typeof(Il2Cpp.eoo).GetProperties(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly))
+                    {
+                        var pt = pr.PropertyType;
+                        if (!pt.IsPrimitive && !pt.IsEnum) continue;
+                        try { sb.AppendLine($"{pr.Name} = {pr.GetValue(mv)}"); } catch { }
+                    }
+                    sb.AppendLine($"goal {_goal} hopTo {_hopTo} suppress {_suppress} loading {_loadingId} pending {Pending.Count} calls skipped while loading: {SkippedWhileLoading}");
+                    sb.AppendLine(PhysicsState(mv.dpkb));
+                    sb.AppendLine($"duplicate entities let through {DuplicateEntities}; failed maps {string.Join(",", Failed)}");
+                    sb.AppendLine(LoadStats() + $"; hops given up {HopsGivenUp}");
+                    break;
+                }
+                case "ahead":
+                    _loadAhead = a[1] == "1";
+                    sb.AppendLine("ahead " + _loadAhead);
+                    break;
+                case "tall":
+                    Tall(a, sb);
+                    break;
+                case "perf":
+                    if (a.Length > 1) _slowMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"slow frames (over {_slowMs} ms): {SlowFrames.Count}");
+                    foreach (var line in SlowFrames) sb.AppendLine(line);
+                    SlowFrames.Clear();
+                    break;
+                case "textures":
+                {
+                    long id = long.Parse(a[1]);
+                    var mm = Main();
+                    var r = mm != null && mm.dfkf == id ? mm : ByMap.TryGetValue(id, out var x) ? x : null;
+                    sb.AppendLine(r == null ? "not drawn" : TexturesOf(r.dfkh));
+                    break;
+                }
+                case "meshes":
+                    MeshCount(sb);
+                    break;
+                case "volume":
+                    Volumes(sb);
+                    break;
+                case "watchdestroy":
+                    PatchDestroyWatch(sb);
+                    break;
+                case "trace":
+                    if (a.Length > 1) _trace = a[1] == "1";
+                    sb.AppendLine("trace " + _trace);
+                    break;
+                case "shadow":
+                    if (a.Length > 1) _keepShadow = a[1] == "1";
+                    if (a.Length > 2) _adoptObjects = a[2] == "1";
+                    if (a.Length > 3) _shieldRename = a[3] == "1";
+                    if (a.Length > 4) _shieldDestroy = a[4] == "1";
+                    sb.AppendLine(ShadowStats());
+                    break;
+                case "pieces":
+                    Pieces(a, sb);
+                    break;
+                case "rules":
+                    SetRules(a, sb);
+                    break;
+                case "pano":
+                    SetMode(int.Parse(a[1]));
+                    sb.AppendLine("mode " + a[1]);
+                    break;
+                case "create":
+                {
+                    var main = Main() ?? throw new InvalidOperationException("no MapRenderer");
+                    var go = new GameObject("OpenWorld Map Renderer");
+                    var r = go.AddComponent<MapRenderer>();
+                    if (a.Length < 2 || a[1] != "noinject")
+                        r.qcu(main.dfjh, main.dfji, main.dfjj, main.dfjk, main.dfjl, main.dfjn, main.dfjo, main.dfjp, main.dfjq,
+                              main.dfjr, main.dfjt, main.dfjy, main.dfjs, main.dfjz, main.dfka, main.dfju, main.dfjx, main.dfjv,
+                              main.dfjw, main.dfkb, main.dfjm);
+                    Extra.Add(r);
+                    PatchResets(main, sb);
+                    sb.AppendLine($"extra{Extra.Count - 1} created");
+                    break;
+                }
+                case "preload":
+                    Extra[int.Parse(a[1])].qdg(long.Parse(a[2]));
+                    sb.AppendLine("preload sent");
+                    break;
+                case "loadmap":
+                    ExtraIds.Add(long.Parse(a[2]));
+                    _suppress = true; _suppressUntil = _frame + 3;
+                    Extra[int.Parse(a[1])].qdh(long.Parse(a[2]));
+                    sb.AppendLine("loadmap sent");
+                    break;
+                case "scan":
+                {
+                    // Renderers whose bounds touch (x, y): name, path, kind, sorting, material/shader.
+                    float x = float.Parse(a[1]), y = float.Parse(a[2]);
+                    var pt = new Vector3(x, y, 0);
+                    foreach (var rend in UnityEngine.Object.FindObjectsOfType<Renderer>())
+                    {
+                        var b = rend.bounds;
+                        if (!rend.enabled || !rend.gameObject.activeInHierarchy) continue;
+                        if (x < b.min.x || x > b.max.x || y < b.min.y || y > b.max.y) continue;
+                        string path = rend.gameObject.name;
+                        for (var t = rend.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                        var mat = rend.sharedMaterial;
+                        sb.AppendLine($"{rend.GetIl2CppType().Name} {path} layer={rend.gameObject.layer} sort={rend.sortingLayerName}:{rend.sortingOrder} " +
+                                      $"q={(mat ? mat.renderQueue : -1)} shader={(mat && mat.shader ? mat.shader.name : "-")} c={V(b.center)} size={V(b.size)}");
+                    }
+                    break;
+                }
+                case "hide":
+                {
+                    // Disable the renderers whose hierarchy path contains the text.
+                    int n = 0;
+                    foreach (var rend in UnityEngine.Object.FindObjectsOfType<Renderer>())
+                    {
+                        string path = rend.gameObject.name;
+                        for (var t = rend.transform.parent; t != null; t = t.parent) path = t.name + "/" + path;
+                        if (path.Contains(a[1])) { rend.enabled = false; n++; }
+                    }
+                    sb.AppendLine($"hidden {n}");
+                    break;
+                }
+                case "elements":
+                {
+                    // elements <n|-1> <file>: every decor element of a renderer's map with the world bounds of its
+                    // vertices in the merged layer mesh (cumulative sprite vertex counts, in wrapper order).
+                    var r = int.Parse(a[1]) < 0 ? Main() : Extra[int.Parse(a[1])];
+                    var md = r.dfkd ?? r.dfke ?? r.dfkt;
+                    var data = md.mapData;
+                    var w = new StringBuilder();
+                    w.AppendLine($"#map {r.dfkf} pos {V(r.gameObject.transform.position)} top {data.topNeighbourId} bottom {data.bottomNeighbourId} left {data.leftNeighbourId} right {data.rightNeighbourId}");
+                    var root = r.dfkh;
+                    foreach (var (layer, list, meshName) in new[] {
+                        ("bg", md.backgroundElementTransformWrappers, "MergedBackground"),
+                        ("so", md.sortableElementTransformWrappers, "Layer_0"),
+                        ("fg", md.foregroundElementTransformWrappers, "MergedForeground") })
+                    {
+                        var child = root != null ? root.transform.Find(meshName) : null;
+                        var mf = child != null ? child.GetComponent<MeshFilter>() : null;
+                        var mesh = mf != null ? mf.sharedMesh : null;
+                        Vector3[] verts = mesh != null && mesh.isReadable ? (Vector3[])mesh.vertices : null;
+                        int total = 0, count = list == null ? 0 : list.Count;
+                        for (int i = 0; i < count; i++)
+                        {
+                            var et = list[i].ebcy;
+                            int n = md.spriteDetails.ContainsKey(et.gfxId) ? md.spriteDetails[et.gfxId].vertices.Count : -1;
+                            string bounds = "-";
+                            if (verts != null && n > 0 && total + n <= verts.Length)
+                            {
+                                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                                for (int k = total; k < total + n; k++)
+                                {
+                                    var wp = child.TransformPoint(verts[k]);
+                                    x0 = Math.Min(x0, wp.x); y0 = Math.Min(y0, wp.y); x1 = Math.Max(x1, wp.x); y1 = Math.Max(y1, wp.y);
+                                }
+                                bounds = $"{x0:0.#} {y0:0.#} {x1:0.#} {y1:0.#}";
+                            }
+                            var tr = et.transform;
+                            string cell = et.TryCast<Il2CppEditor.AleCore.Data.ClientSortableElementTransform>() is { } se ? se.cellId.ToString() : "-";
+                            w.AppendLine($"{layer} {i} gfx {et.gfxId} t {tr.m11:0.###} {tr.m12:0.###} {tr.m21:0.###} {tr.m22:0.###} {tr.m31:0.#} {tr.m32:0.#} " +
+                                         $"flags {(list[i].ebcz ? 1 : 0)}{(list[i].ebda ? 1 : 0)}{(list[i].ebdb ? 1 : 0)} cell {cell} v {total} {n} b {bounds}");
+                            if (n > 0) total += n;
+                        }
+                        w.AppendLine($"#{layer} elements {count} sumVerts {total} meshVerts {(mesh != null ? mesh.vertexCount : -1)} readable {(mesh != null && mesh.isReadable)}");
+                    }
+                    File.WriteAllText(a[2], w.ToString());
+                    sb.AppendLine("written " + a[2]);
+                    break;
+                }
+                case "move":
+                {
+                    var r = Extra[int.Parse(a[1])];
+                    var p = new Vector3(float.Parse(a[2]), float.Parse(a[3]), 0f);
+                    Place(r, p);
+                    Describe(r, sb, "moved");
+                    break;
+                }
+                case "look":
+                    _lookAt = a.Length > 2 ? new Vector2(float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture)) : (Vector2?)null;
+                    sb.AppendLine("look " + (_lookAt.HasValue ? _lookAt.Value.ToString() : "at the player"));
+                    break;
+                case "zoomto":
+                    _zoom = float.Parse(a[1]);
+                    sb.AppendLine("zoom " + _zoom);
+                    break;
+                case "zoom":
+                    foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
+                        cam.orthographicSize = float.Parse(a[1]);
+                    sb.AppendLine("ok");
+                    break;
+                case "campos":
+                    foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
+                    {
+                        var p = cam.transform.position;
+                        cam.transform.position = new Vector3(float.Parse(a[1]), float.Parse(a[2]), p.z);
+                    }
+                    sb.AppendLine("ok");
+                    break;
+                case "clear":
+                    foreach (var r in Extra)
+                    {
+                        foreach (var g in new[] { r.dfkh, r.dfkn })
+                            if (g != null) UnityEngine.Object.Destroy(g);
+                        UnityEngine.Object.Destroy(r.gameObject);
+                    }
+                    Extra.Clear();
+                    sb.AppendLine("cleared");
+                    break;
+                default:
+                    sb.AppendLine("unknown");
+                    break;
+            }
+        }
+    }
+}

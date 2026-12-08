@@ -1,5 +1,5 @@
 name: Build client mods
-description: Generate the client references on Windows and build the four Jondo client mods.
+description: Generate the client references on Windows and build the five Jondo client mods.
 runs:
   using: composite
   steps:
@@ -24,6 +24,7 @@ runs:
         path: |
           JondoFix/JondoFix.dll
           JondoModLoader/JondoModLoader.dll
+          JondoOpenWorld/JondoOpenWorld.dll
           ModSources/Heroes/Heroes.dll
           ModSources/Headhunters/Headhunters.dll
         if-no-files-found: error

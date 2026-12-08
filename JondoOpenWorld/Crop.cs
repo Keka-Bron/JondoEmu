@@ -1,0 +1,263 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text;
+using MelonLoader;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// A standing piece is drawn whole by its own map, however tall. The game never shows more of it than its
+    /// map's screen: a tower on the upper rows is cut by the top of the screen, and the map above was painted
+    /// without it (grass and fences where the tower would rise). Side by side the tower covers that ground and
+    /// whoever walks on it. Such a piece ends at the edge of its own map: it is replaced by a copy cut there, which
+    /// fades out over a short band instead of ending in a straight edge, and over its stretch the map above keeps
+    /// its own sketch of the row under it, cut the other way. A piece the map above draws too (a sketch with the
+    /// same box) stays whole. Ctrl+F11 draws every piece whole again.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        private static bool _cropTall = true;
+        private static float _tallRise = 150f;                      // a piece that rises less than this over the map above stays whole
+        private static float _fadeBelow = 40f, _fadeAbove = 80f;    // the band of the fade, around the cut
+        private static GameObject _cropRoot;
+
+        private sealed class Crop
+        {
+            public GameObject Go;
+            public MeshRenderer Rend;
+            public Mesh Mesh;
+            public MeshRenderer Layer;      // the renderer the piece belongs to
+            public Mesh LayerMesh;
+            public int IndexAt;             // where the piece starts in the layer's index buffer
+            public int Sub = -1;            // the submesh that holds it now
+            public int Piece;               // which piece of the layer, cut where (in its map's coordinates), which side kept
+            public float CutMap;
+            public bool Above;
+            public int Stamp;               // the last cull that asked for it
+            public IntPtr MeshPtr;
+        }
+        private static readonly List<Crop> Crops = new List<Crop>();
+        private static readonly List<string> CropNotes = new List<string>();
+        private static readonly List<string> TallNotes = new List<string>();
+        public static int CropFailures;
+        public static string LastCropError = "";
+
+        private struct CropVertex { public Vector3 P; public Vector2 Uv; public Color C; }
+
+        private static CropVertex Between(CropVertex a, CropVertex b, float y)
+        {
+            float t = (y - a.P.y) / (b.P.y - a.P.y);
+            return new CropVertex { P = Vector3.LerpUnclamped(a.P, b.P, t), Uv = Vector2.LerpUnclamped(a.Uv, b.Uv, t), C = Color.LerpUnclamped(a.C, b.C, t) };
+        }
+
+        /// <summary>The part of a polygon below (or above) a height.</summary>
+        private static void Clip(List<CropVertex> poly, float y, bool below, List<CropVertex> result)
+        {
+            result.Clear();
+            for (int i = 0; i < poly.Count; i++)
+            {
+                var a = poly[i];
+                var b = poly[(i + 1) % poly.Count];
+                bool ina = below ? a.P.y <= y : a.P.y >= y, inb = below ? b.P.y <= y : b.P.y >= y;
+                if (ina) result.Add(a);
+                if (ina != inb) result.Add(Between(a, b, y));
+            }
+        }
+
+        private static int[] SubIndices(Mesh mesh, int s)
+        {
+            try { return (int[])mesh.GetIndices(s); }
+            catch (NotSupportedException) { return (int[])mesh.GetTriangles(s); }
+        }
+
+        private static Color[] Colors(Mesh mesh, int count)
+        {
+            try
+            {
+                var c = (Color[])mesh.colors;
+                if (c != null && c.Length == count) return c;
+            }
+            catch { }
+            try
+            {
+                var list = new Il2CppSystem.Collections.Generic.List<Color>();
+                mesh.GetColors(list);
+                if (list.Count != count) return null;
+                var c = new Color[count];
+                for (int i = 0; i < count; i++) c[i] = list[i];
+                return c;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>The copy of one piece of a layer, cut at a world height: what is under it, or (above) what is over
+        /// it. Null when it cannot be made.</summary>
+        private static Crop MakeCrop(LayerPieces l, Vector3[] verts, Vector2[] uvs, int piece, float cutWorld, bool above)
+        {
+            try
+            {
+                var mf = l.Mf; var mesh = l.Mesh; var p = l.P; var cols = p.Cols;
+                var layer = mf.GetComponent<MeshRenderer>();
+                if (layer == null || uvs == null || cols == null || verts == null || !p.First.TryGetValue(piece, out int start)) return null;
+                var t = mf.transform;
+                float cut = t.InverseTransformPoint(new Vector3(t.position.x, cutWorld, t.position.z)).y;
+                float low = cut - _fadeBelow, top = cut + _fadeAbove;
+                var P = new List<Vector3>(); var U = new List<Vector2>(); var C = new List<Color>(); var I = new List<int>();
+                var tri = new List<CropVertex>(4); var kept = new List<CropVertex>(6); var part = new List<CropVertex>(6);
+                void Emit(List<CropVertex> poly, bool fade)
+                {
+                    if (poly.Count < 3) return;
+                    int first = P.Count;
+                    foreach (var v in poly)
+                    {
+                        var c = v.C;
+                        if (fade && top > low) c.a *= Mathf.Clamp01(above ? (v.P.y - low) / (top - low) : (top - v.P.y) / (top - low));
+                        P.Add(v.P); U.Add(v.Uv); C.Add(c);
+                    }
+                    for (int k = 1; k + 1 < poly.Count; k++) { I.Add(first); I.Add(first + k); I.Add(first + k + 1); }
+                }
+                // A piece is one run of triangles.
+                for (int k = start; k + 2 < p.Tris.Length && p.Comp[p.Tris[k]] == piece; k += 3)
+                {
+                    tri.Clear();
+                    for (int n = 0; n < 3; n++)
+                    {
+                        int v = p.Tris[k + n];
+                        tri.Add(new CropVertex { P = verts[v], Uv = uvs[v], C = cols[v] });
+                    }
+                    // The solid part beyond the band, then the band, where it fades.
+                    Clip(tri, above ? low : top, !above, kept);
+                    if (kept.Count < 3) continue;
+                    Clip(kept, above ? top : low, !above, part); Emit(part, false);
+                    Clip(kept, above ? top : low, above, part); Emit(part, true);
+                }
+                int sub = 0;
+                while (sub + 1 < p.IndexStart.Length && p.SubStart[sub + 1] <= start) sub++;
+                int indexAt = p.IndexStart[sub] + start - p.SubStart[sub];
+                if (I.Count == 0) return null;
+
+                var m = new Mesh { name = "OpenWorld crop" };
+                m.vertices = P.ToArray();
+                m.uv = U.ToArray();
+                m.colors = C.ToArray();
+                var indices = I.ToArray();
+                try { m.SetIndices(indices, MeshTopology.Triangles, 0); }
+                catch (NotSupportedException) { m.SetTriangles(indices, 0); }
+                try { m.RecalculateBounds(); } catch { }
+
+                if (_cropRoot == null) _cropRoot = new GameObject("OpenWorld Crops");
+                var go = new GameObject("OpenWorld crop") { layer = mf.gameObject.layer };
+                go.transform.SetParent(_cropRoot.transform, false);
+                go.transform.position = t.position;
+                go.transform.rotation = t.rotation;
+                go.transform.localScale = t.lossyScale;
+                go.AddComponent<MeshFilter>().sharedMesh = m;
+                var rend = go.AddComponent<MeshRenderer>();
+                rend.shadowCastingMode = ShadowCastingMode.Off;
+                rend.receiveShadows = false;
+                var crop = new Crop { Go = go, Rend = rend, Mesh = m, Layer = layer, LayerMesh = mesh, IndexAt = indexAt, Piece = piece, Above = above, MeshPtr = mesh.Pointer };
+                SyncCrop(crop, true);
+                Crops.Add(crop);
+                return crop;
+            }
+            catch (Exception ex)
+            {
+                CropFailures++;
+                LastCropError = ex.GetType().Name + ": " + ex.Message;
+                return null;
+            }
+        }
+
+        /// <summary>A copy draws with the material of the submesh its piece is in, so it keeps the piece's place in the depth order.</summary>
+        private static void SyncCrop(Crop c, bool refresh)
+        {
+            var mesh = c.LayerMesh;
+            int count = mesh.subMeshCount;
+            bool Holds(int s)
+            {
+                if (s < 0 || s >= count) return false;
+                var d = mesh.GetSubMesh(s);
+                return c.IndexAt >= d.indexStart && c.IndexAt < d.indexStart + d.indexCount;
+            }
+            int sub = c.Sub;
+            if (!Holds(sub))
+            {
+                sub = -1;
+                for (int s = 0; s < count; s++) if (Holds(s)) { sub = s; break; }
+                refresh = true;
+            }
+            if (sub < 0) return;
+            c.Sub = sub;
+            if (!refresh) return;
+            var mats = c.Layer.sharedMaterials;
+            if (sub < mats.Length && mats[sub] != null) c.Rend.sharedMaterial = mats[sub];
+            if (c.Rend.sortingLayerID != c.Layer.sortingLayerID) c.Rend.sortingLayerID = c.Layer.sortingLayerID;
+            if (c.Rend.sortingOrder != c.Layer.sortingOrder) c.Rend.sortingOrder = c.Layer.sortingOrder;
+        }
+
+        /// <summary>Every frame: the copies follow their layers (shown, place, material).</summary>
+        private static void CropTick()
+        {
+            for (int i = Crops.Count - 1; i >= 0; i--)
+            {
+                var c = Crops[i];
+                try
+                {
+                    if (c.Go == null) { Crops.RemoveAt(i); continue; }
+                    if (c.Layer == null || c.LayerMesh == null)
+                    {
+                        UnityEngine.Object.Destroy(c.Go);
+                        if (c.Mesh != null) UnityEngine.Object.Destroy(c.Mesh);
+                        Crops.RemoveAt(i);
+                        continue;
+                    }
+                    bool on = c.Layer.enabled && c.Layer.gameObject.activeInHierarchy;
+                    if (c.Go.activeSelf != on) c.Go.SetActive(on);
+                    if (!on) continue;
+                    SyncCrop(c, (_frame + i) % 30 == 0);
+                }
+                catch (Exception ex)
+                {
+                    CropFailures++;
+                    LastCropError = ex.GetType().Name + ": " + ex.Message;
+                }
+            }
+        }
+
+        private static void ClearCrops()
+        {
+            foreach (var c in Crops)
+            {
+                if (c.Go != null) UnityEngine.Object.Destroy(c.Go);
+                if (c.Mesh != null) UnityEngine.Object.Destroy(c.Mesh);
+            }
+            Crops.Clear();
+        }
+
+        internal static void SetCropTall(bool on)
+        {
+            _cropTall = on;
+            ClearCrops();               // made again with the settings of now
+            _culledSignature = 0;       // the cull runs again
+            MelonLogger.Msg($"[OpenWorld] tall pieces {(on ? "end at their map" : "whole")}");
+            SavePreferences();
+        }
+
+        /// <summary>tall [0|1] [rise] [fadeBelow] [fadeAbove]: the rule's settings, then the pieces it cut at the last cull.</summary>
+        internal static void Tall(string[] a, StringBuilder sb)
+        {
+            var inv = System.Globalization.CultureInfo.InvariantCulture;
+            if (a.Length > 1) SetCropTall(a[1] == "1");
+            if (a.Length > 2) _tallRise = float.Parse(a[2], inv);
+            if (a.Length > 3) _fadeBelow = float.Parse(a[3], inv);
+            if (a.Length > 4) _fadeAbove = float.Parse(a[4], inv);
+            var main = Main();
+            if (a.Length > 1 && main != null && _mode != 0) { Cull(main, null); Scenery(main); }
+            sb.AppendLine($"crop {_cropTall} rise {_tallRise} fade -{_fadeBelow} +{_fadeAbove}; copies {Crops.Count} failures {CropFailures} {LastCropError}");
+            foreach (var note in TallNotes) sb.AppendLine(note);
+        }
+    }
+}

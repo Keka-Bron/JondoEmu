@@ -1,0 +1,574 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
+using MelonLoader;
+using UnityEngine;
+using Il2CppCore.Rendering;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// The playable pilot. Ctrl+F9 cycles: off -> panorama (the 8 real neighbours drawn around the
+    /// current map, camera pulled back) -> wider -> off. On every map change the ring is rebuilt
+    /// around the new map. Neighbours come from the maps' own data (ClientMapData.*NeighbourId).
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        private const float MapW = 1204f, MapH = 860f;          // 14 cells of 86, 20 rows of 43
+        private static readonly float[] Zooms = { 0f, 900f, 1350f };
+        private static int _mode;
+        private static long _centerId;
+        private static readonly Dictionary<long, Vector3> Wanted = new Dictionary<long, Vector3>();
+        private static readonly Dictionary<long, MapRenderer> ByMap = new Dictionary<long, MapRenderer>();
+        private static readonly HashSet<IntPtr> Placed = new HashSet<IntPtr>();
+        private static readonly List<Renderer> HiddenMasks = new List<Renderer>();
+        private static readonly HashSet<IntPtr> ExtraPtrs = new HashSet<IntPtr>();
+        // One load at a time: several LoadMap at once fail in PreloadMetaData.
+        private static readonly Queue<long> Pending = new Queue<long>();
+        private static MapRenderer _loading;
+        private static long _loadingId;
+        private static int _loadStep, _loadFrame, _settledFrame;
+        private static long _settledId;
+
+        // What the player chose last, kept between runs (UserData/MelonPreferences.cfg, [JondoOpenWorld]):
+        // Mode 0 is the game as it is, 1 and 2 the open world at two zooms; LiveActors asks the server for the
+        // neighbours' monsters, NPCs and players.
+        private static MelonPreferences_Entry<int> _modePref;
+        private static MelonPreferences_Entry<bool> _liveActorsPref;
+        private static MelonPreferences_Entry<bool> _wholePref;
+
+        private static void LoadPreferences()
+        {
+            try
+            {
+                var category = MelonPreferences.CreateCategory("JondoOpenWorld");
+                _modePref = category.CreateEntry("Mode", 0, "Mode", "0 = off (the game as it is), 1 = open world, 2 = open world, farther zoom. Ctrl+F9 in game.");
+                _liveActorsPref = category.CreateEntry("LiveActors", true, "LiveActors", "Show the monsters, NPCs and players of the maps around (needs a Jondo server).");
+                _wholePref = category.CreateEntry("WholeBuildings", false, "WholeBuildings", "Draw tall buildings whole even where they cover the ground of the map above. Ctrl+F11 in game.");
+                _liveActors = _liveActorsPref.Value;
+                _cropTall = !_wholePref.Value;
+                int mode = _modePref.Value;
+                if (mode > 0 && mode < Zooms.Length) { _mode = mode; _zoom = Zooms[mode]; }
+            }
+            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] preferences: " + ex.Message); }
+        }
+
+        private static void SavePreferences()
+        {
+            try
+            {
+                if (_modePref == null) return;
+                if (_modePref.Value == _mode && _liveActorsPref.Value == _liveActors && _wholePref.Value == !_cropTall) return;
+                _modePref.Value = _mode;
+                _liveActorsPref.Value = _liveActors;
+                _wholePref.Value = !_cropTall;
+                MelonPreferences.Save();
+            }
+            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] preferences: " + ex.Message); }
+        }
+
+        internal static void SetMode(int mode)
+        {
+            _mode = mode;
+            SavePreferences();
+            _zoom = Zooms[_mode];
+            _zoomNow = 0;
+            _culledSignature = 0;
+            MelonLogger.Msg($"[OpenWorld] mode {_mode}");
+            if (_mode == 0)
+            {
+                ClearExtras();
+                ShowMasks();
+                foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = 500f;
+            }
+            else _centerId = 0;   // rebuild around the current map
+        }
+
+        /// <summary>Ctrl+F9 (which 0) changes the mode, Ctrl+F10 (which 1) turns the neighbours' actors on and off,
+        /// Ctrl+F11 (which 2) draws tall buildings whole or ended at their map.</summary>
+        private static bool HotkeyPressed(int which = 0)
+        {
+            // Any keyboard: the harness swaps in a virtual one as Keyboard.current, the player has his own.
+            foreach (var device in UnityEngine.InputSystem.InputSystem.devices)
+            {
+                var kb = device.TryCast<UnityEngine.InputSystem.Keyboard>();
+                if (kb != null && (which == 0 ? kb.f9Key : which == 1 ? kb.f10Key : kb.f11Key).wasPressedThisFrame && kb.ctrlKey.isPressed) return true;
+            }
+            return false;
+        }
+
+        internal static void SetLiveActors(bool on)
+        {
+            _liveActors = on;
+            if (!on) EndAllViews(); else _viewCentre = 0;     // ask again for every drawn neighbour
+            MelonLogger.Msg($"[OpenWorld] live actors {on}");
+            SavePreferences();
+        }
+
+        private static bool _indoor;
+        private static long _indoorId;
+        private static bool _aloneChecked;
+        private static bool _tracedRendered;
+        private static string _tracedStandIn = "";
+        internal static void PanoramaTick()
+        {
+            try
+            {
+                if (HotkeyPressed()) SetMode((_mode + 1) % 3);
+                if (HotkeyPressed(1)) SetLiveActors(!_liveActors);
+                if (HotkeyPressed(2)) SetCropTall(!_cropTall);
+                if (_mode == 0) return;
+                var main = Main();
+                if (main == null) return;
+                long id = main.dfkf;
+                if (id != _indoorId)
+                {
+                    // A map that is not outdoors (sewers, houses, dungeons) has no world around it: the client's
+                    // own camera, border arrows, border clicks, masks and fade work there as without the mod.
+                    _indoorId = id; _indoor = !IsOutdoor(id); _aloneChecked = _indoor;
+                    if (_indoor) ShowMasks();
+                }
+                if (!_aloneChecked && main.currentMapRendered && (main.dfkd ?? main.dfke)?.mapData is { } md)
+                {
+                    // An outdoor map with no side leading to another outdoor map (the abyssal base's rooms, an island
+                    // of one map) has no world around it either.
+                    _aloneChecked = true;
+                    bool alone = true;
+                    foreach (var dir in new[] { 0, 2, 4, 6 })
+                    {
+                        long n = NeighbourOf(id, dir, dir == 0 ? md.rightNeighbourId : dir == 4 ? md.leftNeighbourId : dir == 6 ? md.topNeighbourId : md.bottomNeighbourId);
+                        if (n > 0 && IsOutdoor(n)) { alone = false; break; }
+                    }
+                    if (alone) { _indoor = true; ShowMasks(); MelonLogger.Msg($"[OpenWorld] {id} has no outdoor neighbour: the client's own view"); }
+                }
+                if (_trace && main.currentMapRendered != _tracedRendered)
+                { _tracedRendered = main.currentMapRendered; TraceMain("rendered -> " + _tracedRendered); }
+                if (_trace)
+                {
+                    string st = _handoffId != 0 && ByMap.TryGetValue(_handoffId, out var standIn) ? "stand-in " + _handoffId + " " + RootState(standIn)
+                              : _shadow != null ? "shadow " + _shadowId + " " + RootState(_shadow) : "";
+                    if (st != _tracedStandIn) { _tracedStandIn = st; TraceMain(st == "" ? "no stand-in or shadow" : st); }
+                }
+                long t8 = Clock();
+                if (id != _centerId)
+                {
+                    if (_trace) TraceMain("centre changes to " + id);
+                    AbortLoad();      // the client's own load must reset its services
+                    ExtraIds.Remove(id); CsrSeen.Remove(id);
+                    if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
+                    else ClearExtras();
+                    _centerId = id;
+                }
+                Spend("centre", t8);
+                if (!main.currentMapRendered) return;
+                long t9 = Clock();
+                FinishHandoff(main);
+                Spend("handoff", t9);
+                t9 = Clock();
+                ClickTick(main);
+                Spend("click", t9);
+                if (!IsOutdoor(id)) return;
+                // The current map registers its own interactives and animated elements for a moment after it
+                // renders; a neighbour's load starting then would have them taken for the neighbour's.
+                if (_settledId != id) { _settledId = id; _settledFrame = _frame; }
+                bool settled = _frame > _settledFrame + 45;
+                long t1 = Clock();
+                if (settled && _frame % 15 == 0 && _handoffId == 0) Discover(main);
+                if (settled && _frame % 30 == 7) PruneByView();
+                if (settled || _loading != null) PumpLoads(main);
+                if (settled) LoadOwnShadow(id);
+                Spend("loads", t1);
+                t9 = Clock();
+                ViewTick(main, settled);
+                Spend("view", t9);
+                t9 = Clock();
+                HideUnplaced();
+                Spend("unplaced", t9);
+                foreach (var (mapId, r) in ByMap.ToList())
+                    if (r != null && r.currentMapRendered && !Placed.Contains(r.Pointer))
+                    {
+                        PlaceNow(main, mapId, r);
+                        if (mapId == id) { MakeShadow(id); OwnShadowsMade++; }    // the copy of the current map waits for the player to leave
+                    }
+                t9 = Clock();
+                PlaceLateObjects();
+                Spend("lateobjects", t9);
+                // At once: a map placed or dropped in this frame is never drawn with the old rules.
+                CullIfChanged(main);
+                t9 = Clock();
+                if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
+                if (_frame % 600 == 0) ForgetMoved();
+                WheelZoom();
+                Spend("upkeep", t9);
+            }
+            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] " + ex.Message); }
+        }
+
+        private static void PlaceNow(MapRenderer main, long mapId, MapRenderer r)
+        {
+            long t2 = Clock();
+            Place(r, Wanted[mapId]);
+            Placed.Add(r.Pointer);
+            _ringVersion++;
+            long t3 = Clock();
+            AlignRoots();
+            Spend("place.roots", t3);
+            t3 = Clock();
+            SceneryOf(mapId, r);          // the maps placed before keep theirs: nothing of them moved
+            if (main != null && main.dfkh != null) SetDepth(main, 0, _depthByRow);
+            Spend("place.scenery", t3);
+            ShowPlaced(mapId);
+            Spend("place", t2);
+        }
+
+        private static readonly Dictionary<long, List<Renderer>> HiddenUnplaced = new Dictionary<long, List<Renderer>>();
+        public static int UnplacedHidden;
+
+        /// <summary>
+        /// A neighbour is built at the origin, over the current map, and stays there for some frames before it
+        /// counts as rendered and is put in its place. Until then nothing of it is drawn. Called after every step
+        /// of a neighbour's load and at every tick.
+        /// </summary>
+        internal static void HideUnplaced()
+        {
+            if (_mode == 0 || ByMap.Count == 0) return;
+            Dictionary<string, long> waiting = null;
+            foreach (var (mapId, r) in ByMap)
+            {
+                if (r == null || Placed.Contains(r.Pointer)) continue;
+                if (mapId == _centerId)
+                {
+                    // A copy of the current map itself (its shadow being made): its roots share their name with the
+                    // client's own, so only the copy's two are kept from being drawn.
+                    if (!ExtraPtrs.Contains(r.Pointer)) continue;
+                    if (!HiddenUnplaced.TryGetValue(mapId, out var own)) HiddenUnplaced[mapId] = own = new List<Renderer>();
+                    foreach (var g in new[] { r.dfkh, r.dfkn })
+                        if (g != null)
+                            foreach (var rend in g.GetComponentsInChildren<Renderer>(true))
+                                if (!rend.forceRenderingOff) { rend.forceRenderingOff = true; own.Add(rend); UnplacedHidden++; }
+                    continue;
+                }
+                if (mapId != _mainTarget) (waiting ??= new Dictionary<string, long>())["map_" + mapId] = mapId;
+            }
+            if (waiting == null) return;
+            try
+            {
+                var main = Main();
+                IntPtr own1 = main != null && main.dfkh != null ? main.dfkh.transform.Pointer : IntPtr.Zero;
+                IntPtr own2 = main != null && main.dfkn != null ? main.dfkn.transform.Pointer : IntPtr.Zero;
+                foreach (var t in SceneRoots())
+                {
+                    if (!waiting.TryGetValue(t.name, out long id) || t.Pointer == own1 || t.Pointer == own2) continue;
+                    if (!HiddenUnplaced.TryGetValue(id, out var list)) HiddenUnplaced[id] = list = new List<Renderer>();
+                    foreach (var rend in t.GetComponentsInChildren<Renderer>(true))
+                        if (!rend.forceRenderingOff) { rend.forceRenderingOff = true; list.Add(rend); UnplacedHidden++; }
+                }
+            }
+            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] hide unplaced: " + ex.Message); }
+        }
+
+        /// <summary>The map has its place (or is dropped): what was kept from being drawn is drawn again.</summary>
+        private static void ShowPlaced(long mapId)
+        {
+            if (!HiddenUnplaced.TryGetValue(mapId, out var list)) return;
+            foreach (var rend in list)
+                if (rend != null) rend.forceRenderingOff = false;
+            HiddenUnplaced.Remove(mapId);
+        }
+
+        private static void Queue(MapRenderer main, int mapId, Vector3 offset)
+        {
+            if (mapId <= 0 || mapId == _centerId || Wanted.ContainsKey(mapId) || !IsOutdoor(mapId)) return;
+            Wanted[mapId] = offset;
+            Pending.Enqueue(mapId);
+        }
+
+        internal static bool IsOutdoor(long mapId)
+        {
+            try
+            {
+                var info = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(mapId);
+                return info != null && (Convert.ToInt64(info.m_flags) & 2097152) != 0;   // MapInformationFlags.Outdoor
+            }
+            catch { return false; }
+        }
+
+        /// <summary>Frame N: the renderer is made; N+2 (its Start has run): preload and load; then wait for it.</summary>
+        private static void PumpLoads(MapRenderer main)
+        {
+            if (_loading == null)
+            {
+                if (Pending.Count == 0) return;
+                _loadingId = Pending.Dequeue();
+                var go = new GameObject($"OpenWorld Map Renderer {_loadingId}");
+                _loading = go.AddComponent<MapRenderer>();
+                Frozen.Remove(_loading.Pointer);      // an address can come back after a dropped map is collected
+                _loading.qcu(main.dfjh, main.dfji, main.dfjj, main.dfjk, main.dfjl, main.dfjn, main.dfjo, main.dfjp, main.dfjq,
+                             main.dfjr, main.dfjt, main.dfjy, main.dfjs, main.dfjz, main.dfka, main.dfju, main.dfjx, main.dfjv,
+                             main.dfjw, main.dfkb, main.dfjm);
+                Extra.Add(_loading);
+                ExtraPtrs.Add(_loading.Pointer);
+                ByMap[_loadingId] = _loading;
+                PatchResets(main, new System.Text.StringBuilder());
+                _loadStep = 0; _loadFrame = _frame;
+                return;
+            }
+            if (_loadStep == 0 && _frame >= _loadFrame + 2)
+            {
+                _loading.qdg(_loadingId);
+                ExtraIds.Add(_loadingId);
+                // The shared services' resets run later in the load coroutine: skipped until the neighbour is drawn.
+                _suppress = true; _suppressUntil = int.MaxValue;
+                _loading.qdh(_loadingId);
+                _loadStep = 1; _loadFrame = _frame;
+                return;
+            }
+            if (_loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
+            else if (_loadStep == 1 && _frame > _loadFrame + 600)
+            {
+                MelonLogger.Warning($"[OpenWorld] map {_loadingId} did not load in time: dropped");
+                Failed.Add(_loadingId);
+                AbortLoad();
+            }
+        }
+
+        internal static MapRenderer CreateExtra(MapRenderer main, long mapId)
+        {
+            var go = new GameObject($"OpenWorld Map Renderer {mapId}");
+            var r = go.AddComponent<MapRenderer>();
+            Frozen.Remove(r.Pointer);
+            r.qcu(main.dfjh, main.dfji, main.dfjj, main.dfjk, main.dfjl, main.dfjn, main.dfjo, main.dfjp, main.dfjq,
+                  main.dfjr, main.dfjt, main.dfjy, main.dfjs, main.dfjz, main.dfka, main.dfju, main.dfjx, main.dfjv,
+                  main.dfjw, main.dfkb, main.dfjm);
+            Extra.Add(r);
+            ExtraPtrs.Add(r.Pointer);
+            PatchResets(main, new System.Text.StringBuilder());
+            r.qdg(mapId);                       // the game preloads first; LoadMap waits for it
+            ExtraIds.Add(mapId);
+            _suppress = true; _suppressUntil = _frame + 3;
+            r.qdh(mapId);
+            return r;
+        }
+
+        /// <summary>
+        /// A map has more than one root named map_&lt;id&gt;: besides dfkh/dfkn, the display service builds one for its
+        /// InteractiveRoot, RefractionRoot and AnimatedObjectRoot, and it can appear after the map rendered.
+        /// Left at the origin, a neighbour's leaves, flags and kamas bags play over the centre map.
+        /// </summary>
+        private static void AlignRoots()
+        {
+            if (ByMap.Count == 0) return;
+            var wanted = new Dictionary<string, (long id, Vector3 p)>();
+            long centre = _centerId;
+            foreach (var (mapId, r) in ByMap)
+                if (r != null && Placed.Contains(r.Pointer) && mapId != centre) wanted["map_" + mapId] = (mapId, Wanted[mapId]);
+            if (wanted.Count == 0) return;
+            foreach (var t in SceneRoots())
+            {
+                if (!wanted.TryGetValue(t.name, out var w)) continue;
+                var p = w.p;
+                if (!OtherRoots.TryGetValue(w.id, out var list)) OtherRoots[w.id] = list = new List<Transform>();
+                if (!list.Any(x => x != null && x.Pointer == t.Pointer)) list.Add(t);
+                PlaceRoot(t, p);
+                // A neighbour is still scenery: its animated elements place themselves in world space as if on the
+                // centre map, and its doors join the centre map's interactive manager. Both stay off.
+                for (int i = 0; i < t.childCount; i++)
+                {
+                    var c = t.GetChild(i);
+                    bool? show = c.name == "AnimatedObjectRoot" ? _showAnimated : c.name == "InteractiveRoot" ? _showInteractives
+                               : c.name == "ParticlesParent" ? _showParticles : (bool?)null;
+                    if (show.HasValue && c.gameObject.activeSelf != show.Value) c.gameObject.SetActive(show.Value);
+                }
+            }
+        }
+
+        // A neighbour's LateUpdate interleaves the centre map's entities into its own meshes (qdo): skipped.
+        public static bool SkipExtraLateUpdate(MapRenderer __instance)
+        {
+            if (__instance != null && ExtraPtrs.Contains(__instance.Pointer) && __instance.currentMapRendered) return false;
+            ClearQueueList();
+            return true;
+        }
+
+        // LateUpdate (qdo) collects (queue, material index) pairs in a list that every renderer shares, applies them
+        // to its own material array and empties the list at the end. A LateUpdate that fails half way leaves its
+        // pairs there: the next renderer applies indices of another map to its own array, fails at the same place,
+        // and so does every LateUpdate after it - the current map never orders its entities again (characters and
+        // NPCs hidden behind the decor or not drawn). The list is emptied before every LateUpdate.
+        private static PropertyInfo _queueProp;
+        private static bool _queueSearched;
+        public static int StaleQueueClears;
+        private static string _queueNote = "";
+
+        private static void ClearQueueList()
+        {
+            try
+            {
+                if (!_queueSearched)
+                {
+                    _queueSearched = true;
+                    var t = FindType("hdp");
+                    var lists = t == null ? new List<PropertyInfo>() : t.GetProperties(BindingFlags.Static | BindingFlags.Public)
+                        .Where(p => p.PropertyType.IsGenericType && p.PropertyType.Name.StartsWith("List")).ToList();
+                    _queueProp = lists.FirstOrDefault(p => p.PropertyType.GetGenericArguments()[0].Name.Contains("ValueTuple")) ?? lists.FirstOrDefault();
+                    _queueNote = t == null ? "type hdp not found" : $"{lists.Count} candidate(s): " + string.Join(", ", lists.Select(p => p.Name + ":" + p.PropertyType.GetGenericArguments()[0].Name));
+                    MelonLogger.Msg("[OpenWorld] queue list " + _queueNote + " -> " + (_queueProp?.Name ?? "none"));
+                }
+                if (_queueProp == null) return;
+                var list = _queueProp.GetValue(null);
+                if (list == null) return;
+                var lt = list.GetType();
+                if ((int)lt.GetProperty("Count").GetValue(list) == 0) return;
+                lt.GetMethod("Clear").Invoke(list, null);
+                StaleQueueClears++;
+            }
+            catch (Exception ex) { if (_queueNote.Length < 200) _queueNote += " | " + ex.Message; }
+        }
+
+        /// <summary>hdp: the static members of the renderers' shared scratch class.</summary>
+        internal static void QueueProbe(System.Text.StringBuilder sb)
+        {
+            sb.AppendLine($"queue list: {_queueNote}; chosen {_queueProp?.Name ?? "none"}; emptied {StaleQueueClears} times");
+            var t = FindType("hdp");
+            if (t == null) return;
+            foreach (var p in t.GetProperties(BindingFlags.Static | BindingFlags.Public))
+            {
+                string v;
+                try
+                {
+                    var o = p.GetValue(null);
+                    var c = o?.GetType().GetProperty("Count");
+                    v = o == null ? "null" : c != null ? "count " + c.GetValue(o) : o.ToString();
+                }
+                catch (Exception ex) { v = ex.GetType().Name; }
+                sb.AppendLine($"  {p.PropertyType.Name}{(p.PropertyType.IsGenericType ? "<" + string.Join(",", p.PropertyType.GetGenericArguments().Select(g => g.Name)) + ">" : "")} {p.Name} = {v}");
+            }
+        }
+
+        internal static void ClearExtras()
+        {
+            ForgetShadow(false);      // its renderer is among the extras below
+            EndAllViews();
+            Orders.Clear();
+            DropAllKept();
+            Uncull();
+            RestoreScenery();
+            _culledSignature = 0;
+            // The neighbours' other roots (animated elements, interactives) go with them; the centre map's stay.
+            long centre = Main()?.dfkf ?? 0;
+            var gone = new HashSet<string>(ByMap.Keys.Where(id => id != centre).Select(id => "map_" + id));
+            if (gone.Count > 0)
+                foreach (var t in SceneRoots())
+                    if (gone.Contains(t.name)) Bury(t.gameObject);
+            foreach (var r in Extra)
+            {
+                if (r == null) continue;
+                Frozen.Add(r.Pointer);
+                BuryAssets(r);
+                foreach (var g in new[] { r.dfkh, r.dfkn })
+                    if (g != null) Bury(g);
+                Bury(r.gameObject);
+            }
+            Extra.Clear(); ExtraIds.Clear(); CsrSeen.Clear(); ExtraPtrs.Clear(); ByMap.Clear(); Wanted.Clear(); Placed.Clear();
+            Baked.Clear(); Moved.Clear();
+            Pending.Clear(); _loading = null; _suppress = false;
+            foreach (var roots in OtherRoots.Values)
+                foreach (var t in roots)
+                    if (t != null && t.name != "map_" + centre) Bury(t.gameObject);
+            OtherRoots.Clear(); Empty.Clear(); _handoffId = 0; _ringVersion++; _goal = null; SkippedDisplayables.Clear();
+            HiddenUnplaced.Clear();
+            _ownShadowFor = 0;
+        }
+
+        /// <summary>The black bars around the current map hide the neighbours: off while the panorama is on.</summary>
+        private static readonly List<Transform> MaskContainers = new List<Transform>();
+        private static int _maskSearchFrame = -100000;
+        private static void HideMasks()
+        {
+            // The containers are looked for among every renderer once (and again, now and then, while none is
+            // known or one is gone); after that only what hangs from them is read.
+            MaskContainers.RemoveAll(t => t == null);
+            if (MaskContainers.Count < 2 && _frame > _maskSearchFrame + 600)
+            {
+                _maskSearchFrame = _frame;
+                foreach (var rend in UnityEngine.Object.FindObjectsOfType<Renderer>(true))
+                    for (var t = rend.transform; t != null; t = t.parent)
+                        if (t.name == "WorldMaskContainer" || t.name == "FrustumContainer")
+                        {
+                            if (!MaskContainers.Any(x => x.Pointer == t.Pointer)) MaskContainers.Add(t);
+                            break;
+                        }
+            }
+            foreach (var box in MaskContainers)
+                foreach (var rend in box.GetComponentsInChildren<Renderer>(true))
+                {
+                    var shape = rend.GetComponentInParent<Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape>();
+                    if (shape != null && SideOpen(shape))
+                    {
+                        if (HiddenMasks.RemoveAll(h => h != null && h.Pointer == rend.Pointer) > 0) rend.enabled = true;
+                        continue;
+                    }
+                    if (!rend.enabled) continue;
+                    rend.enabled = false;
+                    HiddenMasks.Add(rend);
+                }
+        }
+
+        private static void ShowMasks()
+        {
+            foreach (var rend in HiddenMasks)
+                if (rend != null) rend.enabled = true;
+            HiddenMasks.Clear();
+        }
+
+        // An extra renderer interleaves the current map's entities in LateUpdate (qdo) and can throw:
+        // swallow its exceptions only, never the main renderer's.
+        public static Exception ExtraLateUpdateFinalizer(MapRenderer __instance, Exception __exception)
+        {
+            if (__instance == null) return __exception;
+            bool extra = ExtraPtrs.Contains(__instance.Pointer);
+            if (!extra) try { GiveQueuesBack(); } catch { }
+            if (__exception == null) return null;
+            string who = extra ? "neighbour" : "current";
+            LateFailures[who] = LateFailures.TryGetValue(who, out var n) ? n + 1 : 1;
+            _lateFailureFrame = _frame;
+            if (!LateFailureText.ContainsKey(who)) LateFailureText[who] = __exception.ToString();
+            return extra ? null : __exception;
+        }
+
+        private static readonly Dictionary<string, int> LateFailures = new Dictionary<string, int>();
+        private static readonly Dictionary<string, string> LateFailureText = new Dictionary<string, string>();
+        private static int _lateFailureFrame;
+
+        /// <summary>late: how many LateUpdates failed, whose, how long ago, and the first failure of each.</summary>
+        internal static void LateStats(System.Text.StringBuilder sb)
+        {
+            sb.AppendLine($"frame {_frame}, last failure at frame {_lateFailureFrame}");
+            foreach (var (who, n) in LateFailures) sb.AppendLine($"{who}: {n}");
+            foreach (var (who, text) in LateFailureText) sb.AppendLine($"first of {who}: {(text.Length > 900 ? text.Substring(0, 900) : text)}");
+            LateFailures.Clear(); LateFailureText.Clear();
+        }
+
+        /// <summary>Ankama's store never opens; a client driven by the harness opens no web page at all.</summary>
+        public static bool BlockStoreLinks(string url)
+        {
+            string host = "";
+            try { host = new Uri(url).Host; } catch { }
+            bool store = host.EndsWith("store.ankama.com", StringComparison.OrdinalIgnoreCase);
+            bool harness = Environment.GetEnvironmentVariable("JONDO_INPUT_PORT") is { Length: > 0 };
+            if (!store && !harness) return true;
+            MelonLogger.Msg($"[OpenWorld] Browser link not opened: {host}");
+            return false;
+        }
+
+        private void PatchPilot()
+        {
+            HarmonyInstance.Patch(typeof(Application).GetMethod(nameof(Application.OpenURL), new[] { typeof(string) }),
+                prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(BlockStoreLinks))));
+            HarmonyInstance.Patch(typeof(MapRenderer).GetMethod("LateUpdate"),
+                prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipExtraLateUpdate))),
+                finalizer: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(ExtraLateUpdateFinalizer))));
+        }
+    }
+}

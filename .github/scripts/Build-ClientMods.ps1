@@ -13,7 +13,7 @@ if (-not (Test-Path -LiteralPath (Join-Path $client 'MelonLoader/net6/MelonLoade
     throw "Expected MelonLoader and generated Il2Cpp assemblies in $client."
 }
 
-foreach ($mod in 'JondoFix', 'JondoModLoader', 'ModSources/Heroes', 'ModSources/Headhunters') {
+foreach ($mod in 'JondoFix', 'JondoModLoader', 'JondoOpenWorld', 'ModSources/Heroes', 'ModSources/Headhunters') {
     $project = Join-Path $root "$mod/$(Split-Path $mod -Leaf).csproj"
     dotnet build $project --configuration $Configuration --nologo `
         "-p:DofusClientDir=$client" -p:SkipModDeploy=true

@@ -1,0 +1,469 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Runtime.InteropServices;
+using MelonLoader;
+using MelonLoader.NativeUtils;
+using UnityEngine;
+using Il2CppInterop.Runtime;
+using Il2CppCore.Rendering;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// Who is loading. A map load is three coroutines of MapRenderer: PreloadMetaData, LoadMap and
+    /// HandleMapMetadataLoaded. Run by the current map they must do what the client wrote; run by a neighbour they
+    /// must leave the game alone:
+    ///  - PreloadMetaData pauses the server endpoint under the name "mapRendererLock" (gjm.bkip: every message, in
+    ///    and out, is queued) and LoadMap resumes it at its end (gjm.bkiq). A neighbour whose load failed held the
+    ///    game's network for ever: walks never ended and map changes were never sent.
+    ///  - LoadMap resets the services it was given, and they are the current map's.
+    /// The three MoveNext are hooked natively. Each step knows its renderer (the state machine's this), so the
+    /// pause, the resume and the resets are skipped exactly while a neighbour's step runs, whatever the timing.
+    /// A neighbour dropped while it loads is frozen: its coroutines never run another step.
+    ///
+    /// A dropped map's objects are not destroyed at once: some are registered in the client's services, whose reset
+    /// at the next map change walks every registered object (a destroyed one ends that reset half way). They are
+    /// put aside, inactive, and destroyed after the client's next reset has gone by.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
+        private delegate void StepFn(IntPtr stateMachine, IntPtr method);
+
+        private static NativeHook<StepFn> _loadHook, _preloadHook, _metadataHook;
+        private static StepFn _onLoad, _onPreload, _onMetadata;      // kept alive: native code calls them
+        private static bool _stepsHooked;
+        private static IntPtr _stepExtra;                            // the neighbour whose load step runs now
+        private static readonly HashSet<IntPtr> Frozen = new HashSet<IntPtr>();
+        public static int FrozenSteps, QuietPauses, QuietResumes, QuietResets, DuplicateInteractives, DeadCleanups;
+
+        internal static void PatchLoads(HarmonyLib.Harmony h)
+        {
+            try
+            {
+                IntPtr renderer = Il2CppClassPointerStore<MapRenderer>.NativeClassPtr;
+                _loadHook = HookStep(Nested(renderer, "<LoadMap>d__"), _onLoad = OnLoadStep, "load");
+                _preloadHook = HookStep(Nested(renderer, "<PreloadMetaData>b__"), _onPreload = OnPreloadStep, "preload");
+                _metadataHook = HookStep(Nested(renderer, "<HandleMapMetadataLoaded>d__"), _onMetadata = OnMetadataStep, "metadata");
+                _stepsHooked = true;
+            }
+            catch (Exception ex) { Patched.Add("steps:" + ex.Message); }
+
+            var quiet = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(QuietLock)));
+            foreach (var name in new[] { "bkip", "bkiq" })
+                try { h.Patch(typeof(Il2Cpp.gjm).GetMethod(name), prefix: quiet); Patched.Add("lock:" + name); }
+                catch (Exception ex) { Patched.Add("lock:" + name + ":" + ex.Message); }
+
+            // Other calls LoadMap makes on the services it was given, which are the current map's: it empties the
+            // looks of every character (ejt.yty: their sprites lose their material and are not drawn, only what hangs
+            // from them, like a quest mark) and the interactive elements' data (eov.baln), sets whether characters
+            // show through the decor (DisplayableService.rul) and starts the map's sound playlist (elv.zlx).
+            var quietCall = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipInExtraStep)));
+            foreach (var (type, name) in new (Type, string)[] { (typeof(Il2Cpp.ejt), "yty"), (typeof(Il2Cpp.eov), "baln"), (typeof(Il2Cpp.elv), "zlx"),
+                                                                (typeof(Il2CppCore.Rendering.Displayables.DisplayableService), "rul") })
+                foreach (var m in type.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly).Where(m => m.Name == name))
+                    try { h.Patch(m, prefix: quietCall); Patched.Add("quiet:" + type.Name + "." + name); }
+                    catch (Exception ex) { Patched.Add("quiet:" + type.Name + "." + name + ":" + ex.Message); }
+
+            try
+            {
+                var fin = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SwallowDuplicateInteractive)));
+                h.Patch(typeof(Il2Cpp.vc).GetMethod("Add"), finalizer: fin);
+                Patched.Add("duplicate:vc.Add");
+            }
+            catch (Exception ex) { Patched.Add("duplicate:vc.Add:" + ex.Message); }
+            try
+            {
+                var fin = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SwallowDeadCleanup)));
+                var keep = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(KeepNeighbourInteractive)));
+                h.Patch(typeof(Il2CppCore.Rendering.Sprites.Interactive.Interactive).GetMethod("pzb"), prefix: keep, finalizer: fin);
+                Patched.Add("dead:Interactive.pzb");
+            }
+            catch (Exception ex) { Patched.Add("dead:Interactive.pzb:" + ex.Message); }
+            try
+            {
+                var keep = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(KeepNeighbourEntity)));
+                h.Patch(typeof(Il2CppCore.Rendering.Entity.Entity).GetMethod("qtc"), prefix: keep);
+                Patched.Add("keep:Entity.qtc");
+            }
+            catch (Exception ex) { Patched.Add("keep:Entity.qtc:" + ex.Message); }
+        }
+
+        /// <summary>The nested type (at any depth) whose name holds the text.</summary>
+        private static IntPtr Nested(IntPtr klass, string text)
+        {
+            IntPtr iter = IntPtr.Zero, k;
+            while ((k = IL2CPP.il2cpp_class_get_nested_types(klass, ref iter)) != IntPtr.Zero)
+            {
+                string name = Marshal.PtrToStringAnsi(IL2CPP.il2cpp_class_get_name(k)) ?? "";
+                if (name.Contains(text)) return k;
+                var deeper = Nested(k, text);
+                if (deeper != IntPtr.Zero) return deeper;
+            }
+            return IntPtr.Zero;
+        }
+
+        private static NativeHook<StepFn> HookStep(IntPtr klass, StepFn detour, string what)
+        {
+            if (klass == IntPtr.Zero) throw new Exception(what + " class not found");
+            IntPtr method = IL2CPP.il2cpp_class_get_method_from_name(klass, "MoveNext", 0);
+            if (method == IntPtr.Zero) throw new Exception(what + " MoveNext not found");
+            IntPtr target = Marshal.ReadIntPtr(method);          // MethodInfo.methodPointer
+            var hook = new NativeHook<StepFn>(target, Marshal.GetFunctionPointerForDelegate(detour));
+            hook.Attach();
+            long rva = 0;
+            foreach (System.Diagnostics.ProcessModule m in System.Diagnostics.Process.GetCurrentProcess().Modules)
+                if (string.Equals(m.ModuleName, "GameAssembly.dll", StringComparison.OrdinalIgnoreCase)) rva = target.ToInt64() - m.BaseAddress.ToInt64();
+            Patched.Add($"step:{what}:{rva:X}");
+            return hook;
+        }
+
+        // The state machines are structs: <>4__this is at +24 in LoadMap (the renderer) and in the preload lambda
+        // (its closure, whose renderer is at +16), and at +40 in HandleMapMetadataLoaded.
+        private static void OnLoadStep(IntPtr sm, IntPtr method)
+        {
+            IntPtr renderer = Marshal.ReadIntPtr(sm, 24);
+            bool own = renderer != IntPtr.Zero && !ExtraPtrs.Contains(renderer) && !Frozen.Contains(renderer);
+            if (own)
+            {
+                _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
+                PrepareHop(_mainTarget);
+            }
+            if (own && _trace) { TraceLayers(true); WatchTick(); TraceMain("load step in, state " + Marshal.ReadInt32(sm, 0)); }
+            long t0 = Clock();
+            _inOwnStep = own;
+            try { RunStep(_loadHook, sm, method, renderer); }
+            finally { _inOwnStep = false; }
+            Spend(own ? "mainload" : "extraload", t0);
+            if (own && _trace) PrintDestroyTally("in the client's load step");
+            if (!own) HideUnplaced();
+            if (own && _trace) { TraceMain("load step out, state " + Marshal.ReadInt32(sm, 0)); TraceLayers(false); WatchTick(); }
+        }
+
+        private static List<(MeshFilter mf, string what)> _tracedLayers;
+        private static void TraceLayers(bool before)
+        {
+            try
+            {
+                if (!before)
+                {
+                    _tracedLayers = null;
+                    if (!ByMap.TryGetValue(_mainTarget, out var st) || st == null || st.dfkh == null) return;
+                    _tracedLayers = st.dfkh.GetComponentsInChildren<MeshFilter>(true).Where(mf => mf.sharedMesh != null)
+                        .Select(mf => (mf, (mf.transform.parent != null ? mf.transform.parent.name + "/" : "") + mf.name + " mesh " + mf.sharedMesh.name)).ToList();
+                    return;
+                }
+                if (_tracedLayers == null) return;
+                foreach (var (mf, what) in _tracedLayers)
+                    if (mf == null || mf.sharedMesh == null) TraceMain("between steps the copy lost " + what + (mf == null ? " (filter gone)" : " (mesh gone)"));
+                _tracedLayers = null;
+            }
+            catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] layers: " + ex.Message); }
+        }
+
+        internal static bool _trace = false;
+        internal static void TraceMain(string what)
+        {
+            try
+            {
+                var m = Main();
+                MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} {what}; target {_mainTarget} dfkf {(m == null ? 0 : m.dfkf)} rendered {(m != null && m.currentMapRendered)} " +
+                                            $"roots {(m?.dfkh == null ? "-" : m.dfkh.name + "#" + m.dfkh.GetInstanceID())}/{(m?.dfkn == null ? "-" : m.dfkn.name)} centre {_centerId}" +
+                                            (ByMap.TryGetValue(_mainTarget, out var st) && st != null ? $"; copy of target: {RootState(st)}{(st.dfkh != null ? " #" + st.dfkh.GetInstanceID() : "")}" : ""));
+            }
+            catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] trace: " + ex.Message); }
+        }
+        private static void OnMetadataStep(IntPtr sm, IntPtr method)
+        {
+            long t0 = Clock();
+            RunStep(_metadataHook, sm, method, Marshal.ReadIntPtr(sm, 40));
+            Spend("metadata", t0);
+            HideUnplaced();
+        }
+        private static void OnPreloadStep(IntPtr sm, IntPtr method)
+        {
+            IntPtr closure = Marshal.ReadIntPtr(sm, 24);
+            long t0 = Clock();
+            RunStep(_preloadHook, sm, method, closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16));
+            Spend("preload", t0);
+            HideUnplaced();
+        }
+
+        private static void RunStep(NativeHook<StepFn> hook, IntPtr sm, IntPtr method, IntPtr renderer)
+        {
+            if (renderer != IntPtr.Zero && Frozen.Contains(renderer)) { FrozenSteps++; return; }
+            var outer = _stepExtra;
+            _stepExtra = renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer) ? renderer : IntPtr.Zero;
+            try { hook.Trampoline(sm, method); }
+            finally { _stepExtra = outer; }
+        }
+
+        /// <summary>A neighbour neither pauses nor resumes the game's network.</summary>
+        public static bool QuietLock(System.Reflection.MethodBase __originalMethod)
+        {
+            if (_stepExtra == IntPtr.Zero) return true;
+            if (__originalMethod.Name == "bkip") QuietPauses++; else QuietResumes++;
+            return false;
+        }
+
+        private static readonly Dictionary<string, int> QuietCalls = new Dictionary<string, int>();
+        public static bool SkipInExtraStep(System.Reflection.MethodBase __originalMethod)
+        {
+            if (_stepExtra == IntPtr.Zero) return true;
+            string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
+            QuietCalls.TryGetValue(n, out int c);
+            QuietCalls[n] = c + 1;
+            return false;
+        }
+
+        /// <summary>The services' resets: the current map's run, a neighbour's do not.</summary>
+        public static bool SkipResetOfExtra(System.Reflection.MethodBase __originalMethod)
+        {
+            bool extra = _stepsHooked ? _stepExtra != IntPtr.Zero : _suppress;
+            if (!extra)
+            {
+                _mainResetFrame = _frame;
+                if (_trace) TraceMain("reset " + __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
+                DropKept(_mainTarget);      // the client makes this map's objects itself now
+                return true;
+            }
+            QuietResets++;
+            string n = __originalMethod.DeclaringType.Name + "." + __originalMethod.Name;
+            SkippedCalls.TryGetValue(n, out int c);
+            SkippedCalls[n] = c + 1;
+            SkippedWhileLoading = string.Join(" ", SkippedCalls.Select(kv => kv.Key + ":" + kv.Value));
+            return false;
+        }
+
+        // An interactive element on the edge of two maps is in both, under one id, and the registry refuses the
+        // second with an exception that ends the neighbour's whole load. The second copy is not registered.
+        public static Exception SwallowDuplicateInteractive(Exception __exception)
+        {
+            if (__exception == null || ByMap.Count == 0) return __exception;
+            DuplicateInteractives++;
+            return null;
+        }
+
+        // The display service's reset asks every registered interactive for its GameObject; one that is gone
+        // throws and the registry is never cleared.
+        public static Exception SwallowDeadCleanup(Exception __exception)
+        {
+            if (__exception != null) DeadCleanups++;
+            return null;
+        }
+
+        // The display service's reset (MapDisplayService.ven) destroys every registered animated element
+        // (Entity.qtc) and interactive (Interactive.pzb) and then clears both registries: at each map change the
+        // neighbours that stay lost theirs. A neighbour's objects are scenery of the mod: the client's reset leaves
+        // them alone, and they go when the mod drops their map. The map the client is loading as its own is not a
+        // neighbour any more: its stand-in's objects go, the client makes its own.
+        private static long _mainTarget;
+        private static bool _keepObjects = true;
+        public static int KeptEntities, KeptInteractives;
+
+        private static long KeptNeighbourOf(Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase shown)
+        {
+            try
+            {
+                if (_dropping || !_keepObjects || _mode == 0 || ByMap.Count == 0 || shown == null) return 0;
+                var c = shown.TryCast<Component>();
+                if (c == null) return 0;
+                string n = c.transform.root.name;
+                return n.StartsWith("map_") && long.TryParse(n.Substring(4), out var id)
+                       && id != _mainTarget && ByMap.ContainsKey(id) ? id : 0;
+            }
+            catch { return 0; }
+        }
+
+        // What the client's resets left alone, by map. An animated element keeps its id in the client's registry
+        // until Entity.qtc runs, so the mod runs the client's own cleanup when the map goes: when it is dropped,
+        // and when the client loads it as its own (its own copies would be refused as duplicates and stay hidden).
+        private static readonly Dictionary<long, Dictionary<IntPtr, (Il2CppCore.Rendering.Entity.Entity e, int collector)>> KeptEntityOf =
+            new Dictionary<long, Dictionary<IntPtr, (Il2CppCore.Rendering.Entity.Entity, int)>>();
+        private static readonly Dictionary<long, Dictionary<IntPtr, Il2CppCore.Rendering.Sprites.Interactive.Interactive>> KeptInteractiveOf =
+            new Dictionary<long, Dictionary<IntPtr, Il2CppCore.Rendering.Sprites.Interactive.Interactive>>();
+        private static bool _dropping;
+        public static int DroppedKept;
+
+        public static bool KeepNeighbourEntity(Il2CppCore.Rendering.Entity.Entity __instance, int __0)
+        {
+            Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase shown = null;
+            try { shown = (Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)__instance.dgda ?? __instance.dgdc?.dgqu; } catch { }
+            long id = KeptNeighbourOf(shown);              // by its EntitySprite, or its display's MeshRenderer
+            if (id == 0) return true;
+            if (!KeptEntityOf.TryGetValue(id, out var d)) KeptEntityOf[id] = d = new Dictionary<IntPtr, (Il2CppCore.Rendering.Entity.Entity, int)>();
+            d[__instance.Pointer] = (__instance, __0);
+            KeptEntities++;
+            return false;
+        }
+
+        public static bool KeepNeighbourInteractive(Il2CppCore.Rendering.Sprites.Interactive.Interactive __instance)
+        {
+            long id = KeptNeighbourOf(__instance.dgao);    // by its InteractiveSprite
+            if (id == 0) return true;
+            if (!KeptInteractiveOf.TryGetValue(id, out var d)) KeptInteractiveOf[id] = d = new Dictionary<IntPtr, Il2CppCore.Rendering.Sprites.Interactive.Interactive>();
+            d[__instance.Pointer] = __instance;
+            KeptInteractives++;
+            return false;
+        }
+
+        /// <summary>Runs the client's cleanup on what its resets left alone for this map.</summary>
+        private static void DropKept(long mapId)
+        {
+            if (mapId == 0 || (!KeptEntityOf.ContainsKey(mapId) && !KeptInteractiveOf.ContainsKey(mapId))) return;
+            bool outer = _dropping;
+            _dropping = true;
+            try
+            {
+                if (KeptEntityOf.TryGetValue(mapId, out var es))
+                    foreach (var (e, collector) in es.Values)
+                        try { e.qtc(collector); DroppedKept++; } catch { }
+                if (KeptInteractiveOf.TryGetValue(mapId, out var ins))
+                    foreach (var i in ins.Values)
+                        try { i.pzb(); DroppedKept++; } catch { }
+            }
+            finally
+            {
+                _dropping = outer;
+                KeptEntityOf.Remove(mapId); KeptInteractiveOf.Remove(mapId);
+            }
+        }
+
+        private static void DropAllKept()
+        {
+            foreach (var id in KeptEntityOf.Keys.Concat(KeptInteractiveOf.Keys).Distinct().ToList()) DropKept(id);
+        }
+
+        /// <summary>Where the scene's animated elements and interactives hang: counts by kind, root and state.</summary>
+        internal static void ObjectRoots(System.Text.StringBuilder sb)
+        {
+            var counts = new SortedDictionary<string, int>();
+            void Count(string kind, Component c)
+            {
+                string k = $"{kind} under {c.transform.root.name}{(c.gameObject.activeInHierarchy ? "" : " (inactive)")}";
+                counts.TryGetValue(k, out int n); counts[k] = n + 1;
+            }
+            foreach (var (kind, type) in new[] { ("entity", Il2CppType.Of<Il2CppCore.Rendering.Entity.Sprites.EntitySprite>()),
+                                                 ("interactive", Il2CppType.Of<Il2CppCore.Rendering.Sprites.Interactive.InteractiveSprite>()) })
+            {
+                var found = type == null ? null : UnityEngine.Object.FindObjectsOfType(type, true);
+                if (found == null) { sb.AppendLine($"  {kind}: not a scene object type"); continue; }
+                foreach (var o in found)
+                {
+                    var c = o.TryCast<Component>();
+                    if (c != null) Count(kind, c);
+                }
+            }
+            foreach (var (k, n) in counts) sb.AppendLine($"  {n} {k}");
+            sb.AppendLine($"kept at resets: entities {KeptEntities} interactives {KeptInteractives}, cleaned by the mod {DroppedKept}, held now " +
+                          $"{KeptEntityOf.Values.Sum(d => d.Count)}+{KeptInteractiveOf.Values.Sum(d => d.Count)}; keep {_keepObjects}; client loading {_mainTarget}");
+        }
+
+        private static GameObject _grave;
+        private static readonly List<(GameObject go, int frame)> Buried = new List<(GameObject, int)>();
+        private static int _mainResetFrame = -1;
+
+        /// <summary>Puts a dropped map's object aside until the client's next reset has let go of what it holds.</summary>
+        private static void Bury(GameObject go)
+        {
+            if (go == null) return;
+            if (_grave == null)
+            {
+                _grave = new GameObject("OpenWorld Dropped Maps");
+                _grave.SetActive(false);
+                UnityEngine.Object.DontDestroyOnLoad(_grave);
+            }
+            go.transform.SetParent(_grave.transform, false);
+            Buried.Add((go, _frame));
+        }
+
+        // A dropped map's decor meshes, and the materials and textures the client made for it at run time, are
+        // not freed with its objects: the client frees a map's own when it leaves it, never a neighbour's, and a
+        // shadow's are refused to it. They go when the map's objects go, unless a drawn map uses them.
+        private static readonly List<(UnityEngine.Object obj, int frame)> BuriedAssets = new List<(UnityEngine.Object, int)>();
+        public static int AssetsFreed, AssetsKept;
+
+        private static void Collect(MapRenderer r, Action<UnityEngine.Object> add)
+        {
+            if (r == null) return;
+            foreach (var g in new[] { r.dfkh, r.dfkn })
+            {
+                if (g == null) continue;
+                for (int i = 0; i < g.transform.childCount; i++)
+                {
+                    var c = g.transform.GetChild(i);
+                    if (!IsDecor(c.name)) continue;
+                    var mf = c.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) add(mf.sharedMesh);
+                    var rend = c.GetComponent<MeshRenderer>();
+                    if (rend == null) continue;
+                    foreach (var m in rend.sharedMaterials)
+                    {
+                        if (m == null || m.GetInstanceID() >= 0) continue;     // an asset of the game, not made for this map
+                        add(m);
+                        foreach (int prop in m.GetTexturePropertyNameIDs())
+                        {
+                            var t = m.GetTexture(prop);
+                            if (t != null && t.GetInstanceID() < 0) add(t);
+                        }
+                    }
+                }
+            }
+        }
+
+        private static void BuryAssets(MapRenderer r)
+        {
+            try
+            {
+                var seen = new HashSet<IntPtr>();
+                Collect(r, o =>
+                {
+                    if (!seen.Add(o.Pointer)) return;
+                    Shielded.Remove(o.Pointer);
+                    BuriedAssets.Add((o, _frame));
+                });
+            }
+            catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] bury assets: " + ex.Message); }
+        }
+
+        private static void PurgeAssets()
+        {
+            if (BuriedAssets.Count == 0 || !BuriedAssets.Any(b => _frame >= b.frame + 90)) return;
+            var used = new HashSet<IntPtr>();
+            void Use(UnityEngine.Object o) => used.Add(o.Pointer);
+            Collect(Main(), Use);
+            foreach (var r in ByMap.Values) Collect(r, Use);
+            if (_shadow != null) Collect(_shadow, Use);
+            for (int i = BuriedAssets.Count - 1; i >= 0; i--)
+            {
+                var (o, frame) = BuriedAssets[i];
+                if (_frame < frame + 90) continue;
+                BuriedAssets.RemoveAt(i);
+                if (o == null) continue;
+                if (used.Contains(o.Pointer) || Shielded.Contains(o.Pointer)) { AssetsKept++; continue; }
+                UnityEngine.Object.Destroy(o);
+                AssetsFreed++;
+            }
+        }
+
+        internal static void PurgeBuried()
+        {
+            if (_frame % 30 == 0)
+                try { PurgeAssets(); } catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] purge assets: " + ex.Message); }
+            if (Buried.Count == 0 || _mainResetFrame < 0 || _frame < _mainResetFrame + 90) return;
+            for (int i = Buried.Count - 1; i >= 0; i--)
+            {
+                if (Buried[i].frame >= _mainResetFrame) continue;
+                if (Buried[i].go != null) UnityEngine.Object.Destroy(Buried[i].go);
+                Buried.RemoveAt(i);
+            }
+        }
+
+        internal static string LoadStats() =>
+            $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps} " +
+            $"(frozen maps {Frozen.Count}); duplicate interactives {DuplicateInteractives}; dead cleanups {DeadCleanups}; buried {Buried.Count}; " +
+            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept}; " +
+            "neighbour calls skipped " + string.Join(" ", QuietCalls.Select(kv => kv.Key + ":" + kv.Value));
+    }
+}

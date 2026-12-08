@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using MelonLoader;
+using UnityEngine;
+using Il2CppCore.Rendering;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// The actors of the drawn neighbours: monsters, NPCs and players. The server describes only the map the
+    /// character stands on, so the mod asks it for each neighbour it draws with the client's own map request
+    /// (jrh, MapInformationRequest) carrying the neighbour's id; a Jondo server answers with that map's actors
+    /// under alias ids, -(1e15 + map * 1e6 + n), and keeps them up to date (Network/OpenWorldView.cs). The client
+    /// takes them for actors of its own map and puts each on its cell as if the cell were the current map's: the
+    /// mod moves each one by its map's offset and keeps it there while the client walks it along its path.
+    /// Minus a map's id ends that map's view, zero ends them all. With the panorama off nothing is asked.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        private const long AliasBase = 1_000_000_000_000_000, AliasPerMap = 1_000_000;
+        private static readonly Vector3 Away = new Vector3(200000f, 200000f, 0f);     // an actor of a map that is not drawn
+
+        private static bool _liveActors = true;
+        private static long _viewCentre;
+        private static readonly HashSet<long> Viewed = new HashSet<long>();
+        private static Transform _entitiesRoot;
+        private sealed class AliasActor
+        {
+            public Transform T;
+            public long Map;            // 0: an actor of the current map
+            public Vector3 Off, At;     // the offset it carries and where it was left
+            public bool Placed;
+            public int Order;           // the sorting order its renderers were given
+        }
+        private static readonly Dictionary<int, AliasActor> Aliased = new Dictionary<int, AliasActor>();
+        private static int _viewReset = -1;
+        public static int ActorAsks, ActorsSeen;
+
+        private static void Ask(MapRenderer main, long mapId)
+        {
+            try
+            {
+                // The connection service (ecj) wraps a message in its request envelope and sends it (vrb).
+                var connection = main?.dfjw?.TryCast<Il2Cpp.ecj>();
+                if (connection == null) { if (ActorAsks == 0 && _frame % 300 == 0) MelonLogger.Warning("[OpenWorld] no connection service to ask with"); return; }
+                var request = new Il2Cpp.jrh();
+                request.fusg = (int)mapId;
+                connection.vrb(request.Cast<Il2CppGoogle.Protobuf.IMessage>());
+                ActorAsks++;
+            }
+            catch (Exception ex) { MelonLogger.Warning($"[OpenWorld] ask {mapId}: {ex.Message}"); }
+        }
+
+        /// <summary>Asks for every drawn neighbour once per stay on a map, after the map's own actors came.</summary>
+        private static void ViewTick(MapRenderer main, bool settled)
+        {
+            if (_viewCentre != main.dfkf)
+            {
+                // The server ended the view when the client asked for this map.
+                _viewCentre = main.dfkf; _viewReset = _mainResetFrame; Viewed.Clear();
+            }
+            else if (_viewReset != _mainResetFrame)
+            {
+                // The same map loaded again: the client forgot its actors. What the server still holds goes first.
+                _viewReset = _mainResetFrame;
+                if (Viewed.Count > 0) Ask(main, 0);
+                Viewed.Clear();
+            }
+            if (!_liveActors || !settled || _frame % 10 != 0 || Player() == null) return;
+            if (_byView) { ViewByScreen(main); return; }       // the maps on screen only (Visible.cs)
+            foreach (var (mapId, r) in ByMap)
+                if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf && mapId != _handoffId && Viewed.Add(mapId)) Ask(main, mapId);
+        }
+
+        /// <summary>A neighbour that is no longer drawn: its actors go.</summary>
+        private static void EndView(long mapId)
+        {
+            var main = Main();
+            if (Viewed.Remove(mapId) && main != null && main.dfkf == _viewCentre) Ask(main, -mapId);
+        }
+
+        private static void EndAllViews()
+        {
+            var main = Main();
+            if (Viewed.Count > 0 && main != null && main.dfkf == _viewCentre) Ask(main, 0);
+            Viewed.Clear();
+        }
+
+        /// <summary>The map an entity's name says it is an alias of, or 0: entity_character_-1000191105026000007.</summary>
+        private static long AliasMapOf(string name)
+        {
+            for (int i = name.IndexOf('-'); i >= 0 && i + 16 < name.Length; i = name.IndexOf('-', i + 1))
+            {
+                int end = i + 1;
+                while (end < name.Length && char.IsDigit(name[end])) end++;
+                if (end - i - 1 >= 16 && long.TryParse(name.Substring(i + 1, end - i - 1), out long v) && v >= AliasBase)
+                    return (v - AliasBase) / AliasPerMap;
+            }
+            return 0;
+        }
+
+        /// <summary>
+        /// Every frame, after the client moved its entities: each alias stands on its own map, and is drawn with
+        /// it. The client gives an entity the render queue of its cell, which sorts it among its own map's decor
+        /// once its renderers carry that map's sorting order (Scenery: one order per row of maps).
+        /// </summary>
+        internal static void ActorTick()
+        {
+            try
+            {
+                if (_entitiesRoot == null)
+                {
+                    if (_frame % 30 != 0) return;
+                    var go = GameObject.Find("entities");
+                    if (go == null) return;
+                    _entitiesRoot = go.transform;
+                }
+                int count = _entitiesRoot.childCount, seen = 0;
+                for (int i = 0; i < count; i++)
+                {
+                    var c = _entitiesRoot.GetChild(i);
+                    int key = c.GetInstanceID();
+                    if (!Aliased.TryGetValue(key, out var a)) Aliased[key] = a = new AliasActor { T = c, Map = AliasMapOf(c.name) };
+                    if (a.Map == 0) continue;
+                    seen++;
+                    bool drawn = _mode != 0 && Wanted.ContainsKey(a.Map) && ByMap.TryGetValue(a.Map, out var r) && r != null && Placed.Contains(r.Pointer);
+                    var want = drawn ? Wanted[a.Map] : Away;
+                    var here = c.position;
+                    var applied = a.Placed ? a.Off : Vector3.zero;
+                    // Not where it was left: the client put it on its path again in the current map's coordinates
+                    // (nearer to its place without the offset), or it moved a step and carries the offset.
+                    if (a.Placed && (here - a.At).sqrMagnitude > 0.0001f && (here - (a.At - a.Off)).sqrMagnitude < (here - a.At).sqrMagnitude)
+                        applied = Vector3.zero;
+                    var delta = want - applied;
+                    if (delta.sqrMagnitude > 0.0001f) { here += delta; c.position = here; }
+                    a.Off = want; a.At = here; a.Placed = true;
+                    // Its parts come and go (an aura, a mount, a quest mark): the order is given again now and then.
+                    int order = drawn && _depthByRow ? -CellOf(want).y * 10 : 0;
+                    if (order != a.Order || (_frame + i) % 60 == 0)
+                    {
+                        a.Order = order;
+                        foreach (var rend in c.GetComponentsInChildren<Renderer>(true))
+                            if (rend.sortingOrder != order) rend.sortingOrder = order;
+                    }
+                }
+                ActorsSeen = seen;
+                if (_frame % 600 == 0)
+                    foreach (var k in Aliased.Where(kv => kv.Value.T == null).Select(kv => kv.Key).ToList()) Aliased.Remove(k);
+            }
+            catch (Exception ex) { if (_frame % 300 == 0) MelonLogger.Warning("[OpenWorld] actors: " + ex.Message); }
+        }
+
+        /// <summary>queues [map]: the render queues of a map's decor renderers and of everything under "entities".</summary>
+        internal static void Queues(string[] a, System.Text.StringBuilder sb)
+        {
+            long id = a.Length > 1 ? long.Parse(a[1]) : 0;
+            var main = Main();
+            var r = id == 0 || id == main.dfkf ? main : ByMap.TryGetValue(id, out var x) ? x : null;
+            if (r?.dfkh == null) { sb.AppendLine("no such map"); return; }
+            sb.AppendLine($"sortable renderer {(r.dfkk == null ? "-" : r.dfkk.gameObject.name)}, records {(r.dfky == null ? -1 : r.dfky.Count)}, submeshes {(r.dfkz == null ? -1 : r.dfkz.Count)}, mesh submeshes {(r.dfkj == null ? -1 : r.dfkj.subMeshCount)}");
+            foreach (var rend in r.dfkh.GetComponentsInChildren<Renderer>(true))
+            {
+                var mats = rend.sharedMaterials;
+                var qs = mats.Where(m => m != null).Select(m => m.renderQueue).ToList();
+                string list = qs.Count <= 12 ? string.Join(",", qs) : string.Join(",", qs.Take(8)) + " ... " + string.Join(",", qs.Skip(qs.Count - 4));
+                sb.AppendLine($"{rend.gameObject.name} parent {rend.transform.parent.name} order {rend.sortingOrder} materials {mats.Length}: {list}");
+            }
+            if (id != 0) return;
+            if (_entitiesRoot == null) return;
+            for (int i = 0; i < _entitiesRoot.childCount; i++)
+            {
+                var c = _entitiesRoot.GetChild(i);
+                var rend = c.GetComponent<Renderer>();
+                long map = AliasMapOf(c.name);
+                var at = c.position - (map != 0 && Wanted.TryGetValue(map, out var off) ? off : Vector3.zero);
+                int row = Mathf.RoundToInt((483.75f - at.y) / 21.5f), col = Mathf.RoundToInt((at.x + 580.5f - (row & 1) * 43f) / 86f);
+                string kind = map != 0 ? "alias of " + map : c.name.StartsWith("entity_character_") && !c.name.Contains("-") ? "player" : c.name.Split('_')[1];
+                sb.AppendLine($"  {kind} cell {row * 14 + col} order {(rend == null ? 0 : rend.sortingOrder)} queue {(rend == null || rend.sharedMaterial == null ? -1 : rend.sharedMaterial.renderQueue)}");
+            }
+        }
+
+        internal static string ActorStats()
+        {
+            var by = Aliased.Values.Where(a => a.T != null && a.Map != 0).GroupBy(a => a.Map)
+                .Select(g => $"{g.Key}:{g.Count()}@{g.First().Order}{(Wanted.ContainsKey(g.Key) ? "" : "(not drawn)")}");
+            return $"live actors {_liveActors}; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen}: {string.Join(" ", by)}";
+        }
+    }
+}
