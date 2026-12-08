@@ -15990,6 +15990,21 @@
   {"quest": 1882, "objective": 12652, "kind": "order", "anyOrder": true, "why": "Independent ten-kill counters, as in the native catalogue."},
   {"quest": 1882, "objective": 12653, "kind": "order", "anyOrder": true, "why": "Independent ten-kill counters, as in the native catalogue."},
   {"quest": 1882, "objective": 12654, "kind": "order", "anyOrder": true, "why": "Independent ten-kill counters, as in the native catalogue."},
-  {"quest": 1882, "objective": 12655, "kind": "order", "anyOrder": true, "why": "Independent ten-kill counters, as in the native catalogue."}
+  {"quest": 1882, "objective": 12655, "kind": "order", "anyOrder": true, "why": "Independent ten-kill counters, as in the native catalogue."},
+  {
+   "objective": 10414,
+   "quest": 1692,
+   "kind": "reply",
+   "replies": [27448],
+   "requires": [{"item": 17634, "count": 5}],
+   "why": "Objective 608374 (hand 5 zurcapulga eggs to Sergeant Bastos), a free-text objective: reply 27448 hands the eggs over. Dofus pour les noobs (Ca saute aux oeufs)."
+  },
+  {
+   "objective": 4592,
+   "quest": 713,
+   "kind": "reply",
+   "replies": [8762],
+   "why": "'Find a Heart Box and take it to Cuspular' (79123, free text): done on the reply that hands the box over (8762). Dofus pour les noobs (Coeur brise)."
+  }
   ]
 }

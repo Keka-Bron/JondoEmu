@@ -13444,6 +13444,69 @@
     {"map": 171706889, "npc": 3942, "cell": 286, "orientation": 3, "criterion": "Qa=1872&Qo>12518&Qo<12523", "why": "Native NPC and quest location; walkable cell inferred, not a captured placement."},
     {"map": 179178764, "npc": 3915, "cell": 315, "orientation": 1, "criterion": "Qa=1874&Qo>12567&Qo<12574", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
     {"map": 179178764, "npc": 3954, "cell": 300, "orientation": 3, "criterion": "Qa=1874&Qo>12567&Qo<12569", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
-    {"map": 179178764, "npc": 3955, "cell": 301, "orientation": 3, "criterion": "Qa=1874&Qo>12567&Qo<12569", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."}
+    {"map": 179178764, "npc": 3955, "cell": 301, "orientation": 3, "criterion": "Qa=1874&Qo>12567&Qo<12569", "why": "Quest location from the guide and native data. New actor cells inferred from walkable map geometry."},
+    {
+      "map": 54160700,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=1&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 1 at [-54,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54161730,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=2&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 2 at [-56,-66] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54160191,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=3&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 3 at [-53,-63] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54162245,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=4&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 4 at [-57,-69] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54163777,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=5&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 5 at [-60,-65] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54160195,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=6&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 6 at [-53,-67] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 54162748,
+      "npc": 1325,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "SD=7&Qf=637&Qa!638&Qf!638",
+      "why": "The wounded hunter's third plea on weekday 7 at [-58,-60] (Dofus pour les noobs ('Going Home Empty-Handed'): his place changes with the day); gone while 638 is under way (he follows the character). Cell INFERRED."
+    },
+    {
+      "map": 161218564,
+      "npc": 3093,
+      "cell": 287,
+      "orientation": 1,
+      "why": "Sergeant Bastos at the Zurcalia outpost [-1,-6] (DPLN 1692); cell 287 from the earlier runner's note. Dofus pour les noobs (Ca saute aux oeufs)."
+    }
   ]
 }

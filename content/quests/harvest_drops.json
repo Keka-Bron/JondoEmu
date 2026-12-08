@@ -81,6 +81,42 @@
    "item": 13111,
    "criterion": "Qo=3660&PO<13111,10",
    "why": "Madera de álamo tembló recién talado: «Madera de álamo tembló recién talado» (13xxx quest item) comes with each poplar (lumberjack) gathered while quest 535's objective 3660 is in hand, until 10 are carried (Dofus pour les noobs, «La bourgade»; the client's quest items have no other source). Area not restricted: INFERRED."
-  }
+  },
+    {
+      "resource": 533,
+      "item": 13288,
+      "criterion": "Qo=5733&PO<13288,15&Po=0",
+      "why": "Wild Oats: one for every oat reaped in Amakna (Scaraleaves plain / Ingalsses' Fields) while 943's objective is in hand (DPLN 'Don't Give Up Your Reap Job': 'for each Oat you harvest in the Scaraleaf Plain or Ingalsses' Fields area'). Area = Amakna as a whole: INFERRED."
+    },
+    {
+      "resource": 476,
+      "item": 13290,
+      "criterion": "Qo=5734&PO<13290,15&Po=0",
+      "why": "Walnut Driftwood: one for every walnut cut in Amakna (forest / gelatin peninsula) while 944's objective is in hand (DPLN 'Don't Give Up Your Chop Job'). Area INFERRED as Amakna."
+    },
+    {
+      "resource": 442,
+      "item": 13289,
+      "criterion": "Qo=5735&PO<13289,10&Po=0",
+      "why": "Leaded Bronze: one for every bronze ore mined in Amakna while 945's objective is in hand (DPLN 'Don't Give Up Your Mine Job': 'each Bronze vein you mine in the Amakna mines')."
+    },
+    {
+      "resource": 395,
+      "item": 13292,
+      "criterion": "Qo=5736&PO<13292,15&Po=0",
+      "why": "Marine Clover: one for every five-leaf clover cut in Amakna (forest / bouftou corner) while 946's objective is in hand (DPLN 'Don't Give Up Your Pick Job')."
+    },
+    {
+      "resource": 1757,
+      "item": 13291,
+      "criterion": "Qo=5737&PO<13291,10&Po=5",
+      "why": "Forecasting Kralove: one for every crab fished on the Sufokia shore while 947's objective is in hand (DPLN 'Don't Give Up Your Fish Job': 'each Crab you fish in the Sufokia Shore or Gelid Peninsula area'). Crab = the fish 1757 (INFERRED)."
+    },
+    {
+      "resource": 1757,
+      "item": 13291,
+      "criterion": "Qo=5737&PO<13291,10&Po=0",
+      "why": "Same as the row above for the gelatin peninsula (Amakna area)."
+    }
   ]
 }
