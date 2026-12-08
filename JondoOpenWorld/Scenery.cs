@@ -208,6 +208,9 @@ namespace JondoOpenWorld
                     case "depth": _depthByRow = on; break;
                     case "bake": _bake = on; break;
                     case "trim": _trimGround = on; Uncull(); _culledSignature = int.MinValue; break;
+                    case "feather": _featherBackdrops = on; Uncull(); _culledSignature = int.MinValue; break;
+                    case "band": _featherBand = float.Parse(a[i + 1]); Uncull(); _culledSignature = int.MinValue; break;
+                    case "stencil": _stencilClip = on; if (!on) StencilOff(); Uncull(); _culledSignature = int.MinValue; break;
                     case "anim": _showAnimated = on; break;
                     case "inter": _showInteractives = on; break;
                     case "part": _showParticles = on; break;

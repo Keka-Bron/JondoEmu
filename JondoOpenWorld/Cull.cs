@@ -170,7 +170,7 @@ namespace JondoOpenWorld
                 long h = 17;
                 void Add(long v) => h = h * 1000003 + v;
                 var o = maps[i].origin;
-                Add(_cropTall ? 1 : 0); Add(_trimGround ? 1 : 0); Add(_fadeTall ? 1 : 0); Add(_lightOnCentre ? 1 : 0); Add(centre ? 1 : 0);
+                Add(_cropTall ? 1 : 0); Add(_trimGround ? 1 : 0); Add(_stencilClip ? 1 : 0); Add(_featherBackdrops ? 1 : 0); Add((long)_featherBand); Add((long)Math.Round(_stencilOverlayAlpha * 100)); Add(_fadeTall ? 1 : 0); Add(_lightOnCentre ? 1 : 0); Add(centre ? 1 : 0);
                 Add((long)Math.Round(_tallRise)); Add((long)Math.Round(_overlayAlpha * 100)); Add((long)Math.Round(_overlaySize));
                 Add((long)Math.Round(_lightWidth)); Add((long)Math.Round(_veilWidth)); Add((long)Math.Round(_quadSize));
                 // The maps this layer's pieces reach, where they stand from this one (sorted: the order of the
@@ -329,7 +329,7 @@ namespace JondoOpenWorld
                 if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf) maps.Add((r, Wanted[mapId], false));
             var rects = maps.Select(m => OwnRect(m.origin)).ToList();
             int skipped = 0;
-            int pieces = 0, margin = 0, light = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
+            int feathered = 0, pieces = 0, margin = 0, light = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
             // First every layer's pieces, then the rules: a tall piece is measured against the map above.
             long t0 = Clock();
             var layers = new List<LayerPieces>();
@@ -415,6 +415,7 @@ namespace JondoOpenWorld
             // A ground sheet counts only if it is painted all over and solid (a city's ground of isometric tiles
             // ends in a zigzag at the edge and leaves the rest to the next map's margin).
             var fullGround = new bool[maps.Count];
+            var featherDone = new bool[maps.Count];       // one backdrop per map
             foreach (var l in layers)
                 if (l.Background && !fullGround[l.Map])
                 {
@@ -422,7 +423,7 @@ namespace JondoOpenWorld
                     foreach (var (c, b) in l.Groups)
                     {
                         if (b.x0 > own.xMin + 2f || b.x1 < own.xMax - 2f || b.y0 > own.yMin + 2f || b.y1 < own.yMax - 2f) continue;
-                        if (_trimGround && !l.P.Cover.ContainsKey(c))
+                        if ((_trimGround || (_stencilClip && _featherBackdrops)) && !l.P.Cover.ContainsKey(c))
                         {
                             var uv = l.P.Uv ?? (OriginalUv.TryGetValue(l.Mesh.Pointer, out var ou) ? ou : null);
                             if (uv == null) try { uv = (Vector2[])l.Mesh.uv; } catch { }
@@ -450,6 +451,7 @@ namespace JondoOpenWorld
                 if (p.RuleDone && p.RuleSig == sig)
                 {
                     foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
+                    if (StampBackdrops(key)) featherDone[i] = true;
                     skipped++;
                     Spend("cull.sig", tSig);
                     continue;
@@ -458,6 +460,7 @@ namespace JondoOpenWorld
                 if (CullOverBudget(sb))
                 {
                     foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
+                    if (StampBackdrops(key)) featherDone[i] = true;
                     putOff++;
                     continue;
                 }
@@ -475,7 +478,11 @@ namespace JondoOpenWorld
                     if (outside)
                         for (int j = 0; j < rects.Count && !overOther; j++)
                             if (j != i && rects[j].Contains(ax, ay)) overOther = true;
-                    if (overOther)
+                    // Under the stencil a map's ground keeps its margin: the clip cuts it at the map's edge, to the
+                    // pixel. Hidden piece by piece, the next map's own pieces left a row of tile points along the
+                    // edge, with a dark outline or bare earth between them.
+                    bool clipped = l.Background && _stencilClip;
+                    if (overOther && !clipped)
                     {
                         // Over a stretch where the piece from below was cut, the sketch is this map's picture:
                         // kept from the edge up, unless the row below draws the very same piece whole.
@@ -490,7 +497,7 @@ namespace JondoOpenWorld
                     // Anchored where no drawn map is: a map's own sketch of what stands beyond the drawn maps,
                     // and no two maps sketch it alike (a tower of the row below rose twice over one square, at
                     // two heights). It may fill its own map's margin, never another drawn map's picture.
-                    if (outside)
+                    if (outside && !clipped)
                     {
                         float own = Shared(b, rects[i]), others = 0f;
                         for (int j = 0; j < rects.Count; j++) if (j != i) others += Shared(b, rects[j]);
@@ -553,11 +560,14 @@ namespace JondoOpenWorld
                     Spend("cull.crops", t1);
                 }
                 // Translucent pieces that reach into another drawn map: blended twice in the shared band.
+                // Under the stencil a ground overlay is cut in a straight line at its map's edge: a faint one
+                // (a shadow over a whole corner) goes rather than end in a dark rectangle.
+                float overlayLimit = l.Background && _stencilClip ? _stencilOverlayAlpha : _overlayAlpha;
                 HashSet<int> unknown = null;
                 foreach (var (c, b) in groups)
                 {
                     if (hide.Contains(c) || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < _overlaySize || !ReachesOther(b, rects, i)) continue;
-                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < _overlayAlpha) { hide.Add(c); haze++; } }
+                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < overlayLimit) { hide.Add(c); haze++; } }
                     else (unknown ??= new HashSet<int>()).Add(c);
                 }
                 if (unknown != null)
@@ -566,15 +576,34 @@ namespace JondoOpenWorld
                     // A layer whose textures have to wait is ruled again in a later cull, its overlays whole meanwhile.
                     if (!MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown)) p.RuleDone = false;
                     foreach (int c in unknown)
-                        if (p.Alpha.TryGetValue(c, out float alpha) && alpha < _overlayAlpha) { hide.Add(c); haze++; }
+                        if (p.Alpha.TryGetValue(c, out float alpha) && alpha < overlayLimit) { hide.Add(c); haze++; }
                     Spend("cull.alpha", t1);
+                }
+                // Under the clip, a map's backdrop (a plain rectangle under all its ground) fades into the next one's.
+                if (l.Background && _stencilClip && _featherBackdrops)
+                {
+                    // Only the first thing the layer draws: a second full rectangle (water over a lake bed) lies on it,
+                    // and two copies would lose their order.
+                    var own = rects[i];
+                    int under = -1, underAt = int.MaxValue;
+                    foreach (var (c, b) in groups)
+                        if (p.First.TryGetValue(c, out int f) && f < underAt) { under = c; underAt = f; }
+                    if (under >= 0 && !featherDone[i] && !hide.Contains(under) && groups.TryGetValue(under, out var fb) &&
+                        sizes.TryGetValue(under, out int nv) && (nv == 4 || nv == 6) &&
+                        Math.Min(fb.x1, own.xMax) - Math.Max(fb.x0, own.xMin) >= 0.9f * MapW &&
+                        Math.Min(fb.y1, own.yMax) - Math.Max(fb.y0, own.yMin) >= 0.9f * MapH &&
+                        p.Alpha.TryGetValue(under, out float solid) && solid >= 0.9f)
+                    {
+                        if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
+                        if (FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols)) { hide.Add(under); feathered++; featherDone[i] = true; }
+                    }
                 }
                 // The ground runs a little past its map on every side, and the next map paints its own ground there:
                 // where both are drawn, a translucent patch (water, shade) was blended twice and the strip showed
                 // the other map's version. A plain rectangle of ground is cut back to its own map on each side
                 // where a drawn map lies; elsewhere it keeps its margin.
                 var trims = new Dictionary<int, (float x0, float y0, float x1, float y1)>();
-                if (l.Background && _trimGround)
+                if (l.Background && _trimGround && !_stencilClip)
                     foreach (var (c, b) in groups)
                     {
                         if (hide.Contains(c) || !sizes.TryGetValue(c, out int nv) || (nv != 4 && nv != 6)) continue;
@@ -663,10 +692,13 @@ namespace JondoOpenWorld
             t0 = Clock();
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
-            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
+            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} backdrops feathered {feathered} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
             GateCullEnd();
+            StencilSync(maps, rects, layers);
+            BackdropCullEnd(maps);
+            if (sb != null) sb.AppendLine("stencil: " + _stencilNote);
             if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
             if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
@@ -674,6 +706,8 @@ namespace JondoOpenWorld
         internal static void Uncull()
         {
             ClearCrops();
+            ClearBackdrops();
+            if (StencilWriters.Count > 0 || StencilTouched.Count > 0) StencilOff();
             foreach (var (ptr, mesh) in Touched)
             {
                 if (mesh == null) continue;

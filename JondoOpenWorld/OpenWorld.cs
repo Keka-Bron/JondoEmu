@@ -187,7 +187,7 @@ namespace JondoOpenWorld
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
-            t1 = Clock(); CropTick(); Spend("late.crops", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
@@ -296,6 +296,9 @@ namespace JondoOpenWorld
                 }
                 case "cull":
                     Cull(Main(), sb);
+                    break;
+                case "stencil":
+                    StencilCommand(a, sb);
                     break;
                 case "recull":
                     Uncull();
