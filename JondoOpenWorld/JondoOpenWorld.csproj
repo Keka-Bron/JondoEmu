@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Optional client mod: draws the maps around the current one (open world). Off until the player
-       turns it on with Ctrl+F9; the server owner offers it from the Mods page like any client DLL. -->
+  <!-- EXPERIMENTAL client mod: draws the maps around the current one (open world). The server hands it
+       out only while its owner turns «Open world (experimental)» on in Settings; Ctrl+F9 in game. -->
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <ImplicitUsings>disable</ImplicitUsings>

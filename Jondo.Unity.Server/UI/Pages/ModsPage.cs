@@ -40,7 +40,9 @@ internal sealed class ModsPage : UserControl, IServerPage
         _running = running;
         _startupIssues = startupIssues;
         _packages = packages ?? (() => ServerModLoader.ListInstalled(Paths.ModsDirectory));
-        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory));
+        // The open-world mod has its own switch in Settings (ServerSettings.OpenWorld).
+        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory)
+            .Where(name => !string.Equals(name, ServerSettings.OpenWorldClientDll, StringComparison.OrdinalIgnoreCase)).ToArray());
         var card = ServerTheme.Card(_rows);
         card.Padding = new Thickness(18, 14);
         card.Background = ServerTheme.Brush(0xE61A130C);

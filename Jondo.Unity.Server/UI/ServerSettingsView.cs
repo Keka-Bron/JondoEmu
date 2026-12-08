@@ -90,7 +90,8 @@ internal sealed class ServerSettingsView : UserControl
             Number("Matchmaking", "MatchmakingHint", s.MatchmakingGroupSize, 0, 4, 1, "", v => s.MatchmakingGroupSize = (int)v));
         var world = Card("World",
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
-            Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v));
+            Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
+            Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v));
         foreach (var card in new[] { rates, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
             _cards.Children.Add(card);
         var scroll = new ScrollViewer { Name = "SettingsScroll", Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };

@@ -14,7 +14,7 @@ namespace Jondo.Unity.Server.Network
 
         public static void Start(int port)
         {
-            var clientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ClientMods);
+            var clientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ServedClientMods());
             Start(port, () => clientMods);
         }
 

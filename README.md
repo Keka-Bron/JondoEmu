@@ -301,7 +301,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 
 - ✅ Other players arriving and leaving
 - ✅ Everybody is drawn wearing their gear — on the map, in fights and on the selection screen
-- ✅ Optional open-world client mod (Ctrl+F9): the maps around are drawn too, with their live monsters, NPCs and players
+- 🧪 Open world (experimental, off by default; *Settings* → *World*): the maps around are drawn too, with their live monsters, NPCs and players (Ctrl+F9 in game)
 
 ### 🌀 Travel
 

@@ -18,8 +18,15 @@ public sealed class OpenWorldViewCollection;
 /// watched map's audience is told that reaches the viewer, and when the view ends.
 /// </summary>
 [Collection("open world view")]
-public class OpenWorldViewTests
+public class OpenWorldViewTests : System.IDisposable
 {
+    private readonly ServerSettings _before = ServerSettings.Current;
+
+    /// <summary>The view is the experimental open world, off unless the owner turns it on.</summary>
+    public OpenWorldViewTests() => ServerSettings.UseForTests(new() { OpenWorld = true });
+
+    public void Dispose() => ServerSettings.UseForTests(_before);
+
     private const int Centre = 191105026, East = 191106050;     // two outdoor maps side by side
 
     private static bool World()
@@ -183,8 +190,9 @@ public class OpenWorldViewTests
             Assert.Empty(told);
             Assert.Empty(OpenWorldView.Watched());
 
-            ServerSettings.UseForTests(new() { OpenWorldView = false });
-            Assert.False(await OpenWorldView.RequestAsync(viewer, East));
+            ServerSettings.UseForTests(new() { OpenWorld = false });
+            Assert.True(await OpenWorldView.RequestAsync(viewer, East));     // let pass, nothing shown
+            Assert.Empty(told);
             Assert.Empty(OpenWorldView.Watched());
         }
         finally
@@ -192,5 +200,13 @@ public class OpenWorldViewTests
             ServerSettings.UseForTests(previous);
             SessionRegistry.Unregister(viewer);
         }
+    }
+
+    [Fact]
+    public void The_open_world_mod_is_served_only_while_the_setting_is_on()
+    {
+        Assert.Equal(["A.dll", ServerSettings.OpenWorldClientDll], new ServerSettings { OpenWorld = true, ClientMods = ["A.dll"] }.ServedClientMods());
+        Assert.Equal(["A.dll"], new ServerSettings { ClientMods = ["jondoopenworld.dll", "A.dll"] }.ServedClientMods());
+        Assert.False(new ServerSettings().OpenWorld);
     }
 }

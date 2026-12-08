@@ -84,7 +84,7 @@ if ($BundleServerMods) {
             $assets["mods/$id/$($file.Name)"] = "server-mod-$Platform-$id-$($file.Name)"
         }
     }
-    # Optional client mods: loose DLLs the server owner turns on from the Mods page.
+    # The experimental open-world client mod: served only while «Open world» is on in the server's Settings.
     foreach ($path in @('JondoOpenWorld/JondoOpenWorld.dll')) {
         $source = Join-Path $root $path
         if (-not (Test-Path -LiteralPath $source -PathType Leaf)) {

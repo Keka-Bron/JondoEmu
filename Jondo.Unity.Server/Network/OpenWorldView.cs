@@ -48,7 +48,9 @@ internal static class OpenWorldView
     /// </summary>
     internal static async Task<bool> RequestAsync(GameSession session, int asked)
     {
-        if (!ServerSettings.Current.OpenWorldView || !session.IsInWorld || session.CharacterId <= 0) return false;
+        if (!session.IsInWorld || session.CharacterId <= 0) return false;
+        // Open world off (it is experimental): a client that has the mod anyway draws the maps but gets no actors.
+        if (!ServerSettings.Current.OpenWorld) return true;
         if (asked <= 0)
         {
             await DropAsync(session, -(long)asked);

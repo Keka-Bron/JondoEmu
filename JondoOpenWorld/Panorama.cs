@@ -43,7 +43,7 @@ namespace JondoOpenWorld
             try
             {
                 var category = MelonPreferences.CreateCategory("JondoOpenWorld");
-                _modePref = category.CreateEntry("Mode", 0, "Mode", "0 = off (the game as it is), 1 = open world, 2 = open world, farther zoom. Ctrl+F9 in game.");
+                _modePref = category.CreateEntry("Mode", 1, "Mode", "0 = off (the game as it is), 1 = open world, 2 = open world, farther zoom. Ctrl+F9 in game. The server sends this mod only when its owner turns the open world on.");
                 _liveActorsPref = category.CreateEntry("LiveActors", true, "LiveActors", "Show the monsters, NPCs and players of the maps around (needs a Jondo server).");
                 _wholePref = category.CreateEntry("WholeBuildings", false, "WholeBuildings", "Draw tall buildings whole even where they cover the ground of the map above. Ctrl+F11 in game.");
                 _liveActors = _liveActorsPref.Value;

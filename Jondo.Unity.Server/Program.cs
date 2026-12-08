@@ -285,7 +285,7 @@ namespace Jondo.Unity.Server
                 mods = Mods.ServerModLoader.LoadConfigured(modsDirectory, settings, log, publishIssues: publishIssues);
                 Mods.ServerModLoader.Running = mods;
                 if (!shutdown.IsCompleted)
-                    await serve(mods, new ClientModCatalog(modsDirectory, settings.ClientMods, mods.ClientAssets));
+                    await serve(mods, new ClientModCatalog(modsDirectory, settings.ServedClientMods(), mods.ClientAssets));
             }
             finally
             {
@@ -298,7 +298,7 @@ namespace Jondo.Unity.Server
 
         private static async Task RunEmulationServicesAsync(Mods.ServerModLoader mods, ClientModCatalog clientMods)
         {
-            var activeClientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ClientMods);
+            var activeClientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ServedClientMods());
             Console.WriteLine("[+] Starting services...");
             try
             {
@@ -371,7 +371,7 @@ namespace Jondo.Unity.Server
             var initializationIssues = mods.StartupIssues;
             mods.StartGameplay();
             if (mods.StartupIssues != initializationIssues)
-                clientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ClientMods, mods.ClientAssets);
+                clientMods = new ClientModCatalog(Paths.ModsDirectory, ServerSettings.Current.ServedClientMods(), mods.ClientAssets);
             Volatile.Write(ref activeClientMods, clientMods);
 
             await using var monsterWalks = new System.Threading.Timer(

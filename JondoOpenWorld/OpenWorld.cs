@@ -14,7 +14,8 @@ namespace JondoOpenWorld
 {
     /// <summary>
     /// Open world: the maps around the current one are drawn too, with their live actors when the server
-    /// sends them, and the camera zooms out. Off by default (Mode 0); Ctrl+F9 in game cycles the modes.
+    /// sends them, and the camera zooms out. EXPERIMENTAL: the server hands it out only while its owner turns
+    /// the open world on in Settings; Ctrl+F9 in game cycles the modes (0 is the game as it is).
     /// A debug console reads commands from cmd2_&lt;pid&gt;.txt (one per line) and answers in out2_&lt;pid&gt;.txt,
     /// both in JONDO_OPENWORLD_DIR or else UserData\JondoOpenWorld.
     /// </summary>
