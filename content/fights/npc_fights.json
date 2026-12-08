@@ -302,9 +302,29 @@
       "monsters": [ { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 }, { "monster": 993, "grade": 0 } ] },
     { "npc": 6704, "map": 104072450, "reply": 67650, "solo": false,
       "monsters": [ { "monster": 6933, "grade": 0 }, { "monster": 6934, "grade": 0 }, { "monster": 6935, "grade": 0 }, { "monster": 6936, "grade": 0 } ] },
-    { "npc": 925, "map": 95420420, "reply": 3625, "solo": false,
-      "monsters": [ { "monster": 3552, "grade": 0 }, { "monster": 3553, "grade": 0 }, { "monster": 3554, "grade": 0 } ],
-      "winMap": 153090, "winCell": 275 },
+    {
+      "npc": 925,
+      "map": 95420420,
+      "reply": 3625,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 3552,
+          "grade": 0
+        },
+        {
+          "monster": 3553,
+          "grade": 0
+        },
+        {
+          "monster": 3554,
+          "grade": 0
+        }
+      ],
+      "winMap": 153090,
+      "winCell": 275,
+      "criterion": "Qf=231"
+    },
     { "npc": 927, "map": 161029, "reply": 83079, "solo": false,
       "monsters": [ { "monster": 1093, "grade": 0 } ] },
     { "npc": 927, "map": 161029, "reply": 83082, "solo": false,
@@ -2765,22 +2785,110 @@
   {"map": 173280513, "element": 509352, "solo": false, "criterion": "Qa=1799&Qo>11824&Qo<11826", "monsters": [{"monster": 4615, "grade": 0}, {"monster": 4615, "grade": 0}, {"monster": 4615, "grade": 0}], "why": "1799 objective 11826: the third pile of bones, three blue scordions attack. Dofus pour les noobs («Retrouver un fémur dans une botte d'ossements»)"},
   {"npc": 3531, "map": 173278721, "reply": 30050, "solo": false, "monsters": [{"monster": 4667, "grade": 1}], "criterion": "Qa=1795&Qo<11715", "why": "1795 objective 11715: Alí Babalrón (4667, level 80). Dofus pour les noobs («Ali Babaorom et les quatre autres voleurs»)"},
   {"npc": 3525, "map": 173939200, "reply": 30780, "solo": false, "monsters": [{"monster": 4662, "grade": 0}], "criterion": "Qa=1794&Qo>11706&Qo<11707", "why": "1794 11707: the White Shadow (4662), «Attack before she can escape» (30780). Dofus pour les noobs («L'allégorie de la taverne»)."},
-    { "npc": 3851, "map": 171445763, "reply": 32848, "byLevel": true,
-      "monsters": [ { "monster": 4888, "grade": 1 }, { "monster": 4889, "grade": 1 }, { "monster": 4890, "grade": 1 }, { "monster": 4891, "grade": 1 } ],
-      "criterion": "Qa=1858",
-      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group." },
-    { "npc": 3852, "map": 171445763, "reply": 32850, "byLevel": true,
-      "monsters": [ { "monster": 4888, "grade": 1 }, { "monster": 4889, "grade": 1 }, { "monster": 4890, "grade": 1 }, { "monster": 4891, "grade": 1 } ],
-      "criterion": "Qa=1858",
-      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group." },
-    { "npc": 3853, "map": 171445763, "reply": 32852, "byLevel": true,
-      "monsters": [ { "monster": 4888, "grade": 1 }, { "monster": 4889, "grade": 1 }, { "monster": 4890, "grade": 1 }, { "monster": 4891, "grade": 1 } ],
-      "criterion": "Qa=1858",
-      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group." },
-    { "npc": 3854, "map": 171445763, "reply": 32854, "byLevel": true,
-      "monsters": [ { "monster": 4888, "grade": 1 }, { "monster": 4889, "grade": 1 }, { "monster": 4890, "grade": 1 }, { "monster": 4891, "grade": 1 } ],
-      "criterion": "Qa=1858",
-      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group." },
+    {
+      "npc": 3851,
+      "map": 171445763,
+      "reply": 32848,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4888,
+          "grade": 1
+        },
+        {
+          "monster": 4889,
+          "grade": 1
+        },
+        {
+          "monster": 4890,
+          "grade": 1
+        },
+        {
+          "monster": 4891,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group."
+    },
+    {
+      "npc": 3852,
+      "map": 171445763,
+      "reply": 32850,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4888,
+          "grade": 1
+        },
+        {
+          "monster": 4889,
+          "grade": 1
+        },
+        {
+          "monster": 4890,
+          "grade": 1
+        },
+        {
+          "monster": 4891,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group."
+    },
+    {
+      "npc": 3853,
+      "map": 171445763,
+      "reply": 32852,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4888,
+          "grade": 1
+        },
+        {
+          "monster": 4889,
+          "grade": 1
+        },
+        {
+          "monster": 4890,
+          "grade": 1
+        },
+        {
+          "monster": 4891,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group."
+    },
+    {
+      "npc": 3854,
+      "map": 171445763,
+      "reply": 32854,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4888,
+          "grade": 1
+        },
+        {
+          "monster": 4889,
+          "grade": 1
+        },
+        {
+          "monster": 4890,
+          "grade": 1
+        },
+        {
+          "monster": 4891,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1858&Qo>12357&Qo<12358",
+      "why": "1858 (DPLN «Le mort dort»): talking to a trouble-making chafer starts the group fight against the four chafers 4888-4891, which can be done in a group."
+    },
   {"npc": 3558, "map": 0, "reply": 30217, "solo": false, "monsters": [{"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}, {"monster": 4619, "grade": 3}], "criterion": "Qa=1804&Qo>11758&Qo<11759", "why": "1804 objective 11759: eight Leopenas (yenapardas) block the convoy; DPLN («8 x Léolhyènes»). Dofus pour les noobs («L'Épice rit»)"},
     {"map": 173016068, "enter": true, "solo": true, "criterion": "Qa=1860&Qo>12381&Qo<12383", "monsters": [{"monster": 4894, "grade": 0}, {"monster": 4895, "grade": 0}, {"monster": 4896, "grade": 0}, {"monster": 4897, "grade": 0}], "marks": -1860001, "why": "1860 (Dofus pour les noobs, «Trou de mémoire»): on entering the matas' camp [-28,20] the player is attacked by four fighters, alone. INFERRED roster: monsters 4894 Waffitup, 4895 Rawbry, 4896 Noletyl, 4897 Herdshep, the four consecutive aggressor monsters of the client."},
     { "npc": 3928, "map": 171969554, "reply": 33671, "byLevel": true,
@@ -2795,24 +2903,68 @@
       "monsters": [ { "monster": 4913, "grade": 1 } ],
       "criterion": "Qa=1870&Qo>12498&Qo<12499",
       "why": "1870 (DPLN): the fight against a Brakmarian dragoturkey at the relay [-25,3], whose win leaves the hair." },
-    { "npc": 3934, "map": 171966474, "reply": 33680, "byLevel": true,
-      "monsters": [ { "monster": 4914, "grade": 1 } ],
-      "criterion": "Qa=1870&Qo>12502&Qo<12503",
-      "why": "1870 (DPLN): the sentinel who attacks after the hilarious balloon; one monster that hits only in melee." },
+    {
+      "npc": 3934,
+      "map": 171966474,
+      "reply": 33680,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4914,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1870&Qo>12502&Qo<12503&Ue!-1870001",
+      "why": "1870 (DPLN): the sentinel who attacks after the hilarious balloon; one monster that hits only in melee.",
+      "marks": -1870001
+    },
   {"npc": 3532, "map": 173542403, "reply": 30091, "solo": false, "monsters": [{"monster": 4672, "grade": 1}], "criterion": "Qa=1796&Qo<11723", "why": "1796 objective 11723: Louis Picaroon (4672). Dofus pour les noobs («Filouterie épicée»)"},
   {"npc": 3532, "map": 173542403, "reply": 30094, "solo": false, "monsters": [{"monster": 4672, "grade": 1}], "criterion": "Qa=1796&Qo<11723", "why": "1796 objective 11723, rematch. Dofus pour les noobs («Filouterie épicée»)"},
-    { "npc": 3863, "map": 171442694, "reply": 32884, "byLevel": true,
-      "monsters": [ { "monster": 4892, "grade": 1 } ],
-      "criterion": "Qa=1859",
-      "why": "1859 (Dofus pour les noobs, «Faire le mort»): talking force to the Bitter Ghost starts the fight against it (4892)." },
-    { "npc": 3863, "map": 171443718, "reply": 32884, "byLevel": true,
-      "monsters": [ { "monster": 4892, "grade": 1 } ],
-      "criterion": "Qa=1859",
-      "why": "1859 (Dofus pour les noobs, «Faire le mort»): talking force to the Bitter Ghost starts the fight against it (4892)." },
-    { "npc": 3864, "map": 171445249, "reply": 32897, "byLevel": true,
-      "monsters": [ { "monster": 4893, "grade": 1 } ],
-      "criterion": "Qa=1859",
-      "why": "1859 (Dofus pour les noobs, «Faire le mort»): joining the fight against the Vampire Omaniac (4893)." },
+    {
+      "npc": 3863,
+      "map": 171442694,
+      "reply": 32884,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4892,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859 (Dofus pour les noobs, «Faire le mort»): talking force to the Bitter Ghost starts the fight against it (4892).",
+      "solo": true
+    },
+    {
+      "npc": 3863,
+      "map": 171443718,
+      "reply": 32884,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4892,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1859&Qo>12369&Qo<12370",
+      "why": "1859 (Dofus pour les noobs, «Faire le mort»): talking force to the Bitter Ghost starts the fight against it (4892).",
+      "solo": true
+    },
+    {
+      "npc": 3864,
+      "map": 171445249,
+      "reply": 32897,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 4893,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=1859&Qo>12373&Qo<12374",
+      "why": "1859 (Dofus pour les noobs, «Faire le mort»): joining the fight against the Vampire Omaniac (4893).",
+      "solo": true
+    },
     {"npc": 3561, "map": 173937152, "reply": 30283, "solo": true, "byLevel": true, "monsters": [{"monster": 4678, "grade": 0}, {"monster": 4679, "grade": 0}, {"monster": 4680, "grade": 0}], "why": "1806 «Tomar tu parte del botín por la fuerza» (30283): Bill Lelong, Will Johnson and Sick Danders (rogue, Cra, Sacrier), alone (Dofus pour les noobs («Ne pas payer de mine»))."},
     {"npc": 3569, "map": 173540865, "reply": 30292, "solo": true, "byLevel": true, "monsters": [{"monster": 4681, "grade": 0}, {"monster": 4682, "grade": 0}, {"monster": 4683, "grade": 0}], "why": "1806 «Emplear la fuerza» (30292): Windsor Tolero, Hyke Utlass and Clayton Kard, alone (Dofus pour les noobs («Ne pas payer de mine»))."},
     {"npc": 3575, "map": 173540865, "reply": 30298, "solo": true, "byLevel": true, "arena": 173672960, "playerCell": 303, "monsters": [{"monster": 4684, "grade": 0, "cell": 258}], "why": "1806 «Adelante» (30298): the duel against Lex Linger (4684, 140 life; only the higher initiative wins) (Dofus pour les noobs («Ne pas payer de mine»)). Start cells INFERRED: the guide says the duel is won by acting first and killing him (140 life) in the first turn, so both stand seven cells apart on the board where the fight was drawn (the character walks and casts in turn 1); the random placement had them 15-19 cells apart, out of reach in one turn."},
@@ -2924,6 +3076,22 @@
     {"npc": 5467, "map": 204212224, "reply": 52104, "solo": true, "byLevel": true, "criterion": "Qa=2135&Qo>16142&Qo<16143", "monsters": [{"monster": 6124, "grade": 0}], "why": "«Make fin soup of it» (52104): the Deseccan Shark (6124) alone. Dofus pour les noobs («La source de tous les maux»): «un combat se lance, il s'effectue seul»."},
     {"npc": 5477, "map": 204212224, "reply": 52142, "solo": true, "byLevel": true, "criterion": "Qa=2135&Qo>16144&Qo<16145", "monsters": [{"monster": 6117, "grade": 0}], "allies": [{"monster": 6118, "grade": 0}], "why": "«Attack the corrupted guardian with Juliero's help» (52142): the Corrupted Guardian (6117) with Juliero (6118) as an ally. Dofus pour les noobs («La source de tous les maux»): «seul mais vous êtes accompagné de Joullier»."},
     { "npc": 3708, "map": 174588929, "reply": 32014,
-      "monsters": [ { "monster": 4771, "grade": 0 } ] }
+      "monsters": [ { "monster": 4771, "grade": 0 } ] },
+    {"npc": 4006, "map": 212861955, "reply": 33797, "solo": false, "monsters": [{"monster": 4937, "grade": 0}], "criterion": "Qa=1884&Qo<12712&Qo>12711", "why": "Native 3.6.10.11 catalogue, map elements and NPC templates; route cross-checked with https://www.dofuspourlesnoobs.com/au-pied-du-mur.html and https://www.dofuspourlesnoobs.com/rituel-oblige.html. Unmeasured cells and dialogue graph reconstructed."},
+    {"npc": 4001, "map": 212861955, "reply": 33813, "solo": false, "monsters": [{"monster": 4938, "grade": 0}], "criterion": "Qa=1884&Qo<12714&Qo>12713", "why": "Native 3.6.10.11 catalogue, map elements and NPC templates; route cross-checked with https://www.dofuspourlesnoobs.com/au-pied-du-mur.html and https://www.dofuspourlesnoobs.com/rituel-oblige.html. Unmeasured cells and dialogue graph reconstructed."},
+    {"npc": 4001, "map": 212861955, "reply": 33804, "solo": false, "monsters": [{"monster": 4938, "grade": 0}], "criterion": "Qa=1884&Qo<12714&Qo>12713", "why": "Native 3.6.10.11 catalogue, map elements and NPC templates; route cross-checked with https://www.dofuspourlesnoobs.com/au-pied-du-mur.html and https://www.dofuspourlesnoobs.com/rituel-oblige.html. Unmeasured cells and dialogue graph reconstructed."},
+    {"npc": 3951, "map": 176817157, "reply": 33712, "solo": false, "monsters": [{"monster": 4920, "grade": 0}], "criterion": "Qa=1873&Qo<12556&Qo>12555&PO>18875,0", "why": "Native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/un-salaire-germinable.html; inferred NPC positions and dialogue connections."},
+    {"npc": 3997, "map": 173018124, "reply": 33401, "solo": true, "monsters": [{"monster": 4935, "grade": 1}, {"monster": 4936, "grade": 1}], "criterion": "Qa=1880&Qo<12667&Qo>12666", "why": "Native 3.6.10.11 quest/NPC catalogue and guides https://www.dofuspourlesnoobs.com/retour-aux-sources.html and https://www.dofuspourlesnoobs.com/hurlements-de-rire.html. Dialogue links and NPC cells inferred; not official packet captures."},
+    {"npc": 3892, "map": 181404680, "reply": 33037, "solo": false, "monsters": [{"monster": 4900, "grade": 1}], "criterion": "Qa=1865&Qo>12442&Qo<12443&POE18853,1&PO=18905", "why": "1865 native catalogue and Dofus pour les noobs: https://www.dofuspourlesnoobs.com/passe-le-fungus-autour-de-toi.html. Ritual odds, ambush composition and Trool landing map/cell inferred from current catalogue; not measured on official server."},
+    {"npc": 3974, "map": 173018117, "reply": 33133, "solo": true, "monsters": [{"monster": 4899, "grade": 1}], "criterion": "Qa=1864&Qo>12429&Qo<12430&PO=18852", "why": "1864 furnace: the native monster 4899, passive spell level 33871 and end-turn spell chain 8864-8866. DPLN: damage at end of turn in melee; native mechanics must be verified in client."},
+    {"npc": 3965, "map": 172758018, "reply": 33510, "solo": false, "monsters": [{"monster": 4932, "grade": 0}, {"monster": 4878, "grade": 0}, {"monster": 4879, "grade": 0}, {"monster": 4880, "grade": 0}, {"monster": 4881, "grade": 0}], "criterion": "Qa=1875&Qo>12585&Qo<12586&Ue!-1875005", "marks": -1875005, "why": "Entretien avec une Vampyre (1875), native client message/reply IDs and Dofus pour les noobs walkthrough. Inferred dialogue pairing and new actor cells; native end-to-end testing pending."},
+    {"npc": 3888, "map": 181143554, "reply": 32998, "marks": -1863001, "monsters": [{"monster": 4898, "grade": 1}], "criterion": "Qa=1863&Qo>12415&Ue!-1863001", "byLevel": true, "solo": true, "why": "1863 Luis Gore attacks alone after receiving an Agrypnite; client NPC3888, monster4898, native response32998. Official quest guide DPLN."},
+    {"npc": 3937, "map": 171704841, "reply": 33601, "solo": true, "monsters": [{"monster": 4915, "grade": 0}], "criterion": "Qa=1871&Qo>12510&Qo<12511", "why": "Dofus pour les noobs, La bete interieure (https://www.dofuspourlesnoobs.com/la-bete-interieure.html); native NPC dialogue IDs and quest catalogue, inferred reply pairing."},
+    {"npc": 3940, "map": 171707908, "reply": 33609, "solo": false, "monsters": [{"monster": 4916, "grade": 0}], "criterion": "Qa=1872&Qo>12518&Qo<12519", "why": "Dofus pour les noobs, Allumer le feu (https://www.dofuspourlesnoobs.com/allumer-le-feu.html); native NPC dialogue IDs and quest catalogue, inferred reply pairing."},
+    {"npc": 3941, "map": 171705864, "reply": 33611, "solo": false, "monsters": [{"monster": 4917, "grade": 0}, {"monster": 4917, "grade": 0}], "criterion": "Qa=1872&Qo>12518&Qo<12520", "why": "Dofus pour les noobs, Allumer le feu (https://www.dofuspourlesnoobs.com/allumer-le-feu.html); native NPC dialogue IDs and quest catalogue, inferred reply pairing."},
+    {"npc": 3942, "map": 171706889, "reply": 33613, "solo": false, "monsters": [{"monster": 4918, "grade": 0}], "criterion": "Qa=1872&Qo>12518&Qo<12523", "why": "Dofus pour les noobs, Allumer le feu (https://www.dofuspourlesnoobs.com/allumer-le-feu.html); native NPC dialogue IDs and quest catalogue, inferred reply pairing."},
+    {"npc": 3915, "map": 179178764, "reply": 33472, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."},
+    {"npc": 3954, "map": 179178764, "reply": 33476, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."},
+    {"npc": 3955, "map": 179178764, "reply": 33477, "solo": false, "monsters": [{"monster": 4921, "grade": 0}, {"monster": 4923, "grade": 0}], "criterion": "Qa=1874&Qo>12568&Qo<12569", "why": "Le trou du culte: two hostile cultists, male and female native templates; group fight."}
   ]
 }

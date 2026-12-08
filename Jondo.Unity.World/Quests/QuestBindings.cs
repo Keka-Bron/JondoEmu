@@ -125,8 +125,14 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The NPC to talk to, for <see cref="QuestBindingKind.Talk"/>.</summary>
         public int NpcId { get; init; }
 
+        /// <summary>One of these personal consequences is rolled after a successful click.</summary>
+        public IReadOnlyList<QuestClickOutcome> ClickOutcomes { get; init; } = Array.Empty<QuestClickOutcome>();
+
         /// <summary>The map to arrive on, for <see cref="QuestBindingKind.Enter"/>.</summary>
         public long MapId { get; init; }
+
+        /// <summary>Exact native dungeon combat maps for a multi-room beat objective.</summary>
+        public IReadOnlyList<long> FightMaps { get; init; } = Array.Empty<long>();
 
         /// <summary>The monster to beat, for <see cref="QuestBindingKind.Beat"/>.</summary>
         public int MonsterId { get; init; }
@@ -352,6 +358,13 @@ namespace Jondo.Unity.World.Quests
         /// <see cref="QuestBindingKind.Read"/> with no element.
         /// </summary>
         public int ItemId { get; init; }
+
+        /// <summary>
+        /// How many of the gathered quest item must be in the inventory before the free-text
+        /// objective closes. Usually one; Champallucination needs twenty fungus remains.
+        /// A single kill must not count as collecting all twenty.
+        /// </summary>
+        public int GatherCount { get; init; } = 1;
 
         /// <summary>
         /// The objectives whose being done closes it, for <see cref="QuestBindingKind.Objectives"/>;
@@ -613,6 +626,21 @@ namespace Jondo.Unity.World.Quests
     /// <paramref name="AnyOf"/> taken per click, the objective closing with the last token.
     /// </summary>
     public sealed record QuestBindingLots(int Token, int Count, int Each, IReadOnlyList<int> AnyOf);
+
+    /// <summary>A single consequence of a completed personal click. Exactly one action per outcome.</summary>
+    public sealed record QuestClickOutcome(int Item, int Monster, int Grade, long ToMap, int ToCell)
+    {
+        public bool Valid => (Item > 0 ? 1 : 0) + (Monster > 0 ? 1 : 0) + (ToMap > 0 ? 1 : 0) == 1
+                             && Item >= 0 && Monster >= 0 && ToMap >= 0
+                             && (Monster == 0 || Grade >= 1)
+                             && (ToMap == 0 || ToCell is >= 0 and < 560);
+
+        public static QuestClickOutcome? Pick(IReadOnlyList<QuestClickOutcome> outcomes, Func<int,int> roll)
+        {
+            if (outcomes.Count == 0) return null;
+            return outcomes[roll(outcomes.Count)];
+        }
+    }
 
     /// <summary>What pressing an element of a trail («within») does.</summary>
     public enum QuestTrail
@@ -930,6 +958,9 @@ namespace Jondo.Unity.World.Quests
                 Kind = Kind(row),
                 NpcId = Int(row, "npc"),
                 MapId = Long(row, "map"),
+                FightMaps = row.TryGetProperty("fightMaps", out var fightMaps) && fightMaps.ValueKind == JsonValueKind.Array
+                    ? fightMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
+                    : Array.Empty<long>(),
                 MonsterId = Int(row, "monster"),
                 AnyOfMonsters = row.TryGetProperty("monsters", out var anyOf) && anyOf.ValueKind == JsonValueKind.Array
                     ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
@@ -937,6 +968,7 @@ namespace Jondo.Unity.World.Quests
                         m => m.GetInt32()))
                     : System.Array.Empty<int>(),
                 AllMonsters = row.TryGetProperty("allMonsters", out var allMonsters) && allMonsters.ValueKind == JsonValueKind.True,
+                ClickOutcomes = ReadClickOutcomes(row),
                 Elements = elements,
                 Props = props,
                 AfterElement = Int(row, "afterElement"),
@@ -994,6 +1026,7 @@ namespace Jondo.Unity.World.Quests
                                && overrides.ValueKind == JsonValueKind.True,
                 NpcAway = row.TryGetProperty("npcAway", out var away) && away.ValueKind == JsonValueKind.True,
                 ItemId = Int(row, "item"),
+                GatherCount = Math.Max(1, Int(row, "count")),
                 SkillId = skill == 0 ? QuestBinding.DefaultSkill : skill,
                 Fight = row.TryGetProperty("fight", out var fight) && fight.ValueKind == JsonValueKind.Object
                     ? new QuestBindingFight(
@@ -1022,6 +1055,21 @@ namespace Jondo.Unity.World.Quests
         /// The kind a row declares. Click when it says nothing, because it is the commonest and
         /// because the field was added after the first rows were written.
         /// </summary>
+        private static IReadOnlyList<QuestClickOutcome> ReadClickOutcomes(JsonElement row)
+        {
+            if (!row.TryGetProperty("clickOutcomes", out var list) || list.ValueKind != JsonValueKind.Array)
+                return Array.Empty<QuestClickOutcome>();
+            var result = new List<QuestClickOutcome>();
+            foreach (var value in list.EnumerateArray())
+            {
+                if (value.ValueKind != JsonValueKind.Object) continue;
+                var outcome = new QuestClickOutcome(Int(value, "item"), Int(value, "monster"),
+                    Math.Max(1, Int(value, "grade")), Long(value, "toMap"), Int(value, "toCell"));
+                if (outcome.Valid) result.Add(outcome);
+            }
+            return result;
+        }
+
         private static QuestBindingKind Kind(JsonElement row)
         {
             if (!row.TryGetProperty("kind", out var value) || value.ValueKind != JsonValueKind.String)

@@ -197,6 +197,24 @@
       "from": 212599811,
       "cell": 246,
       "measured": "Bonta: south from [-32,-56] to [-32,-55], verified in game."
+    },
+    {
+      "map": 216663046,
+      "from": 216530950,
+      "cell": 333,
+      "orientation": 4,
+      "measured": "Inferred from native QA, 2026-12-06: crossing west from the mechanism room mirrored to 489, nearest fallback 487 landed inside the disconnected southeast cage. Cell 333 is on the main walkable component, connected to the east walkway. Not an official packet capture."
+    },
+    {
+      "map": 216530950,
+      "from": 216663046,
+      "cell": 465,
+      "orientation": 0,
+      "measured": "Inferred from native QA: eastbound mirroring produced cell 154, then fallback 201 in a disconnected seven-cell cage. Cell 465 is on the main walkway beside the western entrance and connects to the stair and mechanism. Not an official packet capture."
     }
+  ],
+  "recoveries": [
+    {"map": 216663046, "cells": [473, 487], "cell": 333, "why": "Known disconnected cage reached by the old mirrored arrival; recover saved visitors on this map without changing map, quest progress or any active jail sentence."},
+    {"map": 216530950, "cells": [201, 202, 215, 216, 229, 230, 243], "cell": 465, "why": "The eastbound mirrored landing entered the disconnected seven-cell cage. Recover saved visitors on the same map only; actual prisoners remain excluded."}
   ]
 }

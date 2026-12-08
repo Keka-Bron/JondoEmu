@@ -130,6 +130,17 @@ namespace Jondo.Unity.Server.Handlers
 
             if (action == Npcs.Trade || action == Npcs.TradeCosmetics)
             {
+                // Hel Munster's native client defaults to his first (trade) action even with
+                // the Cours Forestiere objective active. Make the quest conversation reachable
+                // through that action only while his interview is actually pending; the next
+                // click after the interview opens the usual shop again.
+                if (action == Npcs.Trade && npc.NpcId == 176 && mapId == 149946368L
+                    && Quests.Log?.Active(1879) == true
+                    && Quests.Log.ObjectiveDone(12657) == false)
+                {
+                    await OpenDialogAsync(session, npc, mapId);
+                    return;
+                }
                 await OpenShopAsync(stream, npc);
                 return;
             }

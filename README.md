@@ -652,11 +652,11 @@ played through.
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
-| Sidimote | `██░░░░░░░░` **21%** | 5/24 |
+| Sidimote | `██████████` **100%** | 24/24 |
 | Archipelago of Vulkania | `█░░░░░░░░░` **7%** | 4/60 |
 | Eliocalypse | `█░░░░░░░░░` **13%** | 4/30 |
 | Evil Forest | `██████████` **100%** | 4/4 |
-| **All quests** | **36.1%** | **714/1976** |
+| **All quests** | **37.1%** | **733/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

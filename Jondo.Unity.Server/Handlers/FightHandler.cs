@@ -8945,7 +8945,7 @@ namespace Jondo.Unity.Server.Handlers
                         c.DamageElement, c.Sobre, damageRoll, c.DamageDistance,
                         c.CriticalDamage, c.DamageSpellBonus,
                         fromTurnTrigger: disparador != Managers.EffectEngine.AlLanzar,
-                        turnTrigger: disparador);
+                        turnTrigger: disparador, unshieldedSelfHit: c.UnshieldedSelfHit);
                     if (c.Sobre.IsAlive && c.Sobre.CurrentHP != lifeBefore)
                         await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     continue;
@@ -10669,7 +10669,7 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter target, int sacadoDelDado, int lejosDelCentro,
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
-                                               string turnTrigger = null)
+                                               string turnTrigger = null, bool unshieldedSelfHit = false)
         {
             // A copy goes at the first point of damage and takes none; a poison, which arrives
             // on a turn trigger, does not count. And the original's copies all go when HE is
@@ -10982,7 +10982,11 @@ namespace Jondo.Unity.Server.Handlers
 
             // INVULNERABLE, now that the blow is worked out (see the state's note above): the
             // damage it would have done is what its "initial damage" triggers read.
-            if (!fulmina && Managers.SpellStates.ShieldsFromBlow(target, lejos))
+            // The authored self-debit between a state removal and its reapplication must
+            // retain the state at its own row, not the state after the entire nested spell.
+            // Never bypass another fighter's immunity, including a redirected blow.
+            if (!fulmina && !(unshieldedSelfHit && ReferenceEquals(caster, target))
+                && Managers.SpellStates.ShieldsFromBlow(target, lejos))
             {
                 await ChallengeWatcher.CountMaxiluboHitAsync(stream, fight, caster, target);
                 await ATodosAsync(fight, CombatActions.Damage(caster.Id, efecto.EffectId, target.Id, 0, elemento));

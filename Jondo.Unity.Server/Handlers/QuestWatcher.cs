@@ -74,11 +74,12 @@ namespace Jondo.Unity.Server.Handlers
 
             var shared = new HashSet<(int QuestId, int StepId, int ObjectiveId)>();
             bool alone = FoughtAlone(fight);
-            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false, alone);
+            bool inDungeon = fight.SoulStoneFight != true && DungeonManager.IsRoom(mapId);
+            await CreditKillsAsync(session, beaten, mapId, shared, isCompanion: false, alone, inDungeon);
             if (shared.Count == 0) return;
 
             await QuestSharing.ShareQuestActionAsync(
-                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true, alone),
+                companion => CreditKillsAsync(companion, beaten, mapId, shared, isCompanion: true, alone, inDungeon),
                 companion => companion.Session is GameSession participant
                     && participant.State.FightId == fight.FightId && fight.HaGanado(companion.CharacterId),
                 quests: shared.Select(key => key.QuestId).Distinct().ToList());
@@ -144,7 +145,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task CreditKillsAsync(GameSession session, Dictionary<int, int> beaten, long mapId,
                                                    HashSet<(int QuestId, int StepId, int ObjectiveId)> shared, bool isCompanion,
-                                                   bool alone)
+                                                   bool alone, bool inDungeon)
         {
             var log = Quests.Log;
             var book = Quests.Book;
@@ -169,7 +170,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 foreach (var objective in step.Objectives.ToList())
                 {
-                    if (objective.MonsterId == 0) continue;
+                    if (objective.MonsterId == 0 || (objective.DungeonOnly && !inDungeon)) continue;
                     if (!beaten.TryGetValue(objective.MonsterId, out int killed)) continue;
                     if (Quests.Bindings?.Of(objective.Id)?.Lost == true) continue;
 
@@ -210,8 +211,9 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var objective in step.Objectives.ToList())
                 {
                     var binding = Quests.Bindings.Of(objective.Id);
-                    if (binding == null || !binding.ClosesOnWin) continue;
+                    if (binding == null || !binding.ClosesOnWin || (objective.DungeonOnly && !inDungeon)) continue;
                     if (!binding.NamesOneOf(beaten.ContainsKey)) continue;
+                    if (binding.FightMaps.Count > 0 && (!inDungeon || !binding.FightMaps.Contains(mapId))) continue;
                     if (binding.MapId != 0 && binding.MapId != mapId &&
                         !SameDungeonRoom(binding.MapId, mapId))
                         continue;

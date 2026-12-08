@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.World.Combat;
+using Jondo.Unity.World.Combat;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -93,6 +93,10 @@ namespace Jondo.Unity.Server.Managers
         public int DamageElement { get; init; }
         public int DamageDistance { get; init; }
         public int DamageSpellBonus { get; init; }
+        /// <summary>A fixed self-hit resolved after the spell explicitly removed its caster's
+        /// invulnerability, before a later row restores it. Preserve this local ordering when
+        /// the queued damage is applied (the volcano furnace's 8865).</summary>
+        public bool UnshieldedSelfHit { get; init; }
         public bool CriticalDamage { get; init; }
 
         /// <summary>
@@ -3398,6 +3402,14 @@ namespace Jondo.Unity.Server.Managers
                             // distance took 10% a cell off a point's and the whole map's.
                             DamageDistance = FalloffCells(efecto, caster.CellId, aimedCell, recipient.CellId),
                             DamageSpellBonus = spellBonus,
+                            UnshieldedSelfHit = ReferenceEquals(caster, recipient)
+                                && Fijos.Contains(efecto.EffectId)
+                                && !SpellStates.ShieldsFromBlow(recipient, 0)
+                                && fuera.Any(previous => ReferenceEquals(previous.Sobre, recipient)
+                                    && previous.HechizoOrigen == spell
+                                    && previous.Efecto.EffectId == QuitarEstado
+                                    && SpellStates.Of(previous.Efecto.Value != 0
+                                        ? previous.Efecto.Value : previous.Efecto.DiceNum) is { Invulnerable: true }),
                             CriticalDamage = critical,
                         });
                     }

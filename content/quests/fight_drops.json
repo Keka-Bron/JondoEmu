@@ -11,6 +11,7 @@
     "bosses' 5 %, per flavour and per monster."
   ],
   "drops": [
+    {"item": 18812, "percent": 100, "monsters": [1155, 1156, 1157, 1158], "criterion": "Qa=1863&Qo>12405&Qo<12406&PO<18812,20&(Pm=181141512|Pm=181141514|Pm=181142538)", "why": "Recovery for Champallucination players who already collected 20 contaminated fungus remains but lost them before the native handover. Never overlaps the original Qo=12405 loot table, and stops at 20 or once objective 12406 is completed. Same four monsters and three original maps."},
     {
       "item": 19563,
       "percent": 100,
@@ -384,7 +385,6 @@
     {"item": 15929, "percent": 100, "monsters": [3904], "criterion": "Qa=1599&Qo>9305&Qo<9307", "why": "1599 (Dofus pour les noobs, «L'étendue Gödelique»: «A la fin du combat, vous droperez un Pixel mort»): Pixel mort (15929, dropMonsterIds 3904) goes to the quest bag at the end of the guardians' fight."},
   {"item": 23592, "percent": 25, "monsters": [6421], "criterion": "Qa=2198&Qo>16782&PO=23635", "why": "Pierre de Sélénite (23592): each ghost tanuki fight drops one at 25% while the Souffle d'airgile blessing is held (Dofus pour les noobs, «Jusqu'à leur dernier soupir»)."},
     {"item": 15892, "percent": 100, "monsters": [3890, 3891, 3892, 3893], "criterion": "Qa=1584&Qo>9104&Qo<9287", "why": "1584: «A la fin du combat, vous droperez une Dent d'Hordémon dans votre inventaire de quête» (Dofus pour les noobs, «Les origines du mal»); Diente de horademonio (15892)."},
-    {"item": 18856, "percent": 100, "monsters": [4913], "criterion": "Qa=1870&Qo>12498&Qo<12499", "why": "1870 (DPLN «Le casse-bonbon»): the fight against the Brakmarian dragoturkey at the relay gives its hair (18856, Pelos de dragopavo brakmariano), which Walter asks for."},
   {"item": 18342, "percent": 100, "monsters": [4675], "criterion": "Qa=1803&Qo>11752&Qo<11753&PO!18342", "why": "1803 (11753): beating Rad Max (4675) among the dune monsters gives the quest item Rad Max (18342) that walks behind the character; DPLN: «Il faudra le combattre pour l'obtenir en personnage suiveur»."},
   {"item": 18372, "percent": 100, "monsters": [4691], "criterion": "Qa=1811&Qo<11843&PO!18372", "why": "1811 (11844): beating Dobby (4691) gives James' stolen glasses (18372); DPLN: «ramenez les lunettes à James Aystouffe». Dofus pour les noobs («La barrière des langues»)"},
     {"item": 22287, "percent": 100, "monsters": [6083], "criterion": "Qa=2133&Qo>16040&Qo<16041", "why": "Sand-Encrusted Entrails: «se dropent automatiquement sur les Petits ver de sables» (Dofus pour les noobs («Veilleur sous surveillance»)); one per won fight, five needed."},
