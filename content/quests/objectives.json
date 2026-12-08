@@ -716,6 +716,13 @@
    "why": "«Vence a los tres goblins»: Alka Traz, Guan Tánamo and Luki Lushiano as monsters (776-778)."
   },
   {
+   "objective": 13997,
+   "quest": 1988,
+   "kind": "order",
+   "afterObjectives": [13996],  
+   "why": "«Talk to Virgil Onamaz»: Get info on lost book with Virgil Onamaz; Dofus pour les noobs: «Allez voir Nacf Virgil en [3,-17] qui vous apprend avoir malheureusement vendu la pile de livres»"
+  },
+  {
    "objective": 13998,
    "quest": 1988,
    "kind": "beat",
@@ -733,6 +740,8 @@
    "map": 189531649,
    "elements": [{"map": 189531649, "element": 515988}],
    "spawns": {"monster": 5282, "count": 2},
+   "afterObjectives": [14000],
+   "anyOrder": true,
    "why": "«Consigue un trozo de corteza centenaria»: the old stump south of Tainela [1,-28] (element 515988, graphic 47541, cell 190) brings out two marauding milimulous (5282), whose loot holds the bark while this objective is in hand (the client's row, «Qa=1989&Qo=14001&PO!19685»); «cliquez sur le tronc d'arbre au sol. Un combat se lance contre 2 x Milimulou en maraude»."
   },
   {
@@ -740,6 +749,8 @@
    "quest": 1989,
    "elements": [{"map": 122946049, "element": 515989}],
    "gives": [{"item": 19684, "count": 1}],
+   "afterObjectives": [14000],
+   "anyOrder": true,
    "why": "«Consigue leleche de jalalínea»: the baby bottle in the gobball farm [0,-32] (element 515989, graphic 63533, cell 371); «entrez dans la ferme et cliquez sur le biberon»."
   },
   {
@@ -749,6 +760,13 @@
    "monster": 5263,
    "times": 3,
    "why": "«Enfréntate a las ratas de biblioteca para encontrar el pergamino»: the three library rats of the sewers (5263), one fight each; «Une fois les trois combats effectués»."
+  },
+  {
+   "objective": 14008,
+   "quest": 1990,
+   "kind": "order",
+   "afterObjectives": [14007],  
+   "why": "«Talk to Aisling»: Need to get Crafted Leather Case from Ramane Itoo before; Dofus pour les noobs: «Retournez auprès de Aisling en [7,-19] pour montrer le parchemin»"
   },
   {
    "objective": 14201,
@@ -918,6 +936,13 @@
    "why": "«Talk to Vangey»; Dofus pour les noobs: «Reparlez à Vangey qui vous en apprendra un peu plus sur la forgemagie»"
   },
   {
+   "objective": 14011,
+   "quest": 1991,
+   "kind": "order",
+   "afterObjectives": [14010],
+   "why": "«Read the translated scroll» read the scroll given by Aisling; Dofus pour les noobs: «Vous obtenez le Parchemin traduit par Aisling dans votre inventaire de quête»"
+  },
+  {
    "objective": 14071,
    "quest": 1991,
    "kind": "enter",
@@ -946,6 +971,7 @@
    "quest": 1991,
    "elements": [{"map": 190842372, "element": 515993}],
    "afterObjectives": [14075],
+   "anyOrder": true,
    "gives": [{"item": 19702, "count": 1}],
    "why": "«Recoge tierra cerca de la cripta de Brutas»: the bench before the crypt [0,-10] (element 515993, cell 316); «cliquez sur le banc devant la crypte»."
   },
@@ -955,14 +981,16 @@
    "kind": "beat",
    "monster": 5268,
    "map": 190842370,
-   "afterObjectives": [14076],
+   "afterObjectives": [14075],
+   "anyOrder": true,
    "why": "«Consigue una reliquia luchando contra espectros de la Aurora Púrpura»: the spectres of [0,-12], whose loot holds the relic while this is in hand."
   },
   {
    "objective": 14078,
    "quest": 1991,
    "kind": "use",
-   "afterObjectives": [14077],
+   "afterObjectives": [14075],
+   "anyOrder": true,
    "requires": [{"item": 19702, "count": 1}, {"item": 19703, "count": 1}, {"item": 19704, "count": 3}],
    "spends": true,
    "why": "«Arranca 3 cinturones a las gárgrolas y colócalos en la urna con la tierra y la reliquia»: the sacred urn used (its effect 30 is this objective) with the earth, the relic and three belts, which go into it; «double-cliquez sur l'Urne sacrée pour faire le mélange»."
