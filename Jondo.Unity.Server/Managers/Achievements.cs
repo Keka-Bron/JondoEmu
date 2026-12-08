@@ -849,7 +849,7 @@ namespace Jondo.Unity.Server.Managers
                 "EA" or "Ea" or "NT" => Tally(op, 0),
 
                 // The hour on the server's clock, Paris's: «SH>19|SH<8», the night.
-                "SH" => OsavoraSeasons.InParis(DateTimeOffset.UtcNow).Hour,
+                "SH" => QuestCriterion.ServerHour(Almanax.Clock()),
                 "lB" => BestLeague(),
                 AchievementCatalogue.CraftKey => Tally(AchievementCatalogue.CraftKey, 0),
                 Almanax.DayOperator => Almanax.Scalar(op),

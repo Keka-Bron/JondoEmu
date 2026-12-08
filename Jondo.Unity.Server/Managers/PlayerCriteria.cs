@@ -306,6 +306,14 @@ namespace Jondo.Unity.Server.Managers
                 // server hands out with it, would otherwise drop at 100 % on every win; «Sc=947» is
                 // the kings' cake, a January event; «Sc!629» guards the 3,854 global rows of
                 // equipment (976 items) off every monster.
+                // Ankama's server-clock hour, 0 to 23 on Paris's clock: «SH>19|SH<8» (night, 20h-8h)
+                // and «SH>7&SH<20» (day, 8h-20h) in quest 679, «SH=1|SH=13» in world-graph passages.
+                case "SH":
+                    if (condition.Args.Count != 1
+                        || !long.TryParse(condition.Args[0], NumberStyles.Integer, CultureInfo.InvariantCulture, out long serverHour))
+                        return Answer.Unknown;
+                    return Compare(QuestCriterion.ServerHour(Almanax.Clock()), op, serverHour);
+
                 // The server's hour, 0 to 23: only on spawns, never in the client's own criteria.
                 case "Sh":
                     return Compare(Almanax.Clock().Hour, op, value);
