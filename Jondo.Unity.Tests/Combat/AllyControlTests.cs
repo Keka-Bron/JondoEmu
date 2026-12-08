@@ -67,6 +67,29 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(2, fields.Count(f => f.FieldNumber == 7));
         }
 
+        /// <summary>
+        /// A monster the character plays by hand (alliesPlayed fights, quest 1481's ally) keeps its
+        /// driver's clock in every round on a harness server: it fell to the 29 s of a monster
+        /// nobody plays and its turn was passed on its own from round 2. Without the harness it
+        /// keeps the monsters' real 29 s.
+        /// </summary>
+        [Fact]
+        public void A_played_monster_ally_waits_for_its_driver_in_every_round()
+        {
+            var fight = new FightInstance(1, 1);
+            var ally = new Fighter { Id = -3, IsMonster = true, MonsterId = 3356, Level = 100 };
+            FightHandler.AssignAllyController(ally, Master);
+            var unplayed = new Fighter { Id = -4, IsMonster = true, MonsterId = 3644, Level = 100 };
+
+            for (int round = 1; round <= 3; round++)
+            {
+                Assert.Equal(FightHandler.HarnessTurnDeciseconds, FightHandler.TurnDeciseconds(fight, ally, harness: true));
+                Assert.Equal(290, FightHandler.TurnDeciseconds(fight, unplayed, harness: true));
+                Assert.Equal(290, FightHandler.TurnDeciseconds(fight, ally, harness: false));
+                Assert.True(ally.ControlledBy(Master));
+            }
+        }
+
         [Fact]
         public void A_characters_own_bar_still_names_him_twice()
         {

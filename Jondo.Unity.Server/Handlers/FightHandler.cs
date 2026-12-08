@@ -13780,6 +13780,10 @@ namespace Jondo.Unity.Server.Handlers
                 return harness && !fighter.PlaysOnItsOwn && Dueno(fight, fighter) != null
                     ? HarnessTurnDeciseconds
                     : Network.FightProtocol.SummonTurnDeciseconds;
+            // A monster a character plays by hand (alliesPlayed fights) waits for its driver like a
+            // summon does: it fell to the 29 s of a monster nobody plays, and the harness, which
+            // plays far slower than that, saw the turn passed on its own from the second round.
+            if (harness && fighter.IsPlayedAlly && fighter.DrivenBy != 0) return HarnessTurnDeciseconds;
             if (fighter.IsMonster) return Network.FightProtocol.MonsterTurnDeciseconds;
             if (harness) return HarnessTurnDeciseconds;
             if (fight.PlayerTurn > 0) return fight.PlayerTurn;
