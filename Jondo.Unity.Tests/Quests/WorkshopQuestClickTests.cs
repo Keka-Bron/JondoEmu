@@ -12,9 +12,8 @@ using QuestEngine = Jondo.Unity.Server.Managers.Quests;
 namespace Jondo.Unity.Tests.Quests
 {
     /// <summary>
-    /// «Edge of Tomorrow» (1595) asks to look at the arms crates, which are the time explosives'
-    /// workshop: while that click is pending the workshop lets it through to the quest instead of
-    /// refusing every craft skill no explosive is wanted for.
+    /// Edge of Tomorrow (1595) inspects a separate arms crate, not the soap/explosives bench.
+    /// The workshop must not consume or expose a quest click intended for that crate.
     /// </summary>
     [Collection("MapManager")]
     public sealed class WorkshopQuestClickTests
@@ -22,7 +21,7 @@ namespace Jondo.Unity.Tests.Quests
         private const long Character = 8_900_100_159;
         private const int Quest = 1595, Crates = 9158;
         private const long Map = 145228295;
-        private const int Workshop = 486770;
+        private const int Workshop = 486770, CrateElement = 486662;
 
         private static void Clean()
         {
@@ -35,7 +34,7 @@ namespace Jondo.Unity.Tests.Quests
         }
 
         [Fact]
-        public async Task The_workshop_lets_a_pending_quest_click_through()
+        public async Task The_pending_inspection_belongs_only_to_the_crate()
         {
             if (!File.Exists(Paths.QuestsJson) || !File.Exists(Paths.WorldDb)) return;
             QuestEngine.Load();
@@ -54,10 +53,12 @@ namespace Jondo.Unity.Tests.Quests
                     Assert.False(QuestEngine.ClickWaits(Map, Workshop));
 
                     log.Restore(Quest, objective.StepId, null, finished: false);
-                    Assert.True(QuestEngine.ClickWaits(Map, Workshop));
+                    Assert.True(QuestEngine.ClickWaits(Map, CrateElement));
+                    Assert.False(QuestEngine.ClickWaits(Map, Workshop));
 
-                    // Once the quest is done, the workshop is the workshop again.
+                    // Neither element advances a finished quest.
                     log.Restore(Quest, objective.StepId, null, finished: true);
+                    Assert.False(QuestEngine.ClickWaits(Map, CrateElement));
                     Assert.False(QuestEngine.ClickWaits(Map, Workshop));
                 }
             }

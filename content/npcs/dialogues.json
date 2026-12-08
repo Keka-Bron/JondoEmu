@@ -31184,7 +31184,6 @@
             { "reply": 21232, "next": 17722, "criterion": "PL>129&Qf=1484&Qa!1488&Qf!1488", "beforeQuest": 1488 },
             { "reply": 36602, "next": 17723, "quest": 1488, "beforeObjective": 8372, "criterion": "PO!15282" },
             { "reply": 21232, "next": 18617, "criterion": "PL>179&Qf=1488&Qa!1535&Qf!1535" },
-            { "reply": 22952, "next": 19256, "quest": 1592, "beforeObjective": 9146, "completes": 9146, "params": [[30, 9146]], "afterObjective": 9145, "gives": 15872 },
             { "reply": 22952, "next": 19256, "quest": 1592, "beforeObjective": 9146, "completes": 9146, "params": [[30, 9146]], "afterObjective": 9145, "gives": 15872 }
           ]
         },
@@ -38029,7 +38028,6 @@
             { "reply": 28568, "quest": 1736, "next": 23772, "afterObjective": 11039, "beforeObjective": 11040 },
             { "reply": 43562, "next": 34588, "criterion": "Qa=2064&Qo>14882&Qo<14884" },
             { "reply": 17034, "next": 14560, "quest": 1317, "afterObjective": 7190, "beforeObjective": 7192 },
-            { "reply": 22951, "next": 19255, "quest": 1592, "beforeObjective": 9145, "completes": 9145, "params": [[30, 9145]], "gives": 15871 },
             { "reply": 22951, "next": 19255, "quest": 1592, "beforeObjective": 9145, "completes": 9145, "params": [[30, 9145]], "gives": 15871 },
             { "reply": 51162, "next": 39304, "quest": 2120, "afterObjective": 15905, "beforeObjective": 15907 }
           ]

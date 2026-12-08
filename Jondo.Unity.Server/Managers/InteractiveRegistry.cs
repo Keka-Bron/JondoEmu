@@ -580,9 +580,22 @@ namespace Jondo.Unity.Server.Managers
                 {
                     // Something already declared there -- a door, a teleport -- keeps its own
                     // declaration: a second one with another type would not be the same element.
-                    if (_byElement.ContainsKey((mapId, element.Id))) continue;
+                    int type = station.Type;
+                    if (_byElement.TryGetValue((mapId, element.Id), out var known))
+                    {
+                        // The Xelorium soap bench is also the time-explosives workshop.
+                        // Preserve its earlier declaration and merge only missing workshop skills;
+                        // real doors and every other previously registered action retain precedence.
+                        if (!TimeExplosives.IsWorkshop(mapId, element.Id)
+                            || known.Actions.Any(a => a.Kind != InteractiveActionKind.Workshop))
+                            continue;
+                        type = known.Type;
+                    }
                     foreach (int skill in station.Skills)
-                        Register(mapId, element, station.Type, InteractiveActionKind.Workshop, skill);
+                    {
+                        if (known != null && known.Actions.Any(a => a.SkillId == skill)) continue;
+                        Register(mapId, element, type, InteractiveActionKind.Workshop, skill);
+                    }
                     stations++;
                 }
             }

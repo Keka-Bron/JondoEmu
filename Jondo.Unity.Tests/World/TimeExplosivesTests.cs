@@ -94,6 +94,7 @@ namespace Jondo.Unity.Tests.World
         {
             TimeExplosives.Forget();
             Interactives.Initialize();
+            Workshops.Initialize();
             InteractiveRegistry.Initialize();
             var book = TimeExplosives.Current;
             if (book.Quest == 0 || InteractiveRegistry.OnMap(book.WorkshopMap).Count == 0) return;   // no client data
@@ -101,7 +102,12 @@ namespace Jondo.Unity.Tests.World
             var workshops = InteractiveRegistry.OnMap(book.WorkshopMap).Where(i => book.WorkshopElements.Contains(i.Element.Id)).ToList();
             Assert.NotEmpty(workshops);
             foreach (var workshop in workshops)
+            {
                 Assert.Equal(new[] { 280, 284, 283, 282 }, workshop.Actions.Where(a => TimeExplosives.IsCraftSkill(a.SkillId)).Select(a => a.SkillId));
+                var soap = Assert.Single(workshop.Actions, a => a.SkillId == 279);
+                Assert.Equal(InteractiveActionKind.Workshop, soap.Kind);
+                Assert.Equal(workshop.Actions.Count, workshop.Actions.Select(a => a.SkillInstanceId).Distinct().Count());
+            }
             foreach (var place in book.Places)
             {
                 var declared = Assert.Single(InteractiveRegistry.OnMap(place.Map), i => i.Element.Id == place.Element);

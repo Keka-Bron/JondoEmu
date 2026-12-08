@@ -13425,14 +13425,14 @@
    "objective": 9158,
    "quest": 1595,
    "kind": "click",
-   "elements": [{"map": 145228295, "element": 486770}],
+   "elements": [{"map": 145228295, "element": 486662}],
    "why": "«Comprueba el estado de los prototipos de armamento» (885386): the arms crates of the workshop (Dofus pour les noobs, «Aujourd'hui à jamais»)."
   },
   {
    "objective": 9164,
    "quest": 1595,
    "kind": "click",
-   "elements": [{"map": 145228295, "element": 486770}],
+   "elements": [{"map": 145228295, "element": 486662}],
    "afterObjectives": [9163],
    "why": "Second check of the prototypes (885388, Dofus pour les noobs, «Aujourd'hui à jamais»)."
   },
@@ -13440,7 +13440,7 @@
    "objective": 9170,
    "quest": 1595,
    "kind": "click",
-   "elements": [{"map": 145228295, "element": 486770}],
+   "elements": [{"map": 145228295, "element": 486662}],
    "afterObjectives": [9169],
    "why": "Third check of the prototypes (885390, Dofus pour les noobs, «Aujourd'hui à jamais»)."
   },
@@ -13659,10 +13659,10 @@
    "objective": 9152,
    "quest": 1593,
    "kind": "click",
-   "elements": [{"map": 145489920, "element": 475976}],
+   "elements": [{"map": 145489920, "element": 486714}],
    "gives": [{"item": 15873, "count": 1}],
    "afterObjectives": [9151],
-   "why": "«Recupera la hoja de leyenda» (885431): «cliquez sur l'appareil au fond du temple» (Dofus pour les noobs, «Prisonniers du temps»); the device 475976 (the element 9151 names; 9151 itself is the visit to the Temple of Time at [4,2], closed on arrival) hands over the Lame de Legende (15873) and closes the objective."
+   "why": "«Recupera la hoja de leyenda» (885431): «cliquez sur l'appareil au fond du temple» (Dofus pour les noobs, «Prisonniers du temps»); the native device 486714 at cell 329 (the older objective data names 475976; 9151 itself is the visit to the Temple of Time at [4,2], closed on arrival) hands over the Lame de Legende (15873) and closes the objective."
   },
   {
    "objective": 9131,
