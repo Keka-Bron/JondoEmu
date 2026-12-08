@@ -492,6 +492,44 @@ namespace Jondo.Unity.World.Quests
         public bool AnyOrder { get; init; }
 
         /// <summary>
+        /// A random subset per character: only <see cref="Pick"/> of the row's candidates (its
+        /// <see cref="Elements"/> for a click row, its <see cref="PickMaps"/> for an enter or walk row)
+        /// are live for a given character, the rest do nothing for the quest («pick»). Zero is the
+        /// ordinary row, every candidate counting.
+        /// </summary>
+        /// <remarks>
+        /// «The Hunt Is On!» (2526): five of the nine poacher traps of the map are the live ones for
+        /// each character, drawn once per run. «Something Itchy» (2529): three of the six flea maps.
+        /// The objective's own count stays as authored; the draw only decides which candidates count
+        /// towards it. See <see cref="QuestPicks"/> for how the draw is made.
+        /// </remarks>
+        public int Pick { get; init; }
+
+        /// <summary>
+        /// Rows of one quest that say the same name share one draw («pickGroup»): their candidates
+        /// make one pool and <see cref="Pick"/> of it are drawn, whichever rows they belong to. The
+        /// poacher of 2526 flees in a random direction, so each direction's row has its one map as
+        /// candidate and the group picks the single row that applies. Empty: the row draws alone.
+        /// </summary>
+        public string PickGroup { get; init; } = "";
+
+        /// <summary>
+        /// The maps an «enter» or «walk» row with a «pick» chooses from («maps»): the six flea maps
+        /// of 2529. Empty for every other row, which keeps asking for <see cref="MapId"/>.
+        /// </summary>
+        public IReadOnlyList<long> PickMaps { get; init; } = Array.Empty<long>();
+
+        /// <summary>The name of the draw this row belongs to: its group, or one of its own.</summary>
+        public string PickName => PickGroup.Length > 0 ? PickGroup : "o" + ObjectiveId;
+
+        /// <summary>The keys of everything this row can pick from, in the form <see cref="QuestPicks"/> hashes.</summary>
+        public IEnumerable<string> PickCandidates()
+        {
+            foreach (var (map, element) in Elements) yield return QuestPicks.ElementKey(map, element);
+            foreach (long map in PickMaps) yield return QuestPicks.MapKey(map);
+        }
+
+        /// <summary>
         /// The row's map is not the one the objective carries, on purpose: «Entra en el antro de
         /// Minilubo Albino» carries the graves, where the gravedigger tells the way in, and the lair
         /// is another map. Without the word, a different map is taken for a copying mistake.
@@ -723,6 +761,7 @@ namespace Jondo.Unity.World.Quests
 
         public void Add(QuestBinding binding)
         {
+            if (binding.Pick > 0) IndexPick(binding);
             // An element that only hands over or only takes leaves its objective to the row that
             // closes it: the four pillars of Furyha's rock each take a totem while «Coloca los
             // tótems y sopla en la caracola» is the conch's to close. Reached by its element.
@@ -808,6 +847,72 @@ namespace Jondo.Unity.World.Quests
             }
         }
 
+        /// <summary>Every candidate of each draw, by quest and draw name; sorted so row order never matters.</summary>
+        private readonly Dictionary<(int QuestId, string Name), SortedSet<string>> _pools
+            = new Dictionary<(int, string), SortedSet<string>>();
+
+        private readonly Dictionary<(int QuestId, string Name), List<QuestBinding>> _pickRows
+            = new Dictionary<(int, string), List<QuestBinding>>();
+
+        private void IndexPick(QuestBinding binding)
+        {
+            var key = (binding.QuestId, binding.PickName);
+            if (!_pools.TryGetValue(key, out var pool))
+            {
+                _pools[key] = pool = new SortedSet<string>(StringComparer.Ordinal);
+                _pickRows[key] = new List<QuestBinding>();
+            }
+
+            foreach (string candidate in binding.PickCandidates()) pool.Add(candidate);
+            _pickRows[key].Add(binding);
+        }
+
+        /// <summary>
+        /// The candidates picked for this character in one draw of a quest, as <see cref="QuestPicks"/>
+        /// keys; empty when no row of the quest draws under that name. <paramref name="runSeed"/> is
+        /// <see cref="QuestRun.Seed"/> of the run in hand.
+        /// </summary>
+        public IReadOnlyList<string> Picked(int questId, string name, long characterId, int runSeed)
+            => _pools.TryGetValue((questId, name), out var pool)
+                ? QuestPicks.Draw(pool, _pickRows[(questId, name)][0].Pick, characterId, questId, runSeed, name)
+                : Array.Empty<string>();
+
+        /// <summary>
+        /// Whether a candidate (<see cref="QuestPicks.ElementKey"/> or <see cref="QuestPicks.MapKey"/>) is
+        /// one of this character's picks of the draw <paramref name="name"/>. The helper dialogue
+        /// criteria and teleports call to ask which of a group's candidates are live. A name no
+        /// row draws under says false.
+        /// </summary>
+        public bool IsPicked(int questId, string name, string candidate, long characterId, int runSeed)
+            => Picked(questId, name, characterId, runSeed).Contains(candidate);
+
+        /// <summary>
+        /// Whether this row's candidate counts for this character: always for a row that does not
+        /// draw, otherwise only when the draw picked it.
+        /// </summary>
+        public bool Counts(QuestBinding binding, string candidate, long characterId, int runSeed)
+            => binding.Pick == 0 || IsPicked(binding.QuestId, binding.PickName, candidate, characterId, runSeed);
+
+        /// <summary>
+        /// What is wrong with the draws as authored: a pick of nothing or of more than the pool
+        /// holds, rows of one group asking for different counts, a pick with no candidate.
+        /// </summary>
+        public IReadOnlyList<string> PickProblems()
+        {
+            var problems = new List<string>();
+            foreach (var (key, pool) in _pools)
+            {
+                var rows = _pickRows[key];
+                int pick = rows[0].Pick;
+                string where = $"quest {key.QuestId} draw '{key.Name}'";
+                if (pool.Count == 0) problems.Add($"{where}: «pick» with no elements or maps to pick from");
+                else if (pick > pool.Count) problems.Add($"{where}: pick {pick} of only {pool.Count} candidates");
+                if (rows.Any(r => r.Pick != pick)) problems.Add($"{where}: its rows ask for different «pick» counts");
+            }
+
+            return problems;
+        }
+
         private readonly Dictionary<(long MapId, int ElementId), List<QuestBinding>> _props
             = new Dictionary<(long, int), List<QuestBinding>>();
 
@@ -846,6 +951,8 @@ namespace Jondo.Unity.World.Quests
                     var binding = Read(row);
                     if (binding != null) book.Add(binding);
                 }
+
+                foreach (string problem in book.PickProblems()) complain?.Invoke($"[Quests] {path}: {problem}");
             }
             catch (Exception ex)
             {
@@ -1010,6 +1117,13 @@ namespace Jondo.Unity.World.Quests
                 Within = Int(row, "within"),
                 Replies = Ints(row, "replies"),
                 AnyOrder = row.TryGetProperty("anyOrder", out var anyOrder) && anyOrder.ValueKind == JsonValueKind.True,
+                Pick = Math.Max(0, Int(row, "pick")),
+                PickGroup = row.TryGetProperty("pickGroup", out var pickGroup) && pickGroup.ValueKind == JsonValueKind.String
+                    ? pickGroup.GetString() ?? ""
+                    : "",
+                PickMaps = row.TryGetProperty("maps", out var pickMaps) && pickMaps.ValueKind == JsonValueKind.Array
+                    ? pickMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
+                    : Array.Empty<long>(),
                 ShowsNpc = Int(row, "showsNpc"),
                 Says = Int(row, "says"),
                 SaysCarrying = row.TryGetProperty("saysCarrying", out var carrying) && carrying.ValueKind == JsonValueKind.Object
@@ -1135,6 +1249,61 @@ namespace Jondo.Unity.World.Quests
             bool attacks = spawn.TryGetProperty("attacks", out var a) && a.ValueKind == JsonValueKind.True;
             bool alone = spawn.TryGetProperty("alone", out var l) && l.ValueKind == JsonValueKind.True;
             return new QuestSpawn(monster, count, with, attacks, chance, alone);
+        }
+    }
+
+    /// <summary>
+    /// The per-character random pick of a «pick» row: which K of N candidates are live.
+    /// </summary>
+    /// <remarks>
+    /// Deterministic and stateless, so nothing is persisted beyond <see cref="QuestRun.Seed"/>, which
+    /// the quest log already saves with the run. Every candidate gets a 64-bit score from a fixed
+    /// hash (FNV-1a over the draw's name and the candidate's key, mixed with the character id, the
+    /// quest id and the run's seed through SplitMix64) and the K lowest scores win. Not
+    /// <c>string.GetHashCode</c> and not <c>System.Random</c>, whose results change between runtime
+    /// versions or processes: the draw has to come out the same after a reconnect and a restart.
+    /// Scoring each key on its own makes the result independent of the order rows list their
+    /// candidates in. A quest taken again gets a fresh seed, hence a fresh draw.
+    /// </remarks>
+    public static class QuestPicks
+    {
+        /// <summary>The key of an element candidate.</summary>
+        public static string ElementKey(long mapId, int elementId) => mapId + "/" + elementId;
+
+        /// <summary>The key of a map candidate.</summary>
+        public static string MapKey(long mapId) => mapId.ToString();
+
+        /// <summary>The <paramref name="pick"/> winners of <paramref name="pool"/>, in key order.</summary>
+        public static IReadOnlyList<string> Draw(IEnumerable<string> pool, int pick, long characterId,
+            int questId, int runSeed, string name)
+        {
+            ulong salt = Mix(unchecked((ulong)characterId) ^ Mix(((ulong)(uint)questId << 32) | (uint)runSeed));
+            return pool.Distinct()
+                .Select(key => (Key: key, Score: Mix(Fnv(name + "\u0001" + key) ^ salt)))
+                .OrderBy(x => x.Score).ThenBy(x => x.Key, StringComparer.Ordinal)
+                .Take(Math.Max(0, pick))
+                .Select(x => x.Key)
+                .OrderBy(k => k, StringComparer.Ordinal)
+                .ToArray();
+        }
+
+        private static ulong Fnv(string text)
+        {
+            ulong hash = 14695981039346656037UL;
+            foreach (char c in text)
+            {
+                hash = (hash ^ c) * 1099511628211UL;
+            }
+
+            return hash;
+        }
+
+        private static ulong Mix(ulong x)
+        {
+            x += 0x9E3779B97F4A7C15UL;
+            x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL;
+            x = (x ^ (x >> 27)) * 0x94D049BB133111EBUL;
+            return x ^ (x >> 31);
         }
     }
 }

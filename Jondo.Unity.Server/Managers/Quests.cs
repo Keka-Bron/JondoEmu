@@ -553,6 +553,9 @@ namespace Jondo.Unity.Server.Managers
             foreach (var binding in Bindings.At(mapId, elementId))
             {
                 if (binding.AfterElement != 0 && !SessionContext.State.ElementsUsed.Contains(binding.AfterElement)) continue;
+                // A random pick («pick»): a candidate the draw left out does nothing for the quest,
+                // the dud traps of «The Hunt Is On!».
+                if (!PickCounts(binding, QuestPicks.ElementKey(mapId, elementId))) continue;
                 // A fight fought elsewhere: the Purple Dofus's stele of «Como alma en pena» takes the
                 // character to the labyrinth room where the age-old minogolem waits.
                 if (binding.Kind == QuestBindingKind.Beat && binding.Fight != null)
@@ -679,6 +682,31 @@ namespace Jondo.Unity.Server.Managers
 
             if (!moved) SayWhyNot(mapId, elementId);
             return moved;
+        }
+
+        /// <summary>
+        /// Whether a candidate of a row counts for the character playing: always for a row with no
+        /// «pick», otherwise only if this character's draw of the run in hand picked it. A quest
+        /// not in hand picks nothing.
+        /// </summary>
+        public static bool PickCounts(QuestBinding binding, string candidate)
+        {
+            if (binding.Pick == 0) return true;
+            return IsPicked(binding.QuestId, binding.PickName, candidate);
+        }
+
+        /// <summary>
+        /// Whether <paramref name="candidate"/> (<see cref="QuestPicks.ElementKey"/> or
+        /// <see cref="QuestPicks.MapKey"/>) is picked for this character in the draw
+        /// <paramref name="name"/> of a quest, for whatever needs the same draw as the quest's
+        /// objectives: the poacher's direction of «The Hunt Is On!» deciding which of its teleport
+        /// or fight rows applies. False when the quest is not in hand.
+        /// </summary>
+        public static bool IsPicked(int questId, string name, string candidate)
+        {
+            var run = Log?.Run(questId);
+            if (run == null || run.Finished) return false;
+            return Bindings.IsPicked(questId, name, candidate, SessionContext.State.CharacterId, run.Seed);
         }
 
         private static async Task PlayClickOutcomeAsync(GameSession session, QuestBinding binding)
@@ -1398,7 +1426,7 @@ namespace Jondo.Unity.Server.Managers
                     {
                         var binding = Bindings.Of(objective.Id);
                         if (binding == null || binding.Kind != QuestBindingKind.Enter) continue;
-                        if (binding.MapId != mapId) continue;
+                        if (!ArrivesOn(binding, mapId)) continue;
                         // Once it is the character's to do, as a map to discover: the tavern of «El
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
@@ -1447,12 +1475,21 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var objective in step.Objectives)
                 {
                     var binding = Bindings.Of(objective.Id);
-                    if (binding == null || binding.Kind != QuestBindingKind.Walk || binding.MapId != mapId) continue;
+                    if (binding == null || binding.Kind != QuestBindingKind.Walk || !ArrivesOn(binding, mapId)) continue;
                     if (!EndsOn(binding, cellId)) continue;
                     await CloseSharedAsync(session, binding, () => EndsOn(binding, SessionContext.State.CellId));
                 }
             }
         }
+
+        /// <summary>
+        /// Whether an «enter» or «walk» row is waiting for this map: its own map, or one of the maps
+        /// it picks from that this character's draw made live («pick» with «maps»).
+        /// </summary>
+        internal static bool ArrivesOn(QuestBinding binding, long mapId)
+            => binding.PickMaps.Count > 0
+                ? binding.PickMaps.Contains(mapId) && PickCounts(binding, QuestPicks.MapKey(mapId))
+                : binding.MapId == mapId;
 
         /// <summary>Whether a walk that ended on this cell is the one a «walk» binding asks for.</summary>
         internal static bool EndsOn(QuestBinding binding, int cellId)

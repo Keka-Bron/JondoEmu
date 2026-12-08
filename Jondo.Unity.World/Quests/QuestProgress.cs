@@ -15,6 +15,14 @@ namespace Jondo.Unity.World.Quests
 
         public int QuestId { get; }
 
+        /// <summary>
+        /// What the run's random picks are drawn from (<see cref="QuestPicks"/>), chosen when the
+        /// quest is started so that a quest taken again draws again, and saved with the run so that
+        /// the draw survives a reconnect or a restart. Zero for a run saved before it existed, which
+        /// still draws, always the same way.
+        /// </summary>
+        public int Seed { get; set; }
+
         /// <summary>The step being worked on. Zero once the quest is over.</summary>
         public int StepId { get; internal set; }
 
@@ -143,6 +151,9 @@ namespace Jondo.Unity.World.Quests
 
         /// <summary>The server's time, which a test can set to see a day or a week go by.</summary>
         public static Func<DateTime> Clock { get; set; } = () => DateTime.Now;
+
+        /// <summary>Where a started run's <see cref="QuestRun.Seed"/> comes from; a test can fix it.</summary>
+        public static Func<int> SeedSource { get; set; } = () => Random.Shared.Next(1, int.MaxValue);
 
         private readonly Func<int> _level;
         private readonly Func<long> _map;
@@ -300,7 +311,7 @@ namespace Jondo.Unity.World.Quests
             if (!CanStart(questId, out _)) return null;
 
             var quest = _book.Of(questId)!;
-            var run = new QuestRun(questId, quest.Steps[0].Id);
+            var run = new QuestRun(questId, quest.Steps[0].Id) { Seed = SeedSource() };
             _runs[questId] = run;
             return run;
         }
@@ -465,7 +476,7 @@ namespace Jondo.Unity.World.Quests
                 text.Append(objective);
             }
 
-            if (run.Counted.Count == 0) return text.ToString();
+            if (run.Counted.Count == 0 && run.Seed == 0) return text.ToString();
 
             text.Append('|');
             bool first = true;
@@ -475,6 +486,8 @@ namespace Jondo.Unity.World.Quests
                 text.Append(pair.Key).Append(':').Append(pair.Value);
                 first = false;
             }
+
+            if (run.Seed != 0) text.Append('|').Append(run.Seed);
 
             return text.ToString();
         }
@@ -496,6 +509,8 @@ namespace Jondo.Unity.World.Quests
             {
                 if (int.TryParse(piece, out int objective)) into.Done.Add(objective);
             }
+
+            if (halves.Length >= 3 && int.TryParse(halves[2], out int seed)) into.Seed = seed;
 
             if (halves.Length < 2) return;
 
