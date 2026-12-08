@@ -69,7 +69,7 @@ public sealed record ServerSlots(ServerCategory Category, int MaxSlots);
 public sealed record ServerInformation(Server? Server, ServerAccessibility Accessibility, IReadOnlyList<CharacterSummary> Characters);
 public sealed record Server(int Id, ConnectionServerStatus Status, ServerCategory Category);
 public sealed record CharacterSummary(string Name,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
     CharacterBreed? Breed,
 #else
     CharacterBreed Breed,
@@ -97,7 +97,7 @@ public enum IdentificationErrorReason
 public enum SelectServerErrorReason
 {
     Refused, SubscriberOnly, SingleAccountVerifiedOnly, Maintenance,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
     ServerNotAllowed,
 #endif
 }

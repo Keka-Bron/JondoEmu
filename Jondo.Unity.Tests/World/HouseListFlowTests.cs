@@ -229,7 +229,7 @@ public sealed class HouseListFlowTests : IDisposable
         Assert.Empty(codec.Frames);
     }
 
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
     [Fact]
     public async Task Typed_click_uses_the_advertised_door_skill_and_selected_copy()
     {

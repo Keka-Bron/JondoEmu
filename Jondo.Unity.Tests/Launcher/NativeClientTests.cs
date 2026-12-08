@@ -9,7 +9,9 @@ namespace Jondo.Unity.Tests.Launcher;
 
 public sealed class NativeClientTests : IDisposable
 {
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_DECEMBER
+    private const string LaunchVersion = "3.8.2.5";
+#elif JONDO_PROTOCOL_3_8_1_2
     private const string LaunchVersion = "3.8.1.2";
 #else
     private const string LaunchVersion = "3.6.10.10";
@@ -269,7 +271,7 @@ public sealed class NativeClientTests : IDisposable
         if (OperatingSystem.IsWindows()) return;
         var client = Client("Dofus.exe");
         client.Configure();
-        File.WriteAllText(client.VersionFile, "Version=3.6.10.11\nConfigUrl=" + ClientInstallation.ConfigUrl);
+        File.WriteAllText(client.VersionFile, $"Version={LaunchVersion}\nConfigUrl=" + ClientInstallation.ConfigUrl);
         string? before = Environment.GetEnvironmentVariable("JONDO_WINE");
         string? prefix = Environment.GetEnvironmentVariable("JONDO_WINEPREFIX");
         try
@@ -325,8 +327,8 @@ public sealed class NativeClientTests : IDisposable
         Assert.Equal(defaultExecutable, ClientInstallation.Find("missing-client", parents, fallback)!.Executable);
 
         string older = Create(Path.Combine(_root, "Cliente 3.6.10.10"));
-#if JONDO_PROTOCOL_3_8_1_2
-        string newer = Create(Path.Combine(_root, "Cliente 3.8.1.2"));
+#if JONDO_MODERN_PROTOCOL
+        string newer = Create(Path.Combine(_root, "Cliente " + LaunchVersion));
 #else
         string newer = Create(Path.Combine(_root, "Cliente 3.6.10.11"));
 #endif
@@ -334,7 +336,7 @@ public sealed class NativeClientTests : IDisposable
         Assert.Equal(older, ClientInstallation.Find(older, parents, fallback)!.Executable);
 
         File.Delete(newer);
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         Assert.Equal(defaultExecutable, ClientInstallation.Find(null, parents, fallback)!.Executable);
 #else
         Assert.Equal(older, ClientInstallation.Find(null, parents, fallback)!.Executable);

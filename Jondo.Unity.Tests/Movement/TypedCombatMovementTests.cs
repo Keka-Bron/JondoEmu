@@ -142,7 +142,10 @@ public sealed class TypedCombatMovementTests
         var reply = Codec.ReadEnvelope(frame);
         Assert.Equal(GameMessageKind.Response, reply.Kind);
         Assert.Equal(uid, reply.Uid);
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_DECEMBER
+        Assert.Equal("lxk", reply.Alias);
+        Assert.Equal(Convert.FromHexString("0A02120012020A00"), reply.Content.Value.ToByteArray());
+#elif JONDO_PROTOCOL_3_8_1_2
         Assert.Equal("lvk", reply.Alias);
         Assert.Equal(Convert.FromHexString("0A020A0012020A00"), reply.Content.Value.ToByteArray());
 #else

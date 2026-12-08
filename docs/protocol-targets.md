@@ -30,6 +30,54 @@ Both targets use the same typed SQLite rows for general shortcuts.
 
 To run against the corresponding client catalogues, see [November beta assets](beta-assets.md).
 
+## December client: 3.8.2.5
+
+```sh
+dotnet build Jondo.Unity.Server -p:JondoProtocolTarget=3.8.2.5
+dotnet msbuild Jondo.Unity.Server/Jondo.Unity.Server.csproj -t:RunTestsBeforePublish -p:JondoProtocolTarget=3.8.2.5
+```
+
+The December profile selects both wire projects for client **3.8.2.5**. Remap calls this build
+`08-12-2026`. Its `GameAssembly.so` and `global-metadata.dat` match the corresponding entries in
+the [Linux 3.8.2.5 release manifest](https://cytrus.cdn.ankama.com/dofus/releases/dofus3/linux/6.0_3.8.2.5.manifest)
+(SHA-1 `7ca078399a2c6ab7cce97e031264eebdfe491451` and `e85abbd728fc74ba344f04bf356be8a5af549cf0`).
+Builds use the checked-in `Profiles/3.8.2.5/` inputs and have their own artifact directories.
+To stage assets from an installed December client, run once from the repository root with Python 3.11+:
+
+```sh
+mkdir -p host-artifacts/december-data
+python3 -m venv host-artifacts/asset-venv
+host-artifacts/asset-venv/bin/python -m pip install -r AssetImport/requirements.txt
+host-artifacts/asset-venv/bin/python AssetImport/import-beta.py --profile 3.8.2.5 --client ../client/08-12-2026
+```
+
+The importer checks the client version, build date, map coverage and SQLite integrity. It stages
+December maps, character appearances, breed 21 spells and Spanish translations on the shipped world seed.
+The report is `host-artifacts/december-data/3.8.2.5/december-assets.json`. To refresh without replacing
+existing saves, stage to a new `--output` directory and set `JONDO_EMULATOR_ROOT` to that directory.
+
+Start the server with `./Jondo.Unity.Server/december-run.sh --headless`. It uses the staged root
+`host-artifacts/december-data/3.8.2.5` by default, publishes to `host-artifacts/december-server/3.8.2.5`,
+and forwards its arguments to the server. It honors `JONDO_CLIENT_EXECUTABLE` and otherwise picks up
+`../client/08-12-2026/Dofus.x64` if installed. A headless run does not require the client.
+
+To reproduce the four profile inputs, run from JondoEmu:
+
+```sh
+python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026
+```
+
+The importer joins Jondo's maintained November bindings to the two builds' reviewed reports by semantic
+identity. It validates manifest stage completion and SHA-256 before writing. The December Game report
+is `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
+`eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
+There are 991 typed Game message bindings plus four envelope roles, 95 Game enums, and 37 Connection
+messages and eight enums. Unprojected wire fields remain available for raw inspection.
+
+`ChoiceSelectedRequest` now carries `Position`. Preset reset replies carry success and the request UID,
+but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
+is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
+
 ## Verification and publish
 
 ```sh

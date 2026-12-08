@@ -313,7 +313,7 @@ namespace Jondo.Unity.Server.Handlers
         /// arriving on a map and while its autopilot plans a route, as the "feria del troll" and
         /// "autopilotaje" captures show (165153537 at 50, then without a price once there).
         /// </summary>
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         public static Task TellCostAsync(GameSession session, long map) => map <= 0 ? Task.CompletedTask :
             session.SendAsync(new Game.ZaapPriceEvent(map, checked((int)CostBetween(session.MapId, map))));
 #endif

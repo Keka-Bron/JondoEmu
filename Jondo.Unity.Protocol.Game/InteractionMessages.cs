@@ -94,7 +94,7 @@ public sealed record InfiniteDreamTeleportRequest() : GameRequest;
 // Map interactions and travel
 public sealed record InteractiveElementUpdatedEvent(InteractiveElement? InteractiveElement) : GameEvent;
 public sealed record InteractiveMapUpdateEvent(IReadOnlyList<InteractiveElement> InteractiveElements) : GameEvent;
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
 public sealed record InteractiveUseEndedEvent() : GameEvent;
 #else
 public sealed record InteractiveUseEndedEvent(int ElementId) : GameEvent;
@@ -110,7 +110,7 @@ public sealed record PrismTeleportationRequest() : GameRequest;
 public sealed record StatedElementUpdatedEvent(StatedElement? StatedElement) : GameEvent;
 public sealed record StatedMapUpdateEvent(IReadOnlyList<StatedElement> StatedElements) : GameEvent;
 public enum TeleporterType { Zaap, Subway, Prism, HavenBag, Anomaly, Unknown5 }
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
 public sealed record TeleportDestination(
     int Level, long MapId, int SubareaId, TeleportDestinationCase ComplementaryInformationCase, TeleporterType Type);
 #else
@@ -126,10 +126,10 @@ public sealed record TeleportDestinationAnomaly(long RemainingTime, int BonusPer
 public sealed record TeleportDestinationsEvent(
     long? SpawnMapId, IReadOnlyList<TeleportDestination> Destinations, TeleporterType Type) : GameEvent;
 public sealed record TeleportRequest(long MapId, TeleporterType DestinationType = TeleporterType.Zaap) : GameRequest;
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
 public sealed record ZaapPriceEvent(long MapId, int Price) : GameEvent;
 #endif
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
 public sealed record ZaapPriceRequest(long MapId) : GameRequest;
 #endif
 public sealed record ZaapRespawnSaveRequest() : GameRequest;
@@ -262,7 +262,7 @@ public enum ExchangeError
 {
     RequestImpossible, RequestCharacterOccupied, RequestCharacterJobNotEquipped, RequestCharacterToolTooFar,
     RequestCharacterOverloaded, RequestCharacterNotSubscriber, RequestCharacterGuest,
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
     MountPaddockError,
 #endif
     BidSearchError, SellError, BuyError
@@ -301,7 +301,7 @@ public enum ExchangeType
     MulticraftCrafter, MulticraftCustomer, Unknown12, RunesTrade, Bank, AlliancePrism, Havenbag, Unknown20,
     GuildChest,
     // UnknownN labels identify slots in the active wire profile.
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
     Unknown14, Unknown19, Unknown22,
 #else
     Unknown13, Unknown15, Trashbin, Unknown21, Unknown23,

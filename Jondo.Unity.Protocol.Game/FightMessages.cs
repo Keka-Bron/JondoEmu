@@ -9,7 +9,7 @@ public enum FightMarkCellsType { CellsCircle, CellsCross, CellsSquare }
 public enum FightMarkType
 {
     Glyph, Trap, Wall, Portal, Rune, PrisonGlyph,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
     Preview,
 #endif
 }
@@ -98,13 +98,13 @@ public sealed record SurrenderBeforeTurn(int MinTurnForSurrender);
 public sealed record SurrenderVoteAvailability(SurrenderVoteAvailabilityCase ResponseCase);
 [JsonDerivedType(typeof(SurrenderVoteAvailabilityCaseNone), "None")]
 [JsonDerivedType(typeof(SurrenderVoteAvailabilityCaseAvailable), "Available")]
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
 [JsonDerivedType(typeof(SurrenderVoteAvailabilityCaseWaiting), "Waiting")]
 #endif
 [JsonDerivedType(typeof(SurrenderVoteAvailabilityCaseBeforeTurn), "BeforeTurn")]
 public abstract record SurrenderVoteAvailabilityCase;
 public sealed record SurrenderVoteAvailabilityCaseNone() : SurrenderVoteAvailabilityCase;
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
 public sealed record SurrenderVoteAvailabilityCaseAvailable(string VoteUnlockTimeStamp = "") : SurrenderVoteAvailabilityCase;
 #else
 public sealed record SurrenderVoteAvailabilityCaseAvailable() : SurrenderVoteAvailabilityCase;

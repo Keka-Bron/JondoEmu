@@ -20,7 +20,7 @@ public sealed class InteractiveUseDispatchTests
         actor.EnterWorld();
         actor.State.IsChestOpen = other.State.IsChestOpen = true;
         using var scope = SessionContext.Push(other);
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(actor,
             codec.Encode(new(new DialogLeaveRequest(), 0)), new(actor, new GameEntryBackend()),
             () => throw new InvalidOperationException("Unexpected legacy dispatch")));

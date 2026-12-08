@@ -203,7 +203,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task InventoryAsync(GameSession me)
         {
             await InventoryMessages.FromCatalogue.SendAsync(me);
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
             await me.SendAsync(new Game.TagStoragesRefreshEvent([]));
 #endif
         }

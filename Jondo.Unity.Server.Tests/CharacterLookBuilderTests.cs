@@ -77,7 +77,7 @@ public sealed class CharacterLookBuilderTests
         ];
 
         var mounted = CharacterLookBuilder.Compose(body, mount, attachments);
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         var codec = new GameCodec();
         var decoded = Assert.IsType<OutfitLookUpdatedEvent>(codec.Decode(codec.Encode(new(new OutfitLookUpdatedEvent("fixture", mounted)))).Content);
         Assert.Equal(new[] { 1, 6, 2 }, decoded.Look!.SubEntities.Select(child => child.BindingPointCategoryValue));

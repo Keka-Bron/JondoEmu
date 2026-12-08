@@ -28,7 +28,7 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class BinHandler
     {
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         // The client no longer has a trashbin exchange. Do not create an invisible storage window.
         public static Task OpenAsync(GameSession session, int elementId, int skillId) => Task.CompletedTask;
 #else

@@ -19,7 +19,7 @@ namespace Jondo.Unity.Tests.Movement
     {
         private const long Here = 191105026, There = 165153537;
 
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         [Fact]
         public async Task The_zaap_cost_to_a_map_is_told_with_the_map()
         {

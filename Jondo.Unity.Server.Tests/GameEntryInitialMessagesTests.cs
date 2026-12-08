@@ -30,6 +30,10 @@ public sealed class GameEntryInitialMessagesTests
         nameof(StorageKamasUpdateEvent), nameof(ConfigurationEvent), nameof(BonusesEvent), nameof(CharacterLoadingCompleteEvent),
         nameof(CharacterAppearanceCollectionEvent), nameof(OutfitAuraChangedEvent), nameof(OrnamentSelectedEvent), nameof(OutfitLookUpdatedEvent)];
 
+    private static bool Included(string name) => GameCodec.JondoVersion == "3.6.10.10" ||
+        name is not (nameof(TagStoragesRefreshEvent) or nameof(ConfigurationEvent));
+    private static readonly string[] ActiveSequence = DirectSequence.Where(Included).ToArray();
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
@@ -37,18 +41,11 @@ public sealed class GameEntryInitialMessagesTests
     {
         var previous = returning ? new DatabaseManager.LastVisit { When = DateTimeOffset.Parse("2026-11-11T09:08:00+02:00") } : null;
         var (packets, codec, sent) = await CaptureAsync(EmptyState(previous));
-        var expected = DirectSequence.ToList();
-#if JONDO_PROTOCOL_3_8_1_2
-        expected.Remove(nameof(TagStoragesRefreshEvent));
-        expected.Remove(nameof(ConfigurationEvent));
-        const int baseCount = 31;
-#else
-        const int baseCount = 33;
-#endif
+        var expected = ActiveSequence.ToList();
         if (returning) expected.Insert(expected.IndexOf(nameof(TextInformationEvent)) + 1, nameof(TextInformationEvent));
         Assert.Equal(expected, packets.Select(MessageName));
         Assert.Equal(packets.Count, sent);
-        Assert.Equal(returning ? baseCount + 1 : baseCount, codec.Encodes);
+        Assert.Equal(expected.Count, codec.Encodes);
         Assert.Equal(0, codec.Decodes);
         Assert.DoesNotContain(nameof(QuestObjectiveUpdatedEvent), packets.Select(MessageName));
         Assert.DoesNotContain(nameof(TitleSelectionErrorEvent), packets.Select(MessageName));
@@ -62,7 +59,7 @@ public sealed class GameEntryInitialMessagesTests
         int arena = names.IndexOf(nameof(ArenaUpdatePlayerInformationEvent));
         int professions = names.IndexOf(nameof(JobDescriptionEvent));
         Assert.Equal(nameof(CharacterSelectionEvent), names[arena - 1]);
-        Assert.Equal(nameof(TagStoragesRefreshEvent), names[professions - 1]);
+        Assert.Equal(Included(nameof(TagStoragesRefreshEvent)) ? nameof(TagStoragesRefreshEvent) : nameof(InventoryContentEvent), names[professions - 1]);
         Assert.DoesNotContain(nameof(SetUpdateEvent), names);
         Assert.Equal(nameof(JobExperiencesUpdateEvent), names[professions + 1]);
         Assert.Equal(nameof(JobCrafterDirectorySettingsEvent), names[professions + 2]);
@@ -96,14 +93,14 @@ public sealed class GameEntryInitialMessagesTests
         {
             var result = await CaptureAsync(initial);
             packets = result.Packets;
-            Assert.Equal(33, result.Sent);
-            Assert.Equal(33, result.Codec.Encodes);
+            Assert.Equal(ActiveSequence.Length, result.Sent);
+            Assert.Equal(ActiveSequence.Length, result.Codec.Encodes);
             Assert.Equal(0, result.Codec.Decodes);
             Assert.Same(wrongSession, SessionContext.Actual);
         }
         Assert.Empty(wrongPackets);
         Assert.Equal(0, wrongCodec.Encodes);
-        Assert.Equal(DirectSequence, packets.Select(MessageName));
+        Assert.Equal(ActiveSequence, packets.Select(MessageName));
 
         // Expectations describe the character's state independently of the
         // production factories and the protocol's protobuf representation.
@@ -126,15 +123,15 @@ public sealed class GameEntryInitialMessagesTests
             new CharacterCapabilitiesEvent(0), new AlmanachCalendarDateEvent(81_001), new HavenBagPackListEvent([lastTheme, firstTheme]), rooms,
             new StorageKamasUpdateEvent(0), new ConfigurationEvent(null), new BonusesEvent([]), new CharacterLoadingCompleteEvent(),
             new CharacterAppearanceCollectionEvent(null), new OutfitAuraChangedEvent(null), new OrnamentSelectedEvent(), new OutfitLookUpdatedEvent("", null)];
-        for (int i = 0; i < packets.Count; i++) AssertEvent(expected[i], packets[i]);
+        AssertEvents(expected, packets);
     }
 
     [Fact]
-    public async Task Initial_state_sends_thirty_three_events_with_available_calendar_and_no_previous_visit()
+    public async Task Initial_state_sends_the_profile_sequence_with_available_calendar_and_no_previous_visit()
     {
         var (packets, _, sent) = await CaptureAsync(EmptyState());
-        Assert.Equal(33, sent);
-        Assert.Equal(DirectSequence, packets.Select(MessageName));
+        Assert.Equal(ActiveSequence.Length, sent);
+        Assert.Equal(ActiveSequence, packets.Select(MessageName));
         var rooms = new HavenBagRoomUpdateEvent([], HavenBagRoomAction.HavenBagRoomDispatch);
         GameEvent[] expected = [new QueueStatusEvent(0, 0), rooms,
             new CharacterExperienceGainEvent(0), new NotificationsEvent([]), Selection(), EmptyArena(), new InventoryContentEvent(0, []), new TagStoragesRefreshEvent([]),
@@ -145,7 +142,7 @@ public sealed class GameEntryInitialMessagesTests
             new ServerExperienceModifierEvent(105, 105, 0), new CharacterCapabilitiesEvent(0), new AlmanachCalendarDateEvent(81_001), new HavenBagPackListEvent([]), rooms,
             new StorageKamasUpdateEvent(0), new ConfigurationEvent(null), new BonusesEvent([]), new CharacterLoadingCompleteEvent(),
             new CharacterAppearanceCollectionEvent(null), new OutfitAuraChangedEvent(null), new OrnamentSelectedEvent(), new OutfitLookUpdatedEvent("", null)];
-        for (int i = 0; i < packets.Count; i++) AssertEvent(expected[i], packets[i]);
+        AssertEvents(expected, packets);
     }
 
     [Fact]
@@ -184,7 +181,7 @@ public sealed class GameEntryInitialMessagesTests
             frames.Take(6).Select(frame => MessageName(frame.Alias)));
         Assert.All(direct, frame => Assert.Null(frame.Uid));
         Assert.Equal(1, selections);
-        Assert.Equal(33, codec.Encodes);
+        Assert.Equal(ActiveSequence.Length, codec.Encodes);
         Assert.Equal(0, codec.Decodes);
         Assert.Equal(packets.Count, sent);
         Assert.Same(wrongSession, SessionContext.Actual);
@@ -206,7 +203,7 @@ public sealed class GameEntryInitialMessagesTests
         var names = packets.Select(MessageName).ToList();
         int index = names.IndexOf(nameof(InventoryContentEvent));
         Assert.Equal(nameof(ArenaUpdatePlayerInformationEvent), names[index - 1]);
-        Assert.Equal(nameof(TagStoragesRefreshEvent), names[index + 1]);
+        Assert.Equal(Included(nameof(TagStoragesRefreshEvent)) ? nameof(TagStoragesRefreshEvent) : nameof(JobDescriptionEvent), names[index + 1]);
         var frame = Wire.Decode(packets[index]);
         var inventory = Assert.IsType<InventoryContentEvent>(frame.Content);
         Assert.Equal(9_000_000_000, inventory.Kamas);
@@ -218,7 +215,7 @@ public sealed class GameEntryInitialMessagesTests
         Assert.Null(frame.Uid);
         Assert.Equal(1, snapshots);
         Assert.Equal(1, names.Count(name => name == nameof(InventoryContentEvent)));
-        Assert.Equal(33, codec.Encodes);
+        Assert.Equal(ActiveSequence.Length, codec.Encodes);
         Assert.Equal(0, codec.Decodes);
         Assert.Same(wrong, SessionContext.Actual);
     }
@@ -267,7 +264,7 @@ public sealed class GameEntryInitialMessagesTests
         Assert.Equal(new long[] { 9_000_000_001, 71_001 }, Assert.IsType<ZaapKnownListEvent>(Wire.Decode(packets[channels + 1]).Content).Destinations);
         Assert.Equal(nameof(AlignmentRankUpdateEvent), names[channels + 2]);
         Assert.DoesNotContain(nameof(AlmanachCalendarDateEvent), names);
-        Assert.Equal(32, packets.Count(packet => IsDirect(Wire.ReadEnvelope(packet).Alias)));
+        Assert.Equal(ActiveSequence.Length - 1, packets.Count(packet => IsDirect(Wire.ReadEnvelope(packet).Alias)));
         Assert.Equal(count, packets.Count);
         Assert.Equal(nameof(CharacterCapabilitiesEvent), names[Array.IndexOf(names, nameof(HavenBagPackListEvent)) - 1]);
     }
@@ -285,7 +282,7 @@ public sealed class GameEntryInitialMessagesTests
              () => { reads++; throw failure; }, () => null, AfterSelectionMessagesTests.Empty, InitialPresentationMessagesTests.Empty);
         var recipient = new StatusRecipient();
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() => initial.SendAsync(recipient.Session)));
-        Assert.Equal(sentBeforeFailure, recipient.Packets.Count);
+        Assert.Equal(DirectSequence.Take(sentBeforeFailure).Count(Included), recipient.Packets.Count);
         Assert.Equal(1, reads);
         Assert.DoesNotContain(recipient.Codec.Frames, frame => frame.Content is HavenBagPackListEvent);
     }
@@ -360,6 +357,13 @@ public sealed class GameEntryInitialMessagesTests
     private static string MessageName(string opcode) => GameBindings.StableName(opcode) ?? opcode;
 
     private static string MessageName(byte[] packet) => MessageName(Wire.ReadEnvelope(packet).Alias);
+
+    private static void AssertEvents(GameEvent[] expected, List<byte[]> packets)
+    {
+        var active = expected.Where(e => Included(e.GetType().Name)).ToArray();
+        Assert.Equal(active.Length, packets.Count);
+        for (int i = 0; i < active.Length; i++) AssertEvent(active[i], packets[i]);
+    }
 
     private static void AssertEvent(GameEvent expected, byte[] packet)
     {

@@ -68,7 +68,7 @@ public sealed class GameTrafficTests
         Assert.Equal(new ReloginTokenEvent(token, true), codec.Decode(frame).Content);
     }
 
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
     [Theory]
     [InlineData("unknown.payload", false)]
     [InlineData("kqz", true)]

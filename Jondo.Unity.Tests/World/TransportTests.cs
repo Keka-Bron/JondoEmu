@@ -46,7 +46,7 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(border.MapId, Transports.On(neighbour)!.Value.Stop.MapId);
         }
 
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         [Fact]
         public async Task A_kart_lists_its_stops_and_takes_one_there_for_the_fare()
         {

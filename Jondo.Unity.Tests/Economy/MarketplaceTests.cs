@@ -290,6 +290,26 @@ namespace Jondo.Unity.Tests.Economy
         private static Task Buy(GameSession session, int offer, long price, int lot)
             => Dispatch(session, new ExchangeBidHouseBuyRequest(offer, price, lot));
 
+#if JONDO_PROTOCOL_DECEMBER
+        [Fact]
+        public async Task DecemberProtocol_unmapped_reprice_leaves_an_open_sellers_listing_unchanged()
+        {
+            using var scene = new Scene();
+            var seller = scene.Player(9_000_000_186, 9_000_000_186, 1_000);
+            long ring = scene.Give(seller, 853, 1);
+            await OpenToSell(seller, 522691);
+            await Sell(seller, 999, ring, 1);
+            var lot = Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId));
+            scene.ClearMessages();
+            var any = Pb.New().Str(1, "type.ankama.com/keb").Msg(2, Pb.New().Msg(1, Pb.New().Var(1, lot.Id)));
+            var packet = Pb.New().Msg(2, Pb.New().Var(1, 1).Msg(2, any)).Build();
+            Assert.Equal(GameEntryResult.Unhandled, await GameNodeProxy.DispatchPacketAsync(seller, packet,
+                new(seller, new GameEntryBackend()), () => throw new InvalidOperationException("Unexpected legacy dispatcher")));
+            Assert.Equal(999, Assert.Single(MarketplaceListings.OfAccount(EquipmentHouse, seller.AccountId)).Price);
+            Assert.Empty(scene.Events(seller));
+        }
+#endif
+
         [Fact]
         public async Task Marketplace_transactions_settle_the_quoted_lot_and_notify_only_its_participants_and_followers()
         {

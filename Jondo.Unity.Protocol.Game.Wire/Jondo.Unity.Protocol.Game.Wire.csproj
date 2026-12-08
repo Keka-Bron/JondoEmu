@@ -7,9 +7,9 @@
     <GameSchema>Schemas/game-$(JondoVersion).proto</GameSchema>
     <GameMapping>Mappings/game-$(JondoVersion).json</GameMapping>
     <GameProfile>$(JondoVersion)</GameProfile>
-    <GameSchema Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">Profiles/$(JondoProtocolTarget)/game.proto</GameSchema>
-    <GameMapping Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">Profiles/$(JondoProtocolTarget)/game.json</GameMapping>
-    <GameProfile Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">$(JondoProtocolTarget)</GameProfile>
+    <GameSchema Condition="'$(JondoProtocolTarget)' != ''">Profiles/$(JondoProtocolTarget)/game.proto</GameSchema>
+    <GameMapping Condition="'$(JondoProtocolTarget)' != ''">Profiles/$(JondoProtocolTarget)/game.json</GameMapping>
+    <GameProfile Condition="'$(JondoProtocolTarget)' != ''">$(JondoProtocolTarget)</GameProfile>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../Jondo.Unity.Protocol.Game/Jondo.Unity.Protocol.Game.csproj" />
@@ -21,7 +21,7 @@
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)game-$(GameProfile).pb;--include_imports" />
     <Compile Include="$(IntermediateOutputPath)GameBindings-$(GameProfile).g.cs" />
   </ItemGroup>
-  <ItemGroup Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">
+  <ItemGroup Condition="'$(JondoProtocolTarget)' != ''">
     <Protobuf Include="Storage/shortcut.proto" GrpcServices="None"
               AdditionalProtocArguments="--descriptor_set_out=$(IntermediateOutputPath)shortcut-storage.pb" />
     <Compile Include="$(IntermediateOutputPath)ShortcutStorageBindings.g.cs" />
@@ -30,7 +30,7 @@
     <Error Condition="'$(JondoVersion)' != '3.6.10.10'" Text="Unsupported JondoVersion '$(JondoVersion)'. Use the 3.6.10.10 Game profile for both 3.6.10.10 and 3.6.10.11 clients." />
     <Error Condition="!Exists('$(GameSchema)') or !Exists('$(GameMapping)')"
            Text="Missing Game protocol inputs: $(GameSchema) and $(GameMapping) are both required." />
-    <Error Condition="'$(JondoProtocolTarget)' == '3.8.1.2' and (!Exists('Storage/shortcut.proto') or !Exists('Storage/shortcut.json'))"
+    <Error Condition="'$(JondoProtocolTarget)' != '' and (!Exists('Storage/shortcut.proto') or !Exists('Storage/shortcut.json'))"
            Text="Missing historical shortcut storage schema or mapping." />
   </Target>
   <Target Name="GenerateGameBindings" BeforeTargets="CoreCompile" DependsOnTargets="Protobuf_Compile;ResolveReferences"
@@ -45,7 +45,7 @@
     </ItemGroup>
   </Target>
   <Target Name="GenerateShortcutStorageBindings" BeforeTargets="CoreCompile" DependsOnTargets="Protobuf_Compile;ResolveReferences"
-          Condition="'$(JondoProtocolTarget)' == '3.8.1.2'"
+          Condition="'$(JondoProtocolTarget)' != ''"
           Inputs="$(IntermediateOutputPath)shortcut-storage.pb;Storage/shortcut.json;@(GameGenerator);@(ReferencePath)"
           Outputs="$(IntermediateOutputPath)ShortcutStorageBindings.g.cs">
     <ItemGroup>

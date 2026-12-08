@@ -1,6 +1,6 @@
 <Project>
   <Target Name="ValidateJondoProtocolTarget" BeforeTargets="PrepareForBuild;Protobuf_Compile">
-    <Error Condition="'$(JondoProtocolTarget)' != '' and '$(JondoProtocolTarget)' != '3.8.1.2'"
-           Text="Unsupported JondoProtocolTarget '$(JondoProtocolTarget)'. Omit it for the default protocol or use 3.8.1.2." />
+    <Error Condition="'$(JondoProtocolTarget)' != '' and '$(JondoProtocolTarget)' != '3.8.1.2' and '$(JondoProtocolTarget)' != '3.8.2.5'"
+           Text="Unsupported JondoProtocolTarget '$(JondoProtocolTarget)'. Omit it for the default protocol or use 3.8.1.2 or 3.8.2.5." />
   </Target>
 </Project>

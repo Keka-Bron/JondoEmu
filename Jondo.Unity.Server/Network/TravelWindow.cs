@@ -16,7 +16,7 @@ internal sealed record TravelWindow(long Map, int Teleporter, IReadOnlyList<Trav
         IReadOnlyList<TravelOption> destinations, Interactives.Element? source = null, int skill = 0)
     {
         var entries = destinations.Select(d => new TeleportDestination(d.Level,
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
             checked((int)d.Cost), // Beta computes the display price locally. The offer still owns the debit.
 #endif
             d.MapId, d.SubAreaId,

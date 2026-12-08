@@ -47,7 +47,7 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(arena());
 
         await SendAsync(inventory());
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         // Remap reports tag storage as not applicable to the November target.
         await SendAsync(AfterSelectionMessages.Tags());
 #endif
@@ -94,7 +94,7 @@ internal sealed class GameEntryInitialMessages(
         // Preserve both initial room dispatches while migrating the sequence.
         await SendAsync(roomDispatch);
         await SendAsync(afterSelection.Storage(session.AccountId));
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         // The reviewed November report marks this configuration message as not applicable.
         await SendAsync(presentation.Configuration());
 #endif

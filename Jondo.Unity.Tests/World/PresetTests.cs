@@ -86,7 +86,12 @@ public sealed class PresetTests
             }
             await actions.Ask<PresetRenameResponse>(pipe, new PresetRenameRequest(uuid, "Descartado"));
             var reset = await actions.Ask<CharacterPresetSetResponse>(pipe, new CharacterPresetResetRequest(uuid));
+#if JONDO_PROTOCOL_DECEMBER
+            Assert.True(reset.IsSuccess);
+            Assert.Null(reset.PresetInfo);
+#else
             Assert.Equal("Fuerza", reset.PresetInfo!.Name);
+#endif
             Assert.False(CharacterPresets.HasDraft(character, uuid));
 
             var frames = await actions.Send(pipe, new PresetUseRequest(uuid), -7);

@@ -206,7 +206,7 @@ namespace Jondo.Unity.Server.Handlers
             var trigger = FightProtocol.WireTrigger(buff.Disparador);
             var (param1, param2, param3) = BoardEffectParameters(buff);
             return new(new(param1, target.Id, buff.Numero, buff.NivelOrigen, new(buff.CaducaEnRonda, 0),
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
                 new Game.FightEffectTrigger(null, [], trigger),
 #else
                 trigger,

@@ -248,7 +248,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         private static void CheckWorldMessages(List<string> failures)
         {
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
             // The typed encoder selects the build's profile; this fixture is from 3.6.10.10.
             const string CapturedKqy =
                 "0a1b0a190a13747970652e616e6b616d612e636f6d2f6b717912020801";

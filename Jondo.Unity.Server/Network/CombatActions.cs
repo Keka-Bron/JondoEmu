@@ -47,7 +47,7 @@ internal static class CombatActions
         };
         var name = FightProtocol.WireTrigger(trigger);
         return new(new(new(dice, target, id, grade, new(endRound, 0),
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
             new FightEffectTrigger(null, [], name),
 #else
             name,

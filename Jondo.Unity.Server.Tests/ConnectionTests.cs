@@ -138,7 +138,7 @@ public sealed class ConnectionTests
         finally { ClientLaunchRegistry.Remove(launch); }
     }
 
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
     [Fact]
     public void Account_projection_keeps_slot_categories_zero_based_breeds_dates_and_empty_rights()
     {

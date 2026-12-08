@@ -60,7 +60,11 @@ public sealed class MovementDispatchTests
         using var target = new Recipient(12_000_021);
         target.Session.State.CellId = 17;
         byte[] valid = Codec.Encode(new(new MapMovementRequest(target.Session.MapId, [42], false), 12));
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_DECEMBER
+        var root = hfn.Parser.ParseFrom(valid);
+        if (scenario == "malformed") root.Fpkr.Fpky.Value = ByteString.CopyFrom([0x80]);
+        else root.Fpks = new hfq { Fplh = root.Fpkr.Fpky.Clone() };
+#elif JONDO_PROTOCOL_3_8_1_2
         var root = hff.Parser.ParseFrom(valid);
         if (scenario == "malformed") root.Focl.Focb.Value = ByteString.CopyFrom([0x12, 0x01, 0x80]);
         else root.Focm = new hfg { Focs = root.Focl.Focb.Clone() };

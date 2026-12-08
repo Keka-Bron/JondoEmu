@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an isolated Jondo seed from the 18 November (3.8.1.2 beta) client."""
+"""Build an isolated Jondo seed from a supported 3.8 client installation."""
 import argparse
 import hashlib
 import json
@@ -15,6 +15,8 @@ from november_assets import extract
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = '3.8.1.2'
+# Client build date, complete map catalogue size and output directory/report prefix.
+PROFILES = {VERSION: ('2026-11-18', 15685, 'beta'), '3.8.2.5': ('2026-12-08', 15688, 'december')}
 TUTORIAL_MAP, TUTORIAL_CELL = 241437185, 329
 NEW_BREED = 21
 
@@ -52,7 +54,7 @@ def look(text, colors):
 def appearances(data, assets):
     breeds = assets['breeds']
     if len(breeds) != 20 or str(NEW_BREED) not in breeds:
-        raise ValueError('Expected the November catalogue with 20 breeds including breed 21')
+        raise ValueError('Expected 20 breeds including breed 21')
     looks = {bid: {sex: look(row[f'{sex}_look'], row[f'{sex}_colors']) for sex in ('male', 'female')}
              for bid, row in breeds.items()}
     stats = {bid: {stat: [band['values'][:2] for band in row[f'stats_points_for_{stat}']]
@@ -115,10 +117,10 @@ def translations(path):
     return result
 
 
-def merge_maps(data, db, assets, text):
+def merge_maps(data, db, assets, text, profile):
     maps, info, scrolls = (assets[key] for key in ('maps', 'map_info', 'scrolls'))
-    if len(info) != 15685 or len(maps) < 15000:
-        raise ValueError(f'Unexpected November map coverage: {len(info)} metadata, {len(maps)} geometry')
+    if len(info) != PROFILES[profile][1] or maps.keys() != info.keys():
+        raise ValueError(f'Unexpected {profile} map coverage: {len(info)} metadata, {len(maps)} geometry')
     starter = maps[str(TUTORIAL_MAP)]
     if TUTORIAL_CELL not in starter['walk']:
         raise ValueError(f'Tutorial spawn {TUTORIAL_MAP}/{TUTORIAL_CELL} is not walkable')
@@ -137,7 +139,7 @@ def merge_maps(data, db, assets, text):
             placements.pop(mid, None)
     write_json(walk_path, walk)
     write_json(fight_path, fight)
-    write_json(places_path, dict(source=VERSION, maps=placements))
+    write_json(places_path, dict(source=profile, maps=placements))
 
     for mid, row in info.items():
         key = int(mid)
@@ -235,17 +237,18 @@ def add_breed_spells(data, db, assets):
     return dict(breed_21_spells=len(spell_ids), breed_21_pairs=len(pairs))
 
 
-def stage(client, output):
+def stage(client, output, profile=VERSION):
+    build_date, _, prefix = PROFILES[profile]
     streaming = client / 'Dofus_Data/StreamingAssets'
     version = dict(line.split('=', 1) for line in (streaming / 'version').read_text().splitlines() if '=' in line)
-    if version.get('Version') != VERSION or not version.get('BuildDate', '').startswith('2026-11-18'):
-        raise ValueError(f'Expected November beta {VERSION}: {client}')
+    if version.get('Version') != profile or not version.get('BuildDate', '').startswith(build_date):
+        raise ValueError(f'Expected client {profile} built on {build_date}: {client}')
     if output.exists():
         raise ValueError(f'Refusing to replace an existing data root: {output}')
     if not output.parent.is_dir():
         raise ValueError(f'Create the parent directory first: {output.parent}')
-    print(f'Extracting {VERSION} assets from {client}', flush=True)
-    with tempfile.TemporaryDirectory(prefix='.beta-import-', dir=output.parent) as directory:
+    print(f'Extracting {profile} assets from {client}', flush=True)
+    with tempfile.TemporaryDirectory(prefix=f'.{prefix}-import-', dir=output.parent) as directory:
         work = Path(directory)
         content = streaming / 'Content'
         assets = extract(content, NEW_BREED)
@@ -262,18 +265,18 @@ def stage(client, output):
         with sqlite3.connect(work / 'world.db') as db:
             db.execute('PRAGMA journal_mode = DELETE')
             with db:
-                counts.update(merge_maps(data, db, assets, text))
+                counts.update(merge_maps(data, db, assets, text, profile))
                 counts.update(add_breed_spells(data, db, assets))
                 # Keep baseline-only keys for catalogues deliberately carried forward.
                 db.executemany('INSERT OR REPLACE INTO Translations (Key,Text) VALUES (?,?)', text.items())
-                counts['november_translations'] = len(text)
+                counts['november_translations' if profile == VERSION else 'december_translations'] = len(text)
             if db.execute('PRAGMA quick_check').fetchall() != [('ok',)]:
                 raise ValueError('Staged database failed SQLite quick_check')
         db.close()
         with zipfile.ZipFile(data / 'world.zip', 'w', compression=zipfile.ZIP_DEFLATED) as archive:
             archive.write(work / 'world.db', 'world.db')
         (target / 'bases').mkdir()
-        write_json(target / 'beta-assets.json', dict(target=VERSION, version=VERSION,
+        write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
                    build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts))
         # Reserve the name before moving the staged input. Never replace a beta save.
         output.mkdir()
@@ -283,10 +286,12 @@ def stage(client, output):
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--client', type=Path, required=True, help='November client installation directory')
-    parser.add_argument('--output', type=Path, default=ROOT / 'host-artifacts' / 'beta-data' / VERSION)
+    parser.add_argument('--client', type=Path, required=True, help='Client installation directory')
+    parser.add_argument('--profile', choices=PROFILES, default=VERSION)
+    parser.add_argument('--output', type=Path)
     args = parser.parse_args()
     try:
-        stage(args.client.resolve(), args.output.resolve())
+        output = args.output or ROOT / 'host-artifacts' / f'{PROFILES[args.profile][2]}-data' / args.profile
+        stage(args.client.resolve(), output.resolve(), args.profile)
     except (ImportError, OSError, ValueError, IndexError, KeyError, sqlite3.Error) as exc:
-        parser.exit(1, f'Beta asset import failed: {exc}\n')
+        parser.exit(1, f'Asset import failed: {exc}\n')

@@ -14,7 +14,7 @@ public class TypedMarkTests
     {
         var codec = new GameCodec();
         var bytes = codec.Encode(new(placement));
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         // Compare protobuf objects (including presence), not serialization order.
         Assert.Equal(codec.DecodeRawPayload("jwe", august), codec.DecodeRawPayload("jwe", codec.ReadEnvelope(bytes).Content.Value.Span));
 #endif
@@ -23,7 +23,7 @@ public class TypedMarkTests
         var original = Assert.IsType<FightActionCaseMarkCells>(placement.Payload).Value.Mark;
         var mark = Assert.IsType<FightActionCaseMarkCells>(action.Payload).Value.Mark;
         Assert.Equal(original with { Cells = mark.Cells }, mark);
-        Assert.Equal(original.Cells.Select(c => GameCodec.JondoVersion == "3.8.1.2" ? c with { Color = 0 } : c), mark.Cells);
+        Assert.Equal(original.Cells.Select(c => GameCodec.JondoVersion == "3.6.10.10" ? c : c with { Color = 0 }), mark.Cells);
         return mark;
     }
 

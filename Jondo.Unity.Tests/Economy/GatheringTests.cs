@@ -114,7 +114,7 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Null(frame.Uid);
                 Assert.Equal(0, Equipment.ByUid(worn.Uid)!.Position);
                 Assert.Equal(5, Assert.Single(Equipment.ByUid(worn.Uid)!.Effects).Value);
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
                 await pipe.NextEvent<TagStoragesRefreshEvent>();
 #endif
 

@@ -1,4 +1,4 @@
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
 using Jondo.Unity.Protocol.Connection.Wire;
 using Xunit;
 

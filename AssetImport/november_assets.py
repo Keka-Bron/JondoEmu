@@ -57,7 +57,7 @@ def read_maps(directory, expected):
                 raise ValueError(f'Duplicate or mismatched map {name} in {path}')
             maps[key] = map_geometry(row)
     if maps.keys() != expected:
-        raise ValueError('Map geometry IDs differ from the November metadata catalogue')
+        raise ValueError('Map geometry IDs differ from the client metadata catalogue')
     return maps
 
 

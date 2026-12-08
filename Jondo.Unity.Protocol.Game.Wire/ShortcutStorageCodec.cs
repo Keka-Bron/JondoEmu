@@ -7,7 +7,7 @@ public static class ShortcutStorageCodec
 {
     public static Shortcut Decode(ReadOnlySpan<byte> payload)
     {
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         var shortcut = ShortcutStorageBindings.Decode(payload);
 #else
         var shortcut = GameBindings.ToStable(Messages.lhs.Parser.ParseFrom(payload));

@@ -1,0 +1,245 @@
+syntax = "proto3";
+option csharp_namespace = "Jondo.Unity.Protocol.Connection.Wire.Messages";
+enum mks {
+  fjmu = 0;
+  fjmv = 1;
+  fjmw = 2;
+  fjmx = 3;
+  fjmy = 4;
+  fjmz = 5;
+  fjna = 6;
+}
+enum mlo {
+  fjsb = 0;
+  fjsc = 1;
+  fjsd = 2;
+  fjse = 3;
+  fjsf = 4;
+  fjsg = 5;
+  fjsh = 6;
+  fjsi = 7;
+  fjsj = 8;
+  fjsk = 9;
+  fjsl = 10;
+  fjsm = 11;
+  fjsn = 12;
+  fjso = 13;
+  fjsp = 14;
+}
+enum mlv {
+  fjtn = 0;
+  fjto = 1;
+  fjtp = 2;
+  fjtq = 3;
+  fjtr = 4;
+}
+enum mmc {
+  fjux = 0;
+  fjuy = 1;
+  fjuz = 2;
+  fjva = 3;
+}
+enum mmf {
+  fjvk = 0;
+  fjvl = 1;
+}
+enum mmo {
+  fjwx = 0;
+  fjwy = 1;
+}
+enum mmt {
+  fjxq = 0;
+  fjxr = 1;
+}
+enum mnc {
+  fjza = 0;
+  fjzb = 1;
+  fjzc = 2;
+  fjzd = 3;
+}
+message mku {
+  oneof gjrc {
+     mkw gjqz = 1 ;
+     mky gjra = 2 ;
+     mla gjrb = 3 ;
+  }
+}
+message mkw {
+     string gjrg = 1 ;
+  oneof gjro {
+     mlb gjrh = 2 ;
+     mlf gjri = 3 ;
+     mlt gjrj = 4 ;
+     mmi gjrk = 5 ;
+     mmn gjrl = 6 ;
+     mmr gjrm = 7 ;
+     mmz gjrn = 8 ;
+  }
+}
+message mky {
+     string gjrs = 1 ;
+  oneof gjrz {
+     mlc gjrt = 2 ;
+     mls gjru = 3 ;
+     mly gjrv = 4 ;
+     mmk gjrw = 5 ;
+     mmy gjrx = 6 ;
+     mng gjry = 7 ;
+  }
+}
+message mla {
+  oneof gjse {
+     mld gjsd = 1 ;
+  }
+}
+message mlb {
+}
+message mlc {
+}
+message mld {
+     mme gjso = 1 ;
+}
+message mlf {
+     string gjss = 1 ;
+     string gjsv = 5 ;
+  oneof gjsw {
+     mli gjst = 3 ;
+     mlj gjsu = 4 ;
+  }
+}
+message mli {
+     string gjtf = 1 ;
+     mlg gjtg = 2 ;
+}
+message mlg {
+     int64 gjta = 1 ;
+     string gjtb = 2 ;
+}
+message mlj {
+     string gjtk = 1 ;
+}
+message mls {
+  oneof gjus {
+     mln gjuq = 1 ;
+     mlq gjur = 2 ;
+  }
+}
+message mln {
+     int64 gjtv = 1 ;
+     string gjtw = 2 ;
+     string gjtx = 3 ;
+     mmb gjty = 4 ;
+     string gjtz = 5 ;
+     mll gjua = 6 ;
+    optional int32 gjub = 7 ;
+     mml gjud = 8 ;
+     mnh gjue = 9 ;
+}
+message mll {
+     bool gjto = 1 ;
+     bool gjtp = 2 ;
+     bool gjtq = 3 ;
+     bool gjtr = 4 ;
+}
+message mlq {
+     mlo gjui = 1 ;
+     string gjuj = 2 ;
+     string gjul = 3 ;
+}
+message mlt {
+     int32 gjuw = 1 ;
+}
+message mly {
+  oneof gjvj {
+     mlw gjvg = 1 ;
+     mlv gjvh = 2 ;
+  }
+}
+message mlw {
+     string gjva = 1 ;
+     string gjvb = 2 ;
+    repeated int32 gjvc = 3 ;
+}
+message mmb {
+    repeated mme gjvs = 1 ;
+    repeated mlz gjvt = 2 ;
+     bool gjvu = 3 ;
+}
+message mlz {
+     mks gjvn = 1 ;
+     int32 gjvo = 2 ;
+}
+message mme {
+     mmh gjvy = 1 ;
+     mmc gjvz = 2 ;
+    repeated mmq gjwa = 3 ;
+}
+message mmh {
+     int32 gjwe = 1 ;
+     mmf gjwf = 2 ;
+     mks gjwg = 3 ;
+}
+message mmi {
+     int64 gjwk = 1 ;
+}
+message mmk {
+  oneof gjwq {
+     mml gjwo = 2 ;
+     mmm gjwp = 3 ;
+  }
+}
+message mml {
+     bool gjwu = 1 ;
+     int64 gjwv = 2 ;
+     string gjww = 3 ;
+     string gjwx = 4 ;
+     mmb gjwy = 5 ;
+}
+message mmm {
+}
+message mmn {
+}
+message mmq {
+     string gjxi = 1 ;
+     int32 gjxj = 2 ;
+     mmo gjxk = 3 ;
+     int32 gjxl = 4 ;
+     string gjxm = 5 ;
+}
+message mmr {
+}
+message mmy {
+  oneof gjyg {
+     mmw gjyd = 1 ;
+     mmt gjye = 2 ;
+  }
+}
+message mmw {
+    repeated mmu gjxz = 1 ;
+}
+message mmu {
+     string gjxt = 1 ;
+     string gjxu = 2 ;
+    repeated int32 gjxv = 3 ;
+}
+message mmz {
+     string gjyk = 1 ;
+     string gjyl = 2 ;
+}
+message mng {
+  oneof gjyz {
+     mnb gjyx = 1 ;
+     mne gjyy = 2 ;
+  }
+}
+message mnb {
+    repeated int32 gjyp = 1 ;
+}
+message mne {
+     mnc gjyt = 1 ;
+}
+message mnh {
+     string gjzd = 1 ;
+     string gjze = 2 ;
+    repeated int32 gjzf = 3 ;
+}

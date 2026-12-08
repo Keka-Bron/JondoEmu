@@ -87,7 +87,7 @@ public sealed class ProfessionStationFlowTests
             await customer.NextEvent<ExchangeMultiCraftRequestedEvent>());
         Assert.Equal(new ExchangeMultiCraftRequestedEvent(customer.Session.CharacterId, ExchangeType.MulticraftCrafter, customer.Session.CharacterId),
             await magus.NextEvent<ExchangeMultiCraftRequestedEvent>());
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         await customer.NextEvent<TagStoragesRefreshEvent>();
         await magus.NextEvent<TagStoragesRefreshEvent>();
 #endif
@@ -112,7 +112,7 @@ public sealed class ProfessionStationFlowTests
             var added = await side.NextEvent<ExchangeObjectsAddedEvent>();
             Assert.Equal(side == customer, added.Remote);
             Assert.Equal(uid, Assert.Single(added.Objects).Item.Uid);
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
             Assert.Null(added.FmPower);
 #endif
         }
@@ -218,7 +218,7 @@ public sealed class ProfessionStationFlowTests
         async Task Inventory()
         {
             Assert.Empty((await crafter.NextEvent<InventoryContentEvent>()).Objects);
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
             await crafter.NextEvent<TagStoragesRefreshEvent>();
 #endif
         }
@@ -234,7 +234,7 @@ public sealed class ProfessionStationFlowTests
         Assert.IsType<ExchangeCraftResultEventComplementCaseNone>(failed.ComplementCase);
         await crafter.DispatchAsync(new InventorySourceSelectionRequest([], InventorySourceContext.Craft), craftEntry);
         await Inventory();
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         await crafter.DispatchAsync(new DialogLeaveRequest(), craftEntry);
 #else
         await WorkshopHandler.CloseAsync(crafter.Session);

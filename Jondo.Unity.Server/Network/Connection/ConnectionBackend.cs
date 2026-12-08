@@ -70,7 +70,7 @@ internal static class ConnectionAccountProjection
         _ => throw new InvalidOperationException($"Unknown database character gender: {value}.")
     };
 
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
     // The November binding leaves the new scalar breed code raw-only.
     private static CharacterBreed? Breed(int _) => null;
 #else

@@ -5,8 +5,8 @@
     <Nullable>enable</Nullable>
     <ConnectionSchema>Schemas/connection-3.6.10.11.proto</ConnectionSchema>
     <ConnectionMapping>Mappings/connection-3.6.10.11.json</ConnectionMapping>
-    <ConnectionSchema Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">Profiles/$(JondoProtocolTarget)/connection.proto</ConnectionSchema>
-    <ConnectionMapping Condition="'$(JondoProtocolTarget)' == '3.8.1.2'">Profiles/$(JondoProtocolTarget)/connection.json</ConnectionMapping>
+    <ConnectionSchema Condition="'$(JondoProtocolTarget)' != ''">Profiles/$(JondoProtocolTarget)/connection.proto</ConnectionSchema>
+    <ConnectionMapping Condition="'$(JondoProtocolTarget)' != ''">Profiles/$(JondoProtocolTarget)/connection.json</ConnectionMapping>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\Jondo.Unity.Protocol.Connection\Jondo.Unity.Protocol.Connection.csproj" />

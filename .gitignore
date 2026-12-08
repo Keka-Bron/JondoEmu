@@ -53,6 +53,7 @@ tools/
 !AssetImport/november_assets.py
 !AssetImport/test_november_assets.py
 !Jondo.Unity.Protocol.Game.Wire/Import/import-game.py
+!Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py
 !Jondo.Unity.Protocol.Game.Wire/Import/test_import.py
 __pycache__/
 

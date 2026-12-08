@@ -259,7 +259,7 @@ public static class CharacterLookBuilder
 
     // November carries the hook number as an integer; its profile ignores the enum.
     internal static SubEntityInformation Attachment(EntityLook look, SubEntityBindingPointCategory category)
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         => new(look, 0, category, HookNumber(category));
 #else
         => new(look, 0, category);

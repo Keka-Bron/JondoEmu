@@ -137,6 +137,8 @@ jobs:
         run: dotnet msbuild Jondo.Unity.Server/Jondo.Unity.Server.csproj -t:RunTestsBeforePublish -p:JondoProtocolTarget=3.8.1.2
       - name: Test November asset projections
         run: python3 AssetImport/test_november_assets.py
+      - name: Test December protocol target
+        run: dotnet msbuild Jondo.Unity.Server/Jondo.Unity.Server.csproj -t:RunTestsBeforePublish -p:JondoProtocolTarget=3.8.2.5
       - name: Publish Linux desktop tools locally
         run: |
           for project in Jondo.Unity.Launcher Jondo.Unity.Studio Jondo.Unity.Deobfuscator; do

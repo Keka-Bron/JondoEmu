@@ -75,7 +75,7 @@ namespace Jondo.Unity.Tests.Combat
                 var named = Assert.IsType<Game.ActorInformationCaseFightActor>(other.ActorInformation!.ActorCase).Value;
                 Assert.Equal(actor.ActorId, named.FighterId);
                 Assert.IsType<Game.FightFighterInformationCaseNamedFighter>(named.FighterCase);
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
                 // Compare the entire actor block, including present-zero disposition fields and the original's look.
                 var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
                 var expected = FightProtocol.BuildIllusion(Rogue, actor.ActorId, actor.Disposition.CellId.Value,

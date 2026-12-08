@@ -145,7 +145,7 @@ public sealed class InventoryMessagesTests
         else await WorkshopHandler.InventoryAsync(target.Session);
 
         var names = target.Frames.Select(frame => frame.Content.GetType().Name).ToArray();
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         Assert.Equal(close ? [nameof(ExchangeLeaveEvent), nameof(InventoryContentEvent)]
             : new[] { nameof(InventoryContentEvent) }, names);
 #else
@@ -187,7 +187,7 @@ public sealed class InventoryMessagesTests
         if (boundary == "commission" && accepted) expected.Add(typeof(ExchangeCraftPaymentModifiedEvent));
         expected.Add(typeof(ExchangeLeaveEvent));
         if (accepted) expected.Add(typeof(InventoryContentEvent));
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_MODERN_PROTOCOL
         expected.Add(typeof(TagStoragesRefreshEvent));
 #endif
         Assert.Equal(expected, sent.Select(message => message.GetType()));

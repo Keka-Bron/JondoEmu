@@ -154,7 +154,7 @@ namespace Jondo.Unity.Tests.World
                 var bytes = codec.Encode(new(DreamProtocol.BuildResult(dream, won, players, 5, 40)));
                 var envelope = codec.ReadEnvelope(bytes);
                 Assert.Equal(GameMessageKind.Event, envelope.Kind);
-                Assert.Equal(GameCodec.JondoVersion == "3.8.1.2" ? "izx" : "iya", envelope.Alias);
+                Assert.Equal(GameCodec.JondoVersion switch { "3.8.1.2" => "izx", "3.8.2.5" => "ixu", _ => "iya" }, envelope.Alias);
                 return Assert.IsType<InfiniteDreamEndEvent>(codec.Decode(bytes).Content);
             }
 

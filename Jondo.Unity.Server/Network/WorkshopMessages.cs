@@ -9,7 +9,7 @@ internal static class WorkshopMessages
         => new(Equipment.Bag, false, InventoryMessages.FromCatalogue.Item(item.Template, item.Effects, quantity, item.Uid));
 
     internal static ExchangeObjectsAddedEvent Added(ObjectItemInventory stack, bool solo = false, bool remote = false)
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
         => new([stack], remote, 0);
 #else
         => new([stack], remote, solo ? 0f : null);

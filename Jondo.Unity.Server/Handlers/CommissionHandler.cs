@@ -70,7 +70,7 @@ namespace Jondo.Unity.Server.Handlers
             => session?.SendAsync(message) ?? Task.CompletedTask;
 
         private static Task RefreshTagsAsync(GameSession session)
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_MODERN_PROTOCOL
             => Task.CompletedTask;
 #else
             => session.SendAsync(new Game.TagStoragesRefreshEvent([]));
