@@ -1114,6 +1114,26 @@ namespace JondoFix
         }
     }
 
+    /// <summary>
+    /// Browser links the client opens with Application.OpenURL. Ankama's store (the Subscribe buttons of
+    /// the character header and the game menu, the shop's buy buttons) means nothing on this server, so
+    /// it is never opened. A client driven by the test harness opens no web page at all: a click that
+    /// lands on such a button would otherwise open one browser tab per click.
+    /// </summary>
+    [HarmonyPatch(typeof(UnityEngine.Application), nameof(UnityEngine.Application.OpenURL), typeof(string))]
+    public class OpenUrlPatch
+    {
+        public static bool Prefix(string url)
+        {
+            string host = "";
+            try { host = new Uri(url).Host; } catch { }
+            bool store = host.EndsWith("store.ankama.com", StringComparison.OrdinalIgnoreCase);
+            if (!store && !TestInput.Active) return true;
+            MelonLogger.Msg($"[JondoFix] Browser link not opened ({(store ? "Ankama store" : "test harness")}): {host}");
+            return false;
+        }
+    }
+
     [HarmonyPatch(typeof(UnityEngine.Debug), nameof(UnityEngine.Debug.LogError), typeof(Il2CppSystem.Object))]
     public class LogErrorPatch
     {
