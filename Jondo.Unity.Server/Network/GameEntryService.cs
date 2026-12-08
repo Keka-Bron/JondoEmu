@@ -175,8 +175,13 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
     }
 
     private bool HasAutomaticSelection(IReadOnlyList<DbCharacter> characters)
+#if JONDO_PROTOCOL_3_8_2_5
+        // The release target currently stops at selection. Keep the saved fight intact.
+        => false;
+#else
         => characters.Any(character => backend.CanResumeFight(character.Id))
             || CompanionSessions.SwitchPending(session.AccountId);
+#endif
 
     private async Task<GameEntryResult> SelectAsync(long characterId)
     {

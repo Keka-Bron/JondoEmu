@@ -40,7 +40,13 @@ public sealed record IdentificationSuccess(
     int? FightReconnectionServerId,
     ForceAccountStatus? ForceAccount,
     MaintenanceWindow? Maintenance) : IdentificationResult;
-public sealed record IdentificationError(IdentificationErrorReason Reason, string BanEndDate) : IdentificationResult;
+public sealed record IdentificationError(IdentificationErrorReason Reason,
+#if JONDO_PROTOCOL_3_8_2_5
+    string? BanEndDate
+#else
+    string BanEndDate
+#endif
+    ) : IdentificationResult;
 public sealed record AccountRights(bool ShowForceAccount, bool ShowConsole, bool UnlimitedAccess, bool InfiniteSubscription);
 
 public abstract record SelectServerResult;
@@ -69,7 +75,7 @@ public sealed record ServerSlots(ServerCategory Category, int MaxSlots);
 public sealed record ServerInformation(Server? Server, ServerAccessibility Accessibility, IReadOnlyList<CharacterSummary> Characters);
 public sealed record Server(int Id, ConnectionServerStatus Status, ServerCategory Category);
 public sealed record CharacterSummary(string Name,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     CharacterBreed? Breed,
 #else
     CharacterBreed Breed,
@@ -97,7 +103,7 @@ public enum IdentificationErrorReason
 public enum SelectServerErrorReason
 {
     Refused, SubscriberOnly, SingleAccountVerifiedOnly, Maintenance,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     ServerNotAllowed,
 #endif
 }

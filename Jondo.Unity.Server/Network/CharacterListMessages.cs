@@ -11,6 +11,22 @@ internal sealed class CharacterListMessages(Func<DbCharacter, EntityLook> look)
     internal CharacterListEvent Snapshot(IReadOnlyList<DbCharacter> characters)
         => new(ConnectionProtocol.MostRecentFirst(characters).Select(Character).ToArray());
 
+    internal CharacterSelectionListEvent SelectionSnapshot(IReadOnlyList<DbCharacter> characters)
+        => new(ConnectionProtocol.MostRecentFirst(characters).Select(character =>
+        {
+            var gender = character.Sex switch
+            {
+                0 => Gender.Male, 1 => Gender.Female,
+                _ => throw new GameConversionException($"Unsupported character gender {character.Sex}."),
+            };
+            var identity = new SelectionCharacterIdentity(gender);
+            var appearance = new SelectionCharacterAppearance(Snapshot(look(character)), character.Breed,
+                new SelectionAppearanceCaseIdentity(identity));
+            var basic = new SelectionCharacterBasic(character.Name, character.Level == 0 ? null : character.Level,
+                new SelectionBasicCaseAppearance(appearance));
+            return new SelectionCharacter(character.Id, new SelectionCharacterCaseBasic(basic));
+        }).ToArray());
+
     private Character Character(DbCharacter character)
     {
         var gender = character.Sex switch

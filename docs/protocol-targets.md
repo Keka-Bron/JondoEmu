@@ -1,5 +1,10 @@
 # Build-time protocol targets
 
+An experimental `3.8.2.5` target now supports Connection and the Game selection-screen
+bootstrap. Its scope, native evidence and test commands are recorded in
+[`Profiles/3.8.2.5/README.md`](../Jondo.Unity.Protocol.Game.Wire/Profiles/3.8.2.5/README.md).
+It does not yet support world entry or the full gameplay protocol.
+
 The default server build uses the Game `3.6.10.10` and Connection `3.6.10.11`
 profiles. To build against the `3.8.1.2` beta protocol, run:
 

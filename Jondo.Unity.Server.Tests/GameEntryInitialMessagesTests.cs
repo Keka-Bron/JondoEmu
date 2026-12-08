@@ -38,7 +38,7 @@ public sealed class GameEntryInitialMessagesTests
         var previous = returning ? new DatabaseManager.LastVisit { When = DateTimeOffset.Parse("2026-11-11T09:08:00+02:00") } : null;
         var (packets, codec, sent) = await CaptureAsync(EmptyState(previous));
         var expected = DirectSequence.ToList();
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
         expected.Remove(nameof(TagStoragesRefreshEvent));
         expected.Remove(nameof(ConfigurationEvent));
         const int baseCount = 31;

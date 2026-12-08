@@ -9,7 +9,7 @@ internal static class InteractiveUseMessages
         => new(true, element, 0, skill, actor.CharacterId);
 
     internal static InteractiveUseEndedEvent Ended(int element)
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
         => new();
 #else
         => new(element);

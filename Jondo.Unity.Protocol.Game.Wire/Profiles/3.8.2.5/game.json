@@ -1,0 +1,72 @@
+{
+  "stableNamespace": "Jondo.Unity.Protocol.Game",
+  "generatedNamespace": "Jondo.Unity.Protocol.Game.Wire",
+  "className": "GameBindings",
+  "conversionException": "GameConversionException",
+  "messages": {
+    "ksq": {
+      "name": "IdentificationRequest",
+      "kind": "request",
+      "fields": {
+        "gcyu": "LanguageCode",
+        "gcyw": "TicketKey"
+      }
+    },
+    "ksr": { "name": "AuthenticationTicketAcceptedEvent", "kind": "event" },
+    "ktd": { "name": "ServerSessionReadyEvent", "kind": "event" },
+    "kyd": { "name": "CharacterSelectionListEvent", "kind": "event", "fields": { "gdsp": "Characters" } },
+    "loi": {
+      "name": "SelectionCharacter", "fields": { "ggbv": "Id" },
+      "oneofs": { "ggcb": { "member": "Content", "cases": { "ggbz": { "type": "SelectionCharacterCaseBasic", "member": "Value" } } } }
+    },
+    "log": {
+      "name": "SelectionCharacterBasic", "fields": { "ggbl": "Level", "ggbn": "Name" },
+      "oneofs": { "ggbr": { "member": "Content", "cases": { "ggbq": { "type": "SelectionBasicCaseAppearance", "member": "Value" } } } }
+    },
+    "loe": {
+      "name": "SelectionCharacterAppearance", "fields": { "ggba": "Look", "ggbc": "BreedId" },
+      "oneofs": { "ggbh": { "member": "Content", "cases": { "ggbf": { "type": "SelectionAppearanceCaseIdentity", "member": "Value" } } } }
+    },
+    "lob": { "name": "SelectionCharacterIdentity", "fields": { "ggar": "Gender" } },
+    "lrq": {
+      "name": "EntityLook", "fields": { "ggsn": "Skins", "ggst": "LookType", "ggsq": "Bones", "ggss": "Scales", "ggsp": "Colors", "ggsr": "SubEntities" }
+    },
+    "lrx": {
+      "name": "SubEntityInformation", "fields": { "ggtp": "SubEntityLook", "ggtn": "BindingPointIndex", "ggto": "BindingPointCategoryValue" },
+      "ignoredStableMembers": [ "BindingPointCategory" ]
+    }
+  },
+  "enums": {
+    "ldy": { "name": "Gender", "values": { "faye": "Male", "fayf": "Female" } }
+  },
+  "gameEnvelope": {
+    "Message": {
+      "alias": "hfn",
+      "fields": {
+        "fpkq": "response",
+        "fpkr": "request",
+        "fpks": "event"
+      }
+    },
+    "Request": {
+      "alias": "hfo",
+      "fields": {
+        "fpkx": "uid",
+        "fpky": "content"
+      }
+    },
+    "Response": {
+      "alias": "hfp",
+      "fields": {
+        "fplc": "uid",
+        "fpld": "content"
+      }
+    },
+    "Event": {
+      "alias": "hfq",
+      "fields": {
+        "fplh": "content"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -1440,7 +1440,7 @@ namespace Jondo.Unity.Server.Network
                 case Game.ZaapRespawnSaveRequest save:
                     if (GameEntryDispatch.IsAllowed(session, save)) await ZaapTravelHandler.SaveAsync(session);
                     break;
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_PROTOCOL_3_8
                 case Game.ZaapPriceRequest price:
                     if (GameEntryDispatch.IsAllowed(session, price)) await ZaapTravelHandler.TellCostAsync(session, price.MapId);
                     break;

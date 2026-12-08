@@ -53,6 +53,10 @@ namespace Jondo.Unity.Server.Network
         internal static async System.Threading.Tasks.Task SendWelcomeAsync(GameSession session,
             IReadOnlyList<DbCharacter> characters, bool withList)
         {
+#if JONDO_PROTOCOL_3_8_2_5
+            // Selection-screen bootstrap. World initialization is not yet a release capability.
+            await SelectionBootstrapMessages.SendAsync(session, characters, withList, CharacterListMessages.Live);
+#else
             await session.SendAsync(new Game.AuthenticationTicketAcceptedEvent());
             await session.SendAsync(ServerTimeMessages.Snapshot());
             // Community is not a subscription marker. The unnamed settings extra is
@@ -77,6 +81,7 @@ namespace Jondo.Unity.Server.Network
             await session.SendAsync(new Game.ServerSessionReadyEvent());
             await session.SendAsync(new Game.AccountSubscriptionElapsedDurationUpdateEvent(SubscriptionElapsedSeconds));
             if (withList) await SendCharacterListAsync(session, characters);
+#endif
         }
 
         /// <summary>

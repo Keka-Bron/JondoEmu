@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Jondo.Unity.Protocol;
@@ -30,10 +30,14 @@ namespace Jondo.Unity.Server.Network
         {
             var failures = new List<string>();
 
+#if JONDO_PROTOCOL_3_8_2_5
+            CheckReleaseSelection(failures);
+#else
             CheckCharactersList(failures);
             CheckEnvelope(failures);
             CheckWorldMessages(failures);
             CheckTravelList(failures);
+#endif
 
             if (failures.Count > 0)
             {
@@ -52,8 +56,21 @@ namespace Jondo.Unity.Server.Network
                     "They are written above, each with the capture's bytes and ours.");
             }
 
-            Console.WriteLine("[Protocol] The game messages match the captured shape.");
+            Console.WriteLine($"[Protocol] Self-check passed for Game {GameCodec.JondoVersion}.");
         }
+
+#if JONDO_PROTOCOL_3_8_2_5
+        private static void CheckReleaseSelection(List<string> failures)
+        {
+            var codec = new GameCodec();
+            Same(failures, "3.8.2.5 ticket accepted",
+                "1a170a150a13747970652e616e6b616d612e636f6d2f6b7372",
+                codec.Encode(new(new AuthenticationTicketAcceptedEvent())));
+            Same(failures, "3.8.2.5 identification",
+                "1225082a12210a13747970652e616e6b616d612e636f6d2f6b7371120a0a0266721a0474657374",
+                codec.Encode(new(new IdentificationRequest("test", "fr"), 42)));
+        }
+#endif
 
         /// <summary>
         /// The three tabs of the travel list (hjj), against the real bytes.
@@ -248,7 +265,7 @@ namespace Jondo.Unity.Server.Network
         /// </summary>
         private static void CheckWorldMessages(List<string> failures)
         {
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_PROTOCOL_3_8
             // The typed encoder selects the build's profile; this fixture is from 3.6.10.10.
             const string CapturedKqy =
                 "0a1b0a190a13747970652e616e6b616d612e636f6d2f6b717912020801";

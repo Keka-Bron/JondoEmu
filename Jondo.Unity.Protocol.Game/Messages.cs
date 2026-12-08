@@ -119,7 +119,7 @@ public enum CharacterCreationResult
 {
     CreateOk, CreateErrorNoReason, CreateErrorInvalidName, CreateErrorTooManyCharacters, CreateErrorNotAllowed,
     CreateErrorNewPlayerNotAllowed, Fallback6, Fallback7, Fallback8,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     Fallback9,
 #endif
 }
@@ -290,7 +290,7 @@ public sealed record ExchangeObjectRemovedEvent(int ObjectUid, bool Remote) : Ga
 
 public sealed record ExchangeObjectRemovedFromBagEvent(int ObjectUid, bool Remote) : GameEvent;
 
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
 public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float FmPower) : GameEvent;
 #else
 public sealed record ExchangeObjectsAddedEvent(IReadOnlyList<ObjectItemInventory> Objects, bool Remote, float? FmPower) : GameEvent;
@@ -491,7 +491,7 @@ public sealed record FightEffectAddedEvent(FightRemovableEffectExtendedInformati
 public enum FightEffectKind
 {
     Unknown0, Unknown1, State, WorldBossPhase, Unknown4, NoFlags, FightLog, Triggered,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     Unknown8, Unknown9, Unknown10,
 #endif
 }
@@ -557,7 +557,7 @@ public enum FightInvisibilityState { Invisible, Detected, Visible }
 public sealed record FightIsTurnReadyEvent() : GameEvent;
 
 public sealed record FightJoinEvent(bool IsTeamPhase, bool IsFightStarted,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     int TimeMaxBeforeFightStart,
 #else
     long TimeMaxBeforeFightStart,
@@ -626,14 +626,14 @@ public sealed record FightReadyRequest(bool IsReady) : GameRequest;
 public sealed record FightRefreshCharacterStatsEvent(long FighterId, FightCharacteristics Stats) : GameEvent;
 
 public sealed record FightRemovableEffect(int Param1, long TargetId, int BuffId, int SpellGrade, FightTurn EndTurn,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     FightEffectTrigger? Trigger,
 #else
     string Trigger,
 #endif
     int SpellEffectUid, bool Critical, int Param3, FightTurn StartTurn, int Param2, int SpellId, FightEffectKind Kind, EffectDissipationState DissipationState);
 
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
 public sealed record FightEffectTrigger(FightEffectTriggerDetails? Details, IReadOnlyList<int> Parameters, string Name);
 public sealed record FightEffectTriggerDetails(int FormatArg1, string FormatArg2, int FormatArg3);
 #endif
@@ -1078,7 +1078,7 @@ public sealed record ObjectEffectRideParentsValue(int FirstParent, int SecondPar
 public enum ObjectError
 {
     InventoryFull, CannotEquipTwice, NotTradable, CannotDrop,
-#if !JONDO_PROTOCOL_3_8_1_2
+#if !JONDO_PROTOCOL_3_8
     CannotDropNoPlace,
 #endif
     CannotDestroy = 5, LevelTooLow, CannotUnequip, CannotEquipHere, Criterions, SymbioticObjectError, EvolutiveObjectRefusedFood
@@ -1262,7 +1262,7 @@ public enum SpellModifierType { InvalidModification, Range, Damage, BaseDamage, 
 public enum SpellType
 {
     Unknown0, Unknown1, Unknown2, Unknown3, Unknown4, Unknown5, Unknown6, Unknown7, Unknown8, Unknown9,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     Unknown10,
 #endif
 }
@@ -1280,7 +1280,7 @@ public enum SubEntityBindingPointCategory
 }
 
 public sealed record SubEntityInformation(EntityLook SubEntityLook, int BindingPointIndex,
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
     SubEntityBindingPointCategory? BindingPointCategory, int BindingPointCategoryValue = 0);
 #else
     SubEntityBindingPointCategory BindingPointCategory);
@@ -1571,7 +1571,7 @@ public sealed record OutfitDraftRequest(OutfitDraftTarget Target) : GameRequest;
 public sealed record OutfitDraftResponse(Outfit? Outfit) : GameEvent;
 public sealed record OutfitCreateEmptyRequest(int HeadId, int PictogramId, string Name, ColorPalette? Colors) : GameRequest;
 public sealed record OutfitDuplicateRequest(string OutfitUuid, string Name, int PictogramId) : GameRequest;
-#if JONDO_PROTOCOL_3_8_1_2
+#if JONDO_PROTOCOL_3_8
 public sealed record OutfitCreationResponse(bool Success, Outfit? OutfitCreated) : GameResponse;
 #else
 public sealed record OutfitCreationResponse(bool Success, Outfit? OutfitCreated, string OutfitUuid) : GameResponse;
