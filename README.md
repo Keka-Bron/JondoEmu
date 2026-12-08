@@ -6,10 +6,10 @@
 
 High-performance server emulator for **Dofus 3 Unity (Client 3.6.10.11)** written in C# (**.NET 10**), with decoupled modular projects, a SQLite data layer, a combat engine driven entirely by client data — PvM, duels and Koliseo — a cross-platform launcher and a world editor.
 
-> ⚠️ **Runs against Dofus 3 clients 3.6.10.11 and 3.6.10.10.** The live game is on 3.6.11.12, so the
+> ⚠️ **Runs against Dofus 3 clients 3.6.10.11 and 3.6.10.10.** The live game is on 3.8, so the
 > official launcher does not provide a client that works here — the [installer](#-quick-start)
 > downloads the right one. Ankama renames every protobuf message on some patches; the toolchain for that is in
-> [Surviving the next patch](#-surviving-the-next-patch).
+> [Surviving the next patch](#-surviving-the-next-patch). Roadmap: Migration to 3.8 is planned on January 2027.
 
 ## 🧙 Class spells: debug status
 
