@@ -77,13 +77,22 @@ namespace JondoOpenWorld
         {
             var near = new HashSet<(int, int)>(CellsIn(_camAt, _zoomNow, _actorMargin));
             var wide = new HashSet<(int, int)>(CellsIn(_camAt, _zoomNow, _actorKeep));
+            // One map asked at a time, the nearest first: the game builds every actor of an answer in one frame,
+            // and all the neighbours' answers together stopped it for a quarter of a second after each map change.
+            long next = 0; float nearest = float.MaxValue;
             foreach (var (mapId, r) in ByMap.ToList())
             {
                 if (r == null || !Placed.Contains(r.Pointer) || mapId == main.dfkf || mapId == _handoffId || !Wanted.TryGetValue(mapId, out var off)) continue;
                 var cell = CellOf(off);
-                if (near.Contains(cell)) { if (Viewed.Add(mapId)) Ask(main, mapId); }
+                if (near.Contains(cell))
+                {
+                    if (Viewed.Contains(mapId)) continue;
+                    float d = Vec.Sq(new Vector2(cell.Item1 * MapW, cell.Item2 * MapH), new Vector2(_camAt.x, _camAt.y));
+                    if (d < nearest) { nearest = d; next = mapId; }
+                }
                 else if (!wide.Contains(cell) && Viewed.Contains(mapId)) { EndView(mapId); ViewsEnded++; }
             }
+            if (next != 0 && Viewed.Add(next)) Ask(main, next);
         }
 
         /// <summary>Console "view [0|1] [loadMargin keepMargin actorMargin actorKeep dropAfter mostMaps]".</summary>

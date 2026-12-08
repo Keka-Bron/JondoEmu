@@ -145,6 +145,7 @@ namespace JondoOpenWorld
         {
             try
             {
+                long t7 = Clock();
                 if (HotkeyPressed()) SetMode((_mode + 1) % 3);
                 if (HotkeyPressed(1)) SetLiveActors(!_liveActors);
                 if (HotkeyPressed(2)) SetCropTall(!_cropTall);
@@ -180,6 +181,7 @@ namespace JondoOpenWorld
                               : _shadow != null ? "shadow " + _shadowId + " " + RootState(_shadow) : "";
                     if (st != _tracedStandIn) { _tracedStandIn = st; TraceMain(st == "" ? "no stand-in or shadow" : st); }
                 }
+                Spend("head", t7);
                 long t8 = Clock();
                 if (id != _centerId)
                 {
@@ -225,7 +227,9 @@ namespace JondoOpenWorld
                 PlaceLateObjects();
                 Spend("lateobjects", t9);
                 // At once: a map placed or dropped in this frame is never drawn with the old rules.
+                t9 = Clock();
                 AlphaTick();
+                Spend("alpha", t9);
                 CullIfChanged(main);
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }

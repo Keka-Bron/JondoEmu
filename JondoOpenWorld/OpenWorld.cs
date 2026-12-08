@@ -189,6 +189,7 @@ namespace JondoOpenWorld
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
+            try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
             Spend("late", t0);
@@ -296,6 +297,9 @@ namespace JondoOpenWorld
                 }
                 case "cull":
                     Cull(Main(), sb);
+                    break;
+                case "gcsched":
+                    GcCommand(a, sb);
                     break;
                 case "stencil":
                     StencilCommand(a, sb);

@@ -35,7 +35,7 @@ namespace JondoOpenWorld
 
         private static readonly Dictionary<int, (AsyncGPUReadbackRequest req, RenderTexture rt, int w, int h, int at)> AlphaPending =
             new Dictionary<int, (AsyncGPUReadbackRequest, RenderTexture, int, int, int)>();
-        public static int AlphaReadsAsked, AlphaReadsFailed;
+        public static int AlphaReadsAsked, AlphaReadsFailed, AlphaReadNotes;
 
         private static void RequestAlpha(Texture tex, int key)
         {
@@ -75,14 +75,20 @@ namespace JondoOpenWorld
                 {
                     if (req.done && !req.hasError)
                     {
-                        var raw = req.GetData<byte>(0).ToArray();
+                        // Straight from the read's own buffer: NativeArray.ToArray made the whole picture again in
+                        // the game's heap first.
+                        var data = req.GetData<byte>(0);
+                        IntPtr buf; unsafe { buf = (IntPtr)data.m_Buffer; }
+                        int length = data.m_Length;
                         alpha = new byte[p.w * p.h];
-                        if (raw.Length >= alpha.Length * 4)
-                            for (int i = 0; i < alpha.Length; i++) alpha[i] = raw[i * 4 + 3];
+                        if (buf != IntPtr.Zero && length >= alpha.Length * 4)
+                            unsafe { byte* b = (byte*)buf; for (int i = 0; i < alpha.Length; i++) alpha[i] = b[i * 4 + 3]; }
                         else alpha = null;
+                        if (alpha == null && AlphaReadNotes++ < 5) MelonLoader.MelonLogger.Msg($"[OpenWorld] alpha read: buffer {buf}, length {length}, wanted {p.w * p.h * 4}");
                     }
+                    else if (AlphaReadNotes++ < 5) MelonLoader.MelonLogger.Msg($"[OpenWorld] alpha read: done {req.done}, error {req.hasError}, late {late}");
                 }
-                catch { alpha = null; }
+                catch (Exception ex) { alpha = null; if (AlphaReadNotes++ < 5) MelonLoader.MelonLogger.Msg("[OpenWorld] alpha read: " + ex.Message); }
                 if (alpha == null) AlphaReadsFailed++;
                 AlphaOf[key] = (p.w, p.h, alpha);
                 RenderTexture.ReleaseTemporary(p.rt);

@@ -1,0 +1,89 @@
+using System;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Scripting;
+using Il2CppInterop.Runtime;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// The game's garbage collector is not incremental: each collection stops the frame for 100-250 ms. Walking in
+    /// the open world makes garbage several times faster than the game alone (every actor of a neighbouring map is
+    /// made again at each map change, by the game's own code), so the stops came every few seconds while walking.
+    /// While the open world is on, the collector is left to the mod (Unity's manual mode): it collects when the
+    /// character stands still, or when the heap has grown by a cap, whichever comes first. Mode 0 gives the game its
+    /// own collector back.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        internal static bool _gcSchedule = true;
+        internal static long _gcCapMb = 320;            // collect anyway past this much new garbage
+        internal static long _gcIdleMinMb = 128;        // standing still: collect once there is this much (idle garbage is ~5 MB/s)
+        internal static float _gcIdleSeconds = 0.5f;
+        private static bool _gcManual;
+        private static int _gcErrors;
+        private static long _gcBase;
+        private static Vector3 _gcLastPos;
+        private static float _gcStill;
+        public static int GcIdle, GcCapped;
+        public static double GcMsSum, GcMsWorst;
+
+        private static void GcTick()
+        {
+            bool want = _gcSchedule && _mode != 0;
+            if (!want)
+            {
+                if (_gcManual) { IL2CPP.il2cpp_gc_enable(); _gcManual = false; }
+                return;
+            }
+            if (!_gcManual)
+            {
+                // GarbageCollector.GCMode's setter is stripped from this build: the runtime's own switch instead.
+                IL2CPP.il2cpp_gc_disable();
+                _gcManual = true;
+                _gcBase = IL2CPP.il2cpp_gc_get_used_size();
+            }
+            long grown = IL2CPP.il2cpp_gc_get_used_size() - _gcBase;
+            // Still: the character has not moved since the last frame (and the camera follows it).
+            bool moved = true;
+            try
+            {
+                var pl = Player();
+                if (Alive(pl))
+                {
+                    var at = PositionOf(pl);
+                    moved = Vec.Sq(at, _gcLastPos) > 0.01f;
+                    _gcLastPos = at;
+                }
+            }
+            catch { }
+            _gcStill = moved ? 0f : _gcStill + Time.unscaledDeltaTime;
+            if (grown > _gcCapMb * 1048576L) { GcCollect(); GcCapped++; }
+            else if (_gcStill >= _gcIdleSeconds && grown > _gcIdleMinMb * 1048576L) { GcCollect(); GcIdle++; }
+        }
+
+        private static void GcCollect()
+        {
+            long t0 = Clock();
+            // A disabled collector ignores a collection: it is let run for this one.
+            IL2CPP.il2cpp_gc_enable();
+            IL2CPP.il2cpp_gc_collect(0);
+            IL2CPP.il2cpp_gc_disable();
+            double ms = (Clock() - t0) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+            GcMsSum += ms; GcMsWorst = Math.Max(GcMsWorst, ms);
+            _gcBase = IL2CPP.il2cpp_gc_get_used_size();
+        }
+
+        /// <summary>Console "gcsched [0|1] [cap MB] [idle MB]".</summary>
+        internal static void GcCommand(string[] a, StringBuilder sb)
+        {
+            if (a.Length > 1) _gcSchedule = a[1] == "1";
+            if (a.Length > 2) _gcCapMb = long.Parse(a[2]);
+            if (a.Length > 3) _gcIdleMinMb = long.Parse(a[3]);
+            long grown = IL2CPP.il2cpp_gc_get_used_size() - _gcBase;
+            int n = GcIdle + GcCapped;
+            sb.AppendLine($"gc schedule {_gcSchedule} (collector {(IL2CPP.il2cpp_gc_is_disabled() ? "left to the mod" : "the game's")}): cap {_gcCapMb} MB, idle {_gcIdleMinMb} MB after {_gcIdleSeconds} s; " +
+                          $"collected {GcIdle} standing, {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB");
+        }
+    }
+}
