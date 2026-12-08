@@ -19764,7 +19764,191 @@
       ],
       "why": "Lasoberaña, the Rac Queen, in her lair's exit room [-6,-15], by «Arak-haï en pagaille» of Dofus pour les noobs: your flesh for her subjects (20457), «a talking arakna», not a simple arakna, the first arakhai (20515), «where from? why this house?» (20516), «the foresters of Amakna, king Allister's», the forest will be the arakhais' (20517: 9558), go before her executioners are loosed (20518); «Abandonar la guarida» leaves."
     },
-  {"npc": 176, "map": 0, "opening": 664, "openings": [{"criterion": "Qa=1879&Qo<12657", "message": 664}, {"quest": 1620, "objective": 9568, "pending": 9569, "message": 20537}, {"quest": 1620, "objective": 9564, "pending": 9565, "message": 20535}, {"quest": 1620, "objective": 9563, "pending": 9564, "message": 20527}, {"quest": 1620, "objective": 9562, "pending": 9563, "message": 20526}], "lines": [{"message": 664, "choices": [{"reply": 24524, "next": 20500, "quest": 1618, "beforeObjective": 9536}, {"reply": 24560, "next": 20523, "quest": 1620, "beforeObjective": 9560}, {"reply": 67861, "next": 50624, "quest": 2443, "beforeObjective": 18474, "completes": 18474, "params": [[30, 18474]]}, {"reply": 67866, "next": 50625, "criterion": "Qf=2443&PL>69", "beforeQuest": 2444}, {"reply": 36328, "next": 30184, "quest": 1946, "afterObjective": 13541, "beforeObjective": 13542}, {"reply": 17014, "next": 14545, "quest": 1317, "afterObjective": 7187, "beforeObjective": 7189}, {"reply": 33355, "quest": 1879, "beforeObjective": 12657, "next": 27795}]}, {"message": 20500, "choices": []}, {"message": 20523, "choices": [{"reply": 24559, "quest": 1620, "completes": 9560, "params": [[30, 9560]], "next": 20524, "gives": 16199}]}, {"message": 20524, "choices": [{"reply": 24558, "next": 20525}]}, {"message": 20525, "choices": [{"reply": 24557}]}, {"message": 20526, "choices": [{"reply": 24561}]}, {"message": 20527, "choices": [{"reply": 24577, "next": 20528}]}, {"message": 20528, "choices": [{"reply": 24571, "next": 20529}, {"reply": 24563}]}, {"message": 20529, "choices": [{"reply": 24575, "next": 20530, "takes": 16215, "takesCount": 6}, {"reply": 24572}]}, {"message": 20530, "choices": [{"reply": 24574, "next": 20531, "gives": 16197}]}, {"message": 20531, "choices": [{"reply": 24573}]}, {"message": 20535, "choices": [{"reply": 24578, "next": 20536}]}, {"message": 20536, "choices": [{"reply": 24576}]}, {"message": 20537, "choices": [{"reply": 24581, "next": 20538}]}, {"message": 20538, "choices": [{"reply": 24580, "next": 20539}]}, {"message": 20539, "choices": [{"reply": 24579}]}, {"message": 50624, "choices": [{"reply": 67866, "next": 50625}]}, {"message": 50625, "choices": [{"reply": 67865, "next": 50626}]}, {"message": 50626, "choices": [{"reply": 67868, "next": 50627}]}, {"message": 50627, "choices": [{"reply": 67870, "next": 50628, "criterion": "PL>69"}]}, {"message": 50628, "choices": [{"reply": 67862, "startsQuest": 2444, "params": [[34, 2444]]}, {"reply": 67869, "startsQuest": 2444, "params": [[34, 2444]]}]}, {"message": 30184, "choices": []}, {"message": 14545, "choices": [{"reply": 17013, "next": 14546, "quest": 1317}]}, {"message": 14546, "choices": [{"reply": 17012, "next": 14547, "quest": 1317}]}, {"message": 14547, "choices": [{"reply": 17011, "quest": 1317}]}, {"message": 27795, "choices": [{"reply": 33354, "quest": 1879, "beforeObjective": 12657, "completes": 12657, "params": [[30, 12657]], "next": 27796}]}, {"message": 27796, "choices": []}], "why": "Hel Munster, in his smithmagic workshop of the treechnid forest [-5,-13] (664). «C'est tout simple»: a little sadida eyeing his metaria jars (20500). «Munster lève le mystère» (1620) of Dofus pour les noobs: the araknas? never looked into it (20523, «Te imploro que me ayudes»: 9560, the magic cage 16199), a specimen with long teeth (20524, 20525); the cage on the table, a sleeping spell (20526, «Buscar la pócima»: the jar in his workshop); the potion poured, a magical origin, an egg of the queen (20527, 20528), an illusion to get in unseen, six arakhai glands (20529), the black mud, swallow it (20530: the arakhai disguise 16197), no fighting or the illusion goes (20531); the egg, an ancient spell, the Ancestral Treechnid (20535, 20536); «it was an accident», somebody wants to meet you in the Dark Forest's clearing (20537-20539). «Después de él, el diluvio» (2443): «Evocar el ámbar encantado» with Hel Munster ends the quest (Dofus pour les noobs). Reply-to-message link INFERRED from the ids (67861, 50624). «Muchos cuerboks en la cabeza» (2444): Hel Munster has no time for the amber but points to the Ancestral Treechnid and Tronky's shortcut. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1946: «¿Cómo reduzco a polvo de necrónix con el triturador?» (36328, line 30184); the binding of 13542 takes the shard and hands the dust. Dofus pour les noobs («La mort de ma vie»). Hel Munster (7188). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cours Forestiere (1879): first ask about Follrence (33355), then ask for more about the group (33354); inferred server links from https://www.dofuspourlesnoobs.com/cours-forestiere.html and native messages 27795-27796."},
+  {
+      "npc": 176,
+      "map": 0,
+      "opening": 664,
+      "openings": [
+        { "criterion": "Qa=1879&Qo<12657", "message": 664 },
+        { "quest": 1620, "objective": 9568, "pending": 9569, "message": 20537 },
+        { "quest": 1620, "objective": 9564, "pending": 9565, "message": 20535 },
+        { "quest": 1620, "objective": 9563, "pending": 9564, "message": 20527 },
+        { "quest": 1620, "objective": 9562, "pending": 9563, "message": 20526 }
+      ],
+      "lines": [
+        {
+          "message": 664,
+          "choices": [
+            { "reply": 24524, "next": 20500, "quest": 1618, "beforeObjective": 9536 },
+            { "reply": 24560, "next": 20523, "quest": 1620, "beforeObjective": 9560 },
+            { "reply": 67861, "next": 50624, "quest": 2443, "beforeObjective": 18474, "completes": 18474, "params": [[30, 18474]] },
+            { "reply": 67866, "next": 50625, "criterion": "Qf=2443&PL>69", "beforeQuest": 2444 },
+            { "reply": 36328, "next": 30184, "quest": 1946, "afterObjective": 13541, "beforeObjective": 13542 },
+            { "reply": 17014, "next": 14545, "quest": 1317, "afterObjective": 7187, "beforeObjective": 7189 },
+            { "reply": 33355, "quest": 1879, "beforeObjective": 12657, "next": 27795 },
+            { "reply": 8409, "next": 8359, "criterion": "Qa=676&Qo=4159", "quest": 676, "completes": 4159, "params": [[30, 4159]] }
+          ]
+        },
+        {
+          "message": 20500,
+          "choices": []
+        },
+        {
+          "message": 20523,
+          "choices": [
+            { "reply": 24559, "quest": 1620, "completes": 9560, "params": [[30, 9560]], "next": 20524, "gives": 16199 }
+          ]
+        },
+        {
+          "message": 20524,
+          "choices": [
+            { "reply": 24558, "next": 20525 }
+          ]
+        },
+        {
+          "message": 20525,
+          "choices": [
+            { "reply": 24557 }
+          ]
+        },
+        {
+          "message": 20526,
+          "choices": [
+            { "reply": 24561 }
+          ]
+        },
+        {
+          "message": 20527,
+          "choices": [
+            { "reply": 24577, "next": 20528 }
+          ]
+        },
+        {
+          "message": 20528,
+          "choices": [
+            { "reply": 24571, "next": 20529 },
+            { "reply": 24563 }
+          ]
+        },
+        {
+          "message": 20529,
+          "choices": [
+            { "reply": 24575, "next": 20530, "takes": 16215, "takesCount": 6 },
+            { "reply": 24572 }
+          ]
+        },
+        {
+          "message": 20530,
+          "choices": [
+            { "reply": 24574, "next": 20531, "gives": 16197 }
+          ]
+        },
+        {
+          "message": 20531,
+          "choices": [
+            { "reply": 24573 }
+          ]
+        },
+        {
+          "message": 20535,
+          "choices": [
+            { "reply": 24578, "next": 20536 }
+          ]
+        },
+        {
+          "message": 20536,
+          "choices": [
+            { "reply": 24576 }
+          ]
+        },
+        {
+          "message": 20537,
+          "choices": [
+            { "reply": 24581, "next": 20538 }
+          ]
+        },
+        {
+          "message": 20538,
+          "choices": [
+            { "reply": 24580, "next": 20539 }
+          ]
+        },
+        {
+          "message": 20539,
+          "choices": [
+            { "reply": 24579 }
+          ]
+        },
+        {
+          "message": 50624,
+          "choices": [
+            { "reply": 67866, "next": 50625 }
+          ]
+        },
+        {
+          "message": 50625,
+          "choices": [
+            { "reply": 67865, "next": 50626 }
+          ]
+        },
+        {
+          "message": 50626,
+          "choices": [
+            { "reply": 67868, "next": 50627 }
+          ]
+        },
+        {
+          "message": 50627,
+          "choices": [
+            { "reply": 67870, "next": 50628, "criterion": "PL>69" }
+          ]
+        },
+        {
+          "message": 50628,
+          "choices": [
+            { "reply": 67862, "startsQuest": 2444, "params": [[34, 2444]] },
+            { "reply": 67869, "startsQuest": 2444, "params": [[34, 2444]] }
+          ]
+        },
+        {
+          "message": 30184,
+          "choices": []
+        },
+        {
+          "message": 14545,
+          "choices": [
+            { "reply": 17013, "next": 14546, "quest": 1317 }
+          ]
+        },
+        {
+          "message": 14546,
+          "choices": [
+            { "reply": 17012, "next": 14547, "quest": 1317 }
+          ]
+        },
+        {
+          "message": 14547,
+          "choices": [
+            { "reply": 17011, "quest": 1317 }
+          ]
+        },
+        {
+          "message": 27795,
+          "choices": [
+            { "reply": 33354, "quest": 1879, "beforeObjective": 12657, "completes": 12657, "params": [[30, 12657]], "next": 27796 }
+          ]
+        },
+        {
+          "message": 27796,
+          "choices": []
+        },
+        {
+          "message": 8359,
+          "choices": []
+        }
+      ],
+      "why": "Hel Munster, in his smithmagic workshop of the treechnid forest [-5,-13] (664). «C'est tout simple»: a little sadida eyeing his metaria jars (20500). «Munster lève le mystère» (1620) of Dofus pour les noobs: the araknas? never looked into it (20523, «Te imploro que me ayudes»: 9560, the magic cage 16199), a specimen with long teeth (20524, 20525); the cage on the table, a sleeping spell (20526, «Buscar la pócima»: the jar in his workshop); the potion poured, a magical origin, an egg of the queen (20527, 20528), an illusion to get in unseen, six arakhai glands (20529), the black mud, swallow it (20530: the arakhai disguise 16197), no fighting or the illusion goes (20531); the egg, an ancient spell, the Ancestral Treechnid (20535, 20536); «it was an accident», somebody wants to meet you in the Dark Forest's clearing (20537-20539). «Después de él, el diluvio» (2443): «Evocar el ámbar encantado» with Hel Munster ends the quest (Dofus pour les noobs). Reply-to-message link INFERRED from the ids (67861, 50624). «Muchos cuerboks en la cabeza» (2444): Hel Munster has no time for the amber but points to the Ancestral Treechnid and Tronky's shortcut. Reply order INFERRED from the message ids (Dofus pour les noobs gives the story, not the replies). 1946: «¿Cómo reduzco a polvo de necrónix con el triturador?» (36328, line 30184); the binding of 13542 takes the shard and hands the dust. Dofus pour les noobs («La mort de ma vie»). Hel Munster (7188). Quest 1317 («Malédiction !»), Dofus pour les noobs «Malédiction !»; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cours Forestiere (1879): first ask about Follrence (33355), then ask for more about the group (33354); inferred server links from https://www.dofuspourlesnoobs.com/cours-forestiere.html and native messages 27795-27796. «Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): «Ask for a Quadramental Breeze Potion» (8409 -> 8359): Hel tells how to get it (climbing rope, element flask, a friend at [-22,-27])."
+    },
   {
       "npc": 2876,
       "map": 0,
@@ -46229,6 +46413,7 @@
         {
           "message": 7692,
           "choices": [
+            { "reply": 17402, "next": 14847, "quest": 654, "completes": 4015, "params": [[30, 4015]], "criterion": "Qa=654&Qo>4248&Qo>4249&Qo>4250&Qo>4251&Qo>4252&Qo>4253&Qo>4254" },
             { "reply": 7723, "quest": 613, "completes": 3669, "params": [[30, 3669]], "next": 7709 },
             { "reply": 7738, "next": 7709, "criterion": "Qf=613", "beforeQuest": 614 },
             { "reply": 8149, "next": 8156, "criterion": "Qf=613", "beforeQuest": 649 },
@@ -46356,9 +46541,13 @@
         {
           "message": 8018,
           "choices": []
+        },
+        {
+          "message": 14847,
+          "choices": []
         }
       ],
-      "why": "'A Frosty Mayor' (613): talking to the mayor ends it (3669), she gives the list of the town's people to meet (7709, 'If you want to get to know the region better'); Dofus pour les noobs 'A Frosty Mayor': 'The quest ends by speaking to her'. 'Full Contact' (614, Dofus pour les noobs 'Full Contact': 'Talk to Mayor Cantille: she asks you to meet most of the inhabitants'): its step line 7709 is reached right after 613 (7723) or, later, by 'Ask for information about Frigost.' (7738); 'Ok.' (8156) on it starts 614. 'Leave.' (7846) leaves. INFERRED: which of her replies sits on 7709 and on the greeting. 'The Frozen Lake' (650, Dofus pour les noobs 'The Frozen Lake'): after 577, 578, 628, 629 and 579 are done, 'Fishing has started again in the Frozen Lake.' (8154) closes 4011 and 4066 and she answers 8159. INFERRED: 8154 is the reply the client carries for it; the catalogue's step line for the next quest, 8160, is not hooked up (651 needs seven further quests). Cantile for 1317: the three concerns (7187), the report on the magicians (7193), the Nordes (7207). Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cantile after 1317: the three leads, then 'Start your quest.' hands over 1318. Quest 1318 ('Snow Business'), Dofus pour les noobs 'Snow Business'; line and reply pairing INFERRED from the client message order (lines 14621-14625, replies 17109-17116). A character who finished 1317 and has not begun 1318 can still announce the decision (17108) and hear the leads. 'The Ice Foundry' (582): the mayor's answer about the ice village (7889) after 7906, which ticks 3815. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): 'Ask for extra funds for the medical research.' (8315) after 'Welcome to Frigost' (649) hands the funds pledge (11700, objective 4121) with 8280; without it 8281. 643: 8010 'Betray Ghislaine and Jean-Louis' -> 8018 (denounce them, objective 3930). Dofus pour les noobs (By the Skin of Your Teeth)."
+      "why": "'A Frosty Mayor' (613): talking to the mayor ends it (3669), she gives the list of the town's people to meet (7709, 'If you want to get to know the region better'); Dofus pour les noobs 'A Frosty Mayor': 'The quest ends by speaking to her'. 'Full Contact' (614, Dofus pour les noobs 'Full Contact': 'Talk to Mayor Cantille: she asks you to meet most of the inhabitants'): its step line 7709 is reached right after 613 (7723) or, later, by 'Ask for information about Frigost.' (7738); 'Ok.' (8156) on it starts 614. 'Leave.' (7846) leaves. INFERRED: which of her replies sits on 7709 and on the greeting. 'The Frozen Lake' (650, Dofus pour les noobs 'The Frozen Lake'): after 577, 578, 628, 629 and 579 are done, 'Fishing has started again in the Frozen Lake.' (8154) closes 4011 and 4066 and she answers 8159. INFERRED: 8154 is the reply the client carries for it; the catalogue's step line for the next quest, 8160, is not hooked up (651 needs seven further quests). Cantile for 1317: the three concerns (7187), the report on the magicians (7193), the Nordes (7207). Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). Cantile after 1317: the three leads, then 'Start your quest.' hands over 1318. Quest 1318 ('Snow Business'), Dofus pour les noobs 'Snow Business'; line and reply pairing INFERRED from the client message order (lines 14621-14625, replies 17109-17116). A character who finished 1317 and has not begun 1318 can still announce the decision (17108) and hear the leads. 'The Ice Foundry' (582): the mayor's answer about the ice village (7889) after 7906, which ticks 3815. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): 'Ask for extra funds for the medical research.' (8315) after 'Welcome to Frigost' (649) hands the funds pledge (11700, objective 4121) with 8280; without it 8281. 643: 8010 'Betray Ghislaine and Jean-Louis' -> 8018 (denounce them, objective 3930). Dofus pour les noobs (By the Skin of Your Teeth). 654 «Enemigos de estado»: «He capturado a las criaturas buscadas.» (17402) once all seven captures are ticked ends it. Dofus pour les noobs («Ennemis d'état»)."
     },
   {
       "npc": 1236,
@@ -47446,7 +47635,8 @@
             { "reply": 7897, "next": 7882, "criterion": "Qf=580&PL>109" },
             { "reply": 7846 },
             { "reply": 7843, "quest": 591, "completes": 3758, "params": [[30, 3758]], "next": 7827, "criterion": "Qa=591&Qo=3758" },
-            { "reply": 7874, "quest": 579, "completes": 3791, "params": [[30, 3791]], "next": 7856, "takes": 11265, "criterion": "Qa=579&Qo>3790&Qo<3791" }
+            { "reply": 7874, "quest": 579, "completes": 3791, "params": [[30, 3791]], "next": 7856, "takes": 11265, "criterion": "Qa=579&Qo>3790&Qo<3791" },
+            { "reply": 17529, "next": 14947, "criterion": "Qa=1287&Qo>7437&Qo<7440" }
           ]
         },
         {
@@ -47484,9 +47674,13 @@
         {
           "message": 7856,
           "choices": []
+        },
+        {
+          "message": 14947,
+          "choices": []
         }
       ],
-      "why": "Aurora Boreal at the frozen lake [-61,-58]: «Vacaciones en el hielo» (580) and «Hotel de hielo» (581, Dofus pour les noobs «Vacances sur glace»). «¿Qué proyectos tenéis?» (7879) leads to the ice village and its hotel (7865), «Hablar de las soluciones para remediar a la penuria.» (7880) to the wood she needs (7866: 70 maderas de álamo temblón and a tabla de grabado), «Aceptar.» (7881) is 580 and «Toma la madera y las tablas.» (7882) hands both over (3795, 3796) for her thanks (7867, the hotel discount). Once it is done «Saber más acerca del hotel.» (7897) offers the steam blowtorches (7882: sierra de hielo, plancha de acero, máscara de protección and guantes de protección, five each), «Aceptar.» (7898) is 581 and «Toma las herramientas para la construcción del hotel.» (7899) the hand-in (3806-3809, thanks 7883). Review fix: a finished 580 keeps Finished in the log, which hides the beforeQuest reply 7879; a second 7879 gated by the quest's own repeat condition (Qf=580 and the item 11267 not held or held more than 6 days) keeps the weekly redo reachable. «Los cazadores» (591; Dofus pour les noobs («Les chasseurs»)): «¿Has visto a Gerard, el cazador?» (7843) at the ice village closes 3758 (7827). «Get Your Fresh Snapper Here!» (579): «Toma las inverluzas.» (7874) hands over the pingwobble (11265, taken) to close 3791; her thanks are 7856 (7857, the spoiled-fish line, is for a late delivery and never reachable because the follower leaves its slot after 30 minutes). INFERRED reply/line pairing."
+      "why": "Aurora Boreal at the frozen lake [-61,-58]: «Vacaciones en el hielo» (580) and «Hotel de hielo» (581, Dofus pour les noobs «Vacances sur glace»). «¿Qué proyectos tenéis?» (7879) leads to the ice village and its hotel (7865), «Hablar de las soluciones para remediar a la penuria.» (7880) to the wood she needs (7866: 70 maderas de álamo temblón and a tabla de grabado), «Aceptar.» (7881) is 580 and «Toma la madera y las tablas.» (7882) hands both over (3795, 3796) for her thanks (7867, the hotel discount). Once it is done «Saber más acerca del hotel.» (7897) offers the steam blowtorches (7882: sierra de hielo, plancha de acero, máscara de protección and guantes de protección, five each), «Aceptar.» (7898) is 581 and «Toma las herramientas para la construcción del hotel.» (7899) the hand-in (3806-3809, thanks 7883). Review fix: a finished 580 keeps Finished in the log, which hides the beforeQuest reply 7879; a second 7879 gated by the quest's own repeat condition (Qf=580 and the item 11267 not held or held more than 6 days) keeps the weekly redo reachable. «Los cazadores» (591; Dofus pour les noobs («Les chasseurs»)): «¿Has visto a Gerard, el cazador?» (7843) at the ice village closes 3758 (7827). «Get Your Fresh Snapper Here!» (579): «Toma las inverluzas.» (7874) hands over the pingwobble (11265, taken) to close 3791; her thanks are 7856 (7857, the spoiled-fish line, is for a late delivery and never reachable because the follower leaves its slot after 30 minutes). INFERRED reply/line pairing. Quest 1287 «Calde... ¡Ras!» (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): «Hablar sobre los eventuales movimientos sospechosos...» (17529) -> 14947. INFERRED: the wiring of replies to lines (the client gives lines and replies unlinked)."
     },
   {
       "npc": 3664,
@@ -47642,6 +47836,16 @@
       "map": 0,
       "opening": 7714,
       "openings": [
+        { "quest": 1569, "pending": 9079, "message": 19030 },
+        { "quest": 615, "pending": 3720, "message": 7760 },
+        { "quest": 615, "pending": 3721, "message": 7761 },
+        { "quest": 615, "pending": 3722, "message": 7761 },
+        { "quest": 615, "pending": 3723, "message": 7761 },
+        { "quest": 615, "pending": 3724, "message": 7761 },
+        { "quest": 615, "pending": 3725, "message": 7761 },
+        { "quest": 615, "pending": 3726, "message": 7761 },
+        { "quest": 615, "pending": 3727, "message": 7761 },
+        { "quest": 615, "pending": 3728, "message": 7779 },
         { "quest": 674, "step": 1244, "message": 8275 },
         { "quest": 674, "step": 1243, "message": 8274 },
         { "criterion": "Qa=631&Qo>3849&Qo<3850", "message": 7924 },
@@ -47666,7 +47870,8 @@
             { "reply": 8309, "next": 8274, "criterion": "Qf=631&Qa!674&Qf!674" },
             { "reply": 81550, "next": 59633, "quest": 636, "completes": 3881, "params": [[30, 3881]], "takes": 11380, "criterion": "Qa=636&PO=11380" },
             { "reply": 81552, "next": 59634, "quest": 637, "completes": 3882, "params": [[30, 3882]], "takes": 11380, "criterion": "Qa=637&PO=11380" },
-            { "reply": 81553, "next": 59635, "quest": 638, "completes": 3883, "params": [[30, 3883]], "takes": 11380, "criterion": "Qa=638&PO=11380" }
+            { "reply": 81553, "next": 59635, "quest": 638, "completes": 3883, "params": [[30, 3883]], "takes": 11380, "criterion": "Qa=638&PO=11380" },
+            { "reply": 22675, "next": 19030, "holds": 15670, "afterObjective": 9075, "beforeObjective": 9078, "quest": 1569, "completes": 9078, "params": [[30, 9078]] }
           ]
         },
         {
@@ -47686,7 +47891,9 @@
         },
         {
           "message": 7760,
-          "choices": []
+          "choices": [
+            { "reply": 7765, "next": 7761, "holds": 11201, "holdsCount": 6, "quest": 615, "completes": 3720, "params": [[30, 3720]] }
+          ]
         },
         {
           "message": 29600,
@@ -47824,9 +48031,31 @@
         {
           "message": 59635,
           "choices": []
+        },
+        {
+          "message": 7761,
+          "choices": [
+            { "reply": 7796, "next": 7779, "holds": 11202, "quest": 615, "completes": 3727, "params": [[30, 3727]] }
+          ]
+        },
+        {
+          "message": 7779,
+          "choices": [
+            { "reply": 7797, "next": 7780, "holds": 11204, "quest": 615, "completes": 3728, "params": [[30, 3728]] }
+          ]
+        },
+        {
+          "message": 7780,
+          "choices": []
+        },
+        {
+          "message": 19030,
+          "choices": [
+            { "reply": 22674, "quest": 1569, "afterObjective": 9078, "beforeObjective": 9079 }
+          ]
         }
       ],
-      "why": "Albert Pess (Albert Paisse), Frigost's doctor at the frost port [-80,-45]: 'No Vaccine for Naughty Boys and Girls' (685, Dofus pour les noobs 'No Vaccine for Naughty Boys and Girls'), the weekly renewal of the vaccine once 'The Illness' (674) is done. 'Ask how you can help.' (8580) starts it and he asks for a new jalamut blood sample (8533, the step's own dialog, also his line while it is under way); 'Hand over the blood sample.' (8581) hands it over (4508) and he thanks (8534). The server criterion Sc=702 of the quest (once a week) is not modelled here. 'Tenth Post' (667): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8206 (4050) and his thanks (8198) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' Review fix: the start carries the quest's own Sc=702 switch (no PL clause); the weekly renewal is NOT modelled: quest 685 has no repeatType in the client data, so the engine treats it as done once (CanStart refuses it after the first run); it needs a repeatType 2 override in the quest catalogue (engine data). Albert Pess (1942): 'Show the mycosis' starts the quest (step line 29602, the guide's 'Follow his advice'); the parasites hand-over ticks 13500 and the potions and limpets 13501/13502 (guide: 5 Potion Torboyo, 3 Patelle). INFERRED: the order of 35559/35557/35558 and 35579. Dofus pour les noobs ('Algaeorhythm'). 'Touching the Depths' (1945, 13753-13755): Albert Pess in Frigost's clinic [-80,-45] (Dofus pour les noobs, 'Touching the Depths'): 'Ask for a benzo cake' (36443): not for himself (36442), he needs belladonna and oak wood (30266, 36441). 'Give the requested resources' (36446, 70 oak wood 460 and 45 belladonna 16387) gives the Benzopastel 19564, two portions (the guide: 'two slices of cake'; INFERRED that he gives them as two items) and the dose warning (30267, 30268). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Albert Paisse (7196-7197): 5 Kaniglou slimes (14019) for the Deadly Remedy 14020. Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). 'The Ice Foundry' (582): Albert Pess hands over the thirty vaccine doses (7916, 7898). 'Emi's Ears' (631): 7925 -> 7910 (Emi's list), 'Accept.' (7926) starts it and 7911 hands the list and the seven syringes 11367 (INFERRED: the syringes' source is not in the data), the thanks (7924) when the seven are given. Dofus pour les noobs, 'Emi's Ears'. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): after 'Emi's Ears' he asks how the research goes (8309); the pitch is 8274 (a Royal Mastogob blood sample, the step's own dialog and his line while it is under way) and 'Volunteer.' (8310) starts it when the character carries the Lurgi (11195), the Sarapox (11197) or has had the temporary vaccine (11198) more than eight days: the quest's own criterion, with its Sc=702 switch. 'Hand over the sample.' (8311) hands the sample (4115) and he gives the list (8275: oil of Mama Pingwin, artisanal friswein, ticks, funds pledge, an experimental cereal or plant, fresh cromagmunk juice, manuva roots; 'all at the same time or he won't accept them'). 'Hand over the ingredients for the new vaccine.' (8321) hands them all at once (one variant per cereal or plant) and he pays with the cheque (8467). Reply 8309 -> 8274 INFERRED from the message order. Review fix: the carried-item tests of the 'The Illness' (674) replies read PO=item (carries it), not PO>item. 'A Hunting Accident' (636): 'Help the wounded hunter to sit down.' (81550) hands the hunter over (11380, taken, objective 3881) for Albert's grumble (59633) and 'Leave him in the doctor's capable hands.' (81551) ends it (Dofus pour les noobs, 'A Hunting Accident'). The hunter resting in the corner for 13 hours is not authored. 'A Dangerous Hunt' (637): 'Help the wounded hunter to sit down.' (81552) hands the hunter over (11380, taken, objective 3882) for Albert's grumble (59634) (Dofus pour les noobs, 'A Dangerous Hunt'). 'Going Home Empty-Handed' (638): 'Help the wounded hunter to sit down.' (81553) hands the hunter over (3883, 11380 taken) and the doctor answers 59635. Dofus pour les noobs ('Going Home Empty-Handed')."
+      "why": "Albert Pess (Albert Paisse), Frigost's doctor at the frost port [-80,-45]: 'No Vaccine for Naughty Boys and Girls' (685, Dofus pour les noobs 'No Vaccine for Naughty Boys and Girls'), the weekly renewal of the vaccine once 'The Illness' (674) is done. 'Ask how you can help.' (8580) starts it and he asks for a new jalamut blood sample (8533, the step's own dialog, also his line while it is under way); 'Hand over the blood sample.' (8581) hands it over (4508) and he thanks (8534). The server criterion Sc=702 of the quest (once a week) is not modelled here. 'Tenth Post' (667): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8206 (4050) and his thanks (8198) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' Review fix: the start carries the quest's own Sc=702 switch (no PL clause); the weekly renewal is NOT modelled: quest 685 has no repeatType in the client data, so the engine treats it as done once (CanStart refuses it after the first run); it needs a repeatType 2 override in the quest catalogue (engine data). Albert Pess (1942): 'Show the mycosis' starts the quest (step line 29602, the guide's 'Follow his advice'); the parasites hand-over ticks 13500 and the potions and limpets 13501/13502 (guide: 5 Potion Torboyo, 3 Patelle). INFERRED: the order of 35559/35557/35558 and 35579. Dofus pour les noobs ('Algaeorhythm'). 'Touching the Depths' (1945, 13753-13755): Albert Pess in Frigost's clinic [-80,-45] (Dofus pour les noobs, 'Touching the Depths'): 'Ask for a benzo cake' (36443): not for himself (36442), he needs belladonna and oak wood (30266, 36441). 'Give the requested resources' (36446, 70 oak wood 460 and 45 belladonna 16387) gives the Benzopastel 19564, two portions (the guide: 'two slices of cake'; INFERRED that he gives them as two items) and the dose warning (30267, 30268). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Albert Paisse (7196-7197): 5 Kaniglou slimes (14019) for the Deadly Remedy 14020. Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). 'The Ice Foundry' (582): Albert Pess hands over the thirty vaccine doses (7916, 7898). 'Emi's Ears' (631): 7925 -> 7910 (Emi's list), 'Accept.' (7926) starts it and 7911 hands the list and the seven syringes 11367 (INFERRED: the syringes' source is not in the data), the thanks (7924) when the seven are given. Dofus pour les noobs, 'Emi's Ears'. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): after 'Emi's Ears' he asks how the research goes (8309); the pitch is 8274 (a Royal Mastogob blood sample, the step's own dialog and his line while it is under way) and 'Volunteer.' (8310) starts it when the character carries the Lurgi (11195), the Sarapox (11197) or has had the temporary vaccine (11198) more than eight days: the quest's own criterion, with its Sc=702 switch. 'Hand over the sample.' (8311) hands the sample (4115) and he gives the list (8275: oil of Mama Pingwin, artisanal friswein, ticks, funds pledge, an experimental cereal or plant, fresh cromagmunk juice, manuva roots; 'all at the same time or he won't accept them'). 'Hand over the ingredients for the new vaccine.' (8321) hands them all at once (one variant per cereal or plant) and he pays with the cheque (8467). Reply 8309 -> 8274 INFERRED from the message order. Review fix: the carried-item tests of the 'The Illness' (674) replies read PO=item (carries it), not PO>item. 'A Hunting Accident' (636): 'Help the wounded hunter to sit down.' (81550) hands the hunter over (11380, taken, objective 3881) for Albert's grumble (59633) and 'Leave him in the doctor's capable hands.' (81551) ends it (Dofus pour les noobs, 'A Hunting Accident'). The hunter resting in the corner for 13 hours is not authored. 'A Dangerous Hunt' (637): 'Help the wounded hunter to sit down.' (81552) hands the hunter over (11380, taken, objective 3882) for Albert's grumble (59634) (Dofus pour les noobs, 'A Dangerous Hunt'). 'Going Home Empty-Handed' (638): 'Help the wounded hunter to sit down.' (81553) hands the hunter over (3883, 11380 taken) and the doctor answers 59635. Dofus pour les noobs ('Going Home Empty-Handed'). Quest 615 «Los monólogos de la vacuna» (Dofus pour les noobs («Les monologues du vaccin»)): «Toma las muestras» (7765, six jalamut blood samples 11201) -> 7761 (go and fetch isotonic sea water); «Toma el agua de mar isotónica» (7796) -> 7779 (the last favour, the cellar and La Bestia); «Toma la muestra de sangre» (7797, La Bestia's blood 11204) -> 7780 ends it. Openings by the pending objective. INFERRED: the reply-to-line wiring. Quest 1569 «Grand corps malade» (Dofus pour les noobs («Grand corps malade»)): «Explicarle el problema y darle la planta legre» (22675, Appy Plant 15670) -> 19030, «Beberte el mejunje» (22674) opens the fight against the Pathogerm (npc_fights). INFERRED: the wiring. Quest 1569: while its objective 9079 is pending Albert goes back to the hand-over line 19030 (the one that offers the Pathogerm fight, 22674), so the fight can be retried after leaving it."
     },
   {
       "npc": 3300,
@@ -48250,19 +48479,118 @@
       "npc": 1243,
       "map": 0,
       "opening": 7717,
+      "openings": [
+        { "criterion": "Qa=615&Qo>3723&Qo<3724&Pm=54790159", "message": 7772 },
+        { "criterion": "Qa=615&Qo<3721", "message": 7717 },
+        { "criterion": "Qa=615&Qo>3721&Qo<3723", "message": 7762 },
+        { "criterion": "Qa=615&Qo>3724&Qo<3726", "message": 7776 },
+        { "criterion": "Qa=615&Qo>3725&Qo<3727", "message": 7776 },
+        { "criterion": "Qa=615&Qo>3723&Qo<3725", "message": 7771 }
+      ],
       "lines": [
         {
           "message": 7717,
           "choices": [
-            { "reply": 8200, "quest": 661, "completes": 4044, "params": [[30, 4044]], "next": 8192, "holds": 11542 }
+            { "reply": 8200, "quest": 661, "completes": 4044, "params": [[30, 4044]], "next": 8192, "holds": 11542 },
+            { "reply": 7766, "next": 7762, "afterObjective": 3720, "beforeObjective": 3721, "quest": 615, "completes": 3721, "params": [[30, 3721]] },
+            { "reply": 7773, "next": 7765, "afterObjective": 3722, "beforeObjective": 3723, "quest": 615, "completes": 3723, "params": [[30, 3723]] }
           ]
         },
         {
           "message": 8192,
           "choices": []
+        },
+        {
+          "message": 7762,
+          "choices": [
+            { "reply": 7773, "next": 7765, "afterObjective": 3722, "beforeObjective": 3723, "quest": 615, "completes": 3723, "params": [[30, 3723]] }
+          ]
+        },
+        {
+          "message": 7765,
+          "choices": [
+            { "reply": 7776, "next": 7766 }
+          ]
+        },
+        {
+          "message": 7766,
+          "choices": [
+            { "reply": 7777, "next": 7767 },
+            { "reply": 7775, "next": 7767 },
+            { "reply": 7778, "next": 7768 },
+            { "reply": 7780, "next": 7769 },
+            { "reply": 7782, "next": 7770 }
+          ]
+        },
+        {
+          "message": 7767,
+          "choices": [
+            { "reply": 7779, "next": 7766 }
+          ]
+        },
+        {
+          "message": 7768,
+          "choices": [
+            { "reply": 7779, "next": 7766 }
+          ]
+        },
+        {
+          "message": 7769,
+          "choices": [
+            { "reply": 7781, "next": 7766 }
+          ]
+        },
+        {
+          "message": 7770,
+          "choices": [
+            { "reply": 7783, "next": 7771, "gives": 11205, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7784, "next": 7771, "gives": 11206, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7785, "next": 7771, "gives": 11207, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7786, "next": 7771, "gives": 11208, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7787, "next": 7771, "gives": 11209, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7788, "next": 7771, "gives": 11210, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7789, "next": 7771, "gives": 11211, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 },
+            { "reply": 7790, "next": 7771, "gives": 11212, "givesCount": 1, "afterObjective": 3723, "beforeObjective": 3724 }
+          ]
+        },
+        {
+          "message": 7771,
+          "choices": []
+        },
+        {
+          "message": 7772,
+          "choices": [
+            { "reply": 7791, "next": 7773 }
+          ]
+        },
+        {
+          "message": 7773,
+          "choices": [
+            { "reply": 7792, "next": 7774 }
+          ]
+        },
+        {
+          "message": 7774,
+          "choices": [
+            { "reply": 7793, "next": 7775, "afterObjective": 3723, "beforeObjective": 3724, "quest": 615, "completes": 3724, "params": [[30, 3724]] }
+          ]
+        },
+        {
+          "message": 7775,
+          "choices": []
+        },
+        {
+          "message": 7776,
+          "choices": [
+            { "reply": 7795, "next": 7778, "holds": 11203, "gives": 11202, "afterObjective": 3725, "beforeObjective": 3726, "quest": 615, "completes": 3726, "params": [[30, 3726]] }
+          ]
+        },
+        {
+          "message": 7778,
+          "choices": []
         }
       ],
-      "why": "«Envío» (661): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8200 (4044) and his thanks (8192) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage»"
+      "why": "«Envío» (661): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8200 (4044) and his thanks (8192) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Quest 615 (Dofus pour les noobs («Les monologues du vaccin»)): «¿Me das un poco de agua de mar isotónica?» (7766) -> 7762 ticks 3721; after Eric's refusal «Eric Azaraille se ha negado» (7773) -> 7765 -> «Buscar otra solución» (7776) -> 7766 offers the bribes (7777/7775 -> 7767, 7778 -> 7768, 7780 -> 7769, each with 7779/7781 back) and «Proponerle una cita contigo» (7782) -> 7770: the eight slots 7783-7790 hand out the appointment papers 11205-11212 (the item descriptions give the 3-hour windows) -> 7771. At the tavern in the slot (Gneux is spawned there, criterion on the paper and the Paris hour) 7772 -> 7791 -> 7773 -> 7792 -> 7774 -> «Beber para quitarte la sed» (7793) ticks 3724 -> 7775 (hangover); at the lighthouse 7776 -> «Aquí tienes la altamisa, ahora dame el agua de mar isotónica» (7795) takes 11203, ticks 3726 and gives 11202 (7778). INFERRED: reply-to-line wiring; the 24 h reschedule (8225) is not authored."
     },
   {
       "npc": 1263,
@@ -48317,15 +48645,35 @@
         {
           "message": 7972,
           "choices": [
-            { "reply": 8203, "quest": 664, "completes": 4047, "params": [[30, 4047]], "next": 8195, "holds": 11542 }
+            { "reply": 7971, "next": 7973, "startsQuest": 635, "params": [[34, 635]], "criterion": "PL>139&Qa!635&Qf!635" },
+            { "reply": 8203, "quest": 664, "completes": 4047, "params": [[30, 4047]], "next": 8195, "holds": 11542 },
+            { "reply": 7977, "next": 7979, "criterion": "Qa=635&Qo>3897&Qo<3898", "quest": 635, "completes": 3898, "params": [[30, 3898]] },
+            { "reply": 7978, "next": 7980, "criterion": "Qa=635&Qo>3902&Qo<3903", "quest": 635, "completes": 3903, "params": [[30, 3903]] },
+            { "reply": 7980, "next": 7982, "holds": 11388, "criterion": "Qa=635&Qo>3904&Qo<3905", "quest": 635, "completes": 3905, "params": [[30, 3905]] }
           ]
         },
         {
           "message": 8195,
           "choices": []
+        },
+        {
+          "message": 7973,
+          "choices": []
+        },
+        {
+          "message": 7979,
+          "choices": []
+        },
+        {
+          "message": 7980,
+          "choices": []
+        },
+        {
+          "message": 7982,
+          "choices": []
         }
       ],
-      "why": "«Envío» (664): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8203 (4047) and his thanks (8195) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage»"
+      "why": "«Envío» (664): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8203 (4047) and his thanks (8195) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): «Tienes razón» (7971) starts it (7973), «Te presento a Tomás» (7977 -> 7979), «Hay un extractor dañado» (7978 -> 7980) and «Toma la caja de materiales» (7980 -> 7982, toolbox 11388). INFERRED: the wiring of replies to lines."
     },
   {
       "npc": 1257,
@@ -48432,7 +48780,8 @@
             { "reply": 8248, "quest": 587, "completes": 4106, "params": [[30, 4106]], "next": 8242, "holds": 11131, "holdsCount": 50 },
             { "reply": 8248, "quest": 588, "completes": 4107, "params": [[30, 4107]], "next": 8242, "holds": 11132, "holdsCount": 50 },
             { "reply": 8457, "startsQuest": 680, "params": [[34, 680]], "next": 8448, "criterion": "PL>149&Qa!680&Qf!680" },
-            { "reply": 8564, "startsQuest": 679, "params": [[34, 679]], "criterion": "PL>159&Qa!679&Qf!679" }
+            { "reply": 8564, "startsQuest": 679, "params": [[34, 679]], "criterion": "PL>159&Qa!679&Qf!679" },
+            { "reply": 8567, "next": 8518, "quest": 683, "criterion": "Qa=683&Qo<4461", "completes": 4461, "params": [[30, 4461]] }
           ]
         },
         {
@@ -48460,9 +48809,13 @@
         {
           "message": 8450,
           "choices": []
+        },
+        {
+          "message": 8518,
+          "choices": []
         }
       ],
-      "why": "«Envío» (668): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8370 (4051) and his thanks (8329) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Elmegrr Uéén (Baka Laïve) at the buried village [-75,-74]: the daily hunts 585-588 (Dofus pour les noobs «Ourse molle» and its three sisters). «Cazar cualquier familia de criaturas.» (8247) starts one of the four (the guide says it is random by level; here they come in order, each once), line 8241 is their step dialog; «Toma las pruebas de la caza.» (8248) hands the 50 trophies (11129-11132): 4104-4107, reward line 8242. The daily repeat and the Sc=702 server criterion are not modelled. Daily «Colecta sangrienta» (680, Dofus pour les noobs «Les indésirables»/«Collecte sanglante»): on his default line «Me presento voluntario.» (8457) starts it (8448: bring 10 gélifux teeth as proof), reminder 8449 while under way, «Toma las dentaduras de gélifux.» (8458) hands them (11903) and his words are 8450. The condition that the village is invaded (Sc=702 and the hour criterion) is not modelled. «Los indeseables» (679) is offered by this officer at night (its criterion: Pm=54171466 with the hour past 19 or before 8; by day Lzonciyo offers it): «¿Cuáles son los monstruos más buscados?» (8564) starts it here, INFERRED (the client's own message for the step, 8430, is Lzonciyo's); the captures are handed to Lzonciyo. Review fix: the four starts carry the client's own Sc=702 switch (the content switch of the Frigost quests); the daily repeat is NOT modelled: 585-588 have no repeatType in the client data, so the engine does not reopen them and each is done once (needs repeatType 1 in the quest catalogue)."
+      "why": "«Envío» (668): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8370 (4051) and his thanks (8329) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Elmegrr Uéén (Baka Laïve) at the buried village [-75,-74]: the daily hunts 585-588 (Dofus pour les noobs «Ourse molle» and its three sisters). «Cazar cualquier familia de criaturas.» (8247) starts one of the four (the guide says it is random by level; here they come in order, each once), line 8241 is their step dialog; «Toma las pruebas de la caza.» (8248) hands the 50 trophies (11129-11132): 4104-4107, reward line 8242. The daily repeat and the Sc=702 server criterion are not modelled. Daily «Colecta sangrienta» (680, Dofus pour les noobs «Les indésirables»/«Collecte sanglante»): on his default line «Me presento voluntario.» (8457) starts it (8448: bring 10 gélifux teeth as proof), reminder 8449 while under way, «Toma las dentaduras de gélifux.» (8458) hands them (11903) and his words are 8450. The condition that the village is invaded (Sc=702 and the hour criterion) is not modelled. «Los indeseables» (679) is offered by this officer at night (its criterion: Pm=54171466 with the hour past 19 or before 8; by day Lzonciyo offers it): «¿Cuáles son los monstruos más buscados?» (8564) starts it here, INFERRED (the client's own message for the step, 8430, is Lzonciyo's); the captures are handed to Lzonciyo. Review fix: the four starts carry the client's own Sc=702 switch (the content switch of the Frigost quests); the daily repeat is NOT modelled: 585-588 have no repeatType in the client data, so the engine does not reopen them and each is done once (needs repeatType 1 in the quest catalogue). Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8567 -> 8518 ends the talk objective 4461 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
     },
   {
       "npc": 1371,
@@ -48473,7 +48826,8 @@
           "message": 8330,
           "choices": [
             { "reply": 8371, "quest": 669, "completes": 4052, "params": [[30, 4052]], "next": 8331, "holds": 11542 },
-            { "reply": 16947, "next": 14508, "criterion": "Qa=1302&PO>14153,0" }
+            { "reply": 16947, "next": 14508, "criterion": "Qa=1302&PO>14153,0" },
+            { "reply": 8568, "next": 8519, "quest": 683, "criterion": "Qa=683&Qo<4462", "completes": 4462, "params": [[30, 4462]] }
           ]
         },
         {
@@ -48489,9 +48843,13 @@
         {
           "message": 14509,
           "choices": []
+        },
+        {
+          "message": 8519,
+          "choices": []
         }
       ],
-      "why": "'Twelfth Post' (669): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8371 (4052) and his thanks (8331) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' 1302 hand-over: 16947 -> 14508 -> 16946 -> 14509 (Dofus pour les noobs 'Voila ou ca nous mene', Aime Ryckeno = Yuan Hermetical)."
+      "why": "'Twelfth Post' (669): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8371 (4052) and his thanks (8331) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' 1302 hand-over: 16947 -> 14508 -> 16946 -> 14509 (Dofus pour les noobs 'Voila ou ca nous mene', Aime Ryckeno = Yuan Hermetical). Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8568 -> 8519 ends the talk objective 4462 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
     },
   {
       "npc": 1377,
@@ -48597,15 +48955,20 @@
         {
           "message": 8334,
           "choices": [
-            { "reply": 8374, "quest": 671, "completes": 4054, "params": [[30, 4054]], "next": 8335, "holds": 11542 }
+            { "reply": 8374, "quest": 671, "completes": 4054, "params": [[30, 4054]], "next": 8335, "holds": 11542 },
+            { "reply": 8572, "next": 8523, "quest": 683, "criterion": "Qa=683&Qo<4466", "completes": 4466, "params": [[30, 4466]] }
           ]
         },
         {
           "message": 8335,
           "choices": []
+        },
+        {
+          "message": 8523,
+          "choices": []
         }
       ],
-      "why": "«Envío» (671): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8374 (4054) and his thanks (8335) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage»"
+      "why": "«Envío» (671): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8374 (4054) and his thanks (8335) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage» Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8572 -> 8523 ends the talk objective 4466 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
     },
   {
       "npc": 1365,
@@ -48821,6 +49184,8 @@
       "map": 0,
       "opening": 7712,
       "openings": [
+        { "criterion": "Qa=676&Qo>4157&Qo<4159", "message": 7712 },
+        { "criterion": "Qa=615&Qo>3724&Qo<3725", "message": 7777 },
         { "quest": 1942, "message": 7712 },
         { "after": 571, "before": 572, "message": 8125 },
         { "quest": 572, "message": 8125 },
@@ -48840,7 +49205,9 @@
             { "reply": 7725, "next": 7733 },
             { "reply": 7846 },
             { "reply": 35582, "next": 29616, "quest": 1942, "afterObjective": 13502, "beforeObjective": 13503, "completes": 13503, "params": [[30, 13503]] },
-            { "reply": 8320, "next": 8289, "quest": 674, "completes": 4129, "params": [[30, 4129]], "criterion": "Qa=674&Qo=4129" }
+            { "reply": 8320, "next": 8289, "quest": 674, "completes": 4129, "params": [[30, 4129]], "criterion": "Qa=674&Qo=4129" },
+            { "reply": 7794, "next": 7763, "afterObjective": 3721, "beforeObjective": 3722, "quest": 615, "completes": 3722, "params": [[30, 3722]] },
+            { "reply": 8408, "next": 8358, "criterion": "Qa=676&Qo=4158", "quest": 676, "completes": 4158, "params": [[30, 4158]] }
           ]
         },
         {
@@ -48915,9 +49282,33 @@
         {
           "message": 8289,
           "choices": []
+        },
+        {
+          "message": 7763,
+          "choices": [
+            { "reply": 7768, "next": 7764 },
+            { "reply": 7769, "next": 7764 },
+            { "reply": 7772, "next": 7764 },
+            { "reply": 7770, "next": 7764 },
+            { "reply": 7771 }
+          ]
+        },
+        {
+          "message": 7764,
+          "choices": []
+        },
+        {
+          "message": 7777,
+          "choices": [
+            { "reply": 7767, "gives": 11203, "afterObjective": 3724, "beforeObjective": 3725, "quest": 615, "completes": 3725, "params": [[30, 3725]] }
+          ]
+        },
+        {
+          "message": 8358,
+          "choices": []
         }
       ],
-      "why": "Eric Azaraille's botanical favours (572 «Feliz como un lirio», 573 «En el nombre de la micosis», 574 «El colmo de Los Colmillos», 575 «Villa floreada», Dofus pour les noobs «Ciento veintitrés flores que no son como las demás»): after 571 his opening is the offer of 572 (8125, lilies; thanks 8128), then 573 (offer 8299, no thanks line of its own: the client folds it into the next offer), 574 (offer 8301, thanks 8302) and 575 (offer 8303, thanks 8304). The offers double as reminders (no separate client line). Accept replies (8114, 8332, 8335, 8337) are inferred: the client's «Aceptar.» precedes each hand-in reply (8115, 8333, 8336, 8338). Server criterion Sc=702 not modelled. Review fix: his default opening is the client's line 7712 (7725 «¿Puedo ayudarte en algo?» -> 7733, the pitch of «Panecillos floreados» 531, accept 7726; hand-in 7727 with 10 of 13108 -> thanks 7734; 7846 «Hasta luego.»); 7725 is also offered on the lines of 572-575 so 531 stays reachable. Start criteria of 572/573/574 now PL>149/159/169 as in the quests. Re-review fix: 531 is daily in the client data (repeatType 1) and Finished stays true after the first hand-in, so Qf!531 on 7725 and 7726 hid the pitch for good; both now carry only the quest's own PL>99&PJ>26,199 plus Qa!531 and CanStart decides when it opens again. Eric Azaraille (1942): takes Zrid's list (13503) and hands over the crate of potions (19421). INFERRED: that 35581 gives the crate. Dofus pour les noobs («Algue au rythme»). Eric Azaraille (1942): while the quest is under way he opens on the menu line that carries Zrid's list reply. «La enfermedad» (674, Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»)): «Vengo a buscar las plantas para Albert Pess.» (8320) -> 8289: his manuva roots were stolen, he says where they grow (objective 4129)."
+      "why": "Eric Azaraille's botanical favours (572 «Feliz como un lirio», 573 «En el nombre de la micosis», 574 «El colmo de Los Colmillos», 575 «Villa floreada», Dofus pour les noobs «Ciento veintitrés flores que no son como las demás»): after 571 his opening is the offer of 572 (8125, lilies; thanks 8128), then 573 (offer 8299, no thanks line of its own: the client folds it into the next offer), 574 (offer 8301, thanks 8302) and 575 (offer 8303, thanks 8304). The offers double as reminders (no separate client line). Accept replies (8114, 8332, 8335, 8337) are inferred: the client's «Aceptar.» precedes each hand-in reply (8115, 8333, 8336, 8338). Server criterion Sc=702 not modelled. Review fix: his default opening is the client's line 7712 (7725 «¿Puedo ayudarte en algo?» -> 7733, the pitch of «Panecillos floreados» 531, accept 7726; hand-in 7727 with 10 of 13108 -> thanks 7734; 7846 «Hasta luego.»); 7725 is also offered on the lines of 572-575 so 531 stays reachable. Start criteria of 572/573/574 now PL>149/159/169 as in the quests. Re-review fix: 531 is daily in the client data (repeatType 1) and Finished stays true after the first hand-in, so Qf!531 on 7725 and 7726 hid the pitch for good; both now carry only the quest's own PL>99&PJ>26,199 plus Qa!531 and CanStart decides when it opens again. Eric Azaraille (1942): takes Zrid's list (13503) and hands over the crate of potions (19421). INFERRED: that 35581 gives the crate. Dofus pour les noobs («Algue au rythme»). Eric Azaraille (1942): while the quest is under way he opens on the menu line that carries Zrid's list reply. «La enfermedad» (674, Dofus pour les noobs, «Le mal a dit» (674, «La enfermedad»)): «Vengo a buscar las plantas para Albert Pess.» (8320) -> 8289: his manuva roots were stolen, he says where they grow (objective 4129). Quest 615 (Dofus pour les noobs («Les monologues du vaccin»)): «Vengo a buscar la altamisa» (7794) -> 7763 ticks 3722 (the offers 7768-7772 all end in 7764: he wants Gneux's apology); after the tavern 7777 («el capitán Imoso ha venido a pedirme disculpas») with «Vengo a buscar la altamisa» (7767) ticks 3725 and gives the altamisa 11203. INFERRED wiring. «Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): «Ask for a Quadramental Breeze Potion» (8408 -> 8358) sends the player to Hel Munster. His greeting 7712 is the opening while that objective is pending."
     },
   {
       "npc": 1461,
@@ -60376,7 +60767,10 @@
           "message": 7706,
           "choices": [
             { "reply": 72347, "next": 53963, "quest": 2486, "afterObjective": 18918, "beforeObjective": 18919 },
-            { "reply": 7846 }
+            { "reply": 7846 },
+            { "reply": 17741, "next": 15105 },
+            { "reply": 17514, "next": 14937, "criterion": "Qf=581&Qf=582&Qf=619&Qf=620&Qf=589&Sc=703&Qa!1287&Qf!1287" },
+            { "reply": 17526, "next": 14944, "quest": 1287, "criterion": "Qa=1287&Qo>7432&Qo<7434" }
           ]
         },
         {
@@ -60390,9 +60784,27 @@
           "choices": [
             { "reply": 72345, "quest": 2486, "beforeObjective": 18919, "completes": 18919, "params": [[30, 18919]] }
           ]
+        },
+        {
+          "message": 15105,
+          "choices": []
+        },
+        {
+          "message": 14937,
+          "choices": [
+            { "reply": 17512, "startsQuest": 1287, "params": [[34, 1287]] },
+            { "reply": 17513 }
+          ]
+        },
+        {
+          "message": 14944,
+          "choices": [
+            { "reply": 17524, "teleport": 54531097 },
+            { "reply": 17525 }
+          ]
         }
       ],
-      "why": "The Helías P. Goff agent of [-58,-69] (54162757). His own line is the one the client gives him, «Si piensas que te voy a dejar utilizar mi transportador estás muy equivocado...» (7706), with «Hasta luego.» (7846). In «El último de nosotros» (2486): «Estoy buscando a alguien.» (72347) → «Te responderé que alguien te ha encontrado... te siguen.» (53963); «Felicitarle por su astucia y pedirle a Cornelia que describa al extraño encapuchado.» (72346) → «Recuerdo a esa persona... Se fue por el pasaje hacia La Cuna de Alma para tomar el transportador.» (53964); «Gracias, ¡hasta luego!» (72345) does 18919 («Sigue con el rastreo»). Dofus pour les noobs («Les derniers d'entre nous»): «parlez à l'Agent de la compagnie Asfog et Fils pour savoir s'il a aperçu un individu encapuchonné … Il est parti vers le berceau d'Alma pour prendre le transporteur»."
+      "why": "The Helías P. Goff agent of [-58,-69] (54162757). His own line is the one the client gives him, «Si piensas que te voy a dejar utilizar mi transportador estás muy equivocado...» (7706), with «Hasta luego.» (7846). In «El último de nosotros» (2486): «Estoy buscando a alguien.» (72347) → «Te responderé que alguien te ha encontrado... te siguen.» (53963); «Felicitarle por su astucia y pedirle a Cornelia que describa al extraño encapuchado.» (72346) → «Recuerdo a esa persona... Se fue por el pasaje hacia La Cuna de Alma para tomar el transportador.» (53964); «Gracias, ¡hasta luego!» (72345) does 18919 («Sigue con el rastreo»). Dofus pour les noobs («Les derniers d'entre nous»): «parlez à l'Agent de la compagnie Asfog et Fils pour savoir s'il a aperçu un individu encapuchonné … Il est parti vers le berceau d'Alma pour prendre le transporteur». Quest 1287 «Calde... ¡Ras!» (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): «¿Y esos hematomas que tienes en la cara?» (17514) -> 14937 (the step line), «Vale.» (17512) starts it; back from the pipes «No tengo las competencias» (17526) -> 14944 and «Vale.» (17524) takes the player to the village workshop [-75,-38] (54531097). INFERRED: the wiring of replies to lines (the client gives lines and replies unlinked)."
     },
   {
       "npc": 1286,
@@ -69665,11 +70077,26 @@
       "npc": 1247,
       "map": 0,
       "opening": 7724,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 7724, "choices": [] }
+        {
+          "message": 7724,
+          "choices": [
+            { "reply": 17532, "next": 14949, "criterion": "Qa=1287&Qo>7439&Qo<7442" }
+          ]
+        },
+        {
+          "message": 14949,
+          "choices": [
+            { "reply": 17531, "next": 14950 }
+          ]
+        },
+        {
+          "message": 14950,
+          "choices": []
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Quest 1287 «Calde... ¡Ras!» (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): «Resumes la conversación que has tenido con Otto Ktono» (17532) -> 14949 -> 17531 -> 14950 (the Mini Nuit saboteurs and Dolores Kimal). INFERRED: the wiring of replies to lines (the client gives lines and replies unlinked)."
     },
   {
       "npc": 1993,
@@ -70030,7 +70457,8 @@
         {
           "message": 7727,
           "choices": [
-            { "reply": 7731, "next": 7737, "criterion": "Qf!533" }
+            { "reply": 7731, "next": 7737, "criterion": "Qf!533" },
+            { "reply": 7975, "next": 7976, "criterion": "Qa=635&Qo>3894&Qo<3895", "quest": 635, "completes": 3895, "params": [[30, 3895]] }
           ]
         },
         {
@@ -70043,9 +70471,13 @@
         {
           "message": 7738,
           "choices": []
+        },
+        {
+          "message": 7976,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. «Minas Anti-personal» (533): «¿Cómo puedo ayudar?» (7731) -> 7737, «Vale.» (7732) starts it, «Toma la obsidiana helada.» (7733) hands in 10 (13110) for 7738. Reply-to-line order INFERRED from the client's lines; Dofus pour les noobs («La bourgade»)."
+      "why": "As the official server says it, with no quest under way. «Minas Anti-personal» (533): «¿Cómo puedo ayudar?» (7731) -> 7737, «Vale.» (7732) starts it, «Toma la obsidiana helada.» (7733) hands in 10 (13110) for 7738. Reply-to-line order INFERRED from the client's lines; Dofus pour les noobs («La bourgade»). «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): «¿Necesitaría un nuevo asistente para Larry Tutthe?» (7975 -> 7976). INFERRED: the wiring of replies to lines."
     },
   {"npc": 1244, "map": 0, "opening": 7731, "lines": [{"message": 7731, "choices": [{"reply": 34846, "next": 29049, "quest": 1909, "beforeObjective": 13070}]}, {"message": 29049, "choices": [{"reply": 34845, "next": 29050}]}, {"message": 29050, "choices": [{"reply": 34844, "next": 29051}]}, {"message": 29051, "choices": [{"reply": 34843, "next": 29052}]}, {"message": 29052, "choices": [{"reply": 34842, "quest": 1909, "completes": 13070, "params": [[30, 13070]]}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21"},
   {
@@ -70181,11 +70613,13 @@
         {
           "message": 7728,
           "choices": [
+            { "reply": 17401, "startsQuest": 654, "params": [[34, 654]], "next": 14846, "criterion": "Qf=649&Sc=703", "beforeQuest": 654 },
             { "reply": 8447, "startsQuest": 655, "params": [[34, 655]], "next": 8423, "criterion": "Qf=650&Sc=702", "beforeQuest": 655 },
             { "reply": 8445, "startsQuest": 653, "params": [[34, 653]], "next": 8421, "criterion": "Qf=650&Sc=702", "beforeQuest": 653 },
             { "reply": 8445, "quest": 653, "criterion": "Qa=653&Qo>4240&Qo>4241&Qo>4242&Qo>4243&Qo>4244&Qo>4245&Qo>4246&Qo>4247" },
             { "reply": 8448, "quest": 655, "completes": 4235, "params": [[30, 4235]], "next": 8424, "criterion": "Qa=655&Qo>4224&Qo>4225&Qo>4226&Qo>4227&Qo>4228&Qo>4229&Qo>4230&Qo>4231&Qo>4232&Qo>4233&Qo>4234" },
-            { "reply": 7846 }
+            { "reply": 7846 },
+            { "reply": 7973, "next": 7974, "criterion": "Qa=635&Qo<3893", "quest": 635, "completes": 3893, "params": [[30, 3893]] }
           ]
         },
         {
@@ -70199,9 +70633,17 @@
         {
           "message": 8421,
           "choices": []
+        },
+        {
+          "message": 7974,
+          "choices": []
+        },
+        {
+          "message": 14846,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. «Frigost, una isla que no es como las demás» (655, Dofus pour les noobs «Frigost, une île pas comme les autres»): «¿Me das una guía turística?» (8447) starts it and she answers its step line 8423; the eleven map visits tick on entering them; once all are done the reply 8448 («¿Me das otra guía turística?», INFERRED as the reply that returns to her; the guide only says talk to her again) closes 4235 and she answers 8424. 06/12 (client text 8421, Dofus pour les noobs «Donjons et trouffions»): reply 8445 «What can you tell me about the dungeons?» starts 653 and, once the eight dungeon bosses are down, closes its last objective (4014) by the same reply; the hand-over line is not in the NPC's template, so the reply ends the talk."
+      "why": "As the official server says it, with no quest under way. «Frigost, una isla que no es como las demás» (655, Dofus pour les noobs «Frigost, une île pas comme les autres»): «¿Me das una guía turística?» (8447) starts it and she answers its step line 8423; the eleven map visits tick on entering them; once all are done the reply 8448 («¿Me das otra guía turística?», INFERRED as the reply that returns to her; the guide only says talk to her again) closes 4235 and she answers 8424. 06/12 (client text 8421, Dofus pour les noobs «Donjons et trouffions»): reply 8445 «What can you tell me about the dungeons?» starts 653 and, once the eight dungeon bosses are down, closes its last objective (4014) by the same reply; the hand-over line is not in the NPC's template, so the reply ends the talk. «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): «¿Tienes un nuevo asistente para Larry Tutthe?» (7973 -> 7974) ends the first talk. INFERRED: the wiring of replies to lines. 654 «Enemigos de estado»: «¿Es seguro el burgo?» (17401) starts it and her answer is the step's 14846 (the wanted posters at the militia building). Dofus pour les noobs («Ennemis d'état»)."
     },
   {
       "npc": 1996,
@@ -89076,7 +89518,8 @@
           "message": 8314,
           "choices": [
             { "reply": 35163, "quest": 1912, "beforeObjective": 13123, "next": 29310 },
-            { "reply": 8401, "next": 8351, "criterion": "Qa=604&PO>11273,0" }
+            { "reply": 8401, "next": 8351, "criterion": "Qa=604&PO>11273,0" },
+            { "reply": 8571, "next": 8522, "quest": 683, "criterion": "Qa=683&Qo<4465", "completes": 4465, "params": [[30, 4465]] }
           ]
         },
         {
@@ -89106,9 +89549,13 @@
         {
           "message": 8352,
           "choices": []
+        },
+        {
+          "message": 8522,
+          "choices": []
         }
       ],
-      "why": "'A Crystal-Clear Voice' (1912, 13123): Asselo at [-76,-71], 'Bring up her sister Kallishindri.' (Dofus pour les noobs, 'A Crystal-Clear Voice'): 35163 starts it, 29310-29312 are her sister's story and 35160 closes it. Reply order INFERRED from the message ids (the guide gives the story, not the replies). Her default line is 8314 (the sick-villager line 8219 needs a state the data does not give). 604 hand-over: 8401 -> 8351 -> 8400 -> 8352 (Dofus pour les noobs 'The Crystal Trance'). INFERRED order."
+      "why": "'A Crystal-Clear Voice' (1912, 13123): Asselo at [-76,-71], 'Bring up her sister Kallishindri.' (Dofus pour les noobs, 'A Crystal-Clear Voice'): 35163 starts it, 29310-29312 are her sister's story and 35160 closes it. Reply order INFERRED from the message ids (the guide gives the story, not the replies). Her default line is 8314 (the sick-villager line 8219 needs a state the data does not give). 604 hand-over: 8401 -> 8351 -> 8400 -> 8352 (Dofus pour les noobs 'The Crystal Trance'). INFERRED order. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8571 -> 8522 ends the talk objective 4465 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
     },
     {
       "npc": 1999,
@@ -90704,7 +91151,10 @@
             { "reply": 7862, "quest": 577, "completes": 3778, "params": [[30, 3778]], "criterion": "Qa=577&Qo>3780&Qo=3778", "next": 7849 },
             { "reply": 7846 },
             { "reply": 7912, "next": 7894, "criterion": "Qa=582&Qo>3815&Qo<3819" },
-            { "reply": 7914, "next": 7896, "quest": 582, "completesAll": [3821, 3822, 3823, 3824], "completes": 3824, "params": [[30, 3824]], "givesKamas": 50000, "criterion": "Qa=582&Qo>3818" }
+            { "reply": 7914, "next": 7896, "quest": 582, "completesAll": [3821, 3822, 3823, 3824], "completes": 3824, "params": [[30, 3824]], "givesKamas": 50000, "criterion": "Qa=582&Qo>3818" },
+            { "reply": 7974, "next": 7975, "criterion": "Qa=635&Qo>3893&Qo<3894", "quest": 635, "completes": 3894, "params": [[30, 3894]] },
+            { "reply": 7979, "next": 7981, "gives": 11388, "criterion": "Qa=635&Qo>3903&Qo<3904", "quest": 635, "completes": 3904, "params": [[30, 3904]] },
+            { "reply": 17527, "next": 14945, "criterion": "Qa=1287&Qo>7433&Qo<7436" }
           ]
         },
         {
@@ -90728,9 +91178,23 @@
         {
           "message": 7896,
           "choices": []
+        },
+        {
+          "message": 7975,
+          "choices": []
+        },
+        {
+          "message": 7981,
+          "choices": []
+        },
+        {
+          "message": 14945,
+          "choices": [
+            { "reply": 17528 }
+          ]
         }
       ],
-      "why": "Kristina Pielhova (the guide's Valy Domidat) in her workshop [-75,-38]: 577 «Pesca en aguas congeladas», «Parlez alors à Valy Domidat qui refusera d'aider Damar dans un premier temps» (7860 gives Damar's list, 7847 she refuses) and «Rapportez l'alliance de Damar à Valy Domidat» (7862 hands over the ring 11261, 7849). INFERRED order of the replies. «La fonte des glaces» (582): her need for a decorator (7894), the four prototypes to make (7895), the hand-over and 50,000 kamas (7896)."
+      "why": "Kristina Pielhova (the guide's Valy Domidat) in her workshop [-75,-38]: 577 «Pesca en aguas congeladas», «Parlez alors à Valy Domidat qui refusera d'aider Damar dans un premier temps» (7860 gives Damar's list, 7847 she refuses) and «Rapportez l'alliance de Damar à Valy Domidat» (7862 hands over the ring 11261, 7849). INFERRED order of the replies. «La fonte des glaces» (582): her need for a decorator (7894), the four prototypes to make (7895), the hand-over and 50,000 kamas (7896). «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): Valy Domidat's «Pedir un asistente para Larry Tutthe» (7974 -> 7975) and «Pedir una caja de herramientas» (7979 -> 7981, toolbox 11388). INFERRED: the wiring of replies to lines. Quest 1287 «Calde... ¡Ras!» (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): «Necesito su opinión de experta» (17527) -> 14945 (she just repaired the harbour pipe), «Seguir sus indicaciones» (17528). INFERRED: the wiring of replies to lines (the client gives lines and replies unlinked)."
     },
     {
       "npc": 4248,
@@ -93384,7 +93848,9 @@
         {
           "message": 19055,
           "choices": [
-            { "reply": 35777, "next": 29771, "quest": 1947, "afterObjective": 13567, "beforeObjective": 13568 }
+            { "reply": 35777, "next": 29771, "quest": 1947, "afterObjective": 13567, "beforeObjective": 13568 },
+            { "reply": 22743, "next": 19075, "quest": 1569, "afterObjective": 9074, "beforeObjective": 9075 },
+            { "reply": 22744, "next": 19078, "holds": 15671, "afterObjective": 9078, "beforeObjective": 9079, "gives": 15672, "givesCount": 1, "quest": 1569, "completes": 9079, "params": [[30, 9079]] }
           ]
         },
         {
@@ -93398,9 +93864,29 @@
           "choices": [
             { "reply": 35775, "quest": 1947 }
           ]
+        },
+        {
+          "message": 19075,
+          "choices": [
+            { "reply": 22742, "next": 19076, "quest": 1569, "afterObjective": 9074, "beforeObjective": 9075 }
+          ]
+        },
+        {
+          "message": 19076,
+          "choices": [
+            { "reply": 22741, "next": 19077, "quest": 1569, "completes": 9075, "params": [[30, 9075]] }
+          ]
+        },
+        {
+          "message": 19077,
+          "choices": []
+        },
+        {
+          "message": 19078,
+          "choices": []
         }
       ],
-      "why": "Ninae Charpe at [-84,-60] (1947, 13568): the krobes in the Silent Wrecks. INFERRED: the opening line 19055 and the reply order. Dofus pour les noobs («Krobe en bourg»)."
+      "why": "Ninae Charpe at [-84,-60] (1947, 13568): the krobes in the Silent Wrecks. INFERRED: the opening line 19055 and the reply order. Dofus pour les noobs («Krobe en bourg»). Quest 1569 «Grand corps malade» (Dofus pour les noobs («Grand corps malade»)): «Me he hecho una herida...» (22743) -> 19075 -> 22742 -> 19076 (she agrees for plants) -> 22741 -> 19077 (Albert will heal you) ends the talk objective; «Toma la planta aérea» (22744, Herbuss 15671) -> 19078 hands the inoculator 15672 (DPLN: «Vous obtenez un Inoculateur de Ninae Charpe»). INFERRED: the wiring of replies to lines."
     },
     {
       "npc": 4309,
@@ -97640,6 +98126,7 @@
       "map": 0,
       "opening": 17730,
       "openings": [
+        { "quest": 1699, "pending": 10619, "message": 22951 },
         { "quest": 1537, "pending": 8862, "message": 18900 }
       ],
       "lines": [
@@ -97680,9 +98167,40 @@
           "choices": [
             { "reply": 22552 }
           ]
+        },
+        {
+          "message": 22951,
+          "choices": [
+            { "reply": 27622, "next": 22952, "quest": 1699 }
+          ]
+        },
+        {
+          "message": 22952,
+          "names": true,
+          "choices": [
+            { "reply": 27621, "next": 22953, "quest": 1699 }
+          ]
+        },
+        {
+          "message": 22953,
+          "choices": [
+            { "reply": 27620, "next": 22954, "quest": 1699 }
+          ]
+        },
+        {
+          "message": 22954,
+          "choices": [
+            { "reply": 27619, "next": 22955, "quest": 1699 }
+          ]
+        },
+        {
+          "message": 22955,
+          "choices": [
+            { "reply": 27618, "quest": 1699, "completes": 10619, "params": [[30, 10619]] }
+          ]
         }
       ],
-      "why": "Rol Sterding's krosmoglob at the outpost camp [-1,-1], for «La dimensión desconocida» (1490; Dofus pour les noobs («La quatrième dimension»)): once the five crystals are measured, «Esperar» (21244) shows his line 17731, «Poner el datalejo en el krosmoglob» (21243) hands it over and he explains why Anutropía is the fourth dimension (17732); laughing heartily (21241) or not (21242) ends the quest and takes the datalejo. Lines of 1537 and 1699 at this krosmoglob are not written. «Mémoires d'outre-tombe» (1537; Dofus pour les noobs («Mémoires d'outre-tombe»)): the krosmoglob in the outpost [2,2]: 18900 «Has podido interrogar a los craneos», notes put in (22554 -> 18901), «tambien he podido hablar con el amo de los craneos» (22553) closes 8862 (18902)."
+      "why": "Rol Sterding's krosmoglob at the outpost camp [-1,-1], for «La dimensión desconocida» (1490; Dofus pour les noobs («La quatrième dimension»)): once the five crystals are measured, «Esperar» (21244) shows his line 17731, «Poner el datalejo en el krosmoglob» (21243) hands it over and he explains why Anutropía is the fourth dimension (17732); laughing heartily (21241) or not (21242) ends the quest and takes the datalejo. Lines of 1537 and 1699 at this krosmoglob are not written. «Mémoires d'outre-tombe» (1537; Dofus pour les noobs («Mémoires d'outre-tombe»)): the krosmoglob in the outpost [2,2]: 18900 «Has podido interrogar a los craneos», notes put in (22554 -> 18901), «tambien he podido hablar con el amo de los craneos» (22553) closes 8862 (18902). «Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): the Krosmoglob at the outpost [-1,-6]: Rol takes the player for someone else (22951-22952), asks for the coordinates (22953), asks about the unknown son (22954) and accepts that Domine stays discreet (22955, ends the quest). INFERRED reply order."
     },
     {
       "npc": 2536,
@@ -103904,7 +104422,9 @@
             { "reply": 79589, "next": 58200, "quest": 2530, "criterion": "Qo>19355&Qo<19356" },
             { "quest": 2530, "takesAll": [31612, 31613, 31614, 31615, 31616], "takesCount": 1, "reply": 79637, "next": 58230, "completes": 19358, "params": [[30, 19358]], "criterion": "Qo>19357&Qo<19358" },
             { "reply": 79922, "next": 58437, "quest": 2530, "criterion": "Qo>19358&Qo<19360&Qo<19376" },
-            { "reply": 80151, "next": 58591, "quest": 2530, "criterion": "Qo>19376&Qo<19360" }
+            { "reply": 80151, "next": 58591, "quest": 2530, "criterion": "Qo>19376&Qo<19360" },
+            { "reply": 79546, "next": 58260, "criterion": "Qa!2526&Qf=2515&PL>179" },
+            { "reply": 79875, "next": 58401, "quest": 2526, "criterion": "Qa=2526&Qo>19389&Qo<19390" }
           ]
         },
         {
@@ -104071,9 +104591,52 @@
         {
           "message": 58598,
           "choices": []
+        },
+        {
+          "message": 58260,
+          "choices": [
+            { "reply": 79670, "next": 58261 }
+          ]
+        },
+        {
+          "message": 58261,
+          "choices": [
+            { "reply": 79669, "next": 58262 }
+          ]
+        },
+        {
+          "message": 58262,
+          "choices": [
+            { "reply": 79668, "next": 58263 }
+          ]
+        },
+        {
+          "message": 58263,
+          "choices": [
+            { "reply": 79667, "next": 58264 }
+          ]
+        },
+        {
+          "message": 58264,
+          "choices": [
+            { "reply": 79666, "startsQuest": 2526, "params": [[34, 2526]] }
+          ]
+        },
+        {
+          "message": 58401,
+          "choices": [
+            { "reply": 79874, "next": 58402, "quest": 2526, "completes": 19390, "params": [[30, 19390]], "holds": 31664, "takes": 31664 }
+          ]
+        },
+        {
+          "message": 58402,
+          "names": true,
+          "choices": [
+            { "reply": 79873 }
+          ]
         }
       ],
-      "why": "Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired."
+      "why": "Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta Cataloghini (7657), outpost [0,18] (Dofus pour les noobs, «La proie des vérités» / «Quand on la cherche, on finit par tomber dessus»). 79579 «Hablar de los rarivoros» is offered once 2517's first objective is done and starts 2530 at its end (79580). After the five fights 79589 reports the common point and 79590 «Reconocer que a menudo hay que dar prioridad a la calidad...» closes 19356; 79637 hands over the five droppings (19358); 79922 asks after the analysis; once the Goddess has sent the player back (2517 19376) 80151 starts the results and 80152 closes 19360. Her lines of 2526 (not played yet) are not wired. Reply wiring INFERRED from the client's message order and the guide (the client holds no dialogue graph); only the first of the three variants of the behaviour exchange is wired. Marletta (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): 79546 asks about the Twelve's arrival and she shows a trap, 79666 «Ir a cazar furtivos» starts 2526 (step line 58264); 79875 reports and 79874 hands over the contract. Reply order INFERRED from the client's message order."
     },
     {
       "npc": 7717,
@@ -104653,7 +105216,8 @@
           "message": 8309,
           "choices": [
             { "reply": 8343, "next": 8310 },
-            { "reply": 17118, "next": 14627, "quest": 1318, "afterObjective": 7212, "beforeObjective": 7213 }
+            { "reply": 17118, "next": 14627, "quest": 1318, "afterObjective": 7212, "beforeObjective": 7213 },
+            { "reply": 8570, "next": 8521, "quest": 683, "criterion": "Qa=683&Qo<4464", "completes": 4464, "params": [[30, 4464]] }
           ]
         },
         {
@@ -104667,9 +105231,13 @@
           "choices": [
             { "reply": 17117 }
           ]
+        },
+        {
+          "message": 8521,
+          "choices": []
         }
       ],
-      "why": "Ertsevlis (Grobidet), village chief of El Pueblo Sepultado. «Descubre cuál es la secta activa» (7213): «¿Sabes algo sobre una secta activa en la región?» (17118) is answered with 14627, he denies it (Dofus pour les noobs «Mission Solution»). The other lines are the template's greeting (8309, 8343 -> 8310). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+      "why": "Ertsevlis (Grobidet), village chief of El Pueblo Sepultado. «Descubre cuál es la secta activa» (7213): «¿Sabes algo sobre una secta activa en la región?» (17118) is answered with 14627, he denies it (Dofus pour les noobs «Mission Solution»). The other lines are the template's greeting (8309, 8343 -> 8310). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224). Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8570 -> 8521 ends the talk objective 4464 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
     },
     {
       "npc": 2029,
@@ -118665,19 +119233,66 @@
       "npc": 1338,
       "map": 0,
       "opening": 7990,
+      "openings": [
+        { "criterion": "Qa=676&Qo>4162", "message": 8360 }
+      ],
       "lines": [
         {
           "message": 7990,
           "choices": [
-            { "reply": 8131, "next": 8140, "quest": 605, "completes": 4008, "params": [[30, 4008]], "takes": 11274, "criterion": "Qa=605&PO=11274" }
+            { "reply": 8131, "next": 8140, "quest": 605, "completes": 4008, "params": [[30, 4008]], "takes": 11274, "criterion": "Qa=605&PO=11274" },
+            { "reply": 8402, "next": 8353 },
+            { "reply": 8410, "next": 8360, "criterion": "Qa=676&Qo=4162", "holds": 11845, "quest": 676, "completes": 4162, "params": [[30, 4162]] }
           ]
         },
         {
           "message": 8140,
           "choices": []
+        },
+        {
+          "message": 8353,
+          "choices": [
+            { "reply": 8403, "next": 8355, "criterion": "PL<163" },
+            { "reply": 8404, "next": 8354, "criterion": "Qf=676" },
+            { "reply": 8406, "next": 8357, "startsQuest": 676, "params": [[34, 676]], "criterion": "PL>162&POE11563&Qa!676&Qf!676" }
+          ]
+        },
+        {
+          "message": 8354,
+          "choices": []
+        },
+        {
+          "message": 8355,
+          "choices": []
+        },
+        {
+          "message": 8356,
+          "choices": []
+        },
+        {
+          "message": 8357,
+          "choices": [
+            { "reply": 8407 }
+          ]
+        },
+        {
+          "message": 8360,
+          "choices": [
+            { "reply": 8411, "next": 8361, "criterion": "Qa=676&Qo>4162" }
+          ]
+        },
+        {
+          "message": 8361,
+          "choices": [
+            { "reply": 8413, "next": 8362, "completesAll": [4163, 4164, 4165, 4166, 4167, 4168, 4169], "quest": 676, "completes": 4169, "params": [[30, 4169]] }
+          ]
+        },
+        {
+          "message": 8362,
+          "choices": []
         }
       ],
-      "why": "«(Estaf-) Arte con nácar» (605): «Te regalo el broche de nácar.» (8131) gives Oynop the brooch (11274, taken, objective 4008) for 8140 (Dofus pour les noobs («Art nacre»): «Parlez à Oynop la sirène et offrez lui la broche en nacre»). Her greeting 7990 as the opening is INFERRED; the amulet lines (8353-8362) of her other quests are not authored here. «(Estaf-) Arte con nácar» (605): «Te regalo el broche de nácar.» (8131) gives Oynop the brooch (11274, taken, objective 4008) for 8140 (Dofus pour les noobs («Art nacre»): «Parlez à Oynop la sirène et offrez lui la broche en nacre»). Her greeting 7990 as the opening is INFERRED; the amulet lines (8353-8362) of her other quests are not authored here."
+      "why": "«(Estaf-) Arte con nácar» (605): «Te regalo el broche de nácar.» (8131) gives Oynop the brooch (11274, taken, objective 4008) for 8140 (Dofus pour les noobs («Art nacre»): «Parlez à Oynop la sirène et offrez lui la broche en nacre»). Her greeting 7990 as the opening is INFERRED; the amulet lines (8353-8362) of her other quests are not authored here. «(Estaf-) Arte con nácar» (605): «Te regalo el broche de nácar.» (8131) gives Oynop the brooch (11274, taken, objective 4008) for 8140 (Dofus pour les noobs («Art nacre»): «Parlez à Oynop la sirène et offrez lui la broche en nacre»). Her greeting 7990 as the opening is INFERRED; the amulet lines (8353-8362) of her other quests are not authored here. «Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): «Show the amulet» (8406 -> 8357) starts it with the Ellie's Mental Amulet worn (PL>162&POE11563, the quest's own criterion); 8403 (level too low) and 8404 (already done) answer with 8355/8354. INFERRED: which of the four «Show the amulet» replies (8403-8406) answers which state. Step 3 opens on 8360 (the missing resources), «Hand over the resources» (8411 -> 8361) and «Transform the amulet» (8413 -> 8362) hand over the seven items."
     },
     {
       "npc": 1325,
@@ -121918,6 +122533,1029 @@
         }
       ],
       "why": "Maniacal Squirrel at the chocolate floating island [-1,-3]: «Thanks to the squirrels' work, the Fleaster Chocolate Factory is at the cutting edge...» (33738, 1135582) asks for 10 Paper Wrappers (14830); replies 41067 (go and collect) starts 2061 and 41068 (give them) hands the ten items over; 33739 (784883) is the line once it is done (a repeatable daily quest). Dofus pour les noobs «La manie du recyclage» (2061). Reply-to-line pairing INFERRED from the texts."
+    },
+    {
+      "npc": 3092,
+      "map": 163317762,
+      "opening": 22935,
+      "lines": [
+        {
+          "message": 22935,
+          "choices": [
+            { "reply": 27606, "next": 22936 }
+          ]
+        },
+        {
+          "message": 22936,
+          "choices": [
+            { "reply": 27605, "next": 22938 }
+          ]
+        },
+        {
+          "message": 22938,
+          "choices": [
+            { "reply": 27604, "next": 22939 }
+          ]
+        },
+        {
+          "message": 22939,
+          "choices": [
+            { "reply": 27602, "next": 22940 }
+          ]
+        },
+        {
+          "message": 22940,
+          "choices": [
+            { "reply": 27608, "next": 22941 }
+          ]
+        },
+        {
+          "message": 22941,
+          "choices": [
+            { "reply": 27607, "next": 22937 }
+          ]
+        },
+        {
+          "message": 22937,
+          "choices": [
+            { "reply": 27616, "next": 22944 }
+          ]
+        },
+        {
+          "message": 22944,
+          "choices": [
+            { "reply": 27883, "next": 22942 }
+          ]
+        },
+        {
+          "message": 22942,
+          "choices": [
+            { "reply": 27882, "next": 22943 }
+          ]
+        },
+        {
+          "message": 22943,
+          "choices": [
+            { "reply": 27603, "next": 22945 }
+          ]
+        },
+        {
+          "message": 22945,
+          "choices": [
+            { "reply": 27615, "next": 22946 }
+          ]
+        },
+        {
+          "message": 22946,
+          "choices": [
+            { "reply": 27612, "next": 22947 }
+          ]
+        },
+        {
+          "message": 22947,
+          "choices": [
+            { "reply": 27614, "next": 22948 }
+          ]
+        },
+        {
+          "message": 22948,
+          "choices": [
+            { "reply": 27611, "next": 22949 }
+          ]
+        },
+        {
+          "message": 22949,
+          "choices": [
+            { "reply": 27610, "next": 22950 }
+          ]
+        },
+        {
+          "message": 22950,
+          "choices": [
+            { "reply": 27609 }
+          ]
+        }
+      ],
+      "why": "«Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her. «Sanctuaires de famille» (1699; Dofus pour les noobs «Sanctuaires de famille»): Domine, the unknown son (really a daughter), in the annex room after the guardian: she offers a drink and tells the secret (22935-22950). The reply order is INFERRED from the message order; the talk objective 10618 closes on greeting her."
+    },
+    {
+      "npc": 2632,
+      "map": 0,
+      "opening": 19027,
+      "openings": [
+        { "quest": 1569, "pending": 9074, "message": 19019 }
+      ],
+      "lines": [
+        {
+          "message": 19027,
+          "choices": [
+            { "reply": 22668, "next": 19024 },
+            { "reply": 22672, "next": 19028, "criterion": "PL>179&Qa!1569&Qf!1569" },
+            { "reply": 22678, "next": 19034, "afterObjective": 9080, "beforeObjective": 9081, "quest": 1569, "completes": 9081, "params": [[30, 9081]] }
+          ]
+        },
+        {
+          "message": 19024,
+          "choices": [
+            { "reply": 22667, "next": 19025 }
+          ]
+        },
+        {
+          "message": 19025,
+          "choices": []
+        },
+        {
+          "message": 19028,
+          "choices": [
+            { "reply": 22671, "startsQuest": 1569, "params": [[34, 1569]] }
+          ]
+        },
+        {
+          "message": 19019,
+          "choices": [
+            { "reply": 22663, "next": 19029, "afterObjective": 9073, "beforeObjective": 9074, "quest": 1569, "completes": 9074, "params": [[30, 9074]] }
+          ]
+        },
+        {
+          "message": 19029,
+          "choices": []
+        },
+        {
+          "message": 19034,
+          "choices": []
+        }
+      ],
+      "why": "Captain Pol Guatson at the Peñón de los Albatroces for «Grand corps malade» (1569, Dofus pour les noobs («Grand corps malade»)): he proposes the clean-up (19028, «Vale.» 22671 starts the quest), sends the wounded player to Ninae Charpe (19019 -> 19029) and congratulates on the success (22678 -> 19034). His ambient line 19027 stays the opening with the mayor's chat (19024/19025). INFERRED: the wiring of the replies to the lines (the client gives lines and replies unlinked)."
+    },
+    {
+      "npc": 2641,
+      "map": 0,
+      "opening": 19031,
+      "lines": [
+        {
+          "message": 19031,
+          "choices": [
+            { "reply": 22676, "next": 19032 },
+            { "reply": 22677, "next": 19033, "holds": 15672, "afterObjective": 9079, "beforeObjective": 9080, "quest": 1569, "completes": 9080, "params": [[30, 9080]] }
+          ]
+        },
+        {
+          "message": 19032,
+          "choices": []
+        },
+        {
+          "message": 19033,
+          "choices": []
+        }
+      ],
+      "why": "Disney Jolt in the Belly of the Whale's fourth room for «Grand corps malade» (1569, Dofus pour les noobs («Grand corps malade»)): «Donnez l'inoculateur de Ninae Charpe à Disnez Loth»: 22677 hands the inoculator 15672 (19033). 22676 -> 19032 is his ambient chat. INFERRED: the wiring."
+    },
+    {
+      "npc": 1370,
+      "map": 0,
+      "opening": 8308,
+      "lines": [
+        {
+          "message": 8308,
+          "choices": [
+            { "reply": 8569, "next": 8520, "quest": 683, "criterion": "Qa=683&Qo<4463", "completes": 4463, "params": [[30, 4463]] }
+          ]
+        },
+        {
+          "message": 8520,
+          "choices": []
+        }
+      ],
+      "why": "Ambient line 8308 of the NPC kept as its opening. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8569 -> 8520 ends the talk objective 4463 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
+    },
+    {
+      "npc": 1373,
+      "map": 0,
+      "opening": 8238,
+      "lines": [
+        {
+          "message": 8238,
+          "choices": [
+            { "reply": 8573, "next": 8524, "quest": 683, "criterion": "Qa=683&Qo<4467", "completes": 4467, "params": [[30, 4467]] }
+          ]
+        },
+        {
+          "message": 8524,
+          "choices": []
+        }
+      ],
+      "why": "Ambient line 8238 of the NPC kept as its opening. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8573 -> 8524 ends the talk objective 4467 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
+    },
+    {
+      "npc": 1374,
+      "map": 0,
+      "opening": 8318,
+      "lines": [
+        {
+          "message": 8318,
+          "choices": [
+            { "reply": 8574, "next": 8525, "quest": 683, "criterion": "Qa=683&Qo<4468", "completes": 4468, "params": [[30, 4468]] }
+          ]
+        },
+        {
+          "message": 8525,
+          "choices": []
+        }
+      ],
+      "why": "Ambient line 8318 of the NPC kept as its opening. Quest 683 «Gaby Yarnhoygan est fou» (Dofus pour les noobs («Mer il et foux !»)): the opinion reply 8574 -> 8525 ends the talk objective 4468 (the player asks about the Taridosmil doll). INFERRED: the wiring of reply to line (the client gives lines and replies unlinked)."
+    },
+    {
+      "npc": 1406,
+      "map": 0,
+      "opening": 8514,
+      "openings": [
+        { "quest": 683, "pending": 4469, "message": 8515 },
+        { "criterion": "Qf=683", "message": 8517 }
+      ],
+      "lines": [
+        {
+          "message": 8514,
+          "choices": [
+            { "reply": 8565, "startsQuest": 683, "params": [[34, 683]], "criterion": "PL>149&Sc=702&Qa!683&Qf!683" }
+          ]
+        },
+        {
+          "message": 8515,
+          "choices": [
+            { "reply": 8566, "next": 8516, "quest": 683, "criterion": "Qa=683&Qo>4461&Qo>4462&Qo>4463&Qo>4464&Qo>4465&Qo>4466&Qo>4467&Qo>4468&Qo<4469", "completes": 4469, "params": [[30, 4469]] }
+          ]
+        },
+        {
+          "message": 8516,
+          "choices": []
+        },
+        {
+          "message": 8517,
+          "choices": []
+        }
+      ],
+      "why": "Gaby Yarnhoygan, Buried Village [-74,-73], for «Mer il et foux» (683, Dofus pour les noobs («Mer il et foux !»)): 8514 asks to poll the villagers (8565 «Vale.» starts the quest), 8515 is his line while the opinions are being gathered, 8566 «Darle la opinión de la gente del pueblo» hands them in once the eight talks are ticked (8516: he decides to buy the doll), 8517 after the quest. INFERRED: the wiring of replies to lines."
+    },
+    {
+      "npc": 1324,
+      "map": 0,
+      "opening": 7977,
+      "lines": [
+        {
+          "message": 7977,
+          "choices": [
+            { "reply": 7976, "next": 7978, "gives": 11387, "criterion": "Qa=635&Qo>3895&Qo<3896", "quest": 635, "completes": 3896, "params": [[30, 3896]] }
+          ]
+        },
+        {
+          "message": 7978,
+          "choices": []
+        }
+      ],
+      "why": "Tomas the Cafe (Gaston) at his pipes [-67,-59] for «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): «Te han mutado a Las Lágrimas de Uronigrido» (7976 -> 7978) makes him follow (follower item 11387). His grumble 7977 is the opening. INFERRED: the wiring of replies to lines. Tomas the Cafe (Gaston) at his pipes [-67,-59] for «A Practical Joke?» (635,Dofus pour les noobs (Une blague vaseuse ?)): «Te han mutado a Las Lágrimas de Uronigrido» (7976 -> 7978) makes him follow (follower item 11387). His grumble 7977 is the opening. INFERRED: the wiring of replies to lines."
+    },
+    {
+      "npc": 3691,
+      "map": 0,
+      "opening": 26510,
+      "lines": [
+        {
+          "message": 26510,
+          "choices": [
+            { "reply": 31828, "next": 26511 }
+          ]
+        },
+        {
+          "message": 26511,
+          "choices": [
+            { "reply": 31829, "next": 26512 }
+          ]
+        },
+        {
+          "message": 26512,
+          "choices": [
+            { "reply": 31830, "startsQuest": 1835, "params": [[34, 1835]] }
+          ]
+        }
+      ],
+      "why": "1835 giver at [5,-70]: «Tranquilizarlo» (31828) / «Seguir escuchando» (31829) / «Irte en busca del espíritu de la naturaleza» (31830) starts the quest; the guide: the quest starts with Christopher. Dofus pour les noobs («Saharach, territoire verdoyant ?»)"
+    },
+    {
+      "npc": 3692,
+      "map": 0,
+      "opening": 26509,
+      "openings": [
+        { "criterion": "Qf!1811", "message": 26519 },
+        { "criterion": "Qa=1835&Qo>12133&Qo<12135", "message": 26515 }
+      ],
+      "lines": [
+        {
+          "message": 26519,
+          "choices": [
+            { "reply": 31839 }
+          ]
+        },
+        {
+          "message": 26509,
+          "choices": [
+            { "reply": 31831, "next": 26513, "criterion": "Qa=1835&Qo<12133", "quest": 1835, "completes": 12133, "params": [[30, 12133]] },
+            { "reply": 31847, "next": 26526, "criterion": "Qa=1835&Qo>12140&Qo<12139", "quest": 1835, "completes": 12139, "params": [[30, 12139]] },
+            { "reply": 31849, "next": 26527, "criterion": "Qa=1835&Qo>12142&Qo<12143", "quest": 1835, "completes": 12143, "params": [[30, 12143]] },
+            { "reply": 31851 }
+          ]
+        },
+        {
+          "message": 26513,
+          "choices": [
+            { "reply": 31833, "next": 26514 }
+          ]
+        },
+        {
+          "message": 26514,
+          "choices": [
+            { "reply": 31832, "next": 26515 }
+          ]
+        },
+        {
+          "message": 26515,
+          "choices": [
+            { "reply": 31834, "criterion": "Qa=1835&Qo<12135" },
+            { "reply": 31835, "next": 26516, "quest": 1835, "completes": 12135, "params": [[30, 12135]] },
+            { "reply": 31851 }
+          ]
+        },
+        {
+          "message": 26516,
+          "choices": [
+            { "reply": 31836, "next": 26517 }
+          ]
+        },
+        {
+          "message": 26517,
+          "choices": [
+            { "reply": 31837, "next": 26518 }
+          ]
+        },
+        {
+          "message": 26518,
+          "choices": [
+            { "reply": 31838 }
+          ]
+        },
+        {
+          "message": 26526,
+          "choices": [
+            { "reply": 31848, "next": 26679 }
+          ]
+        },
+        {
+          "message": 26679,
+          "choices": [
+            { "reply": 32030, "next": 26680 }
+          ]
+        },
+        {
+          "message": 26680,
+          "choices": [
+            { "reply": 32031 }
+          ]
+        },
+        {
+          "message": 26527,
+          "choices": [
+            { "reply": 32033, "next": 26681 }
+          ]
+        },
+        {
+          "message": 26681,
+          "choices": []
+        }
+      ],
+      "why": "1835 Pikipak at [5,-69]: before 1811 he only says «¡Pikikikik!» (26519); «Disculparte» (31831) ticks 12133; the 20 salace leaves (31835), the historical document (31847, after Sylvester shows it) and the seeds (31849) are handed by their replies; the pairing of lines and replies is read from the texts. Dofus pour les noobs («Saharach, territoire verdoyant ?»)"
+    },
+    {
+      "npc": 3693,
+      "map": 0,
+      "opening": 26520,
+      "lines": [
+        {
+          "message": 26520,
+          "choices": [
+            { "reply": 31840, "next": 26521 },
+            { "reply": 31844, "next": 26524, "criterion": "Qa=1835&Qo>12138&Qo<12140&PO=18560" },
+            { "reply": 31852 }
+          ]
+        },
+        {
+          "message": 26521,
+          "choices": [
+            { "reply": 31841, "next": 26522 }
+          ]
+        },
+        {
+          "message": 26522,
+          "choices": [
+            { "reply": 31842, "next": 26523 }
+          ]
+        },
+        {
+          "message": 26523,
+          "choices": [
+            { "reply": 31843 }
+          ]
+        },
+        {
+          "message": 26524,
+          "choices": [
+            { "reply": 31845, "next": 26525 }
+          ]
+        },
+        {
+          "message": 26525,
+          "choices": [
+            { "reply": 31846, "criterion": "Qa=1835&Qo<12140", "quest": 1835, "completes": 12140, "params": [[30, 12140]] }
+          ]
+        }
+      ],
+      "why": "1835 Sylvester at [6,-70]: «Saluer et demander la raison de sa présence» (31840), then the document (31844) once the fight in the greenhouse is won. Dofus pour les noobs («Saharach, territoire verdoyant ?»)"
+    },
+    {
+      "npc": 7735,
+      "map": 234619137,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79834, "next": 58653, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526001, "beforeElement": -2526001, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58653,
+          "choices": [
+            { "reply": 80239, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80240, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 234619649,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79835, "next": 58654, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526002, "beforeElement": -2526002, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58654,
+          "choices": [
+            { "reply": 80241, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80242, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 234620161,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79836, "next": 58655, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526003, "beforeElement": -2526003, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58655,
+          "choices": [
+            { "reply": 80243, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80244, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 234620162,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79837, "next": 58656, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526004, "beforeElement": -2526004, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58656,
+          "choices": [
+            { "reply": 80245, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80246, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 235146240,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79838, "next": 58657, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526005, "beforeElement": -2526005, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58657,
+          "choices": [
+            { "reply": 80247, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80248, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 235145985,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79839, "next": 58658, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526006, "beforeElement": -2526006, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58658,
+          "choices": [
+            { "reply": 80249, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80250, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 235146497,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79840, "next": 58659, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526007, "beforeElement": -2526007, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58659,
+          "choices": [
+            { "reply": 80251, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80252, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 235147009,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79841, "next": 58660, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526008, "beforeElement": -2526008, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58660,
+          "choices": [
+            { "reply": 80253, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80254, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7735,
+      "map": 235147010,
+      "opening": 58375,
+      "lines": [
+        {
+          "message": 58375,
+          "choices": [
+            { "reply": 79842, "next": 58661, "quest": 2526, "criterion": "Qa=2526&Qo<19385", "marks": -2526009, "beforeElement": -2526009, "gives": 31656 }
+          ]
+        },
+        {
+          "message": 58661,
+          "choices": [
+            { "reply": 80255, "marksBelow": [-2526009, -2526001, 5], "leaves": true },
+            { "reply": 80256, "marksReached": [-2526009, -2526001, 5], "quest": 2526, "completes": 19385, "params": [[30, 19385]], "leaves": true }
+          ]
+        }
+      ],
+      "why": "Oddnivore Trap at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED. Oddnivore Trap at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «examinez le Piège à zarbivore pour le désamorcer». Reply 79834+n disarms it and hands the Disarmed Oddnivore Trap (31656); each of the 10 client variants is paired with its own follow-up (80239+2n «look for more traps», 80240+2n «last trap», offered once five are disarmed). Pairing of variants to maps INFERRED."
+    },
+    {
+      "npc": 7745,
+      "map": 235147526,
+      "opening": 58440,
+      "lines": [
+        {
+          "message": 58440,
+          "choices": [
+            { "reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526201, "beforeElement": -2526201, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
+            { "reply": 80262, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526201, "beforeElement": -2526201, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
+          ]
+        }
+      ],
+      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+    },
+    {
+      "npc": 7746,
+      "map": 235147526,
+      "opening": 58439,
+      "lines": [
+        {
+          "message": 58439,
+          "choices": [
+            { "reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526202, "beforeElement": -2526202, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
+            { "reply": 80260, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526202, "beforeElement": -2526202, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
+          ]
+        }
+      ],
+      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+    },
+    {
+      "npc": 7747,
+      "map": 235147526,
+      "opening": 58438,
+      "lines": [
+        {
+          "message": 58438,
+          "choices": [
+            { "reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526203, "beforeElement": -2526203, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
+            { "reply": 80261, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526203, "beforeElement": -2526203, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
+          ]
+        }
+      ],
+      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+    },
+    {
+      "npc": 7748,
+      "map": 235147526,
+      "opening": 58441,
+      "lines": [
+        {
+          "message": 58441,
+          "choices": [
+            { "reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526204, "beforeElement": -2526204, "marksBelow": [-2526204, -2526201, 3], "leaves": true },
+            { "reply": 80259, "quest": 2526, "criterion": "Qa=2526&Qo>19388&Qo<19389", "marks": -2526204, "beforeElement": -2526204, "marksReached": [-2526204, -2526201, 3], "completes": 19389, "params": [[30, 19389]], "teleport": 235145986 }
+          ]
+        }
+      ],
+      "why": "Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Captive of the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «libérez-les tous de leurs cages»; the fourth one freed closes 19389 and takes the character back out of the lair (the exit is INFERRED: the guide only says to return to Marletta). Fix: the fourth freed captive takes the character out of the lair by a plain teleport to the entry map [4,10] (teleportBack is the dream well's return); marks renumbered."
+    },
+    {
+      "npc": 7734,
+      "map": 235145985,
+      "opening": 58376,
+      "lines": [
+        {
+          "message": 58376,
+          "choices": [
+            { "reply": 79858, "next": 58387, "quest": 2526, "completes": 19386, "params": [[30, 19386]], "criterion": "Qa=2526&Qo>19385&Qo<19386", "leaves": true }
+          ]
+        },
+        {
+          "message": 58387,
+          "choices": [
+            { "reply": 79859 }
+          ]
+        }
+      ],
+      "why": "Wary Poacher at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): he looks for the trap, then leaves; the character follows him north-west (79859, the fixed pick). Wary Poacher at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): he looks for the trap, then leaves; the character follows him north-west (79859, the fixed pick)."
+    },
+    {
+      "npc": 7734,
+      "map": 235145986,
+      "opening": 58403,
+      "lines": [
+        {
+          "message": 58403,
+          "choices": [
+            { "reply": 79876, "quest": 2526, "completes": 19387, "params": [[30, 19387]], "teleport": 235147526 }
+          ]
+        }
+      ],
+      "why": "Wary Poacher at [4,10] pushing into the thicket (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): following him takes the character into the poachers' lair. Wary Poacher at [4,10] pushing into the thicket (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): following him takes the character into the poachers' lair."
+    },
+    {
+      "npc": 7734,
+      "map": 235147526,
+      "opening": 58386,
+      "lines": [
+        {
+          "message": 58386,
+          "choices": []
+        }
+      ],
+      "why": "Wary Poacher in the lair: his line to the boss (58386). Wary Poacher in the lair: his line to the boss (58386)."
+    },
+    {
+      "npc": 7744,
+      "map": 235147526,
+      "opening": 58397,
+      "lines": [
+        {
+          "message": 58397,
+          "choices": [
+            { "reply": 79942, "next": 58451 }
+          ]
+        },
+        {
+          "message": 58451,
+          "choices": [
+            { "reply": 79941 }
+          ]
+        }
+      ],
+      "why": "Poachers' Leader (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Parlez au Chef des braconniers qui vous repère tout de suite et rouspète son acolyte», then he attacks (reply 79941 starts the fight). Only the first variant of the exchange (58400/58452) is wired. Poachers' Leader (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Parlez au Chef des braconniers qui vous repère tout de suite et rouspète son acolyte», then he attacks (reply 79941 starts the fight). Only the first variant of the exchange (58400/58452) is wired."
+    },
+    {
+      "npc": 4491,
+      "map": 0,
+      "opening": 31800,
+      "lines": [
+        {
+          "message": 31800,
+          "choices": [
+            { "reply": 38461, "next": 31801 },
+            { "reply": 38470, "next": 31810, "quest": 2010, "afterObjective": 14263, "beforeObjective": 14264, "completes": 14264, "params": [[30, 14264]] },
+            { "reply": 38527, "next": 31840, "quest": 2010, "afterObjective": 14266, "beforeObjective": 14265 }
+          ]
+        },
+        {
+          "message": 31801,
+          "choices": [
+            { "reply": 38459, "next": 31802 }
+          ]
+        },
+        {
+          "message": 31802,
+          "choices": [
+            { "reply": 38459, "next": 31803 }
+          ]
+        },
+        {
+          "message": 31803,
+          "choices": [
+            { "reply": 38458, "next": 31804, "startsQuest": 2010, "params": [[34, 2010]], "criterion": "Qf=624&PL>49&Sc=702&Qa!2010&Qf!2010" }
+          ]
+        },
+        {
+          "message": 31804,
+          "choices": [
+            { "reply": 38462, "next": 31805 }
+          ]
+        },
+        {
+          "message": 31805,
+          "choices": [
+            { "reply": 38463, "next": 31806 }
+          ]
+        },
+        {
+          "message": 31806,
+          "choices": []
+        },
+        {
+          "message": 31810,
+          "choices": [
+            { "reply": 38469, "next": 31811 },
+            { "reply": 38468 }
+          ]
+        },
+        {
+          "message": 31811,
+          "choices": []
+        },
+        {
+          "message": 31840,
+          "choices": [
+            { "reply": 38526, "next": 31841, "quest": 2010, "completes": 14265, "params": [[30, 14265]], "afterObjective": 14266, "beforeObjective": 14265 }
+          ]
+        },
+        {
+          "message": 31841,
+          "choices": [
+            { "reply": 38524 }
+          ]
+        }
+      ],
+      "why": "Jemor Monte (Hierrofrio gate) for «Llama, amigo y entra» (2010, Dofus pour les noobs («Frappez, ami, et entrez»)): the explanation (31800 -> 31801 -> 31802 -> 31803), «Yo podria ayudarte» (38458) starts the quest and its step line 31804; «He intentado abrir la puerta» (38470 -> 31810) ends the talk objective 14264; «He podido abrir la puerta» (38527 -> 31840) and the jar (38526 -> 31841) end the quest. INFERRED: the wiring of replies to lines (the client gives lines and replies unlinked)."
+    },
+    {
+      "npc": 4509,
+      "map": 0,
+      "opening": 31816,
+      "openings": [
+        { "quest": 2010, "pending": 14259, "message": 31818 },
+        { "quest": 2010, "pending": 14260, "message": 31817 }
+      ],
+      "lines": [
+        {
+          "message": 31816,
+          "choices": []
+        },
+        {
+          "message": 31818,
+          "choices": [
+            { "reply": 38473, "next": 31819 }
+          ]
+        },
+        {
+          "message": 31819,
+          "choices": [
+            { "reply": 38472, "next": 31820 }
+          ]
+        },
+        {
+          "message": 31820,
+          "choices": [
+            { "reply": 38478, "next": 31821 }
+          ]
+        },
+        {
+          "message": 31821,
+          "choices": [
+            { "reply": 38477, "next": 31822 }
+          ]
+        },
+        {
+          "message": 31822,
+          "choices": [
+            { "reply": 38474, "quest": 2010, "afterObjective": 14258, "beforeObjective": 14259 }
+          ]
+        },
+        {
+          "message": 31817,
+          "choices": [
+            { "reply": 38471 }
+          ]
+        }
+      ],
+      "why": "Rompehielos taponano on [-70,-69] for «Llama, amigo y entra» (2010, Dofus pour les noobs («Frappez, ami, et entrez»)): the talk 31818 -> ... -> 31822, «Mostrarle que eres un terror absoluto» (38474) starts the fight (npc_fights); after it 31817 sends the player to the tavern. INFERRED: the wiring of replies to lines."
+    },
+    {
+      "npc": 4504,
+      "map": 0,
+      "opening": 31824,
+      "openings": [
+        { "quest": 2010, "pending": 14261, "message": 31825 },
+        { "quest": 2010, "pending": 14262, "message": 31825 }
+      ],
+      "lines": [
+        {
+          "message": 31824,
+          "choices": [
+            { "reply": 38492 }
+          ]
+        },
+        {
+          "message": 31825,
+          "choices": [
+            { "reply": 38491, "next": 31826 }
+          ]
+        },
+        {
+          "message": 31826,
+          "choices": [
+            { "reply": 38489, "next": 31827 },
+            { "reply": 38490 },
+            { "reply": 38480 }
+          ]
+        },
+        {
+          "message": 31827,
+          "choices": [
+            { "reply": 38481 },
+            { "reply": 38482 },
+            { "reply": 38483 },
+            { "reply": 38484 },
+            { "reply": 38485 },
+            { "reply": 38486, "next": 31828, "buyPrice": 1000 },
+            { "reply": 38487 },
+            { "reply": 38488 }
+          ]
+        },
+        {
+          "message": 31828,
+          "choices": [
+            { "reply": 38504, "next": 31829 }
+          ]
+        },
+        {
+          "message": 31829,
+          "choices": [
+            { "reply": 38494 },
+            { "reply": 38495 },
+            { "reply": 38498, "next": 31830, "buyPrice": 1000 },
+            { "reply": 38499 },
+            { "reply": 38500 },
+            { "reply": 38501 },
+            { "reply": 38502 },
+            { "reply": 38503 }
+          ]
+        },
+        {
+          "message": 31830,
+          "choices": [
+            { "reply": 38496, "next": 31831, "quest": 2010, "afterObjective": 14261, "beforeObjective": 14262 }
+          ]
+        },
+        {
+          "message": 31831,
+          "choices": []
+        }
+      ],
+      "why": "Lambik, innkeeper of the Barco ebrio, for «Llama, amigo y entra» (2010, Dofus pour les noobs («Frappez, ami, et entrez»)): the two rounds, «De la Morve Subite» (38486) then «De la Chauffe» (38498), as the walkthrough names them; the other drinks end the talk with nothing served. Each served round charges 1000 kamas (buyPrice with no item; the client's «No tienes suficientes kamas» when short). INFERRED: the price (the guide only says «des kamas», 759747 «un paquet de kamas») and the reply-to-line wiring; reply 38496 (Le remercier et prendre la chope) hands over the Jarra de la amistad. His ambient line 31824 stays the opening."
+    },
+    {
+      "npc": 1290,
+      "map": 56885760,
+      "opening": 14946,
+      "lines": [
+        {
+          "message": 14946,
+          "choices": []
+        }
+      ],
+      "why": "Kristina Pielhova at the sabotaged pipes [-59,-71] for «Calde... ¡Ras!» (1287, Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): 14946, the pipe was sabotaged; ask Aurora Boreal."
+    },
+    {
+      "npc": 1997,
+      "map": 0,
+      "opening": 14818,
+      "lines": [
+        {
+          "message": 14818,
+          "choices": [
+            { "reply": 17530, "next": 14948, "criterion": "Qa=1287&Qo>7438&Qo<7441" }
+          ]
+        },
+        {
+          "message": 14948,
+          "choices": []
+        }
+      ],
+      "why": "Otto Ktono for «Calde... ¡Ras!» (1287, Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): the question about suspicious movements (17530 -> 14948, the Voila magazine hint). INFERRED: the wiring."
+    },
+    {
+      "npc": 1998,
+      "map": 0,
+      "opening": 14951,
+      "openings": [
+        { "criterion": "Qa=1287&Qo>7442&Qo<7443", "message": 14955 }
+      ],
+      "lines": [
+        {
+          "message": 14951,
+          "choices": [
+            { "reply": 17533, "next": 14952 }
+          ]
+        },
+        {
+          "message": 14952,
+          "choices": [
+            { "reply": 17536, "quest": 1287, "afterObjective": 7441, "beforeObjective": 7442 },
+            { "reply": 17535 }
+          ]
+        },
+        {
+          "message": 14955,
+          "choices": [
+            { "reply": 17543, "next": 14956, "quest": 1287, "completes": 7443, "params": [[30, 7443]] }
+          ]
+        },
+        {
+          "message": 14956,
+          "choices": []
+        }
+      ],
+      "why": "Dolores Kimal for «Calde... ¡Ras!» (1287, Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): the accusation (17533 -> 14952), «Obligarla a hablar por la fuerza» (17536) starts the fight, «Exijo que me expliques...» (17543) ends the quest after it. INFERRED: the wiring. The post-fight opening is gated on the objectives (7442 ticked, 7443 not), not on pending, which also matched before the fight."
     }
   ]
 }

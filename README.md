@@ -624,7 +624,7 @@ played through.
 
 | Area | Played | Quests |
 |---|:---|:---:|
-| Frigost Island | `█████░░░░░` **52%** | 119/228 |
+| Frigost Island | `██████░░░░` **56%** | 127/228 |
 | World Quests | `█████░░░░░` **54%** | 79/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
@@ -640,10 +640,10 @@ played through.
 | Sidimote | `██████████` **100%** | 24/24 |
 | Wabbit Islands | `██████████` **100%** | 23/23 |
 | Vigilantes | `██████████` **100%** | 21/21 |
-| Ohwymi | `██████░░░░` **56%** | 20/36 |
+| Ohwymi | `██████░░░░` **58%** | 21/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
-| Archipelago of Vulkania | `██░░░░░░░░` **25%** | 15/60 |
+| Archipelago of Vulkania | `███░░░░░░░` **27%** | 16/60 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Bonta Alignment | `█░░░░░░░░░` **10%** | 11/115 |
@@ -659,12 +659,12 @@ played through.
 | Fleaster Island | `███░░░░░░░` **31%** | 5/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
 | Almanax | `░░░░░░░░░░` **1%** | 4/390 |
-| Ecaflipus | `█░░░░░░░░░` **8%** | 2/24 |
+| Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
-| **All quests** | **42.7%** | **843/1976** |
+| **All quests** | **43.2%** | **854/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

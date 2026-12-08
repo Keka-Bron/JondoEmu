@@ -28,6 +28,12 @@
     {
       "monster": 5842, "spell": 14410, "grade": 1,
       "why": "The Osamodas invocation of «Tiempo de secretos» (2083) is a Mastermind: its starting spell Espíritus Bestiales (14301) draws a hidden code of four elements (14302, states 1371-1386) and answers each elemental hit with white or black circles (14305, 14304 and its kin). Maestro del Espíritu Aéreo (air), 2 AP, 10 damage, is one of the four keys. «Vous obtenez quatre sorts élémentaires» (Dofus pour les noobs, «Le temps des secrets»)."
+    },
+    {
+      "monster": 2911,
+      "spell": 5260,
+      "grade": 1,
+      "why": "«En passant la grille vous et vous seul obtenez un nouveau sort: Sortilège d'Albert Paisse qui servira pour le combat contre la Bête. Il faudra lancer le sort sur La Bête avant de tuer celle-ci sans quoi toute votre team sera OS» (Dofus pour les noobs («Les monologues du vaccin»)). The spell (5260, Sortilegio de Albert Pess, a blessing: «Combat(s) restant(s): 1») is lent for the fight against La Bestia. INFERRED: lent to each character of the fight rather than handed out when the grille is passed."
     }
   ]
 }

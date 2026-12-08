@@ -16383,6 +16383,284 @@
    "kind": "order",
    "anyOrder": true,
    "why": "«La crisis de fe» (2056): Djonz's fight (14793) must not hold back the other interviewees, who can be visited in any order (Dofus pour les noobs)."
+  },
+  {
+   "objective": 10419,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 161480704,
+   "why": "«Encuentra la entrada del templo de Kerubim» (10419): Dofus pour les noobs «Sanctuaires de famille» sends the player to [-10,-11] (map 161480704 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10613,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 161222914,
+   "why": "«Encuentra la entrada del miausoleo abandonado» (10613): Dofus pour les noobs «Sanctuaires de famille» sends the player to [3,-9] (map 161222914 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10611,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 161220620,
+   "why": "«Obtén una vista despejada del miausoleo de Atcham» (10611): Dofus pour les noobs «Sanctuaires de famille» sends the player to [1,-2] (map 161220620 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10612,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 160958464,
+   "why": "«Encuentra la entrada del miausoleo de Ush» (10612): Dofus pour les noobs «Sanctuaires de famille» sends the player to [4,0] (map 160958464 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10614,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 160956929,
+   "afterObjectives": [10419, 10613, 10611, 10612],
+   "why": "«Encuentra la entrada del miausoleo dedicado a un hijo desconocido» (10614): Dofus pour les noobs «Sanctuaires de famille» sends the player to [1,1] (map 160956929 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10615,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 163315714,
+   "afterObjectives": [10614],
+   "why": "«Entra en el miausoleo del hijo desconocido» (10615): Dofus pour les noobs «Sanctuaires de famille» sends the player to the miausoleo room (map 163315714 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 10617,
+   "quest": 1699,
+   "kind": "enter",
+   "map": 163317762, "overridesMap": true,
+   "afterObjectives": [10616],
+   "why": "«Explora el miausoleo del hijo desconocido» (10617): Dofus pour les noobs «Sanctuaires de famille» sends the player to the annex room where Domine waits (map 163317762 on the Ecaflipus world map); arriving closes it. INFERRED: which of the guide's four positions belongs to which objective (guide order = objective order)."
+  },
+  {
+   "objective": 9071,
+   "quest": 1569,
+   "kind": "click",
+   "elements": [{"map": 140510465, "element": 485628}],
+   "anyOrder": true,
+   "why": "«Limpia el Peñón de los Albatroces» (885734): the first heap of rubbish, on [-83,-59] (Dofus pour les noobs («Grand corps malade»): «Cliquez alors sur les déchets»). The map has two props; 485628 shares its drawing (46794) with the heap of the next map. INFERRED: which of the two it is."
+  },
+  {
+   "objective": 9072,
+   "quest": 1569,
+   "kind": "click",
+   "elements": [{"map": 140509441, "element": 485629}],
+   "anyOrder": true,
+   "why": "«Limpia el Peñón de los Albatroces» (885735): the second heap, on [-84,-59]; the map's only prop (drawing 46794, as the first heap). Dofus pour les noobs («Grand corps malade»)."
+  },
+  {
+   "objective": 9073,
+   "quest": 1569,
+   "kind": "click",
+   "elements": [{"map": 140510469, "element": 485627}, {"map": 140510469, "element": 485630}],
+   "anyOrder": true,
+   "why": "«Limpia el Peñón de los Albatroces» (885736): the third heap, on [-83,-61] (Dofus pour les noobs («Grand corps malade»)); the map has two props and both are tied. INFERRED: which of the two is the heap."
+  },
+  {
+   "objective": 9077,
+   "quest": 1569,
+   "kind": "click",
+   "elements": [{"map": 113247749, "element": 485639}],
+   "gives": [{"item": 15671, "count": 1}],
+   "afterObjectives": [9075],
+   "anyOrder": true,
+   "why": "«Consigue una planta érea en los invernaderos de los Jardines Invernales» (885738): Herbuss (15671, quest item), the plant of the first greenhouse, entered from [-60,-69] through 110888967 -> 113246725 -> its door (Dofus pour les noobs («Grand corps malade»): «Entrez dans la serre et allez tout droit. Cliquez sur l'Herbe Usse»). 485639 is the room's only prop. INFERRED: the element."
+  },
+  {
+   "objective": 9076,
+   "quest": 1569,
+   "kind": "click",
+   "elements": [{"map": 113248771, "element": 480992}],
+   "gives": [{"item": 15670, "count": 1}],
+   "afterObjectives": [9075],
+   "anyOrder": true,
+   "why": "«Consigue una planta legre en los invernaderos de los Jardines Invernales» (885737): Appy Plant (15670, quest item), the plant of the second greenhouse, entered from [-58,-72] (Dofus pour les noobs («Grand corps malade»): «Entrez dans la serre et allez sur la gauche. Vous pourrez alors récupérer une Plante Ureuse»), room 113248771 (the other prop, 480993, is a jar). INFERRED: the element."
+  },
+  {
+   "objective": 3897,
+   "quest": 635,
+   "kind": "enter",
+   "map": 54166358,
+   "afterObjectives": [3896],
+   "requires": [{"item": 11387, "count": 1}],
+   "why": "«Escort Tomas the Cafe to Larry Tutthe» (312744): the extractor yard [-65,-86] reached with Tomas following (the follower item 11387 he gives on being told of his transfer); Dofus pour les noobs (Une blague vaseuse ?)."
+  },
+  {
+   "objective": 3899,
+   "quest": 635,
+   "kind": "click",
+   "elements": [{"map": 54168406, "element": 458100}],
+   "afterObjectives": [3898],
+   "anyOrder": true,
+   "why": "«Inspect the extractor» (886128-886131): the extractor (drawing 21443) of the map 54168406; Dofus pour les noobs (Une blague vaseuse ?). INFERRED: the element, the map's only drawing 21443 prop."
+  },
+  {
+   "objective": 3900,
+   "quest": 635,
+   "kind": "click",
+   "elements": [{"map": 54168404, "element": 458101}],
+   "afterObjectives": [3898],
+   "anyOrder": true,
+   "why": "«Inspect the extractor» (886128-886131): the extractor (drawing 21443) of the map 54168404; Dofus pour les noobs (Une blague vaseuse ?). INFERRED: the element, the map's only drawing 21443 prop."
+  },
+  {
+   "objective": 3901,
+   "quest": 635,
+   "kind": "click",
+   "elements": [{"map": 54169430, "element": 458098}],
+   "afterObjectives": [3898],
+   "anyOrder": true,
+   "why": "«Inspect the extractor» (886128-886131): the extractor (drawing 21443) of the map 54169430; Dofus pour les noobs (Une blague vaseuse ?). INFERRED: the element, the map's only drawing 21443 prop."
+  },
+  {
+   "objective": 3902,
+   "quest": 635,
+   "kind": "click",
+   "elements": [{"map": 54169940, "element": 458099}],
+   "afterObjectives": [3898],
+   "anyOrder": true,
+   "why": "«Inspect the extractor» (886128-886131): the extractor (drawing 21443) of the map 54169940; Dofus pour les noobs (Une blague vaseuse ?). INFERRED: the element, the map's only drawing 21443 prop."
+  },
+  {"objective": 12137, "quest": 1835, "kind": "enter", "map": 175113218, "overridesMap": true, "afterObjectives": [12136], "why": "«Busca el documento histórico en el invernadero» (886756): going into the greenhouse to look for the document ticks it; the worm's fight (12138, closed by the engine: a click or beat row here would swallow the fight's click or use up its win) follows at the barrel. Dofus pour les noobs («Saharach, territoire verdoyant ?»)"},
+  {"objective": 12141, "quest": 1835, "kind": "enter", "map": 175113218, "overridesMap": true, "afterObjectives": [12139], "why": "«Vuelve al invernadero» (886758): back in the greenhouse [6,-71]. Dofus pour les noobs («Saharach, territoire verdoyant ?»)"},
+  {"objective": 12142, "quest": 1835, "kind": "click", "elements": [{"map": 175113218, "element": 509645}, {"map": 175113218, "element": 509673}], "afterObjectives": [12141], "gives": [{"item": 18561, "count": 1}], "why": "«Inspecciona las plantas para encontrar semillas de plantas del Picahari» (886757): the plants (509645 cell 384, 509673 cell 273) give the seeds (18561). Dofus pour les noobs («Saharach, territoire verdoyant ?»)"},
+  {
+   "objective": 4161,
+   "quest": 676,
+   "kind": "walk",
+   "map": 168165888,
+   "cells": [481],
+   "afterObjectives": [4160],
+   "requires": [{"item": 1463, "count": 1}],
+   "spends": true,
+   "gives": [{"item": 11845, "count": 1}],
+   "why": "«Consigue la brisa cuadramental» (885704): «Il ne vous reste plus qu'a vous placer sur la croix dessinee au sol» with the Element Flask (1463) -> the Quadramental Breeze Potion (11845, «0 pod», its text: the breeze captured with the flask). Dofus pour les noobs (Et l'emmental ?). INFERRED: the cross is cell 481 (the guide's screenshot, X cell below the tree); the flask is spent."
+  },
+  {
+   "objective": 4248,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [4020],
+   "why": "Client text 884349 (capture): ticks once the wanted-poster quest 544 (Se busca: Jalalut) is done, its last objective 4020 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4249,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [3842],
+   "why": "Client text 884350 (capture): ticks once the wanted-poster quest 545 (Se busca: Elpin Giino) is done, its last objective 3842 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4250,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [4018],
+   "why": "Client text 884353 (capture): ticks once the wanted-poster quest 546 (Se busca: Katigru) is done, its last objective 4018 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4251,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [3840],
+   "why": "Client text 884354 (capture): ticks once the wanted-poster quest 547 (Se busca: Phantomeyt) is done, its last objective 3840 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4252,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [3838],
+   "why": "Client text 884355 (capture): ticks once the wanted-poster quest 548 (Se busca: Vengadora Enmascarada) is done, its last objective 3838 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4253,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [3836],
+   "why": "Client text 884356 (capture): ticks once the wanted-poster quest 549 (Se busca: YeCh'Ti) is done, its last objective 3836 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 4254,
+   "quest": 654,
+   "kind": "objectives",
+   "afterObjectives": [7315],
+   "why": "Client text 884357 (capture): ticks once the wanted-poster quest 1332 (Se busca: doctor Eggob) is done, its last objective 7315 ticked. Dofus pour les noobs («Ennemis d'état»): «capturer et toucher la récompense de toutes les quêtes suivantes»."
+  },
+  {
+   "objective": 19388,
+   "quest": 2526,
+   "kind": "beat",
+   "monster": 8122,
+   "map": 235147526,
+   "why": "«Dales una buena lección a los furtivos»: closes when the poachers' leader is beaten in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526))."
+  },
+  {
+   "objective": 14263,
+   "quest": 2010,
+   "kind": "click",
+   "elements": [{"map": 194905088, "element": 516269}],
+   "why": "«Trata de abrir las puertas del reino de los Martillelo» (757510): clicking the closed gate (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 14258,
+   "quest": 2010,
+   "kind": "enter",
+   "map": 194772996,
+   "afterObjectives": [14264],
+   "why": "«Ve a ver a los taponanos» (757497): the Rompehielos taponanos stand on [-70,-69] south of the gate (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 14259,
+   "quest": 2010,
+   "kind": "beat",
+   "monster": 5347,
+   "map": 194772996,
+   "afterObjectives": [14258],
+   "why": "«Demuestra a los taponanos que sabes luchar» (757506): the fight against two Rompehielos taponanos (5347) (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 14260,
+   "quest": 2010,
+   "kind": "enter",
+   "map": 194774020,
+   "afterObjectives": [14259],
+   "why": "«Entra en la taberna del Barco ebrio» (757507): the tavern map (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 14261,
+   "quest": 2010,
+   "kind": "talk",
+   "npc": 4504,
+   "map": 194774020,
+   "afterObjectives": [14260],
+   "why": "«Conversa con el tabernero» (757508): Lambik (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 14262,
+   "quest": 2010,
+   "kind": "reply",
+   "replies": [38496],
+   "gives": [{"item": 19935}],
+   "afterObjectives": [14261],
+   "why": "«Paga unas rondas generales a los taponanos» (759733): the second round is served and Lambik hands over the Jarra de la amistad (19935) (Dofus pour les noobs («Frappez, ami, et entrez»)). Each round is charged through the reply's buyPrice (1000 kamas, INFERRED: the guide and the client only say «kamas»)."
+  },
+  {
+   "objective": 14266,
+   "quest": 2010,
+   "kind": "click",
+   "elements": [{"map": 194905088, "element": 516269}],
+   "afterObjectives": [14262],
+   "why": "«Trata de atravesar de nuevo las puertas del reino de los Martillelo» (757512): the gate now opens (Dofus pour les noobs («Frappez, ami, et entrez»))."
+  },
+  {
+   "objective": 7432,
+   "quest": 1287,
+   "kind": "click",
+   "elements": [{"map": 56885760, "element": 480691}],
+   "why": "«Inspeccionar las tuberías» (886026): the pipe on [-59,-71] (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): «cliquez sur le tuyau»). INFERRED: the element (the map's only interactive without a skill, graphic 31326)."
   }
   ]
 }

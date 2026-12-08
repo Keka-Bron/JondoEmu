@@ -112,6 +112,8 @@ namespace Jondo.Unity.Server.Bots
                 using (await session.EnterTurnAsync())
                 using (SessionContext.Push(session))
                     await TeleportHandler.ToMapAsync(session, post.Map, post.Cell);
+                // Landing on a plate counts as stopping on it: a plate gate with no lever opens on it.
+                await PlateGates.SteppedAsync(post.Map, session.State.CellId);
                 return;
             }
             if (session.State.CellId != post.Cell) await WalkToAsync(session, post.Cell, stop);

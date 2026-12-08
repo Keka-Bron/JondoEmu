@@ -13638,6 +13638,217 @@
       "orientation": 1,
       "criterion": "Qa=2069&Qo>14907&Qo<14909",
       "why": "The east bell flees one map to the right, [-3,-2], where the last leap lands it beside Ketin (Dofus pour les noobs). INFERRED cell, walkable; the guide gives only the map coordinates."
+    },
+    {
+      "map": 54790159,
+      "npc": 1243,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=615&Qo>3723&Qo<3724&((PO=11205&SH>0&SH<4)|(PO=11206&SH>3&SH<7)|(PO=11207&SH>6&SH<10)|(PO=11208&SH>9&SH<13)|(PO=11209&SH>12&SH<16)|(PO=11210&SH>15&SH<19)|(PO=11211&SH>18&SH<22)|(PO=11212&(SH>21|SH<1)))",
+      "why": "Captain Imoso (Capitaine Gneux) at the Frigostian Paradise Tavern [-77,-38] during the appointment of «Los monólogos de la vacuna» (615): the paper 11205-11212 chosen with him gives the three-hour window («La cita es entre las 19:00 y las 22:00») on Paris's clock. Dofus pour les noobs («Les monologues du vaccin»). INFERRED cell."
+    },
+    {
+      "map": 161218564,
+      "npc": 2362,
+      "cell": 300,
+      "criterion": "Qa=1699&Qo>10618&Qo<10619",
+      "why": "The Krosmoglob of Rol Sterding at the travellers' outpost [-1,-6] for «Sanctuaires de famille» (1699, Dofus pour les noobs «Sanctuaires de famille»: «Retournez voir Rol Sterding en [-1,-6] à l'avant-poste. Parlez au Kosmoglob de Rol Sterding»). INFERRED cell."
+    },
+    {
+      "map": 54172488,
+      "npc": 1369,
+      "cell": 150,
+      "orientation": 3,
+      "why": "Ertsevlis (Grobidet), the village chief, in the Buried Village [-77,-72] for «Mer il et foux» (683, Dofus pour les noobs («Mer il et foux !»): «En [-77,-72] discutez avec le chef du village»). INFERRED cell."
+    },
+    {
+      "map": 54172489,
+      "npc": 1370,
+      "cell": 228,
+      "orientation": 3,
+      "why": "Father Doby by the zaap of the Buried Village [-77,-73] for «Mer il et foux» (683, Dofus pour les noobs («Mer il et foux !»): «Direction le zaap en [-77,-73] pour parler au Père Doby»). INFERRED cell."
+    },
+    {
+      "map": 54531097,
+      "npc": 1290,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=635",
+      "why": "Valy Domidat (Kristina Pielhova) in the Frigost workshop [-75,-38] for «A Practical Joke?» (635): Dofus pour les noobs (Une blague vaseuse ?). Same cell as her rows for 577 and 582."
+    },
+    {
+      "map": 234619137,
+      "npc": 7735,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [4,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234619649,
+      "npc": 7735,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [5,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234620161,
+      "npc": 7735,
+      "cell": 281,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [6,13] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 234620162,
+      "npc": 7735,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [6,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235146240,
+      "npc": 7735,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [5,12] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235145985,
+      "npc": 7735,
+      "cell": 224,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235146497,
+      "npc": 7735,
+      "cell": 264,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [5,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235147009,
+      "npc": 7735,
+      "cell": 279,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [6,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235147010,
+      "npc": 7735,
+      "cell": 297,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo<19385",
+      "why": "Oddnivore Trap (7735) at [6,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)): «Il faut trouver 5 pièges, les positions varient parmi ces positions». STAND-IN: the guide's per-character random five of nine is replaced by all nine standing and the first five disarmed counting. Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235145985,
+      "npc": 7734,
+      "cell": 228,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19385&Qo<19386",
+      "why": "Wary Poacher (7734) looking for his trap at [4,11] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the walkable cells."
+    },
+    {
+      "map": 235145986,
+      "npc": 7734,
+      "cell": 333,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19386&Qo<19387",
+      "why": "Wary Poacher gone north-west to [4,10] (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). FIXED PICK: the guide's direction (north-west [4,10], north-east [5,9] or south [4,12]) is random per character; the engine has no per-character random pick, so north-west is always taken."
+    },
+    {
+      "map": 235147526,
+      "npc": 7744,
+      "cell": 273,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19387&Qo<19388",
+      "why": "Poachers' Leader (7744) in the poachers' lair 235147526 (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the map drawing."
+    },
+    {
+      "map": 235147526,
+      "npc": 7734,
+      "cell": 259,
+      "orientation": 3,
+      "criterion": "Qa=2526&Qo>19387&Qo<19388",
+      "why": "The wary poacher who was followed, beside his boss in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526))."
+    },
+    {
+      "map": 235147526,
+      "npc": 7745,
+      "cell": 93,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19388&Qo<19389",
+      "why": "Young captive oddnivore (7745) in its cage in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the map drawing, the cage's own."
+    },
+    {
+      "map": 235147526,
+      "npc": 7746,
+      "cell": 306,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19388&Qo<19389",
+      "why": "Young captive oddnivore (7746) in its cage in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the map drawing, the cage's own."
+    },
+    {
+      "map": 235147526,
+      "npc": 7747,
+      "cell": 536,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19388&Qo<19389",
+      "why": "Young captive oddnivore (7747) in its cage in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the map drawing, the cage's own."
+    },
+    {
+      "map": 235147526,
+      "npc": 7748,
+      "cell": 516,
+      "orientation": 1,
+      "criterion": "Qa=2526&Qo>19388&Qo<19389",
+      "why": "Young captive oddnivore (7748) in its cage in the lair (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). Cell chosen on the map drawing, the cage's own."
+    },
+    {
+      "map": 194772996,
+      "npc": 4509,
+      "cell": 311,
+      "orientation": 1,
+      "why": "Rompehielos taponano south of the Hierrofrio gate (Dofus pour les noobs («Frappez, ami, et entrez»)). INFERRED: the cell."
+    },
+    {
+      "map": 194772996,
+      "npc": 4509,
+      "cell": 325,
+      "orientation": 1,
+      "why": "Second Rompehielos taponano (Dofus pour les noobs («Frappez, ami, et entrez»)). INFERRED: the cell."
+    },
+    {
+      "map": 54531097,
+      "npc": 1290,
+      "cell": 358,
+      "orientation": 1,
+      "criterion": "Qa=1287&Qo>7432&Qo<7436",
+      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): Valy Domidat (Kristina Pielhova) in the Frigost workshop [-75,-38], same cell as her other rows."
+    },
+    {
+      "map": 56885760,
+      "npc": 1290,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "Qa=1287&Qo>7433&Qo<7438",
+      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): Valy waits in front of the pipes [-59,-71]. INFERRED cell."
+    },
+    {
+      "map": 54161209,
+      "npc": 1998,
+      "cell": 244,
+      "orientation": 1,
+      "criterion": "Qa=1287&Qo>7439&Qo<7444",
+      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): Dolores Kimo (Kimal) east of the Lost Pine Forest [-55,-57]. INFERRED cell."
     }
   ]
 }

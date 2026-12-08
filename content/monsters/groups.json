@@ -1020,6 +1020,16 @@
    "orientation": 1,
    "members": [{"monster": 2822, "grade": 0}],
    "why": "Kordis (2822) on the secret map of the Petrified Forest at [-74,-67], fought for «¿Monstruo o planta?» (603, objective 4146); Dofus pour les noobs («Monstre aux plantes»: he is on the map, up to 8 players may fight). INFERRED cell and grade."
-  }
+  },
+{"map": 163315714, "group": -1699001, "cell": 312, "orientation": 3, "members": [{"monster": 4343, "grade": 0}], "criterion": "Qa=1699&Qo>10615&Qo<10616", "why": "1699: the guardian of the miausoleo (4343, «Guardián del miausoleo», level 160) that the player attacks on entering the unknown son's miausoleo [1,1] (Dofus pour les noobs «Sanctuaires de famille»: «Entrez dans le miausolée et attaquez le gardien»). Shown only between entering (10615) and beating it (10616). INFERRED cell."},
+    {
+      "map": 54535201,
+      "group": -615001,
+      "cell": 289,
+      "orientation": 1,
+      "members": [{"monster": 2911, "grade": 0}],
+      "criterion": "Qa=615&Qo>3726&Qo<3728",
+      "why": "La Bestia (2911) in the pen of Albert Pess's cellar, alone: «Il faut donc lancer le combat contre la Bête pour récupérer l'échantillon. Le combat peut se faire à plusieurs» (Dofus pour les noobs («Les monologues du vaccin»)); its blood 11204 drops under Qs=1139 in the monster's own table. Visible only while the last objective (3728) is pending. INFERRED cell."
+    }
   ]
 }

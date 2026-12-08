@@ -3114,6 +3114,29 @@
     {"map": 225972993, "element": 529098, "solo": false, "criterion": "Qa=2463&Qo>18621&Qo<18622", "monsters": [{"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}], "why": "'Barre el suelo del aserradero': the top-left sawdust pile attacks with three montones de serrin (7256); it may be done in a group (Dofus pour les noobs, Dis scierie ?)."},
     { "npc": 105, "map": 0, "reply": 41048, "solo": true,
       "monsters": [ { "monster": 5693, "grade": 0 } ],
-      "why": "«La crisis de fe» (2056): Djonz's challenge (41048, «Aceptar el desafío»); Dofus pour les noobs («La crise de foi»): «Un combat se lance, il s'effectue seul»." }
+      "why": "«La crisis de fe» (2056): Djonz's challenge (41048, «Aceptar el desafío»); Dofus pour les noobs («La crise de foi»): «Un combat se lance, il s'effectue seul»." },
+    { "npc": 1251, "map": 54534177, "reply": 22674,
+      "monsters": [ { "monster": 3829, "grade": 0 } ],
+      "criterion": "Qa=1569&Qo>9078&Qo<9079",
+      "why": "«Un combat se lance contre un Pataugerbe (même si vous perdez, la quête se met à jour)» (Dofus pour les noobs («Grand corps malade»)): the Pathogerm (3829) alone against the player; it summons the Malamoeba (3822) by its own spells. INFERRED: the grade (0)." },
+    {
+      "map": 54166358,
+      "enter": true,
+      "solo": false,
+      "criterion": "Qa=635&Qo>3896&Qo<3898",
+      "monsters": [{"monster": 2865, "grade": 1}, {"monster": 2869, "grade": 3}, {"monster": 2866, "grade": 0}],
+      "marks": -635001,
+      "why": "635 «A Practical Joke?»: Dofus pour les noobs (Une blague vaseuse ?). «Une fois que vous arrivez sur la map, vous vous faites agresser par un groupe de 3 monstres des larmes d'Ouronigride»: the map's own native group (2865, 2869, 2866) attacks on arrival. INFERRED: the group is the map's own, from its monster table."
+    },
+  {"map": 175113218, "element": 509655, "type": 241, "criterion": "Qa=1835&Qo>12136&Qo<12139", "monsters": [{"monster": 4766, "grade": 0}], "why": "«Busca el documento histórico en el invernadero» (886756, 1835): the triple barrel of the greenhouse [6,-71] (element 509655, graphic 7561, cell 388) sets the Sand Worm (4766) on whoever clicks it; it can be fought with others (DP: «Il peut se faire à plusieurs»). Dofus pour les noobs («Saharach, territoire verdoyant ?»)"},
+    {"npc": 7744, "map": 235147526, "reply": 79941, "solo": false, "monsters": [{"monster": 8122, "grade": 0}, {"monster": 8123, "grade": 0}, {"monster": 8124, "grade": 0}], "why": "«Dales una buena lección a los furtivos» (2526 19388): the leader, the sinister and the wary poacher, monsters of the Count Razof's camp family (Dofus pour les noobs, «Que la chasse commence !» (Osavora, Birth season quest 2526)). A fight that can be done with several players. Monster grades (0) INFERRED."},
+    { "npc": 4509, "map": 194772996, "reply": 38474,
+      "monsters": [ { "monster": 5347, "grade": 0 }, { "monster": 5347, "grade": 0 } ],
+      "criterion": "Qa=2010&Qo>14258&Qo<14259",
+      "why": "«Un combat se lance contre 2 x Brise-glace nimbos... peut se faire a plusieurs» (Dofus pour les noobs («Frappez, ami, et entrez»)). INFERRED: the grade (0)." },
+    { "npc": 1998, "map": 54161209, "reply": 17536,
+      "monsters": [ { "monster": 3372, "grade": 0 }, { "monster": 3371, "grade": 0 }, { "monster": 3371, "grade": 0 } ],
+      "criterion": "Qa=1287&Qo>7440&Qo<7442",
+      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): «Dolores Kimo est accompagnee de deux Smilomouth dresses» (3371), the fight may be joined. INFERRED: the grades (0)." }
   ]
 }

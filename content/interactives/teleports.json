@@ -2744,6 +2744,30 @@
       "skill": 0,
       "toMap": 196345858,
       "toCell": 300
-    }
+    },
+    {
+      "map": 168165888,
+      "element": 535715,
+      "cell": 274,
+      "gfx": 400780,
+      "type": -1,
+      "skill": 114,
+      "toMap": 168165888,
+      "toCell": 467,
+      "criterion": "PO>9935,0",
+      "why": "«Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): the climbing plant of [-25,-27] lowers a character holding the Climbing Rope (9935) to the ledge below (cells 452-483 of the same map), landing at 467. INFERRED: the landing cell, the skill 114 and that the plant is element 535715 (the map's only gfx 400780 prop)."
+    },
+  {
+   "map": 194905088,
+   "element": 516269,
+   "cell": 246,
+   "gfx": 63959,
+   "type": 0,
+   "skill": 114,
+   "toMap": 194772992,
+   "toCell": 296,
+   "criterion": "(Qf=2010|Qo>14262)",
+   "why": "«Trata de abrir las puertas del reino de los Martillelo» (757510): the Hierrofrio gate does not open until the quest's rounds are paid (Dofus pour les noobs («Frappez, ami, et entrez»): «malgre tous vos efforts la porte ne bouge pas», then «tentez de nouveau de franchir la grande porte... avec succes cette fois-ci»). The destination is the one the map's own teleport already had (194772992, cell 296)."
+  }
   ]
 }

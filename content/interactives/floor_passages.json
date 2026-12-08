@@ -563,6 +563,13 @@
    "toMap": 203689218,
    "toCell": 70,
    "why": "Sanctuary of Last Hope, Martalo's room: the right border (cell 419) leads to the library (Dofus pour les noobs («Rêves translucides»): «Allez sur la droite»). Measured in the movement capture: the walk ends on 419 and the library loads with the next walk starting on 70. In the live client a walk onto 419 sends no border request (no jqk), so the border is also a floor passage."
-  }
+  },
+    {
+      "map": 168165888,
+      "cell": 483,
+      "toMap": 168165888,
+      "toCell": 261,
+      "why": "«Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): «Cellule de sortie»: the lower ledge's exit cell leads back up to the red cell 261. INFERRED: the cell (two to the right of the X cell 481 in the guide's screenshot) and the landing."
+    }
   ]
 }
