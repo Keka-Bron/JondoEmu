@@ -1,0 +1,192 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// A neighbour's decor layer is one renderer with a submesh, and so a draw call, per piece: hundreds a map.
+    /// A submesh is not drawn at all while its slot holds no material, so the gate takes the material away from
+    /// every submesh that cannot show - all its pieces cut by the cull, or its box off the screen (with a margin) -
+    /// and gives it back the moment it can. The centre map is never gated: the client keeps its own renderers.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        private sealed class GateState
+        {
+            public MeshRenderer Rend;
+            public MeshPieces P;
+            public long Map;
+            public Material[] Taken;
+            public bool[] Cut, Off;
+            public float[] Box;                 // per submesh x0, y0, x1, y1 in the world; empty submeshes x0 > x1
+            public bool Seen;
+        }
+
+        private static readonly Dictionary<IntPtr, GateState> Gates = new Dictionary<IntPtr, GateState>();
+        private static readonly Dictionary<IntPtr, GateState> GateOfRend = new Dictionary<IntPtr, GateState>();
+        private static readonly Dictionary<MeshPieces, int[][]> SubPieces = new Dictionary<MeshPieces, int[][]>();
+        private static bool _gate = true, _gateDirty;
+        private static float _gatePad = 40f;
+        private static (float x0, float y0, float x1, float y1) _gateView;
+        public static int GatedOff, GateChanges;
+
+        /// <summary>The pieces each submesh draws.</summary>
+        private static int[][] PiecesBySub(MeshPieces p)
+        {
+            if (SubPieces.TryGetValue(p, out var subs)) return subs;
+            int n = p.SubStart.Length - 1;
+            subs = new int[n][];
+            var set = new HashSet<int>();
+            for (int s = 0; s < n; s++)
+            {
+                set.Clear();
+                for (int t = p.SubStart[s]; t < p.SubStart[s + 1]; t += 3) set.Add(p.Comp[p.Tris[t]]);
+                subs[s] = set.ToArray();
+            }
+            return SubPieces[p] = subs;
+        }
+
+        /// <summary>Called by the cull for every neighbour decor layer it reads: where its submeshes stand now.</summary>
+        private static void GateSee(MeshFilter mf, MeshPieces p, long mapId, Vector3 at)
+        {
+            if (!_gate || p.SubStart == null || p.SubStart.Length < 2) return;
+            if (!Gates.TryGetValue(mf.Pointer, out var g))
+            {
+                var rend = mf.GetComponent<MeshRenderer>();
+                if (rend == null) return;
+                int n = p.SubStart.Length - 1;
+                g = new GateState { Rend = rend, Taken = new Material[n], Cut = new bool[n], Off = new bool[n], Box = new float[n * 4] };
+                Gates[mf.Pointer] = g;
+                GateOfRend[rend.Pointer] = g;
+                Unify(rend);
+            }
+            // A new gate knows nothing of the cut yet: the rules run on the layer again to tell it.
+            if (g.P != p) { g.P = p; Array.Clear(g.Cut, 0, g.Cut.Length); p.RuleDone = false; }
+            g.Map = mapId;
+            g.Seen = true;
+            var subs = PiecesBySub(p);
+            for (int s = 0; s < subs.Length && s * 4 + 3 < g.Box.Length; s++)
+            {
+                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                foreach (int c in subs[s])
+                {
+                    if (!p.Boxes.TryGetValue(c, out var b)) continue;
+                    if (b.x0 < x0) x0 = b.x0;
+                    if (b.y0 < y0) y0 = b.y0;
+                    if (b.x1 > x1) x1 = b.x1;
+                    if (b.y1 > y1) y1 = b.y1;
+                }
+                g.Box[s * 4] = x0 + at.x; g.Box[s * 4 + 1] = y0 + at.y; g.Box[s * 4 + 2] = x1 + at.x; g.Box[s * 4 + 3] = y1 + at.y;
+            }
+            _gateDirty = true;
+        }
+
+        /// <summary>The cull's verdict on a layer: which submeshes have every piece hidden.</summary>
+        private static void GateCut(MeshFilter mf, MeshPieces p, HashSet<int> hide)
+        {
+            if (!Gates.TryGetValue(mf.Pointer, out var g) || g.P != p) return;
+            var subs = PiecesBySub(p);
+            bool changed = false;
+            for (int s = 0; s < subs.Length && s < g.Cut.Length; s++)
+            {
+                bool all = subs[s].Length > 0;
+                foreach (int c in subs[s]) if (!hide.Contains(c)) { all = false; break; }
+                if (all != g.Cut[s]) { g.Cut[s] = all; changed = true; }
+            }
+            if (changed) GateApply(g);
+        }
+
+        private static void GateCullStart()
+        {
+            foreach (var g in Gates.Values) g.Seen = false;
+        }
+
+        /// <summary>After a cull: a layer it no longer read (its map gone or now the centre) gets everything back.</summary>
+        private static void GateCullEnd()
+        {
+            List<IntPtr> gone = null;
+            foreach (var (ptr, g) in Gates)
+                if (!g.Seen) (gone ??= new List<IntPtr>()).Add(ptr);
+            if (gone == null) return;
+            foreach (var ptr in gone)
+            {
+                var g = Gates[ptr];
+                GateRestore(g);
+                Gates.Remove(ptr);
+                foreach (var k in GateOfRend.Where(kv => kv.Value == g).Select(kv => kv.Key).ToList()) GateOfRend.Remove(k);
+            }
+        }
+
+        private static void GateRestore(GateState g)
+        {
+            Array.Clear(g.Cut, 0, g.Cut.Length);
+            Array.Clear(g.Off, 0, g.Off.Length);
+            GateApply(g);
+        }
+
+        private static void GiveSubmeshesBack()
+        {
+            Ununify();
+            foreach (var g in Gates.Values) GateRestore(g);
+            Gates.Clear();
+            GateOfRend.Clear();
+            SubPieces.Clear();
+        }
+
+        /// <summary>The material a slot had before the gate took it (the cut copies draw in its place).</summary>
+        private static Material TakenMaterial(MeshRenderer rend, int sub)
+            => GateOfRend.TryGetValue(rend.Pointer, out var g) && sub < g.Taken.Length ? g.Taken[sub] : null;
+
+        private static void GateApply(GateState g)
+        {
+            if (g.Rend == null) return;
+            var mats = g.Rend.sharedMaterials;
+            bool changed = false, given = false;
+            for (int s = 0; s < mats.Length && s < g.Taken.Length; s++)
+            {
+                bool shut = g.Cut[s] || g.Off[s];
+                if (shut && mats[s] != null) { g.Taken[s] = mats[s]; mats[s] = null; changed = true; }
+                else if (!shut && mats[s] == null && g.Taken[s] != null) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; }
+            }
+            if (!changed) return;
+            g.Rend.sharedMaterials = mats;
+            GateChanges++;
+            // A slot given back may share its material with another: the order makes it a copy of its own.
+            if (given && Orders.TryGetValue(g.Map, out var order)) order.Signature = long.MinValue;
+        }
+
+        /// <summary>Each frame after the camera: shut what left the screen, open what comes into it.</summary>
+        internal static void GateTick()
+        {
+            if (!_gate || _mode == 0 || Gates.Count == 0 || _zoomNow <= 0) return;
+            float halfH = _zoomNow + _gatePad, halfW = _zoomNow * _aspect + _gatePad;
+            var view = (_camAt.x - halfW, _camAt.y - halfH, _camAt.x + halfW, _camAt.y + halfH);
+            // The view moves a little each frame while walking: only a step of some units is worth a pass.
+            if (!_gateDirty && Math.Abs(view.Item1 - _gateView.x0) < 8f && Math.Abs(view.Item2 - _gateView.y0) < 8f &&
+                Math.Abs(view.Item3 - _gateView.x1) < 8f && Math.Abs(view.Item4 - _gateView.y1) < 8f) return;
+            _gateDirty = false;
+            _gateView = view;
+            int off = 0;
+            foreach (var g in Gates.Values)
+            {
+                bool changed = false;
+                for (int s = 0; s < g.Off.Length; s++)
+                {
+                    int k = s * 4;
+                    bool o = g.Box[k] > g.Box[k + 2] || g.Box[k + 2] < view.Item1 || g.Box[k] > view.Item3 ||
+                             g.Box[k + 3] < view.Item2 || g.Box[k + 1] > view.Item4;
+                    if (o) off++;
+                    if (o != g.Off[s]) { g.Off[s] = o; changed = true; }
+                }
+                if (changed) GateApply(g);
+            }
+            GatedOff = off;
+        }
+
+        private static string GateReport() =>
+            $"gate {_gate} pad {_gatePad:0}: {Gates.Count} layers, {GatedOff} submeshes off screen, " +
+            $"{Gates.Values.Sum(g => g.Cut.Count(c => c))} cut, changes {GateChanges}; unify {_unify}: {UnifiedKeywords} of {Unified.Count} materials given the moving variant";
+    }
+}

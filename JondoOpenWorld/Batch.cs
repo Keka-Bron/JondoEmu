@@ -110,5 +110,30 @@ namespace JondoOpenWorld
             }
             sb.AppendLine($"sortable layers: {subs} calls -> {free} grouped freely, {banded} within 4 rows ({keys} different materials); {moving} of them move (wind, swing, distortion); standing still, within 4 rows: {still}");
         }
+
+        /// <summary>Per kind of decor layer of the neighbours: submeshes drawn and how many of them move.</summary>
+        private static void MotionStats(StringBuilder sb)
+        {
+            var kinds = new Dictionary<string, (int drawn, int moving, int all)>();
+            foreach (var (mapId, r) in ByMap)
+            {
+                if (r == null || r.dfkh == null) continue;
+                foreach (var mr in r.dfkh.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    string n = mr.gameObject.name;
+                    string kind = n.StartsWith("Layer_") ? "layer" : n.StartsWith("MergedBackground") ? "background" : n.StartsWith("MergedForeground") ? "foreground" : "other";
+                    kinds.TryGetValue(kind, out var k);
+                    foreach (var m in mr.sharedMaterials)
+                    {
+                        k.all++;
+                        if (m == null) continue;
+                        k.drawn++;
+                        if (m.IsKeywordEnabled("_ISWINDSENSITIVE_ON") || m.IsKeywordEnabled("_ENABLEROTATION_ON") || m.IsKeywordEnabled("_ENABLEDISTORTION_ON")) k.moving++;
+                    }
+                    kinds[kind] = k;
+                }
+            }
+            foreach (var (kind, k) in kinds) sb.AppendLine($"  {kind}: {k.all} slots, {k.drawn} drawn, {k.moving} of those move");
+        }
     }
 }

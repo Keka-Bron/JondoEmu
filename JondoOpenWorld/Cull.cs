@@ -244,48 +244,6 @@ namespace JondoOpenWorld
             }
         }
 
-        /// <summary>The materials taken from wholly hidden submeshes, per renderer, slot by slot.</summary>
-        private static readonly Dictionary<IntPtr, (MeshRenderer rend, Material[] taken)> Emptied =
-            new Dictionary<IntPtr, (MeshRenderer, Material[])>();
-
-        private static void EmptySubmeshes(MeshRenderer rend, MeshPieces p, HashSet<int> hide)
-        {
-            if (rend == null || p.SubStart == null) return;
-            var mats = rend.sharedMaterials;
-            Emptied.TryGetValue(rend.Pointer, out var e);
-            if (e.taken == null || e.rend == null || e.taken.Length != mats.Length) e = (rend, new Material[mats.Length]);
-            bool changed = false;
-            for (int s = 0; s + 1 < p.SubStart.Length && s < mats.Length; s++)
-            {
-                bool all = p.SubStart[s + 1] > p.SubStart[s];
-                for (int t = p.SubStart[s]; all && t < p.SubStart[s + 1]; t += 3)
-                    if (!hide.Contains(p.Comp[p.Tris[t]])) all = false;
-                if (all && mats[s] != null) { e.taken[s] = mats[s]; mats[s] = null; changed = true; }
-                else if (!all && mats[s] == null && e.taken[s] != null) { mats[s] = e.taken[s]; e.taken[s] = null; changed = true; }
-            }
-            if (!changed) return;
-            rend.sharedMaterials = mats;
-            Emptied[rend.Pointer] = e;
-        }
-
-        /// <summary>The material a slot had before it was emptied (for the cut copies, drawn in its place).</summary>
-        private static Material TakenMaterial(MeshRenderer rend, int sub) =>
-            Emptied.TryGetValue(rend.Pointer, out var e) && sub < e.taken.Length ? e.taken[sub] : null;
-
-        private static void GiveSubmeshesBack()
-        {
-            foreach (var (rend, taken) in Emptied.Values)
-            {
-                if (rend == null) continue;
-                var mats = rend.sharedMaterials;
-                bool changed = false;
-                for (int s = 0; s < mats.Length && s < taken.Length; s++)
-                    if (mats[s] == null && taken[s] != null) { mats[s] = taken[s]; changed = true; }
-                if (changed) rend.sharedMaterials = mats;
-            }
-            Emptied.Clear();
-        }
-
         /// <summary>The area a piece's box shares with a map's rectangle.</summary>
         private static float Shared((float x0, float y0, float x1, float y1) b, Box r) =>
             Math.Max(0f, Math.Min(b.x1, r.xMax) - Math.Max(b.x0, r.xMin)) * Math.Max(0f, Math.Min(b.y1, r.yMax) - Math.Max(b.y0, r.yMin));
@@ -297,6 +255,7 @@ namespace JondoOpenWorld
             _cullStamp++;
             _alphaReadsLeft = sb != null ? int.MaxValue : AlphaReadsPerCull;
             _cullAgain = false;
+            GateCullStart();
             TallNotes.Clear();
             var maps = new List<(MapRenderer r, Vector3 origin, bool centre)> { (main, main.gameObject.transform.position, true) };
             foreach (var (mapId, r) in ByMap)
@@ -340,6 +299,7 @@ namespace JondoOpenWorld
                         foreach (var (c, b) in p.Boxes) l.Groups[c] = (b.x0 + at.x, b.y0 + at.y, b.x1 + at.x, b.y1 + at.y);
                     }
                     layers.Add(l);
+                    if (!maps[i].centre && (l.Sortable || l.Foreground || l.Background)) GateSee(mf, p, maps[i].r.dfkf, at);
                     // What a map draws of the row under it: standing pieces whose base is below its own rectangle.
                     if (l.Sortable)
                         foreach (var b in l.Groups.Values)
@@ -558,6 +518,8 @@ namespace JondoOpenWorld
                         }
                         if (t0x != b.x0 || t0y != b.y0 || t1x != b.x1 || t1y != b.y1) trims[c] = (t0x, t0y, t1x, t1y);
                     }
+                // A submesh with every piece hidden is still one draw call each frame: the gate takes its material.
+                if (!centre && (l.Sortable || l.Foreground || l.Background)) GateCut(mf, p, hide);
                 bool sameTrims = (p.Trims?.Count ?? 0) == trims.Count && trims.All(kv => p.Trims.TryGetValue(kv.Key, out var w) && w == kv.Value);
                 if ((p.Hidden == null ? hide.Count == 0 : p.Hidden.SetEquals(hide)) && sameTrims) continue;
                 // Only a mesh whose hidden pieces changed is written again, from its whole vertices.
@@ -565,9 +527,6 @@ namespace JondoOpenWorld
                 changed++;
                 var from = Whole();
                 var fromUv = WholeUv();
-                // A submesh with every piece hidden is still one draw call each frame: on a neighbour its material
-                // is taken away (nothing drawn, no call) and given back when a piece of it shows again.
-                if (!centre && (l.Sortable || l.Foreground || l.Background)) EmptySubmeshes(mf.GetComponent<MeshRenderer>(), p, hide);
                 if (hide.Count == 0 && (trims.Count == 0 || fromUv == null))
                 {
                     p.Trims = null;
@@ -629,7 +588,8 @@ namespace JondoOpenWorld
             LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
-            if (sb != null) { sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
+            GateCullEnd();
+            if (sb != null) { sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
         internal static void Uncull()

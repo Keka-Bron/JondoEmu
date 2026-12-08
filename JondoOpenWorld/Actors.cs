@@ -32,6 +32,28 @@ namespace JondoOpenWorld
             public Vector3 Off, At;     // the offset it carries and where it was left
             public bool Placed;
             public int Order;           // the sorting order its renderers were given
+            public Il2CppAnkama.Animations.Animator2D[] Anims;
+            public bool Paused;         // its animators stopped while it is off the screen
+        }
+
+        // An actor's animator builds its sprite's mesh each frame whether it is seen or not: a neighbour's actor
+        // off the screen (with a margin as tall as a sprite) has them stopped until it comes back into view.
+        private static bool _pauseHidden = true;
+        private static float _pauseMargin = 250f;
+        public static int ActorsPaused;
+
+        private static void PauseActor(AliasActor a, Transform c, bool pause, bool fresh)
+        {
+            if (a.Anims == null || fresh) a.Anims = c.GetComponentsInChildren<Il2CppAnkama.Animations.Animator2D>(true);
+            if (pause == a.Paused && !fresh) return;
+            a.Paused = pause;
+            foreach (var an in a.Anims) if (an != null && an.enabled == pause) an.enabled = !pause;
+        }
+
+        private static bool OnScreen(Vector3 at, float margin)
+        {
+            float halfW = _zoomNow * _aspect + margin, halfH = _zoomNow + margin;
+            return _zoomNow > 0 && Math.Abs(at.x - _camAt.x) < halfW && Math.Abs(at.y - _camAt.y) < halfH;
         }
         private static readonly Dictionary<int, AliasActor> Aliased = new Dictionary<int, AliasActor>();
         private static int _viewReset = -1;
@@ -116,7 +138,7 @@ namespace JondoOpenWorld
                     if (go == null) return;
                     _entitiesRoot = go.transform;
                 }
-                int count = _entitiesRoot.childCount, seen = 0;
+                int count = _entitiesRoot.childCount, seen = 0, paused = 0;
                 for (int i = 0; i < count; i++)
                 {
                     var c = _entitiesRoot.GetChild(i);
@@ -136,6 +158,9 @@ namespace JondoOpenWorld
                     float dx = want.x - applied.x, dy = want.y - applied.y, dz = want.z - applied.z;
                     if (dx * dx + dy * dy + dz * dz > 0.0001f) { here.x += dx; here.y += dy; here.z += dz; c.position = here; }
                     a.Off = want; a.At = here; a.Placed = true;
+                    bool pause = _pauseHidden && _mode != 0 && !(drawn && OnScreen(here, _pauseMargin));
+                    if (pause || a.Paused) PauseActor(a, c, pause, (_frame + i) % 60 == 0);
+                    if (a.Paused) paused++;
                     // Its parts come and go (an aura, a mount, a quest mark): the order is given again now and then.
                     int order = drawn && _depthByRow ? -CellOf(want).y * 10 : 0;
                     if (order != a.Order || (_frame + i) % 60 == 0)
@@ -145,7 +170,7 @@ namespace JondoOpenWorld
                             if (rend.sortingOrder != order) rend.sortingOrder = order;
                     }
                 }
-                ActorsSeen = seen;
+                ActorsSeen = seen; ActorsPaused = paused;
                 if (_frame % 600 == 0)
                     foreach (var k in Aliased.Where(kv => kv.Value.T == null).Select(kv => kv.Key).ToList()) Aliased.Remove(k);
             }
@@ -185,7 +210,7 @@ namespace JondoOpenWorld
         {
             var by = Aliased.Values.Where(a => a.T != null && a.Map != 0).GroupBy(a => a.Map)
                 .Select(g => $"{g.Key}:{g.Count()}@{g.First().Order}{(Wanted.ContainsKey(g.Key) ? "" : "(not drawn)")}");
-            return $"live actors {_liveActors}; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen}: {string.Join(" ", by)}";
+            return $"live actors {_liveActors}; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen} ({ActorsPaused} off the screen, animators stopped: {_pauseHidden}): {string.Join(" ", by)}";
         }
     }
 }

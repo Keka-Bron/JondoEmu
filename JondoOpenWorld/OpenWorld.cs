@@ -185,7 +185,7 @@ namespace JondoOpenWorld
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1);
             AnimWatchTick();
-            t1 = Clock(); CameraTick(); Spend("late.camera", t1);
+            t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
             Spend("late", t0);
         }
@@ -292,6 +292,38 @@ namespace JondoOpenWorld
                 }
                 case "cull":
                     Cull(Main(), sb);
+                    break;
+                case "pipeline":
+                {
+                    var rp = UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline;
+                    if (a.Length > 1) UnityEngine.Rendering.GraphicsSettings.useScriptableRenderPipelineBatching = a[1] != "0";
+                    sb.AppendLine($"pipeline {(rp == null ? "built-in" : rp.name + " " + rp.GetIl2CppType().FullName)}; srp batching {UnityEngine.Rendering.GraphicsSettings.useScriptableRenderPipelineBatching}; " +
+                                  $"graphics {SystemInfo.graphicsDeviceType} {SystemInfo.graphicsDeviceName}; instancing {SystemInfo.supportsInstancing}");
+                    break;
+                }
+                case "unify":
+                    if (a.Length > 1)
+                    {
+                        _unify = a[1] != "0"; if (a.Length > 2) { Ununify(); _unifyWhat = a[2]; }
+                        if (!_unify) Ununify();
+                        else foreach (var g in Gates.Values) Unify(g.Rend);
+                    }
+                    sb.AppendLine(GateReport());
+                    break;
+                case "timescale":
+                    if (a.Length > 1) Time.timeScale = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"timeScale {Time.timeScale}");
+                    break;
+                case "gate":
+                    if (a.Length > 1)
+                    {
+                        bool on = a[1] != "0";
+                        if (!on && _gate) GiveSubmeshesBack();
+                        _gate = on; _culledSignature = 0;
+                        if (a.Length > 2) _gatePad = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                        _gateDirty = true;
+                    }
+                    sb.AppendLine(GateReport());
                     break;
                 case "uncull":
                     Uncull();
@@ -490,8 +522,36 @@ namespace JondoOpenWorld
                 case "cursor":
                     sb.AppendLine(CursorState());
                     break;
+                case "actorparts":
+                {
+                    var counts = new Dictionary<string, int>();
+                    int n = 0;
+                    foreach (var al in Aliased.Values)
+                    {
+                        if (al.T == null || al.Map == 0) continue;
+                        n++;
+                        foreach (var c in al.T.GetComponentsInChildren<Component>(true))
+                        {
+                            var name = c.GetIl2CppType().FullName + (c.TryCast<Behaviour>() is Behaviour b ? (b.enabled ? "" : " (off)") : "");
+                            counts[name] = counts.TryGetValue(name, out int k) ? k + 1 : 1;
+                        }
+                    }
+                    sb.AppendLine($"{n} neighbour actors");
+                    foreach (var kv in counts.OrderByDescending(x => x.Value)) sb.AppendLine($"  {kv.Value} {kv.Key}");
+                    break;
+                }
+                case "actoranim":
+                {
+                    bool on = a.Length > 1 && a[1] == "1"; int n = 0;
+                    foreach (var al in Aliased.Values)
+                        if (al.T != null && al.Map != 0)
+                            foreach (var an in al.T.GetComponentsInChildren<Il2CppAnkama.Animations.Animator2D>(true)) { an.enabled = on; n++; }
+                    sb.AppendLine($"{n} animators {(on ? "on" : "off")}");
+                    break;
+                }
                 case "actors":
                     if (a.Length > 1) SetLiveActors(a[1] == "1");
+                    if (a.Length > 2) _pauseHidden = a[2] != "0";
                     sb.AppendLine(ActorStats());
                     break;
                 case "movestate":
@@ -537,6 +597,12 @@ namespace JondoOpenWorld
                     break;
                 case "matstats":
                     MatStats(a, sb);
+                    break;
+                case "motion":
+                    MotionStats(sb);
+                    break;
+                case "variants":
+                    Variants(a, sb);
                     break;
                 case "batch":
                     BatchEstimate(sb);
