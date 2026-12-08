@@ -70,6 +70,7 @@ namespace Jondo.Unity.Server.Network
                 Managers.Duels.ForgetThoseOf(yo);
                 Managers.KoliseoQueue.Leave(yo);
             }
+            OpenWorldView.Forget(session);
             return _sessions.TryRemove(session.Id, out _);
         }
 
@@ -267,12 +268,16 @@ namespace Jondo.Unity.Server.Network
             => SendToAsync(MapRecipients(mapId, exceptSessionId, fightId, speakerAccountId), packet);
 
         /// <summary>Delivers a semantic event through each map recipient's own codec.</summary>
-        public static Task<int> BroadcastToMapAsync(long mapId, GameEvent message,
+        public static async Task<int> BroadcastToMapAsync(long mapId, GameEvent message,
                                                      Guid? exceptSessionId = null,
                                                      long? fightId = null,
                                                      long speakerAccountId = 0)
-            => SendToAsync(MapRecipients(mapId, exceptSessionId, fightId, speakerAccountId),
+        {
+            int sent = await SendToAsync(MapRecipients(mapId, exceptSessionId, fightId, speakerAccountId),
                 target => target.SendAsync(message));
+            await OpenWorldView.ForwardAsync(mapId, message, fightId);
+            return sent;
+        }
 
         private static GameSession[] MapRecipients(long mapId, Guid? exceptSessionId, long? fightId, long speakerAccountId)
             // Whoever blocked or ignores the speaker does not hear him.

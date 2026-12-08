@@ -22,14 +22,19 @@ public sealed class GameMapAudience
     public long MapId => _scope.MapId;
     internal bool SameInstance(GameMapAudience other) => _scope == other._scope;
 
-    public Task<int> SendAsync(GameEvent message, Guid? exceptSessionId = null, long? fightId = null)
+    /// <summary>A map as everybody on it shares it: not one owner's haven bag, not one house's inside.</summary>
+    internal bool Plain => _scope.BagOwner is null && _scope.House is null;
+
+    public async Task<int> SendAsync(GameEvent message, Guid? exceptSessionId = null, long? fightId = null)
     {
         ArgumentNullException.ThrowIfNull(message);
         var targets = Recipients(exceptSessionId, fightId);
         // All current sessions use the pinned Game profile. Encode once, then use
         // each recipient's existing transport; never acquire their gameplay locks.
         byte[] packet = _codec.Encode(new GameFrame(message));
-        return SessionRegistry.SendToAsync(targets, packet);
+        int sent = await SessionRegistry.SendToAsync(targets, packet);
+        if (Plain) await OpenWorldView.ForwardAsync(_scope.MapId, message, fightId);
+        return sent;
     }
 
     internal GameSession[] Recipients(Guid? exceptSessionId = null, long? fightId = null)

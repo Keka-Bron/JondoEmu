@@ -2086,7 +2086,8 @@ namespace Jondo.Unity.Server.Managers
         {
             var occupiedMaps = SessionRegistry.InWorld()
                 .Where(SessionRegistry.StandsOnTheMap)
-                .GroupBy(session => session.MapId);
+                .GroupBy(session => session.MapId)
+                .ToList();
             foreach (var map in occupiedMaps)
             {
                 var audience = map.First().Map;
@@ -2099,6 +2100,16 @@ namespace Jondo.Unity.Server.Managers
                     await audience.SendAsync(
                         new GameMapMovementEvent(movement.Cells, movement.ActorId, false),
                         fightId: 0);
+            }
+
+            // A map nobody stands on but somebody draws from a neighbour (OpenWorldView): its groups walk too.
+            var stoodOn = occupiedMaps.Select(map => map.Key).ToHashSet();
+            foreach (long watched in OpenWorldView.Watched())
+            {
+                if (stoodOn.Contains(watched)) continue;
+                foreach (var movement in WalkGroups(watched, []))
+                    await OpenWorldView.ForwardAsync(watched,
+                        new GameMapMovementEvent(movement.Cells, movement.ActorId, false));
             }
         }
 

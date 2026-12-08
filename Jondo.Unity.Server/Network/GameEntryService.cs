@@ -24,6 +24,10 @@ internal interface IGameEntryBackend
     Task RestoreRemodelAsync(GameSession session, DbCharacter character);
     Task SendMapInitializationAsync(GameSession session, DbCharacter character);
     Task<bool> TrySendFightMapAsync(GameSession session, GameRequest request);
+    /// <summary>A request for a map that is not the character's own: whether a neighbour view took it (OpenWorldView).</summary>
+    Task<bool> TryNeighbourViewAsync(GameSession session, int mapId) => Task.FromResult(false);
+    /// <summary>The character asked for its own map: any neighbour view it had is over.</summary>
+    void EndNeighbourView(GameSession session) { }
     Task SendMapInformationAsync(GameSession session, DbCharacter character);
     Task TickAlterationsAsync(GameSession session);
     Task SendReturnToSelectionAsync(GameSession session);
@@ -128,7 +132,10 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 return GameEntryResult.Handled;
             case MapInformationRequest map:
                 if (await backend.TrySendFightMapAsync(session, request)) return GameEntryResult.Handled;
-                if (map.MapId != session.MapId) return GameEntryResult.Close;
+                // A client that draws the maps around its own asks for theirs too (OpenWorldView).
+                if (map.MapId != session.MapId)
+                    return await backend.TryNeighbourViewAsync(session, map.MapId) ? GameEntryResult.Handled : GameEntryResult.Close;
+                backend.EndNeighbourView(session);
                 // Neither fighters nor spectators should receive roleplay actors into the arena.
                 if (SessionRegistry.StandsOnTheMap(session) && backend.FindCharacter(session.CharacterId) is { } character)
                     await backend.SendMapInformationAsync(session, character);

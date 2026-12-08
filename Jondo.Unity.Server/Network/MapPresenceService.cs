@@ -29,7 +29,11 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
         var message = backend.Refreshed(session, character);
         var audience = session.Map;
         await session.SendAsync(message);
-        if (includeMap) await SessionRegistry.SendToAsync(audience.Recipients(session.Id), message);
+        if (includeMap)
+        {
+            await SessionRegistry.SendToAsync(audience.Recipients(session.Id), message);
+            if (audience.Plain) await OpenWorldView.ForwardAsync(audience.MapId, message);
+        }
     }
 
     internal async Task<(int seVa, int llega)> TravelAsync(GameSession session, GameMapAudience previousMap, int? direction = null)
@@ -39,6 +43,7 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
         if (previousMap.MapId > 0 && !previousMap.SameInstance(session.Map))
         {
             left = await RemoveAsync(previousMap.Recipients(session.Id), session.CharacterId, direction);
+            if (previousMap.Plain) await OpenWorldView.ForwardAsync(previousMap.MapId, new ContextRemoveElementEvent(session.CharacterId));
             if (previousMap.MapId != session.MapId) await backend.LeaderMovedAsync(session);
         }
         var character = backend.FindCharacter(session.CharacterId);
@@ -48,8 +53,12 @@ internal sealed class MapPresenceService(IMapPresenceBackend backend)
         return (left, arrived);
     }
 
-    internal Task<int> RemoveAsync(GameMapAudience audience, long characterId, Guid exceptSessionId, int? direction = null)
-        => RemoveAsync(audience.Recipients(exceptSessionId), characterId, direction);
+    internal async Task<int> RemoveAsync(GameMapAudience audience, long characterId, Guid exceptSessionId, int? direction = null)
+    {
+        int told = await RemoveAsync(audience.Recipients(exceptSessionId), characterId, direction);
+        if (audience.Plain) await OpenWorldView.ForwardAsync(audience.MapId, new ContextRemoveElementEvent(characterId));
+        return told;
+    }
 
     internal async Task<int> RemoveAsync(IReadOnlyList<GameSession> targets, long characterId, int? direction = null)
     {

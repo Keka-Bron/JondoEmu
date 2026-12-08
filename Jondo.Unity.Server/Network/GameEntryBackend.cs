@@ -181,6 +181,10 @@ internal sealed class GameEntryBackend : IGameEntryBackend
     public Task SendMapInformationAsync(GameSession session, DbCharacter character)
         => MapInformationService.Live.SendAsync(session, character);
 
+    public Task<bool> TryNeighbourViewAsync(GameSession session, int mapId) => OpenWorldView.RequestAsync(session, mapId);
+
+    public void EndNeighbourView(GameSession session) => OpenWorldView.Arrived(session);
+
     public Task TickAlterationsAsync(GameSession session) => AlterationHandler.TickAsync(session);
 
     public Task SendReturnToSelectionAsync(GameSession session)

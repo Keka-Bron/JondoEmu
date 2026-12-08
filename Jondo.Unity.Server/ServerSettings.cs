@@ -106,6 +106,12 @@ namespace Jondo.Unity.Server
         /// <summary>The most simulated players in the world at once; how many are in varies under it.</summary>
         public int SimulatedPlayersMax { get; set; } = 20;
 
+        /// <summary>
+        /// Whether a client that draws the maps around its own may ask for their actors too (Network/OpenWorldView):
+        /// monsters, NPCs and players of the neighbouring maps, kept up to date. An unmodified client never asks.
+        /// </summary>
+        public bool OpenWorldView { get; set; } = true;
+
         /// <summary>Client mods to serve, in their configured load order.</summary>
         public string[] ClientMods { get; set; } = [];
 
