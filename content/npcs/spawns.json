@@ -6681,10 +6681,10 @@
     {
       "map": 126616576,
       "npc": 2316,
-      "cell": 399,
+      "cell": 426,
       "orientation": 1,
       "criterion": "(Qf!1480&(Qa!1480|Qo<8312))|Qf=1481",
-      "why": "Ripley Scott, the alhyena wizard, in his cabin at [-2,-57]: «Ramenez le jus d'esclave que vous venez de collecter à Ripley Scott en [-2,-57]» (Dofus pour les noobs, «Remède miracle»); objectives 8282-8286 of 1478 name map 126616576. Gone from it while «¿Dónde andarán?» (1480) looks for him («Allez voir Ripley Scott dans sa cabanne en [-2,-57], cependant, il a mystérieusement disparu», from the bwork book handed over, 8312) and until «Más torpe, ni entrenando» (1481) is over: he is in the ritual grotto [-5,-52] then. INFERRED cell: 399, the floor in front of his pumpkin cauldron."
+      "why": "Ripley Scott, the alhyena wizard, in his cabin at [-2,-57]: «Ramenez le jus d'esclave que vous venez de collecter à Ripley Scott en [-2,-57]» (Dofus pour les noobs, «Remède miracle»); objectives 8282-8286 of 1478 name map 126616576. Gone from it while «¿Dónde andarán?» (1480) looks for him («Allez voir Ripley Scott dans sa cabanne en [-2,-57], cependant, il a mystérieusement disparu», from the bwork book handed over, 8312) and until «Más torpe, ni entrenando» (1481) is over: he is in the ritual grotto [-5,-52] then. INFERRED cell: 426, clear of the candle prop at cell 371 and the doll at cell 387."
     },
     {
       "map": 54175012,

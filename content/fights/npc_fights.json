@@ -3064,7 +3064,7 @@
     { "npc": 1904, "map": 126878209, "reply": 20862,
       "monsters": [ { "monster": 3644, "grade": 0 } ],
       "alliesMustLive": true,
-      "allies": [ { "monster": 3356, "grade": 0 } ],
+      "allies": [ { "monster": 3356, "grade": 1 } ],
       "criterion": "Qa=1481&Qo>8333&Qo<8334",
       "alliesPlayed": true,
       "why": "«Más torpe, ni entrenando» (1481): the shushu Belxemorfo (3644) in the ritual grotto, with Graslahad (3356) beside the character («Dans ce combat vous serez accompagné d'un chevalier nommé Gralahad [...] il ne peut pas se faire OS, il est invulnérable [...] le combat est perdu s'il meurt», Dofus pour les noobs «Boulétisation»; up to 4 players). INFERRED: the reply that starts it (20862) and that Graslahad is played by the character." },
