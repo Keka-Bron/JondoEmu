@@ -16,8 +16,8 @@
       "item": 19563,
       "percent": 100,
       "monsters": [5208],
-      "criterion": "Qa=1955&Qo=13740",
-      "why": "1955 «Toda el agua al molino»: the pearl Lilia Nha is shown comes from the water elemental spirit (its item lists 5208 as its only dropper, and the monster's own table does not carry it)."
+      "criterion": "PO!19563&Qa=1955&Qo>13738&Qo<13740",
+      "why": "1955 «Toda el agua al molino»: the pearl Lilia Nha is shown comes from the water elemental spirit (legacy fallback when the native drop table does not carry it; the same quest and possession criterion counts already rolled loot, so a native drop cannot be duplicated)."
     },
     {
       "item": 19763,

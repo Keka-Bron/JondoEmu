@@ -642,7 +642,7 @@ played through.
 | Vigilantes | `██████████` **100%** | 21/21 |
 | Ohwymi | `██████░░░░` **56%** | 20/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
-| Towers of the Brotherhood of the Forgotten | `█████████░` **94%** | 17/18 |
+| Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Archipelago of Vulkania | `██░░░░░░░░` **23%** | 14/60 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
@@ -662,7 +662,7 @@ played through.
 | Fleaster Island | `█░░░░░░░░░` **12%** | 2/16 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Ecaflipus | `░░░░░░░░░░` **4%** | 1/24 |
-| **All quests** | **42.1%** | **832/1976** |
+| **All quests** | **42.2%** | **833/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

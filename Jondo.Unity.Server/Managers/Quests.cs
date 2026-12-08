@@ -2083,6 +2083,7 @@ namespace Jondo.Unity.Server.Managers
                 return false;
             }
 
+            await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
             var run = log.Start(questId);
             if (run == null) return false;
 
@@ -2464,9 +2465,11 @@ namespace Jondo.Unity.Server.Managers
                     }
 
                     var binding = Bindings.Of(objective.Id);
-                    if (binding != null && binding.Kind == QuestBindingKind.Talk
-                        && binding.NpcId == npcId
-                        && (binding.MapId == 0 || binding.MapId == mapId))
+                    if (binding != null && binding.NpcId == npcId
+                        && (binding.MapId == 0 || binding.MapId == mapId)
+                        && (binding.Kind == QuestBindingKind.Talk
+                            || ((binding.Kind == QuestBindingKind.Beat || binding.Kind == QuestBindingKind.Reply)
+                                && binding.MapId != 0 && Revealed(step, objective, run))))
                     {
                         wants = true;
                         break;
@@ -2683,6 +2686,7 @@ namespace Jondo.Unity.Server.Managers
             var log = Log;
             if (log == null) return;
 
+            await using var npcChanges = CriterionActors.TrackQuestNpcs(session);
             var move = log.Tick(questId, objectiveId, amount);
             if (move.Nothing) return;
 
