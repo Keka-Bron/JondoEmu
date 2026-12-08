@@ -624,7 +624,7 @@ played through.
 
 | Area | Played | Quests |
 |---|:---|:---:|
-| Frigost Island | `█████░░░░░` **49%** | 112/228 |
+| Frigost Island | `█████░░░░░` **51%** | 117/228 |
 | World Quests | `█████░░░░░` **54%** | 79/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
@@ -644,23 +644,24 @@ played through.
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `█████████░` **94%** | 17/18 |
 | Otomai Island | `██████████` **100%** | 14/14 |
-| Archipelago of Vulkania | `██░░░░░░░░` **22%** | 13/60 |
+| Archipelago of Vulkania | `██░░░░░░░░` **23%** | 14/60 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
+| Bonta Alignment | `█░░░░░░░░░` **8%** | 9/115 |
 | Eliocalypse | `███░░░░░░░` **30%** | 9/30 |
 | Koalak Mountain | `██████████` **100%** | 7/7 |
-| Bonta Alignment | `█░░░░░░░░░` **5%** | 6/115 |
 | Osavora | `███░░░░░░░` **29%** | 6/21 |
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
 | Evil Forest | `██████████` **100%** | 4/4 |
+| Brakmar Alignment | `░░░░░░░░░░` **3%** | 4/120 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
-| Brakmar Alignment | `░░░░░░░░░░` **1%** | 1/120 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Ecaflipus | `░░░░░░░░░░` **4%** | 1/24 |
-| **All quests** | **40.8%** | **807/1976** |
+| Fleaster Island | `█░░░░░░░░░` **6%** | 1/16 |
+| **All quests** | **41.5%** | **820/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

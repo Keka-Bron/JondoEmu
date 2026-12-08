@@ -16005,6 +16005,80 @@
    "kind": "reply",
    "replies": [8762],
    "why": "'Find a Heart Box and take it to Cuspular' (79123, free text): done on the reply that hands the box over (8762). Dofus pour les noobs (Coeur brise)."
+  },
+  {
+   "objective": 7159,
+   "quest": 1299,
+   "kind": "reply",
+   "replies": [16934],
+   "requires": [{"item": 14150, "count": 1}],
+   "spends": true,
+   "why": "1299 'Find who to give the CocaCarol bottle to' (885974): Karla Shnikoff doubts it (14491, 'Hold out the Bottle of Cocalane' 16936, 'Insist that it is real' 16935, 14492), tastes it after 'Seal the deal' (16934) and 14493 rewards. Closed by 16934 spending the bottle 14150. Reply order INFERRED from the NPC's own ids. Dofus pour les noobs (Passer du Cocalane / Le jour de la serviette / Un string de caractere / Voila ou ca nous mene / Y'a pas ecrit la poste)."
+  },
+  {
+   "objective": 7160,
+   "quest": 1300,
+   "kind": "reply",
+   "replies": [16941],
+   "requires": [{"item": 14151, "count": 1}],
+   "spends": true,
+   "why": "1300 'Find who to give the lost towel to' (885856): Taylor-Ford Perfecto (14496), 'Hold out the Lost Towel' (16941) -> 14500 'That is Arthur's towel!'. Closed by 16941 spending the towel 14151. Reply choice (16941 vs 16940) INFERRED. Dofus pour les noobs (Passer du Cocalane / Le jour de la serviette / Un string de caractere / Voila ou ca nous mene / Y'a pas ecrit la poste)."
+  },
+  {
+   "objective": 7161,
+   "quest": 1301,
+   "kind": "reply",
+   "replies": [17411],
+   "requires": [{"item": 14152, "count": 1}],
+   "spends": true,
+   "why": "1301 'Find the owner of the nose-hair string' (886114): Hazieff Taroun, 'Hold out the Nose-Hair G-String' (17412) -> 14855 'You found it!' -> 'Accept' (17411) -> 14856 with the reward. Closed by 17411 spending the string 14152. INFERRED order. Dofus pour les noobs (Passer du Cocalane / Le jour de la serviette / Un string de caractere / Voila ou ca nous mene / Y'a pas ecrit la poste)."
+  },
+  {
+   "objective": 7162,
+   "quest": 1302,
+   "kind": "reply",
+   "replies": [16946],
+   "requires": [{"item": 14153, "count": 1}],
+   "spends": true,
+   "why": "1302 'Find someone to give an old magazine to' (886142): Yuan Hermetical (Aime Ryckeno) in the Buried Village, 'Hold out the copy of Nowt magazine' (16947) -> 14508 offers to buy it -> 'Accept' (16946) -> 14509. Closed by 16946 spending the magazine 14153. Dofus pour les noobs (Passer du Cocalane / Le jour de la serviette / Un string de caractere / Voila ou ca nous mene / Y'a pas ecrit la poste)."
+  },
+  {
+   "objective": 7163,
+   "quest": 1303,
+   "elements": [{"map": 111149062, "element": 480599}],
+   "requires": [{"item": 14154, "count": 1}],
+   "spends": true,
+   "why": "1303 'Find where to post the nobility letter' (886146): the mailbox of [-67,-75] (gfx 24130, element 480599); clicking it posts the letter 14154 (351759 'echar al correo la carta de la nobleza'). Dofus pour les noobs (Passer du Cocalane / Le jour de la serviette / Un string de caractere / Voila ou ca nous mene / Y'a pas ecrit la poste)."
+  },
+  {
+   "objective": 1162,
+   "quest": 311,
+   "kind": "reply",
+   "replies": [3996],
+   "gives": [{"item": 9978, "count": 1}],
+   "why": "'Talk to the spy' (888082): the wounded spy's 'Take the documents.' (3996) after his 4647 ('Here, take the damn documents and get out of here.'). INFERRED: the item handed over is 9978, the one the client's own bring objective 2738 asks Oto for (the documents' real item may be 9113)."
+  },
+  {
+   "objective": 1161,
+   "quest": 310,
+   "kind": "enter",
+   "map": 164103171,
+   "why": "'Position of the wounded spy' (404630): 'Go and find the wounded spy at [-27,-31]' (Dofus pour les noobs). Arriving on Routes Rocailleuses closes it and the quest ends."
+  },
+  {
+   "objective": -311,
+   "quest": 311,
+   "kind": "enter",
+   "starts": 311,
+   "map": 164103171,
+   "why": "'The quest starts right after the previous one at [-27,-31]' (Dofus pour les noobs): 311 begins on the same map, with the spy still there. The 5-10 minute timer that picks 312 instead is not run."
+  },
+  {
+   "objective": 14888,
+   "quest": 2066,
+   "kind": "reply",
+   "replies": [43223],
+   "why": "'Take the small flying bell to find Lilivonne Kah' (789210): the small bell's 'Fly to the Chocoshop on Fleaster Island.' (43223); Lilivonne's own 14889 closes by talking to her."
   }
   ]
 }

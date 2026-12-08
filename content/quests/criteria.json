@@ -167,6 +167,8 @@
     {
       "objective": 8623,
       "criterion": "Qf=935"
-    }
+    },
+    {"quest": 311, "criterion": "Ps=2&(Qa=310|Qf=310)&Qa!312&Qf!312", "why": "'Are Orders Orders?' follows 'Priority to the Documents' (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."},
+    {"quest": 312, "criterion": "Ps=2&Qf=310&Qa!311&Qf!311", "why": "'They Call Me Snail' follows 'Priority to the Documents' when the spy has gone (Dofus pour les noobs); the catalogue's Pa=65 would fail once 310 has raised the level to 66."}
   ]
 }

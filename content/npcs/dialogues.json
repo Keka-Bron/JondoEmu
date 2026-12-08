@@ -6909,7 +6909,7 @@
           "choices": []
         }
       ],
-      "why": " «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424): «*Enseñarle el sello de Fallanster* ¿Puedo entrar en la sala de la asamblea?» (19364) with the seal is «Muestra el sello» (7914, the seal kept) and takes the character into the assembly hall (115082755); «Quiero volver a la sala de la asamblea.» (19365) takes him back while the quest lasts."
+      "why": " «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «*Enseñarle el sello de Fallanster* ¿Puedo entrar en la sala de la asamblea?» (19364) with the seal is «Muestra el sello» (7914, the seal kept) and takes the character into the assembly hall (115082755); «Quiero volver a la sala de la asamblea.» (19365) takes him back while the quest lasts."
     },
   {
       "npc": 3687,
@@ -10570,7 +10570,7 @@
           ]
         }
       ],
-      "why": "Fallanster, head of the Council of Astrub, in the council chamber upstairs (Dofus pour les noobs: «Empruntez donc les escaliers situés derrière Archie»). «Ça sent le gaz»: his welcome (30710), a neutral envoy for the Strubian rats (30957), the toxic fumes in the mines (30959), and «Estoy dispuesto a parlamentar con el jefe de las ratas.» (13901, 30960). Back with Rathrosk: «Te presento a Rathrosk.» (13943) shows him a squirrel (30961), «pedirle que se transforme» (13944) a dragon (30953); the summary (30954), the legend (30955) and Aisling at the library (30956). «Balade en forêt»: «Hablarle de la emboscada de los pandikazes» (13950); the support of the daimyo Hikomi (31066), the sacred place on Pandala (31067), the sealed message (31068, 31069, the line «Le réceptacle des Dofus» names). Put off for later, «Mencionar un viaje a la isla de Pandala» takes it up again (31075). «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424), once the six signers are questioned and «Paseo por el bosque» (1962) is over («Pour continuer la quête, vous devez avoir terminé la quête Balade en forêt»): «¿Qué puedes contarme del edicto de Vhelika?» (37082) gets why Astrub refused (30711), «¿Qué sabes sobre el debate entre los dirigentes?» (37081) the speakers reciting like actors and the symbols (30712), «¿Puedes describir esos símbolos?» (37080) a sun or an eye (30713), «Pues podría ser el caso.» (37079) is 7913 and hands his seal (14571) for Hal Ylanza (30714), «Gracias. Hasta luego.» (37078)."
+      "why": "Fallanster, head of the Council of Astrub, in the council chamber upstairs (Dofus pour les noobs: «Empruntez donc les escaliers situés derrière Archie»). «Ça sent le gaz»: his welcome (30710), a neutral envoy for the Strubian rats (30957), the toxic fumes in the mines (30959), and «Estoy dispuesto a parlamentar con el jefe de las ratas.» (13901, 30960). Back with Rathrosk: «Te presento a Rathrosk.» (13943) shows him a squirrel (30961), «pedirle que se transforme» (13944) a dragon (30953); the summary (30954), the legend (30955) and Aisling at the library (30956). «Balade en forêt»: «Hablarle de la emboscada de los pandikazes» (13950); the support of the daimyo Hikomi (31066), the sacred place on Pandala (31067), the sealed message (31068, 31069, the line «Le réceptacle des Dofus» names). Put off for later, «Mencionar un viaje a la isla de Pandala» takes it up again (31075). «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424), once the six signers are questioned and «Paseo por el bosque» (1962) is over («Pour continuer la quête, vous devez avoir terminé la quête Balade en forêt»): «¿Qué puedes contarme del edicto de Vhelika?» (37082) gets why Astrub refused (30711), «¿Qué sabes sobre el debate entre los dirigentes?» (37081) the speakers reciting like actors and the symbols (30712), «¿Puedes describir esos símbolos?» (37080) a sun or an eye (30713), «Pues podría ser el caso.» (37079) is 7913 and hands his seal (14571) for Hal Ylanza (30714), «Gracias. Hasta luego.» (37078)."
     },
   {
       "npc": 4415,
@@ -17318,6 +17318,7 @@
       "map": 0,
       "opening": 1206,
       "openings": [
+        { "quest": 433, "objective": 1703, "message": 1205 },
         { "quest": 215, "step": 394, "message": 3918 }
       ],
       "lines": [
@@ -17328,9 +17329,15 @@
         {
           "message": 3918,
           "choices": []
+        },
+        {
+          "message": 1205,
+          "choices": [
+            { "reply": 896, "criterion": "Qa=433&Qo<10089", "gives": 2108 }
+          ]
         }
       ],
-      "why": "«Émissaire du roi»: a prince of high standing, the prince of Wey hunting in the south of Cania (3918: 849, on a hello)."
+      "why": "'Emissary of the King': a prince of high standing, the prince of Wey hunting in the south of Cania (3918: 849, on a hello). Secretary of apprenticeship 433: the sad secretary hands over his insignia 2108 (reply 896) for the master.  Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 904,
@@ -25108,7 +25115,7 @@
           "choices": []
         }
       ],
-      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «¡Dad la alerta! ¡Un demonio ha entrado en Bonta!» for a Brakmarian, with «Aprovechar el tumulto para huir.», and «Cuando se trata de defender los valores de Bonta...» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424): «¿Qué puedes contarme del edicto de Vhelika?» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Seguir escuchando.» (62398) the law for the citizens (47067) and «Hasta luego.» (62397) is 7908. Quest 55 «Entrenamiento con Tarche» (client data only (no Dofus pour les noobs page for «Entrenamiento con Tarche»)): «Pedir tu primera verdadera misión» (62414) -> 47075 (show me your worth in a fight) -> «¡Vale!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Irte a enfrentarte a Tarche» (62412) starts it; «Enseñarle los pelos de Tarche» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Saborear la victoria» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «La camarera Doña Claudia» (client data only (no Dofus pour les noobs page for «La camarera Doña Claudia»)): «¿Tienes trabajo para mí?» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Está bien, iré a echar un vistazo» (62418) starts it; the same line is the reminder while it is open; «Darle el papel» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Hasta luego» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Pan para los valientes» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Me gustaría ayudar» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Está bien, voy a buscar los fougasses» (62422) starts it; «Toma: 20 fougasses» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Embolsarte los kamas» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned el dentista» (Dofus pour les noobs («Ned le dentiste»)): «¿No tienes una misión más trepidante?» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «¡Claro! Acepto la misión» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Irte a desencajar mandíbulas» (62426); while open, 47085 is the reminder with «Volver a preguntar por los detalles» (62432 -> 47083) and «Volver a irte a desencajar mandíbulas» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Entrenamiento con Torcha» (client data only (no Dofus pour les noobs page for «Entrenamiento con Torcha»)): «¿Puedo ser útil en algo?» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «¡Vale!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Irte con toda la humildad...» (62436); «Enseñarle los pelos de Han Torcha» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Cartas especiales de Amayiro» (client data only (no Dofus pour les noobs page for «Cartas especiales de Amayiro»)): «Captar su atención haciendo ruidos de escarahoja» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Salir a toda prisa en su busca» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Toma la carta especial» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Toma la carta especial y una cerveza» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Anotar esa perla de sabiduría» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Ir a la isla de Frigost» (63494) starts it (47065); «Confiarle los archivos a Amayiro» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Ir a ver a Fin Raciel» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «¿Qué contienen los archivos de Frigost?» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402)."
+      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «¡Dad la alerta! ¡Un demonio ha entrado en Bonta!» for a Brakmarian, with «Aprovechar el tumulto para huir.», and «Cuando se trata de defender los valores de Bonta...» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «¿Qué puedes contarme del edicto de Vhelika?» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Seguir escuchando.» (62398) the law for the citizens (47067) and «Hasta luego.» (62397) is 7908. Quest 55 «Entrenamiento con Tarche» (client data only (no Dofus pour les noobs page for «Entrenamiento con Tarche»)): «Pedir tu primera verdadera misión» (62414) -> 47075 (show me your worth in a fight) -> «¡Vale!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Irte a enfrentarte a Tarche» (62412) starts it; «Enseñarle los pelos de Tarche» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Saborear la victoria» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «La camarera Doña Claudia» (client data only (no Dofus pour les noobs page for «La camarera Doña Claudia»)): «¿Tienes trabajo para mí?» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Está bien, iré a echar un vistazo» (62418) starts it; the same line is the reminder while it is open; «Darle el papel» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Hasta luego» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Pan para los valientes» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Me gustaría ayudar» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Está bien, voy a buscar los fougasses» (62422) starts it; «Toma: 20 fougasses» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Embolsarte los kamas» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned el dentista» (Dofus pour les noobs («Ned le dentiste»)): «¿No tienes una misión más trepidante?» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «¡Claro! Acepto la misión» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Irte a desencajar mandíbulas» (62426); while open, 47085 is the reminder with «Volver a preguntar por los detalles» (62432 -> 47083) and «Volver a irte a desencajar mandíbulas» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Entrenamiento con Torcha» (client data only (no Dofus pour les noobs page for «Entrenamiento con Torcha»)): «¿Puedo ser útil en algo?» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «¡Vale!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Irte con toda la humildad...» (62436); «Enseñarle los pelos de Han Torcha» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Cartas especiales de Amayiro» (client data only (no Dofus pour les noobs page for «Cartas especiales de Amayiro»)): «Captar su atención haciendo ruidos de escarahoja» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Salir a toda prisa en su busca» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Toma la carta especial» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Toma la carta especial y una cerveza» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Anotar esa perla de sabiduría» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Ir a la isla de Frigost» (63494) starts it (47065); «Confiarle los archivos a Amayiro» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Ir a ver a Fin Raciel» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «¿Qué contienen los archivos de Frigost?» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402)."
     },
   {
       "npc": 6401,
@@ -25154,7 +25161,11 @@
             { "reply": 63952, "next": 48040, "beforeQuest": 375, "criterion": "Ps=2" },
             { "reply": 63964, "next": 48048, "quest": 375, "completes": 9612, "params": [[30, 9612]] },
             { "reply": 65184, "next": 48907, "beforeQuest": 711, "criterion": "Ps=2" },
-            { "reply": 65186, "next": 48916, "quest": 711, "afterObjective": 4588, "beforeObjective": 4589, "completes": 4589, "params": [[30, 4589]] }
+            { "reply": 65186, "next": 48916, "quest": 711, "afterObjective": 4588, "beforeObjective": 4589, "completes": 4589, "params": [[30, 4589]] },
+            { "reply": 63966, "next": 48049, "beforeQuest": 376, "criterion": "Ps=2&Qf=375&PL>29" },
+            { "reply": 63968, "next": 48050, "quest": 376, "completes": 9614, "params": [[30, 9614]] },
+            { "reply": 64943, "next": 48709, "beforeQuest": 310, "criterion": "Ps=2&Qf=309&PL>149" },
+            { "reply": 64897, "next": 48711, "quest": 311, "completes": 2738, "params": [[30, 2738]] }
           ]
         },
         {
@@ -25202,9 +25213,29 @@
           "choices": [
             { "reply": 65185 }
           ]
+        },
+        {
+          "message": 48049,
+          "choices": [
+            { "reply": 63965, "startsQuest": 376, "params": [[34, 376]] }
+          ]
+        },
+        {
+          "message": 48050,
+          "choices": []
+        },
+        {
+          "message": 48709,
+          "choices": [
+            { "reply": 64944, "startsQuest": 310, "params": [[34, 310]] }
+          ]
+        },
+        {
+          "message": 48711,
+          "choices": []
         }
       ],
-      "why": "Oto Mustam, Brakmar's chief [-25,33]. His template's greetings: «¿Un sirviente del bien en Brakmar? ¡Guardias!» for a Bontarian, with «Huir para no sufrir la ira de Oto Mustam.», «Vaya, vaya: un alma neutra en este lugar» for a neutral and «Lo bueno de liderar una ciudad como Brakmar...» for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). His militia quests are not written yet. «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): «¿Qué puedes contarme del edicto de Vhelika?» (65176) gets his anger (48900), «Implorar perdón para calmar su ira.» (65175) his contempt (48901), «Adularle para conseguir información.» (65174) his feigned meekness (48902), «Seguir escuchando.» (65173) its limits (48903) and «Hasta luego.» (65172) is 7909. «El loco entrechocar de las armas» (375): whoever has sworn to Brakmar and has not started it asks «¿Cuál va a ser mi primera misión?» (63952) and gets the chafer fight (48040, «Obedecer.» 64896 starts it), and «Mira, un hueso de Mak.» (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs («Cliquetis fou»)). «La fatalidad» (711): «Iniciar una conversación.» (65184) gets the order to look into Frigost (48907) and «Ir a la isla de Frigost.» (65126) starts it; «Entregarle las archivos.» (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs («La destinée», note on the Brakmarian version «La fatalité»)). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives)."
+      "why": "Oto Mustam, Brakmar's chief [-25,33]. His template's greetings: 'An agent of good in Brakmar? Guards!' for a Bontarian, with 'Flee before you feel Oto Mustam's wrath.', 'What do we have here? A neutral soul?' for a neutral and 'The advantage when you run a city like Brakmar...' for his own. Seeing him is the neutral's last step of 2430 (18441, a hello). His militia quests are not written yet. 'Rotten Business in Amakna' (Rotten Business in Amakna, Dofus pour les noobs) (1424), to the neutral (48037), to his own (48039) and to a Bontarian before he flees (48036; the guide sets no alignment on it): 'Ask about the Edict of Velik.' (65176) gets his anger (48900), 'Beg his pardon in the hopes that he'll calm down.' (65175) his contempt (48901), 'Flatter him to try to get him to talk.' (65174) his feigned meekness (48902), 'Continue.' (65173) its limits (48903) and 'Leave.' (65172) is 7909. 'Crazy Clink' (375): whoever has sworn to Brakmar and has not started it asks 'Ask what your first mission is.' (63952) and gets the chafer fight (48040, 'Obey.' 64896 starts it), and 'Hand over Mak's bone.' (63964) hands over Mak Gahan's bone (2042; objective 9612) for 48048 (Dofus pour les noobs ('Crazy Clink')). 'Fate' (711): 'Start a conversation.' (65184) gets the order to look into Frigost (48907) and 'Leave for Frigost Island.' (65126) starts it; 'Hand over the archives.' (65186) hands over the sealed archives (12191, objective 4589) for 48916 (Dofus pour les noobs ('Destiny', note on the Brakmarian version 'Fate')). Replies 65184/65186 and messages 48907/48916 are INFERRED from the client texts (Oto's lines on Frigost and the sealed archives). Quest 376 (El profesional, Alignment 2). Dofus pour les noobs (Le professionnel). 63966 -> 48049 starts it with 63965; 63968 hands over the murderer's note (2043) and ends it. INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order). Quests 310 and 311. Dofus pour les noobs (Les documents avant tout / Les ordres sont-ils les ordres ?). 64943 -> 48709 starts 310 with 64944; 64897 hands the documents over for 311 (48711). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order)."
     },
   {
       "npc": 6576,
@@ -26016,7 +26047,7 @@
           ]
         }
       ],
-      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «Le pacte des profondeurs», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mencionar la emboscada» and he blames Tymo alone (18455). «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424): «¿Qué puedes contarme del edicto de Vhelika?» (63957) gets why he signed, pushed by Amayiro (48043), «Seguir escuchando.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Hasta luego.» (63955) is 7907. «Quien niega el último, niega mejor» (1477), for whoever refused Lalat's kamas: «Explicarle que ciertos habitantes de Bonta son víctimas del tráfico de esclavos.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Embolsarte la recompensa.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»)."
+      "why": "Danathor, Bonta's intendant, in the palace room right of the throne room [-36,-60]: Dofus pour les noobs, «Le pacte des profondeurs», he signed the pact of the depths and sends you to Captain Tymo for presents (18450); after Tymo's ambush, «Mencionar la emboscada» and he blames Tymo alone (18455). «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «¿Qué puedes contarme del edicto de Vhelika?» (63957) gets why he signed, pushed by Amayiro (48043), «Seguir escuchando.» (63956) the law calling to arms against a Brakmarian invasion (48044) and «Hasta luego.» (63955) is 7907. «Quien niega el último, niega mejor» (1477), for whoever refused Lalat's kamas: «Explicarle que ciertos habitantes de Bonta son víctimas del tráfico de esclavos.» -- he will have judge Satirev Novini look into it, and a reward for the trouble (48045) --, «Embolsarte la recompensa.» does 8279 (Dofus pour les noobs, «Niera bien qui niera le dernier»)."
     },
   {
       "npc": 6640,
@@ -31595,7 +31626,7 @@
           ]
         }
       ],
-      "why": "Captain Amakna on the village square, «Proteger y servir» (Protéger et sévir, Dofus pour les noobs): «La quête se lance en [0,0] auprès du Captain Amakna», daily (repeatType 1), from level 10 (PL>9). «¿Quién eres tú?» (16222). The first time «¿No necesitas ayuda?» (16223) tells of the criminals grown in number while he chased Sylargh, the recruiting of super-assistants (16224), and «Acepto.» starts it (16225). «Los bandidos han salido corriendo.» once the three are beaten ends it (7904, 16227: «¡Has aprobado el examen!»). On later days «Estoy dispuesto a devolver el orden al pueblo de Amakna.» starts it again (16228) and the same report ends it (16229). The client also holds a second copy of the recruiting lines (16524-16526, replies 19677-19681) with the same words; the first is used. «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs) (1424, level 80 after «Proteger y servir»): «Hablemos sobre el reino de Amakna.» (19297) gets the alliances that please him but something that does not fit (16261), «Hacerle preguntas para averiguar más cosas.» (19296) the king's councillor Makia Vhelika, who hides something (16262), «¿Quieres que haga una investigación?» (19294) his trust (16263) and «Voy a ir al castillo.» (19293) starts it; «Hasta luego.» (19295) leaves. «¡Mira! La cabeza de la marioneta.» (19326) shows the head (7918, kept) and ends it: the symbol (16278), «Informarle de tus descubrimientos.» (19325) the headache (16279), «¿De quién hablas?» (19324) Dramak the Plotter (16280), «¿Qué piensas hacer para remediar la situación?» (19323) the plan (16281), where «Acepto la misión.» (19328) starts «Como una marioneta» (1425, 16282, «Voy en busca de Dramak.» 19327) and the doctor's excuse (19329) leaves. Declined then, «¿Qué cuentas hacer a propósito de Dramak?» (19333) offers it again with the second copy of those lines (16283-16284, 19330-19332). «Como una marioneta» (Ainsi font les petites marionnettes, Dofus pour les noobs): «Annoncez lui alors votre victoire contre Dramak». «He vencido a Dramak.» (19336), once Dramak has been talked to (7922), gets his congratulations and the promise of his shield (16285), «Aprender el arte de blandir el escudo.» (19335) is 7923 and ends the quest with the attitude, and he congratulates again (16286). «Ejército de las sombras» (L'armée des ombres, Dofus pour les noobs): «Dîtes alors à celui-ci que vous êtes envoyé par Lumino afin de pénétrer la Dimension Obscure». «Lúmino me ha pedido que entre en la dimensión obscura.» (19671) gets his laugh and Sombra freed by Sylargh (16516), «Seguir escuchando.» (19670) the ice gallery and the five multimen (16517), «Seguir escuchando.» (19669) Bowis and the freed brothers (16518), «¿Qué puedes contarme sobre la leyenda?» (19668) the cobbler who knows it better (16519), and «Tranquilo, tendré mucho cuidado. Ahora voy a ver a Bowis.» (19667) is 8084. «Pollution, je dis non» (Dofus pour les noobs): «Parlez au Captain Amakna et demandez lui ce qui le préoccupe». «Capitán, pareces preocupado.» (19549, level 180 and «Como una marioneta» done) gets the sick fishers (16412), «Seguir escuchando.» (19548) the heavy technomagic oil (16413), «Probablemente se trata de una contaminación accidental.» (19547) Buuky's word on Merkator (16414), «¿Quién es Merkator?» (19546) the mad cartographer (16415), «También puedes contar conmigo.» (19545) his request (16416), «Dime lo que necesitas.» (19543) the source to find (16417), «Hmm... Quizás los steamers puedan localizar el lugar exacto.» (19542) the steamer diver of Astrub (16418), and «Voy a Astrub.» (19541) starts the quest. Back with the cleaner handed over (8004), «He arreglado el problema de contaminación del río.» (19611) gets 16465, «Solo he hecho lo que tenía que hacer.» (19610) the hammer head (16466) and «Gracias. Hasta luego.» (19609) ends it (8005). The template's replies, each to the message of its rank."
+      "why": "Captain Amakna on the village square, «Proteger y servir» (Protéger et sévir, Dofus pour les noobs): «La quête se lance en [0,0] auprès du Captain Amakna», daily (repeatType 1), from level 10 (PL>9). «¿Quién eres tú?» (16222). The first time «¿No necesitas ayuda?» (16223) tells of the criminals grown in number while he chased Sylargh, the recruiting of super-assistants (16224), and «Acepto.» starts it (16225). «Los bandidos han salido corriendo.» once the three are beaten ends it (7904, 16227: «¡Has aprobado el examen!»). On later days «Estoy dispuesto a devolver el orden al pueblo de Amakna.» starts it again (16228) and the same report ends it (16229). The client also holds a second copy of the recruiting lines (16524-16526, replies 19677-19681) with the same words; the first is used. «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs) (1424, level 80 after «Proteger y servir»): «Hablemos sobre el reino de Amakna.» (19297) gets the alliances that please him but something that does not fit (16261), «Hacerle preguntas para averiguar más cosas.» (19296) the king's councillor Makia Vhelika, who hides something (16262), «¿Quieres que haga una investigación?» (19294) his trust (16263) and «Voy a ir al castillo.» (19293) starts it; «Hasta luego.» (19295) leaves. «¡Mira! La cabeza de la marioneta.» (19326) shows the head (7918, kept) and ends it: the symbol (16278), «Informarle de tus descubrimientos.» (19325) the headache (16279), «¿De quién hablas?» (19324) Dramak the Plotter (16280), «¿Qué piensas hacer para remediar la situación?» (19323) the plan (16281), where «Acepto la misión.» (19328) starts «Como una marioneta» (1425, 16282, «Voy en busca de Dramak.» 19327) and the doctor's excuse (19329) leaves. Declined then, «¿Qué cuentas hacer a propósito de Dramak?» (19333) offers it again with the second copy of those lines (16283-16284, 19330-19332). «Como una marioneta» (Ainsi font les petites marionnettes, Dofus pour les noobs): «Annoncez lui alors votre victoire contre Dramak». «He vencido a Dramak.» (19336), once Dramak has been talked to (7922), gets his congratulations and the promise of his shield (16285), «Aprender el arte de blandir el escudo.» (19335) is 7923 and ends the quest with the attitude, and he congratulates again (16286). «Ejército de las sombras» (L'armée des ombres, Dofus pour les noobs): «Dîtes alors à celui-ci que vous êtes envoyé par Lumino afin de pénétrer la Dimension Obscure». «Lúmino me ha pedido que entre en la dimensión obscura.» (19671) gets his laugh and Sombra freed by Sylargh (16516), «Seguir escuchando.» (19670) the ice gallery and the five multimen (16517), «Seguir escuchando.» (19669) Bowis and the freed brothers (16518), «¿Qué puedes contarme sobre la leyenda?» (19668) the cobbler who knows it better (16519), and «Tranquilo, tendré mucho cuidado. Ahora voy a ver a Bowis.» (19667) is 8084. «Pollution, je dis non» (Dofus pour les noobs): «Parlez au Captain Amakna et demandez lui ce qui le préoccupe». «Capitán, pareces preocupado.» (19549, level 180 and «Como una marioneta» done) gets the sick fishers (16412), «Seguir escuchando.» (19548) the heavy technomagic oil (16413), «Probablemente se trata de una contaminación accidental.» (19547) Buuky's word on Merkator (16414), «¿Quién es Merkator?» (19546) the mad cartographer (16415), «También puedes contar conmigo.» (19545) his request (16416), «Dime lo que necesitas.» (19543) the source to find (16417), «Hmm... Quizás los steamers puedan localizar el lugar exacto.» (19542) the steamer diver of Astrub (16418), and «Voy a Astrub.» (19541) starts the quest. Back with the cleaner handed over (8004), «He arreglado el problema de contaminación del río.» (19611) gets 16465, «Solo he hecho lo que tenía que hacer.» (19610) the hammer head (16466) and «Gracias. Hasta luego.» (19609) ends it (8005). The template's replies, each to the message of its rank."
     },
   {
       "npc": 2170,
@@ -33950,7 +33981,7 @@
           ]
         }
       ],
-      "why": "Makia Vhelika in Allister's castle, «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs): «Parlez donc à Makia Vhel». Her saying about the two ways of fighting (16264); «Averiguar más cosas sobre ella.» (19304) her place beside the king (16265), «¿Qué tienes que ver con la creación de las alianzas?» (19302) the edict of conquest (16266), «¿Cómo han reaccionado los dirigentes de las dos ciudades enemigas?» (19301) the Treaty of the Six and its summary in the alliances temple (16267), «Eso haré.» (19300) her advice to forget politics (16268), «Empezar a tener dolor de cabeza.» (19299) her goodbye (16269) and «Irte y darte cuenta que se te ha pasado el dolor de cabeza.» (19298) is «Habla con Makia Vhelika» (7905). Her seven replies, in the order of their ids from the highest; «Despedirte antes de irte.» (19303) leaves."
+      "why": "Makia Vhelika in Allister's castle, «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs): «Parlez donc à Makia Vhel». Her saying about the two ways of fighting (16264); «Averiguar más cosas sobre ella.» (19304) her place beside the king (16265), «¿Qué tienes que ver con la creación de las alianzas?» (19302) the edict of conquest (16266), «¿Cómo han reaccionado los dirigentes de las dos ciudades enemigas?» (19301) the Treaty of the Six and its summary in the alliances temple (16267), «Eso haré.» (19300) her advice to forget politics (16268), «Empezar a tener dolor de cabeza.» (19299) her goodbye (16269) and «Irte y darte cuenta que se te ha pasado el dolor de cabeza.» (19298) is «Habla con Makia Vhelika» (7905). Her seven replies, in the order of their ids from the highest; «Despedirte antes de irte.» (19303) leaves."
     },
   {
       "npc": 5560,
@@ -33979,7 +34010,7 @@
           ]
         }
       ],
-      "why": "Daimia Hikomi in the Pandassembly hall [22,-29], «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs): the hall where Pandala's dignitaries meet (41023); «¿Qué puedes contarme del edicto de Vhelika?» (53428) gets Pandawelo hearing the goddess ask him to sign (41022) and «Hasta luego.» (53429) is 7910. Asked only once she has been met in «En la encrucijada de los mundos» (2150's 16380, or the quest over): «Pour continuer la quête, vous devez avoir fait la quête À la croisée des mondes jusqu'à rencontrer la Daimya». «En la encrucijada de los mundos» (2150): after the test of the Pandasiman (16382), «Mira mi escudo: he superado la prueba del Pandasiman.» (53431, with the Pandascudo worn) does 16383, and «Quiero hablar con Pandawelo.» (53432) asks again: she will ask Pandawelo to manifest, stand at the edge of the mystic symbol (41024); «Seguir las instrucciones de la Daimia.» (53430) brings him in (showsNpc 5570). Dofus pour les noobs («À la croisée des mondes»): «La Daimya va maintenant invoquer le Grandapan et vous demande de vous placer à un endroit précis»."
+      "why": "Daimia Hikomi in the Pandassembly hall [22,-29], «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs): the hall where Pandala's dignitaries meet (41023); «¿Qué puedes contarme del edicto de Vhelika?» (53428) gets Pandawelo hearing the goddess ask him to sign (41022) and «Hasta luego.» (53429) is 7910. Asked only once she has been met in «En la encrucijada de los mundos» (2150's 16380, or the quest over): «Pour continuer la quête, vous devez avoir fait la quête À la croisée des mondes jusqu'à rencontrer la Daimya». «En la encrucijada de los mundos» (2150): after the test of the Pandasiman (16382), «Mira mi escudo: he superado la prueba del Pandasiman.» (53431, with the Pandascudo worn) does 16383, and «Quiero hablar con Pandawelo.» (53432) asks again: she will ask Pandawelo to manifest, stand at the edge of the mystic symbol (41024); «Seguir las instrucciones de la Daimia.» (53430) brings him in (showsNpc 5570). Dofus pour les noobs («À la croisée des mondes»): «La Daimya va maintenant invoquer le Grandapan et vous demande de vous placer à un endroit précis»."
     },
   {
       "npc": 3246,
@@ -34006,7 +34037,7 @@
           ]
         }
       ],
-      "why": "Queen Victoria of Sufokia [23,24], «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs): «parler à la Reine Viktorie». Sufokia from fishing village to kingdom (24240); «¿Qué puedes contarme del edicto de Vhelika?» (29139) gets the long negotiations and her headache (24241), «Seguir escuchando.» (29138) the end of Bonta and Brakmar's war over the steamers (24242) and «Gracias. Hasta luego.» (29137) is 7911."
+      "why": "Queen Victoria of Sufokia [23,24], «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs): «parler à la Reine Viktorie». Sufokia from fishing village to kingdom (24240); «¿Qué puedes contarme del edicto de Vhelika?» (29139) gets the long negotiations and her headache (24241), «Seguir escuchando.» (29138) the end of Bonta and Brakmar's war over the steamers (24242) and «Gracias. Hasta luego.» (29137) is 7911."
     },
   {
       "npc": 1236,
@@ -34065,7 +34096,7 @@
           ]
         }
       ],
-      "why": "Captain Ardier beside the Sanguinario [-34,-16], «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs): «Capitaine Ardier qui vous attends en [-34,-16]». His welcome (48636); «¿Qué puedes contarme del edicto de Vhelika?» (64736) gets Lario sending him for the burgh (48629), «Seguir escuchando.» (64735) the headache and Astrub's refusal (48630), «¿Quién representaba a Astrub en la asamblea?» (64734) Fallanster (48631) and «Bueno, ¡hasta luego!» (64733) is 7912. «La tierra banquisa» (612): the crossing is offered in 48637 («Venga, vamos a Frigost.», 64753) and hands the quest out, the ship leaving for the first stop; Dofus pour les noobs «La terre banquise»: «Parlez au Capitaine Ardier tout au long du voyage». Review fix: below level 50 the same reply (64753) leads to his refusal 48638 (no quest started), since the quest is for PL>49. Once «La tierra banquisa» (612) is done he greets with «¡Has vuelto! Hace un pelín de calor aquí. ¿Quieres tomar el barco para ir a la región de los cubitos de hielo?» (48626, his own dialogData 11611): «Venga, vamos a Frigost.» (64745) sails straight to Frigost's port (54175012) -- without it nobody who had made the first crossing could ever take the Sanguinario again, and «El último de nosotros» (2486, 18986: «Atraviesa el mar Kantil hasta llegar a los muelles del puerto de escarcha») asks for it; «¿Qué puedes contarme del edicto de Vhelika?» (64736) keeps «Huele a podrido» (1424) going there too, and «Bueno, ¡hasta luego!» (64746) leaves. INFERRED: which replies 48626 carries."
+      "why": "Captain Ardier beside the Sanguinario [-34,-16], «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs): «Capitaine Ardier qui vous attends en [-34,-16]». His welcome (48636); «¿Qué puedes contarme del edicto de Vhelika?» (64736) gets Lario sending him for the burgh (48629), «Seguir escuchando.» (64735) the headache and Astrub's refusal (48630), «¿Quién representaba a Astrub en la asamblea?» (64734) Fallanster (48631) and «Bueno, ¡hasta luego!» (64733) is 7912. «La tierra banquisa» (612): the crossing is offered in 48637 («Venga, vamos a Frigost.», 64753) and hands the quest out, the ship leaving for the first stop; Dofus pour les noobs «La terre banquise»: «Parlez au Capitaine Ardier tout au long du voyage». Review fix: below level 50 the same reply (64753) leads to his refusal 48638 (no quest started), since the quest is for PL>49. Once «La tierra banquisa» (612) is done he greets with «¡Has vuelto! Hace un pelín de calor aquí. ¿Quieres tomar el barco para ir a la región de los cubitos de hielo?» (48626, his own dialogData 11611): «Venga, vamos a Frigost.» (64745) sails straight to Frigost's port (54175012) -- without it nobody who had made the first crossing could ever take the Sanguinario again, and «El último de nosotros» (2486, 18986: «Atraviesa el mar Kantil hasta llegar a los muelles del puerto de escarcha») asks for it; «¿Qué puedes contarme del edicto de Vhelika?» (64736) keeps «Huele a podrido» (1424) going there too, and «Bueno, ¡hasta luego!» (64746) leaves. INFERRED: which replies 48626 carries."
     },
   {
       "npc": 2173,
@@ -34098,7 +34129,7 @@
           ]
         }
       ],
-      "why": "The strange puppet in the assembly hall, «¡Huele a podrido en el reino de Amakna!» (Quelque chose de pourri au royaume d'Amakna, Dofus pour les noobs): «parlez à la Marionnette et touchez le symbole sur sa tête ... Puis attaquez la !». Hanging still (16270); «Tocar el símbolo que tiene pintado en la cabeza.» (19307) after the chair's clue is «Encuentra otra pista con un símbolo idéntico» (7916) and she comes alive (16272), where «Atacar a la marioneta.» (19310, 19311 the same) starts the fight against monster 3498 (7917, content/fights/npc_fights.json) and «Retroceder.» (19309) leaves; back before the fight she opens on 16272. «Darle una patada.» (19306) only sets her swinging (16271, «Alejarte.» 19308); «Alejarte.» (19305) leaves. Her head (14572) is the monster's own drop, «Qa=1424&Qo>7916&PO!14572»."
+      "why": "The strange puppet in the assembly hall, «¡Huele a podrido en el reino de Amakna!» (Rotten Business in Amakna, Dofus pour les noobs): «parlez à la Marionnette et touchez le symbole sur sa tête ... Puis attaquez la !». Hanging still (16270); «Tocar el símbolo que tiene pintado en la cabeza.» (19307) after the chair's clue is «Encuentra otra pista con un símbolo idéntico» (7916) and she comes alive (16272), where «Atacar a la marioneta.» (19310, 19311 the same) starts the fight against monster 3498 (7917, content/fights/npc_fights.json) and «Retroceder.» (19309) leaves; back before the fight she opens on 16272. «Darle una patada.» (19306) only sets her swinging (16271, «Alejarte.» 19308); «Alejarte.» (19305) leaves. Her head (14572) is the monster's own drop, «Qa=1424&Qo>7916&PO!14572»."
     },
   {
       "npc": 5584,
@@ -34125,7 +34156,7 @@
           ]
         }
       ],
-      "why": "Samurai Hagiyo (Samouraï Holi) beside the Bamboo Palace's mat into the Pandassembly hall [22,-29]: «Allez en [22,-29] et parlez à l'un des Samouraï Holi pour qu'il vous laisse entrer dans la salle» (Dofus pour les noobs, «Quelque chose de pourri au royaume d'Amakna»). His saying (40483); «Quiero ver a la daimia.» (52738) gets the Pandarin's leave (40484) once the Daimia has been met in «En la encrucijada de los mundos» (2150's 16380) while «¡Huele a podrido en el reino de Amakna!» (1424) sends the character to her (7910), or once 2150 is over, and «Saludar al samurái y entrar en la sala.» (52739) takes him in (passage 558401, interactives/teleports.json); otherwise «No se te ha concedido tal privilegio» (40485) and «Comprender, ante su mirada inflexible, que no sirve de nada insistir.» (52737). The mat itself (cell 395) only lets through whoever wears the Pandascudo (POE23094). During 2150 the samurai does not let anyone else in: before, his Qf=2150|Qo>16380 opened the hall without the shield between the audience (16380) and the shield's test (16382)."
+      "why": "Samurai Hagiyo (Samouraï Holi) beside the Bamboo Palace's mat into the Pandassembly hall [22,-29]: «Allez en [22,-29] et parlez à l'un des Samouraï Holi pour qu'il vous laisse entrer dans la salle» (Dofus pour les noobs, «Rotten Business in Amakna»). His saying (40483); «Quiero ver a la daimia.» (52738) gets the Pandarin's leave (40484) once the Daimia has been met in «En la encrucijada de los mundos» (2150's 16380) while «¡Huele a podrido en el reino de Amakna!» (1424) sends the character to her (7910), or once 2150 is over, and «Saludar al samurái y entrar en la sala.» (52739) takes him in (passage 558401, interactives/teleports.json); otherwise «No se te ha concedido tal privilegio» (40485) and «Comprender, ante su mirada inflexible, que no sirve de nada insistir.» (52737). The mat itself (cell 395) only lets through whoever wears the Pandascudo (POE23094). During 2150 the samurai does not let anyone else in: before, his Qf=2150|Qo>16380 opened the hall without the shield between the audience (16380) and the shield's test (16382)."
     },
   {
       "npc": 2174,
@@ -47700,7 +47731,7 @@
           "choices": []
         }
       ],
-      "why": "Albert Pess (Albert Paisse), Frigost's doctor at the frost port [-80,-45]: 'No Vaccine for Naughty Boys and Girls' (685, Dofus pour les noobs 'No Vaccine for Naughty Boys and Girls'), the weekly renewal of the vaccine once 'The Illness' (674) is done. 'Ask how you can help.' (8580) starts it and he asks for a new jalamut blood sample (8533, the step's own dialog, also his line while it is under way); 'Hand over the blood sample.' (8581) hands it over (4508) and he thanks (8534). The server criterion Sc=702 of the quest (once a week) is not modelled here. 'First Post' (667): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8206 (4050) and his thanks (8198) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' Review fix: the start carries the quest's own Sc=702 switch (no PL clause); the weekly renewal is NOT modelled: quest 685 has no repeatType in the client data, so the engine treats it as done once (CanStart refuses it after the first run); it needs a repeatType 2 override in the quest catalogue (engine data). Albert Pess (1942): 'Show the mycosis' starts the quest (step line 29602, the guide's 'Follow his advice'); the parasites hand-over ticks 13500 and the potions and limpets 13501/13502 (guide: 5 Potion Torboyo, 3 Patelle). INFERRED: the order of 35559/35557/35558 and 35579. Dofus pour les noobs ('Algaeorhythm'). 'Touching the Depths' (1945, 13753-13755): Albert Pess in Frigost's clinic [-80,-45] (Dofus pour les noobs, 'Touching the Depths'): 'Ask for a benzo cake' (36443): not for himself (36442), he needs belladonna and oak wood (30266, 36441). 'Give the requested resources' (36446, 70 oak wood 460 and 45 belladonna 16387) gives the Benzopastel 19564, two portions (the guide: 'two slices of cake'; INFERRED that he gives them as two items) and the dose warning (30267, 30268). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Albert Paisse (7196-7197): 5 Kaniglou slimes (14019) for the Deadly Remedy 14020. Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). 'The Ice Foundry' (582): Albert Pess hands over the thirty vaccine doses (7916, 7898). 'Emi's Ears' (631): 7925 -> 7910 (Emi's list), 'Accept.' (7926) starts it and 7911 hands the list and the seven syringes 11367 (INFERRED: the syringes' source is not in the data), the thanks (7924) when the seven are given. Dofus pour les noobs, 'Emi's Ears'. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): after 'Emi's Ears' he asks how the research goes (8309); the pitch is 8274 (a Royal Mastogob blood sample, the step's own dialog and his line while it is under way) and 'Volunteer.' (8310) starts it when the character carries the Lurgi (11195), the Sarapox (11197) or has had the temporary vaccine (11198) more than eight days: the quest's own criterion, with its Sc=702 switch. 'Hand over the sample.' (8311) hands the sample (4115) and he gives the list (8275: oil of Mama Pingwin, artisanal friswein, ticks, funds pledge, an experimental cereal or plant, fresh cromagmunk juice, manuva roots; 'all at the same time or he won't accept them'). 'Hand over the ingredients for the new vaccine.' (8321) hands them all at once (one variant per cereal or plant) and he pays with the cheque (8467). Reply 8309 -> 8274 INFERRED from the message order. Review fix: the carried-item tests of the 'The Illness' (674) replies read PO=item (carries it), not PO>item. 'A Hunting Accident' (636): 'Help the wounded hunter to sit down.' (81550) hands the hunter over (11380, taken, objective 3881) for Albert's grumble (59633) and 'Leave him in the doctor's capable hands.' (81551) ends it (Dofus pour les noobs, 'A Hunting Accident'). The hunter resting in the corner for 13 hours is not authored. 'A Dangerous Hunt' (637): 'Help the wounded hunter to sit down.' (81552) hands the hunter over (11380, taken, objective 3882) for Albert's grumble (59634) (Dofus pour les noobs, 'A Dangerous Hunt'). 'Going Home Empty-Handed' (638): 'Help the wounded hunter to sit down.' (81553) hands the hunter over (3883, 11380 taken) and the doctor answers 59635. Dofus pour les noobs ('Going Home Empty-Handed')."
+      "why": "Albert Pess (Albert Paisse), Frigost's doctor at the frost port [-80,-45]: 'No Vaccine for Naughty Boys and Girls' (685, Dofus pour les noobs 'No Vaccine for Naughty Boys and Girls'), the weekly renewal of the vaccine once 'The Illness' (674) is done. 'Ask how you can help.' (8580) starts it and he asks for a new jalamut blood sample (8533, the step's own dialog, also his line while it is under way); 'Hand over the blood sample.' (8581) hands it over (4508) and he thanks (8534). The server criterion Sc=702 of the quest (once a week) is not modelled here. 'Tenth Post' (667): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8206 (4050) and his thanks (8198) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' Review fix: the start carries the quest's own Sc=702 switch (no PL clause); the weekly renewal is NOT modelled: quest 685 has no repeatType in the client data, so the engine treats it as done once (CanStart refuses it after the first run); it needs a repeatType 2 override in the quest catalogue (engine data). Albert Pess (1942): 'Show the mycosis' starts the quest (step line 29602, the guide's 'Follow his advice'); the parasites hand-over ticks 13500 and the potions and limpets 13501/13502 (guide: 5 Potion Torboyo, 3 Patelle). INFERRED: the order of 35559/35557/35558 and 35579. Dofus pour les noobs ('Algaeorhythm'). 'Touching the Depths' (1945, 13753-13755): Albert Pess in Frigost's clinic [-80,-45] (Dofus pour les noobs, 'Touching the Depths'): 'Ask for a benzo cake' (36443): not for himself (36442), he needs belladonna and oak wood (30266, 36441). 'Give the requested resources' (36446, 70 oak wood 460 and 45 belladonna 16387) gives the Benzopastel 19564, two portions (the guide: 'two slices of cake'; INFERRED that he gives them as two items) and the dose warning (30267, 30268). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Albert Paisse (7196-7197): 5 Kaniglou slimes (14019) for the Deadly Remedy 14020. Quest 1317 ('Curses!'), Dofus pour les noobs 'Curses!'; line and reply pairing INFERRED from the client message order (lines 14519-14625, replies 16988-17116). 'The Ice Foundry' (582): Albert Pess hands over the thirty vaccine doses (7916, 7898). 'Emi's Ears' (631): 7925 -> 7910 (Emi's list), 'Accept.' (7926) starts it and 7911 hands the list and the seven syringes 11367 (INFERRED: the syringes' source is not in the data), the thanks (7924) when the seven are given. Dofus pour les noobs, 'Emi's Ears'. 'The Illness' (674, Dofus pour les noobs, 'The Illness' (674, 'The Illness')): after 'Emi's Ears' he asks how the research goes (8309); the pitch is 8274 (a Royal Mastogob blood sample, the step's own dialog and his line while it is under way) and 'Volunteer.' (8310) starts it when the character carries the Lurgi (11195), the Sarapox (11197) or has had the temporary vaccine (11198) more than eight days: the quest's own criterion, with its Sc=702 switch. 'Hand over the sample.' (8311) hands the sample (4115) and he gives the list (8275: oil of Mama Pingwin, artisanal friswein, ticks, funds pledge, an experimental cereal or plant, fresh cromagmunk juice, manuva roots; 'all at the same time or he won't accept them'). 'Hand over the ingredients for the new vaccine.' (8321) hands them all at once (one variant per cereal or plant) and he pays with the cheque (8467). Reply 8309 -> 8274 INFERRED from the message order. Review fix: the carried-item tests of the 'The Illness' (674) replies read PO=item (carries it), not PO>item. 'A Hunting Accident' (636): 'Help the wounded hunter to sit down.' (81550) hands the hunter over (11380, taken, objective 3881) for Albert's grumble (59633) and 'Leave him in the doctor's capable hands.' (81551) ends it (Dofus pour les noobs, 'A Hunting Accident'). The hunter resting in the corner for 13 hours is not authored. 'A Dangerous Hunt' (637): 'Help the wounded hunter to sit down.' (81552) hands the hunter over (11380, taken, objective 3882) for Albert's grumble (59634) (Dofus pour les noobs, 'A Dangerous Hunt'). 'Going Home Empty-Handed' (638): 'Help the wounded hunter to sit down.' (81553) hands the hunter over (3883, 11380 taken) and the doctor answers 59635. Dofus pour les noobs ('Going Home Empty-Handed')."
     },
   {
       "npc": 3300,
@@ -48346,15 +48377,26 @@
         {
           "message": 8330,
           "choices": [
-            { "reply": 8371, "quest": 669, "completes": 4052, "params": [[30, 4052]], "next": 8331, "holds": 11542 }
+            { "reply": 8371, "quest": 669, "completes": 4052, "params": [[30, 4052]], "next": 8331, "holds": 11542 },
+            { "reply": 16947, "next": 14508, "criterion": "Qa=1302&PO>14153,0" }
           ]
         },
         {
           "message": 8331,
           "choices": []
+        },
+        {
+          "message": 14508,
+          "choices": [
+            { "reply": 16946, "next": 14509, "quest": 1302 }
+          ]
+        },
+        {
+          "message": 14509,
+          "choices": []
         }
       ],
-      "why": "«Envío» (669): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with «Toma la carta.»-like reply 8371 (4052) and his thanks (8331) follow. Dofus pour les noobs «Premier postage» ... «Quatorzième postage»"
+      "why": "'Twelfth Post' (669): the letter of Tyler 'el Rencoroso' (11542) is handed to this NPC with 'Hand over the letter.'-like reply 8371 (4052) and his thanks (8331) follow. Dofus pour les noobs 'First Post' ... 'Fourteenth Post' 1302 hand-over: 16947 -> 14508 -> 16946 -> 14509 (Dofus pour les noobs 'Voila ou ca nous mene', Aime Ryckeno = Yuan Hermetical)."
     },
   {
       "npc": 1377,
@@ -57400,7 +57442,10 @@
         {
           "message": 21452,
           "choices": [
-            { "reply": 34462, "next": 28734, "quest": 1906, "beforeObjective": 13026 }
+            { "reply": 34462, "next": 28734, "quest": 1906, "beforeObjective": 13026 },
+            { "reply": 25747, "next": 21453, "quest": 433, "completes": 10090, "params": [[30, 10090]], "gives": 17051, "afterObjective": 10089, "beforeObjective": 10090 },
+            { "reply": 25747, "next": 21453, "quest": 434, "completes": 10093, "params": [[30, 10093]], "gives": 17051, "afterObjective": 10092, "beforeObjective": 10093 },
+            { "reply": 25747, "next": 21453, "quest": 435, "completes": 10096, "params": [[30, 10096]], "gives": 17051, "afterObjective": 10095, "beforeObjective": 10096 }
           ]
         },
         {
@@ -57450,9 +57495,13 @@
           "choices": [
             { "reply": 34464 }
           ]
+        },
+        {
+          "message": 21453,
+          "choices": []
         }
       ],
-      "why": "King Galdarion (Roi Beldarion) in his throne room, for «Examen de paso» (1906), objective 13026. Dofus pour les noobs: «Il faut commencer par aller voir le Roi Beldarion à Bonta en [-36,-60] ... pour qu'il vous indique un passage vers la dimension des morts». Sent by Dardondakal (34462), he feels the white fire on you (28734), names Nas Orazal's wound and its story (28735-28737), says only a soul marked by death crossed it and points to that hero's friend, the sram ghost Oscar Kasa gone to Incarnam (28738, 28739); thanking him (34456) is 13026 and leads to his farewell (28740). Spoken to again, he repeats where to go (28741)."
+      "why": "King Galdarion (Roi Beldarion) in his throne room, for 'Passing Test' (1906), objective 13026. Dofus pour les noobs: 'You must first go and see King Beldarion in Bonta at [-36,-60] ... so that he shows you a passage to the dimension of the dead'. Sent by Dardondakal (34462), he feels the white fire on you (28734), names Nas Orazal's wound and its story (28735-28737), says only a soul marked by death crossed it and points to that hero's friend, the sram ghost Oscar Kasa gone to Incarnam (28738, 28739); thanking him (34456) is 13026 and leads to his farewell (28740). Spoken to again, he repeats where to go (28741). King Galdarion: 'I want a royal certificate to join an order' (25747) -> 21453 hands over the royal certificate 17051 for apprenticeships 433/434/435 (client message order, INFERRED)."
     },
   {"npc": 3956, "map": 180617216, "opening": 27896, "lines": [{"message": 27896, "choices": [{"reply": 34474, "next": 28746, "quest": 1906, "afterObjective": 13027, "beforeObjective": 13028}, {"reply": 34478, "next": 28750, "quest": 1906, "afterObjective": 13031, "beforeObjective": 13032, "holds": 19165}, {"reply": 34482, "next": 28753, "quest": 1906, "afterObjectives": [13033, 13034, 13035, 13036, 13037, 13038, 13039, 13040, 13041, 13042, 13043, 13044], "beforeObjective": 13045, "holds": 19167}, {"reply": 33479, "quest": 1875, "beforeObjective": 12577, "next": 27897}]}, {"message": 28746, "choices": [{"reply": 34473, "next": 28747}]}, {"message": 28747, "choices": [{"reply": 34472, "next": 28748}]}, {"message": 28748, "choices": [{"reply": 34471, "next": 28749}]}, {"message": 28749, "choices": [{"reply": 34470, "quest": 1906, "beforeObjective": 13028, "completes": 13028, "params": [[30, 13028]]}]}, {"message": 28750, "choices": [{"reply": 34477, "next": 28751}]}, {"message": 28751, "choices": [{"reply": 34476, "next": 28752}]}, {"message": 28752, "choices": [{"reply": 34475, "quest": 1906, "beforeObjective": 13032, "gives": 19167, "completes": 13032, "params": [[30, 13032]]}]}, {"message": 28753, "choices": [{"reply": 34481, "next": 28754, "quest": 1906, "beforeObjective": 13045, "completes": 13045, "params": [[30, 13045]]}]}, {"message": 28754, "choices": [{"reply": 34480, "next": 28755}]}, {"message": 28755, "choices": [{"reply": 34479, "quest": 1906, "afterObjective": 13045, "takes": 19167}]}, {"message": 27897, "choices": [{"reply": 33478, "quest": 1875, "marks": -1875002, "beforeElement": -1875002}]}], "why": "Hellébore Niolle, the undertaker of the Sidimote moors [-15,27], for «Examen de paso» (1906). Dofus pour les noobs: «parler à Hellébore Niolle \"Dire que vous êtes à la recherche d'un masque mortuaire\". Elle vous demandera de retrouver un masque de Jack», then «Montrer le masque mortuaire», then «Dire que vous avez rempli l'urne funéraire». Asking for a mask (34474) gets Jack's story and the two cities' towers (28746-28749), 13028 on leaving for them (34470). Shown the mask (34478; 13032 is showing 19165) she finds its magic spent and hands the funeral urn (19167) to fill at twelve tombs (28750-28752). With the urn full (the twelve dusts, 13033-13044) she pours it on the mask (28753-28755); taking the mask back (34479) is 13045, showing the urn, which she keeps. The filled urn is shown (13045, type 2, «Enséñale») as it is handed over, «Entrégame la urna y la máscara» (28753) answered «Hacer lo que te pide» (34481); she empties it over the mask, and it is gone once she gives the mask back (34479)."},
   {
@@ -61951,11 +62000,23 @@
       "npc": 4860,
       "map": 0,
       "opening": 35352,
-      "lines": [
-        { "message": 35352, "choices": [] }
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Sc=945&Qa!2066&Qf!2066", "message": 34326 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 35352,
+          "choices": []
+        },
+        {
+          "message": 34326,
+          "choices": [
+            { "reply": 43221, "startsQuest": 2066, "params": [[34, 2066]] }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Quest 2066 (L'ile flottante au chocolat). Dofus pour les noobs (L'ile flottante au chocolat). 34326 with 43221 'Girarte hacia la campana alada' starts it while event 945 runs."
     },
   {
       "npc": 2873,
@@ -63983,11 +64044,23 @@
       "npc": 308,
       "map": 0,
       "opening": 1208,
-      "lines": [
-        { "message": 1208, "choices": [] }
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "quest": 435, "objective": 1705, "message": 1207 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 1208,
+          "choices": []
+        },
+        {
+          "message": 1207,
+          "choices": [
+            { "reply": 897, "criterion": "Qa=435&Qo<10095", "gives": 2110 }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Secretary of apprenticeship 435: the sad secretary hands over his insignia 2110 (reply 897) for the master.  Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 262,
@@ -64118,11 +64191,23 @@
       "npc": 309,
       "map": 0,
       "opening": 5695,
-      "lines": [
-        { "message": 5695, "choices": [] }
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "quest": 434, "objective": 1704, "message": 1209 }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "lines": [
+        {
+          "message": 5695,
+          "choices": []
+        },
+        {
+          "message": 1209,
+          "choices": [
+            { "reply": 898, "criterion": "Qa=434&Qo<10092", "gives": 2109 }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Secretary of apprenticeship 434: the sad secretary hands over his insignia 2109 (reply 898) for the master.  Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 989,
@@ -64457,7 +64542,10 @@
             { "reply": 62148, "next": 46909 },
             { "reply": 62115 },
             { "reply": 62110, "next": 46885, "quest": 1914, "afterObjective": 13167, "beforeObjective": 13168 },
-            { "reply": 62104, "next": 46884, "quest": 1914, "afterObjective": 13168, "beforeObjective": 13171, "completes": 13171, "completesAll": [13169, 13170, 13171], "params": [[30, 13171]] }
+            { "reply": 62104, "next": 46884, "quest": 1914, "afterObjective": 13168, "beforeObjective": 13171, "completes": 13171, "completesAll": [13169, 13170, 13171], "params": [[30, 13171]] },
+            { "reply": 62120, "next": 46907, "criterion": "Qa!433&Qf!433&Pr=1&Pa>19" },
+            { "reply": 62144, "next": 46908, "quest": 433, "completes": 10089, "params": [[30, 10089]] },
+            { "reply": 62124, "next": 46897, "quest": 433, "completes": 10091, "params": [[30, 10091]] }
           ]
         },
         {
@@ -64513,9 +64601,30 @@
           "choices": [
             { "reply": 62103 }
           ]
+        },
+        {
+          "message": 46907,
+          "choices": [
+            { "reply": 62142, "next": 46892, "startsQuest": 433, "params": [[34, 433]] },
+            { "reply": 62143, "next": 46874 }
+          ]
+        },
+        {
+          "message": 46892,
+          "choices": []
+        },
+        {
+          "message": 46908,
+          "choices": []
+        },
+        {
+          "message": 46897,
+          "choices": [
+            { "reply": 62146 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. «El Guerrero Negro» (1914): «Necesito que me ayudes a enfrentarme a Hyrkul, el verdugo de Menalt.» (62110), the vision (62109), the skulls of the Valiant Heart centaurs (46888, 46889) and «Partir en busca de los cráneos» (62105) is 13168; «Darle los cráneos de los centauroros.» (62104) hands the three kinds over (13169-13171) and 46884 sends the player back to Menalt's grave. Bonta/neutral variant only (the Brakmar variant 46875-46883, replies 62092-62101, is not written). INFERRED reply order."
+      "why": "As the official server says it, with no quest under way. 'The Black Warrior' (1914): 'Ask for help against Hyrkul, Menalt's executioner.' (62110), the vision (62109), the skulls of the Valiant Heart centaurs (46888, 46889) and 'Go in search of the centoror skulls.' (62105) is 13168; 'Hand over the centoror skulls.' (62104) hands the three kinds over (13169-13171) and 46884 sends the player back to Menalt's grave. Bonta/neutral variant only (the Brakmar variant 46875-46883, replies 62092-62101, is not written). INFERRED reply order. Apprenticeship 433 (Disciple of Menalt (Medah Larisa, Order of the Valiant Heart; secretary Tabach)): join 62120 -> 46907, confirm 62142 starts it -> 46892; insignia 62144 -> 46908; royal certificate 62124 -> 46897. Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 1112,
@@ -64537,6 +64646,7 @@
       "npc": 6312,
       "map": 0,
       "opening": 46924,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 46924,
@@ -64544,7 +64654,10 @@
             { "reply": 62348, "next": 47032 },
             { "reply": 62176, "next": 46929 },
             { "reply": 62177, "next": 46930 },
-            { "reply": 62192 }
+            { "reply": 62192 },
+            { "reply": 62174, "next": 46955, "criterion": "Qa!434&Qf!434&Pr=1&Pa>19" },
+            { "reply": 62225, "next": 46956, "quest": 434, "completes": 10092, "params": [[30, 10092]] },
+            { "reply": 62175, "next": 46928, "quest": 434, "completes": 10094, "params": [[30, 10094]] }
           ]
         },
         {
@@ -64564,15 +64677,36 @@
           "choices": [
             { "reply": 62253, "next": 46924 }
           ]
+        },
+        {
+          "message": 46955,
+          "choices": [
+            { "reply": 62223, "next": 46925, "startsQuest": 434, "params": [[34, 434]] },
+            { "reply": 62226, "next": 46924 }
+          ]
+        },
+        {
+          "message": 46925,
+          "choices": []
+        },
+        {
+          "message": 46956,
+          "choices": []
+        },
+        {
+          "message": 46928,
+          "choices": [
+            { "reply": 62230 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 434 (Disciple of Jiva (Elviana Tirips, Order of the Spirit of Salvation; secretary Ybaul)): join 62174 -> 46955, confirm 62223 starts it -> 46925; insignia 62225 -> 46956; royal certificate 62175 -> 46928. Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 6311,
       "map": 0,
       "opening": 46976,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
         {
           "message": 46976,
@@ -64580,7 +64714,10 @@
             { "reply": 62350, "next": 47034 },
             { "reply": 62271, "next": 46987 },
             { "reply": 62278, "next": 46992 },
-            { "reply": 62269 }
+            { "reply": 62269 },
+            { "reply": 62276, "next": 46994, "criterion": "Qa!435&Qf!435&Pr=1&Pa>19" },
+            { "reply": 62282, "next": 46995, "quest": 435, "completes": 10095, "params": [[30, 10095]] },
+            { "reply": 62279, "next": 46993, "quest": 435, "completes": 10097, "params": [[30, 10097]] }
           ]
         },
         {
@@ -64612,10 +64749,30 @@
           "choices": [
             { "reply": 62283, "next": 46976 }
           ]
+        },
+        {
+          "message": 46994,
+          "choices": [
+            { "reply": 62280, "next": 46988, "startsQuest": 435, "params": [[34, 435]] },
+            { "reply": 62281, "next": 46976 }
+          ]
+        },
+        {
+          "message": 46988,
+          "choices": []
+        },
+        {
+          "message": 46995,
+          "choices": []
+        },
+        {
+          "message": 46993,
+          "choices": [
+            { "reply": 62316 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Apprenticeship 435 (Disciple of Silvosse (Onidal, Order of the Watchful Eye; secretary Aigurraf)): join 62276 -> 46994, confirm 62280 starts it -> 46988; insignia 62282 -> 46995; royal certificate 62279 -> 46993. Dofus pour les noobs has no page; reply/line pairing INFERRED from the client's own message order."
     },
   {
       "npc": 3055,
@@ -65822,15 +65979,80 @@
       "npc": 243,
       "map": 0,
       "opening": 1049,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 1049, "choices": [] }
+        {
+          "message": 1049,
+          "choices": [
+            { "reply": 751, "next": 1052, "takes": 2044, "takesCount": 1, "quest": 376, "criterion": "Qa=376&Qo<9613&PO>2044,0" }
+          ]
+        },
+        {
+          "message": 1052,
+          "choices": [
+            { "reply": 750, "next": 1054, "quest": 376, "completes": 9613, "params": [[30, 9613]], "gives": 2043 }
+          ]
+        },
+        {
+          "message": 1054,
+          "choices": [
+            { "reply": 65500 }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Quest 376 objective 9613: the beer (2044) is given with 751, then 750 'Informarte sobre el asesinato' gives the note 2043 (31936). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
     },
   {"npc": 4004, "map": 0, "opening": 28134, "lines": [{"message": 28134, "choices": [{"reply": 33771, "criterion": "Qa=1883&Qo<12700&Qo>12699", "next": 28135}]}, {"message": 28135, "choices": [{"reply": 33770, "criterion": "Qa=1883&Qo<12700&Qo>12699", "next": 28136}]}, {"message": 28136, "choices": [{"reply": 33769, "quest": 1883, "beforeObjective": 12700, "completes": 12700, "params": [[30, 12700]], "criterion": "Qa=1883&Qo<12700&Qo>12699", "buyPrice": 1000, "next": 28137, "refusedNext": 28138}]}, {"message": 28137, "choices": []}, {"message": 28138, "choices": []}, {"message": 28156, "choices": [{"reply": 33796, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28156, "marks": -188401, "beforeElement": -188401}, {"reply": 33795, "criterion": "Qa=1884&Qo<12709&Qo>12708", "buyPrice": 1000, "beforeElement": -188402, "marks": -188402, "next": 28157}, {"reply": 33795, "criterion": "Qa=1884&Qo<12709&Qo>12708", "afterElement": -188402, "next": 28157}]}, {"message": 28157, "choices": [{"reply": 33794, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28158}]}, {"message": 28158, "choices": [{"reply": 33793, "criterion": "Qa=1884&Qo<12709&Qo>12708", "next": 28159}]}, {"message": 28159, "choices": [{"reply": 33792, "quest": 1884, "beforeObjective": 12709, "completes": 12709, "params": [[30, 12709]], "criterion": "Qa=1884&Qo<12709&Qo>12708"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1884&Qo<12709&Qo>12708", "message": 28156}, {"criterion": "Qa=1883&Qo<12700&Qo>12699", "message": 28134}]},
   {"npc": 4002, "map": 0, "opening": 28123, "lines": [{"message": 28123, "choices": [{"reply": 33763, "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28124}]}, {"message": 28124, "choices": [{"reply": 33762, "criterion": "Qa=1883&Qo<12698&Qo>12697", "buyPrice": 20, "next": 28125}]}, {"message": 28125, "choices": [{"reply": 33761, "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28126}]}, {"message": 28126, "choices": [{"reply": 33760, "quest": 1883, "beforeObjective": 12698, "completes": 12698, "params": [[30, 12698]], "criterion": "Qa=1883&Qo<12698&Qo>12697", "next": 28127}]}, {"message": 28127, "choices": []}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12698&Qo>12697", "message": 28123}]},
-  {"npc": 312, "map": 0, "opening": 1230, "lines": [{"message": 1230, "choices": [{"reply": 33759, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28119}]}, {"message": 28119, "choices": [{"reply": 33758, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28120}]}, {"message": 28120, "choices": [{"reply": 33757, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28121}]}, {"message": 28121, "choices": [{"reply": 33756, "quest": 1883, "beforeObjective": 12697, "completes": 12697, "params": [[30, 12697]], "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28122}]}, {"message": 28122, "choices": [{"reply": 63065}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12697&Qo>12696", "message": 1230}]},
+  {
+      "npc": 312,
+      "map": 0,
+      "opening": 1230,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
+      "openings": [
+        { "criterion": "Qa=1883&Qo<12697&Qo>12696", "message": 1230 }
+      ],
+      "lines": [
+        {
+          "message": 1230,
+          "choices": [
+            { "reply": 33759, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28119 },
+            { "reply": 927, "next": 1231, "quest": 376, "completes": 1542, "params": [[30, 1542]], "criterion": "Qa=376&Qo<1542" }
+          ]
+        },
+        {
+          "message": 28119,
+          "choices": [
+            { "reply": 33758, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28120 }
+          ]
+        },
+        {
+          "message": 28120,
+          "choices": [
+            { "reply": 33757, "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28121 }
+          ]
+        },
+        {
+          "message": 28121,
+          "choices": [
+            { "reply": 33756, "quest": 1883, "beforeObjective": 12697, "completes": 12697, "params": [[30, 12697]], "criterion": "Qa=1883&Qo<12697&Qo>12696", "next": 28122 }
+          ]
+        },
+        {
+          "message": 28122,
+          "choices": [
+            { "reply": 63065 }
+          ]
+        },
+        {
+          "message": 1231,
+          "choices": [
+            { "reply": 63065 }
+          ]
+        }
+      ],
+      "why": "As the official server says it, with no quest under way. Quest 376 objective 1542: 927 'Informarte sobre el asesinato' -> 1231 (the drunk was the only one there). Dofus pour les noobs (Le professionnel). INFERRED: the reply order and which message each reply opens (the client holds sentences, not their order)."
+    },
   {"npc": 4003, "map": 0, "opening": 28129, "lines": [{"message": 28129, "choices": [{"reply": 33768, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28130}]}, {"message": 28130, "choices": [{"reply": 33767, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28131}]}, {"message": 28131, "choices": [{"reply": 33766, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28132}]}, {"message": 28132, "choices": [{"reply": 33765, "criterion": "Qa=1883&Qo<12699&Qo>12698", "next": 28133}]}, {"message": 28133, "choices": [{"reply": 33764, "quest": 1883, "beforeObjective": 12699, "completes": 12699, "params": [[30, 12699]], "criterion": "Qa=1883&Qo<12699&Qo>12698"}]}], "why": "As the official server says it, with no quest under way.", "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"criterion": "Qa=1883&Qo<12699&Qo>12698", "message": 28129}]},
   {
       "npc": 4020,
@@ -119969,6 +120191,182 @@
         }
       ],
       "why": "Ocrepul at Astrub [3,-18] (713 Corazon partido): 8726 offer, Aceptar 8761 starts it (8727); with a heart box 8762 hands it over (8729, he eats it); 8730 once done today; 8214 under level 20. Dofus pour les noobs (Coeur brise). INFERRED: reply order; the box taken is the one carried (five sizes)."
+    },
+    {
+      "npc": 2001,
+      "map": 0,
+      "opening": 14488,
+      "lines": [
+        {
+          "message": 14488,
+          "choices": [
+            { "reply": 17263, "next": 14744, "startsQuest": 1320, "params": [[34, 1320]], "criterion": "Qa=1325&Qa!1320&Qf!1320" },
+            { "reply": 16936, "next": 14491, "criterion": "Qa=1299&PO>14150,0" }
+          ]
+        },
+        {
+          "message": 14744,
+          "choices": []
+        },
+        {
+          "message": 14491,
+          "choices": [
+            { "reply": 16935, "next": 14492 }
+          ]
+        },
+        {
+          "message": 14492,
+          "choices": [
+            { "reply": 16934, "next": 14493, "quest": 1299 }
+          ]
+        },
+        {
+          "message": 14493,
+          "choices": []
+        }
+      ],
+      "why": "Karla Shnikoff (Karla Shnikoff): 1299 hand-over 16936 -> 14491 -> 16935 -> 14492 -> 16934 -> 14493 (Dofus pour les noobs 'Passer du Cocalane'). 17263 -> 14744 keeps quest 1320 (her catalogue step dialog) startable once a tree exists. INFERRED reply order. Karla Shnikoff (Karla Shnikoff): 1299 hand-over 16936 -> 14491 -> 16935 -> 14492 -> 16934 -> 14493 (Dofus pour les noobs 'Passer du Cocalane'). 17263 -> 14744 keeps quest 1320 (her catalogue step dialog) startable once a tree exists. INFERRED reply order."
+    },
+    {
+      "npc": 2010,
+      "map": 0,
+      "opening": 14496,
+      "lines": [
+        {
+          "message": 14496,
+          "choices": [
+            { "reply": 16941, "next": 14500, "criterion": "Qa=1300&PO>14151,0" }
+          ]
+        },
+        {
+          "message": 14500,
+          "choices": [
+            { "reply": 16939, "next": 14499 }
+          ]
+        },
+        {
+          "message": 14499,
+          "choices": []
+        }
+      ],
+      "why": "Taylor-Ford Perfecto (Taylor Parfait): 1300 hand-over, 16941 -> 14500 -> 16939 -> 14499 (Dofus pour les noobs 'Le jour de la serviette'). INFERRED order. Taylor-Ford Perfecto (Taylor Parfait): 1300 hand-over, 16941 -> 14500 -> 16939 -> 14499 (Dofus pour les noobs 'Le jour de la serviette'). INFERRED order."
+    },
+    {
+      "npc": 2025,
+      "map": 0,
+      "opening": 14739,
+      "lines": [
+        {
+          "message": 14739,
+          "choices": [
+            { "reply": 17564, "next": 14969, "startsQuest": 1323, "params": [[34, 1323]], "criterion": "Qa=1325&Qf=1319&Qf=1320&Qf=1321&Qf=1322&Qo>7241&Qa!1323&Qf!1323" },
+            { "reply": 17570, "next": 14975, "startsQuest": 1333, "params": [[34, 1333]], "criterion": "Qf=1326&PL>189&Qa!1333&Qf!1333" },
+            { "reply": 17412, "next": 14855, "criterion": "Qa=1301&PO>14152,0" }
+          ]
+        },
+        {
+          "message": 14969,
+          "choices": []
+        },
+        {
+          "message": 14975,
+          "choices": []
+        },
+        {
+          "message": 14855,
+          "choices": [
+            { "reply": 17411, "next": 14856, "quest": 1301 }
+          ]
+        },
+        {
+          "message": 14856,
+          "choices": []
+        }
+      ],
+      "why": "Hazieff Taroun: 1301 hand-over, 17412 -> 14855 -> 17411 -> 14856 (Dofus pour les noobs 'Un string de caractere'). 17564/17570 keep 1323/1333 (his catalogue step dialogs 14969/14975) startable. INFERRED reply ids. Hazieff Taroun: 1301 hand-over, 17412 -> 14855 -> 17411 -> 14856 (Dofus pour les noobs 'Un string de caractere'). 17564/17570 keep 1323/1333 (his catalogue step dialogs 14969/14975) startable. INFERRED reply ids."
+    },
+    {
+      "npc": 979,
+      "map": 0,
+      "opening": 4645,
+      "lines": [
+        {
+          "message": 4645,
+          "choices": [
+            { "reply": 3957, "next": 4646 }
+          ]
+        },
+        {
+          "message": 4646,
+          "choices": [
+            { "reply": 3993, "next": 4647 },
+            { "reply": 3994, "next": 4647 }
+          ]
+        },
+        {
+          "message": 4647,
+          "choices": [
+            { "reply": 3996 }
+          ]
+        }
+      ],
+      "why": "Quest 311 (Les ordres sont-ils les ordres ?): the spy's 4645 asks for the documents, 4646 refuses, 4647 hands them over with 3996. Dofus pour les noobs (Les documents avant tout / Les ordres sont-ils les ordres ?). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order). The 'help him' branch (3995 -> 4648 and the Bontarian archers) is not authored. Quest 311 (Les ordres sont-ils les ordres ?): the spy's 4645 asks for the documents, 4646 refuses, 4647 hands them over with 3996. Dofus pour les noobs (Les documents avant tout / Les ordres sont-ils les ordres ?). INFERRED: the reply ids and the order of the lines (the client holds sentences, not their order). The 'help him' branch (3995 -> 4648 and the Bontarian archers) is not authored."
+    },
+    {
+      "npc": 4868,
+      "map": 185863685,
+      "opening": 34366,
+      "lines": [
+        {
+          "message": 34366,
+          "choices": [
+            { "reply": 43279, "passage": 4868001 }
+          ]
+        }
+      ],
+      "why": "The giant winged bell beside Ding Dong flies to the Pazcuak island (reply 43279). Dofus pour les noobs (L'ile flottante au chocolat). The giant winged bell beside Ding Dong flies to the Pazcuak island (reply 43279). Dofus pour les noobs (L'ile flottante au chocolat)."
+    },
+    {
+      "npc": 4868,
+      "map": 196345858,
+      "opening": 34366,
+      "lines": [
+        {
+          "message": 34366,
+          "choices": [
+            { "reply": 43280, "passage": 4868002 }
+          ]
+        }
+      ],
+      "why": "The giant winged bell of the island flies back to Amakna (reply 43280). Dofus pour les noobs (L'ile flottante au chocolat). The giant winged bell of the island flies back to Amakna (reply 43280). Dofus pour les noobs (L'ile flottante au chocolat)."
+    },
+    {
+      "npc": 4861,
+      "map": 196345858,
+      "opening": 34327,
+      "lines": [
+        {
+          "message": 34327,
+          "choices": [
+            { "reply": 43223, "passage": 4861001 }
+          ]
+        }
+      ],
+      "why": "The small winged bell of the arrival platform flies to the shop (reply 43223). Dofus pour les noobs (L'ile flottante au chocolat). The small winged bell of the arrival platform flies to the shop (reply 43223). Dofus pour les noobs (L'ile flottante au chocolat)."
+    },
+    {
+      "npc": 4861,
+      "map": 196870144,
+      "opening": 34327,
+      "lines": [
+        {
+          "message": 34327,
+          "choices": [
+            { "reply": 43224, "passage": 4861002 }
+          ]
+        }
+      ],
+      "why": "The small winged bell before the shop flies back to the pier (reply 43224). Dofus pour les noobs (L'ile flottante au chocolat). The small winged bell before the shop flies back to the pier (reply 43224). Dofus pour les noobs (L'ile flottante au chocolat)."
     }
   ]
 }

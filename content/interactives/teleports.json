@@ -2700,6 +2700,50 @@
     {"map": 217055492, "element": 540344, "cell": 530, "gfx": 44035, "toMap": 212731652, "toCell": 369, "type": -1, "skill": 184, "markerSkills": [362, 339], "why": "Bonta passage: declaration observed on the official server. Arrival measured on the official server."},
     {"map": 212601347, "element": 522050, "cell": 421, "gfx": 69815, "type": -1, "skill": 184, "toMap": 212600322, "toCell": 251, "allowBorderLanding": true, "why": "Bonta [-30,-57]: stairs to the bank exterior [-31,-57]. Landing measured on the official server."},
     {"map": 212600325, "element": 522046, "cell": 190, "gfx": 69815, "type": -1, "skill": 184, "toMap": 212599811, "toCell": 539, "why": "Bonta [-32,-55]: northbound stairs to [-32,-56]. Arrival measured on the official server."},
-    {"map": 212600837, "element": 522048, "cell": 203, "gfx": 52351, "type": -1, "skill": 184, "toMap": 212600323, "toCell": 510, "why": "Bonta [-31,-55]: northbound stairs to [-31,-56]. Arrival measured on the official server.", "allowBorderLanding": true}
+    {"map": 212600837, "element": 522048, "cell": 203, "gfx": 52351, "type": -1, "skill": 184, "toMap": 212600323, "toCell": 510, "why": "Bonta [-31,-55]: northbound stairs to [-31,-56]. Arrival measured on the official server.", "allowBorderLanding": true},
+    {
+      "map": 185863685,
+      "element": 4868001,
+      "npc": 4868,
+      "cell": 361,
+      "gfx": 0,
+      "type": -1,
+      "skill": 0,
+      "toMap": 196345858,
+      "toCell": 300
+    },
+    {
+      "map": 196345858,
+      "element": 4868002,
+      "npc": 4868,
+      "cell": 314,
+      "gfx": 0,
+      "type": -1,
+      "skill": 0,
+      "toMap": 185863685,
+      "toCell": 282
+    },
+    {
+      "map": 196345858,
+      "element": 4861001,
+      "npc": 4861,
+      "cell": 258,
+      "gfx": 0,
+      "type": -1,
+      "skill": 0,
+      "toMap": 196870144,
+      "toCell": 384
+    },
+    {
+      "map": 196870144,
+      "element": 4861002,
+      "npc": 4861,
+      "cell": 430,
+      "gfx": 0,
+      "type": -1,
+      "skill": 0,
+      "toMap": 196345858,
+      "toCell": 300
+    }
   ]
 }

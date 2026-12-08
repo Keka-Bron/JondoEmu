@@ -13507,6 +13507,53 @@
       "cell": 287,
       "orientation": 1,
       "why": "Sergeant Bastos at the Zurcalia outpost [-1,-6] (DPLN 1692); cell 287 from the earlier runner's note. Dofus pour les noobs (Ca saute aux oeufs)."
+    },
+    {
+      "map": 111150342,
+      "npc": 2010,
+      "cell": 257,
+      "orientation": 1,
+      "why": "Taylor-Ford Perfecto (Taylor Parfait) at the foot of the clepsydra tower [-60,-80] (Dofus pour les noobs 'Le jour de la serviette'). INFERRED cell, next to Marvin's platform."
+    },
+    {
+      "map": 164103171,
+      "npc": 979,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=311&Qo<1162",
+      "why": "The wounded spy of 311 on Routes Rocailleuses [-27,-31] (Dofus pour les noobs). INFERRED cell."
+    },
+    {
+      "map": 185863685,
+      "npc": 4868,
+      "cell": 361,
+      "orientation": 3,
+      "criterion": "Sc=945",
+      "why": "The giant winged bell beside Ding Dong, active while the Pwak event runs (Dofus pour les noobs 'Chocolate Floating Island'). INFERRED cell."
+    },
+    {
+      "map": 196345858,
+      "npc": 4868,
+      "cell": 314,
+      "orientation": 3,
+      "criterion": "Sc=945",
+      "why": "The giant winged bell of the island's arrival platform. INFERRED cell."
+    },
+    {
+      "map": 196345858,
+      "npc": 4861,
+      "cell": 258,
+      "orientation": 3,
+      "criterion": "Sc=945",
+      "why": "The small winged bell of the island's arrival platform, to the shop. INFERRED cell."
+    },
+    {
+      "map": 196870144,
+      "npc": 4861,
+      "cell": 430,
+      "orientation": 1,
+      "criterion": "Sc=945",
+      "why": "The small winged bell before the shop of the Pazcuak island. INFERRED cell."
     }
   ]
 }
