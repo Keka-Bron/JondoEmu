@@ -14,7 +14,7 @@ namespace Jondo.Unity.Launcher.Setup
     /// </summary>
     /// <remarks>
     /// Each file says where a single copy of it can be had: the repository's own files (datos,
-    /// content, the mods) straight from GitHub at the release's tag (<see cref="ManifestFile.Raw"/>);
+    /// content, the mods) straight from the selected repository at the release's tag (<see cref="ManifestFile.Raw"/>);
     /// the executables, which are built and not in the repository, as assets of their own. The
     /// whole folder is also one zip (<see cref="Full"/>), for a first install or an update that
     /// changes most of it.
@@ -80,7 +80,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// <summary>The release asset that is this very file, for the executables.</summary>
         public string Asset { get; set; } = "";
 
-        /// <summary>Whether it is the repository's own file, fetched from GitHub at the release's tag.</summary>
+        /// <summary>Whether it is the repository's own file, fetched from its provider at the release's tag.</summary>
         public bool Raw { get; set; }
     }
 

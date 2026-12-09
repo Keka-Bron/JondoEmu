@@ -43,6 +43,30 @@ namespace Jondo.Unity.Tests.Launcher
         public void A_repository_is_normalized_for_its_host(string text, string? expected)
             => Assert.Equal(expected, ReleaseFeed.Normalize(text));
 
+        [Fact]
+        public void A_repository_is_normalized_using_the_explicit_provider()
+        {
+            Assert.Equal("owner/name", ReleaseFeed.Normalize("owner/name", ReleaseProvider.GitHub));
+            Assert.Equal("owner/name", ReleaseFeed.Normalize("https://github.com/owner/name", ReleaseProvider.GitHub));
+            Assert.Equal("https://gitea.example/owner/name",
+                ReleaseFeed.Normalize("https://gitea.example/owner/name", ReleaseProvider.Gitea));
+            Assert.Equal("https://nas.example/gitea/owner/name",
+                ReleaseFeed.Normalize("https://nas.example/gitea/owner/name", ReleaseProvider.Gitea));
+            Assert.Equal("https://gitlab.example/group/name",
+                ReleaseFeed.Normalize("https://gitlab.example/group/name", ReleaseProvider.GitLab));
+            Assert.Equal("https://gitea.example/owner/name",
+                ReleaseFeed.Normalize("https://gitea.example/owner/name", ReleaseProvider.GitLab));
+        }
+
+        [Theory]
+        [InlineData("owner/name", true)]
+        [InlineData("https://github.com/owner/name", true)]
+        [InlineData("github.com/owner/name.git", true)]
+        [InlineData("https://gitea.example/owner/name", false)]
+        [InlineData("https://gitlab.com/group/name", false)]
+        public void GitHub_repositories_can_be_selected_automatically(string text, bool isGitHub)
+            => Assert.Equal(isGitHub, ReleaseFeed.IsGitHubRepository(text));
+
         [Theory]
         [InlineData("v0.2.34", "v0.2.33", true)]
         [InlineData("v0.3.0", "v0.2.99", true)]
@@ -122,6 +146,86 @@ namespace Jondo.Unity.Tests.Launcher
             await feed.ReadmeAsync("HEAD");
             Assert.Equal("https://git.example.org/api/v4/projects/group%2Fsubgroup%2Fproject/repository/files/README.md/raw?ref=HEAD",
                 handler.LastUrl);
+        }
+
+        [Fact]
+        public async Task Gitea_reads_the_latest_published_release_and_raw_files()
+        {
+            const string repository = "https://gitea.example/gitea/team/project";
+            using var handler = new GiteaReleaseHandler();
+            using var http = new HttpClient(handler);
+            var feed = new ReleaseFeed(repository, ReleaseProvider.Gitea, http);
+
+            var release = await feed.LatestAsync();
+
+            Assert.Equal("https://gitea.example/gitea/api/v1/repos/team/project/releases?limit=50", handler.LastUrl);
+            Assert.Equal("v1.2.3", release.Tag);
+            Assert.Equal("Release", release.Name);
+            Assert.Equal("Notes", release.Notes);
+            Assert.Equal(1234, release.Asset("manifest-win-x64.json")?.Size);
+            Assert.Null(release.Asset("insecure.dll"));
+            Assert.Equal("https://gitea.example/gitea/team/project/releases/tag/v1.2.3",
+                feed.ReleaseUrl(release.Tag));
+            Assert.Equal("https://gitea.example/gitea/api/v1/repos/team/project/raw/data/a%20b.json?ref=v1.2.3",
+                feed.RawUrl(release.Tag, "data/a b.json"));
+            await feed.ReadmeAsync("HEAD");
+            Assert.Equal("https://gitea.example/gitea/api/v1/repos/team/project/raw/README.md", handler.LastUrl);
+        }
+
+        [Fact]
+        public void An_installation_remembers_its_release_provider_and_old_files_default_to_github()
+        {
+            string folder = Path.Combine(Path.GetTempPath(), "jondo-provider-test-" + Guid.NewGuid().ToString("N"));
+            string stateFile = Path.Combine(folder, InstallLayout.StateFileName);
+            try
+            {
+                new InstallState
+                {
+                    Repository = "https://gitea.example/gitea/team/project",
+                    Provider = ReleaseProvider.Gitea,
+                }.Write(stateFile);
+
+                Assert.Equal(ReleaseProvider.Gitea, InstallState.Read(stateFile).Provider);
+
+                File.WriteAllText(stateFile, """{ "repository": "owner/name" }""");
+                Assert.Equal(ReleaseProvider.GitHub, InstallState.Read(stateFile).Provider);
+
+                File.WriteAllText(stateFile, """{ "repository": "https://gitlab.example/group/project" }""");
+                Assert.Equal(ReleaseProvider.GitLab, InstallState.Read(stateFile).Provider);
+            }
+            finally
+            {
+                if (File.Exists(stateFile)) File.Delete(stateFile);
+                if (Directory.Exists(folder)) Directory.Delete(folder);
+            }
+        }
+
+        private sealed class GiteaReleaseHandler : HttpMessageHandler
+        {
+            public string? LastUrl { get; private set; }
+
+            protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+            {
+                LastUrl = request.RequestUri?.AbsoluteUri;
+                string body = request.RequestUri?.AbsolutePath.EndsWith("/raw/README.md", StringComparison.Ordinal) == true
+                    ? "# README"
+                    : """
+                      [
+                        { "tag_name": "v2.0.0-rc1", "prerelease": true, "assets": [] },
+                        { "tag_name": "v1.2.3", "name": "Release", "body": "Notes",
+                          "published_at": "2026-10-01T12:00:00Z",
+                          "assets": [
+                            { "name": "manifest-win-x64.json", "browser_download_url": "https://gitea.example/files/manifest.json", "size": 1234 },
+                            { "name": "insecure.dll", "browser_download_url": "http://gitea.example/files/insecure.dll", "size": 1 }
+                          ]
+                        }
+                      ]
+                      """;
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new StringContent(body)
+                });
+            }
         }
 
         private sealed class GitLabReleaseHandler : HttpMessageHandler

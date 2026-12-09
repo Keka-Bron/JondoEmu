@@ -22,6 +22,27 @@ namespace Jondo.Unity.Launcher.UI
     /// </summary>
     public sealed partial class MainWindow
     {
+        private sealed record ProviderOption(ReleaseProvider Provider, string Label)
+        {
+            public override string ToString() => Label;
+        }
+
+        private static readonly ProviderOption[] ProveedoresDeRelease =
+        {
+            new(ReleaseProvider.GitHub, "GitHub"),
+            new(ReleaseProvider.Gitea, "Gitea"),
+            new(ReleaseProvider.GitLab, "GitLab / Other"),
+        };
+
+        private static ProviderOption ProviderChoice(ReleaseProvider provider)
+            => Array.Find(ProveedoresDeRelease, option => option.Provider == provider) ?? ProveedoresDeRelease[0];
+
+        private static ReleaseProvider SelectedProvider(ComboBox selector)
+            => selector.SelectedItem is ProviderOption option ? option.Provider : ReleaseProvider.GitHub;
+
+        private static void SelectProvider(ComboBox selector, ReleaseProvider provider)
+            => selector.SelectedItem = ProviderChoice(provider);
+
         /// <summary>What the card shows besides the three sections.</summary>
         private enum Vista { Normal, Instalar, Progreso }
 
@@ -142,6 +163,7 @@ namespace Jondo.Unity.Launcher.UI
             _servidorRemoto = !LauncherPreferences.ServerIsLocal;
             CampoServidorInstalar.Text = _servidorRemoto ? LauncherPreferences.ServerHost : "";
             CampoRepositorio.Text = ReleaseFeed.DefaultRepository;
+            SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
             RefrescarInstalador();
             if (_descargarCliente) _ = MedirElClienteAsync();
         }
@@ -160,9 +182,10 @@ namespace Jondo.Unity.Launcher.UI
             string plataforma = _plataformaCliente;
             try
             {
-                string repositorio = ReleaseFeed.Normalize(CampoRepositorio.Text) ?? ReleaseFeed.DefaultRepository;
+                ReleaseProvider proveedor = SelectedProvider(SelectorProveedor);
+                string repositorio = ReleaseFeed.Normalize(CampoRepositorio.Text, proveedor) ?? ReleaseFeed.DefaultRepository;
                 (string Version, string Url)? enlace = null;
-                try { enlace = ReleaseFeed.ClientLinkIn(await new ReleaseFeed(repositorio).ReadmeAsync("HEAD")); }
+                try { enlace = ReleaseFeed.ClientLinkIn(await new ReleaseFeed(repositorio, proveedor).ReadmeAsync("HEAD")); }
                 catch (Exception ex) { Console.WriteLine($"[Setup] The README could not be read: {ex.Message}"); }
                 string version = enlace?.Version ?? ClientDownload.Version;
 
@@ -222,6 +245,7 @@ namespace Jondo.Unity.Launcher.UI
             RotuloRepositorio.Text = SetupTexts.Repository(_idioma);
             PieRepositorio.Text = SetupTexts.RepositoryNote(_idioma);
             CampoRepositorio.Watermark = SetupTexts.RepositoryShape(_idioma);
+            RotuloProveedor.Text = SetupTexts.RepositoryProvider(_idioma);
             TextoAccesos.Text = SetupTexts.Shortcuts(_idioma);
             TextoInstalar.Text = SetupTexts.InstallButton(_idioma);
             TextoVolver.Text = SetupTexts.Back(_idioma);
@@ -234,6 +258,7 @@ namespace Jondo.Unity.Launcher.UI
             GuardarServidor.Content = SetupTexts.Save(_idioma);
             RotuloInstalacion.Text = SetupTexts.InstallationSection(_idioma);
             RotuloRepositorioAjustes.Text = SetupTexts.Repository(_idioma);
+            RotuloProveedorAjustes.Text = SetupTexts.RepositoryProvider(_idioma);
             GuardarRepositorio.Content = SetupTexts.Save(_idioma);
             TextoBuscarActualizaciones.Text = SetupTexts.CheckUpdates(_idioma);
             TextoRepararInstalacion.Text = SetupTexts.RepairShort(_idioma);
@@ -410,7 +435,8 @@ namespace Jondo.Unity.Launcher.UI
         private void AlPulsarInstalar(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
             QuitarElAviso();
-            string? repositorio = ReleaseFeed.Normalize(CampoRepositorio.Text);
+            ReleaseProvider proveedor = SelectedProvider(SelectorProveedor);
+            string? repositorio = ReleaseFeed.Normalize(CampoRepositorio.Text, proveedor);
             if (repositorio == null) { Avisar(SetupTexts.BadRepository(_idioma)); return; }
             string servidor = (CampoServidorInstalar.Text ?? "").Trim();
             if (_servidorRemoto && servidor.Length == 0) { Avisar(SetupTexts.BadAddress(_idioma)); return; }
@@ -425,6 +451,7 @@ namespace Jondo.Unity.Launcher.UI
             {
                 Root = _carpetaInstalacion,
                 Repository = repositorio,
+                Provider = proveedor,
                 ExistingClient = _descargarCliente ? "" : Path.GetFullPath(_clienteElegido),
                 ClientPlatform = _plataformaCliente,
                 ServerHost = _servidorRemoto ? servidor : "",
@@ -483,6 +510,7 @@ namespace Jondo.Unity.Launcher.UI
             {
                 Root = layout.Root,
                 Repository = state.Repository.Length > 0 ? state.Repository : ReleaseFeed.DefaultRepository,
+                Provider = state.Provider,
                 ExistingClient = File.Exists(state.Client) ? state.Client : "",
                 // A client gone from disk comes back for the platform it was.
                 ClientPlatform = state.Client.Length > 0 && ClientCdn.RunsHere(ClientCdn.PlatformOf(state.Client))
@@ -858,6 +886,7 @@ namespace Jondo.Unity.Launcher.UI
             _clienteDelCdn = true;
             _midiendoCliente = true;
             CampoRepositorio.Text = ReleaseFeed.DefaultRepository;
+            SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
             RefrescarInstalador();
             MostrarVista(Vista.Instalar);
         }
@@ -945,7 +974,11 @@ namespace Jondo.Unity.Launcher.UI
             if (Program.Installation is not { } layout) return;
             var state = layout.Load();
             TextoVersionInstalada.Text = SetupTexts.InstalledVersion(_idioma, state.Version, layout.Root);
-            if (string.IsNullOrEmpty(CampoRepositorioAjustes.Text)) CampoRepositorioAjustes.Text = state.Repository;
+            if (string.IsNullOrEmpty(CampoRepositorioAjustes.Text))
+            {
+                CampoRepositorioAjustes.Text = state.Repository;
+                SelectProvider(SelectorProveedorAjustes, state.Provider);
+            }
         }
 
         private void AlElegirServidorAjustes(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
@@ -1001,14 +1034,28 @@ namespace Jondo.Unity.Launcher.UI
         private void AlGuardarRepositorio(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
         {
             if (Program.Installation is not { } layout) return;
-            string? repositorio = ReleaseFeed.Normalize(CampoRepositorioAjustes.Text);
+            ReleaseProvider proveedor = SelectedProvider(SelectorProveedorAjustes);
+            string? repositorio = ReleaseFeed.Normalize(CampoRepositorioAjustes.Text, proveedor);
             if (repositorio == null) { Avisar(SetupTexts.BadRepository(_idioma)); return; }
             QuitarElAviso();
             var state = layout.Load();
             state.Repository = repositorio;
+            state.Provider = proveedor;
             layout.Save(state);
             CampoRepositorioAjustes.Text = repositorio;
             _ = BuscarActualizacionAsync(manual: true);
+        }
+
+        private void AlCambiarRepositorioInstalacion(object? remitente, TextChangedEventArgs e)
+        {
+            if (ReleaseFeed.IsGitHubRepository(CampoRepositorio.Text))
+                SelectProvider(SelectorProveedor, ReleaseProvider.GitHub);
+        }
+
+        private void AlCambiarRepositorioAjustes(object? remitente, TextChangedEventArgs e)
+        {
+            if (ReleaseFeed.IsGitHubRepository(CampoRepositorioAjustes.Text))
+                SelectProvider(SelectorProveedorAjustes, ReleaseProvider.GitHub);
         }
 
         private void AlBuscarActualizaciones(object? remitente, Avalonia.Interactivity.RoutedEventArgs e)
