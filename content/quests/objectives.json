@@ -17344,6 +17344,125 @@
   {"objective": 15130, "quest": 2088, "kind": "order", "anyOrder": true, "why": "Four independent hunts, count ordinary victories through the native catalogue (20 each)."},
   {"objective": 15131, "quest": 2088, "kind": "order", "anyOrder": true, "why": "Four independent hunts, count ordinary victories through the native catalogue (20 each)."},
   {"objective": 15132, "quest": 2088, "kind": "order", "anyOrder": true, "why": "Four independent hunts, count ordinary victories through the native catalogue (20 each)."},
-  {"objective": 15133, "quest": 2088, "kind": "order", "map": 197919748, "afterObjectives": [15129, 15130, 15131, 15132], "mapCleared": true, "why": "The goblins leave only once all 80 creatures have been beaten and no roleplay group remains on this map."}
+  {"objective": 15133, "quest": 2088, "kind": "order", "map": 197919748, "afterObjectives": [15129, 15130, 15131, 15132], "mapCleared": true, "why": "The goblins leave only once all 80 creatures have been beaten and no roleplay group remains on this map."},
+  {
+   "objective": 13860,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13859],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Erty after the plants are watered; held back until the one before it is done."
+  },
+  {
+   "objective": 13861,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13860],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Mawy Ingals after Erty sends the player; held back until the one before it is done."
+  },
+  {
+   "objective": 13862,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13861],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Emia Elliesol after Mawy; held back until the one before it is done."
+  },
+  {
+   "objective": 13863,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13862],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Nibe Lulle after Emia; held back until the one before it is done."
+  },
+  {
+   "objective": 13864,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13863],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the four ingredients are shown to Nibe once he asked; held back until the one before it is done."
+  },
+  {
+   "objective": 13865,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13863],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): idem; held back until the one before it is done."
+  },
+  {
+   "objective": 13866,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13863],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): idem; held back until the one before it is done."
+  },
+  {
+   "objective": 13867,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13863],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): idem; held back until the one before it is done."
+  },
+  {
+   "objective": 13868,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13867],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the vermicide is made at the still after the ingredients; held back until the one before it is done."
+  },
+  {
+   "objective": 13869,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13868],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Emia asks for the granary tests after the vermicide; held back until the one before it is done."
+  },
+  {
+   "objective": 13873,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13872],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the report to Nibe after both granaries; held back until the one before it is done."
+  },
+  {
+   "objective": 13874,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13873],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): back to Erty after Nibe; held back until the one before it is done."
+  },
+  {
+   "objective": 13875,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13874],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the notebook cellar after Erty asks; held back until the one before it is done."
+  },
+  {
+   "objective": 13876,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13875],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the Artempeth rose after the cellar is entered; held back until the one before it is done."
+  },
+  {
+   "objective": 13877,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13876],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): the flower to Erty after the fight; held back until the one before it is done."
+  },
+  {
+   "objective": 13878,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13877],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Ramon Santo after Erty; held back until the one before it is done."
+  },
+  {
+   "objective": 13879,
+   "quest": 1998,
+   "kind": "order",
+   "afterObjectives": [13878],
+   "why": "Journal order, Dofus pour les noobs («Qui sème le vent récolte l'Artempeth»): Erty last, after Ramon; held back until the one before it is done."
+  }
   ]
 }
