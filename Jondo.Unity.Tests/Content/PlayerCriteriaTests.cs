@@ -219,11 +219,6 @@ namespace Jondo.Unity.Tests.Content
                 Assert.False(Met("SC=5", facts));
                 Assert.False(Met("ST=5", facts));
 
-                // The date, Paris's: «SG=08&Sd>18&Sd<27» is the end of August.
-                var today = OsavoraSeasons.InParis(System.DateTimeOffset.UtcNow);
-                Assert.True(Met($"SG={today.Month:00}&Sd={today.Day}", facts));
-                Assert.False(Met($"SG!{today.Month}", facts));
-
                 // Still strict: a letter nobody answers keeps the row from dropping.
                 Assert.False(Met("SC!5&Sv!946,0", facts));
 
@@ -515,6 +510,32 @@ namespace Jondo.Unity.Tests.Content
     {
         private static bool Met(string criterion, PlayerCriteria.Facts facts)
             => Criterion.Met(criterion, condition => PlayerCriteria.Resolve(condition, facts));
+
+        [Fact]
+        public void SG_and_Sd_read_the_month_and_day_on_the_Paris_clock()
+        {
+            // Here, in the clock's collection: a test elsewhere that moves Almanax.Clock while this
+            // one reads it made the youngs' equipment test fail now and then.
+            var clock = Almanax.Clock;
+            try
+            {
+                // «SG=08&Sd>18&Sd<27» is the end of August. 31 August 2026 at 23:30 UTC is
+                // already 1 September in Paris.
+                Almanax.Clock = () => new System.DateTime(2026, 8, 31, 23, 30, 0, System.DateTimeKind.Utc);
+                var session = GameSession.SinSocket();
+                using (SessionContext.Push(session))
+                {
+                    var facts = new PlayerCriteria.Facts(session.State, null, null, 0, _ => 0);
+                    Assert.True(Met("SG=09&Sd=1", facts));
+                    Assert.False(Met("SG=08&Sd>18&Sd<27", facts));
+                    Assert.False(Met("SG!9", facts));
+                }
+            }
+            finally
+            {
+                Almanax.Clock = clock;
+            }
+        }
 
         [Fact]
         public void Uppercase_SD_uses_the_Paris_weekday_number_in_both_criterion_readers()

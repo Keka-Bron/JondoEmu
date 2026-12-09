@@ -6681,10 +6681,10 @@
     {
       "map": 126616576,
       "npc": 2316,
-      "cell": 399,
+      "cell": 426,
       "orientation": 1,
       "criterion": "(Qf!1480&(Qa!1480|Qo<8312))|Qf=1481",
-      "why": "Ripley Scott, the alhyena wizard, in his cabin at [-2,-57]: «Ramenez le jus d'esclave que vous venez de collecter à Ripley Scott en [-2,-57]» (Dofus pour les noobs, «Remède miracle»); objectives 8282-8286 of 1478 name map 126616576. Gone from it while «¿Dónde andarán?» (1480) looks for him («Allez voir Ripley Scott dans sa cabanne en [-2,-57], cependant, il a mystérieusement disparu», from the bwork book handed over, 8312) and until «Más torpe, ni entrenando» (1481) is over: he is in the ritual grotto [-5,-52] then. INFERRED cell: 399, the floor in front of his pumpkin cauldron."
+      "why": "Ripley Scott, the alhyena wizard, in his cabin at [-2,-57]: «Ramenez le jus d'esclave que vous venez de collecter à Ripley Scott en [-2,-57]» (Dofus pour les noobs, «Remède miracle»); objectives 8282-8286 of 1478 name map 126616576. Gone from it while «¿Dónde andarán?» (1480) looks for him («Allez voir Ripley Scott dans sa cabanne en [-2,-57], cependant, il a mystérieusement disparu», from the bwork book handed over, 8312) and until «Más torpe, ni entrenando» (1481) is over: he is in the ritual grotto [-5,-52] then. INFERRED cell: 426, clear of the candle prop at cell 371 and the doll at cell 387."
     },
     {
       "map": 54175012,
@@ -8178,8 +8178,8 @@
       "npc": 2339,
       "cell": 270,
       "orientation": 1,
-      "criterion": "Qa=2063&Qo>14870&Qo<14877",
-      "why": "Commander Qu in the travellers' tower (14875 and the talks before). INFERRED cell."
+      "criterion": "Qa=2063&Qo>14870&Qo<14877|Qa=1592&Qo>9145&Qo<9146",
+      "why": "Commander Qu in the travellers' tower (14875 and the talks before, and Retour vers le present 1592, objective 9146 after Doctor Hou). INFERRED cell; native QA found him missing for 1592."
     },
     {
       "map": 165152772,
@@ -11246,7 +11246,7 @@
     {
       "map": 145229323,
       "npc": 2688,
-      "cell": 357,
+      "cell": 400,
       "orientation": 1,
       "criterion": "Qa=1595&((Qo>9166&Qo<9168)|(Qo>9171&Qo<9175))",
       "why": "Rita Fulmetal (2688) threatened by the horademons on the corporal's map (1595 9167, 9173, 9174, Dofus pour les noobs, «Aujourd'hui à jamais»). Cell INFERRED."
@@ -12194,7 +12194,7 @@
       "npc": 2664,
       "cell": 356,
       "orientation": 1,
-      "criterion": "Qa=1580",
+      "criterion": "Qa=1579|Qa=1580",
       "why": "Doctor Lebb in his lab while 1580 is under way, same cell as in 1579 (Dofus pour les noobs, «Maboul de cristal»; reply and message ids from the client's NPC templates (dialogReplies/dialogMessages), their order and the map cells INFERRED (the guide has only pictures).)."
     },
     {
