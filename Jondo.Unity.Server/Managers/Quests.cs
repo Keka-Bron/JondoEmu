@@ -2555,6 +2555,17 @@ namespace Jondo.Unity.Server.Managers
                         break;
                     }
 
+                    // A free-text objective (no NPC in the catalogue) that one of this NPC's replies does:
+                    // «Busca personas que estén buscando al estafador» is closed by the investigator's
+                    // «Explicarle el plan», and he has to carry the mark while it is open.
+                    if (objective.NpcId == 0 && Bindings.Of(objective.Id) == null
+                        && NpcDialogues.For(npcId, mapId)?.HasReplyFor(objective.Id) == true
+                        && Revealed(step, objective, run))
+                    {
+                        wants = true;
+                        break;
+                    }
+
                     var binding = Bindings.Of(objective.Id);
                     if (binding != null && binding.NpcId == npcId
                         && (binding.MapId == 0 || binding.MapId == mapId)

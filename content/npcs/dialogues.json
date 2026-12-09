@@ -1954,7 +1954,8 @@
           "choices": [
             { "reply": 37156, "next": 30769, "quest": 1444, "beforeObjective": 7978 },
             { "reply": 37158, "next": 30772, "quest": 1444, "afterObjective": 7978, "beforeObjective": 7983, "criterion": "PO!14813&PO!14869" },
-            { "reply": 37151, "startsQuest": 1960, "params": [[34, 1960]] }
+            { "reply": 37151, "startsQuest": 1960, "params": [[34, 1960]] },
+            { "reply": 38051, "quest": 1977, "completes": 14113, "params": [[30, 14113]], "next": 31494 }
           ]
         },
         {
@@ -1976,6 +1977,7 @@
             { "reply": 37156, "next": 30769, "quest": 1444, "beforeObjective": 7978 },
             { "reply": 37158, "next": 30772, "quest": 1444, "afterObjective": 7978, "beforeObjective": 7983, "criterion": "PO!14813&PO!14869" },
             { "reply": 37139, "next": 30761, "beforeQuest": 938 },
+            { "reply": 38051, "quest": 1977, "completes": 14113, "params": [[30, 14113]], "next": 31494 },
             { "reply": 38050 }
           ]
         },
@@ -2048,7 +2050,7 @@
           ]
         }
       ],
-      "why": "«Consejo de clase» (2009): «Presentarte.» (37138) is this class's objective (13894, effect 30), and leads to his greeting, 30760, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (938) is done, he greets the character with Archi's summons (30768) and «Ir a la Torre del Consejo» hands it over. «Tel est pris qui croyait prendre»: «Lanzar el rumor sobre la compra de una estatua» (14113), and the answer (31494). «L'étrange créature de l'étang bleu» (938) of Dofus pour les noobs: welcomed to Astrub (30760), the Council of the Sea's new steamers (30761), the creature at the bottom of Astrub's pond (30762), «Répondre que vous êtes d'accord» (30763), Ness Ogal's dive and four sonoprobes to lay (30764, item 13266 x4); the probes laid, bait from Bish Fone and a harness (30765: 5702); proud of the character (30766: 5711), Sufokia later, Archi now (30767). The young steamers of Astrub (30759). «Pollution, je dis non» (Dofus pour les noobs): «Commencez par aller à la rencontre de Alberta Borida en Astrub en [1,-21]... Elle vous confie alors une Pikosonde». «Hablarle del problema de contaminación del río Kawaii.» (37156) gets her word that the steamers respect the sea (30769), «Seguir escuchando.» (37155) the pikosondas (30770), «Tomar la pikosonda.» (37154) is 7978 and hands the Pikosonda (14813), with her advice to start by the Pandawa temple (30771). One lost before the water sample is taken: «Necesito otra pikosonda, por favor.» (37158) gets «Ten cuidado, este aparato de alta precisión es muy caro» (30772) and another."
+      "why": "«Consejo de clase» (2009): «Presentarte.» (37138) is this class's objective (13894, effect 30), and leads to his greeting, 30760, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (938) is done, he greets the character with Archi's summons (30768) and «Ir a la Torre del Consejo» hands it over. «Tel est pris qui croyait prendre»: «Lanzar el rumor sobre la compra de una estatua» (14113), and the answer (31494). «L'étrange créature de l'étang bleu» (938) of Dofus pour les noobs: welcomed to Astrub (30760), the Council of the Sea's new steamers (30761), the creature at the bottom of Astrub's pond (30762), «Répondre que vous êtes d'accord» (30763), Ness Ogal's dive and four sonoprobes to lay (30764, item 13266 x4); the probes laid, bait from Bish Fone and a harness (30765: 5702); proud of the character (30766: 5711), Sufokia later, Archi now (30767). The young steamers of Astrub (30759). «Pollution, je dis non» (Dofus pour les noobs): «Commencez par aller à la rencontre de Alberta Borida en Astrub en [1,-21]... Elle vous confie alors une Pikosonde». «Hablarle del problema de contaminación del río Kawaii.» (37156) gets her word that the steamers respect the sea (30769), «Seguir escuchando.» (37155) the pikosondas (30770), «Tomar la pikosonda.» (37154) is 7978 and hands the Pikosonda (14813), with her advice to start by the Pandawa temple (30771). One lost before the water sample is taken: «Necesito otra pikosonda, por favor.» (37158) gets «Ten cuidado, este aparato de alta precisión es muy caro» (30772) and another. The rumour reply of «Tel est pris qui croyait prendre» (1977, objective 14113) is also offered in the variant openings (after 938 / after 1974, before 1960), which used to hide it."
     },
   {
       "npc": 4317,
@@ -2354,7 +2356,8 @@
           "message": 30820,
           "choices": [
             { "reply": 37220, "startsQuest": 1960, "params": [[34, 1960]] },
-            { "reply": 54288, "quest": 2149, "afterObjective": 16316, "beforeObjective": 16318, "criterion": "PO<23038,1", "next": 41713 }
+            { "reply": 54288, "quest": 2149, "afterObjective": 16316, "beforeObjective": 16318, "criterion": "PO<23038,1", "next": 41713 },
+            { "reply": 38049, "quest": 1977, "completes": 14112, "params": [[30, 14112]], "next": 31493 }
           ]
         },
         {
@@ -2467,9 +2470,12 @@
             { "reply": 54284, "quest": 2149 }
           ]
         },
-        { "message": 30818, "choices": [] }
+        {
+          "message": 30818,
+          "choices": []
+        }
       ],
-      "why": "«Consejo de clase» (2009): «Presentarte.» (37219) is this class's objective (13891, effect 30), and leads to his greeting, 30819, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (1974) is done, he greets the character with Archi's summons (30820) and «Ir a la Torre del Consejo» hands it over. «Tel est pris qui croyait prendre»: «Lanzar el rumor sobre la compra de una estatua» (14112), and the answer (31493). «Trempette dans un verre d'eau» of Dofus pour les noobs: he looks worried (31610), his niece «aqualic», not alcoholic (31611), she can no longer speak to the goddess (31612), Aqualics Anonymous (31613, 31614), «Proposer votre aide» (31615, the line the step declares); attacked by the well's water: an Akwadala spirit, an exorcism, a priest on the cemetery road, Tek Abir's Pandatriple first (31616-31619: 14214); the blessed beer, she ran off to the pond (31620: 14217); Reigan back, a pandawa like them, Archi wants the character (31621, 31622: 14223). «Le réveil de Pandala» (2149): «¿Puedo sacarte una gotita de sangre?» (54288), Dofus pour les noobs, «Le réveil de Pandala»: «parlez à Sel Dawa … il acceptera de vous aider et de vous donner un peu de son sang»; «Acercar la jeringuilla» (54285) turns the empty syringe (23204) into his blood sample (23038), the serum's third ingredient."
+      "why": "«Consejo de clase» (2009): «Presentarte.» (37219) is this class's objective (13891, effect 30), and leads to his greeting, 30819, «La consejera Archi me ha hablado de ti», then to his class quest. «Aquí huele a gas» (1960): once his class quest (1974) is done, he greets the character with Archi's summons (30820) and «Ir a la Torre del Consejo» hands it over. «Tel est pris qui croyait prendre»: «Lanzar el rumor sobre la compra de una estatua» (14112), and the answer (31493). «Trempette dans un verre d'eau» of Dofus pour les noobs: he looks worried (31610), his niece «aqualic», not alcoholic (31611), she can no longer speak to the goddess (31612), Aqualics Anonymous (31613, 31614), «Proposer votre aide» (31615, the line the step declares); attacked by the well's water: an Akwadala spirit, an exorcism, a priest on the cemetery road, Tek Abir's Pandatriple first (31616-31619: 14214); the blessed beer, she ran off to the pond (31620: 14217); Reigan back, a pandawa like them, Archi wants the character (31621, 31622: 14223). «Le réveil de Pandala» (2149): «¿Puedo sacarte una gotita de sangre?» (54288), Dofus pour les noobs, «Le réveil de Pandala»: «parlez à Sel Dawa … il acceptera de vous aider et de vous donner un peu de son sang»; «Acercar la jeringuilla» (54285) turns the empty syringe (23204) into his blood sample (23038), the serum's third ingredient. The rumour reply of «Tel est pris qui croyait prendre» (1977, objective 14112) is also offered in the variant openings (after 938 / after 1974, before 1960), which used to hide it."
     },
   {
       "npc": 4321,
