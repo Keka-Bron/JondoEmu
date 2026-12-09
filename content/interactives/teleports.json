@@ -2768,6 +2768,10 @@
    "toCell": 296,
    "criterion": "(Qf=2010|Qo>14262)",
    "why": "«Trata de abrir las puertas del reino de los Martillelo» (757510): the Hierrofrio gate does not open until the quest's rounds are paid (Dofus pour les noobs («Frappez, ami, et entrez»): «malgre tous vos efforts la porte ne bouge pas», then «tentez de nouveau de franchir la grande porte... avec succes cette fois-ci»). The destination is the one the map's own teleport already had (194772992, cell 296)."
-  }
+  },
+  {"map": 191105026, "element": 208501, "npc": 4964, "cell": 327, "gfx": 208501, "type": -1, "skill": 339, "toMap": 196085770, "toCell": 274, "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
+  {"map": 196085770, "element": 208502, "npc": 4964, "cell": 260, "gfx": 208502, "type": -1, "skill": 339, "toMap": 197920772, "toCell": 191, "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
+  {"map": 197919744, "element": 208601, "npc": 4991, "cell": 270, "gfx": 208601, "type": -1, "skill": 339, "toMap": 197918722, "toCell": 300, "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
+  {"map": 197918722, "element": 208701, "npc": 4976, "cell": 328, "gfx": 208701, "type": -1, "skill": 339, "toMap": 198709250, "toCell": 315, "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."}
   ]
 }

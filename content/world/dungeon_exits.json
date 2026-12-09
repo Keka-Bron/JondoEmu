@@ -712,6 +712,7 @@
    "npc": 798,
    "replies": [2946],
    "why": "The Sandy Castle: after Mob the Sponge the winners stand in «Sandy Castle - Exit» (193730560), where Yglu (798) congratulates them (3290, 3291) and «Salir corriendo» (2946) leaves. The win went straight to the entrance and the exit room (objective 5525 of 896) was never seen. INFERRED cell: next to him. Dofus pour les noobs («Donjon en mousse»)."
-  }
+  },
+  {"dungeon": 114, "bossRoom": 198709248, "room": 198709250, "cell": 315, "npc": 4999, "replies": [47353, 47356], "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."}
   ]
 }

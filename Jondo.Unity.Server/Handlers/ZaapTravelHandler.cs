@@ -244,6 +244,7 @@ namespace Jondo.Unity.Server.Handlers
             // And close his window, which does not close by itself. In the capture the kld goes out
             // here, between the kamas and the new map's jss.
             await CloseAsync(session);
+            await CrocuzkoSacrifice.OnSuccessfulZaapTravelAsync(session, kind, from, target);
             Console.WriteLine($"[Zaap] Travel to {target} ({what}), cell " +
                                $"{Jondo.Unity.Server.Network.SessionContext.State.CellId}, {cost} kamas. Waiting for the jrh.");
         }

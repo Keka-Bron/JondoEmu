@@ -27,6 +27,12 @@ namespace Jondo.Unity.Server.Handlers
                 if (action.Kind == InteractiveActionKind.PassageMarker) return;
                 elementId = interactive.Element.Id;
             }
+            // The rock is a real multi-action recipe, not a generic quest-prop click.
+            if (resolved && action.Kind == InteractiveActionKind.RepellentRecipe)
+            {
+                await CrocuzkoRepellent.UseAsync(session, interactive, action);
+                return;
+            }
             // A door's destination belongs to the dream, not the roleplay map. Resolve an
             // omitted element ID first, but let the active room consume the click before scenery.
             if ((!resolved || action.Kind == InteractiveActionKind.DreamDoor) &&
@@ -96,7 +102,9 @@ namespace Jondo.Unity.Server.Handlers
             // tick only once the right explosive goes off.
             if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
 
-            if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId))
+            bool stayOnMap = false;
+            if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
+                binding => stayOnMap = binding.StayOnMap))
             {
                 // A statue prayed at no longer offers «Rezar».
                 if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(session, mapId);
@@ -105,7 +113,7 @@ namespace Jondo.Unity.Server.Handlers
                 // So does a named way: the statue's «Hacia el territorio de los dioses» (48) is what
                 // «La colère des dieux» asks to take, and it leads to the gods' territory
                 // (content/interactives/ways.json); a way that leads nowhere, «Rezar», stays put.
-                if (resolved)
+                if (resolved && !stayOnMap)
                 {
                     if (action.Kind == InteractiveActionKind.Teleport)
                         await TeleportHandler.UseAsync(session, interactive.Element.Id, action.SkillId);

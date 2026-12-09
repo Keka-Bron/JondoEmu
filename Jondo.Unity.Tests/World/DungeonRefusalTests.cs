@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -11,9 +12,35 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.World
 {
-    [Collection("MapManager")]
+    [CollectionDefinition("Dungeon refusal fixture", DisableParallelization = true)]
+    public sealed class DungeonRefusalFixtureCollection { }
+
+    [Collection("Dungeon refusal fixture")]
     public class DungeonRefusalTests
     {
+        // The real door index is an immutable-by-convention snapshot. Do not edit the
+        // published dictionary in place. This non-parallel test collection replaces
+        // the complete snapshot with a private copy and restores it on disposal.
+        private static IDisposable InstallGuardian(int npcId, DungeonDoor.Options options)
+        {
+            var field = typeof(DungeonDoor).GetField("_snapshot", BindingFlags.NonPublic | BindingFlags.Static)!;
+            var original = field.GetValue(null)!;
+            var type = original.GetType();
+            var guardians = new Dictionary<int, DungeonDoor.Options>(
+                (Dictionary<int, DungeonDoor.Options>)type.GetProperty("ByNpc")!.GetValue(original)!);
+            guardians.Add(npcId, options);
+            var snapshot = Activator.CreateInstance(type, guardians,
+                type.GetProperty("ResumesByNpc")!.GetValue(original),
+                type.GetProperty("DoorWordsByNpc")!.GetValue(original))!;
+            field.SetValue(null, snapshot);
+            return new SnapshotRestore(() => field.SetValue(null, original));
+        }
+
+        private sealed class SnapshotRestore(Action restore) : IDisposable
+        {
+            public void Dispose() => restore();
+        }
+
         [Theory]
         [InlineData(false, false, false)]
         [InlineData(false, true, false)]
@@ -26,8 +53,6 @@ namespace Jondo.Unity.Tests.World
             const int dungeonId = int.MaxValue, npcId = int.MaxValue;
             const long entrance = -990000001, keyReply = 24970;
             var dungeons = (Dictionary<int, DungeonManager.Dungeon>)DungeonManager.All;
-            var guardians = (Dictionary<int, DungeonDoor.Options>)typeof(DungeonDoor)
-                .GetField("_byNpc", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
             var dungeon = new DungeonManager.Dungeon
             {
                 Id = 0, Name = "Cripta de Chadalid", EntranceMapId = entrance,
@@ -36,7 +61,7 @@ namespace Jondo.Unity.Tests.World
             dungeon.Rooms.Add(entrance - 1);
             dungeon.Required.Add((999999, 1));
             dungeons.Add(dungeonId, dungeon);
-            guardians.Add(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyReply + 1 });
+            using var guardian = InstallGuardian(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyReply + 1 });
 
             try
             {
@@ -69,7 +94,6 @@ namespace Jondo.Unity.Tests.World
             }
             finally
             {
-                guardians.Remove(npcId);
                 dungeons.Remove(dungeonId);
             }
         }
@@ -118,13 +142,11 @@ namespace Jondo.Unity.Tests.World
             const int dungeonId = int.MaxValue - 1, npcId = int.MaxValue - 1;
             const long entrance = -990000011, keyReply = 24970, keyringReply = 24973;
             var dungeons = (Dictionary<int, DungeonManager.Dungeon>)DungeonManager.All;
-            var guardians = (Dictionary<int, DungeonDoor.Options>)typeof(DungeonDoor)
-                .GetField("_byNpc", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
             // Dungeon 0: its free entry is always left, with no database to ask.
             var dungeon = new DungeonManager.Dungeon { Id = 0, Name = "Cripta de Chadalid", EntranceMapId = entrance, OnKeyring = true };
             dungeon.Rooms.Add(entrance - 1);
             dungeons.Add(dungeonId, dungeon);
-            guardians.Add(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyringReply });
+            using var guardian = InstallGuardian(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyringReply });
 
             try
             {
@@ -144,7 +166,6 @@ namespace Jondo.Unity.Tests.World
             }
             finally
             {
-                guardians.Remove(npcId);
                 dungeons.Remove(dungeonId);
             }
         }
@@ -159,13 +180,11 @@ namespace Jondo.Unity.Tests.World
             const int dungeonId = int.MaxValue - 2, npcId = int.MaxValue - 2, key = 999998;
             const long entrance = -990000031, keyReply = 24970, keyringReply = 24973;
             var dungeons = (Dictionary<int, DungeonManager.Dungeon>)DungeonManager.All;
-            var guardians = (Dictionary<int, DungeonDoor.Options>)typeof(DungeonDoor)
-                .GetField("_byNpc", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
             var dungeon = new DungeonManager.Dungeon { Id = 0, Name = "Corte del Jalató Real", EntranceMapId = entrance };
             dungeon.Rooms.Add(entrance - 1);
             dungeon.Required.Add((key, 1));
             dungeons.Add(dungeonId, dungeon);
-            guardians.Add(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyringReply });
+            using var guardian = InstallGuardian(npcId, new DungeonDoor.Options { Key = keyReply, Keyring = keyringReply });
 
             try
             {
@@ -181,7 +200,6 @@ namespace Jondo.Unity.Tests.World
             }
             finally
             {
-                guardians.Remove(npcId);
                 dungeons.Remove(dungeonId);
             }
         }

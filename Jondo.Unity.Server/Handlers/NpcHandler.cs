@@ -1636,6 +1636,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Crocuzko's native sacrificial dance charges energy only after this
+            // exact reply has been selected and accepted by the dialogue tree.
+            if (elegidaAhora != null && !await CrocuzkoSacrifice.PayForAnswerAsync(session, elegidaAhora))
+                return;
+
             // A reply that hands over one of several quests draws it now, among those this character
             // may take, and goes on as if it named that one: Darwin Chester's random hunt.
             if (elegidaAhora != null && elegidaAhora.StartsQuestOneOf.Count > 0)

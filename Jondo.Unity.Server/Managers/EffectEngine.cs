@@ -2971,6 +2971,20 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        // The Crocuzko moon phases are a single rotating state, not independent buffs.
+        // Both phase spells contain eight alternatives. Select the alternative against the
+        // phase at cast entry, before ordered runs or EON hooks can change it.
+        private static bool IsLunarCycle(int spell, int grade) => grade == 1 && (spell == 13953 || spell == 14056);
+        private static bool IsLunarPhaseRow(SpellEffect row) => row.EffectId == PonerEstado && row.Value >= 1199 && row.Value <= 1206;
+
+        internal static IReadOnlyList<SpellEffect> SelectLunarPhaseRows(Fighter caster, int spell, int grade, IReadOnlyList<SpellEffect> rows)
+        {
+            if (!IsLunarCycle(spell, grade) || caster == null || rows.Count(IsLunarPhaseRow) < 2) return rows;
+            int current = caster.Buffs.Estados.Where(state => state >= 1199 && state <= 1206).DefaultIfEmpty(1206).Max();
+            int next = current == 1206 ? 1199 : current + 1;
+            return rows.Where(row => !IsLunarPhaseRow(row) || row.Value == next).ToArray();
+        }
+
         /// <summary>
         /// Runs the real effect pipeline over an explicit list. Tests inject catalogue-shaped
         /// effects here so they exercise targeting, shared rolls, delays and HP mutation without
@@ -2997,6 +3011,7 @@ namespace Jondo.Unity.Server.Managers
             var fuera = new List<Outcome>();
             bombasYaEstalladas ??= new HashSet<long>();
             if (depth > HondoMaximo) return fuera;
+            effects = SelectLunarPhaseRows(caster, spell, grade, effects);
 
             // Forgelance captures announce the child at its aimed cell, even if that cell is empty.
             // A per-victim damage announcement loses that cell and incorrectly adds the manual-cast f8.
@@ -6230,6 +6245,11 @@ namespace Jondo.Unity.Server.Managers
                 if (efecto.Delay > 0)
                     return Pendiente(combate, quienLanza, sobre, hechizo, grado, efecto, ronda);
                 var barridos = new List<Buff>();
+                // Remove the previous lunar phase and its visible buff as part of the same
+                // transition. The authored EON removal rows may still run; they are idempotent.
+                if (IsLunarCycle(hechizo, grado) && IsLunarPhaseRow(efecto))
+                    for (int previous = 1199; previous <= 1206; previous++)
+                        if (previous != estado) barridos.AddRange(sobre.Buffs.QuitarEstadoConEmbrujos(previous));
 
                 // THE COMBO IS NOT JUST ANY STATE, and treating it as one broke three things at once.
                 // It is a ladder of mutually exclusive rungs that only a bomb can carry, so here its

@@ -145,19 +145,19 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlySet<long> Yes { get; init; } = new HashSet<long>();
         }
 
-        private static readonly Dictionary<int, Options> _byNpc = new Dictionary<int, Options>();
+        // Publish all three indexes together. Initializers and live readers must never
+        // mutate or observe a partly rebuilt dictionary (e.g. simultaneous content reloads).
+        private sealed record DoorSnapshot(
+            Dictionary<int, Options> ByNpc,
+            Dictionary<int, List<(long Reply, string Words)>> ResumesByNpc,
+            Dictionary<int, List<string>> DoorWordsByNpc);
+        private static volatile DoorSnapshot _snapshot = new(new(), new(), new());
 
         /// <summary>What this guardian can offer. Never null; both ids zero when it is not one.</summary>
         public static Options For(int npcId)
-            => _byNpc.TryGetValue(npcId, out var options) ? options : Empty;
+            => _snapshot.ByNpc.TryGetValue(npcId, out var options) ? options : Empty;
 
         private static readonly Options Empty = new Options();
-
-        /// <summary>Every resume reply of each guardian, with the words it says.</summary>
-        private static readonly Dictionary<int, List<(long Reply, string Words)>> _resumesByNpc = new();
-
-        /// <summary>The words of each guardian's key and resume replies, below the Expedition ones.</summary>
-        private static readonly Dictionary<int, List<string>> _doorWordsByNpc = new();
 
         /// <summary>
         /// Whether one of this guardian's key or resume replies names that dungeon.
@@ -170,7 +170,7 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static bool Names(int npcId, string? dungeonName)
         {
-            if (string.IsNullOrEmpty(dungeonName) || !_doorWordsByNpc.TryGetValue(npcId, out var words)) return false;
+            if (string.IsNullOrEmpty(dungeonName) || !_snapshot.DoorWordsByNpc.TryGetValue(npcId, out var words)) return false;
             return words.Any(w => w.Contains(dungeonName, StringComparison.OrdinalIgnoreCase));
         }
 
@@ -185,8 +185,9 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static long ResumeFor(int npcId, string? dungeonName)
         {
-            long any = For(npcId).Resume;
-            if (string.IsNullOrEmpty(dungeonName) || !_resumesByNpc.TryGetValue(npcId, out var all)) return any;
+            var snapshot = _snapshot;
+            long any = snapshot.ByNpc.TryGetValue(npcId, out var options) ? options.Resume : 0;
+            if (string.IsNullOrEmpty(dungeonName) || !snapshot.ResumesByNpc.TryGetValue(npcId, out var all)) return any;
             return ResumeNaming(all, dungeonName, any);
         }
 
@@ -208,9 +209,9 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static void Initialize()
         {
-            _byNpc.Clear();
-            _resumesByNpc.Clear();
-            _doorWordsByNpc.Clear();
+            var byNpc = new Dictionary<int, Options>();
+            var resumesByNpc = new Dictionary<int, List<(long Reply, string Words)>>();
+            var doorWordsByNpc = new Dictionary<int, List<string>>();
 
             var keyring = TextKeysSaying(KeyringWording);
             foreach (string wording in OtherKeyringWordings) keyring.UnionWith(TextKeysSaying(wording));
@@ -236,7 +237,7 @@ namespace Jondo.Unity.Server.Managers
                 if (options == null) continue;
 
                 if (options.Ambiguous) ambiguos++;
-                _byNpc[template.Id] = options;
+                byNpc[template.Id] = options;
 
                 var resumes = new List<(long Reply, string Words)>();
                 var doorWords = new List<string>();
@@ -251,11 +252,12 @@ namespace Jondo.Unity.Server.Managers
                     doorWords.Add(words);
                     if (isResume) resumes.Add((template.Replies[i], words));
                 }
-                if (resumes.Count > 1) _resumesByNpc[template.Id] = resumes;
-                if (doorWords.Count > 0) _doorWordsByNpc[template.Id] = doorWords;
+                if (resumes.Count > 1) resumesByNpc[template.Id] = resumes;
+                if (doorWords.Count > 0) doorWordsByNpc[template.Id] = doorWords;
             }
 
-            Console.WriteLine($"[Dungeon] {_byNpc.Count} guardians with a door to open" +
+            _snapshot = new DoorSnapshot(byNpc, resumesByNpc, doorWordsByNpc);
+            Console.WriteLine($"[Dungeon] {byNpc.Count} guardians with a door to open" +
                               (ambiguos > 0
                                   ? $", {ambiguos} of them guard several and the first is taken."
                                   : "."));

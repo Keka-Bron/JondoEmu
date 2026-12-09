@@ -662,9 +662,9 @@ played through.
 | Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
-| Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
+| Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
-| **All quests** | **43.4%** | **858/1976** |
+| **All quests** | **43.7%** | **863/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

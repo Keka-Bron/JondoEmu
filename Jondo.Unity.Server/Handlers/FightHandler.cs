@@ -5062,7 +5062,11 @@ namespace Jondo.Unity.Server.Handlers
                     // the line points. Rainikron's direction glyphs (8918-8921) aim at the board's
                     // corners and lie next to the Minikron; judged from the corner, their state
                     // reached nobody on the glyph.
-                    desde = glifo.Centro >= 0 && glifo.ZoneShape != 'l' ? glifo.Centro : -1;
+                    // Lunorbe's ray covers a line across the board, but its child 14065
+                    // consists of point effects. They belong to the fighter on the ray,
+                    // not the orb at its origin; otherwise no player receives state 1279.
+                    bool lunorbeRay = glifo.Hechizo == 14065 && glifo.Grado == 1;
+                    desde = glifo.Centro >= 0 && glifo.ZoneShape != 'l' && !lunorbeRay ? glifo.Centro : -1;
                 }
                 // Set off by its owner (Trashumancia, Posicion Defensiva), a glyph that hurts goes off
                 // over its ground: "danos inmediatos a todos los enemigos en su interior". Cast on the
@@ -6771,6 +6775,8 @@ namespace Jondo.Unity.Server.Handlers
                                                       bool critico = false, int rondaDelEnganche = -1,
                                                       bool soloAlObjetivo = false, bool conducta = false)
         {
+            filas = Managers.EffectEngine.SelectLunarPhaseRows(caster, hechizo, grado, filas);
+
             // A delayed blow is no blow at the cast: the engine registers it to wait.
             bool EsGolpe(Managers.SpellEffect f)
                 => Managers.EffectEngine.EsDeDano(f.EffectId)
@@ -11687,13 +11693,15 @@ namespace Jondo.Unity.Server.Handlers
                 invocado.CurrentHP = 0;
                 if (!fight.Muertos.Contains(invocado)) fight.Muertos.Add(invocado);
                 await ATodosAsync(fight, CombatActions.Death(muerto.Id, invocado.Id));
-                if (invocado.MonsterId == Managers.ForgelanceCombat.Lance && Managers.ForgelanceCombat.Is(muerto))
-                    await RemoveLanceMarksAsync(stream, fight, invocado);
             }
 
             Program.LogDebug($"[Fight] With {muerto.Id} its {suyos.Count} summon(s) fall: " +
                              $"{string.Join(", ", suyos.ConvertAll(f => f.Id.ToString()))}.");
-            foreach (var invocado in suyos) await SusInvocadosCaenAsync(stream, fight, invocado);
+            // A summon that falls with its owner also loses the rows and marks it put on the
+            // living. In Torkelonia's room, the Lunorbe's 14048 grants 1277 to all monsters;
+            // dropping its HP alone leaves the survivors invulnerable with no ray to lift it.
+            // Use the ordinary death cleanup, including the recursive cleanup of its own summons.
+            foreach (var invocado in suyos) await CaenSusInvocadosAsync(stream, fight, invocado);
             return true;
         }
 
