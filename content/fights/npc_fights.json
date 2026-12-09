@@ -3621,6 +3621,14 @@
       "criterion": "Qa=2488&Qo>18972&Qo<18973&POE29135,1&POE29133,1",
       "marks": -2488140,
       "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
-    }
+    },
+    {"npc": 2363, "map": 129499136, "reply": 21330, "monsters": [{"monster": 3672, "grade": 0}, {"monster": 3672, "grade": 0}], "criterion": "Qa=1492&Qo>8389&Qo<8390", "why": "Two guards of the royal bank."},
+    {"npc": 2368, "map": 131597312, "reply": 21372, "monsters": [{"monster": 3720, "grade": 0}], "criterion": "Qa=1493&Qo=8394&PO!15334", "why": "First demonstration against the recalcitrant Koffrefor."},
+    {"npc": 2368, "map": 131859969, "reply": 21384, "monsters": [{"monster": 3703, "grade": 0}, {"monster": 3675, "grade": 0}, {"monster": 3673, "grade": 0}], "criterion": "Qa=1493&Qo>8396&Qo>8397&Qo>8398&Qo<8401", "why": "Three bank robbers."},
+    {"npc": 2368, "map": 131859969, "reply": 21387, "monsters": [{"monster": 3703, "grade": 0}, {"monster": 3675, "grade": 0}, {"monster": 3673, "grade": 0}], "criterion": "Qa=1493&Qo>8396&Qo>8397&Qo>8398&Qo<8401", "why": "Three bank robbers."},
+    {"npc": 2366, "map": 131859969, "reply": 21390, "monsters": [{"monster": 3703, "grade": 0}, {"monster": 3675, "grade": 0}, {"monster": 3673, "grade": 0}], "criterion": "Qa=1493&Qo>8396&Qo>8397&Qo>8398&Qo<8401", "why": "Three bank robbers."},
+    {"npc": 2367, "map": 131859969, "reply": 21392, "monsters": [{"monster": 3703, "grade": 0}, {"monster": 3675, "grade": 0}, {"monster": 3673, "grade": 0}], "criterion": "Qa=1493&Qo>8396&Qo>8397&Qo>8398&Qo<8401", "why": "Three bank robbers."},
+    {"npc": 2371, "map": 129368578, "reply": 21488, "monsters": [{"monster": 3681, "grade": 0}], "criterion": "Qa=1496&Qo>8413&Qo<8415", "why": "Paperus attacks the king's envoy."},
+    {"map": 129761538, "element": 485019, "monsters": [{"monster": 3676, "grade": 0}, {"monster": 3677, "grade": 0}, {"monster": 3678, "grade": 0}], "criterion": "Qa=1494&Qo<8408&PO=15289", "why": "Guaranteed provisional ambush while checking the barrel; native counterfeit-kama drop, exact official odds unknown."}
   ]
 }

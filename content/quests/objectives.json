@@ -17161,6 +17161,21 @@
         18974
       ],
       "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
-    }
+    },
+  {"objective": 8410, "quest": 1495, "kind": "gather", "item": 15292, "why": "DPLN Un morceau de roi: defeat King Nidas for his nose hair. Client monster 3648 drop 3353 already awards 15292 at 100% while quest 1495 is active. No extra item grant."},
+  {"objective": 8392, "quest": 1492, "kind": "enter", "map": 131862017, "afterObjectives": [8391], "why": "Client objective 8392 and DPLN: locate Richard at [-9,-6]."},
+  {"objective": 8395, "quest": 1493, "kind": "enter", "map": 131859969, "afterObjectives": [8394], "why": "DPLN: rendezvous in the abandoned mine [-8,-4]."},
+  {"objective": 8396, "quest": 1493, "kind": "order", "anyOrder": true, "afterObjectives": [8395], "why": "Meet all three bandits in any order before confronting them."},
+  {"objective": 8397, "quest": 1493, "kind": "order", "anyOrder": true, "afterObjectives": [8395], "why": "Meet all three bandits in any order before confronting them."},
+  {"objective": 8398, "quest": 1493, "kind": "order", "anyOrder": true, "afterObjectives": [8395], "why": "Meet all three bandits in any order before confronting them."},
+  {"objective": 8404, "quest": 1494, "kind": "click", "anyOrder": true, "elements": [{"map": 129368579, "element": 485015}], "requires": [{"item": 15289, "count": 1}], "why": "DPLN: check all five barrels in any order; client graphic 45637."},
+  {"objective": 8405, "quest": 1494, "kind": "click", "anyOrder": true, "elements": [{"map": 130285568, "element": 485016}], "requires": [{"item": 15289, "count": 1}], "why": "DPLN: check all five barrels in any order; client graphic 45637."},
+  {"objective": 8406, "quest": 1494, "kind": "click", "anyOrder": true, "elements": [{"map": 130547712, "element": 485017}], "requires": [{"item": 15289, "count": 1}], "why": "DPLN: check all five barrels in any order; client graphic 45637."},
+  {"objective": 8407, "quest": 1494, "kind": "click", "anyOrder": true, "elements": [{"map": 128975874, "element": 485018}], "requires": [{"item": 15289, "count": 1}], "why": "DPLN: check all five barrels in any order; client graphic 45637."},
+  {"objective": 8408, "quest": 1494, "kind": "beat", "anyOrder": true, "monster": 3677, "map": 129761538, "elements": [{"map": 129761538, "element": 485019}], "requires": [{"item": 15289, "count": 1}], "why": "Client drop 15290 is guaranteed on Faussaire Mechant while quest active. One guaranteed encounter at this barrel is a provisional substitute for the unmeasured random ambushes."},
+  {"objective": 8414, "quest": 1496, "kind": "order", "anyOrder": true, "afterObjectives": [8413], "why": "DPLN: investigate the confrerie leaders independently."},
+  {"objective": 8416, "quest": 1496, "kind": "order", "anyOrder": true, "afterObjectives": [8413], "why": "DPLN: investigate the confrerie leaders independently."},
+  {"objective": 8417, "quest": 1496, "kind": "order", "anyOrder": true, "afterObjectives": [8413], "why": "DPLN: investigate the confrerie leaders independently."},
+  {"objective": 8415, "quest": 1496, "kind": "beat", "anyOrder": true, "monster": 3681, "map": 129368578, "afterObjectives": [8413], "why": "Paperus must be defeated; not merely greeted."}
   ]
 }

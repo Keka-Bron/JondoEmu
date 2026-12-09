@@ -14744,6 +14744,18 @@
       "orientation": 1,
       "criterion": "Qa=2488&Qo>18972&Qo<18973",
       "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
-    }
+    },
+    {"map": 131859969, "npc": 2366, "cell": 384, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
+    {"map": 131859969, "npc": 2366, "cell": 283, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
+    {"map": 131859969, "npc": 2367, "cell": 370, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
+    {"map": 131859969, "npc": 2367, "cell": 312, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
+    {"map": 131859969, "npc": 2368, "cell": 371, "remove": true, "why": "Move inferred spawn away from overlapping ordinary monster groups in the mine."},
+    {"map": 131859969, "npc": 2368, "cell": 341, "orientation": 1, "criterion": "Qa=1493&Qo>8395&Qo<8401", "why": "Quest bandit placement on a separate walkable cell; accessible until the three bandits are defeated."},
+    {"map": 129499136, "npc": 2363, "cell": 313, "orientation": 1, "criterion": "", "why": "Bank clerk of Enutrosor. Cell inferred from the client walkable cells."},
+    {"map": 131862017, "npc": 2364, "cell": 438, "orientation": 1, "criterion": "Qa=1492|(Qf=1492&Qa!1493&Qf!1493)", "why": "Richard on the retreat panorama. Cell inferred from the client walkable cells."},
+    {"map": 129499136, "npc": 2364, "cell": 327, "orientation": 1, "criterion": "Qf=1492", "why": "Richard in the royal bank. Cell inferred from the client walkable cells."},
+    {"map": 131597312, "npc": 2368, "cell": 327, "orientation": 1, "criterion": "Qa=1493&Qo<8394", "why": "Colonel Mortimort at the outpost for the first demonstration. Cell inferred from the client walkable cells."},
+    {"map": 131859969, "npc": 2413, "cell": 298, "orientation": 1, "criterion": "Qa=1493&Qo>8401&Qo<8402", "why": "Traumatized Koffrefor after the three bandits are defeated. Cell inferred from the client walkable cells."},
+    {"map": 129502208, "npc": 2369, "cell": 340, "orientation": 1, "criterion": "Qa=1496", "why": "King Nidas in the private audience chamber. Cell inferred from the client walkable cells."}
   ]
 }
