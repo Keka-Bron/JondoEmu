@@ -231,6 +231,7 @@ namespace JondoOpenWorld
         private static int _ghostFrame, _ghostSeenAt;
         private static bool _ghostLeft;
         private static readonly List<UnityEngine.Object> GhostAssets = new List<UnityEngine.Object>();
+        private static readonly List<Material> GhostOwn = new List<Material>();
         public static int GhostsMade;
 
         private static void MakeGhost(long id)
@@ -248,18 +249,29 @@ namespace JondoOpenWorld
                     if (!EnabledOf(mr)) continue;
                     var mf = mr.GetComponent<MeshFilter>();
                     if (mf == null || mf.sharedMesh == null) continue;
-                    var go = new GameObject(mr.gameObject.name);
+                    var go = new GameObject(mr.gameObject.name) { layer = mr.gameObject.layer };
                     go.transform.SetParent(root.transform, false);
                     var t = mr.transform;
                     go.transform.position = t.position; go.transform.rotation = t.rotation; go.transform.localScale = t.lossyScale;
                     go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                     var r = go.AddComponent<MeshRenderer>();
+                    // The ground's materials draw only where the map's stencil number is, and the map's stencil
+                    // goes with it: the ghost draws through copies that do not test it (destroyed with the ghost).
                     var mats = mr.sharedMaterials;
+                    for (int k = 0; k < mats.Length; k++)
+                    {
+                        var m = mats[k];
+                        if (m == null || !StencilTouched.ContainsKey(m.Pointer)) continue;
+                        var free = new Material(m);
+                        free.SetFloat("_StencilComp", CompAlways);
+                        GhostOwn.Add(free);
+                        mats[k] = free;
+                    }
                     r.sharedMaterials = mats;
                     r.sortingLayerID = mr.sortingLayerID; r.sortingOrder = mr.sortingOrder;
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
                     GhostAssets.Add(mf.sharedMesh);
-                    foreach (var m in mats) if (m != null) GhostAssets.Add(m);
+                    foreach (var m in mr.sharedMaterials) if (m != null) GhostAssets.Add(m);
                 }
             }
             _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0;
@@ -269,9 +281,11 @@ namespace JondoOpenWorld
 
         private static void DropGhost()
         {
-            if (_ghost == null && GhostAssets.Count == 0) return;
+            if (_ghost == null && GhostAssets.Count == 0 && GhostOwn.Count == 0) return;
             if (_ghost != null) UnityEngine.Object.Destroy(_ghost);
             _ghost = null;
+            foreach (var m in GhostOwn) if (m != null) UnityEngine.Object.Destroy(m);
+            GhostOwn.Clear();
             // Its meshes and materials are the old map's, which the client meant to destroy: the purge frees them
             // once nothing draws them.
             foreach (var o in GhostAssets)
