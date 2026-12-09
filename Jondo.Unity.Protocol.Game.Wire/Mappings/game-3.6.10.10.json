@@ -9665,12 +9665,17 @@
     },
     "hql": {
       "name": "PaddockBreedingContentEvent",
-      "fields": {},
+      "fields": {
+        "fngc": "PaddockContent",
+        "fngd": "StableRides"
+      },
       "kind": "event"
     },
     "hqp": {
       "name": "PaddockRideRenameResponse",
-      "fields": {},
+      "fields": {
+        "fngk": "Result"
+      },
       "kind": "response"
     },
     "hqq": {
@@ -9680,7 +9685,10 @@
     },
     "hqv": {
       "name": "PaddockRideCloneRequest",
-      "fields": {},
+      "fields": {
+        "fnhs": "OriginalRideId",
+        "fnht": "SecondRideId"
+      },
       "kind": "request"
     },
     "hqw": {
@@ -9706,6 +9714,10 @@
             "fniz": {
               "type": "PaddockRideExtractCaseSuccess",
               "member": "Value"
+            },
+            "fnja": {
+              "type": "PaddockRideExtractCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9714,7 +9726,10 @@
     },
     "hrf": {
       "name": "PaddockRideExtractData",
-      "fields": {}
+      "fields": {
+        "fniu": "QuantitiesByItemId",
+        "fniv": "RemovedRideIds"
+      }
     },
     "hrl": {
       "name": "PaddockSelectRequest",
@@ -9744,6 +9759,10 @@
             "fnlk": {
               "type": "PaddockMatingPreviewCaseSuccess",
               "member": "Value"
+            },
+            "fnll": {
+              "type": "PaddockMatingPreviewCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9752,11 +9771,22 @@
     },
     "hrq": {
       "name": "PaddockMatingPreviewData",
-      "fields": {}
+      "fields": {
+        "fnjt": "ExperiencePreview",
+        "fnjv": "CapacityChances",
+        "fnjw": "ChildCount",
+        "fnjx": "ColourChances",
+        "fnjz": "MakinaFits",
+        "fnka": "TargetTokens"
+      }
     },
     "hsa": {
       "name": "PaddockMatingPreviewRequest",
-      "fields": {},
+      "fields": {
+        "fnlr": "FirstRideId",
+        "fnlt": "MakinaItemUid",
+        "fnlv": "SecondRideId"
+      },
       "kind": "request"
     },
     "hsb": {
@@ -9769,13 +9799,16 @@
     "hse": {
       "name": "PaddockRideInsertRequest",
       "fields": {
-        "fnmh": "ItemUids"
+        "fnmh": "ItemUids",
+        "fnmj": "DestinationLine"
       },
       "kind": "request"
     },
     "hsh": {
       "name": "PaddockGaugeDisableResponse",
-      "fields": {},
+      "fields": {
+        "fnmn": "Result"
+      },
       "kind": "response"
     },
     "hsm": {
@@ -9789,6 +9822,10 @@
             "fnmx": {
               "type": "PaddockRideCloneCaseSuccess",
               "member": "Value"
+            },
+            "fnmy": {
+              "type": "PaddockRideCloneCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9797,11 +9834,15 @@
     },
     "hsk": {
       "name": "PaddockRideCloneData",
-      "fields": {}
+      "fields": {
+        "fnmr": "Ride",
+        "fnms": "RideId"
+      }
     },
     "hsn": {
       "name": "PaddockRideReturnRequest",
       "fields": {
+        "fnne": "SourceLine",
         "fnnf": "RideIds"
       },
       "kind": "request"
@@ -9814,6 +9855,10 @@
           "member": "Result",
           "noneType": "PaddockMatingResultCaseNone",
           "cases": {
+            "fnnt": {
+              "type": "PaddockMatingResultCaseRefusal",
+              "member": "Value"
+            },
             "fnnv": {
               "type": "PaddockMatingResultCaseSuccess",
               "member": "Value"
@@ -9825,7 +9870,13 @@
     },
     "hss": {
       "name": "PaddockMatingResultData",
-      "fields": {}
+      "fields": {
+        "fnnj": "Tokens",
+        "fnnk": "Children",
+        "fnnl": "Experience",
+        "fnnm": "TargetReached",
+        "fnnn": "Parents"
+      }
     },
     "hsv": {
       "name": "PaddockRideExtractRequest",
@@ -9842,6 +9893,10 @@
           "member": "Result",
           "noneType": "PaddockGaugeValuesCaseNone",
           "cases": {
+            "fnpn": {
+              "type": "PaddockGaugeValuesCaseRefusal",
+              "member": "Value"
+            },
             "fnpp": {
               "type": "PaddockGaugeValuesCaseSuccess",
               "member": "Value"
@@ -9853,11 +9908,15 @@
     },
     "htd": {
       "name": "PaddockGaugeFillData",
-      "fields": {}
+      "fields": {
+        "fnpi": "GaugeValues"
+      }
     },
     "hti": {
       "name": "PaddockRideReturnResponse",
-      "fields": {},
+      "fields": {
+        "fnpu": "Results"
+      },
       "kind": "response"
     },
     "htl": {
@@ -9878,6 +9937,10 @@
             "fnqw": {
               "type": "PaddockGaugeEnableCaseSuccess",
               "member": "Value"
+            },
+            "fnqx": {
+              "type": "PaddockGaugeEnableCaseRefusal",
+              "member": "Value"
             }
           }
         }
@@ -9892,17 +9955,26 @@
     },
     "htu": {
       "name": "PaddockMatingRequest",
-      "fields": {},
+      "fields": {
+        "fnrd": "SecondRideId",
+        "fnre": "MakinaItemUid",
+        "fnrg": "FirstRideId"
+      },
       "kind": "request"
     },
     "hty": {
       "name": "PaddockRideInsertResponse",
-      "fields": {},
+      "fields": {
+        "fnrr": "InsertedRides",
+        "fnrs": "Failures"
+      },
       "kind": "response"
     },
     "hua": {
       "name": "PaddockContentUpdateEvent",
-      "fields": {},
+      "fields": {
+        "fnsb": "PaddockContent"
+      },
       "kind": "event"
     },
     "hub": {
@@ -9920,7 +9992,8 @@
     "huh": {
       "name": "PaddockRideMoveRequest",
       "fields": {
-        "fnsu": "RideIds"
+        "fnsu": "RideIds",
+        "fnsv": "DestinationLine"
       },
       "kind": "request"
     },
@@ -9943,7 +10016,10 @@
     },
     "huk": {
       "name": "PaddockGaugeSimulationData",
-      "fields": {}
+      "fields": {
+        "fntb": "UnitsUsedByItemUid",
+        "fntc": "GaugeValues"
+      }
     },
     "hun": {
       "name": "PaddockGaugeEnableRequest",
@@ -9954,7 +10030,9 @@
     },
     "hur": {
       "name": "PaddockRideMoveResponse",
-      "fields": {},
+      "fields": {
+        "fnuc": "Results"
+      },
       "kind": "response"
     },
     "hus": {
@@ -9968,6 +10046,7 @@
       "name": "PaddockRideRenameRequest",
       "fields": {
         "fnuk": "RideId",
+        "fnul": "RideLine",
         "fnum": "NewName"
       },
       "kind": "request"
@@ -11345,6 +11424,111 @@
       "fields": {
         "gdyi": "TitleId"
       }
+    },
+    "hqu": {
+      "name": "PaddockRideData",
+      "fields": {
+        "fnhc": "Experience",
+        "fnhd": "Effects",
+        "fnhe": "Level",
+        "fnhf": "IsMale",
+        "fnhg": "Name",
+        "fnhi": "Gauges",
+        "fnhj": "IsSenile",
+        "fnhk": "Capacities",
+        "fnhm": "IsInfertile",
+        "fnhn": "Mood",
+        "fnho": "SpeciesId"
+      }
+    },
+    "hqr": {
+      "name": "PaddockRideGaugeValue",
+      "fields": {
+        "fngr": "Value",
+        "fngt": "Gauge"
+      }
+    },
+    "hrc": {
+      "name": "PaddockSelectedEvent",
+      "fields": {
+        "fnik": "PaddockNumber"
+      },
+      "oneofs": {
+        "fniq": {
+          "member": "Result",
+          "noneType": "PaddockSelectedCaseNone",
+          "cases": {
+            "fnin": {
+              "type": "PaddockSelectedCaseRefusal",
+              "member": "Value"
+            },
+            "fnip": {
+              "type": "PaddockSelectedCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "kind": "event"
+    },
+    "hra": {
+      "name": "PaddockSelectedData",
+      "fields": {
+        "fnif": "AccessState",
+        "fnig": "PaddockContent"
+      }
+    },
+    "hrt": {
+      "name": "PaddockCapacityChance",
+      "fields": {
+        "fnkp": "Chance",
+        "fnkq": "Capacity"
+      }
+    },
+    "hru": {
+      "name": "PaddockColourChance",
+      "fields": {
+        "fnku": "IsTarget",
+        "fnkv": "SpeciesId",
+        "fnkw": "Chance"
+      }
+    },
+    "hrx": {
+      "name": "PaddockBreederExperiencePreview",
+      "fields": {
+        "fnla": "ExperienceGain",
+        "fnlc": "NextLevelThreshold",
+        "fnld": "NewLevel",
+        "fnle": "NewLevelFloor"
+      }
+    },
+    "hta": {
+      "name": "PaddockContentData",
+      "fields": {
+        "fnpc": "GaugeValues",
+        "fnpd": "ActiveGauges",
+        "fnpe": "Rides"
+      }
+    },
+    "htw": {
+      "name": "PaddockRideInsertData",
+      "fields": {
+        "fnrm": "Ride",
+        "fnrn": "RideId"
+      }
+    },
+    "htz": {
+      "name": "PaddockGaugeValue",
+      "fields": {
+        "fnrw": "Gauge",
+        "fnrx": "Value"
+      }
+    },
+    "hux": {
+      "name": "PaddockStableRefreshData",
+      "fields": {
+        "fnut": "StableRides"
+      }
     }
   },
   "enums": {
@@ -12316,6 +12500,13 @@
         "ecak": "WrongAndYouKnowIt"
       }
     },
+    "hqh": {
+      "name": "PaddockLine",
+      "values": {
+        "edzt": "Paddock",
+        "edzu": "Stable"
+      }
+    },
     "hqf": {
       "name": "PaddockGauge",
       "values": {
@@ -12446,6 +12637,160 @@
       "values": {
         "fdxp": "ExistingOutfit",
         "fdxq": "Draft"
+      }
+    },
+    "hqe": {
+      "name": "PaddockRideCapacity",
+      "values": {
+        "edze": "Chameleon",
+        "edzf": "Reproducer",
+        "edzg": "Wise",
+        "edzh": "Tough",
+        "edzi": "Lover",
+        "edzj": "Grower"
+      }
+    },
+    "hqg": {
+      "name": "PaddockRideGauge",
+      "values": {
+        "edzq": "Love",
+        "edzr": "Maturity",
+        "edzs": "Stamina"
+      }
+    },
+    "hqi": {
+      "name": "PaddockAccessState",
+      "values": {
+        "edzv": "FullAccess",
+        "edzw": "GaugeOnly"
+      }
+    },
+    "hqn": {
+      "name": "PaddockRideRenameResult",
+      "values": {
+        "eeal": "Success",
+        "eeam": "Unknown1",
+        "eean": "Unknown2",
+        "eeao": "Unknown3",
+        "eeap": "InvalidName"
+      }
+    },
+    "hqz": {
+      "name": "PaddockSelectionError",
+      "values": {
+        "eedg": "Unknown0",
+        "eedh": "Unknown1",
+        "eedi": "Unknown2"
+      }
+    },
+    "hre": {
+      "name": "PaddockRideExtractError",
+      "values": {
+        "eeee": "Unknown0",
+        "eeef": "Unknown1",
+        "eeeg": "Unknown2"
+      }
+    },
+    "hrn": {
+      "name": "PaddockMatingPreviewError",
+      "values": {
+        "eefj": "Unknown0",
+        "eefk": "Unknown1",
+        "eefl": "Unknown2",
+        "eefm": "Unknown3",
+        "eefn": "Unknown4",
+        "eefo": "Unknown5",
+        "eefp": "Unknown6",
+        "eefq": "Unknown7",
+        "eefr": "Unknown8"
+      }
+    },
+    "hsf": {
+      "name": "PaddockGaugeDisableResult",
+      "values": {
+        "eejw": "Success",
+        "eejx": "Unknown1",
+        "eejy": "Unknown2",
+        "eejz": "Unknown3"
+      }
+    },
+    "hsj": {
+      "name": "PaddockRideCloneError",
+      "values": {
+        "eekh": "RideNotFound",
+        "eeki": "DifferentGenerations",
+        "eekj": "InterSpecies",
+        "eekk": "Senile",
+        "eekl": "Unknown4",
+        "eekm": "Unknown5"
+      }
+    },
+    "hsp": {
+      "name": "PaddockMatingError",
+      "values": {
+        "eell": "StableFull",
+        "eelm": "Unknown1",
+        "eeln": "Unknown2",
+        "eelo": "Unknown3",
+        "eelp": "SameSex",
+        "eelq": "SterileParents",
+        "eelr": "InterSpecies",
+        "eels": "NeedDistinctParents",
+        "eelt": "Unknown8",
+        "eelu": "MissingFillGauges"
+      }
+    },
+    "htc": {
+      "name": "PaddockGaugeFillError",
+      "values": {
+        "eeoy": "Unknown0",
+        "eeoz": "MissingItem",
+        "eepa": "Unknown2",
+        "eepb": "NoChange",
+        "eepc": "Unknown4",
+        "eepd": "Unknown5"
+      }
+    },
+    "htg": {
+      "name": "PaddockRideReturnResult",
+      "values": {
+        "eeps": "Success",
+        "eept": "Unknown1",
+        "eepu": "Unknown2",
+        "eepv": "Unknown3",
+        "eepw": "Unknown4",
+        "eepx": "Unknown5"
+      }
+    },
+    "htn": {
+      "name": "PaddockGaugeEnableError",
+      "values": {
+        "eeqp": "Unknown0",
+        "eeqq": "Unknown1",
+        "eeqr": "Unknown2",
+        "eeqs": "Unknown3"
+      }
+    },
+    "htv": {
+      "name": "PaddockRideInsertError",
+      "values": {
+        "eest": "Unknown0",
+        "eesu": "Unknown1",
+        "eesv": "Unknown2",
+        "eesw": "Unknown3",
+        "eesx": "Unknown4",
+        "eesy": "Unknown5"
+      }
+    },
+    "huo": {
+      "name": "PaddockRideMoveResult",
+      "values": {
+        "eewh": "Success",
+        "eewi": "Unknown1",
+        "eewj": "Unknown2",
+        "eewk": "Unknown3",
+        "eewl": "Unknown4",
+        "eewm": "Unknown5"
       }
     }
   },

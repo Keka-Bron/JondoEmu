@@ -67,12 +67,17 @@ To reproduce the four profile inputs, run from JondoEmu:
 python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026
 ```
 
-The importer joins Jondo's maintained November bindings to the two builds' reviewed reports by semantic
-identity. It validates manifest stage completion and SHA-256 before writing. The December Game report
+The importer joins maintained bindings by reviewed message and field identity, retaining C# member and
+oneof case names. Run it with `--build 18-11-2026` to retarget August to November, then with
+`--build 08-12-2026` to retarget November to December. `Import/retarget-policy.json` lists the
+exceptions for each transition and protocol. The importer validates manifest stage completion and SHA-256 before writing. The December Game report
 is `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
 `eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
-There are 991 typed Game message bindings plus four envelope roles, 95 Game enums, and 37 Connection
+There are 1002 typed Game message bindings plus four envelope roles, 111 Game enums, and 37 Connection
 messages and eight enums. Unprojected wire fields remain available for raw inspection.
+
+Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
+to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
 
 `ChoiceSelectedRequest` now carries `Position`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
@@ -176,8 +181,22 @@ buttons it supports, then an open chest or bin, then the account bank. Selected 
 whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
 `kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
 and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
-the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves,
-breeding operations and founding confirmations retain legacy paths.
+the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves and founding confirmations retain legacy paths.
+
+All three profiles run the 16 breeding-window requests through the in-world session dispatcher.
+Window snapshots, ride transfers and rewards, gauge changes, mating previews and results, and
+the watched paddock's timer updates use the recipient's codec. Insert, return, move, rename,
+clone and both gauge toggles echo the signed request UID.
+
+On `3.6.10.10` (also `3.6.10.11`), opening the tab pushes the list and selected paddock; selection
+pushes another numbered snapshot. On `3.8.1.2` and `3.8.2.5`, opening the tab sends the list;
+selecting a paddock returns the snapshot with the **select request's UID**. Remap's `snapshot_kind(selected,…)`
+in `stable-remapper/prolog/runtime/paddocks.pl` distinguishes the modern response from the default event.
+The modern response (`hrv` / `htw`) owns the reviewed `PaddockSelectedData` and `PaddockSelectionError`
+oneof and has no paddock-number member. Modern window snapshots wrap the stable rides in `StableContent`;
+fuel simulations project gauge values, with the per-item units-used map on the default profile only.
+Until the modern reports name the selection response itself, their build-scoped `supplement` entries
+provide its reviewed response identity and two branch roles for the same join as other messages.
 
 Both profiles now browse, quote, list, reprice, withdraw and buy lots in the requesting player's
 open marketplace. Offer changes go to subscribers to that item at the same marketplace; only the
