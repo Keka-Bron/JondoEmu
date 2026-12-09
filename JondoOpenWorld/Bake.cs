@@ -181,7 +181,8 @@ namespace JondoOpenWorld
             var delta = p - b.off;
             if (delta.sqrMagnitude < 0.0001f) return;
             ShiftVertices(mesh, delta);
-            Wrote(mesh);
+            // Not counted as a write: the pieces move with the offset they are measured from, so the order worked
+            // out from them holds (reading the vertices again cost megabytes of the game's heap at each map change).
             // A culled mesh holds collapsed pieces: it stays culled (the picture must not change while the world
             // moves by one map); the vertices it gets back at the next cull move with it, and so do the cut copies.
             if (Original.TryGetValue(mesh.Pointer, out var whole))

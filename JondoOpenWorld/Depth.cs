@@ -33,10 +33,29 @@ namespace JondoOpenWorld
             public int[] Keys;              // per submesh, the cell of its first piece
             public int[] Rows;              // the same as rows that never go back (the pieces are stored back to front)
             public long Signature;
+            public Material[] Mats;         // the sortable layer's materials as last set (read again when fresh)
             public readonly List<(Material m, int q)> Given = new List<(Material, int)>();   // the actors' materials
         }
         private static readonly Dictionary<long, MapOrder> Orders = new Dictionary<long, MapOrder>();
         private static int _orderTurn;
+
+        // An actor's materials, listed again every few seconds (a look can change): listing them, their "!= null"
+        // and the renderers' material arrays each leave arrays or boxes in the game's heap, and the order of a
+        // neighbour is worked out again whenever one of its actors takes a step.
+        private const int ActorMatsFrames = 300;
+        private static readonly Dictionary<IntPtr, (int Frame, Material[] Mats)> ActorMats = new Dictionary<IntPtr, (int, Material[])>();
+        private static Material[] MaterialsOf(Transform t)
+        {
+            if (ActorMats.TryGetValue(t.Pointer, out var c) && _frame - c.Frame < ActorMatsFrames) return c.Mats;
+            var list = new List<Material>();
+            foreach (var actor in t.GetComponentsInChildren<Renderer>(true))
+                foreach (var m in actor.sharedMaterials)
+                    if (m != null) list.Add(m);
+            var mats = list.ToArray();
+            if (ActorMats.Count > 4000) ActorMats.Clear();
+            ActorMats[t.Pointer] = (_frame, mats);
+            return mats;
+        }
         public static int OrdersMade, QueuesGivenBack, PiecesUnshared;
 
         /// <summary>Per submesh of a neighbour's sortable mesh, the cell its first piece stands on (map coordinates).</summary>
@@ -126,6 +145,7 @@ namespace JondoOpenWorld
             if (!Orders.TryGetValue(mapId, out var order)) Orders[mapId] = order = new MapOrder();
             if (order.Mesh != mesh.Pointer && !mesh.isReadable) return;
             bool fresh = order.Keys == null || order.Mesh != mesh.Pointer || order.Culled != WritesOf(mesh) || (_frame % 60 == 0 && order.Keys.Length != mesh.subMeshCount);
+            long tk = Clock();
             if (fresh)
             {
                 order.Keys = PieceKeys(mesh);
@@ -133,7 +153,9 @@ namespace JondoOpenWorld
                 order.Mesh = mesh.Pointer;
                 order.Culled = WritesOf(mesh);
             }
+            Spend("order.keys", tk); tk = Clock();
             GatherActors(mapId, r, off);
+            Spend("order.gather", tk);
             // Maps side by side are told apart by queue alone, so every map of a row counts on one scale: by rows
             // of cells, 20 queues a row. The row of the current map counts on the client's own, read from where
             // its entities stand in its sequence (looked at again now and then: they move).
@@ -142,13 +164,16 @@ namespace JondoOpenWorld
             foreach (var (t, cell) in OrderActors) signature = signature * 1000003 + (long)t.Pointer * 31L + cell;
             if (!fresh && signature == order.Signature) return;
             order.Signature = signature;
+            tk = Clock();
             var scale = beside ? MainScale() : null;
+            Spend("order.scale", tk);
             int Floor(int row) => scale == null ? FirstQueue + Math.Max(0, row + 20) * 20 : OnScale(scale, row);
 
             var keys = order.Keys;
             var placed = OrderActors.Select((a, i) => (a.t, a.cell, at: PlaceAmong(keys, a.cell), i))
                 .OrderBy(a => a.at).ThenBy(a => a.cell).ThenBy(a => a.i).ToList();
-            var mats = rend.sharedMaterials;
+            if (fresh || order.Mats == null) order.Mats = rend.sharedMaterials;
+            var mats = order.Mats;
             var seen = new HashSet<IntPtr>();
             bool changed = false;
             order.Given.Clear();
@@ -158,16 +183,15 @@ namespace JondoOpenWorld
                 for (; next < placed.Count && placed[next].at == p; next++)
                 {
                     q = Math.Min(LastQueue, Math.Max(q, Floor(placed[next].cell / 64)));
-                    foreach (var actor in placed[next].t.GetComponentsInChildren<Renderer>(true))
-                        foreach (var m in actor.sharedMaterials)
-                        {
-                            if (m == null) continue;
-                            if (m.renderQueue != q) m.renderQueue = q;
-                            order.Given.Add((m, q));
-                            if (q < LastQueue) q++;
-                        }
+                    foreach (var m in MaterialsOf(placed[next].t))
+                    {
+                        // Written without reading: a read comes back boxed through the bridge.
+                        try { m.renderQueue = q; } catch { continue; }
+                        order.Given.Add((m, q));
+                        if (q < LastQueue) q++;
+                    }
                 }
-                if (p >= keys.Length || p >= mats.Length || mats[p] == null) continue;
+                if (p >= keys.Length || p >= mats.Length || ReferenceEquals(mats[p], null)) continue;
                 q = Math.Min(LastQueue, Math.Max(q, Floor(order.Rows[p])));
                 // One material drawing two pieces has one queue: the second piece gets a copy of its own.
                 if (!seen.Add(mats[p].Pointer))
@@ -180,7 +204,7 @@ namespace JondoOpenWorld
                     changed = true;
                     PiecesUnshared++;
                 }
-                if (mats[p].renderQueue != q) mats[p].renderQueue = q;
+                try { mats[p].renderQueue = q; } catch { }
                 if (q < LastQueue) q++;
             }
             if (changed) rend.sharedMaterials = mats;

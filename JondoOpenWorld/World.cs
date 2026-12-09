@@ -77,9 +77,12 @@ namespace JondoOpenWorld
             (Mathf.FloorToInt((x + MapW / 2) / MapW), Mathf.FloorToInt((y - GridCentreY + MapH / 2) / MapH));
 
         /// <summary>The player walked into map newId, drawn at offset shift: move the world by one cell.</summary>
+        private static int _recentredFrame = -1;
+
         private static void Recentre(long newId, Vector3 shift)
         {
             long t0 = Clock();
+            _recentredFrame = _frame;
             // Nothing is culled anew here: every drawn map keeps its pieces as they were, moved by one map. The map
             // the player leaves is drawn by its shadow from now on (shown already if the client's load began).
             if (_keepShadow && ShowShadow(_centerId) && _adoptObjects)

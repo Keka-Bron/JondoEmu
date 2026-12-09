@@ -17,7 +17,7 @@ namespace JondoOpenWorld
     public partial class OpenWorldMod
     {
         internal static bool _gcSchedule = true;
-        internal static long _gcCapMb = 320;            // collect anyway past this much new garbage
+        internal static long _gcCapMb = 512;            // collect anyway past this much new garbage (~25 s of walking)
         internal static long _gcIdleMinMb = 128;        // standing still: collect once there is this much (idle garbage is ~5 MB/s)
         internal static float _gcIdleSeconds = 0.5f;
         private static bool _gcManual;

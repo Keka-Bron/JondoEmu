@@ -68,8 +68,11 @@ namespace JondoOpenWorld
                 string id;
                 try { id = (string)p.GetValue(null); } catch { continue; }
                 if (string.IsNullOrEmpty(id)) continue;
-                var t = Shader.GetGlobalTexture(id);
-                sb.AppendLine($"{p.Name} '{id}' = {(t != null ? $"{t.name} {t.width}x{t.height} #{t.GetInstanceID()}" : "null")}");
+                foreach (var name in new[] { id, "_" + id, "_" + id + "Tex" })
+                {
+                    var t = Shader.GetGlobalTexture(name);
+                    if (t != null || name == id) sb.AppendLine($"{p.Name} '{name}' = {(t != null ? $"{t.name} {t.width}x{t.height} #{t.GetInstanceID()}" : "null")}");
+                }
             }
             if (!props) return;
             var main = Main();
@@ -257,7 +260,18 @@ namespace JondoOpenWorld
         internal static int DestroysSeen;
         public static void WatchDestroy(UnityEngine.Object __0)
         {
-            if (!_trace || __0 == null) return;
+            if (__0 == null) return;
+            try
+            {
+                var gone = __0.TryCast<GameObject>();
+                if (gone != null && gone.name == "ParticlesParent")
+                {
+                    string root = gone.transform.root != null ? gone.transform.root.name : "-";
+                    MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} destroy of {root}/ParticlesParent; extra step {_stepExtra != IntPtr.Zero} suppress {_suppress} centre {_centerId}");
+                }
+            }
+            catch { }
+            if (!_trace) return;
             try
             {
                 if (_inOwnStep)
@@ -278,6 +292,14 @@ namespace JondoOpenWorld
                     return;
                 }
                 var go = __0.TryCast<GameObject>();
+                if (go != null && _entityStacks > 0 && go.name.StartsWith("entity_"))
+                {
+                    _entityStacks--;
+                    string st;
+                    try { st = Il2CppSystem.Environment.StackTrace; } catch (Exception ex) { st = "no stack: " + ex.Message; }
+                    MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} destroy {go.name} by " + st.Replace((char)10, (char)124));
+                    return;
+                }
                 if (go == null || !go.name.StartsWith("map_")) return;
                 DestroysSeen++;
                 string stack;
@@ -287,6 +309,7 @@ namespace JondoOpenWorld
             catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] watch: " + ex.Message); }
         }
 
+        internal static int _entityStacks;
         private static void PatchDestroyWatch(System.Text.StringBuilder sb)
         {
             if (_destroyWatched) { sb.AppendLine("destroy watch already on, seen " + DestroysSeen); return; }

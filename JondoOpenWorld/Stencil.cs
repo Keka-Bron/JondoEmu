@@ -22,7 +22,17 @@ namespace JondoOpenWorld
     {
         internal static bool _stencilClip = true;
         internal static float _stencilOverlayAlpha = 0.5f;
-        private sealed class StencilWriter { public GameObject Go, CornerGo; public Mesh Mesh, CornerMesh; public Material Mat; public int Ref; public long Shape; }
+        private sealed class StencilWriter { public GameObject Go, CornerGo, FeatherGo; public Mesh Mesh, CornerMesh, FeatherMesh; public Material Mat, FeatherMat; public int Ref; public long Shape; }
+        // Two maps' ground meet in a straight line, and two maps of different areas are painted in different tones
+        // (the Cania fields beside the Bonta shores): the line showed. Each map's ground runs some way past its edge,
+        // so across a band on each shared edge the stencil gets the other map's number on a share of the pixels, by
+        // an ordered dither: half of them at the edge, none at the band's inner side. One ground turns into the
+        // other over the band instead of at a line. Off: past an edge a map's ground ends in tile points, and the
+        // dither showed black holes between them (top and bottom edges) and streaks (console "stencil feather 64").
+        internal static bool _stencilFeather;
+        internal static float _featherWidth = 64f;     // from the edge into each map; the grounds run ~100 past it
+        private const float DitherTexel = 2f;          // world units per dither texel: about a pixel at the open zoom
+        private static Texture2D _ditherTex;
         private const float StencilMargin = 1300f;     // past the drawn maps: as far as any backdrop reaches
         private static readonly Dictionary<long, StencilWriter> StencilWriters = new Dictionary<long, StencilWriter>();
         private static readonly Dictionary<long, int> StencilRefOf = new Dictionary<long, int>();
@@ -97,7 +107,7 @@ namespace JondoOpenWorld
                 {
                     long id = ids[i];
                     int refId = StencilRef(id);
-                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo))
+                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo) || !Alive(w.FeatherGo))
                     {
                         if (w != null) DropWriter(w);
                         w = new StencilWriter { Mat = new Material(shader) { name = "OpenWorld stencil" } };
@@ -108,11 +118,15 @@ namespace JondoOpenWorld
                         // The corners first: where a corner and a side claim the same undrawn square, the side wins.
                         (w.Go, w.Mesh) = WriterPart("OpenWorld stencil " + id, layer, short.MinValue + 1, w.Mat);
                         (w.CornerGo, w.CornerMesh) = WriterPart("OpenWorld stencil corners " + id, layer, short.MinValue, w.Mat);
+                        w.FeatherMat = new Material(w.Mat) { name = "OpenWorld stencil feather" };
+                        w.FeatherMat.mainTexture = DitherTexture();
+                        if (w.FeatherMat.HasProperty("_AlphaClip")) w.FeatherMat.SetFloat("_AlphaClip", 0.5f);
+                        (w.FeatherGo, w.FeatherMesh) = WriterPart("OpenWorld stencil feather " + id, layer, short.MinValue + 2, w.FeatherMat);
                         w.Ref = -1;
                         StencilWriters[id] = w;
                     }
-                    if (w.Ref != refId) { w.Mat.SetFloat("_StencilRef", refId); w.Ref = refId; }
-                    if (firstQueue != int.MaxValue) w.Mat.renderQueue = Math.Max(0, firstQueue - 1);
+                    if (w.Ref != refId) { w.Mat.SetFloat("_StencilRef", refId); w.FeatherMat.SetFloat("_StencilRef", refId); w.Ref = refId; }
+                    if (firstQueue != int.MaxValue) w.Mat.renderQueue = w.FeatherMat.renderQueue = Math.Max(0, firstQueue - 1);
                     // The map's own rectangle, and the strips past it where no map is drawn: there its margin (its own
                     // picture of the next map) still shows, as it did before the clip.
                     var r0 = rects[i];
@@ -130,13 +144,15 @@ namespace JondoOpenWorld
                             float y1 = dy < 0 ? r0.yMin : dy > 0 ? r0.yMax + StencilMargin : r0.yMax;
                             (dx != 0 && dy != 0 ? corners : sides).Add(new Box(x0, y0, x1, y1));
                         }
-                    long shape = 17;
-                    foreach (var q in sides.Concat(corners)) shape = unchecked(shape * 31 + (long)q.xMin * 7 + (long)q.yMin * 13 + (long)q.xMax * 17 + (long)q.yMax * 19);
+                    var bands = _stencilFeather ? FeatherBands(i, rects) : new List<(Box box, int across, float edge)>();
+                    long shape = 17 + (long)_featherWidth;
+                    foreach (var q in sides.Concat(corners).Concat(bands.Select(b => b.box))) shape = unchecked(shape * 31 + (long)q.xMin * 7 + (long)q.yMin * 13 + (long)q.xMax * 17 + (long)q.yMax * 19);
                     if (w.Shape != shape)
                     {
                         w.Shape = shape;
                         FillQuads(w.Mesh, sides, maps[i].origin.z);
                         FillQuads(w.CornerMesh, corners, maps[i].origin.z);
+                        FillBands(w.FeatherMesh, bands, maps[i].origin.z);
                     }
                 }
                 foreach (var gone in StencilWriters.Keys.Where(id => !ids.Contains(id)).ToList())
@@ -147,6 +163,95 @@ namespace JondoOpenWorld
                 _stencilNote = $"{StencilWriters.Count} quads at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
             }
             catch (Exception ex) { _stencilNote = "failed: " + ex.Message; }
+        }
+
+        /// <summary>
+        /// The bands in which map i's number goes over its neighbours' ground: on each edge it shares with another
+        /// drawn map, a strip of the neighbour's side. "across" is the axis that crosses the edge (0 = x, 1 = y).
+        /// </summary>
+        private static List<(Box box, int across, float edge)> FeatherBands(int i, List<Box> rects)
+        {
+            var bands = new List<(Box, int, float)>();
+            var me = rects[i];
+            float h = _featherWidth;
+            for (int j = 0; j < rects.Count; j++)
+            {
+                if (j == i) continue;
+                var o = rects[j];
+                float y0 = Math.Max(me.yMin, o.yMin), y1 = Math.Min(me.yMax, o.yMax);
+                float x0 = Math.Max(me.xMin, o.xMin), x1 = Math.Min(me.xMax, o.xMax);
+                if (y1 - y0 > 1f)
+                {
+                    if (Math.Abs(o.xMin - me.xMax) < 2f) bands.Add((new Box(me.xMax, y0, me.xMax + h, y1), 0, me.xMax));
+                    else if (Math.Abs(o.xMax - me.xMin) < 2f) bands.Add((new Box(me.xMin - h, y0, me.xMin, y1), 0, me.xMin));
+                }
+                if (x1 - x0 > 1f)
+                {
+                    if (Math.Abs(o.yMin - me.yMax) < 2f) bands.Add((new Box(x0, me.yMax, x1, me.yMax + h), 1, me.yMax));
+                    else if (Math.Abs(o.yMax - me.yMin) < 2f) bands.Add((new Box(x0, me.yMin - h, x1, me.yMin), 1, me.yMin));
+                }
+            }
+            return bands;
+        }
+
+        /// <summary>The band quads: u runs from 0 at the edge to 1 at the band's inner side, v along the edge in world units.</summary>
+        private static void FillBands(Mesh mesh, List<(Box box, int across, float edge)> bands, float z)
+        {
+            var verts = new Vector3[bands.Count * 4];
+            var uv = new Vector2[verts.Length];
+            var colors = new Color[verts.Length];
+            var idx = new int[bands.Count * 6];
+            int[] t = { 0, 1, 2, 0, 2, 3 };
+            float along = DitherTexel * DitherRows;
+            for (int k = 0; k < bands.Count; k++)
+            {
+                var (q, across, edge) = bands[k];
+                var corners = new[] { new Vector2(q.xMin, q.yMin), new Vector2(q.xMax, q.yMin), new Vector2(q.xMax, q.yMax), new Vector2(q.xMin, q.yMax) };
+                for (int v = 0; v < 4; v++)
+                {
+                    var c = corners[v];
+                    float u = across == 0 ? Math.Abs(c.x - edge) / _featherWidth : Math.Abs(c.y - edge) / _featherWidth;
+                    float w = (across == 0 ? c.y : c.x) / along;
+                    verts[k * 4 + v] = new Vector3(c.x, c.y, z);
+                    uv[k * 4 + v] = new Vector2(u, w);
+                    colors[k * 4 + v] = Color.white;
+                }
+                for (int v = 0; v < 6; v++) idx[k * 6 + v] = k * 4 + t[v];
+            }
+            mesh.Clear();
+            mesh.vertices = verts; mesh.uv = uv; mesh.colors = colors;
+            try { mesh.SetIndices(idx, MeshTopology.Triangles, 0); }
+            catch (NotSupportedException) { mesh.SetTriangles(idx, 0); }
+            try { mesh.RecalculateBounds(); } catch { }
+        }
+
+        private const int DitherRows = 8;
+
+        /// <summary>
+        /// An ordered (Bayer 8x8) dither whose share of solid texels falls from one half at u = 0 to none at u = 1,
+        /// in texels of DitherTexel world units; the band is clipped where a texel is clear.
+        /// </summary>
+        private static Texture2D DitherTexture()
+        {
+            int cols = Math.Max(8, (int)Math.Round(_featherWidth / DitherTexel));
+            if (_ditherTex != null && Alive(_ditherTex) && _ditherTex.width == cols) return _ditherTex;
+            int[] bayer = { 0, 32, 8, 40, 2, 34, 10, 42, 48, 16, 56, 24, 50, 18, 58, 26, 12, 44, 4, 36, 14, 46, 6, 38, 60, 28, 52, 20, 62, 30, 54, 22,
+                            3, 35, 11, 43, 1, 33, 9, 41, 51, 19, 59, 27, 49, 17, 57, 25, 15, 47, 7, 39, 13, 45, 5, 37, 63, 31, 55, 23, 61, 29, 53, 21 };
+            var tex = new Texture2D(cols, DitherRows, TextureFormat.RGBA32, false) { name = "OpenWorld feather dither", filterMode = FilterMode.Point };
+            tex.wrapModeU = TextureWrapMode.Clamp;
+            tex.wrapModeV = TextureWrapMode.Repeat;
+            var px = new Color32[cols * DitherRows];
+            for (int y = 0; y < DitherRows; y++)
+                for (int x = 0; x < cols; x++)
+                {
+                    float density = 0.5f * (1f - (x + 0.5f) / cols);
+                    float threshold = (bayer[(y % 8) * 8 + (x % 8)] + 0.5f) / 64f;
+                    px[y * cols + x] = threshold < density ? new Color32(255, 255, 255, 255) : new Color32(255, 255, 255, 0);
+                }
+            tex.SetPixels32(px);
+            tex.Apply(false, false);
+            _ditherTex = tex;
+            return tex;
         }
 
         private static (GameObject, Mesh) WriterPart(string name, int layer, int order, Material mat)
@@ -188,7 +293,7 @@ namespace JondoOpenWorld
 
         private static void DropWriter(StencilWriter w)
         {
-            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.Mesh, w.CornerMesh, w.Mat })
+            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.FeatherGo, w.Mesh, w.CornerMesh, w.FeatherMesh, w.Mat, w.FeatherMat })
                 if (Alive(o)) UnityEngine.Object.Destroy(o);
         }
 
@@ -206,9 +311,16 @@ namespace JondoOpenWorld
         /// <summary>Console "stencil [0|1]": the ground clipped to each map's rectangle.</summary>
         internal static void StencilCommand(string[] a, System.Text.StringBuilder sb)
         {
-            if (a.Length > 1) { _stencilClip = a[1] == "1"; _culledSignature = int.MinValue; if (!_stencilClip) StencilOff(); }
-            if (a.Length > 2) _stencilOverlayAlpha = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
-            sb.AppendLine($"stencil clip {_stencilClip}, overlays under {_stencilOverlayAlpha} hidden: {_stencilNote}");
+            if (a.Length > 1 && a[1] != "feather") { _stencilClip = a[1] == "1"; _culledSignature = int.MinValue; if (!_stencilClip) StencilOff(); }
+            if (a.Length > 2 && a[1] == "feather")
+            {
+                // "stencil feather <width|0>": the dithered band on each shared edge.
+                float wdt = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                _stencilFeather = wdt > 0; if (wdt > 0) _featherWidth = wdt;
+                _stencilClip = true; StencilOff(); _culledSignature = int.MinValue;
+            }
+            else if (a.Length > 2) _stencilOverlayAlpha = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+            sb.AppendLine($"feather {_stencilFeather} width {_featherWidth}; stencil clip {_stencilClip}, overlays under {_stencilOverlayAlpha} hidden: {_stencilNote}");
         }
     }
 }

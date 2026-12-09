@@ -146,9 +146,25 @@ namespace JondoOpenWorld
                 }
         }
 
+        // The game's own time in a frame, split at the mod's callbacks: from the mod's LateUpdate to its next Update
+        // (rendering, the frame's early phases, scripts that update before the mod's), and from its Update to its
+        // LateUpdate (the other scripts' updates, coroutines, animation).
+        private static long _updEnd, _lateEnd;
+
         public override void OnUpdate()
         {
+            SamplerEnter();
+            try { UpdateBody(); } finally { SamplerLeave(); }
+        }
+
+        private void UpdateBody()
+        {
+            if (_lateEnd > 0) Spend("game.render", _lateEnd);
             PerfFrame();
+            if (!_bundlePatched) PatchBundles();
+            if (_keepCentreParticles && !_particlesGuarded) GuardParticles();
+            if (!_globalsGuarded) GuardGlobals();
+            if (_mode != 0 && !_sentryClosed) QuietErrorReporter();
             if (_allocTrack) AllocMark("game.frame");
             TraceCameraEarly();
             if (_suppress && _frame >= _suppressUntil) _suppress = false;
@@ -156,6 +172,7 @@ namespace JondoOpenWorld
             PanoramaTick();
             Spend("tick", t0);
             PurgeBuried();
+            _updEnd = Clock();
             if (++_frame % 20 != 0 || !File.Exists(_cmd)) return;
             string[] lines;
             try { lines = File.ReadAllLines(_cmd); File.Delete(_cmd); }
@@ -182,10 +199,18 @@ namespace JondoOpenWorld
 
         public override void OnLateUpdate()
         {
+            SamplerEnter();
+            try { LateUpdateBody(); } finally { SamplerLeave(); }
+        }
+
+        private void LateUpdateBody()
+        {
             if (_allocTrack) AllocMark("game.update");
+            if (_updEnd > 0) Spend("game.update", _updEnd);
             WatchTick();
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
+            long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti);
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
@@ -193,6 +218,7 @@ namespace JondoOpenWorld
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
             Spend("late", t0);
+            _lateEnd = Clock();
         }
 
         private static bool _resetsPatched;
@@ -298,8 +324,23 @@ namespace JondoOpenWorld
                 case "cull":
                     Cull(Main(), sb);
                     break;
+                case "bundles":
+                    BundlesCommand(a, sb);
+                    break;
+                case "sampler":
+                    SamplerCommand(a, sb);
+                    break;
                 case "gcsched":
                     GcCommand(a, sb);
+                    break;
+                case "loadprio":
+                    // Console "loadprio [0-4 priority] [upload slice ms] [upload buffer MB]": how much of a frame the
+                    // engine gives to finishing background loads.
+                    if (a.Length > 1) Application.backgroundLoadingPriority = (ThreadPriority)int.Parse(a[1]);
+                    if (a.Length > 2) QualitySettings.asyncUploadTimeSlice = int.Parse(a[2]);
+                    if (a.Length > 3) QualitySettings.asyncUploadBufferSize = int.Parse(a[3]);
+                    sb.AppendLine($"background loading {Application.backgroundLoadingPriority}, upload slice {QualitySettings.asyncUploadTimeSlice} ms, " +
+                                  $"buffer {QualitySettings.asyncUploadBufferSize} MB, persistent {QualitySettings.asyncUploadPersistentBuffer}");
                     break;
                 case "stencil":
                     StencilCommand(a, sb);
@@ -336,8 +377,9 @@ namespace JondoOpenWorld
                                   $"slice {UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1000} us; heap {GC.GetTotalMemory(false) / 1048576} MB managed (mod)");
                     break;
                 case "alloc":
-                    if (a.Length > 1) { _allocTrack = a[1] != "0"; AllocBy.Clear(); _allocSince = Clock(); _heapLast = 0; }
+                    // The report covers what was tracked so far; "alloc 1" then starts afresh, "alloc 0" stops.
                     sb.AppendLine(AllocReport());
+                    if (a.Length > 1) { _allocTrack = a[1] != "0"; AllocBy.Clear(); _allocSince = Clock(); _heapLast = 0; }
                     break;
                 case "mathtest":
                 {
@@ -465,6 +507,113 @@ namespace JondoOpenWorld
                 case "disp":
                     DisplayableStats(sb);
                     break;
+                case "icons":
+                    if (a.Length > 1) _fixIcons = a[1] == "1";
+                    sb.AppendLine($"icons over their entities {_fixIcons}: {_iconContainers.Length} listed, {IconsPlaced} moves, {IconErrors} errors; lost quest marks hidden {MarksHidden}, still hidden {LostMarks.Count}; centre particles kept {ParticleSaves}");
+                    break;
+                case "iconprobe":
+                {
+                    // Console "iconprobe": the entity icon containers and what their fields hold.
+                    var type = typeof(Il2CppCore.Services.Entities.EntityIconService.Icons.EntityIconContainer);
+                    var props = type.GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly);
+                    sb.AppendLine("fields: " + string.Join(" ", props.Select(p => p.PropertyType.Name + " " + p.Name)));
+                    foreach (var c in UnityEngine.Object.FindObjectsOfType<Il2CppCore.Services.Entities.EntityIconService.Icons.EntityIconContainer>())
+                    {
+                        var vals = new List<string>();
+                        foreach (var p in props)
+                        {
+                            try
+                            {
+                                var v = p.GetValue(c);
+                                vals.Add(p.Name + "=" + (v is Component comp ? comp.name + "@" + comp.transform.position : v is UnityEngine.Object uo ? uo.name : v?.ToString() ?? "null"));
+                            }
+                            catch (Exception ex) { vals.Add(p.Name + "!" + ex.GetType().Name); }
+                        }
+                        string ent = "-";
+                        try
+                        {
+                            var e = c.dnre;
+                            if (e != null)
+                            {
+                                var parts = new List<string>();
+                                foreach (var ep in e.GetType().GetProperties(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly))
+                                {
+                                    var tn = ep.PropertyType;
+                                    if (tn != typeof(Transform) && tn != typeof(GameObject) && tn != typeof(long) && tn != typeof(double) && tn != typeof(short)) continue;
+                                    try { var v = ep.GetValue(e); parts.Add(ep.Name + "=" + (v is Transform tt ? tt.name + "@" + tt.position : v is GameObject g ? g.name + "@" + g.transform.position : v?.ToString())); }
+                                    catch { }
+                                }
+                                ent = string.Join(" ", parts);
+                            }
+                        }
+                        catch (Exception ex) { ent = ex.GetType().Name; }
+                        sb.AppendLine($"container at {c.transform.position} parent {c.transform.parent?.name}: entity {ent} id {c.fjyy} " + string.Join(" ", vals.Where(v => !v.StartsWith("dnqw") && !v.StartsWith("dnqx") && !v.StartsWith("dnqu"))));
+                    }
+                    break;
+                }
+                case "volumes":
+                    VolumesCommand(a, sb);
+                    break;
+                case "shot":
+                    // The game's own frame: window captures can return a stale picture.
+                    ScreenCapture.CaptureScreenshot(a[1]);
+                    sb.AppendLine("shot " + a[1]);
+                    break;
+                case "sprites":
+                {
+                    // Console "sprites <name part>": active sprite renderers whose sprite name holds the part.
+                    string part = a.Length > 1 ? a[1] : "quest";
+                    foreach (var sr in UnityEngine.Object.FindObjectsOfType<SpriteRenderer>())
+                    {
+                        var sp = sr.sprite;
+                        if (sp == null || sp.name.IndexOf(part, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        string path = sr.name;
+                        for (var up = sr.transform.parent; up != null && path.Length < 140; up = up.parent) path = up.name + "/" + path;
+                        var at = sr.transform.position;
+                        sb.AppendLine($"{path} sprite {sp.name} at {at.x:0},{at.y:0} enabled {sr.enabled} active {sr.gameObject.activeInHierarchy} size {sr.bounds.size.x:0}x{sr.bounds.size.y:0} queue {(sr.sharedMaterial != null ? sr.sharedMaterial.renderQueue : -1)} layer {sr.sortingLayerName}");
+                    }
+                    break;
+                }
+                case "findgo":
+                {
+                    // Console "findgo <name part|*> [x y radius]": active objects by name, or near a world point.
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    string part = a.Length > 1 ? a[1] : "*";
+                    bool near = a.Length > 4;
+                    float fx = near ? float.Parse(a[2], inv) : 0, fy = near ? float.Parse(a[3], inv) : 0, fr = near ? float.Parse(a[4], inv) : 0;
+                    int shown = 0;
+                    foreach (var t in UnityEngine.Object.FindObjectsOfType<Transform>())
+                    {
+                        string n = t.name;
+                        // "@Type": objects with a component whose type name contains Type.
+                        if (part.StartsWith("@"))
+                        {
+                            string want = part.Substring(1);
+                            if (!t.GetComponents<Component>().Any(c => c != null && c.GetIl2CppType().Name.IndexOf(want, StringComparison.OrdinalIgnoreCase) >= 0)) continue;
+                        }
+                        else if (part != "*" && n.IndexOf(part, StringComparison.OrdinalIgnoreCase) < 0) continue;
+                        var at = t.position;
+                        if (near && (Math.Abs(at.x - fx) > fr || Math.Abs(at.y - fy) > fr)) continue;
+                        if (!t.gameObject.activeInHierarchy) continue;
+                        string path = n;
+                        for (var up = t.parent; up != null && path.Length < 160; up = up.parent) path = up.name + "/" + path;
+                        var comps = string.Join(",", t.GetComponents<Component>().Select(c => c.GetIl2CppType().Name).Where(x => x != "Transform" && x != "RectTransform"));
+                        string extra = "";
+                        var sr = t.GetComponent<SpriteRenderer>();
+                        if (sr != null) extra = $" sprite {(sr.sprite != null ? sr.sprite.name : "none")} enabled {sr.enabled} order {sr.sortingOrder} layer {sr.sortingLayerName} alpha {sr.color.a:0.00} queue {(sr.sharedMaterial != null ? sr.sharedMaterial.renderQueue : -1)} size {sr.bounds.size.x:0}x{sr.bounds.size.y:0} scale {t.lossyScale.x:0.00} visible {sr.isVisible} golayer {t.gameObject.layer} masked {sr.maskInteraction} shader {(sr.sharedMaterial != null ? sr.sharedMaterial.shader.name : "-")}";
+                        var mr = sr == null ? t.GetComponent<MeshRenderer>() : null;
+                        if (mr != null && t.position == Vector3.zero && part != "*")
+                        {
+                            var bb = mr.bounds;
+                            extra = $" bounds {bb.center.x:0},{bb.center.y:0} size {bb.size.x:0}x{bb.size.y:0} enabled {mr.enabled} visible {mr.isVisible} queue {(mr.sharedMaterial != null ? mr.sharedMaterial.renderQueue : -1)}";
+                        }
+                        var cam = t.GetComponent<Camera>();
+                        if (cam != null) extra = $" mask {cam.cullingMask:X} size {cam.orthographicSize:0} depth {cam.depth} enabled {cam.enabled} clear {cam.clearFlags} background {cam.backgroundColor}";
+                        sb.AppendLine($"{path} at {at.x:0},{at.y:0},{at.z:0} [{comps}]{extra}");
+                        if (++shown >= 60) break;
+                    }
+                    break;
+                }
                 case "tree":
                     Tree(a[1], a.Length > 2 ? int.Parse(a[2]) : 2, sb);
                     break;
@@ -493,6 +642,19 @@ namespace JondoOpenWorld
                     break;
                 case "mats":
                     MatsProbe(sb);
+                    break;
+                case "keepparticles":
+                    if (a.Length > 1) _keepCentreParticles = a[1] == "1";
+                    sb.AppendLine($"keep the current map's particles while a neighbour loads: {_keepCentreParticles} (saved {ParticleSaves})");
+                    break;
+                case "setglobals":
+                    SetGlobalsCommand(a, sb);
+                    break;
+                case "texavg":
+                    TextureMeans(a, sb);
+                    break;
+                case "matidx":
+                    MatIndex(a, sb);
                     break;
                 case "mat":
                     MatAt(a, sb);
@@ -775,6 +937,7 @@ namespace JondoOpenWorld
                     PatchUnloadWatch(sb);
                     break;
                 case "watchdestroy":
+                    if (a.Length > 1) _entityStacks = int.Parse(a[1]);
                     PatchDestroyWatch(sb);
                     break;
                 case "trace":

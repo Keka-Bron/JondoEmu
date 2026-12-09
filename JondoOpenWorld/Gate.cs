@@ -151,18 +151,21 @@ namespace JondoOpenWorld
 
         private static void GateApply(GateState g)
         {
-            if (g.Rend == null) return;
-            var mats = g.Rend.sharedMaterials;
+            if (!Alive(g.Rend)) return;
+            // Unity's "== null" on a material comes back boxed through the bridge: an empty slot is a null wrapper.
+            var mats = (Material[])g.Rend.sharedMaterials;
             bool changed = false, given = false;
             for (int s = 0; s < mats.Length && s < g.Taken.Length; s++)
             {
-                bool shut = g.Cut[s] || g.Off[s];
-                if (shut && mats[s] != null) { g.Taken[s] = mats[s]; mats[s] = null; changed = true; }
-                else if (!shut && mats[s] == null && g.Taken[s] != null) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; }
+                bool shut = g.Cut[s] || g.Off[s], empty = ReferenceEquals(mats[s], null);
+                if (shut && !empty) { g.Taken[s] = mats[s]; mats[s] = null; changed = true; }
+                else if (!shut && empty && !ReferenceEquals(g.Taken[s], null)) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; }
             }
             if (!changed) return;
             g.Rend.sharedMaterials = mats;
             GateChanges++;
+            // The order of the map's sortable layer reads its materials again.
+            if (Orders.TryGetValue(g.Map, out var stale)) stale.Mats = null;
             // A slot given back may share its material with another: the order makes it a copy of its own.
             if (given && Orders.TryGetValue(g.Map, out var order)) order.Signature = long.MinValue;
         }

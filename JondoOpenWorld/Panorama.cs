@@ -391,6 +391,8 @@ namespace JondoOpenWorld
         /// InteractiveRoot, RefractionRoot and AnimatedObjectRoot, and it can appear after the map rendered.
         /// Left at the origin, a neighbour's leaves, flags and kamas bags play over the centre map.
         /// </summary>
+        private static readonly HashSet<IntPtr> TurnedOffKids = new HashSet<IntPtr>();
+
         private static void AlignRoots()
         {
             if (ByMap.Count == 0) return;
@@ -398,9 +400,20 @@ namespace JondoOpenWorld
             long centre = _centerId;
             foreach (var (mapId, r) in ByMap)
                 if (r != null && Placed.Contains(r.Pointer) && mapId != centre) wanted["map_" + mapId] = (mapId, Wanted[mapId]);
-            if (wanted.Count == 0) return;
+            string centreName = "map_" + centre;
             foreach (var t in SceneRoots())
             {
+                // The map the player stands on gets back what was turned off while it was a neighbour (its
+                // particles: Vulkania's sea is lit by them, and without them it was black).
+                if (t.name == centreName)
+                {
+                    for (int i = 0; i < t.childCount; i++)
+                    {
+                        var c = t.GetChild(i);
+                        if (!c.gameObject.activeSelf && TurnedOffKids.Remove(c.gameObject.Pointer)) c.gameObject.SetActive(true);
+                    }
+                    continue;
+                }
                 if (!wanted.TryGetValue(t.name, out var w)) continue;
                 var p = w.p;
                 if (!OtherRoots.TryGetValue(w.id, out var list)) OtherRoots[w.id] = list = new List<Transform>();
@@ -413,7 +426,9 @@ namespace JondoOpenWorld
                     var c = t.GetChild(i);
                     bool? show = c.name == "AnimatedObjectRoot" ? _showAnimated : c.name == "InteractiveRoot" ? _showInteractives
                                : c.name == "ParticlesParent" ? _showParticles : (bool?)null;
-                    if (show.HasValue && c.gameObject.activeSelf != show.Value) c.gameObject.SetActive(show.Value);
+                    if (!show.HasValue || c.gameObject.activeSelf == show.Value) continue;
+                    if (show.Value) TurnedOffKids.Remove(c.gameObject.Pointer); else TurnedOffKids.Add(c.gameObject.Pointer);
+                    c.gameObject.SetActive(show.Value);
                 }
             }
         }

@@ -381,6 +381,51 @@ namespace JondoOpenWorld
                 string k = a[3].Substring(3);
                 if (a[3][2] == '+') m.EnableKeyword(k); else m.DisableKeyword(k);
             }
+            MaterialProps(m, sb);
+        }
+
+        /// <summary>matidx &lt;renderer name&gt; &lt;index&gt;: every set property of one material of the current map.</summary>
+        internal static void MatIndex(string[] a, StringBuilder sb)
+        {
+            foreach (var rend in Main().dfkh.GetComponentsInChildren<MeshRenderer>(true))
+            {
+                if (rend.gameObject.name != a[1]) continue;
+                var mats = rend.sharedMaterials;
+                int i = int.Parse(a[2]);
+                if (i < mats.Length && mats[i] != null) { sb.AppendLine($"{a[1]}#{i} queue {mats[i].renderQueue}"); MaterialProps(mats[i], sb); }
+            }
+        }
+
+        /// <summary>texavg &lt;renderer name&gt;: the mean colour of each material's main texture of the current map.</summary>
+        internal static void TextureMeans(string[] a, StringBuilder sb)
+        {
+            var rt = RenderTexture.GetTemporary(8, 8, 0, RenderTextureFormat.ARGB32);
+            var read = new Texture2D(8, 8, TextureFormat.RGBA32, false);
+            var was = RenderTexture.active;
+            try
+            {
+                foreach (var rend in Main().dfkh.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (rend.gameObject.name != a[1]) continue;
+                    var mats = rend.sharedMaterials;
+                    for (int i = 0; i < mats.Length; i++)
+                    {
+                        var tex = mats[i] != null ? mats[i].mainTexture : null;
+                        if (tex == null) continue;
+                        Graphics.Blit(tex, rt);
+                        RenderTexture.active = rt;
+                        read.ReadPixels(new Rect(0, 0, 8, 8), 0, 0);
+                        float r = 0, g = 0, b = 0, al = 0;
+                        foreach (var c in (Color[])read.GetPixels()) { r += c.r; g += c.g; b += c.b; al += c.a; }
+                        sb.AppendLine($"#{i} {tex.name} {tex.width}x{tex.height} id {tex.GetInstanceID()} mean ({r / 64 * 255:0},{g / 64 * 255:0},{b / 64 * 255:0},{al / 64 * 255:0})");
+                    }
+                }
+            }
+            finally { RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.Destroy(read); }
+        }
+
+        private static void MaterialProps(Material m, StringBuilder sb)
+        {
             try { sb.AppendLine("keywords: " + string.Join(" ", (string[])m.shaderKeywords)); } catch (Exception ex) { sb.AppendLine("keywords: " + ex.Message); }
             var sh = m.shader;
             for (int i = 0; i < sh.GetPropertyCount(); i++)
@@ -390,7 +435,7 @@ namespace JondoOpenWorld
                 if (t == UnityEngine.Rendering.ShaderPropertyType.Texture)
                 {
                     var tex = m.GetTexture(n);
-                    if (tex != null) sb.Append($"{n}=<{tex.name} {tex.width}x{tex.height}> ");
+                    if (tex != null) sb.Append($"{n}=<{tex.name} {tex.width}x{tex.height} #{tex.GetInstanceID()}> ");
                 }
                 else if (t == UnityEngine.Rendering.ShaderPropertyType.Vector || t == UnityEngine.Rendering.ShaderPropertyType.Color)
                 {

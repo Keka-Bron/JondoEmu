@@ -153,6 +153,9 @@ namespace JondoOpenWorld
             // The same map loaded again (a teleport to it, the end of a fight) brings new meshes under the same id.
             int sig = unchecked((_ringVersion * 31 + (int)(main.dfkf & 0xFFFF)) * 7919 + _mainResetFrame);
             if (sig == _culledSignature && !_cullAgain) return;
+            // A recentre keeps every map's pieces as they were, moved by one map: the picture holds, and the cull
+            // waits for the next frame instead of adding its time to the recentre's.
+            if (_recentredFrame == _frame) return;
             _culledSignature = sig;
             long t0 = Clock();
             Cull(main, null);
