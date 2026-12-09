@@ -2745,6 +2745,7 @@
       "toMap": 196345858,
       "toCell": 300
     },
+    {"map": 212730374, "element": 521864, "cell": 367, "gfx": 69807, "type": 0, "skill": 114, "toMap": 179438083, "toCell": 386, "criterion": "Qa=1846&Qo>12271&PO=18745", "why": "Quest 1846 (Frais de porc inclus): native catalogue and walkthrough https://www.dofuspourlesnoobs.com/frais-de-porc-inclus.html. Conditional actor cells and dialogue edges inferred; native replay required."},
     {
       "map": 168165888,
       "element": 535715,

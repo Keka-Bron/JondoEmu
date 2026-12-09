@@ -301,7 +301,7 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
 
 - ✅ Other players arriving and leaving
 - ✅ Everybody is drawn wearing their gear — on the map, in fights and on the selection screen
-- 🧪 Open world (experimental, off by default; *Settings* → *World*): the maps around are drawn too, with their live monsters, NPCs and players (Ctrl+F9 in game)
+- 🧪 Open world (experimental, off by default; *Settings* → *World*): the maps around are drawn too, with their live monsters, NPCs and players; houses, shops, dungeons and fights keep the game's own view (F9 turns it off and on in game)
 
 ### 🌀 Travel
 
@@ -661,10 +661,10 @@ played through.
 | Almanax | `░░░░░░░░░░` **1%** | 4/390 |
 | Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
-| Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
-| Archipelago of Scales | `██████████` **100%** | 6/6 |
+| Nimaltopia | `??????????` **100%** | 7/7 |
+| Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
-| **All quests** | **43.7%** | **863/1976** |
+| **All quests** | **43.7%** | **864/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs
