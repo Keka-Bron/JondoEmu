@@ -58913,119 +58913,7 @@
       ],
       "why": "Archon Khebesto in the Hall of Judgment, on the pulpit right of the scales, for «El Reino Gris» (1907) and «Golpe en Anutropía» (1908). Dofus pour les noobs: «Parlez à l'Archonte Kebesto qui vous annoncera que pour rencontrer la Reine il faut faire l'offrande d'une relique à la Nécropole. La quête se termine et vous débloquez la suivante : Casse en Enutrosor»; the guide's screenshot has his first reply, «Dire que vous n'êtes pas là pour cette raison» (34745). He finds your request for an audience (28972), the law of the relic (34744, 28973); «Es un asunto importante» (34743) is 13057, and asking how to get it (34742) starts 1908 on its step dialog, a precious Enutrosor chest to destroy (28975). During 1908, the same words (34746, 28976). «Golpe en Anutropía» (1908), back with the piece of the precious chest: «Franchissez toutes les salles jusqu'à la salle d'audience puis parlez à l'Archonte Kebesto pour lui apprendre que vous avez combattu un coffret précieux. Il vous annonce alors que la reine a accepté votre audience» (Dofus pour les noobs, «Casse en Enutrosor»). «Recordar el porqué de tu visita.» (34771): «Ah, eres tú. ¿Has hecho lo necesario?» (28993); «Responder que has destruido un cofrecillo valioso y enseñar un pedazo como muestra de buena fe.» (34770) is 13063; he keeps it (28994) as «Preguntarte cómo hace para leer con los ojos vendados.» (34769) hands it over; the queen waits near the Gates of Onekros (28995) and «Dirigirte al puente de los Últimos Suspiros para llegar hasta las puertas.» (34768) takes you to the bridge's end by the Gates (passage 4072001). Asked again before seeing her, he repeats 28995. The relic question (34746) now stops once the chest is broken (13062)."
     },
-  {
-      "npc": 2342,
-      "map": 0,
-      "opening": 17478,
-      "lines": [
-        {
-          "message": 17478,
-          "choices": [
-            { "reply": 21037, "next": 17567, "criterion": "PL>79", "beforeQuest": 1504 },
-            { "reply": 82829, "next": 60273, "quest": 1504, "beforeObjective": 8466, "criterion": "HA!871" },
-            { "reply": 21038, "next": 17569, "quest": 1504, "beforeObjective": 8466, "completesAll": [8466, 8467, 8468, 8469], "gives": 15308, "criterion": "PO=34133&PO=34134&PO=34135&PO=34136" },
-            { "reply": 21041, "next": 17570, "quest": 1504, "afterObjective": 8480, "beforeObjective": 8481, "completes": 8481, "params": [[30, 8481]] },
-            { "reply": 21068, "next": 17588, "criterion": "Qf=1504", "beforeQuest": 1505 },
-            { "reply": 21083, "next": 17601, "quest": 1505, "afterObjective": 8487, "beforeObjective": 8488, "completes": 8488, "params": [[30, 8488]] },
-            { "reply": 21132, "next": 17627, "criterion": "Qf=1505&PL>79", "beforeQuest": 1506 },
-            { "reply": 21170, "next": 17660, "quest": 1506, "afterObjective": 8498, "beforeObjective": 8499, "completes": 8499, "params": [[30, 8499]] },
-            { "reply": 21449, "next": 17895, "quest": 1488, "afterObjective": 8371, "beforeObjective": 8372, "completes": 8372, "params": [[30, 8372]] },
-            { "reply": 21504, "next": 17930, "criterion": "PL>129&Qf=1506&Qa!1497&Qf!1497", "beforeQuest": 1497 },
-            { "reply": 21539, "next": 17956, "quest": 1500, "afterObjective": 8437, "beforeObjective": 8439, "completes": 8439, "params": [[30, 8439]] }
-          ]
-        },
-        {
-          "message": 17567,
-          "choices": [
-            { "reply": 21036, "next": 60142, "startsQuest": 1504, "params": [[34, 1504]] }
-          ]
-        },
-        {
-          "message": 60142,
-          "choices": [
-            { "reply": 82556, "takes": 9687, "holds": 9687, "givesAlteration": 871 },
-            { "reply": 82557 }
-          ]
-        },
-        {
-          "message": 60273,
-          "choices": [
-            { "reply": 82558, "takes": 9687, "holds": 9687, "givesAlteration": 871 },
-            { "reply": 82831 }
-          ]
-        },
-        {
-          "message": 17569,
-          "choices": [
-            { "reply": 21036 }
-          ]
-        },
-        {
-          "message": 17570,
-          "choices": []
-        },
-        {
-          "message": 17588,
-          "choices": [
-            { "reply": 21067, "next": 17589 }
-          ]
-        },
-        {
-          "message": 17589,
-          "choices": [
-            { "reply": 21066, "next": 17590 }
-          ]
-        },
-        {
-          "message": 17590,
-          "choices": [
-            { "reply": 21065, "next": 17591 }
-          ]
-        },
-        {
-          "message": 17591,
-          "choices": [
-            { "reply": 21064, "startsQuest": 1505, "params": [[34, 1505]] }
-          ]
-        },
-        {
-          "message": 17601,
-          "choices": []
-        },
-        {
-          "message": 17627,
-          "choices": [
-            { "reply": 21131, "startsQuest": 1506, "params": [[34, 1506]] }
-          ]
-        },
-        {
-          "message": 17660,
-          "choices": []
-        },
-        {
-          "message": 17895,
-          "choices": []
-        },
-        {
-          "message": 17930,
-          "choices": [
-            { "reply": 21503, "next": 17931 }
-          ]
-        },
-        {
-          "message": 17931,
-          "choices": [
-            { "startsQuest": 1497, "params": [[34, 1497]], "reply": 21501 },
-            { "reply": 21502 }
-          ]
-        },
-        {
-          "message": 17956,
-          "choices": []
-        }
-      ],
-      "why": "Professor Max Ymillán at the Crisol de los Afortunados [-1,-1], for «Cofrología» (1504). Dofus pour les noobs, «Koffrologie»: «Maximilio ... a besoin d'âme de Koffrefors pour les étudier de plus près. Il vous demande donc de lui donner 1 x Moyenne pierre d'âme ... Il vous a également donné une altération du nom de Super capture». Asked about the dimension's dwellers (21037) he wants cofrefuertes caught (17567); «Aceptar» (21036) starts the quest on «¡Perfecto!» (60142), where a medium soul stone (9687) buys the «Supercaptura» (871) the souls drop under (82556), or later from «¿Cómo puedo capturar...?» (82829, 60273, 82558). The four souls handed over (21038) are 8466-8469 and get the whistle (15308) with his tests (17569). Once Riberico has followed you (8480), «Dejar pasar a Riberico» (21041) is 8481 (17570). «Tesorfanato» (1505): «¿Por qué ha venido Riberico?» (21068) once «Cofrología» is done: the Cofredía lets him go on with his experiments (17588), a cofrefuerte has run away from the tesorfanato (17589), Mimicandy, a one-off mimicofre (17590), and the plan is to play the desperate at the orphanage's door (17591); «Aceptar» (21064) starts it. Later «¿Qué opinas sobre esta situación?» (21083, 17601) is 8488: «D'après lui il est inutile de prendre des risques envers la collaboration entre la Koffrérie et les Voyageurs Dimensionnels» (Dofus pour les noobs, «Trésorphelinat»). «El maleficio del cofre» (1506): «Me preocupa el letargo de los cofrefuertes» (21132) once «Tesorfanato» is done: they fall asleep for hours and cannot be woken (17627); «Aceptar» (21131) starts it. «La negociación con Malefíscof ha sido todo un éxito» (21170, 17660) is 8499: «La quête se termine par des remerciements de Maximilio» (Dofus pour les noobs, «Malladie»). 1488: 21449 hands over the three test reports (15291) and closes 8372 («Ramenez vos trois Rapports de Test à Maximilio», Dofus pour les noobs «Crache Test»). 1497 (the DPLN «La meilleure défense, c'est l'attaque»: ask the professor for a new mission): 21504 -> 17930 -> 21503 -> 17931 -> 21501 starts it (21502 declines); 21539 «He ayudado a Dian Perfosé» (17956) closes 1500's last objective 8439. Reply order INFERRED from the ids."
-    },
+  {"npc": 2342, "map": 0, "opening": 17478, "lines": [{"message": 17478, "choices": [{"reply": 21037, "next": 17567, "criterion": "PL>79", "beforeQuest": 1504}, {"reply": 82829, "next": 60273, "quest": 1504, "beforeObjective": 8466, "criterion": "HA!871"}, {"reply": 21038, "next": 17569, "quest": 1504, "beforeObjective": 8466, "completesAll": [8466, 8467, 8468, 8469], "gives": 15308, "criterion": "PO=34133&PO=34134&PO=34135&PO=34136"}, {"reply": 21041, "next": 17570, "quest": 1504, "afterObjective": 8480, "beforeObjective": 8481, "completes": 8481, "params": [[30, 8481]]}, {"reply": 21068, "next": 17588, "criterion": "Qf=1504", "beforeQuest": 1505}, {"reply": 21083, "next": 17601, "quest": 1505, "afterObjective": 8487, "beforeObjective": 8488, "completes": 8488, "params": [[30, 8488]]}, {"reply": 21132, "next": 17627, "criterion": "Qf=1505&PL>79", "beforeQuest": 1506}, {"reply": 21170, "next": 17660, "quest": 1506, "afterObjective": 8498, "beforeObjective": 8499, "completes": 8499, "params": [[30, 8499]]}, {"reply": 21449, "next": 17895, "quest": 1488, "afterObjective": 8371, "beforeObjective": 8372, "completes": 8372, "params": [[30, 8372]]}, {"reply": 21504, "next": 17930, "criterion": "PL>129&Qf=1506&Qa!1497&Qf!1497", "beforeQuest": 1497}, {"reply": 21539, "next": 17956, "quest": 1500, "afterObjective": 8437, "beforeObjective": 8439, "completes": 8439, "params": [[30, 8439]]}, {"reply": 21453, "beforeQuest": 1492, "next": 17896}, {"reply": 21455, "quest": 1496, "completes": 8419, "next": 17899}]}, {"message": 17567, "choices": [{"reply": 21036, "next": 60142, "startsQuest": 1504, "params": [[34, 1504]]}]}, {"message": 60142, "choices": [{"reply": 82556, "takes": 9687, "holds": 9687, "givesAlteration": 871}, {"reply": 82557}]}, {"message": 60273, "choices": [{"reply": 82558, "takes": 9687, "holds": 9687, "givesAlteration": 871}, {"reply": 82831}]}, {"message": 17569, "choices": [{"reply": 21036}]}, {"message": 17570, "choices": []}, {"message": 17588, "choices": [{"reply": 21067, "next": 17589}]}, {"message": 17589, "choices": [{"reply": 21066, "next": 17590}]}, {"message": 17590, "choices": [{"reply": 21065, "next": 17591}]}, {"message": 17591, "choices": [{"reply": 21064, "startsQuest": 1505, "params": [[34, 1505]]}]}, {"message": 17601, "choices": []}, {"message": 17627, "choices": [{"reply": 21131, "startsQuest": 1506, "params": [[34, 1506]]}]}, {"message": 17660, "choices": []}, {"message": 17895, "choices": []}, {"message": 17930, "choices": [{"reply": 21503, "next": 17931}]}, {"message": 17931, "choices": [{"startsQuest": 1497, "params": [[34, 1497]], "reply": 21501}, {"reply": 21502}]}, {"message": 17956, "choices": []}, {"message": 17896, "choices": [{"reply": 21452, "beforeQuest": 1492, "next": 17897}]}, {"message": 17897, "choices": [{"reply": 21451, "beforeQuest": 1492, "next": 17898}, {"reply": 21454}]}, {"message": 17898, "choices": [{"reply": 21450, "startsQuest": 1492, "gives": 15286}]}, {"message": 17899, "choices": [{"reply": 21456}]}], "why": "Professor Max Ymillán at the Crisol de los Afortunados [-1,-1], for «Cofrología» (1504). Dofus pour les noobs, «Koffrologie»: «Maximilio ... a besoin d'âme de Koffrefors pour les étudier de plus près. Il vous demande donc de lui donner 1 x Moyenne pierre d'âme ... Il vous a également donné une altération du nom de Super capture». Asked about the dimension's dwellers (21037) he wants cofrefuertes caught (17567); «Aceptar» (21036) starts the quest on «¡Perfecto!» (60142), where a medium soul stone (9687) buys the «Supercaptura» (871) the souls drop under (82556), or later from «¿Cómo puedo capturar...?» (82829, 60273, 82558). The four souls handed over (21038) are 8466-8469 and get the whistle (15308) with his tests (17569). Once Riberico has followed you (8480), «Dejar pasar a Riberico» (21041) is 8481 (17570). «Tesorfanato» (1505): «¿Por qué ha venido Riberico?» (21068) once «Cofrología» is done: the Cofredía lets him go on with his experiments (17588), a cofrefuerte has run away from the tesorfanato (17589), Mimicandy, a one-off mimicofre (17590), and the plan is to play the desperate at the orphanage's door (17591); «Aceptar» (21064) starts it. Later «¿Qué opinas sobre esta situación?» (21083, 17601) is 8488: «D'après lui il est inutile de prendre des risques envers la collaboration entre la Koffrérie et les Voyageurs Dimensionnels» (Dofus pour les noobs, «Trésorphelinat»). «El maleficio del cofre» (1506): «Me preocupa el letargo de los cofrefuertes» (21132) once «Tesorfanato» is done: they fall asleep for hours and cannot be woken (17627); «Aceptar» (21131) starts it. «La negociación con Malefíscof ha sido todo un éxito» (21170, 17660) is 8499: «La quête se termine par des remerciements de Maximilio» (Dofus pour les noobs, «Malladie»). 1488: 21449 hands over the three test reports (15291) and closes 8372 («Ramenez vos trois Rapports de Test à Maximilio», Dofus pour les noobs «Crache Test»). 1497 (the DPLN «La meilleure défense, c'est l'attaque»: ask the professor for a new mission): 21504 -> 17930 -> 21503 -> 17931 -> 21501 starts it (21502 declines); 21539 «He ayudado a Dian Perfosé» (17956) closes 1500's last objective 8439. Reply order INFERRED from the ids. Additional royal diplomacy (1492/1496), matched from the French client and DPLN Le roi et moi."},
   {
       "npc": 2384,
       "map": 129238017,
@@ -96746,70 +96634,7 @@
       ],
       "why": "Pandako the paper maker, «El festival de la lanterne». Dofus pour les noobs («Le festival de la lanterne»): talismans (53243, 53245), the qilin defence (53254) and the road to the factory (53256). INFERRED: reply-to-line pairing follows the message order of the client texts."
     },
-    {
-      "npc": 2351,
-      "map": 0,
-      "opening": 17885,
-      "lines": [
-        {
-          "message": 17885,
-          "choices": [
-            { "reply": 21590, "next": 17989, "beforeQuest": 1514 },
-            { "reply": 21591, "next": 17993, "quest": 1514, "afterObjective": 8600, "beforeObjective": 8610, "completes": 8609, "completesAll": [8603, 8604, 8605, 8606, 8607, 8608, 8609], "params": [[30, 8609]] },
-            { "reply": 21594, "next": 17996, "quest": 1514, "afterObjective": 8610, "beforeObjective": 8611, "completes": 8611, "params": [[30, 8611]] },
-            { "reply": 21436, "quest": 1514, "afterObjective": 8612, "beforeObjective": 8613, "teleport": 129501184 },
-            { "reply": 21603, "next": 18002, "quest": 1514, "afterObjective": 8614, "beforeObjective": 8615 }
-          ]
-        },
-        {
-          "message": 17989,
-          "choices": [
-            { "reply": 21589, "next": 17990 }
-          ]
-        },
-        {
-          "message": 17990,
-          "choices": [
-            { "reply": 21588, "next": 17991 }
-          ]
-        },
-        {
-          "message": 17991,
-          "choices": [
-            { "reply": 21587, "next": 17992, "startsQuest": 1514, "params": [[34, 1514]] }
-          ]
-        },
-        {
-          "message": 17992,
-          "choices": []
-        },
-        {
-          "message": 17993,
-          "choices": []
-        },
-        {
-          "message": 17996,
-          "choices": []
-        },
-        {
-          "message": 18002,
-          "choices": [
-            { "reply": 21602, "next": 18003, "quest": 1514 }
-          ]
-        },
-        {
-          "message": 18003,
-          "choices": [
-            { "reply": 21601, "next": 18004, "quest": 1514, "completes": 8615, "params": [[30, 8615]] }
-          ]
-        },
-        {
-          "message": 18004,
-          "choices": []
-        }
-      ],
-      "why": "Wello (Léonard), the royal doorkeeper at the palace gate [-5,-5] (1514, 8603-8611, 8615): his barber's tale (17989 after «¿Cómo has conseguido el puesto de portero?» 21590), the request (17990, 17991 step line) and «De acuerdo, te ayudaré.» (21587) starts the quest (17992); «Darle los recursos.» (21591) hands over the 7 resources (17993); «Preguntarle por el avance de su trabajo.» (21594, 17996) sends the player to beat Nidas; «Entrar en la sala del trono.» (21436) reaches the palace exit hall [objective 8613] after the dungeon; the end (21603, 18002-18004). Dofus pour les noobs («Coiffeur de génie»). INFERRED: the order of the replies and that 21436 is the way to the exit hall (the client carries sentences, not their order). The reply that starts the quest and the three before it carry no quest of their own (the engine offers a quest reply only while its quest is under way)."
-    },
+    {"npc": 2351, "map": 0, "opening": 17885, "lines": [{"message": 17885, "choices": [{"reply": 21590, "next": 17989, "beforeQuest": 1514}, {"reply": 21591, "next": 17993, "quest": 1514, "afterObjective": 8600, "beforeObjective": 8610, "completes": 8609, "completesAll": [8603, 8604, 8605, 8606, 8607, 8608, 8609], "params": [[30, 8609]]}, {"reply": 21594, "next": 17996, "quest": 1514, "afterObjective": 8610, "beforeObjective": 8611, "completes": 8611, "params": [[30, 8611]]}, {"reply": 21436, "quest": 1514, "afterObjective": 8612, "beforeObjective": 8613, "teleport": 129501184}, {"reply": 21603, "next": 18002, "quest": 1514, "afterObjective": 8614, "beforeObjective": 8615}, {"reply": 21437, "quest": 1496, "criterion": "PO=15293", "next": 17888}]}, {"message": 17989, "choices": [{"reply": 21589, "next": 17990}]}, {"message": 17990, "choices": [{"reply": 21588, "next": 17991}]}, {"message": 17991, "choices": [{"reply": 21587, "next": 17992, "startsQuest": 1514, "params": [[34, 1514]]}]}, {"message": 17992, "choices": []}, {"message": 17993, "choices": []}, {"message": 17996, "choices": []}, {"message": 18002, "choices": [{"reply": 21602, "next": 18003, "quest": 1514}]}, {"message": 18003, "choices": [{"reply": 21601, "next": 18004, "quest": 1514, "completes": 8615, "params": [[30, 8615]]}]}, {"message": 18004, "choices": []}, {"message": 17888, "choices": [{"reply": 21436, "quest": 1496, "completes": 8412, "criterion": "Qo=8412&PO=15293", "teleport": 129502208}, {"reply": 21436, "quest": 1496, "criterion": "Qo>8412&PO=15293", "teleport": 129502208}]}], "why": "Wello (Léonard), the royal doorkeeper at the palace gate [-5,-5] (1514, 8603-8611, 8615): his barber's tale (17989 after «¿Cómo has conseguido el puesto de portero?» 21590), the request (17990, 17991 step line) and «De acuerdo, te ayudaré.» (21587) starts the quest (17992); «Darle los recursos.» (21591) hands over the 7 resources (17993); «Preguntarle por el avance de su trabajo.» (21594, 17996) sends the player to beat Nidas; «Entrar en la sala del trono.» (21436) reaches the palace exit hall [objective 8613] after the dungeon; the end (21603, 18002-18004). Dofus pour les noobs («Coiffeur de génie»). INFERRED: the order of the replies and that 21436 is the way to the exit hall (the client carries sentences, not their order). The reply that starts the quest and the three before it carry no quest of their own (the engine offers a quest reply only while its quest is under way). Quest 1496 private audience: client royal seal 15293 and palace throne map 129502208."},
     {
       "npc": 2434,
       "map": 0,
@@ -123554,6 +123379,19 @@
         }
       ],
       "why": "Dolores Kimal for «Calde... ¡Ras!» (1287, Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»)): the accusation (17533 -> 14952), «Obligarla a hablar por la fuerza» (17536) starts the fight, «Exijo que me expliques...» (17543) ends the quest after it. INFERRED: the wiring. The post-fight opening is gated on the objectives (7442 ticked, 7443 not), not on pending, which also matched before the fight."
-    }
+    },
+    {"npc": 2363, "map": 129499136, "opening": 17798, "lines": [{"message": 17798, "choices": [{"reply": 21333, "quest": 1492, "criterion": "Qo=8389", "next": 17799}]}, {"message": 17799, "choices": [{"reply": 21332, "quest": 1492, "completes": 8389, "next": 17800}, {"reply": 21334}]}, {"message": 17800, "choices": [{"reply": 21330, "quest": 1492, "criterion": "Qo>8389&Qo<8390"}, {"reply": 21331}]}, {"message": 17801, "choices": [{"reply": 21335, "quest": 1492, "completes": 8391, "next": 17802}]}, {"message": 17802, "choices": []}], "_byHand": true, "why": "DPLN On ne prete qu a Richard; client guard dialogue, two royal bank guards.", "openings": [{"quest": 1492, "pending": 8391, "message": 17801, "criterion": "Qo>8390&Qo<8391"}, {"quest": 1492, "objective": 8389, "pending": 8390, "message": 17800, "criterion": "Qo>8389&Qo<8390"}]},
+    {"npc": 2364, "map": 131862017, "opening": 17807, "lines": [{"message": 17807, "choices": [{"reply": 21343, "quest": 1492, "completes": 8393, "next": 17808}, {"reply": 21342, "beforeQuest": 1493, "next": 17809}]}, {"message": 17808, "choices": [{"reply": 21342, "beforeQuest": 1493, "next": 17809}]}, {"message": 17809, "choices": [{"reply": 21340, "startsQuest": 1493}, {"reply": 21341}]}], "_byHand": true, "why": "DPLN On ne prete qu a Richard / Pour quelques kamas de plus: deliver calculator at [-9,-6] and accept investigation."},
+    {"npc": 2364, "map": 129499136, "opening": 17812, "lines": [{"message": 17812, "choices": [{"reply": 21347, "beforeQuest": 1493, "next": 17813}, {"reply": 21412, "quest": 1493, "completes": 8403, "next": 17871}, {"reply": 21415, "beforeQuest": 1494, "next": 17874}, {"reply": 21419, "quest": 1494, "completes": 8409, "next": 17877}, {"reply": 21418, "beforeQuest": 1495, "next": 17879}, {"reply": 21424, "quest": 1495, "completes": 8411, "next": 17880}, {"reply": 21421, "beforeQuest": 1496, "next": 17880}]}, {"message": 17813, "choices": [{"reply": 21345, "startsQuest": 1493}, {"reply": 21346}]}, {"message": 17871, "choices": [{"reply": 21411, "beforeQuest": 1494, "next": 17872}]}, {"message": 17872, "choices": [{"reply": 21410, "beforeQuest": 1494, "next": 17873}]}, {"message": 17873, "choices": [{"reply": 21409, "startsQuest": 1494, "gives": 15289}]}, {"message": 17874, "choices": [{"reply": 21414, "beforeQuest": 1494, "next": 17875}]}, {"message": 17875, "choices": [{"reply": 21413, "startsQuest": 1494, "gives": 15289}]}, {"message": 17877, "choices": [{"reply": 21418, "beforeQuest": 1495, "next": 17878}]}, {"message": 17878, "choices": [{"reply": 21417, "startsQuest": 1495}]}, {"message": 17879, "choices": [{"reply": 21420, "startsQuest": 1495}]}, {"message": 17880, "choices": [{"reply": 21423, "beforeQuest": 1496, "next": 17882}]}, {"message": 17882, "choices": [{"reply": 21426, "startsQuest": 1496, "gives": 15293}]}], "_byHand": true, "why": "DPLN Enutrosor royal quest chain; client messages and replies. The quest starts, prerequisites, verification tool and royal seal are explicit.", "openings": [{"quest": 1493, "pending": 8403, "message": 17812}, {"quest": 1494, "pending": 8409, "message": 17812}, {"quest": 1495, "pending": 8411, "message": 17812}, {"canStart": 1494, "message": 17871}, {"canStart": 1495, "message": 17877}, {"canStart": 1496, "message": 17880}]},
+    {"npc": 2368, "map": 131597312, "opening": 17832, "lines": [{"message": 17832, "choices": [{"reply": 21381, "quest": 1493, "criterion": "Qo=8394&PO!15334", "next": 17833}, {"reply": 21382}]}, {"message": 17833, "choices": [{"reply": 21380, "quest": 1493, "next": 17834}]}, {"message": 17834, "choices": [{"reply": 21374, "quest": 1493, "next": 17835}, {"reply": 21379, "next": 17838}]}, {"message": 17835, "choices": [{"reply": 21372, "quest": 1493, "criterion": "Qo=8394&PO!15334"}, {"reply": 21373}]}, {"message": 17838, "choices": []}, {"message": 17831, "choices": [{"reply": 21371, "quest": 1493, "completes": 8394, "holds": 15334}]}], "_byHand": true, "why": "DPLN Pour quelques kamas de plus: the recalcitrant Koffrefor test; tongue item 15334 is its native drop.", "openings": [{"quest": 1493, "pending": 8394, "holds": 15334, "message": 17831}]},
+    {"npc": 2368, "map": 131859969, "opening": 17839, "lines": [{"message": 17839, "choices": [{"reply": 21385, "quest": 1493, "completes": 8398, "next": 17840}, {"reply": 21383}, {"reply": 21384, "quest": 1493, "criterion": "Qo>8396&Qo>8397&Qo>8398&Qo<8401"}]}, {"message": 17840, "choices": [{"reply": 21386}, {"reply": 21387, "quest": 1493, "criterion": "Qo>8396&Qo>8397&Qo>8398&Qo<8401"}]}], "_byHand": true, "why": "DPLN Pour quelques kamas de plus; Mortimort and his accomplices in the mine."},
+    {"npc": 2366, "map": 131859969, "opening": 17842, "lines": [{"message": 17842, "choices": [{"reply": 21389, "quest": 1493, "completes": 8396}, {"reply": 21390, "quest": 1493, "criterion": "Qo>8396&Qo>8397&Qo>8398&Qo<8401"}]}], "_byHand": true, "why": "DPLN Pour quelques kamas de plus; Djo Lyndien."},
+    {"npc": 2367, "map": 131859969, "opening": 17843, "lines": [{"message": 17843, "choices": [{"reply": 21391, "quest": 1493, "completes": 8397}, {"reply": 21392, "quest": 1493, "criterion": "Qo>8396&Qo>8397&Qo>8398&Qo<8401"}]}], "_byHand": true, "why": "DPLN Pour quelques kamas de plus; Tox le Mansot."},
+    {"npc": 2413, "map": 131859969, "opening": 17603, "lines": [{"message": 17603, "choices": [{"reply": 21090, "quest": 1493, "criterion": "Qo=8402", "next": 17604}, {"reply": 21091}]}, {"message": 17604, "choices": [{"reply": 21086, "quest": 1493, "buyPrice": 1, "next": 17605}, {"reply": 21088, "quest": 1493, "buyPrice": 10000, "next": 17605}, {"reply": 21089}]}, {"message": 17605, "choices": [{"reply": 21087, "quest": 1493, "completes": 8402, "gives": 15288}]}], "_byHand": true, "why": "DPLN Pour quelques kamas de plus: calm the traumatized Koffrefor after victory and retrieve the gold watch. Client dialogue offers a kama or 10000 kamas."},
+    {"npc": 2369, "map": 129502208, "opening": 17890, "lines": [{"message": 17890, "choices": [{"reply": 21439, "quest": 1496, "criterion": "Qo>8412&Qo<8413", "next": 17891}, {"reply": 21439, "quest": 1496, "criterion": "Qo>8413&Qo>8414&Qo>8415&Qo>8416&Qo>8417&Qo<8418", "next": 17891}, {"reply": 21440}]}, {"message": 17891, "choices": [{"reply": 21443, "quest": 1496, "next": 17892, "criterion": "Qo<8413"}, {"reply": 21444, "teleport": 129499136}, {"reply": 21447, "quest": 1496, "criterion": "Qo>8413&Qo>8414&Qo>8415&Qo>8416&Qo>8417&Qo<8418", "completes": 8418, "next": 17893}]}, {"message": 17892, "choices": [{"reply": 21442, "quest": 1496, "completes": 8413, "next": 17892, "beforeObjective": 8413}, {"reply": 21441, "teleport": 129499136, "quest": 1496, "criterion": "Qo>8413"}]}, {"message": 17893, "choices": [{"reply": 21446, "quest": 1496, "next": 17894}]}, {"message": 17894, "choices": [{"reply": 21445, "quest": 1496, "teleport": 129499136}]}], "_byHand": true, "why": "DPLN Prime de leche-majeste: private audience, investigate four confreries, report to the king.", "openings": [{"quest": 1496, "objective": 8418, "message": 17894}, {"quest": 1496, "objective": 8413, "criterion": "Qo>8413&(Qo<8414|Qo<8415|Qo<8416|Qo<8417)", "message": 17892}]},
+    {"npc": 2370, "map": 128975874, "opening": 17926, "lines": [{"message": 17926, "choices": [{"reply": 21496, "quest": 1496, "next": 17927}, {"reply": 21497}]}, {"message": 17927, "choices": [{"reply": 21495, "quest": 1496, "next": 17928}]}, {"message": 17928, "choices": [{"reply": 21494, "quest": 1496, "completes": 8414, "next": 17929}, {"reply": 21492}]}, {"message": 17929, "choices": [{"reply": 21493}]}], "_byHand": true, "why": "DPLN Prime de leche-majeste; Fakreuz."},
+    {"npc": 2371, "map": 129368578, "opening": 17923, "lines": [{"message": 17923, "choices": [{"reply": 21490, "quest": 1496, "next": 17924}, {"reply": 21491}]}, {"message": 17924, "choices": [{"reply": 21489, "quest": 1496, "next": 17925}]}, {"message": 17925, "choices": [{"reply": 21488, "quest": 1496, "criterion": "Qo=8415"}]}], "_byHand": true, "why": "DPLN Prime de leche-majeste; Paperus attacks."},
+    {"npc": 2372, "map": 129762306, "opening": 17900, "lines": [{"message": 17900, "choices": [{"reply": 21462, "quest": 1496, "next": 17901}, {"reply": 21463}]}, {"message": 17901, "choices": [{"reply": 21461, "quest": 1496, "next": 17902}]}, {"message": 17902, "choices": [{"reply": 21459, "quest": 1496, "completes": 8416}, {"reply": 21460, "next": 17903}]}, {"message": 17903, "choices": [{"reply": 21457, "quest": 1496, "completes": 8416, "next": 17904}, {"reply": 21458}]}, {"message": 17904, "choices": []}], "_byHand": true, "why": "DPLN Prime de leche-majeste; Muldor."},
+    {"npc": 2373, "map": 129238530, "opening": 17905, "lines": [{"message": 17905, "choices": [{"reply": 21467, "quest": 1496, "next": 17906}, {"reply": 21468}]}, {"message": 17906, "choices": [{"reply": 21466, "quest": 1496, "next": 17907}]}, {"message": 17907, "choices": [{"reply": 21465, "quest": 1496, "completes": 8417}, {"reply": 21464}]}], "_byHand": true, "why": "DPLN Prime de leche-majeste; Barpagon."}
   ]
 }

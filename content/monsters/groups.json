@@ -1030,6 +1030,9 @@
       "members": [{"monster": 2911, "grade": 0}],
       "criterion": "Qa=615&Qo>3726&Qo<3728",
       "why": "La Bestia (2911) in the pen of Albert Pess's cellar, alone: «Il faut donc lancer le combat contre la Bête pour récupérer l'échantillon. Le combat peut se faire à plusieurs» (Dofus pour les noobs («Les monologues du vaccin»)); its blood 11204 drops under Qs=1139 in the monster's own table. Visible only while the last objective (3728) is pending. INFERRED cell."
-    }
+    },
+    {"map": 128974850, "group": -2497001, "cell": 327, "orientation": 3, "members": [{"monster": 3683, "grade": 0}], "criterion": "Qa=1497&Qo<8420", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
+    {"map": 128975876, "group": -2497002, "cell": 327, "orientation": 3, "members": [{"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}], "criterion": "Qa=1497&Qo<8421", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
+    {"map": 128976898, "group": -2497003, "cell": 327, "orientation": 3, "members": [{"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}], "criterion": "Qa=1497&Qo<8422", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."}
   ]
 }
