@@ -712,6 +712,7 @@
    "npc": 798,
    "replies": [2946],
    "why": "The Sandy Castle: after Mob the Sponge the winners stand in «Sandy Castle - Exit» (193730560), where Yglu (798) congratulates them (3290, 3291) and «Salir corriendo» (2946) leaves. The win went straight to the entrance and the exit room (objective 5525 of 896) was never seen. INFERRED cell: next to him. Dofus pour les noobs («Donjon en mousse»)."
-  }
+  },
+    {"dungeon": 104, "bossRoom": 179572736, "room": 179573760, "cell": 298, "npc": 3748, "replies": [32335], "why": "Quest 1854 native quest, NPC, monster, item and map catalogue; walkthrough https://www.dofuspourlesnoobs.com/la-valse-des-manuels.html. Exact pursuit timeout not published; two minutes inferred."}
   ]
 }

@@ -21605,40 +21605,144 @@
       "map": 0,
       "opening": 2154,
       "openings": [
-        { "quest": 18, "step": 58, "message": 987 },
-        { "quest": 18, "step": 57, "message": 988 },
-        { "quest": 18, "message": 11404 },
-        { "quest": 920, "objective": 5601, "pending": 5604, "message": 11570 }
+        {
+          "quest": 18,
+          "step": 58,
+          "message": 987
+        },
+        {
+          "quest": 18,
+          "step": 57,
+          "message": 988
+        },
+        {
+          "quest": 18,
+          "message": 11404
+        },
+        {
+          "quest": 920,
+          "objective": 5601,
+          "pending": 5604,
+          "message": 11570
+        }
       ],
       "lines": [
         {
           "message": 2154,
           "choices": [
-            { "reply": 12891, "quest": 920, "completes": 5601, "params": [[30, 5601]], "holds": 13201, "next": 11570, "afterObjective": 5600 },
-            { "reply": 68350, "next": 985, "beforeQuest": 18 },
-            { "reply": 68349 },
-            { "reply": 7806, "next": 7787, "quest": 554, "completes": 3730, "params": [[30, 3730]], "criterion": "Qa=554&Qo=3730" },
-            { "reply": 7811, "next": 7788, "quest": 554, "completes": 3735, "params": [[30, 3735]], "completesAll": [3731, 3732, 3733, 3734, 3735], "gives": 11218, "criterion": "Qa=554" },
-            { "reply": 7815, "next": 7790, "quest": 554, "completes": 3737, "params": [[30, 3737]], "criterion": "Qa=554&Qo=3737" }
+            {
+              "reply": 12891,
+              "quest": 920,
+              "completes": 5601,
+              "params": [
+                [
+                  30,
+                  5601
+                ]
+              ],
+              "holds": 13201,
+              "next": 11570,
+              "afterObjective": 5600
+            },
+            {
+              "reply": 68350,
+              "next": 985,
+              "beforeQuest": 18
+            },
+            {
+              "reply": 68349
+            },
+            {
+              "reply": 7806,
+              "next": 7787,
+              "quest": 554,
+              "completes": 3730,
+              "params": [
+                [
+                  30,
+                  3730
+                ]
+              ],
+              "criterion": "Qa=554&Qo=3730"
+            },
+            {
+              "reply": 7811,
+              "next": 7788,
+              "quest": 554,
+              "completes": 3735,
+              "params": [
+                [
+                  30,
+                  3735
+                ]
+              ],
+              "completesAll": [
+                3731,
+                3732,
+                3733,
+                3734,
+                3735
+              ],
+              "gives": 11218,
+              "criterion": "Qa=554"
+            },
+            {
+              "reply": 7815,
+              "next": 7790,
+              "quest": 554,
+              "completes": 3737,
+              "params": [
+                [
+                  30,
+                  3737
+                ]
+              ],
+              "criterion": "Qa=554&Qo=3737"
+            },
+            {
+              "reply": 32387,
+              "quest": 1847,
+              "beforeObjective": 12209,
+              "afterObjective": 12208,
+              "next": 26960
+            }
           ]
         },
         {
           "message": 985,
           "choices": [
-            { "reply": 68348, "next": 986 },
-            { "reply": 68349 }
+            {
+              "reply": 68348,
+              "next": 986
+            },
+            {
+              "reply": 68349
+            }
           ]
         },
         {
           "message": 986,
           "choices": [
-            { "reply": 68346, "startsQuest": 18, "params": [[34, 18]], "gives": 1745 }
+            {
+              "reply": 68346,
+              "startsQuest": 18,
+              "params": [
+                [
+                  34,
+                  18
+                ]
+              ],
+              "gives": 1745
+            }
           ]
         },
         {
           "message": 11404,
           "choices": [
-            { "reply": 68347, "next": 986 }
+            {
+              "reply": 68347,
+              "next": 986
+            }
           ]
         },
         {
@@ -21652,38 +21756,61 @@
         {
           "message": 11570,
           "choices": [
-            { "reply": 12890, "next": 11571 }
+            {
+              "reply": 12890,
+              "next": 11571
+            }
           ]
         },
         {
           "message": 11571,
           "choices": [
-            { "reply": 12889, "next": 11572 }
+            {
+              "reply": 12889,
+              "next": 11572
+            }
           ]
         },
         {
           "message": 11572,
           "choices": [
-            { "reply": 12888, "next": 11573 }
+            {
+              "reply": 12888,
+              "next": 11573
+            }
           ]
         },
         {
           "message": 11573,
           "choices": [
-            { "reply": 12887, "next": 11574, "criterion": "PO!13202", "gives": 13202 },
-            { "reply": 12887, "next": 11574, "criterion": "PO=13202" }
+            {
+              "reply": 12887,
+              "next": 11574,
+              "criterion": "PO!13202",
+              "gives": 13202
+            },
+            {
+              "reply": 12887,
+              "next": 11574,
+              "criterion": "PO=13202"
+            }
           ]
         },
         {
           "message": 11574,
           "choices": [
-            { "reply": 12886, "next": 11575 }
+            {
+              "reply": 12886,
+              "next": 11575
+            }
           ]
         },
         {
           "message": 11575,
           "choices": [
-            { "reply": 12885 }
+            {
+              "reply": 12885
+            }
           ]
         },
         {
@@ -21696,6 +21823,43 @@
         },
         {
           "message": 7790,
+          "choices": []
+        },
+        {
+          "message": 26960,
+          "choices": [
+            {
+              "reply": 32386,
+              "quest": 1847,
+              "beforeObjective": 12209,
+              "afterObjective": 12208,
+              "next": 26961
+            }
+          ]
+        },
+        {
+          "message": 26961,
+          "choices": [
+            {
+              "reply": 32385,
+              "quest": 1847,
+              "beforeObjective": 12209,
+              "completes": 12209,
+              "params": [
+                [
+                  30,
+                  12209
+                ]
+              ],
+              "afterObjective": 12208,
+              "buyPrice": 100,
+              "gives": 18739,
+              "next": 26962
+            }
+          ]
+        },
+        {
+          "message": 26962,
           "choices": []
         }
       ],
@@ -36312,27 +36476,74 @@
         {
           "message": 1032,
           "choices": [
-            { "reply": 29755, "quest": 1772, "completes": 11363, "params": [[30, 11363]], "next": 24799 },
-            { "reply": 32438, "next": 27006 },
-            { "reply": 29754 }
+            {
+              "reply": 32438,
+              "quest": 1846,
+              "beforeObjective": 12204,
+              "next": 27006
+            },
+            {
+              "reply": 29755,
+              "quest": 1772,
+              "completes": 11363,
+              "params": [
+                [
+                  30,
+                  11363
+                ]
+              ],
+              "next": 24799
+            },
+            {
+              "reply": 32438,
+              "next": 27006
+            },
+            {
+              "reply": 29754
+            }
           ]
         },
         {
           "message": 24799,
           "choices": [
-            { "reply": 29754 }
+            {
+              "reply": 29754
+            }
           ]
         },
         {
           "message": 27006,
           "choices": [
-            { "reply": 32437, "next": 27007 }
+            {
+              "reply": 32437,
+              "quest": 1846,
+              "beforeObjective": 12204,
+              "next": 27007
+            },
+            {
+              "reply": 32437,
+              "next": 27007
+            }
           ]
         },
         {
           "message": 27007,
           "choices": [
-            { "reply": 32436 }
+            {
+              "reply": 32436,
+              "quest": 1846,
+              "beforeObjective": 12204,
+              "completes": 12204,
+              "params": [
+                [
+                  30,
+                  12204
+                ]
+              ]
+            },
+            {
+              "reply": 32436
+            }
           ]
         }
       ],
@@ -63972,7 +64183,234 @@
       "map": 0,
       "opening": 26999,
       "lines": [
-        { "message": 26999, "choices": [] }
+        {
+          "message": 26999,
+          "choices": [
+            {
+              "reply": 32435,
+              "beforeQuest": 1846,
+              "criterion": "PL>169&PO=18708",
+              "next": 27000
+            },
+            {
+              "reply": 32455,
+              "quest": 1846,
+              "beforeObjective": 12262,
+              "criterion": "Qo>12204&Qo>12257&Qo>12258&Qo>12259&Qo>12260&Qo>12261",
+              "next": 27017
+            },
+            {
+              "reply": 32467,
+              "quest": 1846,
+              "beforeObjective": 12267,
+              "afterObjective": 12266,
+              "next": 27027
+            },
+            {
+              "reply": 32469,
+              "quest": 1846,
+              "beforeObjective": 12271,
+              "afterObjective": 12267,
+              "criterion": "PO>311,9&PO>743,4&PO>16485,4&PO>17203,4",
+              "completesAll": [
+                12268,
+                12269,
+                12270,
+                12271
+              ],
+              "completes": 12271,
+              "params": [
+                [
+                  30,
+                  12268
+                ],
+                [
+                  30,
+                  12269
+                ],
+                [
+                  30,
+                  12270
+                ],
+                [
+                  30,
+                  12271
+                ]
+              ],
+              "gives": 18745,
+              "next": 27029
+            },
+            {
+              "reply": 32770,
+              "quest": 1846,
+              "beforeObjective": 12348,
+              "completes": 12348,
+              "params": [
+                [
+                  30,
+                  12348
+                ]
+              ],
+              "afterObjective": 12347,
+              "criterion": "Ps!2",
+              "next": 27296
+            },
+            {
+              "reply": 32771,
+              "quest": 1846,
+              "beforeObjective": 12348,
+              "completes": 12348,
+              "params": [
+                [
+                  30,
+                  12348
+                ]
+              ],
+              "afterObjective": 12347,
+              "criterion": "Ps=2",
+              "next": 27297
+            }
+          ]
+        },
+        {
+          "message": 27000,
+          "choices": [
+            {
+              "reply": 32434,
+              "beforeQuest": 1846,
+              "next": 27001
+            }
+          ]
+        },
+        {
+          "message": 27001,
+          "choices": [
+            {
+              "reply": 32433,
+              "beforeQuest": 1846,
+              "next": 27002
+            }
+          ]
+        },
+        {
+          "message": 27002,
+          "choices": [
+            {
+              "reply": 32432,
+              "beforeQuest": 1846,
+              "next": 27003
+            }
+          ]
+        },
+        {
+          "message": 27003,
+          "choices": [
+            {
+              "reply": 32431,
+              "beforeQuest": 1846,
+              "next": 27004
+            }
+          ]
+        },
+        {
+          "message": 27004,
+          "choices": [
+            {
+              "reply": 32430,
+              "beforeQuest": 1846,
+              "next": 27005
+            }
+          ]
+        },
+        {
+          "message": 27005,
+          "choices": [
+            {
+              "reply": 32429,
+              "beforeQuest": 1846,
+              "startsQuest": 1846,
+              "criterion": "PL>169&PO=18708",
+              "params": [
+                [
+                  34,
+                  1846
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 27017,
+          "choices": [
+            {
+              "reply": 32454,
+              "quest": 1846,
+              "beforeObjective": 12262,
+              "next": 27018
+            }
+          ]
+        },
+        {
+          "message": 27018,
+          "choices": [
+            {
+              "reply": 32453,
+              "quest": 1846,
+              "beforeObjective": 12262,
+              "completes": 12262,
+              "params": [
+                [
+                  30,
+                  12262
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 27027,
+          "choices": [
+            {
+              "reply": 32466,
+              "quest": 1846,
+              "beforeObjective": 12267,
+              "next": 27028
+            }
+          ]
+        },
+        {
+          "message": 27028,
+          "choices": [
+            {
+              "reply": 32465,
+              "quest": 1846,
+              "beforeObjective": 12267,
+              "completes": 12267,
+              "params": [
+                [
+                  30,
+                  12267
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 27029,
+          "choices": [
+            {
+              "reply": 32468
+            }
+          ]
+        },
+        {
+          "message": 27296,
+          "choices": []
+        },
+        {
+          "message": 27297,
+          "choices": []
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -64419,7 +64857,45 @@
       "map": 0,
       "opening": 1180,
       "lines": [
-        { "message": 1180, "choices": [] }
+        {
+          "message": 1180,
+          "choices": [
+            {
+              "reply": 32444,
+              "quest": 1846,
+              "beforeObjective": 12258,
+              "next": 27010
+            }
+          ]
+        },
+        {
+          "message": 27010,
+          "choices": [
+            {
+              "reply": 32443,
+              "quest": 1846,
+              "beforeObjective": 12258,
+              "next": 27011
+            }
+          ]
+        },
+        {
+          "message": 27011,
+          "choices": [
+            {
+              "reply": 32442,
+              "quest": 1846,
+              "beforeObjective": 12258,
+              "completes": 12258,
+              "params": [
+                [
+                  30,
+                  12258
+                ]
+              ]
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -64467,13 +64943,41 @@
         {
           "message": 1238,
           "choices": [
-            { "reply": 66756, "next": 50048 }
+            {
+              "reply": 32450,
+              "quest": 1846,
+              "beforeObjective": 12260,
+              "next": 27014
+            },
+            {
+              "reply": 66756,
+              "next": 50048
+            }
           ]
         },
         {
           "message": 50048,
           "choices": [
-            { "reply": 66755 }
+            {
+              "reply": 66755
+            }
+          ]
+        },
+        {
+          "message": 27014,
+          "choices": [
+            {
+              "reply": 32449,
+              "quest": 1846,
+              "beforeObjective": 12260,
+              "completes": 12260,
+              "params": [
+                [
+                  30,
+                  12260
+                ]
+              ]
+            }
           ]
         }
       ],
@@ -64505,7 +65009,34 @@
       "map": 0,
       "opening": 27015,
       "lines": [
-        { "message": 27015, "choices": [] }
+        {
+          "message": 27015,
+          "choices": [
+            {
+              "reply": 32452,
+              "quest": 1846,
+              "beforeObjective": 12261,
+              "next": 27016
+            }
+          ]
+        },
+        {
+          "message": 27016,
+          "choices": [
+            {
+              "reply": 32451,
+              "quest": 1846,
+              "beforeObjective": 12261,
+              "completes": 12261,
+              "params": [
+                [
+                  30,
+                  12261
+                ]
+              ]
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -64616,7 +65147,56 @@
       "map": 0,
       "opening": 27019,
       "lines": [
-        { "message": 27019, "choices": [] }
+        {
+          "message": 27019,
+          "choices": [
+            {
+              "reply": 32459,
+              "quest": 1846,
+              "beforeObjective": 12263,
+              "next": 27020
+            }
+          ]
+        },
+        {
+          "message": 27020,
+          "choices": [
+            {
+              "reply": 32458,
+              "quest": 1846,
+              "beforeObjective": 12263,
+              "next": 27021
+            }
+          ]
+        },
+        {
+          "message": 27021,
+          "choices": [
+            {
+              "reply": 32457,
+              "quest": 1846,
+              "beforeObjective": 12263,
+              "next": 27022
+            }
+          ]
+        },
+        {
+          "message": 27022,
+          "choices": [
+            {
+              "reply": 32456,
+              "quest": 1846,
+              "beforeObjective": 12263,
+              "completes": 12263,
+              "params": [
+                [
+                  30,
+                  12263
+                ]
+              ]
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -64724,7 +65304,34 @@
       "map": 0,
       "opening": 937,
       "lines": [
-        { "message": 937, "choices": [] }
+        {
+          "message": 937,
+          "choices": [
+            {
+              "reply": 32448,
+              "quest": 1846,
+              "beforeObjective": 12259,
+              "next": 27013
+            }
+          ]
+        },
+        {
+          "message": 27013,
+          "choices": [
+            {
+              "reply": 32447,
+              "quest": 1846,
+              "beforeObjective": 12259,
+              "completes": 12259,
+              "params": [
+                [
+                  30,
+                  12259
+                ]
+              ]
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -65517,7 +66124,45 @@
       "map": 0,
       "opening": 1242,
       "lines": [
-        { "message": 1242, "choices": [] }
+        {
+          "message": 1242,
+          "choices": [
+            {
+              "reply": 32441,
+              "quest": 1846,
+              "beforeObjective": 12257,
+              "next": 27008
+            }
+          ]
+        },
+        {
+          "message": 27008,
+          "choices": [
+            {
+              "reply": 32440,
+              "quest": 1846,
+              "beforeObjective": 12257,
+              "next": 27009
+            }
+          ]
+        },
+        {
+          "message": 27009,
+          "choices": [
+            {
+              "reply": 32439,
+              "quest": 1846,
+              "beforeObjective": 12257,
+              "completes": 12257,
+              "params": [
+                [
+                  30,
+                  12257
+                ]
+              ]
+            }
+          ]
+        }
       ],
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
@@ -84848,120 +85493,320 @@
       "map": 179308545,
       "opening": 26868,
       "openings": [
-        { "quest": 1845, "objective": 12282, "pending": 12283, "message": 26873 },
-        { "after": 1845, "message": 26874, "criterion": "Qa!1853&Qf!1853" },
-        { "quest": 1853, "objective": 12329, "pending": 12331, "message": 26868 }
+        {
+          "quest": 1845,
+          "objective": 12282,
+          "pending": 12283,
+          "message": 26873
+        },
+        {
+          "after": 1845,
+          "message": 26874,
+          "criterion": "Qa!1853&Qf!1853"
+        },
+        {
+          "quest": 1853,
+          "objective": 12329,
+          "pending": 12331,
+          "message": 26868
+        }
       ],
       "lines": [
         {
           "message": 26868,
           "choices": [
-            { "reply": 35934, "next": 29896, "quest": 1936, "afterObjective": 13446, "beforeObjective": 13447, "completes": 13447, "params": [[30, 13447]] },
-            { "reply": 35930, "next": 29891, "quest": 1936, "afterObjective": 13443, "beforeObjective": 13446 },
-            { "reply": 32712, "next": 27239, "quest": 1853, "completes": 12331, "params": [[30, 12331]], "afterObjective": 12329, "beforeObjective": 12331, "takes": 18753 },
-            { "reply": 32298, "next": 26869 },
-            { "reply": 32294 },
-            { "reply": 35077, "quest": 1911, "afterObjective": 13104, "beforeObjective": 13105, "completes": 13105, "params": [[30, 13105]], "next": 29241 }
+            {
+              "reply": 32678,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "holds": 18770,
+              "next": 27210
+            },
+            {
+              "reply": 32685,
+              "quest": 1854,
+              "beforeObjective": 12289,
+              "afterObjective": 12288,
+              "holds": 18771,
+              "next": 27219
+            },
+            {
+              "reply": 32695,
+              "quest": 1854,
+              "beforeObjective": 12298,
+              "completes": 12298,
+              "params": [
+                [
+                  30,
+                  12298
+                ]
+              ],
+              "afterObjective": 12297,
+              "holds": 18773,
+              "next": 27228
+            },
+            {
+              "reply": 32697,
+              "quest": 1854,
+              "beforeObjective": 12299,
+              "afterObjective": 12298,
+              "criterion": "PO!18773",
+              "next": 27229
+            },
+            {
+              "reply": 35934,
+              "next": 29896,
+              "quest": 1936,
+              "afterObjective": 13446,
+              "beforeObjective": 13447,
+              "completes": 13447,
+              "params": [
+                [
+                  30,
+                  13447
+                ]
+              ]
+            },
+            {
+              "reply": 35930,
+              "next": 29891,
+              "quest": 1936,
+              "afterObjective": 13443,
+              "beforeObjective": 13446
+            },
+            {
+              "reply": 32712,
+              "next": 27239,
+              "quest": 1853,
+              "completes": 12331,
+              "params": [
+                [
+                  30,
+                  12331
+                ]
+              ],
+              "afterObjective": 12329,
+              "beforeObjective": 12331,
+              "takes": 18753
+            },
+            {
+              "reply": 32298,
+              "next": 26869
+            },
+            {
+              "reply": 32294
+            },
+            {
+              "reply": 35077,
+              "quest": 1911,
+              "afterObjective": 13104,
+              "beforeObjective": 13105,
+              "completes": 13105,
+              "params": [
+                [
+                  30,
+                  13105
+                ]
+              ],
+              "next": 29241
+            }
           ]
         },
         {
           "message": 26869,
           "choices": [
-            { "reply": 32297, "next": 26870 }
+            {
+              "reply": 32297,
+              "next": 26870
+            }
           ]
         },
         {
           "message": 26870,
           "choices": [
-            { "reply": 32296, "next": 26871, "quest": 1845, "afterObjective": 12203, "beforeObjective": 12246 },
-            { "reply": 32294 }
+            {
+              "reply": 32296,
+              "next": 26871,
+              "quest": 1845,
+              "afterObjective": 12203,
+              "beforeObjective": 12246
+            },
+            {
+              "reply": 32294
+            }
           ]
         },
         {
           "message": 26871,
           "choices": [
-            { "reply": 32295, "next": 26872, "quest": 1845, "afterObjective": 12203, "beforeObjective": 12246 },
-            { "reply": 32294 }
+            {
+              "reply": 32295,
+              "next": 26872,
+              "quest": 1845,
+              "afterObjective": 12203,
+              "beforeObjective": 12246
+            },
+            {
+              "reply": 32294
+            }
           ]
         },
         {
           "message": 26872,
           "choices": [
-            { "reply": 32294 }
+            {
+              "reply": 32294
+            }
           ]
         },
         {
           "message": 26873,
           "choices": [
-            { "quest": 1845, "completes": 12283, "params": [[30, 12283]], "reply": 32304, "next": 26874, "takes": 18727 }
+            {
+              "quest": 1845,
+              "completes": 12283,
+              "params": [
+                [
+                  30,
+                  12283
+                ]
+              ],
+              "reply": 32304,
+              "next": 26874,
+              "takes": 18727
+            }
           ]
         },
         {
           "message": 26874,
           "choices": [
-            { "reply": 32299, "startsQuest": 1853, "params": [[34, 1853]] },
-            { "reply": 32302, "next": 26875 },
-            { "reply": 32294 }
+            {
+              "reply": 32299,
+              "startsQuest": 1853,
+              "params": [
+                [
+                  34,
+                  1853
+                ]
+              ]
+            },
+            {
+              "reply": 32302,
+              "next": 26875
+            },
+            {
+              "reply": 32294
+            }
           ]
         },
         {
           "message": 26875,
           "choices": [
-            { "reply": 32301, "next": 26876 }
+            {
+              "reply": 32301,
+              "next": 26876
+            }
           ]
         },
         {
           "message": 26876,
           "choices": [
-            { "reply": 32300, "next": 26877 }
+            {
+              "reply": 32300,
+              "next": 26877
+            }
           ]
         },
         {
           "message": 26877,
           "choices": [
-            { "reply": 32299, "startsQuest": 1853, "params": [[34, 1853]] },
-            { "reply": 32294 }
+            {
+              "reply": 32299,
+              "startsQuest": 1853,
+              "params": [
+                [
+                  34,
+                  1853
+                ]
+              ]
+            },
+            {
+              "reply": 32294
+            }
           ]
         },
         {
           "message": 27239,
           "choices": [
-            { "reply": 32711, "next": 27240 },
-            { "reply": 32706, "next": 27245 }
+            {
+              "reply": 32711,
+              "next": 27240
+            },
+            {
+              "reply": 32706,
+              "next": 27245
+            }
           ]
         },
         {
           "message": 27240,
           "choices": [
-            { "reply": 32710, "next": 27241 }
+            {
+              "reply": 32710,
+              "next": 27241
+            }
           ]
         },
         {
           "message": 27241,
           "choices": [
-            { "reply": 32709, "next": 27242 },
-            { "reply": 32708, "next": 27243 },
-            { "reply": 32706, "next": 27245 }
+            {
+              "reply": 32709,
+              "next": 27242
+            },
+            {
+              "reply": 32708,
+              "next": 27243
+            },
+            {
+              "reply": 32706,
+              "next": 27245
+            }
           ]
         },
         {
           "message": 27242,
           "choices": [
-            { "reply": 32708, "next": 27243 },
-            { "reply": 32706, "next": 27245 }
+            {
+              "reply": 32708,
+              "next": 27243
+            },
+            {
+              "reply": 32706,
+              "next": 27245
+            }
           ]
         },
         {
           "message": 27243,
           "choices": [
-            { "reply": 32707, "next": 27244 },
-            { "reply": 32706, "next": 27245 }
+            {
+              "reply": 32707,
+              "next": 27244
+            },
+            {
+              "reply": 32706,
+              "next": 27245
+            }
           ]
         },
         {
           "message": 27244,
           "choices": [
-            { "reply": 32706, "next": 27245 }
+            {
+              "reply": 32706,
+              "next": 27245
+            }
           ]
         },
         {
@@ -84972,67 +85817,249 @@
         {
           "message": 29891,
           "choices": [
-            { "reply": 35929, "next": 29892, "quest": 1936 }
+            {
+              "reply": 35929,
+              "next": 29892,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29892,
           "choices": [
-            { "reply": 35928, "next": 29893, "quest": 1936 }
+            {
+              "reply": 35928,
+              "next": 29893,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29893,
           "choices": [
-            { "reply": 35927, "next": 29894, "quest": 1936 }
+            {
+              "reply": 35927,
+              "next": 29894,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29894,
           "choices": [
-            { "reply": 35926, "next": 29895, "quest": 1936 }
+            {
+              "reply": 35926,
+              "next": 29895,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29895,
           "choices": [
-            { "reply": 35925, "quest": 1936 }
+            {
+              "reply": 35925,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29896,
           "choices": [
-            { "reply": 35933, "next": 29897, "quest": 1936 }
+            {
+              "reply": 35933,
+              "next": 29897,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29897,
           "choices": [
-            { "reply": 35932, "next": 29898, "quest": 1936 }
+            {
+              "reply": 35932,
+              "next": 29898,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29898,
           "choices": [
-            { "reply": 35931, "quest": 1936 }
+            {
+              "reply": 35931,
+              "quest": 1936
+            }
           ]
         },
         {
           "message": 29241,
           "choices": [
-            { "reply": 35076, "next": 29242 }
+            {
+              "reply": 35076,
+              "next": 29242
+            }
           ]
         },
         {
           "message": 29242,
           "choices": [
-            { "reply": 35075, "next": 29253 }
+            {
+              "reply": 35075,
+              "next": 29253
+            }
           ]
         },
         {
           "message": 29253,
           "choices": [
-            { "reply": 35090 }
+            {
+              "reply": 35090
+            }
+          ]
+        },
+        {
+          "message": 27210,
+          "choices": [
+            {
+              "reply": 32677,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "next": 27211
+            }
+          ]
+        },
+        {
+          "message": 27211,
+          "choices": [
+            {
+              "reply": 32676,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "next": 27212
+            }
+          ]
+        },
+        {
+          "message": 27212,
+          "choices": [
+            {
+              "reply": 32675,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "next": 27213
+            }
+          ]
+        },
+        {
+          "message": 27213,
+          "choices": [
+            {
+              "reply": 32674,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "next": 27214
+            }
+          ]
+        },
+        {
+          "message": 27214,
+          "choices": [
+            {
+              "reply": 32673,
+              "quest": 1854,
+              "beforeObjective": 12285,
+              "completes": 12285,
+              "params": [
+                [
+                  30,
+                  12285
+                ]
+              ],
+              "holds": 18770,
+              "next": 27215
+            }
+          ]
+        },
+        {
+          "message": 27215,
+          "choices": []
+        },
+        {
+          "message": 27219,
+          "choices": [
+            {
+              "reply": 32684,
+              "quest": 1854,
+              "beforeObjective": 12289,
+              "next": 27220
+            }
+          ]
+        },
+        {
+          "message": 27220,
+          "choices": [
+            {
+              "reply": 32683,
+              "quest": 1854,
+              "beforeObjective": 12289,
+              "next": 27221
+            }
+          ]
+        },
+        {
+          "message": 27221,
+          "choices": [
+            {
+              "reply": 32682,
+              "quest": 1854,
+              "beforeObjective": 12289,
+              "completes": 12289,
+              "params": [
+                [
+                  30,
+                  12289
+                ]
+              ],
+              "afterObjective": 12288,
+              "holds": 18771
+            }
+          ]
+        },
+        {
+          "message": 27228,
+          "choices": [
+            {
+              "reply": 32694,
+              "quest": 1854,
+              "beforeObjective": 12299,
+              "completes": 12299,
+              "params": [
+                [
+                  30,
+                  12299
+                ]
+              ],
+              "afterObjective": 12298
+            }
+          ]
+        },
+        {
+          "message": 27229,
+          "choices": [
+            {
+              "reply": 32696,
+              "quest": 1854,
+              "beforeObjective": 12299,
+              "completes": 12299,
+              "params": [
+                [
+                  30,
+                  12299
+                ]
+              ],
+              "afterObjective": 12298
+            }
           ]
         }
       ],
@@ -85046,13 +86073,70 @@
         {
           "message": 26898,
           "choices": [
-            { "reply": 32338, "next": 26899, "quest": 1845, "afterObjective": 12249, "beforeObjective": 12250 }
+            {
+              "reply": 32702,
+              "quest": 1850,
+              "beforeObjective": 12243,
+              "holds": 18748,
+              "next": 27231
+            },
+            {
+              "reply": 32338,
+              "next": 26899,
+              "quest": 1845,
+              "afterObjective": 12249,
+              "beforeObjective": 12250
+            }
           ]
         },
         {
           "message": 26899,
           "choices": [
-            { "reply": 32337, "quest": 1845, "afterObjective": 12249, "beforeObjective": 12250 }
+            {
+              "reply": 32337,
+              "quest": 1845,
+              "afterObjective": 12249,
+              "beforeObjective": 12250
+            }
+          ]
+        },
+        {
+          "message": 27231,
+          "choices": [
+            {
+              "reply": 32701,
+              "quest": 1850,
+              "beforeObjective": 12243,
+              "next": 27232
+            }
+          ]
+        },
+        {
+          "message": 27232,
+          "choices": [
+            {
+              "reply": 32700,
+              "quest": 1850,
+              "beforeObjective": 12243,
+              "next": 27233
+            }
+          ]
+        },
+        {
+          "message": 27233,
+          "choices": [
+            {
+              "reply": 32699,
+              "quest": 1850,
+              "beforeObjective": 12243,
+              "completes": 12243,
+              "params": [
+                [
+                  30,
+                  12243
+                ]
+              ]
+            }
           ]
         }
       ],
@@ -85091,51 +86175,134 @@
       "map": 179438083,
       "opening": 26920,
       "openings": [
-        { "quest": 1845, "objective": 12255, "pending": 12256, "message": 26922 }
+        {
+          "quest": 1846,
+          "objective": 12345,
+          "pending": 12346,
+          "message": 26922
+        },
+        {
+          "quest": 1845,
+          "objective": 12255,
+          "pending": 12256,
+          "message": 26922
+        }
       ],
       "lines": [
         {
           "message": 26920,
           "choices": [
-            { "reply": 32347, "next": 26921 },
-            { "reply": 32344, "next": 26922 },
-            { "reply": 32345 }
+            {
+              "reply": 32347,
+              "next": 26921
+            },
+            {
+              "reply": 32344,
+              "next": 26922
+            },
+            {
+              "reply": 32345
+            }
           ]
         },
         {
           "message": 26921,
           "choices": [
-            { "reply": 32344, "next": 26922 },
-            { "reply": 32345 }
+            {
+              "reply": 32344,
+              "next": 26922
+            },
+            {
+              "reply": 32345
+            }
           ]
         },
         {
           "message": 26922,
           "choices": [
-            { "reply": 32342, "next": 26923 },
-            { "reply": 32343, "quest": 1845, "afterObjective": 12246, "beforeObjective": 12249 },
-            { "reply": 32350, "next": 26924, "quest": 1845, "afterObjective": 12255, "beforeObjective": 12256 },
-            { "reply": 32350, "next": 26924, "criterion": "Qa=1853&Qo<12284" },
-            { "reply": 32345 }
+            {
+              "reply": 32350,
+              "quest": 1846,
+              "beforeObjective": 12346,
+              "afterObjective": 12345,
+              "next": 26924
+            },
+            {
+              "reply": 32342,
+              "next": 26923
+            },
+            {
+              "reply": 32343,
+              "quest": 1845,
+              "afterObjective": 12246,
+              "beforeObjective": 12249
+            },
+            {
+              "reply": 32350,
+              "next": 26924,
+              "quest": 1845,
+              "afterObjective": 12255,
+              "beforeObjective": 12256
+            },
+            {
+              "reply": 32350,
+              "next": 26924,
+              "criterion": "Qa=1853&Qo<12284"
+            },
+            {
+              "reply": 32345
+            }
           ]
         },
         {
           "message": 26923,
           "choices": [
-            { "reply": 32345 }
+            {
+              "reply": 32345
+            }
           ]
         },
         {
           "message": 26924,
           "choices": [
-            { "reply": 32349, "next": 26925, "holds": 18708, "quest": 1845, "afterObjective": 12255, "beforeObjective": 12256 },
-            { "reply": 32349, "next": 26925, "holds": 18708, "criterion": "Qa=1853&Qo<12284" }
+            {
+              "reply": 32349,
+              "quest": 1846,
+              "beforeObjective": 12346,
+              "completes": 12346,
+              "params": [
+                [
+                  30,
+                  12346
+                ]
+              ],
+              "afterObjective": 12345,
+              "holds": 18708,
+              "next": 26925
+            },
+            {
+              "reply": 32349,
+              "next": 26925,
+              "holds": 18708,
+              "quest": 1845,
+              "afterObjective": 12255,
+              "beforeObjective": 12256
+            },
+            {
+              "reply": 32349,
+              "next": 26925,
+              "holds": 18708,
+              "criterion": "Qa=1853&Qo<12284"
+            }
           ]
         },
         {
           "message": 26925,
           "choices": [
-            { "reply": 32348, "teleport": 180092930 }
+            {
+              "reply": 32348,
+              "teleport": 180092930
+            }
           ]
         }
       ],
@@ -85146,44 +86313,113 @@
       "map": 180092930,
       "opening": 26926,
       "openings": [
-        { "quest": 1845, "objective": 12275, "pending": 12276, "message": 26931 }
+        {
+          "quest": 1845,
+          "objective": 12275,
+          "pending": 12276,
+          "message": 26931
+        }
       ],
       "lines": [
         {
           "message": 26926,
           "choices": [
-            { "reply": 32355, "next": 26927 },
-            { "reply": 32353, "next": 26929 }
+            {
+              "reply": 32769,
+              "quest": 1846,
+              "beforeObjective": 12347,
+              "afterObjective": 12346,
+              "next": 27293
+            },
+            {
+              "reply": 32355,
+              "next": 26927
+            },
+            {
+              "reply": 32353,
+              "next": 26929
+            }
           ]
         },
         {
           "message": 26927,
           "choices": [
-            { "reply": 32354, "next": 26928 }
+            {
+              "reply": 32354,
+              "next": 26928
+            }
           ]
         },
         {
           "message": 26928,
           "choices": [
-            { "reply": 32353, "next": 26929 }
+            {
+              "reply": 32353,
+              "next": 26929
+            }
           ]
         },
         {
           "message": 26929,
           "choices": [
-            { "reply": 32352, "next": 26930 }
+            {
+              "reply": 32352,
+              "next": 26930
+            }
           ]
         },
         {
           "message": 26930,
           "choices": [
-            { "reply": 32351 }
+            {
+              "reply": 32351
+            }
           ]
         },
         {
           "message": 26931,
           "choices": [
-            { "quest": 1845, "completes": 12276, "params": [[30, 12276]], "reply": 32357, "gives": 18716, "teleport": 180093954 }
+            {
+              "quest": 1845,
+              "completes": 12276,
+              "params": [
+                [
+                  30,
+                  12276
+                ]
+              ],
+              "reply": 32357,
+              "gives": 18716,
+              "teleport": 180093954
+            }
+          ]
+        },
+        {
+          "message": 27293,
+          "choices": [
+            {
+              "reply": 32768,
+              "quest": 1846,
+              "beforeObjective": 12347,
+              "next": 27294
+            }
+          ]
+        },
+        {
+          "message": 27294,
+          "choices": [
+            {
+              "reply": 32767,
+              "quest": 1846,
+              "beforeObjective": 12347,
+              "completes": 12347,
+              "params": [
+                [
+                  30,
+                  12347
+                ]
+              ]
+            }
           ]
         }
       ],
@@ -85893,43 +87129,173 @@
         {
           "message": 27153,
           "choices": [
-            { "reply": 32610, "next": 27263 },
-            { "reply": 32615, "next": 27156, "criterion": "Qa=1853&Qo<12284" },
-            { "reply": 32611 }
+            {
+              "reply": 32765,
+              "quest": 1846,
+              "beforeObjective": 12273,
+              "afterObjective": 12272,
+              "next": 27291
+            },
+            {
+              "reply": 32766,
+              "quest": 1846,
+              "beforeObjective": 12345,
+              "afterObjective": 12344,
+              "criterion": "PO=18789",
+              "completes": 12345,
+              "params": [
+                [
+                  30,
+                  12345
+                ]
+              ],
+              "next": 27292
+            },
+            {
+              "reply": 32610,
+              "next": 27263
+            },
+            {
+              "reply": 32615,
+              "next": 27156,
+              "criterion": "Qa=1853&Qo<12284"
+            },
+            {
+              "reply": 32611
+            },
+            {
+              "reply": 32659,
+              "quest": 1848,
+              "beforeObjective": 12226,
+              "afterObjective": 12222,
+              "next": 27200
+            },
+            {
+              "reply": 32727,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "completes": 12335,
+              "params": [
+                [
+                  30,
+                  12335
+                ]
+              ],
+              "afterObjective": 12334,
+              "afterElement": -1849001,
+              "next": 27262
+            },
+            {
+              "reply": 32727,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "afterObjective": 12334,
+              "beforeElement": -1849001,
+              "next": 27263
+            }
           ]
         },
         {
           "message": 27263,
           "choices": [
-            { "reply": 32608 }
+            {
+              "reply": 32608
+            }
           ]
         },
         {
           "message": 27156,
           "choices": [
-            { "reply": 32614, "next": 27157, "quest": 1853, "beforeObjective": 12284 },
-            { "reply": 32611 }
+            {
+              "reply": 32614,
+              "next": 27157,
+              "quest": 1853,
+              "beforeObjective": 12284
+            },
+            {
+              "reply": 32611
+            }
           ]
         },
         {
           "message": 27157,
           "choices": [
-            { "reply": 32613, "next": 27158 },
-            { "reply": 32611 }
+            {
+              "reply": 32613,
+              "next": 27158
+            },
+            {
+              "reply": 32611
+            }
           ]
         },
         {
           "message": 27158,
           "choices": [
-            { "reply": 32612, "next": 27159, "quest": 1853, "afterObjective": 12284, "beforeObjective": 12323, "gives": 18749 },
-            { "reply": 32611 }
+            {
+              "reply": 32612,
+              "next": 27159,
+              "quest": 1853,
+              "afterObjective": 12284,
+              "beforeObjective": 12323,
+              "gives": 18749
+            },
+            {
+              "reply": 32611
+            }
           ]
         },
         {
           "message": 27159,
           "choices": [
-            { "reply": 32611 }
+            {
+              "reply": 32611
+            }
           ]
+        },
+        {
+          "message": 27200,
+          "choices": [
+            {
+              "reply": 32658,
+              "quest": 1848,
+              "beforeObjective": 12226,
+              "completes": 12226,
+              "params": [
+                [
+                  30,
+                  12226
+                ]
+              ],
+              "afterObjective": 12222,
+              "criterion": "PO>470,31&PO>7033,15"
+            }
+          ]
+        },
+        {
+          "message": 27262,
+          "choices": []
+        },
+        {
+          "message": 27291,
+          "choices": [
+            {
+              "reply": 32764,
+              "quest": 1846,
+              "beforeObjective": 12273,
+              "completes": 12273,
+              "params": [
+                [
+                  30,
+                  12273
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "message": 27292,
+          "choices": []
         }
       ],
       "why": "The grumpy sailor at the hunters' camp [-68,31] (179438083), «A la rescousse des magypus» (1853, Dofus pour les noobs («A la rescousse des magypus»): «Parlez au Marin bougon en vous faisant passer pour Gérard et renseignez vous sur les deux Magypus. Il vous confirme les avoir transportés vers Brâkmar et livrés à un Enutrof»): asking plainly (32610) gets 27263; in Gerard's clothes «Poner una voz grave y hacerte pasar por Gerard.» (32615) -> 27156, «¿Han llegado los dos magicorrincos a buen puerto?» (32614) is 12284 with 27157, «Exijo ver el albarán.» (32613) -> 27158 and «Agarrar el albarán.» (32612) gives the delivery note (18749) and is 12322. INFERRED order of the replies and that the disguise needs no criterion (the mutation is not testable from a reply)."
@@ -122532,6 +123898,327 @@
       ],
       "why": "Maniacal Squirrel at the chocolate floating island [-1,-3]: «Thanks to the squirrels' work, the Fleaster Chocolate Factory is at the cutting edge...» (33738, 1135582) asks for 10 Paper Wrappers (14830); replies 41067 (go and collect) starts 2061 and 41068 (give them) hands the ten items over; 33739 (784883) is the line once it is done (a repeatable daily quest). Dofus pour les noobs «La manie du recyclage» (2061). Reply-to-line pairing INFERRED from the texts."
     },
+    {"npc": 3767, "map": 179307525, "opening": 26947, "lines": [{"message": 26947, "choices": [{"reply": 32377, "beforeQuest": 1847, "criterion": "Qa!1847&Qf!1847&PL>169", "next": 26948}, {"reply": 32402, "quest": 1847, "beforeObjective": 12210, "afterObjective": 12209, "holds": 18742, "next": 26975}, {"reply": 32427, "quest": 1847, "beforeObjective": 12219, "afterObjective": 12218, "holds": 18754, "next": 26996}]}, {"message": 26948, "choices": [{"reply": 32376, "beforeQuest": 1847, "criterion": "Qa!1847&Qf!1847&PL>169&PO=361", "next": 26949}, {"reply": 32376, "beforeQuest": 1847, "criterion": "Qa!1847&Qf!1847&PL>169&PO!361", "next": 26952}]}, {"message": 26949, "choices": [{"reply": 32375, "beforeQuest": 1847, "startsQuest": 1847, "params": [[34, 1847]], "takes": 361, "next": 26950}]}, {"message": 26952, "choices": []}, {"message": 26950, "choices": [{"reply": 32374, "quest": 1847, "beforeObjective": 12205, "next": 26951}]}, {"message": 26951, "choices": [{"reply": 32373, "quest": 1847, "beforeObjective": 12205}]}, {"message": 26957, "choices": [{"reply": 32383, "quest": 1847, "beforeObjective": 12208, "next": 26958}]}, {"message": 26958, "choices": [{"reply": 32382, "quest": 1847, "beforeObjective": 12208, "next": 26959}]}, {"message": 26959, "choices": [{"reply": 32381, "quest": 1847, "beforeObjective": 12208, "completes": 12208, "params": [[30, 12208]], "afterObjective": 12207}]}, {"message": 26975, "choices": [{"reply": 32401, "quest": 1847, "beforeObjective": 12210, "next": 26976}]}, {"message": 26976, "choices": [{"reply": 32400, "quest": 1847, "beforeObjective": 12210, "completes": 12210, "params": [[30, 12210]], "afterObjective": 12209, "showsNpc": 3769, "leaves": true}]}, {"message": 26996, "choices": [{"reply": 32426, "quest": 1847, "beforeObjective": 12219, "next": 26997}]}, {"message": 26997, "choices": [{"reply": 32425, "quest": 1847, "beforeObjective": 12219, "completes": 12219, "params": [[30, 12219]], "afterObjective": 12218, "showsNpc": 3772, "leaves": true}]}], "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay.", "openings": [{"quest": 1847, "objective": 12207, "pending": 12208, "message": 26957}]},
+    {
+      "npc": 3768,
+      "map": 179306499,
+      "opening": 26953,
+      "lines": [
+        {
+          "message": 26953,
+          "choices": [
+            {
+              "reply": 32379,
+              "quest": 1847,
+              "beforeObjective": 12205,
+              "next": 26954
+            },
+            {
+              "reply": 32380,
+              "quest": 1847,
+              "beforeObjective": 12206,
+              "completes": 12206,
+              "params": [
+                [
+                  30,
+                  12206
+                ]
+              ],
+              "afterObjective": 12205,
+              "holds": 18741,
+              "next": 26956
+            },
+            {
+              "reply": 32724,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "completes": 12335,
+              "params": [
+                [
+                  30,
+                  12335
+                ]
+              ],
+              "afterObjective": 12334,
+              "afterElement": 509888,
+              "next": 27257
+            },
+            {
+              "reply": 32724,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "afterObjective": 12334,
+              "beforeElement": 509888,
+              "next": 27258
+            }
+          ]
+        },
+        {
+          "message": 26954,
+          "choices": [
+            {
+              "reply": 32378,
+              "quest": 1847,
+              "beforeObjective": 12205,
+              "completes": 12205,
+              "params": [
+                [
+                  30,
+                  12205
+                ]
+              ],
+              "buyPrice": 100,
+              "gives": 18738,
+              "next": 26955
+            }
+          ]
+        },
+        {
+          "message": 26955,
+          "choices": []
+        },
+        {
+          "message": 26956,
+          "choices": []
+        },
+        {
+          "message": 27257,
+          "choices": []
+        },
+        {
+          "message": 27258,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay."
+    },
+    {"npc": 3769, "map": 179307525, "opening": 26977, "lines": [{"message": 26977, "choices": [{"reply": 32406, "quest": 1847, "beforeObjective": 12211, "afterObjective": 12210, "next": 26978}]}, {"message": 26978, "choices": [{"reply": 32405, "quest": 1847, "beforeObjective": 12211, "afterObjective": 12210, "next": 26979}]}, {"message": 26979, "choices": [{"reply": 32404, "quest": 1847, "beforeObjective": 12211, "afterObjective": 12210, "next": 26980}]}, {"message": 26980, "choices": [{"reply": 32403, "quest": 1847, "beforeObjective": 12211, "completes": 12211, "params": [[30, 12211]], "afterObjective": 12210}]}, {"message": 26988, "choices": [{"reply": 32415, "quest": 1847, "beforeObjective": 12213, "completes": 12213, "params": [[30, 12213]], "afterObjective": 12212, "gives": 18744, "leaves": true}]}], "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay.", "openings": [{"quest": 1847, "objective": 12212, "pending": 12213, "message": 26988}]},
+    {"npc": 3770, "map": 179307522, "opening": 26981, "lines": [{"message": 26981, "choices": [{"reply": 32412, "quest": 1847, "beforeObjective": 12212, "afterObjective": 12211, "next": 26984}, {"reply": 32417, "quest": 1847, "beforeObjective": 12214, "afterObjective": 12213, "holds": 18744, "next": 26989, "completes": 12214, "params": [[30, 12214]]}, {"reply": 32419, "quest": 1847, "beforeObjective": 12215, "completes": 12215, "params": [[30, 12215]], "afterObjective": 12214, "holds": 18743, "next": 26990, "showsNpc": 3771}, {"reply": 32424, "quest": 1847, "beforeObjective": 12217, "afterObjective": 12216, "next": 26993}, {"reply": 32414, "quest": 1847, "beforeObjective": 12215, "afterObjective": 12212, "criterion": "PO!18740&PO!18743", "next": 26987}, {"reply": 32408, "next": 26982}]}, {"message": 26982, "choices": [{"reply": 32407, "next": 26983}]}, {"message": 26983, "choices": []}, {"message": 26984, "choices": [{"reply": 32411, "quest": 1847, "beforeObjective": 12212, "afterObjective": 12211, "next": 26985}]}, {"message": 26985, "choices": [{"reply": 32410, "quest": 1847, "beforeObjective": 12212, "afterObjective": 12211, "next": 26986}]}, {"message": 26986, "choices": [{"reply": 32409, "quest": 1847, "beforeObjective": 12212, "completes": 12212, "params": [[30, 12212]], "afterObjective": 12211, "gives": 18740}]}, {"message": 26987, "choices": [{"reply": 32413, "quest": 1847, "beforeObjective": 12215, "afterObjective": 12212, "criterion": "PO!18740&PO!18743", "buyPrice": 1000, "gives": 18740}]}, {"message": 26989, "choices": [{"reply": 32419, "quest": 1847, "beforeObjective": 12215, "completes": 12215, "params": [[30, 12215]], "afterObjective": 12214, "holds": 18743, "next": 26990, "showsNpc": 3771}]}, {"message": 26990, "choices": [{"reply": 32418}]}, {"message": 26993, "choices": [{"reply": 32423, "quest": 1847, "beforeObjective": 12217, "afterObjective": 12216, "next": 26994}]}, {"message": 26994, "choices": [{"reply": 32422, "quest": 1847, "beforeObjective": 12217, "completes": 12217, "params": [[30, 12217]], "afterObjective": 12216, "next": 26995, "alsoLeaves": [3771]}]}, {"message": 26995, "choices": []}], "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay."},
+    {"npc": 3771, "map": 179307522, "opening": 26991, "lines": [{"message": 26991, "choices": [{"reply": 32421, "quest": 1847, "beforeObjective": 12216, "afterObjective": 12215, "next": 26992}]}, {"message": 26992, "choices": [{"reply": 32420, "quest": 1847, "beforeObjective": 12216, "completes": 12216, "params": [[30, 12216]], "afterObjective": 12215}]}], "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay."},
+    {"npc": 3772, "map": 179307525, "opening": 26998, "lines": [{"message": 26998, "choices": [{"reply": 32428, "quest": 1847, "beforeObjective": 12245, "completes": 12245, "params": [[30, 12245]], "afterObjective": 12219}]}], "why": "Quest 1847 (A armes egales), native 3.6.10.10 dialogue, quest, item and recipe catalogue; gameplay reference https://www.dofuspourlesnoobs.com/a-armes-egales.html. NPC placement and exact interactive mapping inferred; requires native client replay."},
+    {"npc": 3779, "map": 179307010, "opening": 27030, "lines": [{"message": 27030, "choices": [{"reply": 32470, "startsQuest": 1848, "beforeQuest": 1848, "criterion": "Qa!1848&Qf!1848&PL>169", "params": [[34, 1848]]}, {"reply": 32470, "quest": 1848, "beforeObjective": 12220}]}, {"message": 27031, "choices": [{"reply": 32472, "startsQuest": 1848, "beforeQuest": 1848, "criterion": "Qa!1848&Qf!1848&PL>169", "params": [[34, 1848]]}, {"reply": 32472, "quest": 1848, "beforeObjective": 12220}, {"reply": 32471, "quest": 1848, "beforeObjective": 12220, "next": 27031}]}, {"message": 27033, "choices": [{"reply": 32474, "quest": 1848, "beforeObjective": 12221, "completes": 12221, "params": [[30, 12221]], "afterObjective": 12220}]}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required.", "openings": [{"quest": 1848, "pending": 12220, "message": 27031}, {"quest": 1848, "objective": 12220, "pending": 12221, "message": 27033}]},
+    {"npc": 3780, "map": 179307010, "opening": 27032, "lines": [{"message": 27032, "choices": [{"reply": 32473, "quest": 1848, "beforeObjective": 12220}]}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."},
+    {"npc": 3781, "map": 179307011, "opening": 27034, "lines": [{"message": 27034, "choices": [{"reply": 32480, "quest": 1848, "beforeObjective": 12222, "afterObjective": 12221, "holds": 18746, "next": 27036}, {"reply": 32489, "quest": 1848, "beforeObjective": 12227, "criterion": "Qo>12222&Qo>12223&Qo>12224&Qo>12225&Qo>12226&PO>18759,7&PO=18747&PO=18755&PO=18756&PO>18757,3", "next": 27047, "completes": 12231, "completesAll": [12227, 12228, 12229, 12230, 12231], "params": [[30, 12227], [30, 12228], [30, 12229], [30, 12230], [30, 12231]]}, {"reply": 32512, "quest": 1848, "beforeObjective": 12236, "afterObjective": 12235, "criterion": "PO=18761&PO>18760,3", "completes": 12237, "completesAll": [12236, 12237], "params": [[30, 12236], [30, 12237]], "next": 27059}, {"reply": 32530, "quest": 1848, "beforeObjective": 12241, "afterObjective": 12240, "next": 27074}, {"reply": 32475, "next": 27035}]}, {"message": 27035, "choices": [{"reply": 32480, "quest": 1848, "beforeObjective": 12222, "afterObjective": 12221, "holds": 18746, "next": 27036}]}, {"message": 27036, "choices": [{"reply": 32479, "quest": 1848, "beforeObjective": 12222, "afterObjective": 12221, "holds": 18746, "next": 27037}]}, {"message": 27037, "choices": [{"reply": 32478, "quest": 1848, "beforeObjective": 12222, "next": 27038}]}, {"message": 27038, "choices": [{"reply": 32477, "quest": 1848, "beforeObjective": 12222, "next": 27039}]}, {"message": 27039, "choices": [{"reply": 32476, "quest": 1848, "beforeObjective": 12222, "completes": 12222, "params": [[30, 12222]], "afterObjective": 12221, "takes": 18746}]}, {"message": 27047, "choices": [{"reply": 32488, "quest": 1848, "beforeObjective": 12232, "next": 27048}]}, {"message": 27048, "choices": [{"reply": 32487}]}, {"message": 27058, "choices": [{"reply": 32511, "quest": 1848, "beforeObjective": 12236, "next": 27059}]}, {"message": 27059, "choices": [{"reply": 32510, "quest": 1848, "beforeObjective": 12238, "afterObjective": 12237, "next": 27060}]}, {"message": 27060, "choices": [{"reply": 32509, "quest": 1848, "beforeObjective": 12238, "next": 27061}]}, {"message": 27061, "choices": [{"reply": 32508, "quest": 1848, "beforeObjective": 12238, "next": 27062}]}, {"message": 27062, "choices": [{"reply": 32507, "quest": 1848, "beforeObjective": 12238}]}, {"message": 27074, "choices": [{"reply": 32529, "quest": 1848, "beforeObjective": 12241, "next": 27075}]}, {"message": 27075, "choices": [{"reply": 32526, "quest": 1848, "beforeObjective": 12241, "completes": 12241, "params": [[30, 12241]], "afterObjective": 12240, "next": 27076}, {"reply": 32527, "quest": 1848, "beforeObjective": 12241, "completes": 12241, "params": [[30, 12241]], "afterObjective": 12240, "next": 27077}, {"reply": 32528, "quest": 1848, "beforeObjective": 12241, "completes": 12241, "params": [[30, 12241]], "afterObjective": 12240, "next": 27078}]}, {"message": 27076, "choices": []}, {"message": 27077, "choices": []}, {"message": 27078, "choices": []}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."},
+    {
+      "npc": 3782,
+      "map": 179306499,
+      "opening": 27040,
+      "lines": [
+        {
+          "message": 27040,
+          "choices": [
+            {
+              "reply": 32486,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "afterObjective": 12222,
+              "next": 27041
+            },
+            {
+              "reply": 32726,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "afterObjective": 12334,
+              "next": 27259
+            }
+          ]
+        },
+        {
+          "message": 27041,
+          "choices": [
+            {
+              "reply": 32485,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "next": 27042
+            }
+          ]
+        },
+        {
+          "message": 27042,
+          "choices": [
+            {
+              "reply": 32484,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "next": 27043
+            }
+          ]
+        },
+        {
+          "message": 27043,
+          "choices": [
+            {
+              "reply": 32483,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "next": 27044
+            }
+          ]
+        },
+        {
+          "message": 27044,
+          "choices": [
+            {
+              "reply": 32482,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "next": 27044
+            },
+            {
+              "reply": 32481,
+              "quest": 1848,
+              "beforeObjective": 12223,
+              "completes": 12223,
+              "params": [
+                [
+                  30,
+                  12223
+                ]
+              ],
+              "afterObjective": 12222,
+              "buyPrice": 20,
+              "gives": 18747,
+              "next": 27045
+            }
+          ]
+        },
+        {
+          "message": 27045,
+          "choices": []
+        },
+        {
+          "message": 27046,
+          "choices": []
+        },
+        {
+          "message": 27259,
+          "choices": [
+            {
+              "reply": 32725,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "completes": 12335,
+              "params": [
+                [
+                  30,
+                  12335
+                ]
+              ],
+              "afterObjective": 12334,
+              "afterElement": 509887,
+              "next": 27260
+            },
+            {
+              "reply": 32725,
+              "quest": 1849,
+              "beforeObjective": 12335,
+              "afterObjective": 12334,
+              "beforeElement": 509887,
+              "next": 27261
+            }
+          ]
+        },
+        {
+          "message": 27260,
+          "choices": []
+        },
+        {
+          "message": 27261,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."
+    },
+    {"npc": 3783, "map": 179307009, "opening": 27049, "lines": [{"message": 27049, "choices": [{"reply": 32490, "quest": 1848, "beforeObjective": 12233, "afterObjective": 12232, "criterion": "PO=18756"}]}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."},
+    {"npc": 3784, "map": 179307010, "opening": 27050, "lines": [{"message": 27050, "choices": [{"reply": 32491, "quest": 1848, "beforeObjective": 12235, "afterObjective": 12234, "criterion": "PO>18759,7&PO>18757,3&PO=18747&PO=18755"}, {"reply": 32492, "quest": 1848, "beforeObjective": 12235}]}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."},
+    {"npc": 3792, "map": 180093952, "opening": 27063, "lines": [{"message": 27063, "choices": [{"reply": 32523, "quest": 1848, "beforeObjective": 12240, "afterObjective": 12239, "next": 27065}, {"reply": 32513, "next": 27064}]}, {"message": 27064, "choices": [{"reply": 32523, "quest": 1848, "beforeObjective": 12240, "afterObjective": 12239, "next": 27065}]}, {"message": 27065, "choices": [{"reply": 32522, "quest": 1848, "beforeObjective": 12240, "next": 27066}]}, {"message": 27066, "choices": [{"reply": 32521, "quest": 1848, "beforeObjective": 12240, "next": 27067}]}, {"message": 27067, "choices": [{"reply": 32520, "quest": 1848, "beforeObjective": 12240, "next": 27068}]}, {"message": 27068, "choices": [{"reply": 32519, "quest": 1848, "beforeObjective": 12240, "next": 27069}]}, {"message": 27069, "choices": [{"reply": 32515, "quest": 1848, "beforeObjective": 12240, "completes": 12240, "params": [[30, 12240]], "afterObjective": 12239, "next": 27070}, {"reply": 32517, "quest": 1848, "beforeObjective": 12240, "completes": 12240, "params": [[30, 12240]], "afterObjective": 12239, "next": 27071}, {"reply": 32518, "quest": 1848, "beforeObjective": 12240, "completes": 12240, "params": [[30, 12240]], "afterObjective": 12239, "next": 57861}]}, {"message": 27070, "choices": [{"reply": 32514}]}, {"message": 27071, "choices": [{"reply": 32516}]}, {"message": 57861, "choices": [{"reply": 79073}]}], "why": "Quest 1848: native quest, NPC, monster and item catalogue; walkthrough https://www.dofuspourlesnoobs.com/nos-amies-les-betes.html. Dialogue links and placements inferred; native replay required."},
+    {"npc": 3826, "map": 179309058, "opening": 27251, "lines": [{"message": 27251, "choices": [{"reply": 32722, "beforeQuest": 1849, "criterion": "Qf=1848&PL>169", "next": 27252}, {"reply": 32728, "quest": 1849, "beforeObjective": 12337, "completes": 12337, "params": [[30, 12337]], "afterObjective": 12336, "next": 27264}, {"reply": 32748, "quest": 1849, "beforeObjective": 12340, "completes": 12340, "params": [[30, 12340]], "afterObjective": 12339, "gives": 18785, "next": 27277}, {"reply": 32748, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "PO!18785", "gives": 18785, "next": 27277}]}, {"message": 27252, "choices": [{"reply": 32721, "beforeQuest": 1849, "next": 27253}]}, {"message": 27253, "choices": [{"reply": 32720, "beforeQuest": 1849, "next": 27254}]}, {"message": 27254, "choices": [{"reply": 32719, "startsQuest": 1849, "beforeQuest": 1849, "criterion": "Qf=1848&PL>169", "params": [[34, 1849]]}]}, {"message": 27264, "choices": []}, {"message": 27277, "choices": [{"reply": 32747, "quest": 1849, "beforeObjective": 12341}]}, {"message": 27278, "choices": []}, {"message": 27290, "choices": [{"reply": 32763, "quest": 1849, "beforeObjective": 12343, "completes": 12343, "params": [[30, 12343]], "afterObjective": 12342, "holds": 18784}, {"reply": 32762}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown.", "openings": [{"quest": 1849, "objective": 12342, "pending": 12343, "message": 27290, "holds": 18784}]},
+    {"npc": 3827, "map": 179309058, "opening": 27255, "lines": [{"message": 27255, "choices": [{"reply": 32729, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH<8", "next": 27265}, {"reply": 32730, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>7&SH<16", "next": 27266}, {"reply": 32731, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>15", "next": 27267}, {"reply": 32749, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH<8", "next": 27279}, {"reply": 32750, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>7&SH<16", "next": 27280}, {"reply": 32751, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>15", "next": 27281}]}, {"message": 27265, "choices": []}, {"message": 27266, "choices": []}, {"message": 27267, "choices": []}, {"message": 27279, "choices": []}, {"message": 27280, "choices": []}, {"message": 27281, "choices": []}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {
+      "npc": 3822,
+      "map": 179438082,
+      "opening": 27224,
+      "lines": [
+        {
+          "message": 27224,
+          "choices": [
+            {
+              "reply": 32723,
+              "quest": 1849,
+              "beforeObjective": 12334,
+              "completes": 12334,
+              "params": [
+                [
+                  30,
+                  12334
+                ]
+              ],
+              "afterObjective": 12242,
+              "next": 27256,
+              "marks": -1849001
+            },
+            {
+              "reply": 32691,
+              "next": 27225
+            }
+          ]
+        },
+        {
+          "message": 27256,
+          "choices": []
+        },
+        {
+          "message": 27225,
+          "choices": [
+            {
+              "reply": 32690,
+              "quest": 1854,
+              "beforeObjective": 12296,
+              "completes": 12296,
+              "params": [
+                [
+                  30,
+                  12296
+                ]
+              ],
+              "afterObjective": 12295,
+              "gives": 18772
+            },
+            {
+              "reply": 32690
+            }
+          ]
+        }
+      ],
+      "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."
+    },
+    {"npc": 3830, "map": 179307523, "opening": 27268, "lines": [{"message": 27268, "choices": [{"reply": 32732, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>7&SH<16", "next": 27269}, {"reply": 32735, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH<8"}, {"reply": 32736, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>15"}]}, {"message": 27269, "choices": [{"reply": 32734, "quest": 1849, "beforeObjective": 12338, "next": 27270}]}, {"message": 27270, "choices": [{"reply": 32733, "quest": 1849, "beforeObjective": 12338, "completes": 12338, "params": [[30, 12338]], "afterObjective": 12337}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3831, "map": 179307011, "opening": 27271, "lines": [{"message": 27271, "choices": [{"reply": 32737, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>15", "next": 27272}, {"reply": 32738, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH<8"}, {"reply": 32741, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>7&SH<16"}]}, {"message": 27272, "choices": [{"reply": 32740, "quest": 1849, "beforeObjective": 12338, "next": 27273}]}, {"message": 27273, "choices": [{"reply": 32739, "quest": 1849, "beforeObjective": 12338, "completes": 12338, "params": [[30, 12338]], "afterObjective": 12337}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3832, "map": 179307012, "opening": 27274, "lines": [{"message": 27274, "choices": [{"reply": 32744, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH<8", "next": 27275}, {"reply": 32745, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>7&SH<16"}, {"reply": 32746, "quest": 1849, "beforeObjective": 12338, "afterObjective": 12337, "criterion": "SH>15"}]}, {"message": 27275, "choices": [{"reply": 32743, "quest": 1849, "beforeObjective": 12338, "next": 27276}]}, {"message": 27276, "choices": [{"reply": 32742, "quest": 1849, "beforeObjective": 12338, "completes": 12338, "params": [[30, 12338]], "afterObjective": 12337}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3829, "map": 179307013, "opening": 27282, "lines": [{"message": 27282, "choices": [{"reply": 32754, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH<8&PO=18785&PO=18786", "next": 27285}]}, {"message": 27285, "choices": [{"reply": 32755, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH<8&PO=18785&PO=18786", "takesAll": [18785, 18786], "completes": 12341, "params": [[30, 12341]]}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3829, "map": 179307524, "opening": 27282, "lines": [{"message": 27282, "choices": [{"reply": 32757, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>7&SH<16&PO=18785&PO=18787", "next": 27287}]}, {"message": 27287, "choices": [{"reply": 32758, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>7&SH<16&PO=18785&PO=18787", "takesAll": [18785, 18787], "completes": 12341, "params": [[30, 12341]]}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3829, "map": 179307525, "opening": 27282, "lines": [{"message": 27282, "choices": [{"reply": 32760, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>15&PO=18785&PO=18788", "next": 27288}]}, {"message": 27288, "choices": [{"reply": 32759, "quest": 1849, "beforeObjective": 12341, "afterObjective": 12340, "criterion": "SH>15&PO=18785&PO=18788", "takesAll": [18785, 18788], "completes": 12341, "params": [[30, 12341]]}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3828, "map": 179308035, "opening": 27289, "lines": [{"message": 27289, "choices": [{"reply": 32761, "quest": 1849, "beforeObjective": 12342, "completes": 12342, "params": [[30, 12342]], "afterObjective": 12341, "gives": 18784}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3828, "map": 179308547, "opening": 27289, "lines": [{"message": 27289, "choices": [{"reply": 32761, "quest": 1849, "beforeObjective": 12342, "completes": 12342, "params": [[30, 12342]], "afterObjective": 12341, "gives": 18784}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3828, "map": 179308546, "opening": 27289, "lines": [{"message": 27289, "choices": [{"reply": 32761, "quest": 1849, "beforeObjective": 12342, "completes": 12342, "params": [[30, 12342]], "afterObjective": 12341, "gives": 18784}]}], "why": "Quest 1849: native NPC, quest, item, monster and interactive catalogue; route reference https://www.dofuspourlesnoobs.com/il-a-fui-il-a-tout-compris.html. Eight-hour rotation windows inferred; exact official schedule unknown."},
+    {"npc": 3810, "map": 179309059, "opening": 27216, "lines": [{"message": 27216, "choices": [{"reply": 32681, "quest": 1854, "beforeObjective": 12287, "completes": 12287, "params": [[30, 12287]], "afterObjective": 12286, "next": 27217}]}, {"message": 27217, "choices": [{"reply": 32679, "quest": 1854, "beforeObjective": 12288, "afterObjective": 12287}, {"reply": 32680, "quest": 1854, "beforeObjective": 12288}]}], "why": "Quest 1854 native quest, NPC, monster, item and map catalogue; walkthrough https://www.dofuspourlesnoobs.com/la-valse-des-manuels.html. Exact pursuit timeout not published; two minutes inferred.", "openings": [{"quest": 1854, "objective": 12287, "pending": 12288, "message": 27217}]},
+    {"npc": 3821, "map": 179572736, "opening": 27222, "lines": [{"message": 27222, "choices": [{"reply": 32686, "quest": 1854, "beforeObjective": 12291, "completes": 12291, "params": [[30, 12291]], "afterObjective": 12290}]}], "why": "Quest 1854 native quest, NPC, monster, item and map catalogue; walkthrough https://www.dofuspourlesnoobs.com/la-valse-des-manuels.html. Exact pursuit timeout not published; two minutes inferred."},
+    {"npc": 3748, "map": 179573760, "opening": 26896, "lines": [{"message": 26896, "choices": [{"reply": 32689, "quest": 1854, "beforeObjective": 12294, "afterObjective": 12293, "next": 27223}, {"reply": 32336, "next": 26897}, {"reply": 32335}]}, {"message": 26897, "choices": [{"reply": 32335}]}, {"message": 27223, "choices": [{"reply": 32687, "quest": 1854, "beforeObjective": 12294, "completes": 12294, "params": [[30, 12294]], "afterObjective": 12293}, {"reply": 32688, "quest": 1854, "beforeObjective": 12294}]}], "why": "Quest 1854 native quest, NPC, monster, item and map catalogue; walkthrough https://www.dofuspourlesnoobs.com/la-valse-des-manuels.html. Exact pursuit timeout not published; two minutes inferred."},
+    {"npc": 3823, "map": 179438083, "opening": 27226, "lines": [{"message": 27226, "choices": [{"reply": 32693, "quest": 1854, "beforeObjective": 12297, "afterObjective": 12296, "criterion": "DM<2,18772", "next": 27227}]}, {"message": 27227, "choices": [{"reply": 32692, "quest": 1854, "beforeObjective": 12297, "completes": 12297, "params": [[30, 12297]], "afterObjective": 12296, "criterion": "DM<2,18772", "gives": 18773}]}], "why": "Quest 1854 native quest, NPC, monster, item and map catalogue; walkthrough https://www.dofuspourlesnoobs.com/la-valse-des-manuels.html. Exact pursuit timeout not published; two minutes inferred."},
+    {"npc": 3793, "map": 179308033, "opening": 27079, "lines": [{"message": 27079, "choices": [{"reply": 32532, "beforeQuest": 1850, "criterion": "Qa!1850&Qf!1850&PL>169", "next": 27080}]}, {"message": 27080, "choices": [{"reply": 32531, "beforeQuest": 1850, "startsQuest": 1850, "criterion": "Qa!1850&Qf!1850&PL>169", "gives": 18748, "params": [[34, 1850]]}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html; initial investigation, WIP."},
+    {"npc": 3794, "map": 179308546, "opening": 27081, "lines": [{"message": 27081, "choices": [{"reply": 32583, "quest": 1850, "beforeObjective": 12311, "afterObjective": 12310, "holds": 18769, "next": 27126}, {"reply": 32606, "quest": 1850, "beforeObjective": 12321, "afterObjective": 12320, "holds": 18751, "next": 27151}, {"reply": 32542, "quest": 1850, "beforeObjective": 12300, "afterObjective": 12243, "holds": 18748, "next": 27083}, {"reply": 32569, "quest": 1850, "beforeObjective": 12303, "afterObjective": 12302, "next": 27111}, {"reply": 32533, "next": 27082}]}, {"message": 27082, "choices": [{"reply": 32542, "quest": 1850, "beforeObjective": 12300, "afterObjective": 12243, "holds": 18748, "next": 27083}]}, {"message": 27083, "choices": [{"reply": 32541, "quest": 1850, "beforeObjective": 12300, "next": 27084}]}, {"message": 27084, "choices": [{"reply": 32540, "quest": 1850, "beforeObjective": 12300, "next": 27085}]}, {"message": 27085, "choices": [{"reply": 32539, "quest": 1850, "beforeObjective": 12300, "next": 27086}]}, {"message": 27086, "choices": [{"reply": 32538, "quest": 1850, "beforeObjective": 12300, "next": 27087}]}, {"message": 27087, "choices": [{"reply": 32537, "quest": 1850, "beforeObjective": 12300, "next": 27088}]}, {"message": 27088, "choices": [{"reply": 32536, "quest": 1850, "beforeObjective": 12300, "next": 27089}]}, {"message": 27089, "choices": [{"reply": 32535, "quest": 1850, "beforeObjective": 12300, "next": 27090}]}, {"message": 27090, "choices": [{"reply": 32534, "quest": 1850, "beforeObjective": 12300, "completes": 12300, "params": [[30, 12300]], "afterObjective": 12243, "holds": 18748}, {"reply": 32545, "quest": 1850, "beforeObjective": 12300, "next": 27091}]}, {"message": 27091, "choices": [{"reply": 32544, "quest": 1850, "beforeObjective": 12300, "next": 27092}]}, {"message": 27092, "choices": [{"reply": 32543, "quest": 1850, "beforeObjective": 12300, "completes": 12300, "params": [[30, 12300]], "afterObjective": 12243, "holds": 18748}]}, {"message": 27111, "choices": [{"reply": 32568, "quest": 1850, "beforeObjective": 12303, "next": 27112}]}, {"message": 27112, "choices": [{"reply": 32567, "quest": 1850, "beforeObjective": 12303, "next": 27113}]}, {"message": 27113, "choices": [{"reply": 32566, "quest": 1850, "beforeObjective": 12303, "next": 27114}]}, {"message": 27114, "choices": [{"reply": 32565, "quest": 1850, "beforeObjective": 12303, "next": 27115}]}, {"message": 27115, "choices": [{"reply": 32564, "quest": 1850, "beforeObjective": 12303, "completes": 12303, "params": [[30, 12303]], "afterObjective": 12302}]}, {"message": 27126, "choices": [{"reply": 32582, "quest": 1850, "beforeObjective": 12311, "next": 27127}]}, {"message": 27127, "choices": [{"reply": 32581, "quest": 1850, "beforeObjective": 12311, "completes": 12311, "params": [[30, 12311]], "afterObjective": 12310, "holds": 18769}]}, {"message": 27151, "choices": [{"reply": 32605, "quest": 1850, "beforeObjective": 12321, "completes": 12321, "params": [[30, 12321]], "afterObjective": 12320, "holds": 18751, "next": 27152}]}, {"message": 27152, "choices": []}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html; initial investigation, WIP."},
+    {"npc": 3795, "map": 179307521, "opening": 27093, "lines": [{"message": 27093, "choices": [{"reply": 32555, "quest": 1850, "beforeObjective": 12301, "afterObjective": 12300, "next": 27094}]}, {"message": 27094, "choices": [{"reply": 32554, "quest": 1850, "beforeObjective": 12301, "next": 27095}]}, {"message": 27095, "choices": [{"reply": 32553, "quest": 1850, "beforeObjective": 12301, "next": 27096}]}, {"message": 27096, "choices": [{"reply": 32552, "quest": 1850, "beforeObjective": 12301, "next": 27097}]}, {"message": 27097, "choices": [{"reply": 32551, "quest": 1850, "beforeObjective": 12301, "next": 27098}]}, {"message": 27098, "choices": [{"reply": 32550, "quest": 1850, "beforeObjective": 12301, "next": 27099}]}, {"message": 27099, "choices": [{"reply": 32549, "quest": 1850, "beforeObjective": 12301, "next": 27100}]}, {"message": 27100, "choices": [{"reply": 32548, "quest": 1850, "beforeObjective": 12301, "next": 27101}]}, {"message": 27101, "choices": [{"reply": 32547, "quest": 1850, "beforeObjective": 12301, "next": 27102}]}, {"message": 27102, "choices": [{"reply": 32546, "quest": 1850, "beforeObjective": 12301, "completes": 12301, "params": [[30, 12301]], "afterObjective": 12300}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html; initial investigation, WIP."},
+    {"npc": 3796, "map": 179306496, "opening": 27103, "lines": [{"message": 27103, "choices": [{"reply": 32563, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27104}]}, {"message": 27104, "choices": [{"reply": 32562, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27105}]}, {"message": 27105, "choices": [{"reply": 32561, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27106}]}, {"message": 27106, "choices": [{"reply": 32560, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27107}]}, {"message": 27107, "choices": [{"reply": 32559, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27108}]}, {"message": 27108, "choices": [{"reply": 32558, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27109}]}, {"message": 27109, "choices": [{"reply": 32557, "quest": 1850, "beforeObjective": 12302, "afterObjective": 12301, "next": 27110}]}, {"message": 27110, "choices": [{"reply": 32556, "quest": 1850, "beforeObjective": 12302, "completes": 12302, "params": [[30, 12302]], "afterObjective": 12301}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html; initial investigation, WIP."},
+    {"npc": 3797, "map": 179308036, "opening": 27116, "lines": [{"message": 27116, "choices": [{"reply": 32580, "quest": 1850, "beforeObjective": 12308, "afterObjective": 12307, "criterion": "PO>18768,3&PO>18766,9&PO>18767,4", "next": 27122}, {"reply": 32575, "quest": 1850, "beforeObjective": 12304, "afterObjective": 12303, "next": 27117}]}, {"message": 27117, "choices": [{"reply": 32574, "quest": 1850, "beforeObjective": 12304, "next": 27118}]}, {"message": 27118, "choices": [{"reply": 32573, "quest": 1850, "beforeObjective": 12304, "next": 27119}]}, {"message": 27119, "choices": [{"reply": 32572, "quest": 1850, "beforeObjective": 12304, "next": 27120}]}, {"message": 27120, "choices": [{"reply": 32571, "quest": 1850, "beforeObjective": 12304, "next": 27121}]}, {"message": 27121, "choices": [{"reply": 32570, "quest": 1850, "beforeObjective": 12304, "completes": 12304, "params": [[30, 12304]], "afterObjective": 12303}]}, {"message": 27122, "choices": [{"reply": 32579, "quest": 1850, "beforeObjective": 12308, "criterion": "PO>18768,3&PO>18766,9&PO>18767,4", "next": 27123}]}, {"message": 27123, "choices": [{"reply": 32578, "quest": 1850, "beforeObjective": 12308, "criterion": "PO>18768,3&PO>18766,9&PO>18767,4", "next": 27124}]}, {"message": 27124, "choices": [{"reply": 32577, "quest": 1850, "beforeObjective": 12308, "criterion": "PO>18768,3&PO>18766,9&PO>18767,4", "next": 27125}]}, {"message": 27125, "choices": [{"reply": 32576, "quest": 1850, "beforeObjective": 12308, "criterion": "PO>18768,3&PO>18766,9&PO>18767,4", "completes": 12310, "completesAll": [12308, 12309, 12310], "params": [[30, 12308], [30, 12309], [30, 12310]], "gives": 18769}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html; initial investigation, WIP."},
+    {"npc": 3824, "map": 179307009, "opening": 27234, "lines": [{"message": 27234, "choices": [{"reply": 32703, "quest": 1850, "beforeObjective": 12305, "completes": 12305, "params": [[30, 12305]], "afterObjective": 12304}, {"reply": 32703, "quest": 1850, "beforeObjective": 12306, "afterObjective": 12305}, {"reply": 32704}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html. Inferred dialogue links and placements."},
+    {"npc": 3799, "map": 179308034, "opening": 27128, "lines": [{"message": 27128, "choices": [{"reply": 32590, "quest": 1850, "beforeObjective": 12313, "afterObjective": 12312, "next": 27129}]}, {"message": 27129, "choices": [{"reply": 32589, "quest": 1850, "beforeObjective": 12313, "next": 27130}]}, {"message": 27130, "choices": [{"reply": 32588, "quest": 1850, "beforeObjective": 12313, "next": 27131}]}, {"message": 27131, "choices": [{"reply": 32587, "quest": 1850, "beforeObjective": 12313, "next": 27132}]}, {"message": 27132, "choices": [{"reply": 32586, "quest": 1850, "beforeObjective": 12313, "next": 27133}]}, {"message": 27133, "choices": [{"reply": 32585, "quest": 1850, "beforeObjective": 12313, "next": 27134}]}, {"message": 27134, "choices": [{"reply": 32584, "quest": 1850, "beforeObjective": 12313, "completes": 12313, "params": [[30, 12313]], "afterObjective": 12312, "next": 27135}]}, {"message": 27135, "choices": []}, {"message": 27136, "choices": [{"reply": 32594, "quest": 1850, "beforeObjective": 12314, "afterObjective": 12313, "next": 27137}]}, {"message": 27137, "choices": [{"reply": 32593, "quest": 1850, "beforeObjective": 12314, "next": 27138}]}, {"message": 27138, "choices": [{"reply": 32592, "quest": 1850, "beforeObjective": 12314, "next": 27138}, {"reply": 32591, "quest": 1850, "beforeObjective": 12314, "completes": 12314, "params": [[30, 12314]], "afterObjective": 12313}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html. Inferred dialogue links and placements.", "openings": [{"quest": 1850, "objective": 12313, "pending": 12314, "message": 27136}]},
+    {"npc": 3800, "map": 179309057, "opening": 27139, "lines": [{"message": 27139, "choices": [{"reply": 32598, "quest": 1850, "beforeObjective": 12317, "afterObjective": 12316, "next": 27140}]}, {"message": 27140, "choices": [{"reply": 32597, "quest": 1850, "beforeObjective": 12317, "next": 27141}]}, {"message": 27141, "choices": [{"reply": 32596, "quest": 1850, "beforeObjective": 12317, "next": 27142}]}, {"message": 27142, "choices": [{"reply": 32595, "quest": 1850, "beforeObjective": 12317, "completes": 12317, "params": [[30, 12317]], "afterObjective": 12316, "next": 27143}]}, {"message": 27143, "choices": []}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html. Inferred dialogue links and placements."},
+    {"npc": 3801, "map": 180094976, "opening": 27144, "lines": [{"message": 27144, "choices": [{"reply": 32601, "quest": 1850, "beforeObjective": 12319, "afterObjective": 12318, "criterion": "Ps=0", "next": 27145}, {"reply": 32604, "quest": 1850, "beforeObjective": 12319, "afterObjective": 12318, "criterion": "Ps=1", "next": 27146}, {"reply": 32601, "quest": 1850, "beforeObjective": 12320, "afterObjective": 12319, "criterion": "Ps=0", "next": 27145}, {"reply": 32604, "quest": 1850, "beforeObjective": 12320, "afterObjective": 12319, "criterion": "Ps=1", "next": 27146}]}, {"message": 27145, "choices": [{"reply": 32599, "quest": 1850, "beforeObjective": 12319, "completes": 12319, "params": [[30, 12319]], "afterObjective": 12318}, {"reply": 32599, "quest": 1850, "beforeObjective": 12320, "afterObjective": 12319}, {"reply": 32600, "quest": 1850, "beforeObjective": 12319}, {"reply": 32600, "quest": 1850, "beforeObjective": 12320}]}, {"message": 27146, "choices": [{"reply": 32602, "quest": 1850, "beforeObjective": 12319, "completes": 12319, "params": [[30, 12319]], "afterObjective": 12318}, {"reply": 32602, "quest": 1850, "beforeObjective": 12320, "afterObjective": 12319}, {"reply": 32603, "quest": 1850, "beforeObjective": 12319}, {"reply": 32603, "quest": 1850, "beforeObjective": 12320}]}], "why": "Quest 1850 native catalogue and walkthrough https://www.dofuspourlesnoobs.com/shyriiwook.html. Inferred dialogue links and placements."},
+    {"npc": 3775, "map": 212730374, "opening": 27023, "lines": [{"message": 27023, "choices": []}], "why": "Quest 1846 (Frais de porc inclus): native catalogue and walkthrough https://www.dofuspourlesnoobs.com/frais-de-porc-inclus.html. Conditional actor cells and dialogue edges inferred; native replay required."},
+    {"npc": 3776, "map": 212730374, "opening": 27024, "lines": [{"message": 27024, "choices": [{"reply": 32460, "quest": 1846, "beforeObjective": 12265, "completes": 12265, "params": [[30, 12265]], "afterObjective": 12264}]}], "why": "Quest 1846 (Frais de porc inclus): native catalogue and walkthrough https://www.dofuspourlesnoobs.com/frais-de-porc-inclus.html. Conditional actor cells and dialogue edges inferred; native replay required."},
+    {"npc": 3777, "map": 212730374, "opening": 27025, "lines": [{"message": 27025, "choices": [{"reply": 32461, "quest": 1846, "beforeObjective": 12266, "afterObjective": 12265}, {"reply": 32462, "quest": 1846, "beforeObjective": 12266, "afterObjective": 12265}]}], "why": "Quest 1846 (Frais de porc inclus): native catalogue and walkthrough https://www.dofuspourlesnoobs.com/frais-de-porc-inclus.html. Conditional actor cells and dialogue edges inferred; native replay required."},
+    {"npc": 3778, "map": 212730374, "opening": 27026, "lines": [{"message": 27026, "choices": [{"reply": 32463, "quest": 1846, "beforeObjective": 12266, "afterObjective": 12265}, {"reply": 32464, "quest": 1846, "beforeObjective": 12266, "afterObjective": 12265}]}], "why": "Quest 1846 (Frais de porc inclus): native catalogue and walkthrough https://www.dofuspourlesnoobs.com/frais-de-porc-inclus.html. Conditional actor cells and dialogue edges inferred; native replay required."},
     {
       "npc": 3092,
       "map": 163317762,
