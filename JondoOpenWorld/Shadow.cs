@@ -175,16 +175,20 @@ namespace JondoOpenWorld
         /// When the client unloads a map it destroys every decor mesh and merged texture made for that map, a
         /// copy's as well as its own. The shadow's are refused to it: the mod destroys them when it drops the map.
         /// </summary>
+        // Patching Destroy took ~70 ms: done at start (UpdateBody), not on the first walk into another map.
+        private static void GuardShadowDestroy()
+        {
+            if (_destroyGuarded) return;
+            _destroyGuarded = true;
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(GuardDestroy)));
+            foreach (var m in typeof(UnityEngine.Object).GetMethods().Where(m => m.Name == "Destroy" || m.Name == "DestroyImmediate"))
+                try { _harmony.Patch(m, prefix: prefix); } catch (Exception ex) { LastShadowError = "guard: " + ex.Message; }
+        }
+
         private static void ShieldMeshes(MapRenderer r)
         {
             if (!_shieldDestroy) return;
-            if (!_destroyGuarded)
-            {
-                _destroyGuarded = true;
-                var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(GuardDestroy)));
-                foreach (var m in typeof(UnityEngine.Object).GetMethods().Where(m => m.Name == "Destroy" || m.Name == "DestroyImmediate"))
-                    try { _harmony.Patch(m, prefix: prefix); } catch (Exception ex) { LastShadowError = "guard: " + ex.Message; }
-            }
+            GuardShadowDestroy();
             foreach (var g in new[] { r.dfkh, r.dfkn })
             {
                 if (g == null) continue;

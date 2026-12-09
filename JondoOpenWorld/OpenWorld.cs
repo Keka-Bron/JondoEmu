@@ -164,6 +164,7 @@ namespace JondoOpenWorld
             if (!_bundlePatched) PatchBundles();
             if (_keepCentreParticles && !_particlesGuarded) GuardParticles();
             if (!_globalsGuarded) GuardGlobals();
+            if (_shieldDestroy && !_destroyGuarded) GuardShadowDestroy();
             if (_mode != 0 && !_sentryClosed) QuietErrorReporter();
             if (_allocTrack) AllocMark("game.frame");
             TraceCameraEarly();
