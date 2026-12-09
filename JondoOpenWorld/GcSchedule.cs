@@ -17,8 +17,10 @@ namespace JondoOpenWorld
     public partial class OpenWorldMod
     {
         internal static bool _gcSchedule = true;
-        internal static long _gcCapMb = 512;            // collect anyway past this much new garbage (~25 s of walking)
-        internal static long _gcIdleMinMb = 128;        // standing still: collect once there is this much (idle garbage is ~5 MB/s)
+        // A collection stops the frame for about the same time however much garbage it frees (the heap's live part
+        // is what it walks): fewer, larger ones. Walking makes 100-250 MB a map step, so 128 MB had one at every stop.
+        internal static long _gcCapMb = 768;            // collect anyway past this much new garbage (~40 s of walking)
+        internal static long _gcIdleMinMb = 384;        // standing still: collect once there is this much
         internal static float _gcIdleSeconds = 0.5f;
         private static bool _gcManual;
         private static int _gcErrors;
