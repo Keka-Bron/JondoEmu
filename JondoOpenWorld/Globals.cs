@@ -31,6 +31,7 @@ namespace JondoOpenWorld
             if (BackgroundLog.Count < 60) BackgroundLog.Add($"t{_frame} {__0} by {who}{(refuse ? " refused" : "")}");
             if (refuse) BackgroundsKept++;
             else NoteMainBackground(__0);
+            if (!refuse && HoldVoidColour(__0)) return false;
             return !refuse;
         }
 

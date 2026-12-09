@@ -830,6 +830,11 @@ namespace JondoOpenWorld
                 case "at":
                     PiecesAt(a, sb);
                     break;
+                case "probechange":
+                    _probeScreen = new Vector2(float.Parse(a[1]), float.Parse(a[2]));
+                    _probeFrames = new[] { _frame + 1 };     // and a first look now
+                    sb.AppendLine("probe at the next centre change");
+                    break;
                 case "sig":
                 {
                     // sig <Type> [method...]: the signatures of a client type's methods

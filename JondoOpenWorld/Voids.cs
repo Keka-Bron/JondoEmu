@@ -36,14 +36,32 @@ namespace JondoOpenWorld
             _mainBackground = c; _mainBackgroundFrame = _frame;
         }
 
+        // Walking onto the next map, its load set its own black, and the void between the maps went black until
+        // the next pass worked out the new map's picture colour (a dozen frames of black sky round Pandala's
+        // islands). The colour shown is kept until then when the player walks to an outdoor neighbour.
+        private static bool _voidHeld;
+        private static bool HoldVoidColour(Color c)
+        {
+            if (_settingVoid || !_voidFill || _mode == 0 || _voidFor == 0 || c.r + c.g + c.b > 0.06f) return false;
+            if (_hopTo == 0 || !ByMap.ContainsKey(_hopTo) || !IsOutdoor(_hopTo) || IsInstanceMap(_hopTo)) return false;
+            _voidHeld = true;
+            return true;
+        }
+
         private static void VoidTick()
         {
-            if (!_voidFill || _mode == 0 || _frame % 15 != 0) return;
+            if (!_voidFill || _mode == 0 || (_frame % 15 != 0 && !_voidHeld)) return;
             var main = Main();
             if (main == null) return;
             long id = main.dfkf;
             if (_mainBackground.r + _mainBackground.g + _mainBackground.b > 0.06f) { VoidNote = "the map's own colour"; return; }
-            if (_voidCandidateMap != id || !Alive(_voidTexture)) { VoidNote = "no backdrop"; return; }
+            if (_voidCandidateMap != id || !Alive(_voidTexture))
+            {
+                VoidNote = "no backdrop";
+                // The new map has no picture to take a colour from: its own black after all, a second on.
+                if (_voidHeld && _frame - _mainBackgroundFrame > 60) ReleaseVoid();
+                return;
+            }
             if (_voidFor == id && _voidForFrame == _mainBackgroundFrame && _voidTex == _voidTexture.Pointer) return;
             var camGo = GameObject.Find("MainRenderCamera(Clone)");
             var cam = camGo != null ? camGo.GetComponent<Camera>() : null;
@@ -56,8 +74,19 @@ namespace JondoOpenWorld
                 try { cam.backgroundColor = mean.Value; } finally { _settingVoid = false; }
                 VoidNote = $"map {id}: {_voidTexture.name} mean {mean.Value}";
             }
-            _voidFor = id; _voidForFrame = _mainBackgroundFrame; _voidTex = _voidTexture.Pointer;
+            _voidFor = id; _voidForFrame = _mainBackgroundFrame; _voidTex = _voidTexture.Pointer; _voidHeld = false;
             Spend("late.void", t0);
+        }
+
+        private static void ReleaseVoid()
+        {
+            _voidHeld = false;
+            var camGo = GameObject.Find("MainRenderCamera(Clone)");
+            var cam = camGo != null ? camGo.GetComponent<Camera>() : null;
+            if (cam == null) return;
+            _settingVoid = true;
+            try { cam.backgroundColor = _mainBackground; } finally { _settingVoid = false; }
+            _voidFor = 0;
         }
 
         /// <summary>The mean colour of a texture's region (u0 + s*du + t*dv), weighted by alpha.</summary>

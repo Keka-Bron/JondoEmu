@@ -232,60 +232,207 @@ namespace JondoOpenWorld
         private static bool _ghostLeft;
         private static readonly List<UnityEngine.Object> GhostAssets = new List<UnityEngine.Object>();
         private static readonly List<Material> GhostOwn = new List<Material>();
+        private static readonly List<Mesh> GhostOwnMeshes = new List<Mesh>();
         public static int GhostsMade;
 
         private static void MakeGhost(long id)
         {
-            DropGhost();
+            DropGhost(_cacheFor == id);
+            if (_cacheFor != id) { FreeGhostCache(); _cacheFor = id; }
             var main = Main();
             if (main == null || main.dfkf != id || !_shieldDestroy) return;
+            long t0 = Clock();
             ShieldMeshes(main);
             var root = new GameObject("openworld_ghost_" + id);
-            foreach (var g in new[] { main.dfkh, main.dfkn })
+            var layers = new HashSet<IntPtr>();
+            int cropsTaken = 0, backdropsTaken = 0, seenTwice = 0, hidden = 0, noMesh = 0;
+            // The two roots are often one and the same object: its pieces were copied twice and drawn twice.
+            var roots = new[] { main.dfkh, main.dfkn };
+            for (int gi = 0; gi < roots.Length; gi++)
             {
-                if (g == null) continue;
+                var g = roots[gi];
+                if (g == null || (gi == 1 && roots[0] != null && roots[0].Pointer == g.Pointer)) continue;
                 foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(false))
                 {
-                    if (!EnabledOf(mr)) continue;
+                    if (!layers.Add(mr.Pointer)) { seenTwice++; continue; }
+                    if (!EnabledOf(mr) || mr.forceRenderingOff) { hidden++; continue; }      // what the mod hid stays hidden
                     var mf = mr.GetComponent<MeshFilter>();
-                    if (mf == null || mf.sharedMesh == null) continue;
+                    if (mf == null || mf.sharedMesh == null) { noMesh++; continue; }
                     var go = new GameObject(mr.gameObject.name) { layer = mr.gameObject.layer };
                     go.transform.SetParent(root.transform, false);
                     var t = mr.transform;
                     go.transform.position = t.position; go.transform.rotation = t.rotation; go.transform.localScale = t.lossyScale;
                     go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                     var r = go.AddComponent<MeshRenderer>();
-                    // The ground's materials draw only where the map's stencil number is, and the map's stencil
-                    // goes with it: the ghost draws through copies that do not test it (destroyed with the ghost).
                     var mats = mr.sharedMaterials;
-                    for (int k = 0; k < mats.Length; k++)
-                    {
-                        var m = mats[k];
-                        if (m == null || !StencilTouched.ContainsKey(m.Pointer)) continue;
-                        var free = new Material(m);
-                        free.SetFloat("_StencilComp", CompAlways);
-                        GhostOwn.Add(free);
-                        mats[k] = free;
-                    }
+                    for (int k = 0; k < mats.Length; k++) mats[k] = GhostMaterial(mats[k]);
                     r.sharedMaterials = mats;
                     r.sortingLayerID = mr.sortingLayerID; r.sortingOrder = mr.sortingOrder;
+                    // The client fades what the player walks behind (a roof, a tent) through the renderer's own
+                    // properties: the ghost's piece fades as the map's did.
+                    if (mr.HasPropertyBlock()) { var block = new MaterialPropertyBlock(); mr.GetPropertyBlock(block); r.SetPropertyBlock(block); }
                     r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
                     GhostAssets.Add(mf.sharedMesh);
                     foreach (var m in mr.sharedMaterials) if (m != null) GhostAssets.Add(m);
                 }
             }
+            // The pieces of its layers the culls copied out (a layer cut at a map's edge, a tall building kept
+            // whole) go with the layers too: the ghost takes them over as they are.
+            for (int k = Crops.Count - 1; k >= 0; k--)
+            {
+                var c = Crops[k];
+                if (c.Layer == null || !layers.Contains(c.Layer.Pointer) || !Alive(c.Go)) continue;
+                c.Go.transform.SetParent(root.transform, true);
+                var cm = c.Rend.sharedMaterials;
+                for (int i = 0; i < cm.Length; i++) cm[i] = GhostMaterial(cm[i]);
+                c.Rend.sharedMaterials = cm;
+                if (c.Mesh != null && Alive(c.Mesh)) GhostOwnMeshes.Add(c.Mesh);
+                Crops.RemoveAt(k);
+                cropsTaken++;
+            }
+            // The map's backdrops (its ground drawn on past its edges, where no map is) go with its layers: the
+            // ghost takes them over, and the next cull makes new ones for the maps around the new centre.
+            for (int k = Backdrops.Count - 1; k >= 0; k--)
+            {
+                var bd = Backdrops[k];
+                if (bd.Map != id || !Alive(bd.Go)) continue;
+                bd.GoT.SetParent(root.transform, true);
+                var bm = bd.Rend.sharedMaterials;
+                for (int i = 0; i < bm.Length; i++) bm[i] = GhostMaterial(bm[i]);
+                bd.Rend.sharedMaterials = bm;
+                if (Alive(bd.Mesh)) GhostOwnMeshes.Add(bd.Mesh);
+                Backdrops.RemoveAt(k);
+                backdropsTaken++;
+            }
+            // The map's stencil quads (its rectangle and the empty squares round it) go to the ghost too, under a
+            // number of its own and drawn after every map's: the next cull gave the empty squares to a neighbour,
+            // whose dark margin drew there over the ghost. The ghost's ground tests that number; its decor does not.
+            int ghostClipped = 0; string writerNote = StencilWriters.ContainsKey(id) ? (StencilRefOf.ContainsKey(id) ? "writer" : "writer, no ref") : "no writer";
+            if (StencilWriters.TryGetValue(id, out var gw) && Alive(gw.Go) && StencilRefOf.TryGetValue(id, out int oldRef))
+            {
+                StencilWriters.Remove(id); StencilRefOf.Remove(id);
+                _ghostWriter = gw;
+                gw.Mat.SetFloat("_StencilRef", GhostStencilRef); gw.FeatherMat.SetFloat("_StencilRef", GhostStencilRef); gw.Ref = GhostStencilRef;
+                foreach (var part in new[] { gw.Go, gw.CornerGo, gw.FeatherGo })
+                {
+                    if (!Alive(part)) continue;
+                    part.transform.SetParent(root.transform, true);
+                    var pr = part.GetComponent<MeshRenderer>();
+                    if (pr != null) pr.sortingOrder = short.MinValue + 3;
+                }
+                foreach (var (ptr, orig) in GhostMatsOrig)
+                {
+                    if (orig == null || !GhostMats.TryGetValue(ptr, out var copy) || copy == null || !orig.HasProperty("_StencilRef")) continue;
+                    if ((int)orig.GetFloat("_StencilComp") == CompEqual && (int)orig.GetFloat("_StencilRef") == oldRef)
+                    { copy.SetFloat("_StencilRef", GhostStencilRef); copy.SetFloat("_StencilComp", CompEqual); ghostClipped++; }
+                }
+            }
             _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0;
             GhostsMade++;
-            if (_trace) TraceMain($"ghost of {id}: {root.transform.childCount} layers");
+            Spend("ghost", t0);
+            if (_trace) TraceMain($"ghost of {id}: {root.transform.childCount} layers, {GhostTextures.Count} textures copied, {cropsTaken} crops, {backdropsTaken} backdrops (of {Backdrops.Count + backdropsTaken}: {string.Join(",", Backdrops.Select(b => b.Map).Distinct())}); {writerNote}, {ghostClipped} clipped; skipped {seenTwice} twice {hidden} hidden {noMesh} meshless; ground " +
+                string.Join(" ", root.GetComponentsInChildren<MeshRenderer>(false).Where(x => x.gameObject.name == "MergedBackground").Select(x => x.sharedMaterial).Where(x => x != null && x.HasProperty("_StencilComp")).Select(x => x.GetFloat("_StencilComp") + "/" + x.GetFloat("_StencilRef"))));
         }
 
-        private static void DropGhost()
+        // The ground's materials draw only where the map's stencil number is, and the map's stencil goes with it;
+        // the decor's textures come from the client's bundles, which it unloads with the map (an unload no Destroy
+        // guard sees: the decor turned white or black). The ghost draws through copies of the materials that do not
+        // test the stencil, with copies of the bundle textures made on the graphics card (all freed with the ghost).
+        private static readonly Dictionary<IntPtr, Material> GhostMats = new Dictionary<IntPtr, Material>();
+        private static readonly Dictionary<IntPtr, Material> GhostMatsOrig = new Dictionary<IntPtr, Material>();
+        private static StencilWriter _ghostWriter;
+        private const int GhostStencilRef = 254;
+        private static readonly Dictionary<IntPtr, Texture> GhostTextures = new Dictionary<IntPtr, Texture>();
+        public static int GhostTexturesCopied;
+
+        private static Material GhostMaterial(Material m)
         {
-            if (_ghost == null && GhostAssets.Count == 0 && GhostOwn.Count == 0) return;
+            if (m == null) return null;
+            if (GhostMats.TryGetValue(m.Pointer, out var done)) return done;
+            var free = new Material(m);
+            if (StencilTouched.ContainsKey(m.Pointer)) free.SetFloat("_StencilComp", CompAlways);
+            foreach (int prop in m.GetTexturePropertyNameIDs())
+            {
+                var t = m.GetTexture(prop);
+                if (t == null || t.GetInstanceID() < 0) continue;      // made at run time: the shield keeps it
+                if (!GhostTextures.TryGetValue(t.Pointer, out var copy))
+                {
+                    copy = null;
+                    try
+                    {
+                        var t2 = t.TryCast<Texture2D>();
+                        if (t2 != null)
+                        {
+                            var c = new Texture2D(t2.width, t2.height, t2.graphicsFormat, t2.mipmapCount,
+                                                  t2.mipmapCount > 1 ? UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain : UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
+                            { name = "openworld_ghost_" + t2.name, filterMode = t2.filterMode, wrapMode = t2.wrapMode, anisoLevel = t2.anisoLevel };
+                            Graphics.CopyTexture(t2, c);
+                            copy = c;
+                            GhostTexturesCopied++;
+                        }
+                    }
+                    catch (Exception ex) { LastShadowError = "ghost texture: " + ex.Message; }
+                    GhostTextures[t.Pointer] = copy;
+                }
+                if (copy != null) free.SetTexture(prop, copy);
+            }
+            GhostOwn.Add(free);
+            GhostMatsOrig[m.Pointer] = m;
+            return GhostMats[m.Pointer] = free;
+        }
+
+        private static void FreeGhostCache()
+        {
+            foreach (var m in GhostOwn) if (m != null) UnityEngine.Object.Destroy(m);
+            GhostOwn.Clear(); GhostMats.Clear(); GhostMatsOrig.Clear();
+            foreach (var t in GhostTextures.Values) if (t != null) UnityEngine.Object.Destroy(t);
+            GhostTextures.Clear();
+            _cacheFor = 0; _preQueue = null;
+        }
+
+        // Copying the map's materials and textures when the player walks off took some 25 ms of the frame and as
+        // much again on the graphics card (100 ms frames). They are copied beforehand, a millisecond's worth a
+        // frame, while the player stands on a map that has no shadow (after a teleport or a login).
+        private static long _cacheFor;
+        private static Queue<Material> _preQueue;
+        public static int GhostMaterialsPrepared;
+        private static void PreGhostTick(MapRenderer main, bool settled)
+        {
+            if (!settled || _ghost != null || _handoffId != 0 || !_shieldDestroy || main == null) return;
+            long id = main.dfkf;
+            if (_shadow != null && _shadowId == id) { if (_cacheFor != 0) FreeGhostCache(); return; }
+            if (_cacheFor != id) { FreeGhostCache(); _cacheFor = id; }
+            if (_preQueue == null)
+            {
+                _preQueue = new Queue<Material>();
+                var seen = new HashSet<IntPtr>();
+                foreach (var g in new[] { main.dfkh, main.dfkn })
+                {
+                    if (g == null) continue;
+                    foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(false))
+                        foreach (var m in mr.sharedMaterials)
+                            if (m != null && seen.Add(m.Pointer)) _preQueue.Enqueue(m);
+                }
+            }
+            if (_preQueue.Count == 0) return;
+            long t0 = Clock();
+            while (_preQueue.Count > 0 && MsSince(t0) < 1.0)
+            {
+                var m = _preQueue.Dequeue();
+                if (m != null) { GhostMaterial(m); GhostMaterialsPrepared++; }
+            }
+            Spend("ghost.prepare", t0);
+        }
+
+        private static void DropGhost(bool keepCache = false)
+        {
+            if (_ghost == null && GhostAssets.Count == 0 && GhostOwn.Count == 0 && GhostOwnMeshes.Count == 0) return;
             if (_ghost != null) UnityEngine.Object.Destroy(_ghost);
             _ghost = null;
-            foreach (var m in GhostOwn) if (m != null) UnityEngine.Object.Destroy(m);
-            GhostOwn.Clear();
+            if (!keepCache) FreeGhostCache();
+            if (_ghostWriter != null) { DropWriter(_ghostWriter); _ghostWriter = null; }
+            foreach (var m in GhostOwnMeshes) if (m != null) UnityEngine.Object.Destroy(m);
+            GhostOwnMeshes.Clear();
             // Its meshes and materials are the old map's, which the client meant to destroy: the purge frees them
             // once nothing draws them.
             foreach (var o in GhostAssets)
@@ -305,7 +452,9 @@ namespace JondoOpenWorld
             if (_ghost == null) { if (GhostAssets.Count > 0) DropGhost(); return; }
             if (_centerId != _ghostId) _ghostLeft = true;
             bool drawn = ByMap.TryGetValue(_ghostId, out var r) && r != null && Placed.Contains(r.Pointer) && r.currentMapRendered;
-            if (drawn && _ghostSeenAt == 0) _ghostSeenAt = _frame;
+            // The map's own copy came in unclipped (its stencil number and quads are given by a cull): a cull is
+            // forced at once, or its margins, black past the map's art, drew over the maps round it until the next.
+            if (drawn && _ghostSeenAt == 0) { _ghostSeenAt = _frame; _culledSignature = int.MinValue; }
             if ((drawn && _frame >= _ghostSeenAt + 3) || (_ghostLeft && _centerId == _ghostId) || _frame > _ghostFrame + 1800) DropGhost();
         }
 

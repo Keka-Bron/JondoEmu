@@ -147,6 +147,7 @@ namespace JondoOpenWorld
             _camAt -= (Vector2)shift;
             _gameCam = null;
             ShiftGhost(shift);
+            ShiftStencil(shift);
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
             tr = Clock();

@@ -203,11 +203,28 @@ namespace JondoOpenWorld
         private static bool _aloneChecked;
         private static bool _tracedRendered;
         private static string _tracedStandIn = "";
+        // Debugging (console "probechange sx sy"): what covers a screen point just before, just after and a while
+        // after the next centre change, logged.
+        internal static Vector2? _probeScreen;
+        private static int[] _probeFrames = new int[0];
+        private static void ProbeTick()
+        {
+            if (!_probeScreen.HasValue || Array.IndexOf(_probeFrames, _frame) < 0) return;
+            var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
+            if (cam == null) return;
+            var w = cam.ScreenToWorldPoint(new Vector3(_probeScreen.Value.x, _probeScreen.Value.y, 0));
+            var sb = new System.Text.StringBuilder();
+            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "200" }, sb);
+            MelonLogger.Msg($"[OpenWorld] probe t{_frame} at ({w.x:0},{w.y:0}) centre {_centerId} ghost {(_ghost != null)}:" + Environment.NewLine + sb);
+            if (_probeFrames.Length > 1 && _frame == _probeFrames[_probeFrames.Length - 1]) _probeScreen = null;
+        }
+
         internal static void PanoramaTick()
         {
             try
             {
                 long t7 = Clock();
+                ProbeTick();
                 if (HotkeyPressed()) SetMode((_mode + 1) % 3);
                 else if (HotkeyPressed(3)) SetMode(_mode == 0 ? _lastOnMode : 0);
                 if (HotkeyPressed(1)) SetLiveActors(!_liveActors);
@@ -252,6 +269,7 @@ namespace JondoOpenWorld
                 if (id != _centerId)
                 {
                     if (_trace) TraceMain("centre changes to " + id);
+                    if (_probeScreen.HasValue) _probeFrames = new[] { _frame, _frame + 2, _frame + 20 };
                     AbortLoad();      // the client's own load must reset its services
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
@@ -277,6 +295,7 @@ namespace JondoOpenWorld
                 if (settled && _frame % 30 == 7) PruneByView();
                 if (settled || _loading != null) PumpLoads(main);
                 if (settled) LoadOwnShadow(id);
+                PreGhostTick(main, settled);
                 Spend("loads", t1);
                 t9 = Clock();
                 ViewTick(main, settled);
@@ -300,6 +319,9 @@ namespace JondoOpenWorld
                 CullIfChanged(main);
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
+                // The new map's particles come a few frames after its load: its far clouds drew over the ground
+                // until the next pass (Pandala's islands), so they are looked for every few frames after a step.
+                else if (_recentredFrame > 0 && _frame - _recentredFrame < 40 && (_frame - _recentredFrame < 8 || _frame % 3 == 0)) AlignRoots();
                 if (_frame % 600 == 0) ForgetMoved();
                 WheelZoom();
                 Spend("upkeep", t9);

@@ -151,6 +151,17 @@ namespace JondoOpenWorld
                             float x1 = dx < 0 ? r0.xMin : dx > 0 ? r0.xMax + StencilMargin : r0.xMax;
                             float y0 = dy < 0 ? r0.yMin - StencilMargin : dy > 0 ? r0.yMax : r0.yMin;
                             float y1 = dy < 0 ? r0.yMin : dy > 0 ? r0.yMax + StencilMargin : r0.yMax;
+                            // The strip is longer than one square: past the empty one it ran into the next map's
+                            // rectangle, drawn at the same order, and half that map failed its number at random
+                            // (a black band when the map between was left). It stops at the next map.
+                            var strip = new Box(x0 + 1f, y0 + 1f, x1 - 1f, y1 - 1f);
+                            foreach (var o in rects)
+                            {
+                                if (!o.Overlaps(strip)) continue;
+                                if (dx < 0) x0 = Math.Max(x0, o.xMax); else if (dx > 0) x1 = Math.Min(x1, o.xMin);
+                                if (dy < 0) y0 = Math.Max(y0, o.yMax); else if (dy > 0) y1 = Math.Min(y1, o.yMin);
+                            }
+                            if (x1 - x0 < 1f || y1 - y0 < 1f) continue;
                             (dx != 0 && dy != 0 ? corners : sides).Add(new Box(x0, y0, x1, y1));
                         }
                     var bands = _stencilFeather ? FeatherBands(i, rects) : new List<(Box box, int across, float edge)>();
@@ -159,6 +170,7 @@ namespace JondoOpenWorld
                     if (w.Shape != shape)
                     {
                         w.Shape = shape;
+                        foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo }) go.transform.localPosition = Vector3.zero;
                         FillQuads(w.Mesh, sides, maps[i].origin.z);
                         FillQuads(w.CornerMesh, corners, maps[i].origin.z);
                         FillBands(w.FeatherMesh, bands, maps[i].origin.z);
@@ -261,6 +273,16 @@ namespace JondoOpenWorld
             tex.Apply(false, false);
             _ditherTex = tex;
             return tex;
+        }
+
+        /// <summary>The world moves by one map when the player steps onto the next: the stencil quads move with it
+        /// until the next cull fills them anew. Left where they were, the maps round the new centre failed their
+        /// own number and drew black for the 50 frames before that cull.</summary>
+        private static void ShiftStencil(Vector3 shift)
+        {
+            foreach (var w in StencilWriters.Values)
+                foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo })
+                    if (Alive(go)) go.transform.position -= shift;
         }
 
         private static (GameObject, Mesh) WriterPart(string name, int layer, int order, Material mat)
