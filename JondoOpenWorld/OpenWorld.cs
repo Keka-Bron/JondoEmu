@@ -172,7 +172,9 @@ namespace JondoOpenWorld
             long t0 = Clock();
             PanoramaTick();
             Spend("tick", t0);
+            t0 = Clock();
             PurgeBuried();
+            Spend("purge", t0);
             _updEnd = Clock();
             if (++_frame % 20 != 0 || !File.Exists(_cmd)) return;
             string[] lines;
@@ -695,6 +697,10 @@ namespace JondoOpenWorld
                     sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill}: {VoidNote}");
                     break;
                 }
+                case "stepwait":
+                    if (a.Length > 1) _stepWaitMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"a neighbour's load step waits when the tick spent over {_stepWaitMs} ms (0 = never); put off {StepsPutOff}");
+                    break;
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine($"cull budget {_cullBudgetMs} ms; culls cut {CullsCut}, layers put off {LayersPutOff}");

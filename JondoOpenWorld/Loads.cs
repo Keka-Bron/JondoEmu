@@ -29,7 +29,8 @@ namespace JondoOpenWorld
     public partial class OpenWorldMod
     {
         [UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-        private delegate void StepFn(IntPtr stateMachine, IntPtr method);
+        [return: MarshalAs(UnmanagedType.U1)]
+        private delegate bool StepFn(IntPtr stateMachine, IntPtr method);
 
         private static NativeHook<StepFn> _loadHook, _preloadHook, _metadataHook;
         private static StepFn _onLoad, _onPreload, _onMetadata;      // kept alive: native code calls them
@@ -121,10 +122,16 @@ namespace JondoOpenWorld
 
         // The state machines are structs: <>4__this is at +24 in LoadMap (the renderer) and in the preload lambda
         // (its closure, whose renderer is at +16), and at +40 in HandleMapMetadataLoaded.
-        private static void OnLoadStep(IntPtr sm, IntPtr method)
+        private static bool OnLoadStep(IntPtr sm, IntPtr method)
         {
             IntPtr renderer = Marshal.ReadIntPtr(sm, 24);
             bool own = renderer != IntPtr.Zero && !ExtraPtrs.Contains(renderer) && !Frozen.Contains(renderer);
+            // A neighbour's step builds its map at once (~27 ms): on a frame the mod's own tick already spent
+            // its share (a cull after the last neighbour), it waits for the next one, so the two do not add up
+            // to one long frame. The coroutine stays where it was and is asked again next frame.
+            if (!own && renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer) && _stepWaitMs > 0 && TickSpentNow() > _stepWaitMs && _stepWaits < 3)
+            { _stepWaits++; StepsPutOff++; return true; }
+            if (!own) _stepWaits = 0;
             if (own)
             {
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
@@ -133,13 +140,20 @@ namespace JondoOpenWorld
             if (own && _trace) { TraceLayers(true); WatchTick(); TraceMain("load step in, state " + Marshal.ReadInt32(sm, 0)); }
             long t0 = Clock();
             _inOwnStep = own;
-            try { RunStep(_loadHook, sm, method, renderer); }
+            bool more;
+            try { more = RunStep(_loadHook, sm, method, renderer); }
             finally { _inOwnStep = false; }
             Spend(own ? "mainload" : "extraload", t0);
             if (own && _trace) PrintDestroyTally("in the client's load step");
             if (!own) HideUnplaced();
             if (own && _trace) { TraceMain("load step out, state " + Marshal.ReadInt32(sm, 0)); TraceLayers(false); WatchTick(); }
+            return more;
         }
+
+        private static float _stepWaitMs = 8f;
+        private static int _stepWaits;
+        public static int StepsPutOff;
+        private static double TickSpentNow() => Spent.TryGetValue("tick", out var t) ? t : 0;
 
         private static List<(MeshFilter mf, string what)> _tracedLayers;
         private static void TraceLayers(bool before)
@@ -174,28 +188,31 @@ namespace JondoOpenWorld
             }
             catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] trace: " + ex.Message); }
         }
-        private static void OnMetadataStep(IntPtr sm, IntPtr method)
+        private static bool OnMetadataStep(IntPtr sm, IntPtr method)
         {
             long t0 = Clock();
-            RunStep(_metadataHook, sm, method, Marshal.ReadIntPtr(sm, 40));
+            bool more = RunStep(_metadataHook, sm, method, Marshal.ReadIntPtr(sm, 40));
             Spend("metadata", t0);
             HideUnplaced();
+            return more;
         }
-        private static void OnPreloadStep(IntPtr sm, IntPtr method)
+        private static bool OnPreloadStep(IntPtr sm, IntPtr method)
         {
             IntPtr closure = Marshal.ReadIntPtr(sm, 24);
             long t0 = Clock();
-            RunStep(_preloadHook, sm, method, closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16));
+            bool more = RunStep(_preloadHook, sm, method, closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16));
             Spend("preload", t0);
             HideUnplaced();
+            return more;
         }
 
-        private static void RunStep(NativeHook<StepFn> hook, IntPtr sm, IntPtr method, IntPtr renderer)
+        // A frozen renderer's step is not run, and its coroutine ends.
+        private static bool RunStep(NativeHook<StepFn> hook, IntPtr sm, IntPtr method, IntPtr renderer)
         {
-            if (renderer != IntPtr.Zero && Frozen.Contains(renderer)) { FrozenSteps++; return; }
+            if (renderer != IntPtr.Zero && Frozen.Contains(renderer)) { FrozenSteps++; return false; }
             var outer = _stepExtra;
             _stepExtra = renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer) ? renderer : IntPtr.Zero;
-            try { hook.Trampoline(sm, method); }
+            try { return hook.Trampoline(sm, method); }
             finally { _stepExtra = outer; }
         }
 
@@ -442,30 +459,120 @@ namespace JondoOpenWorld
             catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] bury assets: " + ex.Message); }
         }
 
+        // The purge's look at what the drawn maps still use, spread over frames: every renderer of every drawn map
+        // and its materials' textures, read in one go, stopped the game for 70 to 110 ms every half second.
+        private const double PurgeSliceMs = 1.5;
+        private const int PurgeDestroyBatch = 200;
+        private static List<Renderer> _purgeQueue;
+        private static int _purgeAt, _purgeStartFrame;
+        private static HashSet<IntPtr> _purgeUsed, _purgeMaps;
+        private static readonly List<UnityEngine.Object> PurgeDoomed = new List<UnityEngine.Object>();
+        private static readonly Dictionary<IntPtr, (int id, IntPtr[] tex)> MatTextures = new Dictionary<IntPtr, (int, IntPtr[])>();
+        public static int PurgeLooks;
+
+        private static double MsSince(long t) => (Clock() - t) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
+
+        private static void PurgeQueueMap(MapRenderer r)
+        {
+            if (r == null || !_purgeMaps.Add(r.Pointer)) return;
+            foreach (var g in new[] { r.dfkh, r.dfkn })
+            {
+                if (g == null) continue;
+                for (int i = 0; i < g.transform.childCount; i++)
+                {
+                    var c = g.transform.GetChild(i);
+                    if (!IsDecor(c.name)) continue;
+                    var mf = c.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) _purgeUsed.Add(mf.sharedMesh.Pointer);
+                }
+            }
+            var roots = new List<Transform> { r.transform };
+            foreach (var g in new[] { r.dfkh, r.dfkn }) if (g != null) roots.Add(g.transform);
+            if (OtherRoots.TryGetValue(r.dfkf, out var others)) foreach (var t in others) if (t != null) roots.Add(t);
+            foreach (var root in roots) _purgeQueue.AddRange(root.GetComponentsInChildren<Renderer>(true));
+        }
+
+        private static void PurgeUseRenderer(Renderer rend)
+        {
+            foreach (var m in WholeMaterials(rend))
+            {
+                if (m == null) continue;
+                IntPtr key = m.Pointer;
+                _purgeUsed.Add(key);
+                int id = m.GetInstanceID();
+                if (id >= 0) continue;
+                if (!MatTextures.TryGetValue(key, out var e) || e.id != id)
+                {
+                    var tex = new List<IntPtr>();
+                    foreach (int prop in m.GetTexturePropertyNameIDs())
+                    {
+                        var t = m.GetTexture(prop);
+                        if (t != null && t.GetInstanceID() < 0) tex.Add(t.Pointer);
+                    }
+                    MatTextures[key] = e = (id, tex.ToArray());
+                }
+                foreach (var tp in e.tex) _purgeUsed.Add(tp);
+            }
+        }
+
         private static void PurgeAssets()
         {
-            if (BuriedAssets.Count == 0 || !BuriedAssets.Any(b => _frame >= b.frame + 90)) return;
-            var used = new HashSet<IntPtr>();
-            void Use(UnityEngine.Object o) => used.Add(o.Pointer);
-            Collect(Main(), Use);
-            foreach (var r in ByMap.Values) Collect(r, Use);
-            if (_shadow != null) Collect(_shadow, Use);
+            long t0 = Clock();
+            // What the last look found unused goes a batch at a time.
+            if (PurgeDoomed.Count > 0)
+            {
+                int n = Math.Min(PurgeDestroyBatch, PurgeDoomed.Count);
+                for (int i = PurgeDoomed.Count - 1; i >= PurgeDoomed.Count - n; i--)
+                {
+                    var o = PurgeDoomed[i];
+                    if (o == null) continue;
+                    MatTextures.Remove(o.Pointer);
+                    UnityEngine.Object.Destroy(o);
+                    AssetsFreed++;
+                }
+                PurgeDoomed.RemoveRange(PurgeDoomed.Count - n, n);
+                return;
+            }
+            if (_purgeQueue == null)
+            {
+                if (_frame % 30 != 0 || BuriedAssets.Count == 0 || !BuriedAssets.Any(b => _frame >= b.frame + 90)) return;
+                _purgeQueue = new List<Renderer>(); _purgeUsed = new HashSet<IntPtr>(); _purgeMaps = new HashSet<IntPtr>();
+                _purgeAt = 0; _purgeStartFrame = _frame;
+                PurgeLooks++;
+                PurgeQueueMap(Main());
+                return;
+            }
+            // One drawn map's renderers are listed per frame, then read within the slice.
+            if (_purgeAt >= _purgeQueue.Count)
+            {
+                var next = ByMap.Values.FirstOrDefault(r => r != null && !_purgeMaps.Contains(r.Pointer));
+                if (next == null && _shadow != null && !_purgeMaps.Contains(_shadow.Pointer)) next = _shadow;
+                if (next == null && Main() != null && !_purgeMaps.Contains(Main().Pointer)) next = Main();     // the client changed map meanwhile
+                if (next != null) { PurgeQueueMap(next); return; }
+            }
+            while (_purgeAt < _purgeQueue.Count)
+            {
+                var rend = _purgeQueue[_purgeAt++];
+                if (rend != null) PurgeUseRenderer(rend);
+                if ((_purgeAt & 15) == 0 && MsSince(t0) > PurgeSliceMs) return;
+            }
+            if (ByMap.Values.Any(r => r != null && !_purgeMaps.Contains(r.Pointer))) return;
+            // Every drawn map read: what was buried before the look began and nothing uses goes.
             for (int i = BuriedAssets.Count - 1; i >= 0; i--)
             {
                 var (o, frame) = BuriedAssets[i];
-                if (_frame < frame + 90) continue;
+                if (frame + 90 > _purgeStartFrame) continue;
                 BuriedAssets.RemoveAt(i);
                 if (o == null) continue;
-                if (used.Contains(o.Pointer) || Shielded.Contains(o.Pointer)) { AssetsKept++; continue; }
-                UnityEngine.Object.Destroy(o);
-                AssetsFreed++;
+                if (_purgeUsed.Contains(o.Pointer) || Shielded.Contains(o.Pointer)) { AssetsKept++; continue; }
+                PurgeDoomed.Add(o);
             }
+            _purgeQueue = null; _purgeUsed = null; _purgeMaps = null;
         }
 
         internal static void PurgeBuried()
         {
-            if (_frame % 30 == 0)
-                try { PurgeAssets(); } catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] purge assets: " + ex.Message); }
+            try { PurgeAssets(); } catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] purge assets: " + ex.Message); }
             if (Buried.Count == 0 || _mainResetFrame < 0 || _frame < _mainResetFrame + 90) return;
             for (int i = Buried.Count - 1; i >= 0; i--)
             {
@@ -476,7 +583,7 @@ namespace JondoOpenWorld
         }
 
         internal static string LoadStats() =>
-            $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps} " +
+            $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps}, neighbour steps put off {StepsPutOff} " +
             $"(frozen maps {Frozen.Count}); duplicate interactives {DuplicateInteractives}; dead cleanups {DeadCleanups}; buried {Buried.Count}; " +
             $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept}; " +
             "neighbour calls skipped " + string.Join(" ", QuietCalls.Select(kv => kv.Key + ":" + kv.Value));
