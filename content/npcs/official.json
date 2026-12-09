@@ -20098,14 +20098,6 @@
      "npc": 4386,
      "cell": 314,
      "orientation": 1,
-     "criterion": "Qa=2008",
-     "name": "Kloze Kombah",
-     "kept": "quest [2008] sends the player to it on this map"
-    },
-    {
-     "npc": 4386,
-     "cell": 300,
-     "orientation": 1,
      "criterion": "Qa=2008&Qo>14190&Qo<14199",
      "name": "Kloze Kombah",
      "kept": "authored in Jondo, not shown to the capturing character"
@@ -20244,14 +20236,6 @@
     {
      "npc": 4384,
      "cell": 272,
-     "orientation": 1,
-     "criterion": "Qa=2008",
-     "name": "Ken Dinoisdois",
-     "kept": "quest [2008] sends the player to it on this map"
-    },
-    {
-     "npc": 4384,
-     "cell": 300,
      "orientation": 1,
      "criterion": "Qa=2008&Qo>14188&Qo<14187",
      "name": "Ken Dinoisdois",

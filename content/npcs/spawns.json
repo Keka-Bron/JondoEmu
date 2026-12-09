@@ -1341,18 +1341,18 @@
     {
       "map": 190841859,
       "npc": 4384,
-      "cell": 300,
+      "cell": 272,
       "orientation": 1,
       "criterion": "Qa=2008&Qo>14188&Qo<14187",
-      "why": "Guy Elotro's spirit at [-1,-11] from the holy water (14188) until laid to rest (14187). INFERRED cell."
+      "why": "Guy Elotro's spirit at [-1,-11] from the holy water (14188) until laid to rest (14187), on the cell the official list gives him (272); shown from the holy water only, not for the whole quest."
     },
     {
       "map": 190840837,
       "npc": 4386,
-      "cell": 300,
+      "cell": 314,
       "orientation": 1,
       "criterion": "Qa=2008&Qo>14190&Qo<14199",
-      "why": "Klaus Konbah's spirit at [-3,-9] from the holy water (14190) until incensed (14199). INFERRED cell."
+      "why": "Klaus Konbah's spirit at [-3,-9] from the holy water (14190) until incensed (14199), on the cell the official list gives him (314); shown from the holy water only, not for the whole quest."
     },
     {
       "map": 188743682,
