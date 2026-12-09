@@ -70,6 +70,14 @@ namespace Jondo.Unity.Server.Managers
         private static bool CanRefreshQuestNpcs(GameSession session)
             => session.IsInWorld && session.HasTransport && session.MapId != 0 && !session.State.IsInFight;
 
+        /// <summary>
+        /// Whether an NPC's placement hangs on quest state, so the tick that brings it in already
+        /// draws it (<see cref="TrackQuestNpcs"/>). Whoever a use or a reply «shows» is then not
+        /// sent a second time: the spirit the holy water calls up in «Le repos est dans le champ»
+        /// stood twice on the map.
+        /// </summary>
+        internal static bool FollowsQuestState(Npcs.Spawn spawn) => QuestState.IsMatch(spawn.Criterion ?? "");
+
         private static Dictionary<long, Npcs.Spawn> VisibleQuestNpcs(long map)
             => Npcs.Of(map).Where(n => QuestState.IsMatch(n.Criterion) && Npcs.VisibleNow(n))
                 .ToDictionary(n => n.ContextualId);

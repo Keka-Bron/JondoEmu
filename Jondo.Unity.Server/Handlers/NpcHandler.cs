@@ -989,7 +989,7 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             long mapId = session.MapId;
             var spawn = Npcs.OnMap(mapId).FirstOrDefault(s => s.NpcId == npcId);
-            if (spawn == null) return;
+            if (spawn == null || CriterionActors.FollowsQuestState(spawn)) return;
             await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
         }
 
