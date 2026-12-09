@@ -207,7 +207,7 @@ namespace JondoOpenWorld
                 try { mats[p].renderQueue = q; } catch { }
                 if (q < LastQueue) q++;
             }
-            if (changed) rend.sharedMaterials = mats;
+            if (changed) { rend.sharedMaterials = mats; _matVersion++; }
             OrdersMade++;
         }
 

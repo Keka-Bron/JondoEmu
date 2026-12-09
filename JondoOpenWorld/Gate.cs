@@ -162,7 +162,7 @@ namespace JondoOpenWorld
                 else if (!shut && empty && !ReferenceEquals(g.Taken[s], null)) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; }
             }
             if (!changed) return;
-            g.Rend.sharedMaterials = mats;
+            g.Rend.sharedMaterials = mats; _matVersion++;
             GateChanges++;
             // The order of the map's sortable layer reads its materials again.
             if (Orders.TryGetValue(g.Map, out var stale)) stale.Mats = null;

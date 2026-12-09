@@ -662,6 +662,10 @@ namespace JondoOpenWorld
                     sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill}: {VoidNote}");
                     break;
                 }
+                case "cullbudget":
+                    if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"cull budget {_cullBudgetMs} ms; culls cut {CullsCut}, layers put off {LayersPutOff}");
+                    break;
                 case "keepaliases":
                     if (a.Length > 1) _keepAliases = a[1] == "1";
                     try

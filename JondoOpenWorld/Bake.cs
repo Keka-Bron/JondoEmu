@@ -180,15 +180,22 @@ namespace JondoOpenWorld
             Baked.TryGetValue(mesh.Pointer, out var b);
             var delta = p - b.off;
             if (delta.sqrMagnitude < 0.0001f) return;
+            long tv = Clock();
+            Bounds before = default; bool haveBounds = true;
+            try { before = mesh.bounds; } catch { haveBounds = false; }
             ShiftVertices(mesh, delta);
+            Spend("shift.verts", tv);
             // Not counted as a write: the pieces move with the offset they are measured from, so the order worked
             // out from them holds (reading the vertices again cost megabytes of the game's heap at each map change).
             // A culled mesh holds collapsed pieces: it stays culled (the picture must not change while the world
             // moves by one map); the vertices it gets back at the next cull move with it, and so do the cut copies.
             if (Original.TryGetValue(mesh.Pointer, out var whole))
                 Add(whole, delta);
+            tv = Clock();
             ShiftCrops(mesh, delta);
-            try { mesh.RecalculateBounds(); } catch { }
+            Spend("shift.crops", tv);
+            // The vertices moved as one: so do the bounds (measuring them again read every vertex).
+            if (haveBounds) try { before.center += delta; mesh.bounds = before; } catch { }
             if (p.sqrMagnitude < 0.0001f) Baked.Remove(mesh.Pointer); else Baked[mesh.Pointer] = (mesh, p);
         }
 

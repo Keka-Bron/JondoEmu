@@ -347,12 +347,15 @@ namespace JondoOpenWorld
                     var mf = known.Mf; var mesh = known.Mesh;
                     // A mesh not read yet waits for the next frame when this one has had its share.
                     if (known.P == null && CullOverBudget(sb)) { putOff++; continue; }
+                    long tpo = Clock();
                     var p = known.P ??= PiecesOf(mesh);
+                    Spend("read.pieces", tpo);
                     if (p.VertexCount == 0 || p.Tris.Length == 0) continue;
                     var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = known.Sortable, Foreground = known.Foreground, Background = known.Background };
                     // The boxes follow the mesh: where it was baked since they were read, and where its object stands.
                     var now = Baked.TryGetValue(mesh.Pointer, out var baked) ? baked.off : default(Vector3);
                     var moved = new Vector3(now.x - p.Off.x, now.y - p.Off.y, now.z - p.Off.z);
+                    long tm = Clock();
                     if (Vec.Sq(moved) > 0.0001f)
                     {
                         foreach (int c in p.Boxes.Keys.ToList())
@@ -362,6 +365,7 @@ namespace JondoOpenWorld
                         }
                         p.Off = now;
                     }
+                    Spend("read.move", tm); tm = Clock();
                     var at = PositionOf(known.T);
                     if (Vec.Sq(at) < 0.0001f) l.Groups = p.Boxes;
                     else if (known.Groups != null && known.GroupsAt == at && known.GroupsOff == p.Off && known.GroupsCount == p.Boxes.Count) l.Groups = known.Groups;
@@ -371,8 +375,10 @@ namespace JondoOpenWorld
                         foreach (var (c, b) in p.Boxes) l.Groups[c] = (b.x0 + at.x, b.y0 + at.y, b.x1 + at.x, b.y1 + at.y);
                         known.Groups = l.Groups; known.GroupsAt = at; known.GroupsOff = p.Off; known.GroupsCount = p.Boxes.Count;
                     }
+                    Spend("read.groups", tm); tm = Clock();
                     layers.Add(l);
                     if (!maps[i].centre && (l.Sortable || l.Foreground || l.Background)) GateSee(mf, p, maps[i].r.dfkf, at);
+                    Spend("read.gate", tm);
                     // What a map draws of the row under it: standing pieces whose base is below its own rectangle.
                     if (l.Sortable)
                         foreach (var b in l.Groups.Values)

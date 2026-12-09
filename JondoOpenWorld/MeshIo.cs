@@ -22,6 +22,9 @@ namespace JondoOpenWorld
         }
         private static readonly Dictionary<IntPtr, MeshBuffers> Buffers = new Dictionary<IntPtr, MeshBuffers>();
         public static int BufferWrites, BufferShifts;
+        public static long ShiftedVerts;
+        private const UnityEngine.Rendering.MeshUpdateFlags ShiftFlags =
+            UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices;
 
         private static IntPtr DataOf(Il2CppArrayBase a) => a.Pointer + 4 * IntPtr.Size;     // past the array's header
 
@@ -73,8 +76,12 @@ namespace JondoOpenWorld
             {
                 var p = (Vector3*)DataOf(b.Verts);
                 float dx = delta.x, dy = delta.y, dz = delta.z;
-                for (int i = 0; i < b.Verts.Length; i++) { p[i].x += dx; p[i].y += dy; p[i].z += dz; }
-                mesh.vertices = b.Verts;
+                // The length read once: each read of it goes through the bridge (14 ns a vertex, 9 ms a map change).
+                int n = b.Verts.Length;
+                for (int i = 0; i < n; i++) { p[i].x += dx; p[i].y += dy; p[i].z += dz; }
+                ShiftedVerts += n;
+                // The triangles do not change and the bounds are moved by the caller: Unity checks and measures nothing.
+                mesh.SetVertices(b.Verts, 0, n, ShiftFlags);
                 BufferShifts++;
                 return;
             }

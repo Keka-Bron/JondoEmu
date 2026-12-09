@@ -121,7 +121,7 @@ namespace JondoOpenWorld
             Scenery(null);
             Spend("recentre.scenery", tr);
             Spend("recentre", t0);
-            MelonLogger.Msg($"[OpenWorld] recentre on {newId}, kept {ByMap.Count} maps");
+            MelonLogger.Msg($"[OpenWorld] recentre on {newId}, kept {ByMap.Count} maps; vertices shifted so far {ShiftedVerts} in {BufferShifts} meshes");
         }
 
         /// <summary>Once the client shows the new current map, the extra that stood in for it goes.</summary>

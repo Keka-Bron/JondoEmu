@@ -207,7 +207,7 @@ namespace JondoOpenWorld
             if (!refresh) return;
             var mats = c.Layer.sharedMaterials;
             var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
-            if (mat != null) c.Rend.sharedMaterial = mat;
+            if (mat != null) { c.Rend.sharedMaterial = mat; _matVersion++; }
             if (c.Rend.sortingLayerID != c.Layer.sortingLayerID) c.Rend.sortingLayerID = c.Layer.sortingLayerID;
             if (c.Rend.sortingOrder != c.Layer.sortingOrder) c.Rend.sortingOrder = c.Layer.sortingOrder;
         }

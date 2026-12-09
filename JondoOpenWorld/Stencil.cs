@@ -264,7 +264,7 @@ namespace JondoOpenWorld
             mr.shadowCastingMode = ShadowCastingMode.Off;
             mr.receiveShadows = false;
             mr.sortingOrder = order;
-            mr.sharedMaterial = mat;
+            mr.sharedMaterial = mat; _matVersion++;
             return (go, mesh);
         }
 
