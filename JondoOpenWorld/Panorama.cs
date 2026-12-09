@@ -393,6 +393,42 @@ namespace JondoOpenWorld
         /// </summary>
         private static readonly HashSet<IntPtr> TurnedOffKids = new HashSet<IntPtr>();
 
+        /// <summary>
+        /// Particles drawn at the ground's queue (Canopea's far clouds, nuages_fond) belong behind the ground: on the
+        /// client's map every order is 0, and the farther one (particles stand at z 1000) is drawn first. With the
+        /// ground moved to order -1000 (Scenery) they kept 0 and drew over the walkways: they go to -1000 as well.
+        /// </summary>
+        private static void FarParticlesBehindGround(Transform parent)
+        {
+            if (_farParticlesDone == parent.Pointer) return;
+            // The map's roots (it has more than one, all named map_<id>) hold its MergedBackground somewhere.
+            int groundQueue = int.MinValue;
+            string rootName = parent.parent != null ? parent.parent.name : "";
+            foreach (var root in SceneRoots())
+            {
+                if (root.name != rootName) continue;
+                foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    if (!mr.gameObject.name.StartsWith("MergedBackground")) continue;
+                    foreach (var m in mr.sharedMaterials) if (m != null) groundQueue = Math.Max(groundQueue, m.renderQueue);
+                }
+            }
+            _farGroundQueue = groundQueue;
+            if (groundQueue == int.MinValue) return;
+            _farParticlesDone = parent.Pointer;
+            foreach (var p in parent.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            {
+                var m = p.sharedMaterial;
+                int order = _depthByRow && m != null && m.renderQueue <= groundQueue ? -1000 : 0;
+                if (p.sortingOrder == order) continue;
+                p.sortingOrder = order;
+                FarParticlesMoved++;
+            }
+        }
+        public static int FarParticlesMoved;
+        private static IntPtr _farParticlesDone;
+        public static int _farGroundQueue;
+
         private static void AlignRoots()
         {
             if (ByMap.Count == 0) return;
@@ -403,14 +439,14 @@ namespace JondoOpenWorld
             string centreName = "map_" + centre;
             foreach (var t in SceneRoots())
             {
-                // The map the player stands on gets back what was turned off while it was a neighbour (its
-                // particles: Vulkania's sea is lit by them, and without them it was black).
+                // The map the player stands on gets back what was turned off while it was a neighbour (its particles).
                 if (t.name == centreName)
                 {
                     for (int i = 0; i < t.childCount; i++)
                     {
                         var c = t.GetChild(i);
                         if (!c.gameObject.activeSelf && TurnedOffKids.Remove(c.gameObject.Pointer)) c.gameObject.SetActive(true);
+                        if (c.name == "ParticlesParent") FarParticlesBehindGround(c);
                     }
                     continue;
                 }

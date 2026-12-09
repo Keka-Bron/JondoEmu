@@ -607,6 +607,12 @@ namespace JondoOpenWorld
                             var bb = mr.bounds;
                             extra = $" bounds {bb.center.x:0},{bb.center.y:0} size {bb.size.x:0}x{bb.size.y:0} enabled {mr.enabled} visible {mr.isVisible} queue {(mr.sharedMaterial != null ? mr.sharedMaterial.renderQueue : -1)}";
                         }
+                        var psr = t.GetComponent<ParticleSystemRenderer>();
+                        if (psr != null)
+                        {
+                            var pm = psr.sharedMaterial; var bb = psr.bounds;
+                            extra = $" enabled {psr.enabled} visible {psr.isVisible} order {psr.sortingOrder} layer {psr.sortingLayerName} queue {(pm != null ? pm.renderQueue : -1)} material {(pm != null ? pm.name : "-")} stencil {(pm != null && pm.HasProperty("_StencilComp") ? pm.GetFloat("_StencilComp") + "/" + pm.GetFloat("_StencilRef") : "-")} bounds {bb.center.x:0},{bb.center.y:0} size {bb.size.x:0}x{bb.size.y:0}";
+                        }
                         var cam = t.GetComponent<Camera>();
                         if (cam != null) extra = $" mask {cam.cullingMask:X} size {cam.orthographicSize:0} depth {cam.depth} enabled {cam.enabled} clear {cam.clearFlags} background {cam.backgroundColor}";
                         sb.AppendLine($"{path} at {at.x:0},{at.y:0},{at.z:0} [{comps}]{extra}");
@@ -645,7 +651,7 @@ namespace JondoOpenWorld
                     break;
                 case "keepparticles":
                     if (a.Length > 1) _keepCentreParticles = a[1] == "1";
-                    sb.AppendLine($"keep the current map's particles while a neighbour loads: {_keepCentreParticles} (saved {ParticleSaves})");
+                    sb.AppendLine($"keep the current map's particles while a neighbour loads: {_keepCentreParticles} (saved {ParticleSaves}); far particles put behind the ground {FarParticlesMoved}, ground queue {_farGroundQueue}");
                     break;
                 case "setglobals":
                     SetGlobalsCommand(a, sb);
