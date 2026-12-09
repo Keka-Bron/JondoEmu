@@ -585,6 +585,10 @@ namespace JondoOpenWorld
                 foreach (var (c, b) in groups)
                 {
                     if (hide.Contains(c) || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < _overlaySize) continue;
+                    // Under the stencil only a plain rectangle (a shadow or light quad) ends in a box at the edge. A
+                    // shaped overlay follows the art (the wet sand along a shore, ~140 points) and the next map carries
+                    // it on: hidden, the shore lost its gradient and the sea's tiles showed in steps (Animatopia).
+                    if (_stencilClip && l.Background && sizes.TryGetValue(c, out int shapePoints) && shapePoints > 6) continue;
                     float limit = overlayLimit;
                     if (!ReachesOther(b, rects, i))
                     {

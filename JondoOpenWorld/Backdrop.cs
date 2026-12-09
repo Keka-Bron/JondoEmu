@@ -141,7 +141,9 @@ namespace JondoOpenWorld
             if (!FreeMaterial.TryGetValue(mat.Pointer, out var free) || !Alive(free))
             {
                 free = new Material(mat) { name = "OpenWorld backdrop" };
-                if (free.HasProperty("_StencilComp")) free.SetFloat("_StencilComp", StencilTouched.TryGetValue(mat.Pointer, out var was) ? was.comp : 8f);
+                // Outside the clip: the stencil state the material came with.
+                if (StencilTouched.TryGetValue(mat.Pointer, out var was)) RestoreStencil(was, free);
+                else if (free.HasProperty("_StencilComp")) free.SetFloat("_StencilComp", 8f);
                 FreeMaterial[mat.Pointer] = free;
             }
 

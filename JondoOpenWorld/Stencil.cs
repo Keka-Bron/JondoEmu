@@ -37,11 +37,11 @@ namespace JondoOpenWorld
         private static readonly Dictionary<long, StencilWriter> StencilWriters = new Dictionary<long, StencilWriter>();
         private static readonly Dictionary<long, int> StencilRefOf = new Dictionary<long, int>();
         // The ground materials given a stencil test, with what they had before.
-        private static readonly Dictionary<IntPtr, (Material m, float refValue, float comp)> StencilTouched = new Dictionary<IntPtr, (Material, float, float)>();
+        private static readonly Dictionary<IntPtr, (Material m, float refValue, float comp, float op, float zWrite, float zTest)> StencilTouched = new Dictionary<IntPtr, (Material, float, float, float, float, float)>();
         private static GameObject _stencilRoot;
         public static int StencilShared, StencilMaterials;
         private static string _stencilNote = "";
-        private const int CompAlways = 8, CompEqual = 3, OpReplace = 2;
+        private const int CompAlways = 8, CompEqual = 3, CompLess = 2, OpReplace = 2, OpKeep = 0;
 
         private static int StencilRef(long mapId)
         {
@@ -86,17 +86,26 @@ namespace JondoOpenWorld
                 foreach (var (ptr, (m, refId)) in given)
                 {
                     if (!m.HasProperty("_StencilRef")) continue;
-                    if (!StencilTouched.ContainsKey(ptr)) StencilTouched[ptr] = (m, m.GetFloat("_StencilRef"), m.GetFloat("_StencilComp"));
+                    if (!StencilTouched.ContainsKey(ptr))
+                        StencilTouched[ptr] = (m, m.GetFloat("_StencilRef"), m.GetFloat("_StencilComp"), Prop(m, "_StencilOp"), Prop(m, "_ZWrite"), Prop(m, "_ZTestComp"));
                     if (unclipped.Contains(ptr))
                     {
                         StencilShared++;
                         var was = StencilTouched[ptr];
                         m.SetFloat("_StencilRef", was.refValue);
                         m.SetFloat("_StencilComp", was.comp);
+                        RestoreStencil(was);
+                        DrawOnceByDepth(m, was.comp);
                         continue;
                     }
                     m.SetFloat("_StencilRef", refId);
                     m.SetFloat("_StencilComp", CompEqual);
+                    // The water's tiles overlap, and the game draws each of its pixels once through the stencil (ref
+                    // 32, not equal, replace): with the map's number in its place every tile blended again over the
+                    // last and the sea came out in dark squares (Animatopia, the Otomai beaches). A stencil mark would
+                    // also hide the shore drawn over it (the shader has no read mask), so the depth does it: the
+                    // first tile writes it and the next ones at the same depth fail; the rest test less-or-equal.
+                    DrawOnceByDepth(m, StencilTouched[ptr].comp);
                     shader ??= m.shader;
                     firstQueue = Math.Min(firstQueue, m.renderQueue);
                 }
@@ -297,10 +306,37 @@ namespace JondoOpenWorld
                 if (Alive(o)) UnityEngine.Object.Destroy(o);
         }
 
+        // Left to its own stencil, the water wrote its 32 over the clip's numbers and the shore drawn after it
+        // was cut to the water tiles' squares; clipped or not, it draws each pixel once by depth instead.
+        // The rest of the ground lies at other depths, some behind the water: it no longer tests the depth (it
+        // writes none, and nothing else of the ground does).
+        internal static bool _waterOnce = true;
+        private static void DrawOnceByDepth(Material m, float comp)
+        {
+            if (!_waterOnce) return;
+            if (comp == CompAlways) { if (m.HasProperty("_ZTestComp")) m.SetFloat("_ZTestComp", CompAlways); return; }
+            if (m.HasProperty("_StencilOp")) m.SetFloat("_StencilOp", OpKeep);
+            if (comp != CompEqual) m.SetFloat("_StencilComp", CompAlways);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", 1f);
+            if (m.HasProperty("_ZTestComp")) m.SetFloat("_ZTestComp", CompLess);
+        }
+
+        private static float Prop(Material m, string name) => m.HasProperty(name) ? m.GetFloat(name) : 0f;
+
+        // A material's stencil and depth state as the game gave it.
+        private static void RestoreStencil((Material m, float refValue, float comp, float op, float zWrite, float zTest) t, Material on = null)
+        {
+            var m = on ?? t.m;
+            m.SetFloat("_StencilRef", t.refValue); m.SetFloat("_StencilComp", t.comp);
+            if (m.HasProperty("_StencilOp")) m.SetFloat("_StencilOp", t.op);
+            if (m.HasProperty("_ZWrite")) m.SetFloat("_ZWrite", t.zWrite);
+            if (m.HasProperty("_ZTestComp")) m.SetFloat("_ZTestComp", t.zTest);
+        }
+
         private static void StencilOff()
         {
             foreach (var (_, t) in StencilTouched)
-                if (Alive(t.m)) { t.m.SetFloat("_StencilRef", t.refValue); t.m.SetFloat("_StencilComp", t.comp); }
+                if (Alive(t.m)) RestoreStencil(t);
             StencilTouched.Clear();
             foreach (var w in StencilWriters.Values) DropWriter(w);
             StencilWriters.Clear();
@@ -311,6 +347,39 @@ namespace JondoOpenWorld
         /// <summary>Console "stencil [0|1]": the ground clipped to each map's rectangle.</summary>
         internal static void StencilCommand(string[] a, System.Text.StringBuilder sb)
         {
+            if (a.Length > 2 && a[1] == "water")
+            {
+                // "stencil water 0|1": the water drawn once per pixel by depth under the clip.
+                _waterOnce = a[2] == "1"; StencilOff(); _culledSignature = int.MinValue;
+                sb.AppendLine($"water once {_waterOnce}");
+                return;
+            }
+            if (a.Length > 1 && a[1] == "dump")
+            {
+                // "stencil dump": the ground materials the clip touched, with the stencil state they came with.
+                var props = new[] { "_StencilOp", "_ZWrite", "_ZTestComp" };
+                foreach (var t in StencilTouched.Values)
+                {
+                    if (!Alive(t.m)) continue;
+                    var extra = string.Join(" ", props.Where(n => t.m.HasProperty(n)).Select(n => $"{n.Substring(1)} {t.m.GetFloat(n):0}"));
+                    sb.AppendLine($"{t.m.name} q {t.m.renderQueue} ref {t.refValue:0} comp {t.comp:0} now {t.m.GetFloat("_StencilRef"):0}/{t.m.GetFloat("_StencilComp"):0} {extra} kw {string.Join(",", t.m.shaderKeywords)}");
+                }
+                // The depth of each ground submesh, water or not.
+                foreach (var mr in UnityEngine.Object.FindObjectsOfType<MeshRenderer>())
+                {
+                    var mf = mr.GetComponent<MeshFilter>(); var mesh = mf != null ? mf.sharedMesh : null;
+                    if (mesh == null || !mesh.isReadable) continue;
+                    var mats = mr.sharedMaterials; var verts = mesh.vertices; int nv = verts.Length;
+                    for (int sm = 0; sm < mesh.subMeshCount && sm < mats.Length; sm++)
+                    {
+                        var m = mats[sm]; if (m == null || !StencilTouched.TryGetValue(m.Pointer, out var t)) continue;
+                        var idx = mesh.GetIndices(sm); int ni = idx.Length; float lo = float.MaxValue, hi = float.MinValue;
+                        for (int k = 0; k < ni; k++) { float z = verts[idx[k]].z; if (z < lo) lo = z; if (z > hi) hi = z; }
+                        sb.AppendLine($"z {mr.name} sub {sm} {(t.comp != CompAlways ? "water" : "ground")} {lo:0.###}..{hi:0.###} root z {mr.transform.position.z:0.###}");
+                    }
+                }
+                return;
+            }
             if (a.Length > 1 && a[1] != "feather") { _stencilClip = a[1] == "1"; _culledSignature = int.MinValue; if (!_stencilClip) StencilOff(); }
             if (a.Length > 2 && a[1] == "feather")
             {
