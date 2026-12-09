@@ -317,6 +317,7 @@ namespace JondoOpenWorld
                 AlphaTick();
                 Spend("alpha", t9);
                 CullIfChanged(main);
+                if (_sceneryPending) { long ts = Clock(); Scenery(main); Spend("scenery.later", ts); }
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
                 // The new map's particles come a few frames after its load: its far clouds drew over the ground

@@ -256,6 +256,9 @@ namespace JondoOpenWorld
                 {
                     if (!layers.Add(mr.Pointer)) { seenTwice++; continue; }
                     if (!EnabledOf(mr) || mr.forceRenderingOff) { hidden++; continue; }      // what the mod hid stays hidden
+                    // The water's refraction samples what was drawn under it this frame: a copy left alone drew black
+                    // over the whole map (Sufokia's depths) once the map under it was gone.
+                    if (mr.gameObject.name.StartsWith("refraction")) { hidden++; continue; }
                     var mf = mr.GetComponent<MeshFilter>();
                     if (mf == null || mf.sharedMesh == null) { noMesh++; continue; }
                     var go = new GameObject(mr.gameObject.name) { layer = mr.gameObject.layer };

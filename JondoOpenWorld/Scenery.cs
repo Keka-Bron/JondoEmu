@@ -36,11 +36,24 @@ namespace JondoOpenWorld
         private static readonly Dictionary<IntPtr, GameObject> ObjectsHidden = new Dictionary<IntPtr, GameObject>();
 
         /// <summary>Pivots and depth for every drawn map; cheap, run whenever a map is placed or moved.</summary>
+        // After a step every drawn map moved and had its wind points set anew in that frame (some 14 ms): the
+        // maps next to the centre are done at once, the farther ones (off screen) a couple of milliseconds a frame.
+        private static bool _sceneryPending;
         internal static void Scenery(MapRenderer main)
         {
             try
             {
-                foreach (var (mapId, r) in ByMap) SceneryOf(mapId, r);
+                _sceneryPending = false;
+                long t0 = Clock();
+                foreach (var (mapId, r) in ByMap)
+                {
+                    if (Wanted.TryGetValue(mapId, out var off))
+                    {
+                        var (cx, cy) = CellOf(off);
+                        if (Math.Max(Math.Abs(cx), Math.Abs(cy)) > 1 && MsSince(t0) > 2.0) { _sceneryPending = true; continue; }
+                    }
+                    SceneryOf(mapId, r);
+                }
                 if (main != null && main.dfkh != null) SetDepth(main, 0, _depthByRow);
             }
             catch (Exception ex) { MelonLogger.Warning("[OpenWorld] scenery " + ex.Message); }

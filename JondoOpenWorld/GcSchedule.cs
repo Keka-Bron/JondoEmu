@@ -75,8 +75,14 @@ namespace JondoOpenWorld
         }
 
         /// <summary>Console "gcsched [0|1] [cap MB] [idle MB]".</summary>
+        [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern bool il2cpp_gc_is_incremental();
+        [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern bool il2cpp_gc_has_strict_wbarriers();
+        [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern long il2cpp_gc_get_max_time_slice_ns();
+
         internal static void GcCommand(string[] a, StringBuilder sb)
         {
+            try { sb.AppendLine($"incremental {il2cpp_gc_is_incremental()} strict barriers {il2cpp_gc_has_strict_wbarriers()} slice {il2cpp_gc_get_max_time_slice_ns()} ns"); }
+            catch (Exception ex) { sb.AppendLine("incremental? " + ex.Message); }
             if (a.Length > 1) _gcSchedule = a[1] == "1";
             if (a.Length > 2) _gcCapMb = long.Parse(a[2]);
             if (a.Length > 3) _gcIdleMinMb = long.Parse(a[3]);

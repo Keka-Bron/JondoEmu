@@ -120,6 +120,41 @@ namespace JondoOpenWorld
             return p;
         }
 
+        // The map the player steps onto was drawn a moment ago as a neighbour, read already: the client's own load
+        // of it brings the same meshes again, and reading them (some 18 ms in the step's frame) is skipped by
+        // taking the neighbour's reading, moved by the difference of their baked offsets.
+        private static readonly Dictionary<(long map, string layer, int verts), MeshPieces> Twins = new Dictionary<(long, string, int), MeshPieces>();
+        public static int TwinsUsed;
+
+        private static bool SameShape(MeshPieces t, Mesh mesh)
+        {
+            int subs = mesh.subMeshCount;
+            if (t.IndexStart == null || subs != t.IndexStart.Length) return false;
+            for (int k = 0; k < subs; k++)
+            {
+                var d = mesh.GetSubMesh(k);
+                if (d.indexStart != t.IndexStart[k] || d.indexCount != t.SubStart[k + 1] - t.SubStart[k]) return false;
+            }
+            return true;
+        }
+
+        private static MeshPieces TwinFor(MeshPieces t, Mesh mesh)
+        {
+            IntPtr key = mesh.Pointer;
+            Touched.Remove(key); Original.Remove(key); OriginalUv.Remove(key);
+            var p = new MeshPieces { Id = mesh.GetInstanceID(), VertexCount = t.VertexCount, Tris = t.Tris, SubStart = t.SubStart, IndexStart = t.IndexStart,
+                                     Comp = t.Comp, Uv = t.Uv, Cols = t.Cols, ColsRead = t.ColsRead };
+            p.Off = Baked.TryGetValue(key, out var baked) ? baked.off : default(Vector3);
+            float dx = p.Off.x - t.Off.x, dy = p.Off.y - t.Off.y;
+            foreach (var (c, b) in t.Boxes) p.Boxes[c] = (b.x0 + dx, b.y0 + dy, b.x1 + dx, b.y1 + dy);
+            foreach (var (c, n) in t.Sizes) p.Sizes[c] = n;
+            foreach (var (c, n) in t.First) p.First[c] = n;
+            foreach (var (c, v) in t.Cover) p.Cover[c] = v;
+            foreach (var (c, v) in t.Alpha) p.Alpha[c] = v;
+            PieceCache[key] = p;
+            return p;
+        }
+
         private sealed class LayerPieces
         {
             public int Map;
@@ -165,8 +200,11 @@ namespace JondoOpenWorld
             if (_recentredFrame == _frame && !handoff) return;
             _culledSignature = sig;
             long t0 = Clock();
+            // The new centre map is cut whole at once (its layers never wait for the budget); the maps round it,
+            // whose answers changed only because the map left is gone for a while, go on in the next frames:
+            // culling all of them in the step's frame took some 33 ms on top of the recentre.
             float budget = _cullBudgetMs;
-            if (handoff) _cullBudgetMs = 0;
+            if (handoff) _cullBudgetMs = 2f;
             try { Cull(main, null); } finally { _cullBudgetMs = budget; }
             Spend("cull", t0);
             t0 = Clock();
@@ -357,9 +395,15 @@ namespace JondoOpenWorld
                 {
                     var mf = known.Mf; var mesh = known.Mesh;
                     // A mesh not read yet waits for the next frame when this one has had its share.
-                    if (known.P == null && CullOverBudget(sb)) { putOff++; continue; }
+                    if (known.P == null && i > 0 && CullOverBudget(sb)) { putOff++; continue; }
                     long tpo = Clock();
-                    var p = known.P ??= PiecesOf(mesh);
+                    if (known.P == null)
+                    {
+                        var twinKey = (maps[i].r.dfkf, known.Mf.gameObject.name, mesh.vertexCount);
+                        if (Twins.TryGetValue(twinKey, out var twin) && SameShape(twin, mesh)) { known.P = TwinFor(twin, mesh); TwinsUsed++; }
+                        else { known.P = PiecesOf(mesh); Twins[twinKey] = known.P; if (Twins.Count > 600) Twins.Clear(); }
+                    }
+                    var p = known.P;
                     Spend("read.pieces", tpo);
                     if (p.VertexCount == 0 || p.Tris.Length == 0) continue;
                     var l = new LayerPieces { Map = i, Mf = mf, Mesh = mesh, P = p, Sortable = known.Sortable, Foreground = known.Foreground, Background = known.Background };
@@ -478,7 +522,7 @@ namespace JondoOpenWorld
                     continue;
                 }
                 Spend("cull.sig", tSig);
-                if (CullOverBudget(sb))
+                if (!centre && CullOverBudget(sb))
                 {
                     foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
                     if (StampBackdrops(key)) featherDone[i] = true;
