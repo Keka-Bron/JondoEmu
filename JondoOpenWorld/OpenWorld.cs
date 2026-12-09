@@ -888,13 +888,83 @@ namespace JondoOpenWorld
                     }
                     break;
                 }
+                case "borderscan":
+                {
+                    // Console "borderscan [world]": maps flagged indoors that an outdoor map's scroll passage leads to,
+                    // one cell on in the same world map (what TakeBorderNeighbour draws).
+                    int world = a.Length > 1 ? int.Parse(a[1]) : 1, found = 0, seen = 0;
+                    var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                    var coordsRoot = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot;
+                    var hits = new System.Text.StringBuilder();
+                    for (int x = -100; x <= 100; x++)
+                        for (int y = -100; y <= 100; y++)
+                        {
+                            var co = coordsRoot?.GetMapsCoordinateByCoords(x, y);
+                            if (co?.mapIds == null) continue;
+                            foreach (long from in co.mapIds)
+                            {
+                                var fi = infos.GetMapInformationById(from);
+                                if (fi == null || fi.worldMap != world || (Convert.ToInt64(fi.m_flags) & 2097152) == 0 || IsInstanceMap(from)) continue;
+                                seen++;
+                                foreach (int dir in new[] { 0, 2, 4, 6 })
+                                {
+                                    long to = NeighbourOf(from, dir, 0);
+                                    if (to <= 0) continue;
+                                    var ti = infos.GetMapInformationById(to);
+                                    if (ti == null || ti.worldMap != world || (Convert.ToInt64(ti.m_flags) & 2097152) != 0) continue;
+                                    int dx = dir == 0 ? 1 : dir == 4 ? -1 : 0, dy = dir == 2 ? 1 : dir == 6 ? -1 : 0;
+                                    if (ti.posX != x + dx || ti.posY != y + dy || IsInstanceMap(to)) continue;
+                                    if (++found <= 40) hits.Append($" {from}->{to}({ti.posX},{ti.posY} sub {ti.subAreaId})");
+                                }
+                            }
+                        }
+                    sb.AppendLine($"{found} indoor maps reached by a border from {seen} outdoor maps of world {world}:{hits}");
+                    // Indoor maps of that world (not instances) standing next to an outdoor one, passage or not.
+                    int near = 0, scrolls = 0;
+                    var nh = new System.Text.StringBuilder();
+                    for (int x = -100; x <= 100; x++)
+                        for (int y = -100; y <= 100; y++)
+                        {
+                            var co = coordsRoot?.GetMapsCoordinateByCoords(x, y);
+                            if (co?.mapIds == null) continue;
+                            foreach (long id in co.mapIds)
+                            {
+                                var ii = infos.GetMapInformationById(id);
+                                if (ii == null || ii.worldMap != world) continue;
+                                bool outd = (Convert.ToInt64(ii.m_flags) & 2097152) != 0;
+                                if (outd) { if (Il2CppCore.DataCenter.DataCenterModule.mapScrollActionsDataRoot?.GetMapScrollActionById(id) != null) scrolls++; continue; }
+                                if (IsInstanceMap(id) || co.mapIds.Count > 1) continue;
+                                foreach (var (dx, dy) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                                {
+                                    var nc = coordsRoot.GetMapsCoordinateByCoords(x + dx, y + dy);
+                                    bool any = false;
+                                    if (nc?.mapIds != null)
+                                        foreach (long o in nc.mapIds)
+                                        {
+                                            var oi = infos.GetMapInformationById(o);
+                                            if (oi != null && oi.worldMap == world && (Convert.ToInt64(oi.m_flags) & 2097152) != 0) any = true;
+                                        }
+                                    if (!any) continue;
+                                    if (++near <= 60) nh.Append($" {id}({x},{y} sub {ii.subAreaId})");
+                                    break;
+                                }
+                            }
+                        }
+                    sb.AppendLine($"{scrolls} outdoor maps with scroll passages; {near} lone indoor maps next to an outdoor one:{nh}");
+                    break;
+                }
                 case "borders":
                 {
                     // borders: per side, the neighbour, whether the mod draws it, and the walkable cells that change map.
                     var m = Main();
                     var data = m == null ? null : (m.dfkd ?? m.dfke)?.mapData;
                     if (data == null) { sb.AppendLine("no map"); break; }
-                    sb.AppendLine($"map {m.dfkf} indoor {_indoor}");
+                    try
+                    {
+                        var mi = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(m.dfkf);
+                        sb.AppendLine($"map {m.dfkf} indoor {_indoor} at {mi?.posX},{mi?.posY} world {mi?.worldMap}");
+                    }
+                    catch { sb.AppendLine($"map {m.dfkf} indoor {_indoor}"); }
                     foreach (var (dir, name) in new[] { (0, "right"), (2, "bottom"), (4, "left"), (6, "top") })
                     {
                         long nid = NeighbourOf(m.dfkf, dir, (dir == 0 ? data.rightNeighbourId : dir == 4 ? data.leftNeighbourId : dir == 6 ? data.topNeighbourId : data.bottomNeighbourId));
@@ -909,7 +979,28 @@ namespace JondoOpenWorld
                             bool edge = dir switch { 0 => col == 13 && (d & 131) != 0, 4 => col == 0 && (d & 56) != 0, 6 => row <= 1 && (d & 224) != 0, _ => row >= 38 && (d & 14) != 0 };
                             if (edge) cells.Add(i);
                         }
-                        sb.AppendLine($"{name}: {nid} outdoor {IsOutdoor(nid)} failed {Failed.Contains(nid)} drawn {drawn} cells {string.Join(",", cells)}");
+                        string where = "";
+                        try
+                        {
+                            var ni = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(nid);
+                            if (ni != null) where = $" at {ni.posX},{ni.posY} world {ni.worldMap} border-reached {BorderReached.Contains(nid)}";
+                            else
+                            {
+                                // Not a map the client knows: what stands one cell that way instead.
+                                var mi = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(m.dfkf);
+                                int ox = dir == 0 ? 1 : dir == 4 ? -1 : 0, oy = dir == 2 ? 1 : dir == 6 ? -1 : 0;
+                                var co = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(mi.posX + ox, mi.posY + oy);
+                                where = " unknown; there:";
+                                if (co?.mapIds != null)
+                                    foreach (long o in co.mapIds)
+                                    {
+                                        var oi = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(o);
+                                        where += $" {o}(w{oi?.worldMap} out {IsOutdoor(o)} inst {IsInstanceMap(o)})";
+                                    }
+                            }
+                        }
+                        catch { }
+                        sb.AppendLine($"{name}: {nid} outdoor {IsOutdoor(nid)} failed {Failed.Contains(nid)} drawn {drawn}{where} cells {string.Join(",", cells)}");
                     }
                     break;
                 }

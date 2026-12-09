@@ -274,6 +274,7 @@ namespace JondoOpenWorld
                     known = true;
                     long said = NeighbourOf(n.dfkf, ddx == 1 ? 0 : ddx == -1 ? 4 : ddy == 1 ? 6 : 2,
                         ddx == 1 ? d.rightNeighbourId : ddx == -1 ? d.leftNeighbourId : ddy == 1 ? d.topNeighbourId : d.bottomNeighbourId);
+                    TakeBorderNeighbour(n.dfkf, ddx == 1 ? 0 : ddx == -1 ? 4 : ddy == 1 ? 6 : 2, said);
                     if (said > 0 && !named.Contains(said)) named.Add(said);
                 }
                 if (!known) continue;

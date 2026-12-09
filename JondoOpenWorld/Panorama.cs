@@ -252,6 +252,7 @@ namespace JondoOpenWorld
                     foreach (var dir in new[] { 0, 2, 4, 6 })
                     {
                         long n = NeighbourOf(id, dir, dir == 0 ? md.rightNeighbourId : dir == 4 ? md.leftNeighbourId : dir == 6 ? md.topNeighbourId : md.bottomNeighbourId);
+                        TakeBorderNeighbour(id, dir, n);
                         if (n > 0 && IsOutdoor(n) && !IsInstanceMap(n)) { alone = false; break; }
                     }
                     if (alone) { _indoor = true; ShowMasks(); MelonLogger.Msg($"[OpenWorld] {id} has no outdoor neighbour: the client's own view"); }
@@ -409,8 +410,37 @@ namespace JondoOpenWorld
             Pending.Enqueue(mapId);
         }
 
+        /// <summary>
+        /// Maps the client flags indoors that a map's border leads to on foot, one cell on in the same world map
+        /// (Sidimote's 172758533 right of 172758021): part of the world around, drawn and walked into like the
+        /// outdoor ones. A house, a mine or a dungeon is reached through a door, never by a border.
+        /// </summary>
+        internal static readonly HashSet<long> BorderReached = new HashSet<long>();
+
+        /// <summary>Takes <paramref name="id"/>, named by <paramref name="from"/>'s side <paramref name="dir"/>, as
+        /// reached on foot when it stands one cell that way on the same world map.</summary>
+        internal static void TakeBorderNeighbour(long from, int dir, long id)
+        {
+            if (id <= 0 || BorderReached.Contains(id) || !IsOutdoor(from)) return;
+            try
+            {
+                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                var to = infos.GetMapInformationById(id);
+                var at = infos.GetMapInformationById(from);
+                if (to == null || at == null || to.worldMap != at.worldMap) return;
+                if ((Convert.ToInt64(to.m_flags) & 2097152) != 0) return;       // outdoors already
+                int dx = dir == 0 ? 1 : dir == 4 ? -1 : 0, dy = dir == 2 ? 1 : dir == 6 ? -1 : 0;
+                if (to.posX != at.posX + dx || to.posY != at.posY + dy) return;
+                BorderReached.Add(id);
+                if (IsInstanceMap(id)) { BorderReached.Remove(id); return; }
+                MelonLogger.Msg($"[OpenWorld] {id} is flagged indoors but {from}'s border leads there: drawn as the world around");
+            }
+            catch { }
+        }
+
         internal static bool IsOutdoor(long mapId)
         {
+            if (BorderReached.Contains(mapId)) return true;
             try
             {
                 var info = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(mapId);
