@@ -8329,7 +8329,7 @@
    "objective": 18507,
    "quest": 2446,
    "kind": "beat",
-   "monster": 6942,
+   "monster": 6921,
    "map": 221250560,
    "afterObjectives": [18506],
    "why": "«Encuentra la fuente de las llamas frías»: the fight against the puppet in the Deblers' cottage opens the cellar."
@@ -16689,6 +16689,478 @@
    "kind": "click",
    "elements": [{"map": 56885760, "element": 480691}],
    "why": "«Inspeccionar las tuberías» (886026): the pipe on [-59,-71] (Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): «cliquez sur le tuyau»). INFERRED: the element (the map's only interactive without a skill, graphic 31326)."
-  }
+  },
+  {
+      "afterObjectives": [
+        18931
+      ],
+      "kind": "beat",
+      "map": 88083730,
+      "monsters": [
+        7391
+      ],
+      "objective": 18932,
+      "quest": 2487,
+      "why": "Win the first escort battle; the scripted fight requires the ally to survive."
+    },
+  {
+      "afterObjectives": [
+        18933
+      ],
+      "kind": "beat",
+      "map": 88085777,
+      "monsters": [
+        7393
+      ],
+      "objective": 18934,
+      "quest": 2487,
+      "why": "Win the second escort battle; the scripted fight requires the ally to survive."
+    },
+  {
+      "afterObjectives": [
+        18938
+      ],
+      "elements": [
+        {
+          "element": 534911,
+          "map": 206831621
+        }
+      ],
+      "kind": "click",
+      "objective": 18987,
+      "quest": 2487,
+      "why": "Candidate hut prop from map catalogue (cell 88); exact graphic needs native confirmation."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18939,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18940,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18941,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18942,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18943,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18987
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18944,
+      "quest": 2487,
+      "why": "Independent regional ingredient delivery."
+    },
+  {
+      "afterObjectives": [
+        18948
+      ],
+      "kind": "beat",
+      "map": 88083730,
+      "monsters": [
+        7397
+      ],
+      "objective": 18949,
+      "quest": 2487,
+      "why": "Defeat the garden gnome in its solo scripted fight."
+    },
+  {
+      "afterObjectives": [
+        18953
+      ],
+      "criterion": "Ue=-2488001",
+      "elements": [
+        {
+          "element": 534954,
+          "map": 183763978
+        }
+      ],
+      "kind": "click",
+      "objective": 18954,
+      "quest": 2488,
+      "requires": [
+        {
+          "count": 1,
+          "item": 13366
+        }
+      ],
+      "why": "Protector book interaction requires a lunar pebble. Candidate central prop 534954 must be visually verified."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18956,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18957,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18958,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18959,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18960,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "beat",
+      "objective": 18961,
+      "quest": 2488,
+      "why": "Nidas victory records only the witness mark; Sumens must still award the sigil by dialogue. A soul-stone arena victory cannot satisfy fightMaps.",
+      "monster": 3648,
+      "map": 129500160,
+      "fightMaps": [
+        129500160
+      ],
+      "marks": -2488097
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18962,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18963,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18964,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18965,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "afterObjectives": [
+        18955
+      ],
+      "anyOrder": true,
+      "kind": "order",
+      "objective": 18966,
+      "quest": 2488,
+      "why": "Protector sigils may be acquired in independent order."
+    },
+  {
+      "quest": 2488,
+      "objective": 18967,
+      "kind": "order",
+      "afterObjectives": [
+        18956,
+        18957,
+        18958,
+        18959,
+        18960,
+        18961,
+        18962,
+        18963,
+        18964,
+        18965,
+        18966
+      ],
+      "why": "All eleven protector objectives precede the forge; Maimane validates the crafted shield in the final forge dialogue."
+    },
+  {
+      "objective": 18969,
+      "quest": 2488,
+      "kind": "order",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18968
+      ]
+    },
+  {
+      "objective": 18977,
+      "quest": 2489,
+      "kind": "enter",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "map": 232259586,
+      "overridesMap": true,
+      "requires": [
+        {
+          "item": 27803,
+          "count": 1
+        }
+      ]
+    },
+  {
+      "objective": 18978,
+      "quest": 2489,
+      "kind": "order",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18977
+      ]
+    },
+  {
+      "objective": 18979,
+      "quest": 2489,
+      "kind": "order",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18978
+      ],
+      "anyOrder": true
+    },
+  {
+      "objective": 18980,
+      "quest": 2489,
+      "kind": "order",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18978
+      ],
+      "anyOrder": true
+    },
+  {
+      "objective": 18981,
+      "quest": 2489,
+      "kind": "beat",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18978
+      ],
+      "anyOrder": true,
+      "monster": 7210,
+      "map": 223875072,
+      "fightMaps": [
+        223875072
+      ],
+      "marks": -2489129
+    },
+  {
+      "objective": 18982,
+      "quest": 2489,
+      "kind": "click",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18979,
+        18980,
+        18981
+      ],
+      "elements": [
+        {
+          "map": 232259586,
+          "element": 535044
+        }
+      ],
+      "criterion": "Ue=-2489102",
+      "requires": [
+        {
+          "item": 27803,
+          "count": 1
+        },
+        {
+          "item": 29165,
+          "count": 4
+        }
+      ],
+      "worn": [
+        {
+          "item": 694,
+          "count": 1
+        },
+        {
+          "item": 739,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+  {
+      "objective": 18983,
+      "quest": 2489,
+      "kind": "order",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18982
+      ]
+    },
+  {
+      "objective": 18984,
+      "quest": 2489,
+      "kind": "objectives",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18983,
+        18975
+      ]
+    },
+  {
+      "objective": 18970,
+      "quest": 2488,
+      "kind": "objectives",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18969,
+        18983
+      ],
+      "criterion": "PO=29134"
+    },
+  {
+      "objective": 18971,
+      "quest": 2488,
+      "kind": "click",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "afterObjectives": [
+        18970
+      ],
+      "elements": [
+        {
+          "map": 183763970,
+          "element": 534988
+        }
+      ],
+      "requires": [
+        {
+          "item": 29134,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "gives": [
+        {
+          "item": 29135,
+          "count": 1
+        }
+      ]
+    },
+  {
+      "objective": 18972,
+      "quest": 2488,
+      "kind": "order",
+      "afterObjectives": [
+        18971
+      ],
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+  {
+      "objective": 18973,
+      "quest": 2488,
+      "kind": "order",
+      "afterObjectives": [
+        18972
+      ],
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+  {
+      "objective": 18974,
+      "quest": 2488,
+      "kind": "order",
+      "afterObjectives": [
+        18973
+      ],
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+  {
+      "objective": 18975,
+      "quest": 2488,
+      "kind": "order",
+      "afterObjectives": [
+        18974
+      ],
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    }
   ]
 }

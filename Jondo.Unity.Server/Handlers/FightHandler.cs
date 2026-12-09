@@ -2425,6 +2425,16 @@ namespace Jondo.Unity.Server.Handlers
                     if (suyo == spell) return LimitesDeGrado(spell, grado);
                 }
             }
+            // The grade announced in the fight bar is authoritative for equipment-lent spells.
+            // Some spells have higher grades reserved for their own triggered sub-casts.
+            // Never use another character's equipment while resolving a summoned/AI caster.
+            if (!caster.IsMonster && Network.SessionContext.Actual?.CharacterId == caster.Id)
+            {
+                foreach (var (lent, grade) in Managers.ItemLentSpells.OfWornItems())
+                {
+                    if (lent == spell) return LimitesDeGrado(spell, grade);
+                }
+            }
             return LimitesDe(spell, caster.Level);
         }
 
@@ -11576,13 +11586,24 @@ namespace Jondo.Unity.Server.Handlers
                 // it armed never goes off (the Tofu Noroshi's «Chispa», a kill of every enemy
                 // around it two turns on, is stopped by putting the fire out first).
                 bool armadoPorInvocado = muerto.EsInvocado;
+                // Reflets Placides (Levitrof 3655, spell 4521): the delayed execution
+                // must vanish when its source dies. Other delayed spells keep their
+                // existing lifetime; this is not a blanket removal of delayed damage.
+                bool levitrof = muerto.IsMonster && muerto.MonsterId == 3655;
                 bool leSobrevive(Jondo.Unity.World.Fights.Buff fila)
-                    => (porSuMuerte is int antes && fila.Numero > antes)
-                       || (!(fila.Pendiente && armadoPorInvocado) && Jondo.Unity.World.Fights.Buffs.OutlivesItsCaster(fila));
+                {
+                    if (levitrof && fila.Pendiente && fila.HechizoOrigen == 4521
+                        && fila.EffectId == Managers.EffectEngine.MataAlObjetivo)
+                        return false;
+                    if (porSuMuerte is int antes && fila.Numero > antes) return true;
+                    if (fila.Pendiente && !armadoPorInvocado) return true;
+                    return !(fila.Pendiente && armadoPorInvocado)
+                           && Jondo.Unity.World.Fights.Buffs.OutlivesItsCaster(fila);
+                }
                 foreach (var otro in TodosLosCombatientes(fight).ToList())
                 {
                     if (otro == null || otro == muerto || !otro.IsAlive) continue;
-                    var quitados = otro.Buffs.QuitarLoDe(muerto.Id, leSobrevive, waitingToo: armadoPorInvocado);
+                    var quitados = otro.Buffs.QuitarLoDe(muerto.Id, leSobrevive, waitingToo: armadoPorInvocado || levitrof);
                     var refrescos = new List<(int Characteristic, long Base, long Gear, long Buff)>();
                     foreach (var quitado in quitados)
                     {
@@ -13225,6 +13246,8 @@ namespace Jondo.Unity.Server.Handlers
                 loot = won ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
 
+            NpcHarvests.FightEnded(session, fight.FightId, won, caidos.Select(item => item.ItemId));
+
             // And the quests that asked for defeating something: this is where it is known that it
             // really fell, and the client is not trusted on that. After the loot, not before: the
             // client's drop rows of a quest's monster want its objective still to do -- Vantarde's
@@ -14182,6 +14205,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (more > 0) loot[item] = Managers.Almanax.Raised(loot[item], more, Random.Shared);
             }
 
+            NpcHarvests.RollReward(GameState.CharacterId, fight.FightId, loot, own);
             return loot;
         }
 

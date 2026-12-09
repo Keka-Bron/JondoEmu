@@ -505,12 +505,6 @@
       "orientation": 3
     },
     {
-      "map": 224660233,
-      "npc": 6929,
-      "cell": 343,
-      "orientation": 3
-    },
-    {
       "map": 225313792,
       "npc": 6848,
       "cell": 342,
@@ -7311,7 +7305,7 @@
       "npc": 2854,
       "cell": 285,
       "orientation": 3,
-      "criterion": "(Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444",
+      "criterion": "((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2488&Qo>18975&Qo<18976)",
       "why": "Silvosse in the Dark Forest's clearing [-11,-13], brought by the statue (Munster lifts the mystery) and waiting there at the end of the amber quest (2444, Dofus pour les noobs), then on. INFERRED cell."
     },
     {
@@ -13849,6 +13843,907 @@
       "orientation": 1,
       "criterion": "Qa=1287&Qo>7439&Qo<7444",
       "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): Dolores Kimo (Kimal) east of the Lost Pine Forest [-55,-57]. INFERRED cell."
+    },
+    {
+      "map": 224660233,
+      "npc": 6929,
+      "cell": 255,
+      "orientation": 3
+    },
+    {
+      "cell": 286,
+      "criterion": "(Qa=2487&Qo>18930&Qo<18933)|(Qa=2487&Qo>18945&Qo<18949&Ue=-2487005)|(Qa=2487&Qo>18949&Qo<18951&Ue!-2487007)",
+      "map": 88083730,
+      "npc": 7159,
+      "orientation": 1,
+      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18932&Qo<18935",
+      "map": 88085777,
+      "npc": 7159,
+      "orientation": 1,
+      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18934&Qo<18936",
+      "map": 88081673,
+      "npc": 7159,
+      "orientation": 1,
+      "why": "Quest 2487 escort stage; INFERRED walkable cell, requires native placement confirmation."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue!-2487001",
+      "map": 88081674,
+      "npc": 5188,
+      "orientation": 1,
+      "why": "Quest-only placement; exact native cell to verify."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18936&Qo<18937&Ue=-2487001",
+      "map": 88081674,
+      "npc": 7147,
+      "orientation": 1,
+      "why": "Transformation branch; persistent per-character state."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2487&Qo>18936&Qo<18938&Ue!-2487003",
+      "map": 88081674,
+      "npc": 7159,
+      "orientation": 1,
+      "why": "Simple after the orchard (walkable cell inferred; verify in native client)."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2487&Qo>18945&Qo<18946&Ue!-2487005",
+      "map": 88083730,
+      "npc": 2851,
+      "orientation": 1,
+      "why": "Arbabra calls Simple (walkable cell inferred; verify in native client)."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2487&Qo>18946&Qo<18947",
+      "map": 88083730,
+      "npc": 7160,
+      "orientation": 1,
+      "why": "Unrevealed garden spirit (walkable cell inferred; verify in native client)."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2487&Qo>18947&Qo<18949",
+      "map": 88083730,
+      "npc": 7161,
+      "orientation": 1,
+      "why": "Revealed garden gnome (walkable cell inferred; verify in native client)."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2487&Qo>18949&Qo<18951",
+      "map": 88083730,
+      "npc": 2854,
+      "orientation": 1,
+      "why": "Silvosse judgement (walkable cell inferred; verify in native client)."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205520898,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 226,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205521409,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 328,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205521923,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205521413,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18939&Ue=-2487004",
+      "map": 205521927,
+      "npc": 7153,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 270,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 205260545,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 205259264,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 205259778,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 205260291,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 342,
+      "criterion": "Qa=2487&Qo>18987&Qo<18940&Ue=-2487004",
+      "map": 207619084,
+      "npc": 7154,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 290,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204999680,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 270,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204999681,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204998146,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 87,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204997633,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 89,
+      "criterion": "Qa=2487&Qo>18987&Qo<18941&Ue=-2487004",
+      "map": 204998913,
+      "npc": 7155,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 270,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206045702,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206045191,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 270,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206177796,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 86,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206176770,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18942&Ue=-2487004",
+      "map": 206045697,
+      "npc": 7156,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209191683,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209191424,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209192194,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209192709,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2487&Qo>18987&Qo<18943&Ue=-2487004",
+      "map": 209193220,
+      "npc": 7157,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 206832132,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 206832643,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 206833154,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 207094274,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2487&Qo>18987&Qo<18944&Ue=-2487004",
+      "map": 207094273,
+      "npc": 7158,
+      "orientation": 1,
+      "why": "Quest 2487 resource location; exact native cell inferred."
+    },
+    {
+      "cell": 300,
+      "criterion": "Qa=2488&Qo>18954&PO!28688",
+      "map": 183763978,
+      "npc": 6354,
+      "orientation": 1,
+      "why": "Protector appears after book incantation Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qf=2164&PO=28688&Qo<18960",
+      "map": 209456134,
+      "npc": 5577,
+      "orientation": 1,
+      "why": "Wanakotoba invokes Rosal Native placement inferred."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2488&Qf=2164&PO=28688&Qo<18960&Ue=-2488002",
+      "map": 209456134,
+      "npc": 7170,
+      "orientation": 1,
+      "why": "Rose appears after invocation Native placement inferred."
+    },
+    {
+      "cell": 342,
+      "criterion": "Qa=2488&Qo>18955&Qo<18956&PO=28688&Ue=535036",
+      "map": 213910274,
+      "npc": 4110,
+      "orientation": 1,
+      "why": "Jiva invoked by the sphere, before her sigil is granted. Native placement inferred."
+    },
+    {
+      "cell": 342,
+      "criterion": "Qa=2488&Qo>18955&Qo<18961&PO=28688&PO!28694&Ue=-2488097",
+      "map": 129500160,
+      "npc": 6663,
+      "orientation": 1,
+      "why": "Sumens appears only following the actual Nidas victory, in the room the server keeps winners in. Inferred walkable cell."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH<4",
+      "map": 147590151,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH>3&SH<8",
+      "map": 128059917,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH>7&SH<12",
+      "map": 142088713,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH>11&SH<16",
+      "map": 139464197,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH>15&SH<20",
+      "map": 156238855,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 286,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692&SH>19",
+      "map": 165154311,
+      "npc": 3449,
+      "orientation": 1,
+      "why": "Silouate rotating region; four-hour schedule is provisional. Native placement inferred."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2488&Qo>18955&Qo<18959&PO=28688&PO!28692",
+      "map": 164103168,
+      "npc": 7329,
+      "orientation": 1,
+      "why": "Silouate pet hints current region. Native placement inferred."
+    },
+    {
+      "cell": 314,
+      "criterion": "Qa=2488&Qo>18955&Qo<18963&PO=28688&PO!28696",
+      "map": 149428224,
+      "npc": 6664,
+      "orientation": 1,
+      "why": "Pouchecot in the Soft Oak clearing, native cell inferred."
+    },
+    {
+      "map": 54166831,
+      "npc": 4111,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18965&PO=28688&Qf=1327&PO!28698&Ue!-2488030",
+      "why": "Brumaire at the Frigost location."
+    },
+    {
+      "map": 54171984,
+      "npc": 4111,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18965&PO=28688&Qf=1327&PO!28698&Ue=-2488030&PO=14028",
+      "why": "Brumaire waits outside the cavern with the claw recovered."
+    },
+    {
+      "map": 111673344,
+      "npc": 2018,
+      "cell": 371,
+      "orientation": 1,
+      "why": "Retain original Clothurd availability and add quest 2488 handover.",
+      "criterion": "((Qa=1909&Qo=13095)|Qa=1911|Qf=1911|Qa=1317|Qf=1317)|(Qa=2488&Qo>18955&Qo<18965&PO=28688&Qf=1327&PO!28698&Ue=-2488030&PO!14028)"
+    },
+    {
+      "map": 220988421,
+      "npc": 7166,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690",
+      "why": "Gnaughra near the Evil Forest route."
+    },
+    {
+      "map": 88080650,
+      "npc": 7321,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488041&PO=29005",
+      "why": "Quest giant Champa, hidden after actual victory."
+    },
+    {
+      "map": 88080642,
+      "npc": 7322,
+      "cell": 387,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488042&PO=29005",
+      "why": "Giant Champa in unobstructed clearing; cell 300 was occluded by tree in native QA."
+    },
+    {
+      "map": 88080645,
+      "npc": 7323,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488043&PO=29005",
+      "why": "Quest giant Champa, hidden after actual victory."
+    },
+    {
+      "map": 88213770,
+      "npc": 7324,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488044&PO=29005",
+      "why": "Quest giant Champa, hidden after actual victory."
+    },
+    {
+      "map": 220987905,
+      "npc": 7165,
+      "cell": 215,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&PO=29420&PO=29421&PO=29422&PO=29423&PO=29006",
+      "why": "Last cutting; check actual sprite placement in native client."
+    },
+    {
+      "map": 220989957,
+      "npc": 7165,
+      "cell": 175,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&PO=29420&PO=29421&PO=29422&PO=29423&PO=29007",
+      "why": "Last cutting; check actual sprite placement in native client."
+    },
+    {
+      "map": 220987913,
+      "npc": 7165,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&PO=29420&PO=29421&PO=29422&PO=29423&PO=29008",
+      "why": "Last cutting; check actual sprite placement in native client."
+    },
+    {
+      "map": 221119493,
+      "npc": 7165,
+      "cell": 459,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&PO=29420&PO=29421&PO=29422&PO=29423&PO=29009",
+      "why": "Last cutting; check actual sprite placement in native client."
+    },
+    {
+      "map": 220466176,
+      "npc": 4292,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18964&PO=28688&PO!28697",
+      "why": "Fourth room challenge actor."
+    },
+    {
+      "map": 220468224,
+      "npc": 4292,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18964&PO=28688&PO!28697&Ue=-2488050",
+      "why": "Post-boss reward actor."
+    },
+    {
+      "map": 54161193,
+      "npc": 4128,
+      "cell": 385,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18958&PO=28688&PO!28691&Ue=-2488051",
+      "why": "Summoned on Sakai after payment."
+    },
+    {
+      "map": 14421249,
+      "npc": 388,
+      "cell": 385,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18958&PO=28688&PO!28691&Ue=-2488052",
+      "why": "Pyrotechnician near the native workbench."
+    },
+    {
+      "map": 220988422,
+      "npc": 4133,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18962&PO=28688&Qf=2446&HA=80&PO!28695",
+      "why": "Hecate revealed by Enchanterelle alteration after quest 2446."
+    },
+    {
+      "map": 220988422,
+      "npc": 7171,
+      "cell": 385,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18962&PO=28688&Qf=2446&HA=80&PO!28695&Ue=-2488061&Ue!-2488062",
+      "why": "Moskito challenge after perfume."
+    },
+    {
+      "map": 215744780,
+      "npc": 3229,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699",
+      "why": "Quest-specific Djaul in Brakmar tower."
+    },
+    {
+      "map": 187957516,
+      "npc": 3229,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699&PO=29105",
+      "why": "Djaul in native post-Solar room."
+    },
+    {
+      "map": 187957516,
+      "npc": 4301,
+      "cell": 356,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18955&Qo<18966&PO=28688&PO!28699&PO=29105&Ue!-2488070",
+      "why": "Solar witness after normal dungeon victory."
+    },
+    {
+      "map": 204211202,
+      "npc": 6354,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968",
+      "why": "Maimane awaits all sigils inside the clock."
+    },
+    {
+      "map": 183763984,
+      "npc": 6354,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue=-2488090",
+      "why": "Maimane supervises the clock forge."
+    },
+    {
+      "map": 101450241,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101450243,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101450245,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101450247,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101451265,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101451267,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101451269,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101451271,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101452289,
+      "npc": 7326,
+      "cell": 217,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101452291,
+      "npc": 7326,
+      "cell": 217,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101452293,
+      "npc": 7326,
+      "cell": 217,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101452295,
+      "npc": 7326,
+      "cell": 217,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101453313,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101453315,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101453317,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 101453319,
+      "npc": 7326,
+      "cell": 203,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18967&Qo<18968&PO=29110&Ue=-2488092&Ue=-2488093&Ue=-2488094&Ue=-2488095&Ue=-2488096",
+      "why": "Mahiya appears on the fourth season altar map; position inferred."
+    },
+    {
+      "map": 232259586,
+      "npc": 7023,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18977&Qo<18983",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 232259586,
+      "npc": 7328,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18977&Qo<18983",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 232259586,
+      "npc": 7333,
+      "cell": 366,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18977",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 232259586,
+      "npc": 7206,
+      "cell": 235,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18977&Qo<18983&Qo>18982&Ue=-2489104&Ue!-2489105",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 232259586,
+      "npc": 7367,
+      "cell": 319,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18977&Qo<18983&Ue=-2489105",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 223350028,
+      "npc": 7202,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue!-2489111",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 223348487,
+      "npc": 7202,
+      "cell": 302,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue!-2489112",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 225971971,
+      "npc": 7202,
+      "cell": 354,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue!-2489113",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 226232835,
+      "npc": 7202,
+      "cell": 416,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue!-2489114",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 226232835,
+      "npc": 7203,
+      "cell": 430,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue=-2489110&Ue!-2489115",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 226232835,
+      "npc": 7204,
+      "cell": 457,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue=-2489110&Ue!-2489115",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 226232835,
+      "npc": 7205,
+      "cell": 471,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue=-2489110&Ue!-2489115",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 223217173,
+      "npc": 7194,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18980&Ue=-2489121",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 223875074,
+      "npc": 6946,
+      "cell": 342,
+      "orientation": 1,
+      "why": "Belladone is present for every dungeon winner. Her Flovoraison branch is gated in the dialogue, not the spawn."
+    },
+    {
+      "map": 224790021,
+      "npc": 7196,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18981&Ue=-2489130&Ue!-2489131&POE7114,1&PO=29188",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 224923648,
+      "npc": 7196,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=2489&Qo>18978&Qo<18981&Ue=-2489130&Ue!-2489132&POE7114,1&PO=29188",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    },
+    {
+      "map": 147850754,
+      "npc": 6354,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "(Qa=2488&Qo>18971&Qo<18972&PO=29135&PO=29133)|(Qa=2488&Qo>18972&Qo<18973&PO=29135&PO=29133&Ue!-2488140)",
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "map": 232260610,
+      "npc": 7225,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18972&Qo<18974",
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "map": 232260610,
+      "npc": 7179,
+      "cell": 342,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18974&Qo<18975&PO=29135",
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "map": 232260610,
+      "npc": 6354,
+      "cell": 370,
+      "orientation": 1,
+      "criterion": "Qa=2488&Qo>18972&Qo<18973",
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
     }
   ]
 }

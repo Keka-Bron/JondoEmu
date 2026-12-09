@@ -85,7 +85,14 @@ internal static class MapInteractiveMessages
             Add(elementId, QuestBinding.DefaultSkill, scripted.ElementType != 0 ? scripted.ElementType : QuestBinding.DefaultType);
         }
         int altar = AlmanaxOfferingHandler.AltarOn(mapId);
-        if (altar != 0 && AlmanaxOfferingHandler.MayPray()) Add(altar, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
+        if (ProtectorBlessingHandler.CanPray(mapId))
+        {
+            altar = AlmanaxTemple.AltarOf(mapId);
+            elements.RemoveAll(e => e.ElementId == altar);
+            states.RemoveAll(s => s.ElementId == altar);
+            Add(altar, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
+        }
+        else if (altar != 0 && AlmanaxOfferingHandler.MayPray()) Add(altar, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
         return (elements.ToArray(), states.ToArray());
     }
 

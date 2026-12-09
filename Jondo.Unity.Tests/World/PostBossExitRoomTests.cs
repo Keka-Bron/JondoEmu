@@ -15,7 +15,7 @@ namespace Jondo.Unity.Tests.World
     public sealed class PostBossExitRoomTests
     {
         [Theory]
-        [InlineData(140, 223875072L, 223875074L, 224660233L, 6946, 73343L)]
+        [InlineData(140, 223875072L, 223875074L, 224660233L, 6946, 69743L)]
         [InlineData(141, 225185792L, 225185794L, 225313792L, 6847, 69193L)]
         [InlineData(42, 218632192L, 218632194L, 216402698L, 6612, 66726L)]
         [InlineData(43, 218894336L, 218894338L, 216927751L, 6614, 66779L)]
@@ -62,7 +62,7 @@ namespace Jondo.Unity.Tests.World
         /// «Dejarla tranquila...» and no way out. Its exit reply now comes up front.
         /// </summary>
         [Theory]
-        [InlineData(6946, 223875074L, 73343L)]
+        [InlineData(6946, 223875074L, 69743L)]
         [InlineData(6847, 225185794L, 69193L)]
         [InlineData(6612, 218632194L, 66726L)]
         [InlineData(6614, 218894338L, 66779L)]

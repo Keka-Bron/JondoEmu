@@ -12,6 +12,36 @@
     {
       "item": 21878, "spell": 14995, "grade": 1,
       "why": "Atrapapesadillas, the weapon of «Quatre contre un» (2099): «équipez l'Attrape-Cauchemar en arme ... Il va vous donner un sort supplémentaire nommé « Attrape-cauchemar »» (Dofus pour les noobs). Spell 14995 has the item's name and kills «A,F5949,F5965,F5975,F5976,*E1527», the four Horlemar."
+    },
+    {
+      "item": 29133,
+      "spell": 28334,
+      "grade": 1,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "item": 29133,
+      "spell": 28335,
+      "grade": 1,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "item": 29133,
+      "spell": 28336,
+      "grade": 1,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "item": 29133,
+      "spell": 28346,
+      "grade": 1,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    },
+    {
+      "item": 29135,
+      "spell": 28357,
+      "grade": 1,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
     }
   ]
 }

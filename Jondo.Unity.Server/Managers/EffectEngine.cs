@@ -3591,7 +3591,20 @@ namespace Jondo.Unity.Server.Managers
                     // Rainikron's corner and takes the Minikron one cell towards it, not to her.
                     bool lineaCorta = efecto.Forma == Jondo.Unity.World.Maps.Zone.Segmento
                                       && !CasillasDelEfecto(efecto, caster.CellId, aDonde).Contains(aDonde);
-                    if (efecto.DiceNum == 63 && !lineaCorta && !LibreYPisable(combat, aDonde))
+                    // Belladona's second and fourth phase: she leaves her isolated platform
+                    // for the nearest opponent's contact, in clockwise priority. A straight
+                    // segment to that opponent can cross only unwalkable gaps (e.g. 165 -> 233
+                    // in the actual arena), leaving her on the lethal island while enabling
+                    // her melee spells. Use the same ring ordering as the other boss scripts.
+                    if (spell == 23793 && grade == 2 && caster.MonsterId == 7210
+                        && EnLaCasilla(combat, aDonde) is { } opponent && opponent != caster)
+                    {
+                        aDonde = Handlers.FightHandler.PrimeraDelAnillo(
+                            Jondo.Unity.World.Maps.MapGeometry.GetNeighbors(opponent.CellId),
+                            opponent.CellId, cell => LibreYPisable(combat, cell));
+                        if (aDonde < 0) continue;
+                    }
+                    else if (efecto.DiceNum == 63 && !lineaCorta && !LibreYPisable(combat, aDonde))
                     {
                         var walkable = MapManager.GetFightWalkable(combat.ArenaMapId);
                         int ownerCell = aDonde;
