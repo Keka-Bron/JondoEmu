@@ -1,0 +1,85 @@
+using System;
+using UnityEngine;
+
+namespace JondoOpenWorld
+{
+    /// <summary>
+    /// Where no map draws, the camera's clear colour shows: each map sets its own (Vulkania's sea, Saharach's sand).
+    /// Many maps set black, which on the client's own view never shows past the map's frame, but zoomed out over
+    /// islands and canopies (Canopea, the Ecaflip dimension) left black holes between the maps. When the current
+    /// map's own colour is black and it has a backdrop picture (its sky, its clouds), the clear colour becomes that
+    /// picture's mean colour.
+    /// </summary>
+    public partial class OpenWorldMod
+    {
+        internal static bool _voidFill = true;
+        private static Color _mainBackground = Color.black;
+        private static int _mainBackgroundFrame = -1;
+        private static bool _settingVoid;
+        private static long _voidFor; private static int _voidForFrame = -2; private static IntPtr _voidTex;
+        public static string VoidNote = "none";
+
+        // The current map's largest backdrop picture, offered by the cull (Backdrop.cs).
+        private static long _voidCandidateMap; private static Texture _voidTexture; private static Vector2 _voidU0, _voidDu, _voidDv; private static float _voidArea;
+
+        private static void OfferVoidBackdrop(long mapId, Texture tex, Vector2 u0, Vector2 du, Vector2 dv, float area)
+        {
+            if (tex == null) return;
+            if (_voidCandidateMap == mapId && area <= _voidArea && Alive(_voidTexture)) return;
+            _voidCandidateMap = mapId; _voidTexture = tex; _voidU0 = u0; _voidDu = du; _voidDv = dv; _voidArea = area;
+        }
+
+        /// <summary>Called from the camera's backgroundColor setter (Globals.cs): what the current map asked for.</summary>
+        private static void NoteMainBackground(Color c)
+        {
+            if (_settingVoid) return;
+            _mainBackground = c; _mainBackgroundFrame = _frame;
+        }
+
+        private static void VoidTick()
+        {
+            if (!_voidFill || _mode == 0 || _frame % 15 != 0) return;
+            var main = Main();
+            if (main == null) return;
+            long id = main.dfkf;
+            if (_mainBackground.r + _mainBackground.g + _mainBackground.b > 0.06f) { VoidNote = "the map's own colour"; return; }
+            if (_voidCandidateMap != id || !Alive(_voidTexture)) { VoidNote = "no backdrop"; return; }
+            if (_voidFor == id && _voidForFrame == _mainBackgroundFrame && _voidTex == _voidTexture.Pointer) return;
+            var camGo = GameObject.Find("MainRenderCamera(Clone)");
+            var cam = camGo != null ? camGo.GetComponent<Camera>() : null;
+            if (cam == null) return;
+            long t0 = Clock();
+            var mean = MeanOf(_voidTexture, _voidU0, _voidDu, _voidDv);
+            if (mean.HasValue)
+            {
+                _settingVoid = true;
+                try { cam.backgroundColor = mean.Value; } finally { _settingVoid = false; }
+                VoidNote = $"map {id}: {_voidTexture.name} mean {mean.Value}";
+            }
+            _voidFor = id; _voidForFrame = _mainBackgroundFrame; _voidTex = _voidTexture.Pointer;
+            Spend("late.void", t0);
+        }
+
+        /// <summary>The mean colour of a texture's region (u0 + s*du + t*dv), weighted by alpha.</summary>
+        private static Color? MeanOf(Texture tex, Vector2 u0, Vector2 du, Vector2 dv)
+        {
+            const int n = 16;
+            var rt = RenderTexture.GetTemporary(n, n, 0, RenderTextureFormat.ARGB32);
+            var read = new Texture2D(n, n, TextureFormat.RGBA32, false);
+            var was = RenderTexture.active;
+            try
+            {
+                float sx = Math.Abs(du.x) > Math.Abs(du.y) ? du.x : du.y, sy = Math.Abs(dv.y) > Math.Abs(dv.x) ? dv.y : dv.x;
+                Graphics.Blit(tex, rt, new Vector2(sx, sy), u0);
+                RenderTexture.active = rt;
+                read.ReadPixels(new Rect(0, 0, n, n), 0, 0);
+                float r = 0, g = 0, b = 0, w = 0;
+                foreach (var c in (Color[])read.GetPixels()) { r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; w += c.a; }
+                if (w < 1f) return null;
+                return new Color(r / w, g / w, b / w, 1f);
+            }
+            catch { return null; }
+            finally { RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.Destroy(read); }
+        }
+    }
+}

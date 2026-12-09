@@ -30,6 +30,7 @@ namespace JondoOpenWorld
             bool refuse = _keepMainGlobals && _mode != 0 && _stepExtra != IntPtr.Zero;
             if (BackgroundLog.Count < 60) BackgroundLog.Add($"t{_frame} {__0} by {who}{(refuse ? " refused" : "")}");
             if (refuse) BackgroundsKept++;
+            else NoteMainBackground(__0);
             return !refuse;
         }
 

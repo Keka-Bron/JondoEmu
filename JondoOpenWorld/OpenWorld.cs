@@ -211,7 +211,7 @@ namespace JondoOpenWorld
             WatchTick();
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
-            long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti);
+            long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
@@ -650,6 +650,18 @@ namespace JondoOpenWorld
                 case "mats":
                     MatsProbe(sb);
                     break;
+                case "bgcolor":
+                {
+                    // bgcolor r g b: the main camera's clear colour (what shows where no map draws)
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    var camGo = GameObject.Find("MainRenderCamera(Clone)");
+                    var c = camGo != null ? camGo.GetComponent<Camera>() : null;
+                    if (c == null) { sb.AppendLine("no camera"); break; }
+                    if (a.Length > 3) c.backgroundColor = new Color(float.Parse(a[1], inv), float.Parse(a[2], inv), float.Parse(a[3], inv), 1f);
+                    if (a.Length == 2) _voidFill = a[1] == "1";
+                    sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill}: {VoidNote}");
+                    break;
+                }
                 case "keepparticles":
                     if (a.Length > 1) _keepCentreParticles = a[1] == "1";
                     sb.AppendLine($"keep the current map's particles while a neighbour loads: {_keepCentreParticles} (saved {ParticleSaves}); far particles put behind the ground {FarParticlesMoved}, ground queue {_farGroundQueue}");

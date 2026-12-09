@@ -111,6 +111,14 @@ namespace JondoOpenWorld
             foreach (float e in new[] { oy0 - h, oy0 + h, oy1 - h, oy1 + h }) if (e > ey0 && e < ey1) ys.Add(e);
 
             long mapId = maps[i].r.dfkf;
+            if (maps[i].centre)
+            {
+                var lr = l.Mf.GetComponent<MeshRenderer>();
+                var lm = lr != null ? WholeMaterials(lr) : null;
+                int sb_ = 0;
+                while (sb_ + 1 < p.IndexStart.Length && p.SubStart[sb_ + 1] <= start) sb_++;
+                if (lm != null && sb_ < lm.Length && lm[sb_] != null) OfferVoidBackdrop(mapId, lm[sb_].mainTexture, u0, du, dv, (x1 - x0) * (y1 - y0));
+            }
             var copy = Backdrops.FirstOrDefault(c => c.MeshPtr == l.Mesh.Pointer && c.Piece == piece);
             if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; copy.Map = mapId; return true; }
             var layer = l.Mf.GetComponent<MeshRenderer>();
