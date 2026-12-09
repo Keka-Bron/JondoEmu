@@ -150,6 +150,9 @@ namespace JondoOpenWorld
         // (rendering, the frame's early phases, scripts that update before the mod's), and from its Update to its
         // LateUpdate (the other scripts' updates, coroutines, animation).
         private static long _updEnd, _lateEnd;
+        private static string _burstDir;
+        private static int _burstLeft, _burstEvery = 2;
+        private static readonly StringBuilder BurstLog = new StringBuilder();
 
         public override void OnUpdate()
         {
@@ -161,6 +164,19 @@ namespace JondoOpenWorld
         {
             if (_lateEnd > 0) Spend("game.render", _lateEnd);
             PerfFrame();
+            if (_burstLeft > 0)
+            {
+                if (_frame % _burstEvery == 0) ScreenCapture.CaptureScreenshot($"{_burstDir}/b_{_frame:000000}.png");
+                // What the last frame showed: the camera as it was drawn against where the mod wanted it.
+                try
+                {
+                    var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
+                    var cp = cam != null ? PositionOf(cam.transform) : default(Vector3);
+                    BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame}");
+                }
+                catch { }
+                if (--_burstLeft == 0) { System.IO.File.WriteAllText(_burstDir + "/cam.txt", BurstLog.ToString()); BurstLog.Clear(); }
+            }
             if (!_bundlePatched) PatchBundles();
             if (_keepCentreParticles && !_particlesGuarded) GuardParticles();
             if (!_globalsGuarded) GuardGlobals();
@@ -589,6 +605,12 @@ namespace JondoOpenWorld
                 }
                 case "volumes":
                     VolumesCommand(a, sb);
+                    break;
+                case "burst":
+                    // Console "burst <folder> <frames> <every>": the game's frame every few frames, named by frame,
+                    // to look for black or broken frames while the character crosses into another map.
+                    _burstDir = a[1]; _burstLeft = a.Length > 2 ? int.Parse(a[2]) : 300; _burstEvery = a.Length > 3 ? Math.Max(1, int.Parse(a[3])) : 2;
+                    sb.AppendLine($"burst into {_burstDir}: {_burstLeft} frames, one in {_burstEvery}");
                     break;
                 case "shot":
                     // The game's own frame: window captures can return a stale picture.

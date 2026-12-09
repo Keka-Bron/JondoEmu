@@ -189,7 +189,7 @@ namespace JondoOpenWorld
                     AbortLoad();      // the client's own load must reset its services
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
-                    else ClearExtras();
+                    else { ClearExtras(); GiveCameraBack(); }
                     _centerId = id;
                 }
                 Spend("centre", t8);
@@ -362,7 +362,7 @@ namespace JondoOpenWorld
             if (_loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
             else if (_loadStep == 1 && _frame > _loadFrame + 600)
             {
-                MelonLogger.Warning($"[OpenWorld] map {_loadingId} did not load in time: dropped");
+                MelonLogger.Warning($"[OpenWorld] map {_loadingId} did not load in time: dropped ({StepsNote(_loading.Pointer)}; preloaded {_loading.currentMapRendered})");
                 Failed.Add(_loadingId);
                 AbortLoad();
             }

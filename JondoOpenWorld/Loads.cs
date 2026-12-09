@@ -131,7 +131,7 @@ namespace JondoOpenWorld
             // to one long frame. The coroutine stays where it was and is asked again next frame.
             if (!own && renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer) && _stepWaitMs > 0 && TickSpentNow() > _stepWaitMs && _stepWaits < 3)
             { _stepWaits++; StepsPutOff++; return true; }
-            if (!own) _stepWaits = 0;
+            if (!own) { _stepWaits = 0; NoteStep(renderer, "load"); }
             if (own)
             {
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
@@ -144,11 +144,24 @@ namespace JondoOpenWorld
             try { more = RunStep(_loadHook, sm, method, renderer); }
             finally { _inOwnStep = false; }
             Spend(own ? "mainload" : "extraload", t0);
+            if (own) KeepModCamera();
             if (own && _trace) PrintDestroyTally("in the client's load step");
             if (!own) HideUnplaced();
             if (own && _trace) { TraceMain("load step out, state " + Marshal.ReadInt32(sm, 0)); TraceLayers(false); WatchTick(); }
             return more;
         }
+
+        // The last step of each kind a neighbour's load ran, told when a load is dropped for taking too long.
+        private static readonly Dictionary<IntPtr, Dictionary<string, (int frame, int count)>> StepsOf = new Dictionary<IntPtr, Dictionary<string, (int, int)>>();
+        private static void NoteStep(IntPtr renderer, string kind)
+        {
+            if (renderer == IntPtr.Zero || !ExtraPtrs.Contains(renderer)) return;
+            if (!StepsOf.TryGetValue(renderer, out var d)) StepsOf[renderer] = d = new Dictionary<string, (int, int)>();
+            d.TryGetValue(kind, out var was);
+            d[kind] = (_frame, was.count + 1);
+        }
+        internal static string StepsNote(IntPtr renderer) =>
+            StepsOf.TryGetValue(renderer, out var d) ? string.Join(", ", d.Select(kv => $"{kv.Key} x{kv.Value.count} last {_frame - kv.Value.frame} frames ago")) : "no step seen";
 
         private static float _stepWaitMs = 8f;
         private static int _stepWaits;
@@ -191,14 +204,18 @@ namespace JondoOpenWorld
         private static bool OnMetadataStep(IntPtr sm, IntPtr method)
         {
             long t0 = Clock();
-            bool more = RunStep(_metadataHook, sm, method, Marshal.ReadIntPtr(sm, 40));
+            IntPtr metaRenderer = Marshal.ReadIntPtr(sm, 40);
+            NoteStep(metaRenderer, "metadata");
+            bool more = RunStep(_metadataHook, sm, method, metaRenderer);
             Spend("metadata", t0);
+            if (metaRenderer != IntPtr.Zero && !ExtraPtrs.Contains(metaRenderer)) KeepModCamera();
             HideUnplaced();
             return more;
         }
         private static bool OnPreloadStep(IntPtr sm, IntPtr method)
         {
             IntPtr closure = Marshal.ReadIntPtr(sm, 24);
+            if (closure != IntPtr.Zero) NoteStep(Marshal.ReadIntPtr(closure, 16), "preload");
             long t0 = Clock();
             bool more = RunStep(_preloadHook, sm, method, closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16));
             Spend("preload", t0);

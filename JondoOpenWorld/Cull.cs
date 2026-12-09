@@ -158,10 +158,16 @@ namespace JondoOpenWorld
             if (sig == _culledSignature && !_cullAgain) return;
             // A recentre keeps every map's pieces as they were, moved by one map: the picture holds, and the cull
             // waits for the next frame instead of adding its time to the recentre's.
-            if (_recentredFrame == _frame) return;
+            // The client's new map, shown in place of its stand-in this very frame, comes in neither cut to its
+            // rectangle nor set for the stencil: drawn so, its margins took the stencil over the neighbours (their
+            // ground black for a frame) and its overlays showed whole for two more. It is culled whole at once.
+            bool handoff = _handoffFrame == _frame;
+            if (_recentredFrame == _frame && !handoff) return;
             _culledSignature = sig;
             long t0 = Clock();
-            Cull(main, null);
+            float budget = _cullBudgetMs;
+            if (handoff) _cullBudgetMs = 0;
+            try { Cull(main, null); } finally { _cullBudgetMs = budget; }
             Spend("cull", t0);
             t0 = Clock();
             Scenery(main);
@@ -344,7 +350,10 @@ namespace JondoOpenWorld
             {
                 var root = maps[i].r.dfkh;
                 if (!Alive(root)) continue;
-                foreach (var known in KnownLayers(root, rerun, sb))
+                long tk = Clock();
+                var knownLayers = KnownLayers(root, rerun, sb);
+                Spend("read.layers", tk);
+                foreach (var known in knownLayers)
                 {
                     var mf = known.Mf; var mesh = known.Mesh;
                     // A mesh not read yet waits for the next frame when this one has had its share.

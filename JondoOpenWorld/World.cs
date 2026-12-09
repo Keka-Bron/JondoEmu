@@ -36,6 +36,38 @@ namespace JondoOpenWorld
         }
         public static int CameraHolds;
         private static Vector3? _camBefore;
+        // The camera is the mod's while it stands outdoors: it eases from where the mod put it, never from where the
+        // client's load just put it (its new map's centre, read back for three frames before the world recentred,
+        // and then moved by a whole map: the view jumped to the map left behind and slid back for a second).
+        private static bool _camOwned;
+        private static Vector3? _gameCam;          // where the client's load put the camera, given back if it was a teleport
+        public static int CameraKept;
+
+        /// <summary>Right after a step of the client's own load: the camera goes back where the mod had it, so the
+        /// frame is not drawn from the new map's centre before the world recentres on it.</summary>
+        internal static void KeepModCamera()
+        {
+            if (_mode == 0 || _indoor || !_camOwned || _cams == null) return;
+            foreach (var t in _camTs)
+            {
+                if (!Alive(t)) continue;
+                var p = PositionOf(t);
+                if (Math.Abs(p.x - _camAt.x) < 0.5f && Math.Abs(p.y - _camAt.y) < 0.5f) continue;
+                _gameCam = p;
+                t.position = new Vector3(_camAt.x, _camAt.y, p.z);
+                CameraKept++;
+            }
+        }
+
+        /// <summary>A teleport or a door: the client frames its new map itself.</summary>
+        internal static void GiveCameraBack()
+        {
+            if (_gameCam.HasValue && _cams != null)
+                foreach (var t in _camTs) if (Alive(t)) t.position = new Vector3(_gameCam.Value.x, _gameCam.Value.y, PositionOf(t).z);
+            if (_gameCam.HasValue) _camAt = _gameCam.Value;
+            _gameCam = null;
+            _camOwned = false;
+        }
 
         private static readonly Il2CppSystem.Collections.Generic.List<GameObject> _rootBuffer = new Il2CppSystem.Collections.Generic.List<GameObject>();
         public static int RootScans;
@@ -112,6 +144,7 @@ namespace JondoOpenWorld
             // The client's load has just put the camera on its new map's centre: the view goes back to where the
             // mod's camera was before that, moved with the world (the camera is the mod's while the panorama is on).
             _camAt -= (Vector2)shift;
+            _gameCam = null;
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
             tr = Clock();
@@ -123,6 +156,9 @@ namespace JondoOpenWorld
             Spend("recentre", t0);
             MelonLogger.Msg($"[OpenWorld] recentre on {newId}, kept {ByMap.Count} maps; vertices shifted so far {ShiftedVerts} in {BufferShifts} meshes");
         }
+
+        private static int _handoffFrame = -1;
+        public static int HandoffsHeld;
 
         /// <summary>Once the client shows the new current map, the extra that stood in for it goes.</summary>
         private static void FinishHandoff(MapRenderer main)
@@ -144,6 +180,8 @@ namespace JondoOpenWorld
             if (_keepShadow) MakeShadow(_handoffId); else DestroyExtra(_handoffId);
             _handoffId = 0;
             _ringVersion++;
+            _handoffFrame = _frame;
+            HandoffsHeld++;
         }
 
         private static readonly HashSet<long> Failed = new HashSet<long>();   // maps that never finished loading
@@ -375,6 +413,7 @@ namespace JondoOpenWorld
         {
             if (_mode == 0)
             {
+                _camOwned = false; _gameCam = null;
                 if (_camBefore.HasValue)
                 {
                     foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.transform.position = _camBefore.Value;
@@ -384,7 +423,7 @@ namespace JondoOpenWorld
             }
             try
             {
-                if (_indoor) { _zoomNow = -1; _camBefore = null; return; }       // no world around: the client frames its map
+                if (_indoor) { if (_camOwned) GiveCameraBack(); _zoomNow = -1; _camBefore = null; return; }       // no world around: the client frames its map
                 // The cameras, their transforms and the aspect are kept: each read comes back boxed through the bridge.
                 if (_cams == null || _frame - _camsAt >= 60 || _cams.Any(c => !Alive(c)))
                 {
@@ -418,7 +457,7 @@ namespace JondoOpenWorld
                     }
                 }
                 float k = 1 - Mathf.Exp(-6f * dt);
-                var cpos = PositionOf(_camTs[0]);
+                var cpos = _camOwned ? new Vector3(_camAt.x, _camAt.y, PositionOf(_camTs[0]).z) : PositionOf(_camTs[0]);
                 if (_trace && _frame <= _camTraceUntil)
                     TraceMain($"camera late: at {V(cpos)} size {cams[0].orthographicSize:0} player {(pl == null ? "none" : V(pl.position))} last {_lastPlayer} hold {_frame < _hopHoldUntil} lookAt {_lookAt.HasValue}");
                 var target = _lookAt.HasValue ? new Vector3(_lookAt.Value.x, _lookAt.Value.y, cpos.z)      // console "look": a fixed point
@@ -436,6 +475,7 @@ namespace JondoOpenWorld
                     cams[i].orthographicSize = _zoomNow;
                 }
                 _camAt = next;
+                _camOwned = true;
             }
             catch (Exception ex) { if (_frame % 300 == 0) MelonLogger.Warning("[OpenWorld] camera " + ex.Message); }
         }
