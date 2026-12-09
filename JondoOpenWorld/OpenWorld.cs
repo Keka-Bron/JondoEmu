@@ -334,6 +334,39 @@ namespace JondoOpenWorld
                 case "gcsched":
                     GcCommand(a, sb);
                     break;
+                case "matnames":
+                {
+                    // Console "matnames": the live materials by name, most first (a leak shows as one name in thousands).
+                    var all = Resources.FindObjectsOfTypeAll<Material>();
+                    var byName = new Dictionary<string, int>();
+                    foreach (var m in all) { string n = m.name; byName[n] = byName.TryGetValue(n, out int k) ? k + 1 : 1; }
+                    sb.AppendLine($"materials {all.Length}: " + string.Join(", ", byName.OrderByDescending(kv => kv.Value).Take(15).Select(kv => $"'{kv.Key}' {kv.Value}")));
+                    // Those no renderer draws with, by their main texture's name and queue.
+                    var used = new HashSet<IntPtr>();
+                    foreach (var rr in Resources.FindObjectsOfTypeAll<Renderer>()) foreach (var m in rr.sharedMaterials) if (m != null) used.Add(m.Pointer);
+                    var orphans = new Dictionary<string, int>(); int orphanCount = 0, negative = 0;
+                    foreach (var m in all)
+                    {
+                        if (used.Contains(m.Pointer)) continue;
+                        orphanCount++; if (m.GetInstanceID() < 0) negative++;
+                        var t = m.HasProperty("_MainTex") ? m.mainTexture : null;
+                        string k = $"{m.name}|{(t != null ? t.name : "-")}|q{m.renderQueue}";
+                        orphans[k] = orphans.TryGetValue(k, out int n2) ? n2 + 1 : 1;
+                    }
+                    sb.AppendLine($"unused {orphanCount} (made at run time {negative}): " + string.Join(", ", orphans.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"{kv.Key} {kv.Value}")));
+                    break;
+                }
+                case "unloads":
+                    UnloadCommand(a, sb);
+                    break;
+                case "warmup":
+                {
+                    // Console "warmup": every variant of every loaded shader made ready for the GPU now.
+                    var sw = System.Diagnostics.Stopwatch.StartNew();
+                    Shader.WarmupAllShaders();
+                    sb.AppendLine($"shaders warmed in {sw.ElapsedMilliseconds} ms");
+                    break;
+                }
                 case "loadprio":
                     // Console "loadprio [0-4 priority] [upload slice ms] [upload buffer MB]": how much of a frame the
                     // engine gives to finishing background loads.

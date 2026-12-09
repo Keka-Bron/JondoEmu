@@ -403,9 +403,19 @@ namespace JondoOpenWorld
                     if (!IsDecor(c.name)) continue;
                     var mf = c.GetComponent<MeshFilter>();
                     if (mf != null && mf.sharedMesh != null) add(mf.sharedMesh);
-                    var rend = c.GetComponent<MeshRenderer>();
-                    if (rend == null) continue;
-                    foreach (var m in rend.sharedMaterials)
+                }
+            }
+            // Every renderer of the map, the decor's own included: the game makes a material for each element it
+            // draws (by its picture's id) and frees them with the map it unloads itself. A neighbour is buried by
+            // the mod instead, and only its ground's materials were freed: 9,000 more materials stayed for every
+            // walk of a minute (the client past 9 GB, and slower and slower).
+            var roots = new List<Transform> { r.transform };
+            foreach (var g in new[] { r.dfkh, r.dfkn }) if (g != null) roots.Add(g.transform);
+            if (OtherRoots.TryGetValue(r.dfkf, out var others)) foreach (var t in others) if (t != null) roots.Add(t);
+            // The slots the gate emptied count too: their materials are held aside, on no renderer.
+            foreach (var root in roots)
+                foreach (var rend in root.GetComponentsInChildren<Renderer>(true))
+                    foreach (var m in WholeMaterials(rend))
                     {
                         if (m == null || m.GetInstanceID() >= 0) continue;     // an asset of the game, not made for this map
                         add(m);
@@ -415,8 +425,6 @@ namespace JondoOpenWorld
                             if (t != null && t.GetInstanceID() < 0) add(t);
                         }
                     }
-                }
-            }
         }
 
         private static void BuryAssets(MapRenderer r)

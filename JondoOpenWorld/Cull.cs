@@ -23,7 +23,8 @@ namespace JondoOpenWorld
         // neighbours sit 1204 x 860 apart, so each map owns a 1204 x 860 rect centred 64.5 above its origin.
         private const float GridCentreY = 64.5f;
         private const float FeatherSolid = 0.9f;
-        private const float FaintOverlaySize = 500f;   // a faint piece past its own map is hidden from this size
+        private const float FaintOverlaySize = 500f;
+        private const float FaintShape = 0.1f;          // a shaped overlay this faint is cut at the edge, not hidden   // a faint piece past its own map is hidden from this size
         private static float _lightWidth = 1000f;    // a foreground piece wider than this is a light overlay
         private static float _veilWidth = 1500f;     // a standing piece wider than this is a veil over the whole map
         private static float _quadSize = 600f;       // a foreground piece that is one plain quad this long is a light layer
@@ -585,10 +586,12 @@ namespace JondoOpenWorld
                 foreach (var (c, b) in groups)
                 {
                     if (hide.Contains(c) || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < _overlaySize) continue;
-                    // Under the stencil only a plain rectangle (a shadow or light quad) ends in a box at the edge. A
-                    // shaped overlay follows the art (the wet sand along a shore, ~140 points) and the next map carries
-                    // it on: hidden, the shore lost its gradient and the sea's tiles showed in steps (Animatopia).
-                    if (_stencilClip && l.Background && sizes.TryGetValue(c, out int shapePoints) && shapePoints > 6) continue;
+                    // Under the stencil a shaped overlay (the wet sand along a shore, ~140 points) faint enough that
+                    // its cut at the edge does not show is kept: hidden, the shore lost its gradient and the sea's tiles
+                    // showed in steps (Animatopia, 6% solid). A stronger one (the light on the Astrub lake, 13%) would end
+                    // in a box where the next map draws its own a little apart: it goes, as does a plain rectangle.
+                    if (_stencilClip && l.Background && sizes.TryGetValue(c, out int shapePoints) && shapePoints > 6 &&
+                        p.Alpha.TryGetValue(c, out float shapeAlpha) && shapeAlpha < FaintShape && ReachesOther(b, rects, i)) continue;
                     float limit = overlayLimit;
                     if (!ReachesOther(b, rects, i))
                     {
