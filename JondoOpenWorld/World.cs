@@ -42,6 +42,7 @@ namespace JondoOpenWorld
         private static bool _camOwned;
         private static Vector3? _gameCam;          // where the client's load put the camera, given back if it was a teleport
         public static int CameraKept;
+        private static int _holdGlideUntil;
 
         /// <summary>Right after a step of the client's own load: the camera goes back where the mod had it, so the
         /// frame is not drawn from the new map's centre before the world recentres on it.</summary>
@@ -145,6 +146,7 @@ namespace JondoOpenWorld
             // mod's camera was before that, moved with the world (the camera is the mod's while the panorama is on).
             _camAt -= (Vector2)shift;
             _gameCam = null;
+            ShiftGhost(shift);
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
             tr = Clock();
@@ -423,7 +425,15 @@ namespace JondoOpenWorld
             }
             try
             {
-                if (_indoor) { if (_camOwned) GiveCameraBack(); _zoomNow = -1; _camBefore = null; return; }       // no world around: the client frames its map
+                if (_indoor)
+                {
+                    // No world around: the client frames its map, at its own zoom (it does not set it again itself).
+                    if (_camOwned) GiveCameraBack();
+                    if (_zoomNow >= 0)
+                        foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
+                    _zoomNow = -1; _camBefore = null;
+                    return;
+                }
                 // The cameras, their transforms and the aspect are kept: each read comes back boxed through the bridge.
                 if (_cams == null || _frame - _camsAt >= 60 || _cams.Any(c => !Alive(c)))
                 {
@@ -447,13 +457,16 @@ namespace JondoOpenWorld
                     // one whole map away from where it is now: the camera keeps the point it had until the
                     // client has put the object on the new map.
                     bool stale = _frame < _hopHoldUntil && Vec.Sq(pos, _lastPlayer) > 400f * 400f;
-                    if (stale) CameraHolds++;
+                    // The player walks on meanwhile: the camera goes on at the pace it had (for half a second at most)
+                    // instead of stopping for a quarter of a second and then catching up in a lurch.
+                    if (stale) { CameraHolds++; if (_frame < _holdGlideUntil) _lastPlayer = Vec.Add(_lastPlayer, Vec.Mul(_heading, dt)); }
                     else
                     {
                         var v = Vec.Mul(Vec.Sub(pos, _lastPlayer), 1f / dt);
                         if (Vec.Sq(v) < 3000f * 3000f) _heading = Vec.Lerp(_heading, v, 1 - Mathf.Exp(-2f * dt));
                         _lastPlayer = pos;
                         _hopHoldUntil = 0;
+                        _holdGlideUntil = _frame + 30;
                     }
                 }
                 float k = 1 - Mathf.Exp(-6f * dt);

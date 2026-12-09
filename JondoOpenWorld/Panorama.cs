@@ -11,7 +11,7 @@ using Il2CppCore.Rendering;
 namespace JondoOpenWorld
 {
     /// <summary>
-    /// The playable pilot. Ctrl+F9 cycles: off -> panorama (the 8 real neighbours drawn around the
+    /// The playable pilot. F9 alone turns it off and on; Ctrl+F9 cycles: off -> panorama (the 8 real neighbours drawn around the
     /// current map, camera pulled back) -> wider -> off. On every map change the ring is rebuilt
     /// around the new map. Neighbours come from the maps' own data (ClientMapData.*NeighbourId).
     /// </summary>
@@ -19,6 +19,7 @@ namespace JondoOpenWorld
     {
         private const float MapW = 1204f, MapH = 860f;          // 14 cells of 86, 20 rows of 43
         private static readonly float[] Zooms = { 0f, 900f, 1350f };
+        private const float ClientZoom = 500f;      // the client's own camera size, the same on every map
         private static int _mode;
         private static long _centerId;
         private static readonly Dictionary<long, Vector3> Wanted = new Dictionary<long, Vector3>();
@@ -39,19 +40,24 @@ namespace JondoOpenWorld
         private static MelonPreferences_Entry<int> _modePref;
         private static MelonPreferences_Entry<bool> _liveActorsPref;
         private static MelonPreferences_Entry<bool> _wholePref;
+        private static MelonPreferences_Entry<string> _toggleKeyPref;
+        private static string _toggleKey = "F9";
+        private static int _lastOnMode = 1;      // the mode the single key turns back on
 
         private static void LoadPreferences()
         {
             try
             {
                 var category = MelonPreferences.CreateCategory("JondoOpenWorld");
-                _modePref = category.CreateEntry("Mode", 1, "Mode", "0 = off (the game as it is), 1 = open world, 2 = open world, farther zoom. Ctrl+F9 in game. The server sends this mod only when its owner turns the open world on.");
+                _modePref = category.CreateEntry("Mode", 1, "Mode", "0 = off (the game as it is), 1 = open world, 2 = open world, farther zoom. F9 alone turns it off and on in game, Ctrl+F9 goes through the modes. The server sends this mod only when its owner turns the open world on.");
                 _liveActorsPref = category.CreateEntry("LiveActors", true, "LiveActors", "Show the monsters, NPCs and players of the maps around (needs a Jondo server).");
                 _wholePref = category.CreateEntry("WholeBuildings", false, "WholeBuildings", "Draw tall buildings whole even where they cover the ground of the map above. Ctrl+F11 in game.");
+                _toggleKeyPref = category.CreateEntry("ToggleKey", "F9", "ToggleKey", "The single key that turns the open world off and on in game: F1 to F12, Pause, ScrollLock or Insert.");
+                _toggleKey = (_toggleKeyPref.Value ?? "F9").Trim().ToUpperInvariant();
                 _liveActors = _liveActorsPref.Value;
                 _cropTall = !_wholePref.Value;
                 int mode = _modePref.Value;
-                if (mode > 0 && mode < Zooms.Length) { _mode = mode; _zoom = Zooms[mode]; }
+                if (mode > 0 && mode < Zooms.Length) { _mode = mode; _zoom = Zooms[mode]; _lastOnMode = mode; }
             }
             catch (Exception ex) { MelonLogger.Warning("[OpenWorld] preferences: " + ex.Message); }
         }
@@ -73,6 +79,7 @@ namespace JondoOpenWorld
         internal static void SetMode(int mode)
         {
             _mode = mode;
+            if (mode > 0) _lastOnMode = mode;
             if (mode == 0) SetHoverCursor(false);
             SavePreferences();
             _zoom = Zooms[_mode];
@@ -83,25 +90,26 @@ namespace JondoOpenWorld
             {
                 ClearExtras();
                 ShowMasks();
-                foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = 500f;
+                foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
             }
             else _centerId = 0;   // rebuild around the current map
         }
 
         /// <summary>Ctrl+F9 (which 0) changes the mode, Ctrl+F10 (which 1) turns the neighbours' actors on and off,
-        /// Ctrl+F11 (which 2) draws tall buildings whole or ended at their map.</summary>
+        /// Ctrl+F11 (which 2) draws tall buildings whole or ended at their map; the toggle key alone (which 3, F9 unless
+        /// the preferences name another) turns the open world off and back on.</summary>
         // Any keyboard: the harness swaps in a virtual one as Keyboard.current, the player has their own. The list
         // is kept (every read through the bridge leaves a box in the game's heap) and the keys are looked at only
         // while Ctrl is down.
         private static UnityEngine.InputSystem.Keyboard[] _keyboards;
         private static int _keyboardsAt = -1000, _hotkeysAt = -1;
-        private static readonly bool[] _hotkeys = new bool[3];
+        private static readonly bool[] _hotkeys = new bool[4];
         private static bool HotkeyPressed(int which = 0)
         {
             if (_hotkeysAt != _frame)
             {
                 _hotkeysAt = _frame;
-                _hotkeys[0] = _hotkeys[1] = _hotkeys[2] = false;
+                _hotkeys[0] = _hotkeys[1] = _hotkeys[2] = _hotkeys[3] = false;
                 if (_keyboards == null || _frame - _keyboardsAt >= 120)
                 {
                     var found = new List<UnityEngine.InputSystem.Keyboard>();
@@ -117,6 +125,9 @@ namespace JondoOpenWorld
                 {
                     try
                     {
+                        // A function key types nothing: alone, it does not fire while the player writes in the chat.
+                        if (!kb.ctrlKey.isPressed && !kb.altKey.isPressed && !kb.shiftKey.isPressed)
+                            _hotkeys[3] |= ToggleKeyOf(kb)?.wasPressedThisFrame ?? false;
                         if (!kb.ctrlKey.isPressed) continue;
                         _hotkeys[0] |= kb.f9Key.wasPressedThisFrame;
                         _hotkeys[1] |= kb.f10Key.wasPressedThisFrame;
@@ -128,6 +139,14 @@ namespace JondoOpenWorld
             return _hotkeys[which];
         }
 
+        private static UnityEngine.InputSystem.Controls.KeyControl ToggleKeyOf(UnityEngine.InputSystem.Keyboard kb) => _toggleKey switch
+        {
+            "F1" => kb.f1Key, "F2" => kb.f2Key, "F3" => kb.f3Key, "F4" => kb.f4Key, "F5" => kb.f5Key, "F6" => kb.f6Key,
+            "F7" => kb.f7Key, "F8" => kb.f8Key, "F10" => kb.f10Key, "F11" => kb.f11Key, "F12" => kb.f12Key,
+            "PAUSE" => kb.pauseKey, "SCROLLLOCK" => kb.scrollLockKey, "INSERT" => kb.insertKey,
+            _ => kb.f9Key,
+        };
+
         internal static void SetLiveActors(bool on)
         {
             _liveActors = on;
@@ -138,6 +157,49 @@ namespace JondoOpenWorld
 
         private static bool _indoor;
         private static long _indoorId;
+
+        // A fight is played with the client's own view, as indoors: on a board of its own the map is not outdoors
+        // anyway, but a fight on the very map the player stands on must not keep the world around it either. The
+        // client makes a "fightEntities" root for the fighters when a fight (played or watched) starts and
+        // switches it off (or destroys it) at the end.
+        private static bool _fightNow;
+        private static GameObject _fightRoot;
+        public static int FightsSeen;
+        private static bool InFightNow()
+        {
+            if (_fightRoot != null)
+            {
+                if (Alive(_fightRoot) && ActiveInHierarchyOf(_fightRoot)) return true;
+                _fightRoot = null;
+                return false;      // looked for again 20 frames on (Find sees active objects only)
+            }
+            if (_frame % 20 != 3) return false;
+            long t0 = Clock();
+            _fightRoot = GameObject.Find("fightEntities");
+            Spend("fight.find", t0);
+            return _fightRoot != null;
+        }
+
+        /// <summary>The world goes as a fight starts, the client framing its map as without the mod, and is built
+        /// again round the map the player stands on once it ends.</summary>
+        private static void FightTick()
+        {
+            bool fight = InFightNow();
+            if (fight == _fightNow) return;
+            _fightNow = fight;
+            if (fight)
+            {
+                FightsSeen++;
+                ClearExtras();
+                ShowMasks();
+                GiveCameraBack();
+                _zoomNow = -1; _camBefore = null;
+                foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
+                _indoor = true; _aloneChecked = true;
+            }
+            else { _indoorId = 0; _centerId = 0; }
+            MelonLogger.Msg($"[OpenWorld] fight {(fight ? "starts: the client's own view" : "ends: the world comes back")}");
+        }
         private static bool _aloneChecked;
         private static bool _tracedRendered;
         private static string _tracedStandIn = "";
@@ -147,17 +209,21 @@ namespace JondoOpenWorld
             {
                 long t7 = Clock();
                 if (HotkeyPressed()) SetMode((_mode + 1) % 3);
+                else if (HotkeyPressed(3)) SetMode(_mode == 0 ? _lastOnMode : 0);
                 if (HotkeyPressed(1)) SetLiveActors(!_liveActors);
                 if (HotkeyPressed(2)) SetCropTall(!_cropTall);
                 if (_mode == 0) return;
                 var main = Main();
                 if (main == null) return;
                 long id = main.dfkf;
-                if (id != _indoorId)
+                FightTick();
+                if (id != _indoorId && !_fightNow)
                 {
                     // A map that is not outdoors (sewers, houses, dungeons) has no world around it: the client's
                     // own camera, border arrows, border clicks, masks and fade work there as without the mod.
-                    _indoorId = id; _indoor = !IsOutdoor(id); _aloneChecked = _indoor;
+                    // A dungeon's rooms can be flagged outdoors (Koolich's lair): they share their coordinates with
+                    // other maps, which is how an instance map is told apart.
+                    _indoorId = id; _indoor = !IsOutdoor(id) || IsInstanceMap(id); _aloneChecked = _indoor;
                     if (_indoor) ShowMasks();
                 }
                 if (!_aloneChecked && main.currentMapRendered && (main.dfkd ?? main.dfke)?.mapData is { } md)
@@ -169,7 +235,7 @@ namespace JondoOpenWorld
                     foreach (var dir in new[] { 0, 2, 4, 6 })
                     {
                         long n = NeighbourOf(id, dir, dir == 0 ? md.rightNeighbourId : dir == 4 ? md.leftNeighbourId : dir == 6 ? md.topNeighbourId : md.bottomNeighbourId);
-                        if (n > 0 && IsOutdoor(n)) { alone = false; break; }
+                        if (n > 0 && IsOutdoor(n) && !IsInstanceMap(n)) { alone = false; break; }
                     }
                     if (alone) { _indoor = true; ShowMasks(); MelonLogger.Msg($"[OpenWorld] {id} has no outdoor neighbour: the client's own view"); }
                 }
@@ -195,12 +261,13 @@ namespace JondoOpenWorld
                 Spend("centre", t8);
                 if (!main.currentMapRendered) return;
                 long t9 = Clock();
+                GhostTick();
                 FinishHandoff(main);
                 Spend("handoff", t9);
                 t9 = Clock();
                 ClickTick(main);
                 Spend("click", t9);
-                if (!IsOutdoor(id)) return;
+                if (_indoor) return;
                 // The current map registers its own interactives and animated elements for a moment after it
                 // renders; a neighbour's load starting then would have them taken for the neighbour's.
                 if (_settledId != id) { _settledId = id; _settledFrame = _frame; }
@@ -584,7 +651,7 @@ namespace JondoOpenWorld
             foreach (var roots in OtherRoots.Values)
                 foreach (var t in roots)
                     if (t != null && t.name != "map_" + centre) Bury(t.gameObject);
-            OtherRoots.Clear(); Empty.Clear(); _handoffId = 0; _ringVersion++; _goal = null; SkippedDisplayables.Clear();
+            OtherRoots.Clear(); Empty.Clear(); DropGhost(); _handoffId = 0; _ringVersion++; _goal = null; SkippedDisplayables.Clear();
             HiddenUnplaced.Clear();
             _ownShadowFor = 0;
         }

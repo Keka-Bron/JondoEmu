@@ -220,6 +220,87 @@ namespace JondoOpenWorld
         }
 
         public static int OwnShadowsMade, OwnShadowLoads, CsrPending;
+
+        // After a teleport (or a login) the current map has no shadow: a second copy of it cannot be loaded (see
+        // _ownShadow). On the first walk out, the client's load took the map away at once and the world showed
+        // its void there for a second or two, until the map was loaded again as a neighbour. Its ground and decor
+        // are drawn meanwhile by a ghost: new objects on the very meshes and materials, which are refused to the
+        // client's destroy, gone once the map's own copy is drawn.
+        private static GameObject _ghost;
+        private static long _ghostId;
+        private static int _ghostFrame, _ghostSeenAt;
+        private static bool _ghostLeft;
+        private static readonly List<UnityEngine.Object> GhostAssets = new List<UnityEngine.Object>();
+        public static int GhostsMade;
+
+        private static void MakeGhost(long id)
+        {
+            DropGhost();
+            var main = Main();
+            if (main == null || main.dfkf != id || !_shieldDestroy) return;
+            ShieldMeshes(main);
+            var root = new GameObject("openworld_ghost_" + id);
+            foreach (var g in new[] { main.dfkh, main.dfkn })
+            {
+                if (g == null) continue;
+                foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(false))
+                {
+                    if (!EnabledOf(mr)) continue;
+                    var mf = mr.GetComponent<MeshFilter>();
+                    if (mf == null || mf.sharedMesh == null) continue;
+                    var go = new GameObject(mr.gameObject.name);
+                    go.transform.SetParent(root.transform, false);
+                    var t = mr.transform;
+                    go.transform.position = t.position; go.transform.rotation = t.rotation; go.transform.localScale = t.lossyScale;
+                    go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
+                    var r = go.AddComponent<MeshRenderer>();
+                    var mats = mr.sharedMaterials;
+                    r.sharedMaterials = mats;
+                    r.sortingLayerID = mr.sortingLayerID; r.sortingOrder = mr.sortingOrder;
+                    r.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; r.receiveShadows = false;
+                    GhostAssets.Add(mf.sharedMesh);
+                    foreach (var m in mats) if (m != null) GhostAssets.Add(m);
+                }
+            }
+            _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0;
+            GhostsMade++;
+            if (_trace) TraceMain($"ghost of {id}: {root.transform.childCount} layers");
+        }
+
+        private static void DropGhost()
+        {
+            if (_ghost == null && GhostAssets.Count == 0) return;
+            if (_ghost != null) UnityEngine.Object.Destroy(_ghost);
+            _ghost = null;
+            // Its meshes and materials are the old map's, which the client meant to destroy: the purge frees them
+            // once nothing draws them.
+            foreach (var o in GhostAssets)
+            {
+                if (o == null) continue;
+                Shielded.Remove(o.Pointer);
+                BuriedAssets.Add((o, _frame));
+            }
+            GhostAssets.Clear();
+            _ghostId = 0;
+        }
+
+        /// <summary>The ghost goes once the map's copy has been drawn for a few frames, if the player comes back
+        /// to it, or after half a minute.</summary>
+        private static void GhostTick()
+        {
+            if (_ghost == null) { if (GhostAssets.Count > 0) DropGhost(); return; }
+            if (_centerId != _ghostId) _ghostLeft = true;
+            bool drawn = ByMap.TryGetValue(_ghostId, out var r) && r != null && Placed.Contains(r.Pointer) && r.currentMapRendered;
+            if (drawn && _ghostSeenAt == 0) _ghostSeenAt = _frame;
+            if ((drawn && _frame >= _ghostSeenAt + 3) || (_ghostLeft && _centerId == _ghostId) || _frame > _ghostFrame + 1800) DropGhost();
+        }
+
+        private static void ShiftGhost(Vector3 shift)
+        {
+            if (_ghost == null) return;
+            var t = _ghost.transform;
+            t.position = PositionOf(t) - shift;
+        }
         private static long _ownShadowFor;
 
         /// <summary>
@@ -376,7 +457,7 @@ namespace JondoOpenWorld
                 if (!Wanted.ContainsKey(target) || !ByMap.TryGetValue(target, out var copy) || copy == null) return;
                 Shield(target, copy);
                 long old = _centerId;
-                if (!ShowShadow(old)) return;
+                if (!ShowShadow(old)) { if (!ByMap.ContainsKey(old)) MakeGhost(old); return; }
                 if (_adoptObjects) AdoptObjects(old, ByMap[old]);
             }
             catch (Exception ex) { LastShadowError = "prepare: " + ex.Message; }
@@ -420,6 +501,6 @@ namespace JondoOpenWorld
 
         internal static string ShadowStats() =>
             $"shadow of {_shadowId} ({(_shadow != null ? "held" : "none")}); made {ShadowsMade} shown {ShadowsShown} objects adopted {ObjectsAdopted}; " +
-            $"culled meshes put aside {ShadowCulled.Count} cut copies {ShadowCrops.Count}; keep {_keepShadow} adopt {_adoptObjects} {LastShadowError}; now {RootState(_shadow)}; {ShadowNote}; shields {ShieldsMade} destroys refused {ShieldSaves} (rename {_shieldRename} guard {_shieldDestroy}); renderers kept off until placed {UnplacedHidden}; camera frames held at a map change {CameraHolds}; own shadows loaded {OwnShadowLoads} made {OwnShadowsMade} (event still awaited {CsrPending})";
+            $"culled meshes put aside {ShadowCulled.Count} cut copies {ShadowCrops.Count}; keep {_keepShadow} adopt {_adoptObjects} {LastShadowError}; now {RootState(_shadow)}; {ShadowNote}; shields {ShieldsMade} destroys refused {ShieldSaves} (rename {_shieldRename} guard {_shieldDestroy}); renderers kept off until placed {UnplacedHidden}; camera frames held at a map change {CameraHolds}; own shadows loaded {OwnShadowLoads} made {OwnShadowsMade}; ghosts {GhostsMade}{(_ghost != null ? " (one of " + _ghostId + " up)" : "")} (event still awaited {CsrPending})";
     }
 }
