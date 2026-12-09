@@ -19,6 +19,10 @@
     {
       "monster": 97, "cap": 2,
       "why": "The Wo Wabbit summons a Tiwabbit Kiafin (331), a Tiwabbit (328, from his second turn) and a Black Tiwabbit (329, from his third), «limité à 2 invocations maximum» (Dofus pour les noobs, «Château du Wa Wabbit»). The three (72, 96, 68) cost 1 each."
+    },
+    {
+      "monster": 5270, "cap": 1,
+      "why": "The Bear-Man of Woodcutters in Distress (2000): «Instinct meurtrier : Invoque un Ours Meurtrier» (Dofus pour les noobs, «Bucherons en detresse»), a single bear. Uncapped it summoned one every other turn, the swarm killed Artand before his 4-turn strip could be cast again, and the Bear-Man stayed invulnerable."
     }
   ]
 }

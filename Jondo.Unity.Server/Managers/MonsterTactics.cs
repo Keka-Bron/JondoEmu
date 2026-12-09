@@ -1245,14 +1245,17 @@ namespace Jondo.Unity.Server.Managers
             }
 
             // A throw aimed at the one it names takes an invulnerability off whoever its child's row
-            // names, wherever he stands (the row's mask names him by template).
+            // names, wherever he stands (the row's mask names him by template). It weighs more than
+            // any blow on the one aimed at: Artand hit the Bear-Man's bear (about 240) rather than
+            // throw his dice again (about 200) once they were ready, and the Bear-Man stayed
+            // invulnerable for the rest of the fight.
             if (onEnemy)
                 foreach (var (aimMask, row) in spell.StripsThroughChild)
                     if (EffectEngine.CumpleLaMascara(monster, target, aimMask))
                         foreach (var enemy in enemies)
                             if (enemy.Buffs.TieneEstado(row.Value)
                                 && EffectEngine.CumpleLaMascara(monster, enemy, row.TargetMask ?? ""))
-                                value += 0.6 * PerPointPerTurn(enemy, 25) * 1000;
+                                value += 1.5 * PerPointPerTurn(enemy, 25) * 1000;
 
             // A removal lasts into the enemy's next turn, so what it is worth is what he will hold
             // then, not what he has left now: during the monster's turn a player who has spent his

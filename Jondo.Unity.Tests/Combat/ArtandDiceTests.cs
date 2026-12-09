@@ -30,5 +30,15 @@ namespace Jondo.Unity.Tests.Combat
             if (SpellEffects.De(10290, 1).Count == 0) return;
             Assert.Empty(FightHandler.StrippingRowsThroughChild(10290, 1));
         }
+
+        /// <summary>
+        /// The guide's «Instinct meurtrier» invokes one bear: uncapped, the Bear-Man summoned one every
+        /// other turn and the swarm killed Artand before his strip could come back (cooldown 4).
+        /// </summary>
+        [Fact]
+        public void The_bear_man_keeps_a_single_bear_summoned()
+        {
+            Assert.Equal(1, MonsterSummonCaps.For(5270));
+        }
     }
 }
