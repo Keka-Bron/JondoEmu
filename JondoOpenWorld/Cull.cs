@@ -22,7 +22,8 @@ namespace JondoOpenWorld
         // The grid's rectangle relative to its renderer: cells 0..559 span x -623.5..623.5 and y -376.25..505.25;
         // neighbours sit 1204 x 860 apart, so each map owns a 1204 x 860 rect centred 64.5 above its origin.
         private const float GridCentreY = 64.5f;
-        private const float FeatherSolid = 0.99f;
+        private const float FeatherSolid = 0.9f;
+        private const float FaintOverlaySize = 500f;   // a faint piece past its own map is hidden from this size
         private static float _lightWidth = 1000f;    // a foreground piece wider than this is a light overlay
         private static float _veilWidth = 1500f;     // a standing piece wider than this is a veil over the whole map
         private static float _quadSize = 600f;       // a foreground piece that is one plain quad this long is a light layer
@@ -520,7 +521,11 @@ namespace JondoOpenWorld
                     // translucent overlays are) that crosses into the next map and ends there in a straight edge.
                     float width = b.x1 - b.x0, height = b.y1 - b.y0;
                     bool quad = foreground && sizes[c] == 4 && Math.Max(width, height) > _quadSize;
-                    bool veil = (foreground && Math.Max(width, height) > _lightWidth) || (sortable && width > _veilWidth) || quad;
+                    // Among the standing decor too: a plain quad wider than the light limit and nearly clear (the
+                    // sun's rays over a divine dimension, 4% solid) is light, clipped at its map in a straight line.
+                    bool faint = sortable && sizes[c] == 4 && Math.Max(width, height) > _lightWidth &&
+                                 p.Alpha.TryGetValue(c, out float faintAlpha) && faintAlpha < 0.15f;
+                    bool veil = (foreground && Math.Max(width, height) > _lightWidth) || (sortable && width > _veilWidth) || quad || faint;
                     if (veil && (!centre || _lightOnCentre)) { hide.Add(c); light++; continue; }
                     if (l.Cuts.TryGetValue(c, out float cutAt)) cuts.Add((c, cutAt, false));
                 }
@@ -574,10 +579,22 @@ namespace JondoOpenWorld
                 // (a shadow over a whole corner) goes rather than end in a dark rectangle.
                 float overlayLimit = l.Background && _stencilClip ? _stencilOverlayAlpha : _overlayAlpha;
                 HashSet<int> unknown = null;
+                // A big faint one that only runs past its own map (into the void, the sun's rays over a divine
+                // dimension) is cut there in a straight line all the same: it goes too, under the stricter limit.
+                HashSet<int> faintOnly = null;
                 foreach (var (c, b) in groups)
                 {
-                    if (hide.Contains(c) || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < _overlaySize || !ReachesOther(b, rects, i)) continue;
-                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < overlayLimit) { hide.Add(c); haze++; } }
+                    if (hide.Contains(c) || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < _overlaySize) continue;
+                    float limit = overlayLimit;
+                    if (!ReachesOther(b, rects, i))
+                    {
+                        var own = rects[i];
+                        bool crosses = b.x0 < own.xMin - 40f || b.x1 > own.xMax + 40f || b.y0 < own.yMin - 40f || b.y1 > own.yMax + 40f;
+                        if (!_stencilClip || !crosses || Math.Max(b.x1 - b.x0, b.y1 - b.y0) < FaintOverlaySize) continue;
+                        limit = Math.Min(limit, _overlayAlpha);
+                        (faintOnly ??= new HashSet<int>()).Add(c);
+                    }
+                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < limit) { hide.Add(c); haze++; } }
                     else (unknown ??= new HashSet<int>()).Add(c);
                 }
                 if (unknown != null)
@@ -586,28 +603,35 @@ namespace JondoOpenWorld
                     // A layer whose textures have to wait is ruled again in a later cull, its overlays whole meanwhile.
                     if (!MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown)) p.RuleDone = false;
                     foreach (int c in unknown)
-                        if (p.Alpha.TryGetValue(c, out float alpha) && alpha < overlayLimit) { hide.Add(c); haze++; }
+                    {
+                        float limit = faintOnly != null && faintOnly.Contains(c) ? Math.Min(overlayLimit, _overlayAlpha) : overlayLimit;
+                        if (p.Alpha.TryGetValue(c, out float alpha) && alpha < limit) { hide.Add(c); haze++; }
+                    }
                     Spend("cull.alpha", t1);
                 }
                 // Under the clip, a map's backdrop (a plain rectangle under all its ground) fades into the next one's.
-                // Only an opaque one (a sky, ~0.995): a base with clear parts (a lake bed in Astrub, ~0.98) under
-                // translucent water showed two copies over the band, a lighter rectangle where one of them ended.
-                if (l.Background && _stencilClip && _featherBackdrops)
+                if (l.Background && _stencilClip && _featherBackdrops && !featherDone[i])
                 {
-                    // Only the first thing the layer draws: a second full rectangle (water over a lake bed) lies on it,
-                    // and two copies would lose their order.
+                    // Only the first thing the layer draws. A second full rectangle painted on it (a dimension's
+                    // islands, Canopea's clouds) was tried as a second copy: it lost Canopea's clouds and kept the
+                    // dimension's seams, so it stays clipped (FeatherBackdrop's slot is kept for that trial).
                     var own = rects[i];
-                    int under = -1, underAt = int.MaxValue;
-                    foreach (var (c, b) in groups)
-                        if (p.First.TryGetValue(c, out int f) && f < underAt) { under = c; underAt = f; }
-                    if (under >= 0 && !featherDone[i] && !hide.Contains(under) && groups.TryGetValue(under, out var fb) &&
-                        sizes.TryGetValue(under, out int nv) && (nv == 4 || nv == 6) &&
-                        Math.Min(fb.x1, own.xMax) - Math.Max(fb.x0, own.xMin) >= 0.9f * MapW &&
-                        Math.Min(fb.y1, own.yMax) - Math.Max(fb.y0, own.yMin) >= 0.9f * MapH &&
-                        p.Alpha.TryGetValue(under, out float solid) && solid >= FeatherSolid)
+                    var firsts = groups.Keys.Where(c => p.First.ContainsKey(c)).OrderBy(c => p.First[c]).Take(1).ToList();
+                    for (int slot = 0; slot < firsts.Count; slot++)
                     {
+                        int under = firsts[slot];
+                        if (hide.Contains(under) || !groups.TryGetValue(under, out var fb) ||
+                            !sizes.TryGetValue(under, out int nv) || (nv != 4 && nv != 6) ||
+                            Math.Min(fb.x1, own.xMax) - Math.Max(fb.x0, own.xMin) < 0.9f * MapW ||
+                            Math.Min(fb.y1, own.yMax) - Math.Max(fb.y0, own.yMin) < 0.9f * MapH ||
+                            !p.Alpha.TryGetValue(under, out float solid) || solid < 0.9f) break;
                         if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
-                        if (FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols)) { hide.Add(under); feathered++; featherDone[i] = true; if (FeatherSolids.Count > 64) FeatherSolids.Clear(); FeatherSolids[maps[i].r.dfkf] = solid; }
+                        // Not opaque enough to fade: still the picture the void around the current map takes its colour from.
+                        if (solid < FeatherSolid) { if (maps[i].centre && slot == 0) FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols, true); break; }
+                        if (!FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols, false, slot)) break;
+                        hide.Add(under); feathered++; featherDone[i] = true;
+                        if (FeatherSolids.Count > 64) FeatherSolids.Clear();
+                        FeatherSolids[maps[i].r.dfkf] = solid;
                     }
                 }
                 // The ground runs a little past its map on every side, and the next map paints its own ground there:

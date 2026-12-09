@@ -24,7 +24,7 @@ namespace JondoOpenWorld
         {
             public GameObject Go; public Transform GoT; public MeshRenderer Rend; public Mesh Mesh;
             public MeshRenderer Layer; public Transform LayerT; public GameObject LayerGo;
-            public IntPtr MeshPtr; public int Piece; public long Map; public long Shape; public int Stamp;
+            public IntPtr MeshPtr; public int Piece; public long Map; public long Shape; public int Stamp; public int Slot;
         }
         private static readonly List<Backdrop> Backdrops = new List<Backdrop>();
         private static readonly Dictionary<long, float> FeatherSolids = new Dictionary<long, float>();
@@ -42,7 +42,7 @@ namespace JondoOpenWorld
 
         /// <summary>Draws a backdrop piece by a feathered copy. False when the piece is not a plain rectangle.</summary>
         private static bool FeatherBackdrop(LayerPieces l, int piece, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps,
-                                            List<Box> rects, bool[] fullGround, Vector3[] verts, Vector2[] uvs, Color[] cols)
+                                            List<Box> rects, bool[] fullGround, Vector3[] verts, Vector2[] uvs, Color[] cols, bool offerOnly = false, int slot = 0)
         {
             var p = l.P;
             if (verts == null || uvs == null || !p.First.TryGetValue(piece, out int start)) return false;
@@ -90,6 +90,9 @@ namespace JondoOpenWorld
             int right_ = Side(o => RowsMeet(o) && Math.Abs(o.xMin - own.xMax) < 2f);
             int low_ = Side(o => ColsMeet(o) && Math.Abs(o.yMax - own.yMin) < 2f);
             int high_ = Side(o => ColsMeet(o) && Math.Abs(o.yMin - own.yMax) < 2f);
+            // A picture painted over the base (islands over a dimension's sky) keeps no margin into the void, where
+            // its islands stood one map away from any other: it thins out past its own edge on every side.
+            if (slot > 0) { if (left_ == 0) left_ = 1; if (right_ == 0) right_ = 1; if (low_ == 0) low_ = 1; if (high_ == 0) high_ = 1; }
             float ex0 = left_ == 0 ? x0 : Math.Max(x0, ox0 - h), ex1 = right_ == 0 ? x1 : Math.Min(x1, ox1 + h);
             float ey0 = low_ == 0 ? y0 : Math.Max(y0, oy0 - h), ey1 = high_ == 0 ? y1 : Math.Min(y1, oy1 + h);
             if (ex1 - ex0 < 1f || ey1 - ey0 < 1f) return false;
@@ -97,19 +100,24 @@ namespace JondoOpenWorld
             foreach (float f in new[] { ex0, ey0, ex1, ey1, left_, right_, low_, high_, _featherBand })
                 shape = unchecked(shape * 31 + (long)Math.Round(f));
 
-            // The fade: 0 at the band's outer side, 1 at its inner side, on the sides this picture fades in.
-            float Ramp(float t, float edge, int side, bool lowSide)
+            // The fade, on every side with a drawn neighbour: 1 at its own edge, 0 at the band's outer side. Each
+            // picture is whole over its own map and thins out over the next one's, so nothing ends in a line: a
+            // picture with clear parts (a lake bed under translucent water) left a lighter rectangle where the
+            // copy kept solid under its neighbour's stopped.
+            // With no map drawn past a side, the picture keeps its margin and thins out over its last band into
+            // the void (filled with the current map's picture's mean colour, Voids.cs) instead of ending in a line.
+            float Ramp(float t, float edge, int side, bool lowSide, float end)
             {
-                if (side >= 0) return 1f;
-                float s = lowSide ? (t - (edge - h)) / (2 * h) : ((edge + h) - t) / (2 * h);
+                float s = side != 0 ? (lowSide ? (t - (edge - h)) / h : ((edge + h) - t) / h)
+                                    : (lowSide ? (t - end) / h : (end - t) / h);
                 return Mathf.Clamp01(s);
             }
             float AlphaAt(float x, float y) =>
-                Ramp(x, ox0, left_, true) * Ramp(x, ox1, right_, false) * Ramp(y, oy0, low_, true) * Ramp(y, oy1, high_, false);
+                Ramp(x, ox0, left_, true, ex0) * Ramp(x, ox1, right_, false, ex1) * Ramp(y, oy0, low_, true, ey0) * Ramp(y, oy1, high_, false, ey1);
             var xs = new SortedSet<float> { ex0, ex1 };
             var ys = new SortedSet<float> { ey0, ey1 };
-            foreach (float e in new[] { ox0 - h, ox0 + h, ox1 - h, ox1 + h }) if (e > ex0 && e < ex1) xs.Add(e);
-            foreach (float e in new[] { oy0 - h, oy0 + h, oy1 - h, oy1 + h }) if (e > ey0 && e < ey1) ys.Add(e);
+            foreach (float e in new[] { ox0 - h, ox0, ox0 + h, ox1 - h, ox1, ox1 + h, ex0 + h, ex1 - h }) if (e > ex0 && e < ex1) xs.Add(e);
+            foreach (float e in new[] { oy0 - h, oy0, oy0 + h, oy1 - h, oy1, oy1 + h, ey0 + h, ey1 - h }) if (e > ey0 && e < ey1) ys.Add(e);
 
             long mapId = maps[i].r.dfkf;
             if (maps[i].centre)
@@ -120,8 +128,9 @@ namespace JondoOpenWorld
                 while (sb_ + 1 < p.IndexStart.Length && p.SubStart[sb_ + 1] <= start) sb_++;
                 if (lm != null && sb_ < lm.Length && lm[sb_] != null) OfferVoidBackdrop(mapId, lm[sb_].mainTexture, u0, du, dv, (x1 - x0) * (y1 - y0));
             }
+            if (offerOnly) return false;
             var copy = Backdrops.FirstOrDefault(c => c.MeshPtr == l.Mesh.Pointer && c.Piece == piece);
-            if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; copy.Map = mapId; return true; }
+            if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; copy.Map = mapId; copy.Slot = slot; return true; }
             var layer = l.Mf.GetComponent<MeshRenderer>();
             if (layer == null) return false;
             int sub = 0;
@@ -170,7 +179,7 @@ namespace JondoOpenWorld
                 BackdropsMade++;
             }
             copy.Layer = layer; copy.LayerT = layer.transform; copy.LayerGo = layer.gameObject;
-            copy.Map = mapId; copy.Shape = shape; copy.Stamp = _cullStamp;
+            copy.Map = mapId; copy.Shape = shape; copy.Stamp = _cullStamp; copy.Slot = slot;
             copy.GoT.position = at;
             copy.Rend.sharedMaterial = free;
             copy.Rend.sortingLayerID = layer.sortingLayerID;
@@ -201,7 +210,7 @@ namespace JondoOpenWorld
             foreach (var b in Backdrops)
             {
                 int rank = order.IndexOf(b.Map);
-                b.Rend.sortingOrder = -1100 + Math.Max(0, rank);
+                b.Rend.sortingOrder = -1100 + 2 * Math.Max(0, rank) + Math.Min(1, b.Slot);
             }
         }
 

@@ -400,34 +400,41 @@ namespace JondoOpenWorld
         /// </summary>
         private static void FarParticlesBehindGround(Transform parent)
         {
-            if (_farParticlesDone == parent.Pointer) return;
-            // The map's roots (it has more than one, all named map_<id>) hold its MergedBackground somewhere.
-            int groundQueue = int.MinValue;
-            string rootName = parent.parent != null ? parent.parent.name : "";
-            foreach (var root in SceneRoots())
+            // The ground's queue is given later than the particles appear (piece order) and particles come late:
+            // the lists are kept per map, the queues read again at each call (every 30 frames, a few renderers).
+            int kids = parent.childCount;
+            if (_farParticlesDone != parent.Pointer || _farParticlesKids != kids || _farGround == null)
             {
-                if (root.name != rootName) continue;
-                foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+                _farGround = new List<MeshRenderer>();
+                string rootName = parent.parent != null ? parent.parent.name : "";
+                foreach (var root in SceneRoots())
                 {
-                    if (!mr.gameObject.name.StartsWith("MergedBackground")) continue;
-                    foreach (var m in mr.sharedMaterials) if (m != null) groundQueue = Math.Max(groundQueue, m.renderQueue);
+                    if (root.name != rootName) continue;
+                    foreach (var mr in root.GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr.gameObject.name.StartsWith("MergedBackground")) _farGround.Add(mr);
                 }
+                _farParticles = parent.GetComponentsInChildren<ParticleSystemRenderer>(true).ToList();
+                _farParticlesDone = parent.Pointer; _farParticlesKids = kids;
             }
+            int groundQueue = int.MinValue;
+            foreach (var mr in _farGround)
+                if (Alive(mr)) foreach (var m in mr.sharedMaterials) if (m != null) groundQueue = Math.Max(groundQueue, m.renderQueue);
             _farGroundQueue = groundQueue;
             if (groundQueue == int.MinValue) return;
-            _farParticlesDone = parent.Pointer;
-            foreach (var p in parent.GetComponentsInChildren<ParticleSystemRenderer>(true))
+            foreach (var p in _farParticles)
             {
+                if (!Alive(p)) continue;
                 var m = p.sharedMaterial;
                 int order = _depthByRow && m != null && m.renderQueue <= groundQueue ? -1000 : 0;
                 if (p.sortingOrder == order) continue;
-                p.sortingOrder = order;
-                FarParticlesMoved++;
+                p.sortingOrder = order; FarParticlesMoved++;
             }
         }
-        public static int FarParticlesMoved;
         private static IntPtr _farParticlesDone;
-        public static int _farGroundQueue;
+        private static int _farParticlesKids;
+        private static List<MeshRenderer> _farGround;
+        private static List<ParticleSystemRenderer> _farParticles;
+        public static int _farGroundQueue, FarParticlesMoved;
 
         private static void AlignRoots()
         {
