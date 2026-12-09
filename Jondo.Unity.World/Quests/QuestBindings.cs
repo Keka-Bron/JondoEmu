@@ -231,6 +231,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool AllMaps { get; init; }
 
+        /// <summary>Every distinct map and element must be used; saved progress survives relog.</summary>
+        public bool AllElements { get; init; }
+
         /// <summary>Items the click puts in the bag, if any: template and how many.</summary>
         public IReadOnlyList<(int Item, int Count)> Gives { get; init; }
             = Array.Empty<(int, int)>();
@@ -618,6 +621,9 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool MapCleared { get; init; }
 
+        /// <summary>A completed simple inspection consumes the click without taking an overlapping map passage.</summary>
+        public bool StayOnMap { get; init; }
+
         /// <summary>
         /// Each of the row's elements hands its item over once, up to the count the row gives -- the
         /// four bushes of sea enchalada of «Un parfum de vacances», a leaf each, four in all. With
@@ -794,6 +800,15 @@ namespace Jondo.Unity.World.Quests
                         if (!starting.Contains(binding)) starting.Add(binding);
                     }
                 }
+            }
+
+            // Map-cleared dialogue objectives also keep the room free of respawned groups
+            // while players clear it. They need no fabricated clickable prop.
+            if (binding.MapCleared && binding.MapId != 0)
+            {
+                if (!_byMap.TryGetValue(binding.MapId, out var mapRows))
+                    _byMap[binding.MapId] = mapRows = new List<QuestBinding>();
+                if (!mapRows.Contains(binding)) mapRows.Add(binding);
             }
 
             // Only an element to click is the quest's own, drawn and pressed as such; the elements
@@ -1136,8 +1151,10 @@ namespace Jondo.Unity.World.Quests
                     : null,
                 OnlyGives = row.TryGetProperty("onlyGives", out var only) && only.ValueKind == JsonValueKind.True,
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
+                StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
                 AllMaps = row.TryGetProperty("all", out var allMaps) && allMaps.ValueKind == JsonValueKind.True,
+                AllElements = row.TryGetProperty("allElements", out var allElements) && allElements.ValueKind == JsonValueKind.True,
                 OverridesMap = row.TryGetProperty("overridesMap", out var overrides)
                                && overrides.ValueKind == JsonValueKind.True,
                 NpcAway = row.TryGetProperty("npcAway", out var away) && away.ValueKind == JsonValueKind.True,

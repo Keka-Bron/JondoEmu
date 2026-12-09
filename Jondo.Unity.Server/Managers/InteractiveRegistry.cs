@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace Jondo.Unity.Server.Managers
@@ -141,6 +141,10 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>A display skill sent alongside a passage's traversal skill.</summary>
         PassageMarker,
+
+        /// <summary>Crocuzko repellent preparation and application.</summary>
+        RepellentRecipe,
+        RepellentEgg,
     }
 
     /// <summary>A skill offered by an interactive element.</summary>
@@ -714,6 +718,16 @@ namespace Jondo.Unity.Server.Managers
                     if (_byElement.ContainsKey((board.MapId, piece.Id))) continue;
                     Register(board.MapId, piece, GuildRaidEfedra.PieceType, InteractiveActionKind.RaidChessPiece, GuildRaidEfedra.PieceSkill);
                 }
+            }
+
+            // Quest 2090: register native named options, with visibility resolved for each viewer.
+            foreach (var (map, elementId, names, kind) in CrocuzkoRepellent.Declarations())
+            {
+                var element = Interactives.ByElementId(map, elementId);
+                if (element.Id == 0) continue;
+                if (_byElement.TryGetValue((map, elementId), out var existing) && existing.Actions.Count > 0) continue;
+                var registered = Declared(map, element, -1);
+                foreach (int name in names) registered.AddNamed(kind, 184, name);
             }
 
             foreach (long mapId in Interactives.MapIds)

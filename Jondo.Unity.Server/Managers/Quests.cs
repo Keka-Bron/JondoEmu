@@ -409,6 +409,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (_book == null || objectiveId == 0) return true;
             if (Log?.ObjectiveDone(objectiveId) == true) return true;
+            if (!MapClearForReply(Bindings.Of(objectiveId), SessionContext.State.MapId, MobSpawnManager.HasGroups)) return false;
             var objective = _book.Objective(objectiveId);
             if (objective == null) return true;
             if (objective.SoulMonster != 0) return SoulsCarried(objective.SoulMonster) >= objective.SoulCount;
@@ -526,7 +527,7 @@ namespace Jondo.Unity.Server.Managers
         ///
         /// Returns whether anything happened, so the caller knows whether the click was answered.
         /// </remarks>
-        public static async Task<bool> OnInteractiveUsedAsync(GameSession session, long mapId, int elementId, int skillInstanceId = 0)
+        public static async Task<bool> OnInteractiveUsedAsync(GameSession session, long mapId, int elementId, int skillInstanceId = 0, Action<QuestBinding>? completedInspection = null)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -611,6 +612,12 @@ namespace Jondo.Unity.Server.Managers
                     if (await FollowTrailAsync(session, binding, mapId, elementId)) { moved = true; break; }
                     continue;
                 }
+                // Each distinct element must be collected exactly once, including across relogs.
+                if (binding.AllElements)
+                {
+                    if (await UseDistinctElementAsync(session, binding, mapId, elementId)) { moved = true; break; }
+                    continue;
+                }
                 // One item per element, up to the row's count: a leaf from each of the four bushes.
                 if (binding.GivesEach)
                 {
@@ -675,6 +682,7 @@ namespace Jondo.Unity.Server.Managers
                 if (await CloseSharedAsync(session, binding,
                     () => binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement)))
                 {
+                    completedInspection?.Invoke(binding);
                     moved = true;
                     break;
                 }
@@ -785,6 +793,44 @@ namespace Jondo.Unity.Server.Managers
         /// Whether every item a «givesEach» row hands over is in the bag: one of each element's own,
         /// or the row's count of what it gives.
         /// </summary>
+        private static async Task<bool> UseDistinctElementAsync(GameSession session, QuestBinding binding, long mapId, int elementId)
+        {
+            if (!InHand(binding) || binding.Requires.Any(r => Equipment.HowMany(r.Item) < r.Count)) return false;
+            var run = Log?.Run(binding.QuestId);
+            if (run == null) return false;
+            var elements = binding.Elements.Distinct().OrderBy(e => e.MapId).ThenBy(e => e.ElementId).ToArray();
+            // Signed int masks are intentionally limited to 30 elements. Malformed content cannot count anything.
+            if (elements.Length == 0 || elements.Length > 30) return false;
+            int index = Array.FindIndex(elements, e => e.MapId == mapId && e.ElementId == elementId);
+            if (index < 0) return false;
+            int bit = 1 << index;
+            int old = run.Counted.GetValueOrDefault(binding.ObjectiveId);
+            if ((old & bit) != 0) return false;
+            if (binding.GivesEach && !await GiveEachAsync(session, binding, mapId, elementId)) return false;
+            int next = old | bit;
+            if (next == (1 << elements.Length) - 1)
+            {
+                if (binding.GivesEach && !CarriesEveryOne(binding)) return false;
+                run.Counted.Remove(binding.ObjectiveId);
+                if (binding.GivesEach)
+                    await TickAsync(session, binding.QuestId, binding.ObjectiveId);
+                else if (!await CloseAsync(session, binding))
+                {
+                    if (old != 0) run.Counted[binding.ObjectiveId] = old;
+                    return false;
+                }
+            }
+            else
+            {
+                run.Counted[binding.ObjectiveId] = next;
+                Save(run.QuestId, run);
+            }
+            if (binding.GivesEach && binding.SpawnAt(mapId, elementId) is { } wakes
+                && (wakes.Chance == 0 || Random.Shared.Next(100) < wakes.Chance))
+                await SpawnAsync(session, binding, wakes);
+            return true;
+        }
+
         private static bool CarriesEveryOne(QuestBinding binding)
             => binding.ElementItems.Count > 0
                 ? binding.ElementItems.Values.Distinct().All(item => Equipment.HowMany(item) >= 1)
@@ -1056,12 +1102,19 @@ namespace Jondo.Unity.Server.Managers
                    && Revealed(step, objective, run);
         }
 
+        /// <summary>A map-clear reply is only valid on the authored map with no remaining roleplay group.</summary>
+        public static bool MapClearForReply(QuestBinding? binding, long mapId, Func<long, bool> hasGroups)
+            => binding == null || !binding.MapCleared || binding.Kind is not (QuestBindingKind.Reply or QuestBindingKind.Order)
+                || (binding.MapId != 0 && binding.MapId == mapId && !hasGroups(mapId));
+
         private static async Task<bool> CloseAsync(GameSession session, QuestBinding binding,
                                                    Func<Task<bool>>? team = null)
         {
             var stream = session.Stream;
             var log = Log;
             if (log == null || _book == null) return false;
+
+            if (!MapClearForReply(binding, session.MapId, MobSpawnManager.HasGroups)) return false;
 
             // What has to be carried: if it is not met, the element does NOTHING -- neither hands out,
             // nor marks, nor brings out the creature --, which is the difference between «pressing the
@@ -1642,6 +1695,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (objective.Id != objectiveId) continue;
                 if (!Revealed(step, objective, run)) return false;
+                if (!MapClearForReply(Bindings.Of(objectiveId), session.MapId, MobSpawnManager.HasGroups)) return false;
                 if (objective.ItemId != 0 && !await HandOverAsync(session, objective)) return false;
                 if (objective.SoulMonster != 0 && !await HandOverSoulsAsync(session, objective)) return false;
                 if (!await UsedWithWhatItTakesAsync(session, objectiveId)) return false;

@@ -38,6 +38,8 @@ internal static class MapInteractiveMessages
         // offer on it.
         foreach (var (binding, elementId) in questElements)
         {
+            // Named repellent props must not fall back to an unnamed action when hidden.
+            if (binding.QuestId == CrocuzkoRepellent.Quest && InteractiveRegistry.HasActionsAt(mapId, elementId)) continue;
             if (elements.Any(e => e.ElementId == elementId && e.EnabledSkills.Count > 0)) continue;
             Add(elementId, binding.SkillId, binding.TypeId);
         }
@@ -145,7 +147,8 @@ internal static class MapInteractiveMessages
             };
         }
 
-        var visible = TravelersTowerHandler.VisibleActions(interactive, viewer)
+        var visible = CrocuzkoRepellent.VisibleActions(interactive)
+            ?? TravelersTowerHandler.VisibleActions(interactive, viewer)
             ?? TimeExplosivesHandler.VisibleActions(interactive, viewer)
             ?? TreasureHuntHandler.VisibleActions(interactive)
             ?? InteractiveWaysHandler.VisibleActions(interactive)
