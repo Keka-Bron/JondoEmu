@@ -27,6 +27,7 @@ namespace JondoOpenWorld
             public IntPtr MeshPtr; public int Piece; public long Map; public long Shape; public int Stamp;
         }
         private static readonly List<Backdrop> Backdrops = new List<Backdrop>();
+        private static readonly Dictionary<long, float> FeatherSolids = new Dictionary<long, float>();
         // One copy of each ground material, without the clip.
         private static readonly Dictionary<IntPtr, Material> FreeMaterial = new Dictionary<IntPtr, Material>();
         private static GameObject _backdropRoot;

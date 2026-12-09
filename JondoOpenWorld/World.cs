@@ -193,6 +193,9 @@ namespace JondoOpenWorld
         /// </summary>
         private static void Discover(MapRenderer main)
         {
+            // An instance (an arena, a dungeon room, a duel board) stands at coordinates it shares with many maps
+            // (2,859 at 0,0): the maps around those coordinates are not its surroundings. It is drawn alone.
+            if (IsInstanceMap(main.dfkf)) { InstanceCentres++; return; }
             var cells = new Dictionary<(int, int), MapRenderer>();
             cells[(0, 0)] = main;
             foreach (var (mapId, r) in ByMap)
@@ -235,7 +238,7 @@ namespace JondoOpenWorld
                 if (!known) continue;
                 // The sides do not always agree (one names no map, or one that cannot be drawn): any side's map
                 // that can be drawn is taken. While another side's map is still loading the cell stays open.
-                long id = named.FirstOrDefault(i => i != main.dfkf && !Failed.Contains(i) && !Wanted.ContainsKey(i) && IsOutdoor(i));
+                long id = named.FirstOrDefault(i => i != main.dfkf && !Failed.Contains(i) && !Wanted.ContainsKey(i) && IsOutdoor(i) && !IsInstanceMap(i));
                 // No passage leads there (a town wall, a cliff): the map that stands at those world coordinates
                 // still shows through, or the view has a black hole where the game world goes on.
                 if (id <= 0 && !waiting) id = MapAtCell(main.dfkf, c);
@@ -280,6 +283,41 @@ namespace JondoOpenWorld
         /// The outdoor map at cell <paramref name="c"/> from <paramref name="centre"/> on the same world map, by its
         /// coordinates (DataCenter MapsCoordinateData): for the cells no scroll passage reaches. 0 when none.
         /// </summary>
+        private static readonly Dictionary<long, bool> InstanceMaps = new Dictionary<long, bool>();
+        public static int InstanceCentres;
+        private const int CrowdedCoordinates = 4;    // other outdoor maps of the same world map at the same coordinates
+
+        /// <summary>
+        /// A map that shares its coordinates with many outdoor maps of its world map and is not the one the world
+        /// map shows there: an instance placed at a convenient spot, not a part of the landscape.
+        /// </summary>
+        internal static bool IsInstanceMap(long id)
+        {
+            if (InstanceMaps.TryGetValue(id, out bool known)) return known;
+            bool instance = false;
+            try
+            {
+                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                var at = infos.GetMapInformationById(id);
+                if (at != null && !at.hasPriorityOnWorldmap)
+                {
+                    var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(at.posX, at.posY);
+                    int others = 0;
+                    if (coords?.mapIds != null)
+                        foreach (long other in coords.mapIds)
+                        {
+                            if (other == id) continue;
+                            var info = infos.GetMapInformationById(other);
+                            if (info != null && info.worldMap == at.worldMap && ++others >= CrowdedCoordinates) break;
+                        }
+                    instance = others >= CrowdedCoordinates;
+                }
+            }
+            catch { }
+            if (InstanceMaps.Count > 2000) InstanceMaps.Clear();
+            return InstanceMaps[id] = instance;
+        }
+
         internal static long MapAtCell(long centre, (int x, int y) c)
         {
             try
@@ -293,7 +331,7 @@ namespace JondoOpenWorld
                 long best = 0;
                 foreach (long id in coords.mapIds)
                 {
-                    if (id == centre || Failed.Contains(id) || Wanted.ContainsKey(id) || !IsOutdoor(id)) continue;
+                    if (id == centre || Failed.Contains(id) || Wanted.ContainsKey(id) || !IsOutdoor(id) || IsInstanceMap(id)) continue;
                     var info = infos.GetMapInformationById(id);
                     if (info == null || info.worldMap != at.worldMap) continue;
                     if (best == 0 || info.hasPriorityOnWorldmap) best = id;

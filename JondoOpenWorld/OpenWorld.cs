@@ -662,6 +662,25 @@ namespace JondoOpenWorld
                     sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill}: {VoidNote}");
                     break;
                 }
+                case "keepaliases":
+                    if (a.Length > 1) _keepAliases = a[1] == "1";
+                    try
+                    {
+                        var mm = Main();
+                        foreach (var (fname, svc) in new (string, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase)[] { ("dfjq", mm?.dfjq), ("dfjr", mm?.dfjr) })
+                        {
+                            var k = svc?.TryCast<Il2Cpp.ekf>();
+                            var rp = svc?.TryCast<Il2CppCore.Services.Entities.RoleplayEntitiesService.RoleplayEntitiesService>();
+                            string cls = svc == null ? "" : System.Runtime.InteropServices.Marshal.PtrToStringAnsi(Il2CppInterop.Runtime.IL2CPP.il2cpp_class_get_name(Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(svc.Pointer)));
+                            long minId = 0; int aliasCount = 0;
+                            if (rp != null) foreach (var kv in rp.dnil) { if (kv.Key < minId) minId = kv.Key; if (kv.Key <= -AliasBase) aliasCount++; }
+                            sb.AppendLine($"{fname} runtime {cls} rp {(rp != null)} dnil {(rp == null ? -1 : rp.dnil.Count)} aliases there {aliasCount}");
+                            sb.AppendLine($"{fname}: {(svc == null ? "null" : svc.GetType().Name)} ekf {(k != null)} entities {(k == null ? -1 : k.dobi.dggf.Count)} ids {(k == null ? -1 : k.dobi.dggg.Count)} first {(k == null || k.dobi.dggf.Count == 0 ? "" : k.dobi.dggf[0].dgdl.ToString())}");
+                        }
+                    }
+                    catch (Exception ex) { sb.AppendLine("services: " + ex.Message); }
+                    sb.AppendLine(ActorStats());
+                    break;
                 case "keepparticles":
                     if (a.Length > 1) _keepCentreParticles = a[1] == "1";
                     sb.AppendLine($"keep the current map's particles while a neighbour loads: {_keepCentreParticles} (saved {ParticleSaves}); far particles put behind the ground {FarParticlesMoved}, ground queue {_farGroundQueue}");

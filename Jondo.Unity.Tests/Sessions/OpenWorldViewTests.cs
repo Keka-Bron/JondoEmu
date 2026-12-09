@@ -144,6 +144,34 @@ public class OpenWorldViewTests : System.IDisposable
     }
 
     [Fact]
+    public async Task A_walk_into_a_watched_map_keeps_the_view_and_removes_that_maps_aliases()
+    {
+        if (!World()) return;   // no world data
+        var (viewer, told) = Viewer(9_300_106, Centre);
+        try
+        {
+            Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent([Actor(-4441)]));
+            told.Clear();
+
+            viewer.State.MapId = East;      // walked across the edge into the watched map
+            OpenWorldView.Arrived(viewer);
+            for (int i = 0; i < 50 && told.Count == 0; i++) await Task.Delay(10);
+
+            // The entered map's actors come under their own ids now: their aliases go, and it is no longer watched.
+            Assert.Contains(told, message => message is ContextRemoveElementEvent removed && removed.ElementId == OpenWorldView.Alias(East, -4441));
+            Assert.DoesNotContain((long)East, OpenWorldView.Watched());
+
+            // The map left is a neighbour now, asked like any other.
+            told.Clear();
+            Assert.True(await OpenWorldView.RequestAsync(viewer, Centre));
+            await OpenWorldView.ForwardAsync(Centre, new GameRolePlayShowActorsEvent([Actor(-4442)]));
+            Assert.Contains(told, message => message is GameRolePlayShowActorsEvent);
+        }
+        finally { SessionRegistry.Unregister(viewer); OpenWorldView.Forget(viewer); }
+    }
+
+    [Fact]
     public async Task Minus_a_map_removes_what_was_shown_of_it()
     {
         if (!World()) return;   // no world data

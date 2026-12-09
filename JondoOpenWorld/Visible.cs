@@ -107,6 +107,8 @@ namespace JondoOpenWorld
             if (a.Length > 6) _dropAfter = int.Parse(a[6]);
             if (a.Length > 7) _mostMaps = int.Parse(a[7]);
             var placed = ByMap.Count(kv => kv.Value != null && Placed.Contains(kv.Value.Pointer));
+            var mainNow = Main();
+            if (mainNow != null) sb.AppendLine($"centre {mainNow.dfkf} instance {IsInstanceMap(mainNow.dfkf)} (centres drawn alone {InstanceCentres})");
             sb.AppendLine($"by view {_byView}; zoom chosen {_zoom:0} now {_zoomNow:0} aspect {_aspect:0.00}; needed cells {NeededCells(_loadMargin).Count}; " +
                           $"wanted {Wanted.Count} drawn {placed} pending {Pending.Count}; actors asked for {Viewed.Count} maps; " +
                           $"dropped by view {DroppedByView}, views ended {ViewsEnded}, asks {ActorAsks}; margins load {_loadMargin} keep {_keepMargin} " +

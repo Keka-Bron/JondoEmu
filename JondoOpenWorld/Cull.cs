@@ -22,6 +22,7 @@ namespace JondoOpenWorld
         // The grid's rectangle relative to its renderer: cells 0..559 span x -623.5..623.5 and y -376.25..505.25;
         // neighbours sit 1204 x 860 apart, so each map owns a 1204 x 860 rect centred 64.5 above its origin.
         private const float GridCentreY = 64.5f;
+        private const float FeatherSolid = 0.99f;
         private static float _lightWidth = 1000f;    // a foreground piece wider than this is a light overlay
         private static float _veilWidth = 1500f;     // a standing piece wider than this is a veil over the whole map
         private static float _quadSize = 600f;       // a foreground piece that is one plain quad this long is a light layer
@@ -583,6 +584,8 @@ namespace JondoOpenWorld
                     Spend("cull.alpha", t1);
                 }
                 // Under the clip, a map's backdrop (a plain rectangle under all its ground) fades into the next one's.
+                // Only an opaque one (a sky, ~0.995): a base with clear parts (a lake bed in Astrub, ~0.98) under
+                // translucent water showed two copies over the band, a lighter rectangle where one of them ended.
                 if (l.Background && _stencilClip && _featherBackdrops)
                 {
                     // Only the first thing the layer draws: a second full rectangle (water over a lake bed) lies on it,
@@ -595,10 +598,10 @@ namespace JondoOpenWorld
                         sizes.TryGetValue(under, out int nv) && (nv == 4 || nv == 6) &&
                         Math.Min(fb.x1, own.xMax) - Math.Max(fb.x0, own.xMin) >= 0.9f * MapW &&
                         Math.Min(fb.y1, own.yMax) - Math.Max(fb.y0, own.yMin) >= 0.9f * MapH &&
-                        p.Alpha.TryGetValue(under, out float solid) && solid >= 0.9f)
+                        p.Alpha.TryGetValue(under, out float solid) && solid >= FeatherSolid)
                     {
                         if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
-                        if (FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols)) { hide.Add(under); feathered++; featherDone[i] = true; }
+                        if (FeatherBackdrop(l, under, i, maps, rects, fullGround, Whole(), WholeUv(), p.Cols)) { hide.Add(under); feathered++; featherDone[i] = true; if (FeatherSolids.Count > 64) FeatherSolids.Clear(); FeatherSolids[maps[i].r.dfkf] = solid; }
                     }
                 }
                 // The ground runs a little past its map on every side, and the next map paints its own ground there:
@@ -695,7 +698,7 @@ namespace JondoOpenWorld
             t0 = Clock();
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
-            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} backdrops feathered {feathered} objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
+            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
             GateCullEnd();

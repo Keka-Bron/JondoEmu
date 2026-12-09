@@ -220,7 +220,7 @@ namespace JondoOpenWorld
         }
 
         /// <summary>The services' resets: the current map's run, a neighbour's do not.</summary>
-        public static bool SkipResetOfExtra(System.Reflection.MethodBase __originalMethod)
+        public static bool SkipResetOfExtra(System.Reflection.MethodBase __originalMethod, Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase __instance)
         {
             PatchCalls["SkipResetOfExtra"] = PatchCalls.TryGetValue("SkipResetOfExtra", out var pc__) ? pc__ + 1 : 1;
             bool extra = _stepsHooked ? _stepExtra != IntPtr.Zero : _suppress;
@@ -229,6 +229,7 @@ namespace JondoOpenWorld
                 _mainResetFrame = _frame;
                 if (_trace) TraceMain("reset " + __originalMethod.DeclaringType.Name + "." + __originalMethod.Name);
                 DropKept(_mainTarget);      // the client makes this map's objects itself now
+                if (__originalMethod.Name == "yyv" && __instance != null) return KeepAliasesOnClear(__instance);
                 return true;
             }
             QuietResets++;

@@ -37,8 +37,41 @@ internal static class OpenWorldView
     internal static bool IsAlias(long id) => id <= -AliasBase;
     internal static long MapOf(long alias) => (-alias - AliasBase) / PerMap;
 
-    /// <summary>The character asked for its own map: it has just come to it and holds no neighbour's actor.</summary>
-    internal static void Arrived(GameSession session) => Views.TryRemove(session.Id, out _);
+    /// <summary>
+    /// The character asked for its own map: it has just come to it. A client that walked across an edge keeps the
+    /// aliases of the maps still around it and drops those of the map it entered itself, so the view moves with it:
+    /// the maps still near stay watched; the entered one and those now too far are forgotten and their aliases
+    /// removed from the client (a client that cleared everything takes the removals as no-ops and asks again).
+    /// </summary>
+    internal static void Arrived(GameSession session)
+    {
+        if (!Views.TryGetValue(session.Id, out var old)) return;
+        long centre = session.MapId;
+        // The same map again (a reload, a fight's end): the client forgot every actor and asks again.
+        if (centre == old.Centre) { Views.TryRemove(session.Id, out _); return; }
+        var next = new View(centre);
+        var gone = new List<long>();
+        lock (old)
+        {
+            foreach (long map in old.Maps)
+                if (Near(centre, map)) next.Maps.Add(map);
+            foreach (var (alias, map) in old.Shown)
+                if (next.Maps.Contains(map)) next.Shown[alias] = map;
+                else gone.Add(alias);
+        }
+        if (next.Maps.Count == 0) Views.TryRemove(session.Id, out _);
+        else Views[session.Id] = next;
+        if (gone.Count > 0) _ = RemoveInBatchesAsync(session, gone);
+    }
+
+    private static async Task RemoveInBatchesAsync(GameSession session, IReadOnlyList<long> aliases)
+    {
+        for (int i = 0; i < aliases.Count; i++)
+        {
+            if (i > 0 && i % RemovalsPerBatch == 0) await Task.Delay(BatchGap);
+            await SendQuietlyAsync(session, new ContextRemoveElementEvent(aliases[i]));
+        }
+    }
 
     internal static void Forget(GameSession session) => Views.TryRemove(session.Id, out _);
 
@@ -164,11 +197,7 @@ internal static class OpenWorldView
             if (map == 0) view.Maps.Clear(); else view.Maps.Remove(map);
         }
         if (map == 0) Views.TryRemove(session.Id, out _);
-        for (int i = 0; i < gone.Length; i++)
-        {
-            if (i > 0 && i % RemovalsPerBatch == 0) await Task.Delay(BatchGap);
-            await SendQuietlyAsync(session, new ContextRemoveElementEvent(gone[i]));
-        }
+        await RemoveInBatchesAsync(session, gone);
     }
 
     private static async Task SendQuietlyAsync(GameSession session, GameEvent message)

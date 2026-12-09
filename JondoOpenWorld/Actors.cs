@@ -81,10 +81,22 @@ namespace JondoOpenWorld
         /// <summary>Asks for every drawn neighbour once per stay on a map, after the map's own actors came.</summary>
         private static void ViewTick(MapRenderer main, bool settled)
         {
+            AliasTrialTick();
             if (_viewCentre != main.dfkf)
             {
+                if (_keptFor == main.dfkf && _keptFor != 0)
+                {
+                    // A walk into a neighbour kept the aliases (KeepAliases.cs): the server kept the view around the
+                    // new map, the entered map's aliases go, and the map left is asked for as a neighbour.
+                    DropAliasesOf(main.dfkf);
+                    Viewed.Remove(main.dfkf);
+                    foreach (long m in Viewed.ToList())
+                        if (!ByMap.TryGetValue(m, out var vr) || vr == null || !Placed.Contains(vr.Pointer)) { Viewed.Remove(m); DropAliasesOf(m); Ask(main, -m); }
+                    _keptFor = 0;
+                    _viewCentre = main.dfkf; _viewReset = _mainResetFrame;
+                }
                 // The server ended the view when the client asked for this map.
-                _viewCentre = main.dfkf; _viewReset = _mainResetFrame; Viewed.Clear();
+                else { _viewCentre = main.dfkf; _viewReset = _mainResetFrame; Viewed.Clear(); }
             }
             else if (_viewReset != _mainResetFrame)
             {
@@ -103,7 +115,9 @@ namespace JondoOpenWorld
         private static void EndView(long mapId)
         {
             var main = Main();
-            if (Viewed.Remove(mapId) && main != null && main.dfkf == _viewCentre) Ask(main, -mapId);
+            bool viewed = Viewed.Remove(mapId);
+            if (viewed && main != null && main.dfkf == _viewCentre) Ask(main, -mapId);
+            if (_keepAliases && main != null && mapId != main.dfkf) DropAliasesOf(mapId);    // the server may have forgotten it already
         }
 
         private static void EndAllViews()
@@ -222,7 +236,7 @@ namespace JondoOpenWorld
         {
             var by = Aliased.Values.Where(a => a.T != null && a.Map != 0).GroupBy(a => a.Map)
                 .Select(g => $"{g.Key}:{g.Count()}@{g.First().Order}{(Wanted.ContainsKey(g.Key) ? "" : "(not drawn)")}");
-            return $"live actors {_liveActors}; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen} ({ActorsPaused} off the screen, animators stopped: {_pauseHidden}): {string.Join(" ", by)}";
+            return $"live actors {_liveActors}; kept over map changes {_keepAliases}: {AliasClearsKept} clears, {AliasesKept} aliases kept, {AliasesDroppedOnEntry} dropped on entry {AliasTrialsDropped} dropped after a clear on trial; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen} ({ActorsPaused} off the screen, animators stopped: {_pauseHidden}): {string.Join(" ", by)}";
         }
     }
 }
