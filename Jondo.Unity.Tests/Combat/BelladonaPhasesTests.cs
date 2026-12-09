@@ -34,6 +34,38 @@ namespace Jondo.Unity.Tests.Combat
         };
 
         [Fact]
+        public async Task The_second_entrance_leaves_the_island_when_the_direct_line_is_blocked()
+        {
+            const long arena = 223875078;
+            if (Jondo.Unity.Server.MapManager.GetFightWalkable(arena) == null)
+                Jondo.Unity.Server.MapManager.Initialize();
+            var walkable = Jondo.Unity.Server.MapManager.GetFightWalkable(arena);
+            Assert.NotNull(walkable);
+            // Real positions from fight #1012: the northward line from 233 is
+            // blocked, but 218, 246 and 247 are open neighbours of the player.
+            Assert.DoesNotContain(219, walkable);
+            var player = Player(233);
+            var boss = Belladona(165);
+            var fight = new FightInstance(7210, 223875072, arena);
+            fight.AddPlayer(player);
+            player.CellId = 233;
+            fight.AddMonster(boss);
+            boss.CellId = 165;
+
+            await FightHandler.AplicarEfectosAsync(null, fight, boss, Invulnerability, 1, boss,
+                                                   EffectEngine.AlLanzar, boss.CellId);
+            await FightHandler.AplicarEfectosAsync(null, fight, boss, Phase2, 1, boss,
+                                                   EffectEngine.AlLanzar, boss.CellId);
+
+            Assert.Equal(247, boss.CellId); // first free neighbour clockwise
+            Assert.Equal(1, Jondo.Unity.World.Maps.MapGeometry.Distance(player.CellId, boss.CellId));
+            Assert.Contains(boss.CellId, walkable);
+            Assert.Equal(233, player.CellId);
+            await FightHandler.EngancheAsync(null, fight, boss, EffectEngine.AlAcabarElTurno);
+            Assert.DoesNotContain(Invulnerable, boss.Buffs.Estados);
+        }
+
+        [Fact]
         public async Task The_phase_2_dispel_does_not_outlive_its_turn()
         {
             var player = Player(407);

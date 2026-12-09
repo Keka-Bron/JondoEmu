@@ -186,7 +186,14 @@
         "hour",
         "minute"
       ],
-      "what": "the Xelor temple's clock: «O relógio indica 14:48.»"
+      "what": "the Xelor temple's clock: «O relógio indica 14:48.»",
+      "cases": [
+        {
+          "criterion": "(Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue!-2488090&PO=28688&PO=28689&PO=28690&PO=28691&PO=28692&PO=28693&PO=28694&PO=28695&PO=28696&PO=28697&PO=28698&PO=28699)|(Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue=-2488090)",
+          "toMap": 204211202,
+          "toCell": 300
+        }
+      ]
     },
     {
       "map": 99091975,
@@ -1483,6 +1490,213 @@
     {"map": 160957443, "element": 502632, "type": 251, "skill": 338, "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}], "what": "Quest 1706 (Dofus pour les noobs («La chance aux chanceux»)): a four-leaf clover of the Landa Peluda [2,3] (graphic 3409, the 25 such props of the subarea 856) gives 1 Trébol de cuatro hojas (17562) while 10456 is in hand, up to nine carried; gone for 300 s after a pick up. Skill 338 Pick Up gathers item 17562 (client data); the type 251 is INFERRED like quest 1591's eggs."},
     {"map": 160956931, "element": 502632, "type": 251, "skill": 338, "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}], "what": "Quest 1706 (Dofus pour les noobs («La chance aux chanceux»)): a four-leaf clover of the Landa Peluda [1,3] (graphic 3409, the 25 such props of the subarea 856) gives 1 Trébol de cuatro hojas (17562) while 10456 is in hand, up to nine carried; gone for 300 s after a pick up. Skill 338 Pick Up gathers item 17562 (client data); the type 251 is INFERRED like quest 1591's eggs."},
     {"map": 160957953, "element": 502628, "type": 251, "skill": 338, "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}], "what": "Quest 1706 (Dofus pour les noobs («La chance aux chanceux»)): a four-leaf clover of the Landa Peluda [3,1] (graphic 3409, the 25 such props of the subarea 856) gives 1 Trébol de cuatro hojas (17562) while 10456 is in hand, up to nine carried; gone for 300 s after a pick up. Skill 338 Pick Up gathers item 17562 (client data); the type 251 is INFERRED like quest 1591's eggs."},
-    {"map": 160957953, "element": 502631, "type": 251, "skill": 338, "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}], "what": "Quest 1706 (Dofus pour les noobs («La chance aux chanceux»)): a four-leaf clover of the Landa Peluda [3,1] (graphic 3409, the 25 such props of the subarea 856) gives 1 Trébol de cuatro hojas (17562) while 10456 is in hand, up to nine carried; gone for 300 s after a pick up. Skill 338 Pick Up gathers item 17562 (client data); the type 251 is INFERRED like quest 1591's eggs."}
+    {"map": 160957953, "element": 502631, "type": 251, "skill": 338, "cases": [{"criterion": "Qo=10456&PO<17562,9", "gives": [{"item": 17562, "count": 1}], "stacks": true, "uses": 1, "lockFor": 300}], "what": "Quest 1706 (Dofus pour les noobs («La chance aux chanceux»)): a four-leaf clover of the Landa Peluda [3,1] (graphic 3409, the 25 such props of the subarea 856) gives 1 Trébol de cuatro hojas (17562) while 10456 is in hand, up to nine carried; gone for 300 s after a pick up. Skill 338 Pick Up gathers item 17562 (client data); the type 251 is INFERRED like quest 1591's eggs."},
+    {
+      "criterion": "Qa=2488&Qo>18955&Qo<18956&PO=28688",
+      "element": 535036,
+      "map": 213910274,
+      "skill": 184,
+      "why": "Candidate sphere in Jiva room; native element use records Ue=535036. Visual confirmation and actor refresh required."
+    },
+    {
+      "map": 220987905,
+      "element": 534984,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420&PO=29421&PO=29422&PO=29423",
+          "gives": [
+            {
+              "item": 29420
+            },
+            {
+              "item": 29006
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29420",
+          "gives": [
+            {
+              "item": 29420
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        }
+      ],
+      "why": "Plant a cutting and a discoloured scale; persistent marker prevents repeat collection. Last planting is distinguished for sigil handover. Optional Malter ambush still to implement."
+    },
+    {
+      "map": 220989957,
+      "element": 534985,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421&PO=29420&PO=29422&PO=29423",
+          "gives": [
+            {
+              "item": 29421
+            },
+            {
+              "item": 29007
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29421",
+          "gives": [
+            {
+              "item": 29421
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        }
+      ],
+      "why": "Plant a cutting and a discoloured scale; persistent marker prevents repeat collection. Last planting is distinguished for sigil handover. Optional Malter ambush still to implement."
+    },
+    {
+      "map": 220987913,
+      "element": 534986,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422&PO=29420&PO=29421&PO=29423",
+          "gives": [
+            {
+              "item": 29422
+            },
+            {
+              "item": 29008
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29422",
+          "gives": [
+            {
+              "item": 29422
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        }
+      ],
+      "why": "Plant a cutting and a discoloured scale; persistent marker prevents repeat collection. Last planting is distinguished for sigil handover. Optional Malter ambush still to implement."
+    },
+    {
+      "map": 221119493,
+      "element": 534987,
+      "skill": 184,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423",
+      "cases": [
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423&PO=29420&PO=29421&PO=29422",
+          "gives": [
+            {
+              "item": 29423
+            },
+            {
+              "item": 29009
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        },
+        {
+          "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue=-2488041&Ue=-2488042&Ue=-2488043&Ue=-2488044&PO=29005&PO=29419&PO!29423",
+          "gives": [
+            {
+              "item": 29423
+            }
+          ],
+          "takes": [
+            {
+              "item": 29005
+            },
+            {
+              "item": 29419
+            }
+          ]
+        }
+      ],
+      "why": "Plant a cutting and a discoloured scale; persistent marker prevents repeat collection. Last planting is distinguished for sigil handover. Optional Malter ambush still to implement."
+    },
+    {
+      "map": 183763984,
+      "element": 534982,
+      "skill": 184,
+      "message": 0,
+      "gives": [
+        {
+          "item": 29117,
+          "count": 12
+        }
+      ],
+      "criterion": "Qa=2488&Qo>18956&Qo>18957&Qo>18958&Qo>18959&Qo>18960&Qo>18961&Qo>18962&Qo>18963&Qo>18964&Qo>18965&Qo>18966&Qo<18968&Ue=-2488090&Qo<18967&Ue=-2488091&PO!29117&PO!29110&PO!29133&PO>13367,1&PO>19916,0&PO>750,5&PO>13988,3&PO>29379,23&PO>397,2&PO>21217,0",
+      "why": "The chest on the lower platform (cell 478) supplies twelve Menologium pieces after delivery and recipe check."
+    },
+    {
+      "map": 183763970,
+      "element": 511686,
+      "skill": 184,
+      "message": 0,
+      "criterion": "Qa=2489&Qo<18983&(PO=27803|Qo>18982)",
+      "toMap": 232259586,
+      "toCell": 324,
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
+    }
   ]
 }

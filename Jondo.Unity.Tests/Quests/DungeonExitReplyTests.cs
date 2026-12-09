@@ -66,13 +66,88 @@ namespace Jondo.Unity.Tests.Quests
             }
         }
 
+        [Fact]
+        public async Task Belladone_gives_collars_only_once_and_the_real_exit_remains_available()
+        {
+            const int quest = 2489, objective = 18981, collar = 29188, npc = 6946;
+            const int bossWitness = -2489129, collarWitness = -2489130;
+            const long room = 223875074, entrance = 224660233;
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            DatabaseManager.EnsureProgressionTables();
+            DungeonManager.Initialize();
+            DungeonExitRooms.Forget();
+            NpcDialogues.Reload();
+            Npcs.Initialize();
+            if (MapManager.Maps.Count == 0) MapManager.Initialize();
+            ClearCharacter();
+
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, room);
+            try
+            {
+                using var scope = SessionContext.Push(pipe.Session);
+                pipe.Session.State.CharacterLevel = 200;
+                QuestEngine.LoadFrom(Character);
+                var state = pipe.Session.State;
+                var spawn = Assert.Single(Npcs.OnMap(room), x => x.NpcId == npc);
+
+                async Task Talk()
+                {
+                    state.MapId = room;
+                    await NpcHandler.InteractAsync(pipe.Session, new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(
+                        Npcs.Talk, room, (int)spawn.ContextualId));
+                    Assert.Equal(51962L, state.OpenDialogueMessage);
+                    Assert.Contains(69743L, state.LastNpcReplies);
+                }
+
+                // A winner without the quest can leave, but not get collars.
+                await Talk();
+                Assert.DoesNotContain(73338L, state.LastNpcReplies);
+                Assert.Equal(entrance, DungeonHandler.ExitForReply(npc, room, 69743));
+                Assert.Equal(0L, DungeonHandler.ExitForReply(npc, room, 73343));
+                await NpcHandler.ReplyAsync(pipe.Session, new(69743));
+                Assert.Equal(entrance, state.MapId);
+                Assert.Equal(0, Equipment.HowMany(collar));
+
+                var step = QuestEngine.Book!.Step(QuestEngine.Book.Objective(objective)!.StepId)!;
+                QuestEngine.Log!.Restore(quest, step.Id, "18977,18978,18979,18980", false);
+                state.ElementsUsed.Add(bossWitness);
+                Equipment.Add(71140001, 7114, 1, 9, null);
+                await Talk();
+                foreach (int reply in new int[] { 73338, 73342, 73341, 73340, 73339, 73346, 73345, 73344, 73343 })
+                {
+                    Assert.Contains(reply, state.LastNpcReplies);
+                    await NpcHandler.ReplyAsync(pipe.Session, new(reply));
+                }
+                Assert.Equal(room, state.MapId);
+                Assert.Equal(2, Equipment.HowMany(collar));
+                Assert.Contains(collarWitness, DatabaseManager.LoadElementsUsed(Character));
+                Assert.False(QuestEngine.Log!.ObjectiveDone(objective));
+
+                // Reopen after handover. The quest branch is gone, but the normal
+                // exit still works; a forged repeat of the old final reply gives nothing.
+                await Talk();
+                Assert.DoesNotContain(73338L, state.LastNpcReplies);
+                await NpcHandler.ReplyAsync(pipe.Session, new(73343));
+                Assert.Equal(2, Equipment.HowMany(collar));
+                await Talk();
+                await NpcHandler.ReplyAsync(pipe.Session, new(69743));
+                Assert.Equal(entrance, state.MapId);
+            }
+            finally
+            {
+                ClearCharacter();
+            }
+        }
+
         private static void ClearCharacter()
         {
             using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
             connection.Open();
             using var command = connection.CreateCommand();
             command.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId = $id; " +
-                                  "DELETE FROM CharacterItems WHERE CharacterId = $id;";
+                                  "DELETE FROM CharacterItems WHERE CharacterId = $id; " +
+                                  "DELETE FROM CharacterElements WHERE CharacterId = $id;";
             command.Parameters.AddWithValue("$id", Character);
             command.ExecuteNonQuery();
         }

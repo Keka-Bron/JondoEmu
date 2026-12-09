@@ -625,11 +625,11 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `██████░░░░` **56%** | 127/228 |
-| World Quests | `█████░░░░░` **54%** | 79/145 |
+| World Quests | `██████░░░░` **55%** | 80/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
-| Kingdom of Amakna | `█████████░` **95%** | 36/38 |
+| Kingdom of Amakna | `██████████` **100%** | 38/38 |
 | Wanted Notices | `████░░░░░░` **43%** | 35/82 |
 | Srambad | `██████████` **100%** | 33/33 |
 | Pandala Island | `█████░░░░░` **55%** | 30/55 |
@@ -664,7 +664,7 @@ played through.
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `█░░░░░░░░░` **6%** | 1/16 |
-| **All quests** | **43.4%** | **858/1976** |
+| **All quests** | **43.6%** | **861/1976** |
 <!-- quest-status:end -->
 
 - ✅ Quests handed over by NPCs

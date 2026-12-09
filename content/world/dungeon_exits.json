@@ -477,9 +477,9 @@
       "cell": 282,
       "npc": 6946,
       "replies": [
-        73343
+        69743
       ],
-      "why": "The Cámara de los Maleficios: after the boss the winners are in the «Salida» room, where NPC 6946 offers to leave; the reply leaves the dungeon through its way out, the entrance map."
+      "why": "Native template reply 69743 says Leave the Chamber of Malefices. 73343 belongs to the Flovoraison collar handover and must not trigger the dungeon exit."
     },
     {
       "dungeon": 141,
@@ -712,6 +712,17 @@
    "npc": 798,
    "replies": [2946],
    "why": "The Sandy Castle: after Mob the Sponge the winners stand in «Sandy Castle - Exit» (193730560), where Yglu (798) congratulates them (3290, 3291) and «Salir corriendo» (2946) leaves. The win went straight to the entrance and the exit room (objective 5525 of 896) was never seen. INFERRED cell: next to him. Dofus pour les noobs («Donjon en mousse»)."
-  }
+  },
+  {
+      "dungeon": 136,
+      "bossRoom": 220467200,
+      "room": 220468224,
+      "cell": 314,
+      "npc": 6382,
+      "replies": [
+        65837
+      ],
+      "why": "Native sixth map of Crimson Dawn and catalogue exit reply; boss victory leads to the post-boss room."
+    }
   ]
 }

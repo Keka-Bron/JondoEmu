@@ -1758,8 +1758,8 @@
       "solo": true, "monsters": [ { "monster": 6920, "grade": 0 } ], "marks": -2446001,
       "why": "«No hay humo sin fuego» (2446): smothering the flames of Hell Mina on the seal, alone (Dofus pour les noobs: «Un combat se lance, il s'effectue seul»; Au bûcher, Ignition, Pyrolise). Monster 6920 (Dark Vlad's fire, drops the quest item 26730)." },
     { "npc": 6681, "map": 221250560, "reply": 68010,
-      "solo": true, "monsters": [ { "monster": 6942, "grade": 0 } ], "marks": -2446002,
-      "why": "«No hay humo sin fuego» (2446): the Debler puppet (invulnerable, summons copies) alone (Dofus pour les noobs). INFERRED: 6942 as the puppet and 6921 as its copy (same name, two templates)." },
+      "solo": true, "monsters": [ { "monster": 6921, "grade": 0 } ], "marks": -2446002,
+      "why": "«No hay humo sin fuego» (2446): the Debler puppet (invulnerable, summons copies) alone (Dofus pour les noobs). Catalogue confirms 6921 is the 6200-HP boss with Bois mort and Ramification (21907); 6942 is the 1000-HP summoned copy. Native replay required." },
     { "npc": 3281, "map": 169084930, "reply": 71421,
       "monsters": [ { "monster": 4433, "grade": 0 } ],
       "why": "«Su nombre es Ninguno» (1736): the stalker (monster 4433) attacks the player on the ship's entrance; INFERRED single-monster composition." },
@@ -3137,6 +3137,490 @@
     { "npc": 1998, "map": 54161209, "reply": 17536,
       "monsters": [ { "monster": 3372, "grade": 0 }, { "monster": 3371, "grade": 0 }, { "monster": 3371, "grade": 0 } ],
       "criterion": "Qa=1287&Qo>7440&Qo<7442",
-      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): «Dolores Kimo est accompagnee de deux Smilomouth dresses» (3371), the fight may be joined. INFERRED: the grades (0)." }
+      "why": "Dofus pour les noobs («Qu'est-ce qu'on a fait des tuyaux ?»): «Dolores Kimo est accompagnee de deux Smilomouth dresses» (3371), the fight may be joined. INFERRED: the grades (0)." },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7392
+        }
+      ],
+      "alliesMustLive": true,
+      "criterion": "Qa=2487&Qo>18931&Qo<18932",
+      "map": 88083730,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7391
+        },
+        {
+          "grade": 0,
+          "monster": 7391
+        },
+        {
+          "grade": 0,
+          "monster": 7391
+        }
+      ],
+      "npc": 7159,
+      "reply": 72469,
+      "solo": true,
+      "waves": [
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 2
+        },
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 2
+        },
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 3
+        }
+      ],
+      "why": "Quest 2487 native monster templates; field defense. Round-12 scripted ally behavior and placement require native confirmation."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7392
+        }
+      ],
+      "alliesMustLive": true,
+      "criterion": "Qa=2487&Qo>18933&Qo<18934",
+      "map": 88085777,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        },
+        {
+          "grade": 0,
+          "monster": 7393
+        }
+      ],
+      "npc": 7159,
+      "reply": 72460,
+      "solo": true,
+      "waves": [
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            },
+            {
+              "grade": 0,
+              "monster": 7393
+            }
+          ],
+          "turns": 2
+        }
+      ],
+      "why": "Quest 2487 native monster templates; field defense. Round-12 scripted ally behavior and placement require native confirmation."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7392
+        }
+      ],
+      "alliesMustLive": true,
+      "criterion": "Qa=2487&Qo>18931&Qo<18932",
+      "map": 88083730,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7391
+        },
+        {
+          "grade": 0,
+          "monster": 7391
+        },
+        {
+          "grade": 0,
+          "monster": 7391
+        }
+      ],
+      "npc": 7159,
+      "reply": 72468,
+      "solo": true,
+      "waves": [
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 2
+        },
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 2
+        },
+        {
+          "monsters": [
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            },
+            {
+              "grade": 0,
+              "monster": 7391
+            }
+          ],
+          "turns": 3
+        }
+      ],
+      "why": "Quest 2487 native monster templates; field defense. Round-12 scripted ally behavior and placement require native confirmation."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7396
+        }
+      ],
+      "alliesPlayed": true,
+      "criterion": "Qa=2487&Qo>18948&Qo<18949",
+      "map": 88083730,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7397
+        }
+      ],
+      "npc": 7161,
+      "reply": 72621,
+      "solo": true,
+      "why": "Garden gnome native encounter; verify placement and ally control."
+    },
+    {
+      "allies": [
+        {
+          "grade": 0,
+          "monster": 7396
+        }
+      ],
+      "alliesPlayed": true,
+      "criterion": "Qa=2487&Qo>18948&Qo<18949",
+      "map": 88083730,
+      "monsters": [
+        {
+          "grade": 0,
+          "monster": 7397
+        }
+      ],
+      "npc": 7161,
+      "reply": 72627,
+      "solo": true,
+      "why": "Garden gnome native encounter; verify placement and ally control."
+    },
+    {
+      "npc": 7321,
+      "map": 88080650,
+      "reply": 72773,
+      "solo": true,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488041&PO=29005",
+      "marks": -2488041,
+      "monsters": [
+        {
+          "monster": 7759,
+          "grade": 0
+        }
+      ],
+      "why": "Native monster has 29419 drop while quest and cutting criteria hold."
+    },
+    {
+      "npc": 7322,
+      "map": 88080642,
+      "reply": 72775,
+      "solo": true,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488042&PO=29005",
+      "marks": -2488042,
+      "monsters": [
+        {
+          "monster": 7760,
+          "grade": 0
+        }
+      ],
+      "why": "Native monster has 29419 drop while quest and cutting criteria hold."
+    },
+    {
+      "npc": 7323,
+      "map": 88080645,
+      "reply": 72777,
+      "solo": true,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488043&PO=29005",
+      "marks": -2488043,
+      "monsters": [
+        {
+          "monster": 7761,
+          "grade": 0
+        }
+      ],
+      "why": "Native monster has 29419 drop while quest and cutting criteria hold."
+    },
+    {
+      "npc": 7324,
+      "map": 88213770,
+      "reply": 72779,
+      "solo": true,
+      "criterion": "Qa=2488&Qo>18955&Qo<18957&PO=28688&PO!28690&Ue=-2488040&Ue!-2488044&PO=29005",
+      "marks": -2488044,
+      "monsters": [
+        {
+          "monster": 7762,
+          "grade": 0
+        }
+      ],
+      "why": "Native monster has 29419 drop while quest and cutting criteria hold."
+    },
+    {
+      "npc": 7171,
+      "map": 220988422,
+      "reply": 72862,
+      "solo": true,
+      "criterion": "Qa=2488&Qo>18955&Qo<18962&PO=28688&Qf=2446&HA=80&PO!28695&Ue=-2488061&Ue!-2488062&POE29024",
+      "marks": -2488062,
+      "monsters": [
+        {
+          "monster": 7608,
+          "grade": 1
+        },
+        {
+          "monster": 7608,
+          "grade": 1
+        },
+        {
+          "monster": 7608,
+          "grade": 1
+        }
+      ],
+      "why": "Three evil Moskitos (native template 7608), solo with actual equipped flyswatter. Composition corroborated by https://dofuswiki.fandom.com/wiki/Protect_Us_From_the_Protector; combat remains to be replayed."
+    },
+    {
+      "npc": 7203,
+      "map": 226232835,
+      "reply": 73248,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7692,
+          "grade": 0
+        },
+        {
+          "monster": 7693,
+          "grade": 0
+        },
+        {
+          "monster": 7694,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2489&Qo>18978&Qo<18979&POE27803,1&Ue=-2489110&Ue!-2489115",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "marks": -2489115
+    },
+    {
+      "npc": 7194,
+      "map": 223217173,
+      "reply": 73295,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7697,
+          "grade": 0
+        },
+        {
+          "monster": 7697,
+          "grade": 0
+        },
+        {
+          "monster": 7697,
+          "grade": 0
+        },
+        {
+          "monster": 7695,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2489&Qo>18978&Qo<18980&Ue=-2489123&POE7754,1&Ue!-2489124",
+      "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay.",
+      "marks": -2489124,
+      "allies": [
+        {
+          "monster": 7698,
+          "grade": 0
+        },
+        {
+          "monster": 7699,
+          "grade": 0
+        },
+        {
+          "monster": 7699,
+          "grade": 0
+        }
+      ],
+      "waves": [
+        {
+          "turns": 2,
+          "monsters": [
+            {
+              "monster": 7697,
+              "grade": 0
+            },
+            {
+              "monster": 7697,
+              "grade": 0
+            },
+            {
+              "monster": 7695,
+              "grade": 0
+            },
+            {
+              "monster": 7695,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7697,
+              "grade": 0
+            },
+            {
+              "monster": 7697,
+              "grade": 0
+            },
+            {
+              "monster": 7695,
+              "grade": 0
+            },
+            {
+              "monster": 7696,
+              "grade": 0
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "npc": 7225,
+      "map": 232260610,
+      "reply": 72649,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7684,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2488&Qo>18972&Qo<18973&POE29135,1&POE29133,1",
+      "marks": -2488140,
+      "why": "Draft reconstruction: native 3.6.10.11 catalogue and Dofus Pour Les Noobs, Qui nous protege du Protecteur partie 2. Requires native replay."
+    }
   ]
 }

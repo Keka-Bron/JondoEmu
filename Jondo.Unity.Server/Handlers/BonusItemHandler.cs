@@ -125,6 +125,8 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var effect in effects)
             {
                 if (Markers.Contains(effect.EffectId) || Shown.Contains(effect.EffectId)) continue;
+                // Storm-hunter fairy: the visual effect accompanies the actual quest item grant.
+                if (own == 29010 && effect.EffectId == 237 && effect.DiceSide == 28523) continue;
                 if (effect.EffectId == UsedUp && own != 0 && effect.DiceNum == own) continue;
                 if (effect.EffectId is Dismounts or GainAlteration or LoseAlteration) continue;
                 if (effect.EffectId is not (GainItem or GainItems)) return null;

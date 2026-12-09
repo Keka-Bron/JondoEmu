@@ -63,6 +63,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool VisibleNow(Spawn spawn)
         {
+            if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;

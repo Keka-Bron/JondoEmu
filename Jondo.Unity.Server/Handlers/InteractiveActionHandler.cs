@@ -120,8 +120,17 @@ namespace Jondo.Unity.Server.Handlers
             // click that comes once the fights are won.
             if (await ScriptedFightHandler.TryElementAsync(session, mapId, elementId)) return;
 
-            // The day's room's altar: the offering's prayer.
+            // The Protector's four prayers are independent of the daily offering.
+            bool protectorPrayer = await ProtectorBlessingHandler.TryRecordAsync(session, mapId, elementId);
+            // Preserve the ordinary daily prayer, including when both quests are active.
             if (await AlmanaxOfferingHandler.OnAltarUsedAsync(session, mapId, elementId)) return;
+            if (protectorPrayer)
+            {
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, Jondo.Unity.World.Quests.QuestBinding.DefaultSkill));
+                await InteractiveUseMessages.ReleaseAsync(session, elementId, Jondo.Unity.World.Quests.QuestBinding.DefaultSkill,
+                    AlmanaxTemple.AltarCell, Jondo.Unity.World.Quests.QuestBinding.DefaultType);
+                return;
+            }
 
             // Something that only speaks (InteractiveMessages): a tombstone's epitaph, a statue, the
             // hourglass that sends you back out. After the quests, which take the element first when

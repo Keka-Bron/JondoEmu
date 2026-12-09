@@ -2768,6 +2768,8 @@
    "toCell": 296,
    "criterion": "(Qf=2010|Qo>14262)",
    "why": "«Trata de abrir las puertas del reino de los Martillelo» (757510): the Hierrofrio gate does not open until the quest's rounds are paid (Dofus pour les noobs («Frappez, ami, et entrez»): «malgre tous vos efforts la porte ne bouge pas», then «tentez de nouveau de franchir la grande porte... avec succes cette fois-ci»). The destination is the one the map's own teleport already had (194772992, cell 296)."
-  }
+  },
+  {"map": 225970947, "element": 529204, "cell": 288, "gfx": 401145, "type": 0, "skill": 114, "toMap": 225971971, "toCell": 327, "why": "Albuera hydromiellerie staircase: actual paired native WorldGraph elements; interior landing avoids reverse-interactive cell and immediate bounce."},
+  {"map": 225971971, "element": 529205, "cell": 271, "gfx": 400952, "type": 0, "skill": 114, "toMap": 225970947, "toCell": 325, "why": "Albuera hydromiellerie staircase: actual paired native WorldGraph elements; interior landing avoids reverse-interactive cell and immediate bounce."}
   ]
 }

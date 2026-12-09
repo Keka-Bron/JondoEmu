@@ -216,6 +216,26 @@
       "type": -1,
       "skills": [278],
       "why": "The clockmaker's bench of the Xelorium outpost [1,6] (map 145228299): the only interactive element of that room, a worktable with a microscope. Skill 278 «Fabricar un reloj» holds the two recipes 15909 (retarded watch: kaxaco + trasgolog pixels) and 15910 (advanced watch: cublak + recixel pixels). The client keeps no skill per element, so the station is INFERRED from the map drawing; no capture shows it."
+    },
+    {
+      "map": 14421249,
+      "element": 455978,
+      "gfx": 9790,
+      "type": 298,
+      "skills": [
+        151
+      ],
+      "why": "Native pyrotechnic workbench candidate and storm-hunter fairy recipe 29010; verify in client."
+    },
+    {
+      "map": 183763984,
+      "element": 534983,
+      "gfx": 300188,
+      "type": 298,
+      "skills": [
+        417
+      ],
+      "why": "Central anvil on cell 299, identified visually in the native client; recipe 29110 uses skill 417."
     }
   ]
 }
