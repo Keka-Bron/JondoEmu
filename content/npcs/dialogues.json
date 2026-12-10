@@ -45158,16 +45158,17 @@
   {
       "npc": 783,
       "map": 152849,
-      "opening": 3201,
+      "opening": 3204,
       "lines": [
         {
-          "message": 3201,
+          "message": 3204,
           "choices": [
             { "reply": 21855, "next": 18233, "quest": 1522, "beforeObjective": 8658 },
             { "reply": 22060, "next": 18584, "quest": 1523, "afterObjective": 8671, "beforeObjective": 8672, "criterion": "PO=15400" },
             { "reply": 22193, "quest": 1528, "beforeObjective": 8640 },
             { "reply": 22199, "next": 18562, "quest": 1528, "afterObjective": 8640, "beforeObjective": 8701 },
-            { "reply": 22223, "next": 18584, "quest": 1529, "afterObjective": 8706, "completes": 8707, "params": [[30, 8707]], "criterion": "PO=15443" }
+            { "reply": 22223, "next": 18584, "quest": 1529, "afterObjective": 8706, "completes": 8707, "params": [[30, 8707]], "criterion": "PO=15443" },
+            { "reply": 2844, "teleport":34476296 }
           ]
         },
         {
@@ -45229,7 +45230,7 @@
             { "reply": 22194, "quest": 1528, "beforeObjective": 8640 },
             { "reply": 22205, "next": 18566, "quest": 1528, "afterObjective": 8640, "beforeObjective": 8701 },
             { "reply": 22225, "next": 18585, "quest": 1529, "afterObjective": 8706, "completes": 8707, "params": [[30, 8707]], "criterion": "PO=15443" },
-            { "reply": 8003, "teleport": 34473220}
+            { "reply": 8003, "teleport": 152849}
           ]
         },
         {
@@ -133976,30 +133977,29 @@
     {"npc": 4951, "map": 197918722, "opening": 35811, "lines": [{"message": 35811, "choices": [{"reply": 47368, "quest": 2087, "afterObjective": 15122, "beforeObjective": 15123, "next": 35812}, {"reply": 47367, "quest": 2087, "afterObjective": 15122, "beforeObjective": 15123, "next": 35812}]}, {"message": 35812, "choices": [{"reply": 47366, "quest": 2087, "beforeObjective": 15123, "completes": 15123, "params": [[30, 15123]], "afterObjective": 15122}]}], "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
     {"npc": 4963, "map": 191105026, "opening": 35815, "lines": [{"message": 35815, "choices": [{"reply": 47372, "quest": 2087, "beforeObjective": 15128, "completes": 15128, "params": [[30, 15128]], "afterObjective": 15126}]}], "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
     {"npc": 5011, "map": 197919748, "opening": 35863, "openings": [{"quest": 2088, "message": 35867}, {"after": 2088, "message": 35868}], "lines": [{"message": 35863, "choices": [{"reply": 47432, "next": 35864, "beforeQuest": 2088}]}, {"message": 35864, "choices": [{"reply": 47431, "next": 35865}]}, {"message": 35865, "choices": [{"reply": 47430, "next": 35866}]}, {"message": 35866, "choices": [{"reply": 47429, "next": 35867}]}, {"message": 35867, "choices": [{"reply": 47428, "startsQuest": 2088, "params": [[34, 2088]]}, {"reply": 47434, "quest": 2088, "afterObjectives": [15129, 15130, 15131, 15132], "beforeObjective": 15133, "completes": 15133, "params": [[30, 15133]], "next": 35868}, {"reply": 47435, "quest": 2088, "beforeObjective": 15133, "next": 35869}]}, {"message": 35868, "choices": [{"reply": 47433}]}, {"message": 35869, "choices": [{"reply": 47435}]}], "why": "Native goblin lines and four catalogue hunts for Le tort tue. Map-clear completion enforced server-side. Requires full native replay after the island access quest."},
-    {"npc":783,"map":34475272,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34475270,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34475268,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34475266,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34475008,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34474248,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34474246,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34474244,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34474242,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34473984,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34473224,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34473222,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34473218,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34472960,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34341128,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34341126,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34341124,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34341122,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34340864,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34342152,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34342150,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34342148,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34342146,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
-    {"npc":783,"map":34341888,"opening":18265,"lines":[{"message":18265,"choices":[{"reply":21879,"teleport":34476296},{"reply":20452}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"}
-
+    {"npc":783,"map":34475272,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34475270,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34475268,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34475266,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34475008,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34474248,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34474246,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34474244,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34474242,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34473984,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34473224,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34473222,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34473218,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34472960,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34341128,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34341126,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34341124,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34341122,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34340864,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34342152,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34342150,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34342148,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34342146,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"},
+    {"npc":783,"map":34341888,"opening":3207,"lines":[{"message":3207,"choices":[{"reply":8003,"teleport":34476296}]}],"why":"Lorkos in all labyrinth maps except center offering to leave"}
   ]
 }
