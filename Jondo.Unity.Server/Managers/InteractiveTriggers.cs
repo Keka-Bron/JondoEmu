@@ -260,6 +260,29 @@ internal static class InteractiveTriggers
         {
             await SessionRegistry.BroadcastToMapAsync(target.Map, new MapObstacleUpdateEvent(obstacles));
         }
+        await RestorePassagesAsync(target, change.State, InteractiveRegistry.OnMap(target.Map));
+    }
+
+    internal static async Task RestorePassagesAsync(Target target, int state, IEnumerable<RegisteredInteractive> interactives)
+    {
+        if (state != OpenState) return;
+        var cells = target.Cells.Concat(target.Obstacles).ToHashSet();
+        if (cells.Count == 0) return;
+        var passages = interactives.Where(i => i.MapId == target.Map && i.Element.Gfx == TeleportManager.SunGraphic &&
+            i.Element.Id != target.Element && cells.Contains(i.Element.Cell) &&
+            i.Actions.Any(a => a.Kind == InteractiveActionKind.Teleport) &&
+            !PlateGates.IsGateElement(target.Map, i.Element.Id)).ToArray();
+        if (passages.Length == 0) return;
+
+        await SessionRegistry.SendToAsync(SessionRegistry.OnMap(target.Map), async viewer =>
+        {
+            using var scope = SessionContext.Push(viewer);
+            foreach (var passage in passages)
+            {
+                var declaration = MapInteractiveMessages.Registered(passage, viewer.AccountId).Element;
+                await viewer.SendAsync(new InteractiveElementUpdatedEvent(declaration));
+            }
+        });
     }
 
     internal static MapObstacle[] ObstacleUpdates(Target target, int state)

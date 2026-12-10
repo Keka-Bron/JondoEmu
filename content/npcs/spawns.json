@@ -14811,6 +14811,198 @@
     {"npc": 5008, "map": 198575104, "cell": 315, "orientation": 1, "criterion": "Qa=2087&Qo>15114&Qo<15115&PO!21255", "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
     {"npc": 4951, "map": 198709250, "cell": 300, "orientation": 1, "criterion": "Qa=2087&Qo>15121&Qo<15122", "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
     {"npc": 4951, "map": 197918722, "cell": 286, "orientation": 1, "criterion": "Qa=2087&Qo>15122&Qo<15123", "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
-    {"npc": 4963, "map": 191105026, "cell": 328, "orientation": 1, "criterion": "Qa=2087&Qo>15126&Qo<15128", "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."}
+    {"npc": 4963, "map": 191105026, "cell": 328, "orientation": 1, "criterion": "Qa=2087&Qo>15126&Qo<15128", "why": "Quest 2087 (Le sens du sacrifice): local 3.6.10.11 quest catalogue and native NPC/interactive IDs; walkthrough reference https://www.dofuspourlesnoobs.com/le-sens-du-sacrifice.html. Actor cells, dialogue edges and incorrect-ritual behavior inferred; pending native replay."},
+    {
+      "map": 34475272,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34474248,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34473224,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34342152,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34342150,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34341126,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34473222,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34474246,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34475270,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34475268,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34474244,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34341124,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34342148,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34342146,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34341122,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34473218,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34474242,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34475266,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34473984,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34472960,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34340864,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34341888,
+      "npc": 783,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34341128,
+      "npc": 783,
+      "cell": 412,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    },
+    {
+      "map": 34475008,
+      "npc": 783,
+      "cell": 427,
+      "orientation": 3,
+      "criterion": "",
+	    "why":"Lorkos offering to leave the labyrinth"
+    }
   ]
 }

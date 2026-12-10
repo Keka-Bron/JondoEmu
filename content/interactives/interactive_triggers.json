@@ -1,11 +1,18 @@
 {
   "_comment": [
-    "Each trigger is an interactive lever identified by its map and element. Its targets may be on other maps.",
-    "targetMap defaults to the trigger map. state is the visual state applied only if it differs from the current state.",
-    "All targets start in state 0 (closed) at server startup and after a content reload.",
-    "A positive timeoutSeconds restores state 0 (closed); missing, null or zero keeps the state until another action or a reload.",
-    "Optional obstacles contain cells blocked in state 0 and freed in state 1.",
-    "Gate cells are defined once in interactive_gates.json, independently from these actions."
+    "Example structure (IDs are illustrative): { \"triggers\": [{ \"map\": 123, \"element\": 456, \"targets\": [{ \"element\": 789, \"state\": 1, \"targetMap\": 124, \"timeoutSeconds\": 10 }], \"why\": \"description\" }] }",
+    "_comment: documentation ignored by the server.",
+    "triggers: list of levers. Each map and element pair must be unique; levers use skill 179.",
+    "map: positive ID of the map containing the lever.",
+    "element: positive interactive element ID identifying the lever on that map, not a cell or graphic ID.",
+    "targets: non-empty list of actions applied when the lever is used. Each target map and element pair must be unique within the trigger.",
+    "targets[].element: positive interactive element ID to change; the lever itself can be a target.",
+    "targets[].targetMap: optional positive map ID containing the target; if omitted, the lever's map is used.",
+    "targets[].state: non-negative visual state to apply. For targets with gate cells or obstacles, 0 closes and 1 opens them.",
+    "targets[].timeoutSeconds: optional delay in seconds, from 0 to 4294967. A positive value returns a changed non-zero state to 0; missing, null or 0 leaves it until another change or reload.",
+    "Applying an already active state does nothing and does not restart its timer. Targets start in state 0 after startup or content reload.",
+    "why: optional human-readable explanation; it does not affect gameplay.",
+    "Prefer defining gate cells once in interactive_gates.json, independently from these actions."
   ],
   "triggers": [
     {
@@ -3700,13 +3707,13 @@
         },
         {
           "element": 456365,
-          "timeoutSeconds": 5,
+          "timeoutSeconds": 360,
           "state": 1,
           "targetMap": 34475272
         },
         {
           "element": 456366,
-          "timeoutSeconds": 5,
+          "timeoutSeconds": 360,
           "state": 1
         },
         {

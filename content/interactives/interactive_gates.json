@@ -1,7 +1,14 @@
 {
   "_comment": [
-    "Each gate is identified by its map and visual element. Its cells are blocked when its state is 0 and released when its state is 1.",
-    "The same cells control movement, floor passages and clickable teleports on this map. Cell walkability is not otherwise changed.",
+    "Example structure (IDs are illustrative): { \"gates\": [{ \"map\": 123, \"element\": 456, \"cells\": [10, 11], \"why\": \"description\" }] }",
+    "_comment: documentation ignored by the server.",
+    "gates: list of controlled gates. Each map and element pair must be unique.",
+    "map: positive ID of the map containing the gate and its cells.",
+    "element: positive interactive element ID identifying the gate on that map, not a cell or graphic ID.",
+    "cells: non-empty list of cell IDs on the gate's map. A cell cannot belong to multiple targets on the same map.",
+    "why: optional human-readable explanation; it does not affect gameplay.",
+    "A gate starts closed (state 0): its cells block movement, floor passages, map exits and clickable teleports.",
+    "In state 1 its cells are released without changing their original walkability.",
     "Levers and their target states are defined separately in interactive_triggers.json."
   ],
   "gates": [

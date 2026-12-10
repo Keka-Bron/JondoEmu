@@ -171,15 +171,70 @@ public sealed class InteractiveTriggersTests
         session.State.CellId = 210;
         var route = new InteractiveTeleport
         {
-            SourceMapId = 34475272, ElementId = element, SourceCellId = cell,
+            SourceMapId = 34475272, ElementId = element, SourceCellId = cell, GfxId = 3507,
             InteractiveType = -1, DestinationMapId = 34476296
         };
         await TeleportHandler.UseRouteAsync(session, route, 184);
         Assert.Equal(34475272, session.State.MapId);
         Assert.Equal(210, session.State.CellId);
-        Assert.Contains(replies, frame => frame.Content is InteractiveUsedEvent);
-        Assert.Contains(replies, frame => frame.Content is InteractiveUseEndedEvent);
+        Assert.Equal(new InteractiveUseErrorEvent(element), Assert.Single(replies).Content);
         Assert.DoesNotContain(replies, frame => frame.Content is MapCurrentEvent);
+    }
+
+    [Fact]
+    public async Task A_blocked_non_sun_passage_keeps_its_existing_refusal_sequence()
+    {
+        var codec = new GameCodec();
+        var replies = new List<GameFrame>();
+        var session = new GameSession(codec, packet => { replies.Add(codec.Decode(packet)); return Task.CompletedTask; });
+        session.State.MapId = 34475272;
+        var route = new InteractiveTeleport
+        {
+            SourceMapId = 34475272, ElementId = 503874, SourceCellId = 211, GfxId = 1234,
+            InteractiveType = -1, DestinationMapId = 34476296
+        };
+        await TeleportHandler.UseRouteAsync(session, route, 184);
+        Assert.IsType<InteractiveUsedEvent>(replies[0].Content);
+        Assert.IsType<InteractiveUseEndedEvent>(replies[1].Content);
+        Assert.IsType<StatedElementUpdatedEvent>(replies[2].Content);
+        Assert.IsType<InteractiveElementUpdatedEvent>(replies[3].Content);
+        Assert.Equal(34475272, session.State.MapId);
+    }
+
+    [Fact]
+    public async Task Opening_a_gate_restores_its_suns_for_all_players_on_the_target_map()
+    {
+        const long map = 12_300_020;
+        var target = new InteractiveTriggers.Target(map, 99, [], [10, 11]);
+        var first = new RegisteredInteractive(map, new Interactives.Element(101, 10, 3507), -1);
+        first.Add(InteractiveActionKind.Teleport, 184);
+        var second = new RegisteredInteractive(map, new Interactives.Element(102, 11, 3507), -1);
+        second.Add(InteractiveActionKind.Teleport, 184);
+        var otherCell = new RegisteredInteractive(map, new Interactives.Element(103, 12, 3507), -1);
+        otherCell.Add(InteractiveActionKind.Teleport, 184);
+        var otherGraphic = new RegisteredInteractive(map, new Interactives.Element(104, 10, 1234), -1);
+        otherGraphic.Add(InteractiveActionKind.Teleport, 184);
+        RegisteredInteractive[] interactives = [first, second, otherCell, otherGraphic];
+        using var viewer = new GameMessagingTests.Recipient(map);
+        using var peer = new GameMessagingTests.Recipient(map);
+        using var elsewhere = new GameMessagingTests.Recipient(map + 1);
+        var codec = new GameCodec();
+
+        await InteractiveTriggers.RestorePassagesAsync(target, InteractiveTriggers.ClosedState, interactives);
+        Assert.Empty(viewer.Packets);
+        Assert.Empty(peer.Packets);
+
+        await InteractiveTriggers.RestorePassagesAsync(target, InteractiveTriggers.OpenState, interactives);
+        foreach (var recipient in new[] { viewer, peer })
+        {
+            var events = recipient.Packets.Select(packet => codec.Decode(packet).Content).ToArray();
+            Assert.Equal(2, events.Length);
+            var firstUpdate = Assert.IsType<InteractiveElementUpdatedEvent>(events[0]).InteractiveElement!;
+            Assert.Equal((101, -1, 184), (firstUpdate.ElementId, firstUpdate.ElementTypeId, Assert.Single(firstUpdate.EnabledSkills).SkillId));
+            var secondUpdate = Assert.IsType<InteractiveElementUpdatedEvent>(events[1]).InteractiveElement!;
+            Assert.Equal((102, -1, 184), (secondUpdate.ElementId, secondUpdate.ElementTypeId, Assert.Single(secondUpdate.EnabledSkills).SkillId));
+        }
+        Assert.Empty(elsewhere.Packets);
     }
 
     [Fact]

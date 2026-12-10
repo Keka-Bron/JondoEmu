@@ -31,6 +31,8 @@ those cells and state 1 releases them: movement, floor passages, map exits and c
 whose **source** cell is blocked are refused. Releasing a gate cell preserves its original
 walkability. The client receives obstacle updates only for gate cells known to be roleplay-walkable;
 the server enforces the restriction for all gate cells.
+Clicking a blocked sun returns an interactive-use error without adding a visual state to this
+normally stateless element. When its gate opens, its declaration is sent again to players on the map.
 
 The Minotoror cells come from the supplied passage list, except for three gate associations inferred
 by proximity and marked as such in the content. Four passage pairs without an identified gate are

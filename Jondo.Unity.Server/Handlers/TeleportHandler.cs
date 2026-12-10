@@ -85,7 +85,11 @@ namespace Jondo.Unity.Server.Handlers
             if (InteractiveTriggers.IsBlocked(sourceMapId, route.SourceCellId))
             {
                 Console.WriteLine($"[Teleport] Element {elementId} on {sourceMapId}: its interactive gate is shut.");
-                await RefuseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType);
+                // Suns are stateless; sending a placement on refusal can hide their graphic.
+                if (route.GfxId == TeleportManager.SunGraphic)
+                    await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
+                else
+                    await RefuseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType);
                 return;
             }
 
