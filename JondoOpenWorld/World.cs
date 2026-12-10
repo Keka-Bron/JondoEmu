@@ -151,6 +151,7 @@ namespace JondoOpenWorld
             _lastPlayer -= (Vector2)shift;
             _slidePrev -= (Vector2)shift;
             StandInShift(shift);
+            ActorStandsShift(shift);
             _hopHoldUntil = _frame + 120;
             _camTraceUntil = _frame + 12;
             Empty.Clear();
@@ -604,6 +605,7 @@ namespace JondoOpenWorld
                 // A hop of the mod's toward a drawn outdoor neighbour (the client's own changes keep their fade).
                 _changeOurs = _changeTo != 0 && ByMap.ContainsKey(_changeTo) && IsOutdoor(_changeTo);
                 if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
+                if (_changeOurs) ActorStandsSnapshot(_centerId);
                 if (_trace) TraceMain("map change asked (jqk)");
                 FastBurstTrigger();
             }

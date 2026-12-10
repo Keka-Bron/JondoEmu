@@ -1209,6 +1209,11 @@ namespace JondoOpenWorld
                 case "crops":
                     CropList(sb);
                     break;
+                case "stands":
+                    // Console "stands [0|1]": the copies of the actors of the map left, while the server's are awaited.
+                    if (a.Length > 1) { _actorStands = a[1] != "0"; if (!_actorStands) ActorStandsClear(); }
+                    sb.AppendLine($"actor stand-ins {_actorStands}: taken {ActorStandsMade} actors, shown {ActorStandsShown} times, met by the server's {ActorStandsMet}, timed out {ActorStandsTimedOut}; last {ActorStandsNote}");
+                    break;
                 case "loadlog":
                     foreach (var line in LoadLog) sb.AppendLine(line);
                     if (a.Length > 1 && a[1] == "clear") LoadLog.Clear();

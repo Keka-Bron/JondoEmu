@@ -420,7 +420,19 @@ namespace JondoOpenWorld
         private static void ShowPlacedLater()
         {
             if (ShowLater.Count == 0) return;
-            foreach (var m in ShowLater) ShowPlaced(m);
+            foreach (var m in ShowLater)
+            {
+                ShowPlaced(m);
+                // The copy of the map left comes in as its ghost goes, in one frame: drawn together for three
+                // frames, every light and shade of the map was drawn twice (a pale veil over some houses, a dark
+                // box with straight edges over others, a second after each map change).
+                if (m == _ghostId && _ghost != null)
+                {
+                    GhostSwaps++;
+                    if (_trace) TraceMain($"ghost of {m} goes as the map's copy comes into sight");
+                    DropGhost();
+                }
+            }
             ShowLater.Clear();
         }
 

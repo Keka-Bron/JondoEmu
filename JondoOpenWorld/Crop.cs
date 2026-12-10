@@ -494,7 +494,7 @@ namespace JondoOpenWorld
             sb.AppendLine($"crop {_cropTall} rise {_tallRise} fade -{_fadeBelow} +{_fadeAbove}; copies {Crops.Count} failures {CropFailures} {LastCropError}");
             sb.AppendLine($"solidity measured on a mesh whose ranges had moved: {AlphaMovedReads} times, {AlphaMovedPieces} pieces in another range; " +
                           $"layers ruled before their pictures were read {AlphaWaits}; frames a loaded map waited for them {PlacesHeld}; " +
-                          $"pictures' solidity kept {AlphaOf.Count} ({_alphaBytes >> 20} MB), let go {AlphaEvicted}, asked {AlphaReadsAsked}");
+                          $"maps shown a frame later for their rules {ShowsHeld} (forced {ShowsForced}), ghosts swapped for their map in one frame {GhostSwaps}; pictures' solidity kept {AlphaOf.Count} ({_alphaBytes >> 20} MB), let go {AlphaEvicted}, asked {AlphaReadsAsked}");
             foreach (var note in TallNotes) sb.AppendLine(note);
         }
     }

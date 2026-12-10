@@ -276,7 +276,7 @@ namespace JondoOpenWorld
         private static void CullIfChanged(MapRenderer main)
         {
             // The same map loaded again (a teleport to it, the end of a fight) brings new meshes under the same id.
-            if (ShowLater.Count > 0 && _frame - _placedFrame > 3) ShowPlacedLater();     // never kept out of sight for long
+            if (ShowLater.Count > 0 && _frame - _placedFrame > 20) { ShowsForced++; ShowPlacedLater(); }     // never kept out of sight for long
             var centre = CullCentre(main);
             int sig = unchecked(((_ringVersion * 31 + (int)(main.dfkf & 0xFFFF)) * 7919 + _mainResetFrame) * 3 + (centre == main ? 0 : 1));
             if (sig == _culledSignature && !_cullAgain) return;
@@ -290,7 +290,6 @@ namespace JondoOpenWorld
             // A neighbour placed this frame is cut, and shown, in the next one.
             if (_placedFrame == _frame && !handoff) return;
             if (_cutWaitsForPreload && _clientHeavyFrame == _frame && !handoff) { CutsAfterPreload++; return; }
-            ShowPlacedLater();
             _culledSignature = sig;
             long t0 = Clock();
             // The new centre map is cut whole at once (its layers never wait for the budget); the maps round it,
@@ -301,6 +300,10 @@ namespace JondoOpenWorld
             if (centre != main) { ShadowCentreCuts++; if (_trace) TraceMain("cut the shadow as the current map"); }
             _cullCentreOnly = centre != main;
             try { Cull(centre, null); } finally { _cullBudgetMs = budget; _cullCentreOnly = false; }
+            // A map placed comes into sight with its rules, when the cull that takes it in has ruled every layer.
+            // Shown before the cull, a cull cut short by its budget left the map drawn whole for the frames it
+            // took to finish: its lights and shades over the houses, its margins over the maps round it.
+            if (!_cullAgain) ShowPlacedLater(); else if (ShowLater.Count > 0) ShowsHeld++;
             Spend("cull", t0);
             t0 = Clock();
             Scenery(main);
@@ -469,7 +472,7 @@ namespace JondoOpenWorld
         internal static bool _cutWaitsForPreload = true;
         private static long _cullStart;
         private static bool _cullCentreOnly;
-        public static int CullsCut, LayersPutOff, CutsAfterPreload;
+        public static int CullsCut, LayersPutOff, CutsAfterPreload, ShowsHeld, ShowsForced, GhostSwaps;
 
         private static bool CullOverBudget(StringBuilder sb) =>
             sb == null && _cullBudgetMs > 0 && (Clock() - _cullStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > _cullBudgetMs;

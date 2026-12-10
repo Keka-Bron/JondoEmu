@@ -151,6 +151,7 @@ namespace JondoOpenWorld
         /// </summary>
         internal static void ActorTick()
         {
+            try { ActorStandsTick(); } catch (Exception ex) { ActorStandsNote = "tick: " + ex.Message; ActorStandsClear(); }
             try
             {
                 if (_entitiesRoot == null)

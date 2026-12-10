@@ -557,7 +557,8 @@ namespace JondoOpenWorld
         {
             if (_ghost == null) { if (GhostAssets.Count > 0) DropGhost(); return; }
             if (_centerId != _ghostId) _ghostLeft = true;
-            bool drawn = ByMap.TryGetValue(_ghostId, out var r) && r != null && Placed.Contains(r.Pointer) && r.currentMapRendered;
+            bool drawn = ByMap.TryGetValue(_ghostId, out var r) && r != null && Placed.Contains(r.Pointer) && r.currentMapRendered
+                         && !ShowLater.Contains(_ghostId);
             // The map's own copy came in unclipped (its stencil number and quads are given by a cull): a cull is
             // forced at once, or its margins, black past the map's art, drew over the maps round it until the next.
             if (drawn && _ghostSeenAt == 0) { _ghostSeenAt = _frame; _culledSignature = int.MinValue; }
