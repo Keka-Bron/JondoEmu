@@ -250,7 +250,7 @@ namespace JondoOpenWorld
             foreach (var o in OverlayCopies)
             {
                 if (o.MeshPtr != mesh.Pointer || !Alive(o.Mesh)) continue;
-                var v = (Vector3[])o.Mesh.vertices;
+                var v = Managed(o.Mesh.vertices);
                 Add(v, delta);
                 o.Mesh.vertices = v;
                 try { var bd = o.Mesh.bounds; bd.center += delta; o.Mesh.bounds = bd; } catch { }

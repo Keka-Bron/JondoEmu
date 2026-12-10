@@ -120,8 +120,8 @@ namespace JondoOpenWorld
             for (int s = 0; s < keys.Length; s++)
             {
                 int[] idx;
-                try { idx = (int[])mesh.GetIndices(s); }
-                catch (NotSupportedException) { idx = (int[])mesh.GetTriangles(s); }
+                try { idx = Managed(mesh.GetIndices(s)); }
+                catch (NotSupportedException) { idx = Managed(mesh.GetTriangles(s)); }
                 box.Clear();
                 foreach (int i in idx)
                 {
@@ -390,14 +390,14 @@ namespace JondoOpenWorld
         /// <summary>The pieces of a sortable mesh: for each connected piece its box and the submesh that draws it.</summary>
         private static List<(int sub, float x0, float y0, float x1, float y1)> PieceBoxes(Mesh mesh)
         {
-            var verts = (Vector3[])mesh.vertices;
+            var verts = Managed(mesh.vertices);
             var comp = Components(verts.Length, Indices(mesh));
             var box = new Dictionary<int, (int sub, float x0, float y0, float x1, float y1)>();
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 int[] idx;
-                try { idx = (int[])mesh.GetIndices(s); }
-                catch (NotSupportedException) { idx = (int[])mesh.GetTriangles(s); }
+                try { idx = Managed(mesh.GetIndices(s)); }
+                catch (NotSupportedException) { idx = Managed(mesh.GetTriangles(s)); }
                 foreach (int i in idx)
                 {
                     var v = verts[i];

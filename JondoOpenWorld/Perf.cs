@@ -86,6 +86,9 @@ namespace JondoOpenWorld
             {
                 double off = (now - _perfLast) * 1000.0 / Stopwatch.Frequency;
                 if (FrameMs.Count < 20000) { FrameMs.Add((float)off); ModMs.Add(0f); }
+                // The client alone (the mod off): its own slow frames, to compare a crossing with and without the mod.
+                if (off > _slowMs && SlowFrames.Count < 400)
+                    SlowFrames.Add($"frame {_frame} {off:0} ms (mod off)" + (game != _gcGame ? " [game GC]" : ""));
             }
             if (_perfLast != 0 && _mode != 0)
             {

@@ -437,7 +437,7 @@ namespace JondoOpenWorld
                 Graphics.Blit(tex, rt, new Vector2(sx, sy), u0);
                 RenderTexture.active = rt;
                 read.ReadPixels(new Rect(0, 0, n, n), 0, 0);
-                var px = (Color[])read.GetPixels();
+                var px = Managed(read.GetPixels());
                 var groups = new Dictionary<int, (float r, float g, float b, float w, int count)>();
                 for (int k = 0; k < px.Length; k++)
                 {

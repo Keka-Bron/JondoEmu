@@ -76,6 +76,7 @@ namespace JondoOpenWorld
         public static (double ms, int subs, int verts, int idx) SlowestRead;
 
         internal static readonly List<string> PieceMisses = new List<string>();
+        internal static int _maxSubs;
         private static MeshPieces PiecesOf(Mesh mesh)
         {
             IntPtr key = mesh.Pointer;
@@ -90,6 +91,7 @@ namespace JondoOpenWorld
             if (PieceMisses.Count > 12) PieceMisses.RemoveAt(0);
             p = new MeshPieces { Id = id, VertexCount = count };
             var verts = Original.TryGetValue(key, out var whole) ? whole : GetVertices(mesh);
+            Spend("pieces.verts", tRead); long tIdx = Clock();
             p.Off = Baked.TryGetValue(key, out var baked) ? baked.off : default(Vector3);
             int subs = mesh.subMeshCount;
             var all = new List<int>();
@@ -103,6 +105,8 @@ namespace JondoOpenWorld
             }
             p.SubStart[subs] = all.Count;
             p.Tris = all.ToArray();
+            Spend("pieces.io", tRead); Spend("pieces.idx", tIdx); long tCalc = Clock();
+            if (subs > _maxSubs) _maxSubs = subs;
             p.Comp = Components(verts.Length, p.Tris);
             for (int v = 0; v < verts.Length; v++)
             {
@@ -118,6 +122,7 @@ namespace JondoOpenWorld
                 int c = p.Comp[p.Tris[i]];
                 if (!p.First.ContainsKey(c)) p.First[c] = i;
             }
+            Spend("pieces.calc", tCalc);
             PieceCache[key] = p;
             PiecesRead++;
             double ms = (Clock() - tRead) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
@@ -530,7 +535,7 @@ namespace JondoOpenWorld
                         if ((_trimGround || (_stencilClip && _featherBackdrops)) && !l.P.Cover.ContainsKey(c))
                         {
                             var uv = l.P.Uv ?? (OriginalUv.TryGetValue(l.Mesh.Pointer, out var ou) ? ou : null);
-                            if (uv == null) try { uv = (Vector2[])l.Mesh.uv; } catch { }
+                            if (uv == null) try { uv = Managed(l.Mesh.uv); } catch { }
                             if (uv != null && uv.Length == l.P.VertexCount) l.P.Alpha.Remove(c);
                             if (uv == null || uv.Length != l.P.VertexCount ||
                                 !MeasureAlpha(l.P, l.Mf.GetComponent<MeshRenderer>(), uv, new HashSet<int> { c })) continue;
@@ -647,7 +652,7 @@ namespace JondoOpenWorld
                 Vector2[] WholeUv()
                 {
                     if (p.Uv != null) return p.Uv;
-                    try { p.Uv = OriginalUv.TryGetValue(key, out var u) ? u : (Vector2[])mesh.uv; } catch { }
+                    try { p.Uv = OriginalUv.TryGetValue(key, out var u) ? u : Managed(mesh.uv); } catch { }
                     if (p.Uv != null && p.Uv.Length != p.VertexCount) p.Uv = null;
                     return p.Uv;
                 }
@@ -908,8 +913,8 @@ namespace JondoOpenWorld
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 int[] part;
-                try { part = (int[])mesh.GetIndices(s); }
-                catch (NotSupportedException) { part = (int[])mesh.GetTriangles(s); }
+                try { part = Managed(mesh.GetIndices(s)); }
+                catch (NotSupportedException) { part = Managed(mesh.GetTriangles(s)); }
                 all.AddRange(part);
             }
             return all.ToArray();
@@ -954,7 +959,7 @@ namespace JondoOpenWorld
             {
                 var mesh = mf.sharedMesh;
                 if (mesh == null || !mesh.isReadable) continue;
-                var verts = (Vector3[])mesh.vertices;
+                var verts = Managed(mesh.vertices);
                 var comp = Components(verts.Length, Indices(mesh));
                 var g = new Dictionary<int, (float x0, float y0, float x1, float y1, int n)>();
                 for (int v = 0; v < verts.Length; v++)
@@ -1018,7 +1023,7 @@ namespace JondoOpenWorld
                 {
                     var mesh = mf.sharedMesh;
                     if (mesh == null || !mesh.isReadable) continue;
-                    var verts = (Vector3[])mesh.vertices;
+                    var verts = Managed(mesh.vertices);
                     var comp = Components(verts.Length, Indices(mesh));
                     var g = new Dictionary<int, (float x0, float y0, float x1, float y1, int n)>();
                     for (int v = 0; v < verts.Length; v++)

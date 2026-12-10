@@ -106,7 +106,7 @@ namespace JondoOpenWorld
                 // The picture's rim, two samples deep: what the void meets is the picture's edge, and an island's
                 // edge is its sea (Moon's beaches) while its mean is half sand, a muddy green that drew rectangles
                 // round every map past the shore. The whole picture when the rim is see-through.
-                var px = (Color[])read.GetPixels();
+                var px = Managed(read.GetPixels());
                 Color? Mean(bool rimOnly)
                 {
                     float r = 0, g = 0, b = 0, w = 0;

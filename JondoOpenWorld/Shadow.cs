@@ -131,7 +131,7 @@ namespace JondoOpenWorld
             foreach (var c in Crops)
             {
                 if (c.LayerMesh == null || c.Mesh == null || c.LayerMesh.Pointer != mesh.Pointer) continue;
-                var v = (Vector3[])c.Mesh.vertices;
+                var v = Managed(c.Mesh.vertices);
                 Add(v, delta);
                 c.Mesh.vertices = v;
                 try { c.Mesh.RecalculateBounds(); } catch { }

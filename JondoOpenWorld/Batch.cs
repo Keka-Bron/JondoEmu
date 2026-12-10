@@ -61,7 +61,7 @@ namespace JondoOpenWorld
         {
             var p = PiecesOf(mesh);
             var mats = rend.sharedMaterials;
-            var verts = Original.TryGetValue(mesh.Pointer, out var w) ? w : (Vector3[])mesh.vertices;
+            var verts = Original.TryGetValue(mesh.Pointer, out var w) ? w : Managed(mesh.vertices);
             var groups = new List<(string key, float x0, float y0, float x1, float y1, float row, List<(float x0, float y0, float x1, float y1)> boxes)>();
             for (int s = 0; s + 1 < p.SubStart.Length && s < mats.Length; s++)
             {

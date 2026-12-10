@@ -109,15 +109,15 @@ namespace JondoOpenWorld
             var result = new Dictionary<int, float>();
             if (wanted.Count == 0 || rend == null) return result;
             Vector2[] uv;
-            try { uv = (Vector2[])mesh.uv; } catch { return result; }
+            try { uv = Managed(mesh.uv); } catch { return result; }
             if (uv == null || uv.Length != verts.Length) return result;
             var mats = WholeMaterials(rend);
             var sum = new Dictionary<int, (int opaque, int covered)>();
             for (int s = 0; s < mesh.subMeshCount; s++)
             {
                 int[] tri;
-                try { tri = (int[])mesh.GetIndices(s); }
-                catch (NotSupportedException) { tri = (int[])mesh.GetTriangles(s); }
+                try { tri = Managed(mesh.GetIndices(s)); }
+                catch (NotSupportedException) { tri = Managed(mesh.GetTriangles(s)); }
                 (int w, int h, byte[] a) map = default;
                 bool loaded = false;
                 for (int i = 0; i + 2 < tri.Length; i += 3)

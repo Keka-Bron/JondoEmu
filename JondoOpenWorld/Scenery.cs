@@ -328,7 +328,7 @@ namespace JondoOpenWorld
                     string bounds = "?";
                     if (mesh != null && mesh.isReadable && s < mesh.subMeshCount)
                     {
-                        verts ??= (Vector3[])mesh.vertices;
+                        verts ??= Managed(mesh.vertices);
                         var d = mesh.GetSubMesh(s);
                         float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
                         for (int v = d.firstVertex; v < d.firstVertex + d.vertexCount && v < verts.Length; v++)
@@ -387,7 +387,7 @@ namespace JondoOpenWorld
                     var mesh = mf != null ? mf.sharedMesh : null;
                     if (mesh == null || !mesh.isReadable) continue;
                     var mats = rend.sharedMaterials;
-                    var verts = (Vector3[])mesh.vertices;
+                    var verts = Managed(mesh.vertices);
                     for (int s = 0; s < mats.Length && s < mesh.subMeshCount; s++)
                     {
                         if (mats[s] == null) continue;
@@ -481,7 +481,7 @@ namespace JondoOpenWorld
                         RenderTexture.active = rt;
                         read.ReadPixels(new Rect(0, 0, 8, 8), 0, 0);
                         float r = 0, g = 0, b = 0, al = 0;
-                        foreach (var c in (Color[])read.GetPixels()) { r += c.r; g += c.g; b += c.b; al += c.a; }
+                        foreach (var c in Managed(read.GetPixels())) { r += c.r; g += c.g; b += c.b; al += c.a; }
                         sb.AppendLine($"#{i} {tex.name} {tex.width}x{tex.height} id {tex.GetInstanceID()} mean ({r / 64 * 255:0},{g / 64 * 255:0},{b / 64 * 255:0},{al / 64 * 255:0})");
                     }
                 }

@@ -88,15 +88,15 @@ namespace JondoOpenWorld
 
         private static int[] SubIndices(Mesh mesh, int s)
         {
-            try { return (int[])mesh.GetIndices(s); }
-            catch (NotSupportedException) { return (int[])mesh.GetTriangles(s); }
+            try { return Managed(mesh.GetIndices(s)); }
+            catch (NotSupportedException) { return Managed(mesh.GetTriangles(s)); }
         }
 
         private static Color[] Colors(Mesh mesh, int count)
         {
             try
             {
-                var c = (Color[])mesh.colors;
+                var c = Managed(mesh.colors);
                 if (c != null && c.Length == count) return c;
             }
             catch { }
@@ -284,7 +284,7 @@ namespace JondoOpenWorld
                         string at = "-";
                         try
                         {
-                            var ids = (int[])c.LayerMesh.GetIndices(c.Sub);
+                            var ids = Managed(c.LayerMesh.GetIndices(c.Sub));
                             int o = c.IndexAt - d.start;
                             var pcs = PiecesOf(c.LayerMesh);
                             if (o >= 0 && o + 2 < ids.Length && pcs.Comp != null) at = $"{pcs.Comp[ids[o]]}/{pcs.Comp[ids[o + 1]]}/{pcs.Comp[ids[o + 2]]}";

@@ -861,13 +861,13 @@ namespace JondoOpenWorld
                     t0 = Clock(); var managed = (Vector3[])raw; double a2 = Ms(t0);
                     t0 = Clock(); var back = (Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppStructArray<Vector3>)managed; double a3 = Ms(t0);
                     t0 = Clock(); mesh.vertices = back; double a4 = Ms(t0);
-                    t0 = Clock(); var uv = (Vector2[])mesh.uv; double a5 = Ms(t0);
+                    t0 = Clock(); var uv = Managed(mesh.uv); double a5 = Ms(t0);
                     t0 = Clock(); var tris = SubIndices(mesh, 0); double a6 = Ms(t0);
                     t0 = Clock(); var mats = mm.dfkk.sharedMaterials; double a7 = Ms(t0);
                     t0 = Clock(); mesh.RecalculateBounds(); double a8 = Ms(t0);
                     sb.AppendLine($"mesh {mesh.vertexCount} vertices: read {a1:0.00} ms, to managed {a2:0.00}, to il2cpp {a3:0.00}, write {a4:0.00}, uv read+convert {a5:0.00}, triangles {a6:0.00} ({tris.Length}), " +
                                   $"materials {a7:0.00} ({mats.Length}), bounds {a8:0.00}");
-                    sb.AppendLine("cull cache misses: " + string.Join("; ", PieceMisses));
+                    sb.AppendLine($"cull cache misses (most submeshes {_maxSubs}): " + string.Join("; ", PieceMisses));
                     break;
                 }
                 case "view":
@@ -1180,6 +1180,8 @@ namespace JondoOpenWorld
                     if (a.Length > 1) _slowMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine(FrameStats());
                     { int g = GameCollections(), m = System.GC.CollectionCount(0); sb.AppendLine($"collections since the last perf: game {g - _gcAtPerf}, mod {m - _modGcAtPerf}"); _gcAtPerf = g; _modGcAtPerf = m; }
+                    sb.AppendLine($"meshes shifted since the last perf {BufferShifts - _shiftsAtPerf} ({ShiftedVerts - _vertsAtPerf} vertices), written {BufferWrites - _writesAtPerf}");
+                    _shiftsAtPerf = BufferShifts; _vertsAtPerf = ShiftedVerts; _writesAtPerf = BufferWrites;
                     sb.AppendLine($"slow frames (over {_slowMs} ms): {SlowFrames.Count}");
                     foreach (var line in SlowFrames) sb.AppendLine(line);
                     SlowFrames.Clear();
@@ -1345,7 +1347,7 @@ namespace JondoOpenWorld
                         var child = root != null ? root.transform.Find(meshName) : null;
                         var mf = child != null ? child.GetComponent<MeshFilter>() : null;
                         var mesh = mf != null ? mf.sharedMesh : null;
-                        Vector3[] verts = mesh != null && mesh.isReadable ? (Vector3[])mesh.vertices : null;
+                        Vector3[] verts = mesh != null && mesh.isReadable ? Managed(mesh.vertices) : null;
                         int total = 0, count = list == null ? 0 : list.Count;
                         for (int i = 0; i < count; i++)
                         {
