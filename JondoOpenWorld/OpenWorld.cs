@@ -1034,6 +1034,8 @@ namespace JondoOpenWorld
                     AnimWatch(a, sb);
                     break;
                 case "behind":
+                    // behind [alpha]: how translucent a whole tall piece turns with the character behind it (1: never)
+                    if (a.Length > 1) _behindAlpha = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.Append(Behind());
                     break;
                 case "cursor":

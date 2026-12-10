@@ -28,7 +28,10 @@ namespace JondoOpenWorld
         // translucent. Cutting it at its map's edge (the older rule, _fadeTall off) showed roofs cut and blurred.
         private static bool _fadeTall = true;
         private const float WholeCut = 1e7f;                        // the "cut" of a piece kept whole
-        private static float _behindAlpha = 0.35f;
+        // Off (1): faded, a whole tall piece showed as a ghost of itself, and the ground painted in its sprite as a
+        // pale box with straight edges over the real ground (the gate north of Astrub's tower). The game draws its
+        // buildings solid. "behind 0.35" brings the fade back.
+        internal static float _behindAlpha = 1f;
 
         internal static int _cropWatch, _cropWatchPiece;
         private sealed class Crop
@@ -305,6 +308,7 @@ namespace JondoOpenWorld
         /// </summary>
         private static void FadeBehind(Crop c, Vector3? player)
         {
+            if (_behindAlpha >= 0.999f && c.Alpha >= 0.999f) return;
             float want = 1f;
             if (player.HasValue && Alive(c.Rend))
             {
