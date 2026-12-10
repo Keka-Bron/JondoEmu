@@ -32,6 +32,20 @@ namespace JondoOpenWorld
         private static MapRenderer _loading;
         private static long _loadingId;
         private static int _loadStep, _loadFrame, _settledFrame;
+        private static long _loadStarted;
+        private const double LoadTimeoutMs = 15000;
+        internal static readonly List<string> FailNotes = new List<string>();
+        private static readonly Dictionary<long, int> FailedAt = new Dictionary<long, int>();
+        private static readonly Dictionary<long, int> FailCount = new Dictionary<long, int>();
+
+        /// <summary>A map that failed to load is asked for again after a while (about 30 s), three times at most.</summary>
+        private static void RetryFailed()
+        {
+            if (Failed.Count == 0) return;
+            foreach (var id in Failed.ToList())
+                if (FailedAt.TryGetValue(id, out int at) && _frame - at > 4500 && FailCount.TryGetValue(id, out int n) && n < 3)
+                { Failed.Remove(id); FailedAt.Remove(id); }
+        }
         private static long _settledId;
 
         // What the player chose last, kept between runs (UserData/MelonPreferences.cfg, [JondoOpenWorld]):
@@ -297,7 +311,7 @@ namespace JondoOpenWorld
                 bool settled = _frame > _settledFrame + 45;
                 long t1 = Clock();
                 long td = Clock();
-                if (settled && _frame % 15 == 0 && _handoffId == 0) Discover(main);
+                if (settled && _frame % 15 == 0 && _handoffId == 0) { RetryFailed(); Discover(main); }
                 Spend("loads.discover", td); td = Clock();
                 if (settled && _frame % 30 == 7) PruneByView();
                 Spend("loads.prune", td);
@@ -496,6 +510,7 @@ namespace JondoOpenWorld
             if (_loadStep == 0 && _frame >= _loadFrame + 2)
             {
                 long ts = Clock();
+                _clientHeavyFrame = _frame;     // the client's preload runs in this frame: the cut waits for the next
                 _loading.qdg(_loadingId);
                 Spend("loads.preload", ts); ts = Clock();
                 ExtraIds.Add(_loadingId);
@@ -503,14 +518,21 @@ namespace JondoOpenWorld
                 _suppress = true; _suppressUntil = int.MaxValue;
                 _loading.qdh(_loadingId);
                 Spend("loads.start", ts);
-                _loadStep = 1; _loadFrame = _frame;
+                _loadStep = 1; _loadFrame = _frame; _loadStarted = Clock();
                 return;
             }
             if (_loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
-            else if (_loadStep == 1 && _frame > _loadFrame + 600)
+            // Given up after a time, not a count of frames: 600 frames were 4 s at 150 fps, and a map dropped
+            // then was never asked for again (a hole in the world for the rest of the session). It is asked
+            // again a while later (Failed holds it out for a time), and given up for good after a few tries.
+            else if (_loadStep == 1 && _frame > _loadFrame + 600 && MsSince(_loadStarted) > LoadTimeoutMs)
             {
-                MelonLogger.Warning($"[OpenWorld] map {_loadingId} did not load in time: dropped ({StepsNote(_loading.Pointer)}; preloaded {_loading.currentMapRendered})");
+                string note = $"{_loadingId} after {MsSince(_loadStarted) / 1000:0.0} s, {_frame - _loadFrame} frames ({StepsNote(_loading.Pointer)})";
+                MelonLogger.Warning($"[OpenWorld] map {note}: dropped");
+                FailNotes.Add(note); if (FailNotes.Count > 8) FailNotes.RemoveAt(0);
                 Failed.Add(_loadingId);
+                FailedAt[_loadingId] = _frame;
+                FailCount[_loadingId] = FailCount.TryGetValue(_loadingId, out var fc) ? fc + 1 : 1;
                 AbortLoad();
             }
         }

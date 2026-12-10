@@ -224,6 +224,7 @@ namespace JondoOpenWorld
             if (_recentredFrame == _frame && !handoff) return;
             // A neighbour placed this frame is cut, and shown, in the next one.
             if (_placedFrame == _frame && !handoff) return;
+            if (_cutWaitsForPreload && _clientHeavyFrame == _frame && !handoff) { CutsAfterPreload++; return; }
             ShowPlacedLater();
             _culledSignature = sig;
             long t0 = Clock();
@@ -394,10 +395,16 @@ namespace JondoOpenWorld
         private static int _cullStamp;
         // A new row of maps brings dozens of layers to read and rule on: a cull stops taking new ones after this
         // many milliseconds and goes on in the next frame (the layers done keep their answer and are skipped).
-        private static float _cullBudgetMs = 6f;
+        // A neighbour's cut goes on over several frames; at 6 ms a frame (plus the fixed part of each pass) its
+        // frames came to 15-20 ms, at 3 ms they stay near 12 ms while the neighbour is cut in a frame or two more.
+        private static float _cullBudgetMs = 3f;
+        // The frame the client was asked to preload a neighbour: its own work then (bundles, 5-7 ms) and a cut
+        // added up to 17-21 ms. The cut waits a frame.
+        private static int _clientHeavyFrame = -1;
+        internal static bool _cutWaitsForPreload = true;
         private static long _cullStart;
         private static bool _cullCentreOnly;
-        public static int CullsCut, LayersPutOff;
+        public static int CullsCut, LayersPutOff, CutsAfterPreload;
 
         private static bool CullOverBudget(StringBuilder sb) =>
             sb == null && _cullBudgetMs > 0 && (Clock() - _cullStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > _cullBudgetMs;
@@ -411,7 +418,9 @@ namespace JondoOpenWorld
             bool rerun = _cullAgain && _ringVersion == _layersRing;
             _layersRing = _ringVersion;
             _cullAgain = false;
+            long tg = Clock();
             GateCullStart();
+            Spend("cull.gate", tg);
             TallNotes.Clear();
             var maps = new List<(MapRenderer r, Vector3 origin, bool centre)> { (main, main.gameObject.transform.position, true) };
             foreach (var (mapId, r) in ByMap)
@@ -873,13 +882,20 @@ namespace JondoOpenWorld
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
             LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} frames hidden {frames} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
-            MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
+            t0 = Clock();
+            if (_trace || sb != null) MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
+            Spend("cull.log", t0); t0 = Clock();
             GateCullEnd();
+            Spend("cull.gate", t0); t0 = Clock();
             StencilSync(maps, rects, layers);
+            Spend("cull.stencil", t0); t0 = Clock();
             BackdropCullEnd(maps);
+            Spend("cull.backdrops", t0); t0 = Clock();
             OverlayCullEnd();
+            Spend("cull.overlays", t0); t0 = Clock();
             try { VeilCullEnd(maps); } catch (Exception ex) { VeilNote = "failed: " + ex.Message; }
+            Spend("cull.veils", t0);
             if (sb != null) sb.AppendLine("stencil: " + _stencilNote);
             if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
             if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }

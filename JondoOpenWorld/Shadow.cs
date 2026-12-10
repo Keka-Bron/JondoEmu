@@ -149,9 +149,49 @@ namespace JondoOpenWorld
 
         public static bool GuardDestroy(UnityEngine.Object __0)
         {
-            if (Shielded.Count == 0 || __0 == null || !Shielded.Contains(__0.Pointer)) return true;
-            ShieldSaves++;
-            return false;
+            if (__0 == null) return true;
+            if (_whiteWatchLeft > 0) NoteDestroy(__0);
+            IntPtr p = __0.Pointer;
+            if (Shielded.Count > 0 && Shielded.Contains(p)) { ShieldSaves++; return false; }
+            if (_guardMerged && _metaRendererNow != IntPtr.Zero && _mode != 0 && MergedOfCopies(_metaRendererNow).Contains(p)) { MergedSaves++; return false; }
+            return true;
+        }
+
+        // The client's metadata step for a map destroys the merged layers it has on record (MergedBackground_N,
+        // MergedForeground_N), and those are often drawn by a copy too: the copy it took over when the player
+        // walked in, shown again as the shadow when the player walks off. The map just left lost its ground
+        // (black) or its foreground (white patches) until it was loaded again. A merged texture a drawn copy
+        // still uses is refused to that step; the mod frees it with the copy (the purge of a dropped map).
+        internal static bool _guardMerged = true;
+        public static int MergedSaves;
+        private static int _mergedFrame = -1;
+        private static IntPtr _mergedFor;
+        private static readonly HashSet<IntPtr> MergedInUse = new HashSet<IntPtr>();
+        private static HashSet<IntPtr> MergedOfCopies(IntPtr stepping)
+        {
+            if (_mergedFrame == _frame && _mergedFor == stepping) return MergedInUse;
+            _mergedFrame = _frame; _mergedFor = stepping; MergedInUse.Clear();
+            var main = Main();
+            void Add(MapRenderer r)
+            {
+                if (r == null || r.dfkh == null || r.Pointer == stepping || (main != null && r.Pointer == main.Pointer)) return;
+                var t = r.dfkh.transform;
+                for (int i = 0; i < t.childCount; i++)
+                {
+                    var c = t.GetChild(i);
+                    if (c == null || !c.name.StartsWith("Merged")) continue;
+                    var rend = c.GetComponent<Renderer>();
+                    if (rend == null) continue;
+                    foreach (var m in rend.sharedMaterials)
+                    {
+                        if (m == null) continue;
+                        foreach (int prop in m.GetTexturePropertyNameIDs()) { var tx = m.GetTexture(prop); if (tx != null) MergedInUse.Add(tx.Pointer); }
+                    }
+                }
+            }
+            foreach (var r in ByMap.Values) Add(r);
+            Add(_shadow);
+            return MergedInUse;
         }
 
         private static List<GameObject> RootsOf(long id, MapRenderer r)
@@ -538,7 +578,9 @@ namespace JondoOpenWorld
             foreach (var g in new[] { r.dfkh, r.dfkn })
                 if (g != null) g.SetActive(false);
             foreach (var t in _shadowRoots) t.gameObject.SetActive(false);
-            Spend("shadow.off", ts);
+            Spend("shadow.off", ts); ts = Clock();
+            NoteSprites(id, r);
+            Spend("shadow.sprites", ts);
             Placed.Remove(r.Pointer);
             ByMap.Remove(id); Wanted.Remove(id);
             if (!ExtraIds.Contains(id) || CsrSeen.ContainsKey(id)) { ExtraIds.Remove(id); CsrSeen.Remove(id); }
@@ -685,6 +727,6 @@ namespace JondoOpenWorld
 
         internal static string ShadowStats() =>
             $"shadow of {_shadowId} ({(_shadow != null ? "held" : "none")}); made {ShadowsMade} shown {ShadowsShown} objects adopted {ObjectsAdopted}; " +
-            $"culled meshes put aside {ShadowCulled.Count} cut copies {ShadowCrops.Count}; keep {_keepShadow} adopt {_adoptObjects} {LastShadowError}; now {RootState(_shadow)}; {ShadowNote}; shields {ShieldsMade} destroys refused {ShieldSaves} (rename {_shieldRename} guard {_shieldDestroy}); renderers kept off until placed {UnplacedHidden}; camera frames held at a map change {CameraHolds}; own shadows loaded {OwnShadowLoads} made {OwnShadowsMade}; ghosts {GhostsMade}{(_ghost != null ? " (one of " + _ghostId + " up)" : "")} (event still awaited {CsrPending})";
+            $"culled meshes put aside {ShadowCulled.Count} cut copies {ShadowCrops.Count}; keep {_keepShadow} adopt {_adoptObjects} {LastShadowError}; now {RootState(_shadow)}; {ShadowNote}; shields {ShieldsMade} (merged layers kept from the client's metadata step {MergedSaves}; element sprites noted {SpritesNoted}, mended {SpritesMended}) destroys refused {ShieldSaves} (rename {_shieldRename} guard {_shieldDestroy}); renderers kept off until placed {UnplacedHidden}; camera frames held at a map change {CameraHolds}; own shadows loaded {OwnShadowLoads} made {OwnShadowsMade}; ghosts {GhostsMade}{(_ghost != null ? " (one of " + _ghostId + " up)" : "")} (event still awaited {CsrPending})";
     }
 }

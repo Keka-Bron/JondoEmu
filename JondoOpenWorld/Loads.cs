@@ -126,19 +126,10 @@ namespace JondoOpenWorld
         {
             IntPtr renderer = Marshal.ReadIntPtr(sm, 24);
             bool own = renderer != IntPtr.Zero && !ExtraPtrs.Contains(renderer) && !Frozen.Contains(renderer);
-            // A neighbour's step builds its map at once (~27 ms): on a frame the mod's own tick already spent
-            // its share (a cull after the last neighbour), it waits for the next one, so the two do not add up
-            // to one long frame. The coroutine stays where it was and is asked again next frame.
-            // While the client loads its own new map (and the frame after the recentre), a neighbour's step waits
-            // too: run in the same frame it added ~10 ms to the client's own ~22 ms step, and the neighbour being
-            // loaded then is dropped at the recentre anyway.
-            if (!own && renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer))
-            {
-                bool mainBusy = _holdForMain && (OwnLoadPending() || _frame - _recentredFrame <= 1 || MainLoading());
-                if ((mainBusy && _stepWaits < 12) || (_stepWaitMs > 0 && TickSpentNow() > _stepWaitMs && _stepWaits < 3))
-                { _stepWaits++; StepsPutOff++; if (mainBusy) StepsHeldForMain++; return true; }
-            }
-            if (!own) { _stepWaits = 0; NoteStep(renderer, "load"); }
+            // A step is never put off here. Answering "more" without running it left the load waiting for good now
+            // and then (its first step run, then nothing: the neighbour dropped as failed, a hole in the world).
+            // The mod keeps its work apart from the client's by when it starts a load and places a map.
+            if (!own) NoteStep(renderer, "load");
             if (own)
             {
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
@@ -173,21 +164,12 @@ namespace JondoOpenWorld
         internal static string StepsNote(IntPtr renderer) =>
             StepsOf.TryGetValue(renderer, out var d) ? string.Join(", ", d.Select(kv => $"{kv.Key} x{kv.Value.count} last {_frame - kv.Value.frame} frames ago")) : "no step seen";
 
-        private static float _stepWaitMs = 8f;
         internal static bool _holdForMain = true;
-        public static int StepsHeldForMain;
-        /// <summary>The client has begun loading a new map of its own and the recentre has not come yet: the
-        /// neighbours wait (no load step, no placing, no cull), so their work never lands in the client's load
-        /// frame (a neighbour placed and culled there took the step from 26 to 52 ms).</summary>
+        /// <summary>The client has begun loading a new map of its own and the recentre has not come yet: no
+        /// neighbour load starts and none is placed, so that work never lands in the client's load frame (a
+        /// neighbour placed and culled there took the step from 26 to 52 ms).</summary>
         internal static bool OwnLoadPending() =>
             _holdForMain && _mainTarget != 0 && _mainTarget != _centerId && _frame - _ownLoadFrame < 90;
-        private static bool MainLoading()
-        {
-            try { var m = Main(); return m != null && !m.currentMapRendered; } catch { return false; }
-        }
-        private static int _stepWaits;
-        public static int StepsPutOff;
-        private static double TickSpentNow() => Spent.TryGetValue("tick", out var t) ? t : 0;
 
         private static List<(MeshFilter mf, string what)> _tracedLayers;
         private static void TraceLayers(bool before)
@@ -222,12 +204,15 @@ namespace JondoOpenWorld
             }
             catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] trace: " + ex.Message); }
         }
+        private static IntPtr _metaRendererNow;
         private static bool OnMetadataStep(IntPtr sm, IntPtr method)
         {
             long t0 = Clock();
             IntPtr metaRenderer = Marshal.ReadIntPtr(sm, 40);
             NoteStep(metaRenderer, "metadata");
-            bool more = RunStep(_metadataHook, sm, method, metaRenderer);
+            _metaRendererNow = metaRenderer;
+            bool more;
+            try { more = RunStep(_metadataHook, sm, method, metaRenderer); } finally { _metaRendererNow = IntPtr.Zero; }
             Spend("metadata", t0);
             if (metaRenderer != IntPtr.Zero && !ExtraPtrs.Contains(metaRenderer)) KeepModCamera();
             HideUnplaced();
@@ -236,7 +221,9 @@ namespace JondoOpenWorld
         private static bool OnPreloadStep(IntPtr sm, IntPtr method)
         {
             IntPtr closure = Marshal.ReadIntPtr(sm, 24);
-            if (closure != IntPtr.Zero) NoteStep(Marshal.ReadIntPtr(closure, 16), "preload");
+            IntPtr owner = closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16);
+            // Never put off either (tried with "true" and with "false": loads hung).
+            if (closure != IntPtr.Zero) NoteStep(owner, "preload");
             long t0 = Clock();
             bool more = RunStep(_preloadHook, sm, method, closure == IntPtr.Zero ? IntPtr.Zero : Marshal.ReadIntPtr(closure, 16));
             Spend("preload", t0);
@@ -444,7 +431,7 @@ namespace JondoOpenWorld
         // not freed with its objects: the client frees a map's own when it leaves it, never a neighbour's, and a
         // shadow's are refused to it. They go when the map's objects go, unless a drawn map uses them.
         private static readonly List<(UnityEngine.Object obj, int frame)> BuriedAssets = new List<(UnityEngine.Object, int)>();
-        public static int AssetsFreed, AssetsKept;
+        public static int AssetsFreed, AssetsKept, AssetsShieldedWait;
 
         private static void Collect(MapRenderer r, Action<UnityEngine.Object> add)
         {
@@ -505,7 +492,7 @@ namespace JondoOpenWorld
                 try
                 {
                     var job = new AssetReading { Frame = _frame, Roots = new List<Transform> { r.transform } };
-                    void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) { Shielded.Remove(o.Pointer); BuriedAssets.Add((o, job.Frame)); } }
+                    void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) BuriedAssets.Add((o, job.Frame)); }
                     foreach (var g in new[] { r.dfkh, r.dfkn })
                     {
                         if (g == null) continue;
@@ -530,7 +517,6 @@ namespace JondoOpenWorld
                 Collect(r, o =>
                 {
                     if (!seen.Add(o.Pointer)) return;
-                    Shielded.Remove(o.Pointer);
                     BuriedAssets.Add((o, _frame));
                 });
             }
@@ -641,9 +627,14 @@ namespace JondoOpenWorld
             {
                 var (o, frame) = BuriedAssets[i];
                 if (frame + 90 > _purgeStartFrame) continue;
+                // A shielded asset (the shadow's or the ghost's, which may share it with the dropped map) waits for
+                // a later look: the shield is lifted by the shadow's own code when it goes. Lifting it here, as the
+                // dropped map was read, let the client destroy the ghost's ground at the next map change (the map
+                // the player left drawn black for a third of a second).
+                if (o != null && Shielded.Contains(o.Pointer)) { AssetsShieldedWait++; continue; }
                 BuriedAssets.RemoveAt(i);
                 if (o == null) continue;
-                if (_purgeUsed.Contains(o.Pointer) || Shielded.Contains(o.Pointer)) { AssetsKept++; continue; }
+                if (_purgeUsed.Contains(o.Pointer)) { AssetsKept++; continue; }
                 PurgeDoomed.Add(o);
             }
             _purgeQueue = null; _purgeUsed = null; _purgeMaps = null;
@@ -656,7 +647,7 @@ namespace JondoOpenWorld
         /// </summary>
         private static void ForgetMaterial(IntPtr p)
         {
-            PivotOriginal.Remove(p); BendOriginal.Remove(p); Unified.Remove(p); KeywordsTaken.Remove(p); StencilTouched.Remove(p);
+            PivotOriginal.Remove(p); BendOriginal.Remove(p); Unified.Remove(p); KeywordsTaken.Remove(p); StencilTouched.Remove(p); StencilApplied.Remove(p);
             if (FreeMaterial.TryGetValue(p, out var free))
             {
                 FreeMaterial.Remove(p);
@@ -674,7 +665,7 @@ namespace JondoOpenWorld
             {
                 var job = Readings[0];
                 if (budgetMs > 0 && job.Frame >= _frame) return;       // not in the frame that dropped the map
-                void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) { Shielded.Remove(o.Pointer); BuriedAssets.Add((o, job.Frame)); } }
+                void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) BuriedAssets.Add((o, job.Frame)); }
                 if (job.Rends == null)
                 {
                     job.Rends = new List<Renderer>();
@@ -721,9 +712,9 @@ namespace JondoOpenWorld
         }
 
         internal static string LoadStats() =>
-            $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps}, neighbour steps put off {StepsPutOff} " +
+            $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps} " +
             $"(frozen maps {Frozen.Count}); duplicate interactives {DuplicateInteractives}; dead cleanups {DeadCleanups}; buried {Buried.Count}; " +
-            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept}, maps read later {ReadingsDone} (waiting {Readings.Count}); " +
+            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept} (shielded, looked at again {AssetsShieldedWait}), maps read later {ReadingsDone} (waiting {Readings.Count}); " +
             "neighbour calls skipped " + string.Join(" ", QuietCalls.Select(kv => kv.Key + ":" + kv.Value));
     }
 }

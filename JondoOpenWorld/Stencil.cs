@@ -55,6 +55,31 @@ namespace JondoOpenWorld
             return StencilRefOf[mapId] = 1;
         }
 
+        // Per renderer, its whole materials as last read (kept while its first slot holds the same material), and
+        // per ground material, the number last given to it (-1: given back unclipped).
+        private static readonly Dictionary<IntPtr, (IntPtr first, Material[] mats)> StencilMatsOf = new Dictionary<IntPtr, (IntPtr, Material[])>();
+        private static readonly Dictionary<IntPtr, MeshRenderer> StencilRendOf = new Dictionary<IntPtr, MeshRenderer>();
+        private static readonly HashSet<IntPtr> StencilSeen = new HashSet<IntPtr>();
+        private static readonly Dictionary<IntPtr, int> StencilApplied = new Dictionary<IntPtr, int>();
+        public static int StencilKept;
+        private static MeshRenderer StencilRend(MeshFilter mf)
+        {
+            if (StencilRendOf.TryGetValue(mf.Pointer, out var r) && Alive(r)) return r;
+            r = mf.GetComponent<MeshRenderer>();
+            if (r != null) StencilRendOf[mf.Pointer] = r; else StencilRendOf.Remove(mf.Pointer);
+            return r;
+        }
+        private static Material[] StencilMats(MeshRenderer rend)
+        {
+            var f = rend.sharedMaterial;
+            IntPtr fp = ReferenceEquals(f, null) ? IntPtr.Zero : f.Pointer;
+            StencilSeen.Add(rend.Pointer);
+            if (StencilMatsOf.TryGetValue(rend.Pointer, out var c) && c.first == fp) return c.mats;
+            var mats = WholeMaterials(rend);
+            StencilMatsOf[rend.Pointer] = (fp, mats);
+            return mats;
+        }
+
         private static void StencilSync(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects, List<LayerPieces> layers)
         {
             if (!_stencilClip) { if (StencilWriters.Count > 0 || StencilTouched.Count > 0) StencilOff(); return; }
@@ -69,14 +94,15 @@ namespace JondoOpenWorld
                 int firstQueue = int.MaxValue;
                 Shader shader = null; int layer = 0;
                 var unclipped = new HashSet<IntPtr>();
+                StencilSeen.Clear();
                 foreach (var l in layers)
                 {
-                    var rend = l.Mf.GetComponent<MeshRenderer>();
+                    var rend = StencilRend(l.Mf);
                     if (rend == null) continue;
-                    if (!l.Background) { foreach (var m in WholeMaterials(rend)) if (m != null) unclipped.Add(m.Pointer); continue; }
+                    if (!l.Background) { foreach (var m in StencilMats(rend)) if (m != null) unclipped.Add(m.Pointer); continue; }
                     int refId = StencilRef(ids[l.Map]);
                     layer = l.Mf.gameObject.layer;
-                    foreach (var m in WholeMaterials(rend))
+                    foreach (var m in StencilMats(rend))
                     {
                         if (m == null) continue;
                         if (given.TryGetValue(m.Pointer, out var had)) { if (had.refId != refId) unclipped.Add(m.Pointer); continue; }
@@ -91,10 +117,21 @@ namespace JondoOpenWorld
                 if (!nowUnclipped.SetEquals(StencilUnclipped)) { StencilUnclipped = nowUnclipped; StencilUnclippedVersion++; _cullAgain = true; }
                 foreach (var (ptr, (m, refId)) in given)
                 {
+                    // What was set last time stands: setting every ground material of every map again on each cull
+                    // took some 2 ms of the pass.
+                    bool shared = unclipped.Contains(ptr);
+                    if (StencilApplied.TryGetValue(ptr, out int applied) && applied == (shared ? -1 : refId) && StencilTouched.ContainsKey(ptr))
+                    {
+                        if (shared) StencilShared++;
+                        else { shader ??= m.shader; firstQueue = Math.Min(firstQueue, m.renderQueue); }
+                        StencilKept++;
+                        continue;
+                    }
                     if (!m.HasProperty("_StencilRef")) continue;
                     if (!StencilTouched.ContainsKey(ptr))
                         StencilTouched[ptr] = (m, m.GetFloat("_StencilRef"), m.GetFloat("_StencilComp"), Prop(m, "_StencilOp"), Prop(m, "_ZWrite"), Prop(m, "_ZTestComp"));
-                    if (unclipped.Contains(ptr))
+                    StencilApplied[ptr] = shared ? -1 : refId;
+                    if (shared)
                     {
                         StencilShared++;
                         var was = StencilTouched[ptr];
@@ -116,6 +153,11 @@ namespace JondoOpenWorld
                     firstQueue = Math.Min(firstQueue, m.renderQueue);
                 }
                 StencilMaterials = given.Count;
+                if (StencilMatsOf.Count > StencilSeen.Count + 64)
+                {
+                    foreach (var k in StencilMatsOf.Keys.Where(k => !StencilSeen.Contains(k)).ToList()) StencilMatsOf.Remove(k);
+                    foreach (var k in StencilRendOf.Where(kv => !Alive(kv.Value)).Select(kv => kv.Key).ToList()) StencilRendOf.Remove(k);
+                }
                 if (shader == null) return;
                 if (_stencilRoot == null) _stencilRoot = new GameObject("OpenWorld Stencil");
                 for (int i = 0; i < maps.Count; i++)
@@ -187,7 +229,7 @@ namespace JondoOpenWorld
                     DropWriter(StencilWriters[gone]);
                     StencilWriters.Remove(gone);
                 }
-                _stencilNote = $"{StencilWriters.Count} quads at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
+                _stencilNote = $"{StencilWriters.Count} quads (materials left as set {StencilKept}) at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
             }
             catch (Exception ex) { _stencilNote = "failed: " + ex.Message; }
         }
@@ -366,6 +408,7 @@ namespace JondoOpenWorld
             foreach (var (_, t) in StencilTouched)
                 if (Alive(t.m)) RestoreStencil(t);
             StencilTouched.Clear();
+            StencilApplied.Clear();
             foreach (var w in StencilWriters.Values) DropWriter(w);
             StencilWriters.Clear();
             StencilRefOf.Clear();

@@ -237,6 +237,8 @@ namespace JondoOpenWorld
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
             t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
+            WhiteWatchTick();
+            SpritesTick();
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
@@ -781,16 +783,15 @@ namespace JondoOpenWorld
                     if (a.Length > 1) _placeThenCut = a[1] == "1";
                     sb.AppendLine($"place, then cut in the next frame: {_placeThenCut}");
                     break;
-                case "stepwait":
-                    // stepwait [ms] [hold 0|1]: a neighbour's load step waits past this tick time, and while the client loads its own map
-                    if (a.Length > 1) _stepWaitMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
-                    if (a.Length > 2) _holdForMain = a[2] == "1";
-                    sb.AppendLine($"a neighbour's load step waits when the tick spent over {_stepWaitMs} ms (0 = never); put off {StepsPutOff}; " +
-                                  $"held for the client's own load {_holdForMain}: {StepsHeldForMain}");
+                case "hold":
+                    // hold [0|1]: while the client loads its own map, no neighbour load starts and none is placed
+                    if (a.Length > 1) _holdForMain = a[1] == "1";
+                    sb.AppendLine($"neighbours held while the client loads its own map: {_holdForMain}");
                     break;
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
-                    sb.AppendLine($"cull budget {_cullBudgetMs} ms; culls cut {CullsCut}, layers put off {LayersPutOff}");
+                    if (a.Length > 2) _cutWaitsForPreload = a[2] == "1";
+                    sb.AppendLine($"cull budget {_cullBudgetMs} ms (waits for a preload {_cutWaitsForPreload}); culls cut {CullsCut}, layers put off {LayersPutOff}, cuts put off for a preload {CutsAfterPreload}");
                     break;
                 case "keepaliases":
                     if (a.Length > 1) _keepAliases = a[1] == "1";
@@ -1094,6 +1095,12 @@ namespace JondoOpenWorld
                 case "animwatch":
                     AnimWatch(a, sb);
                     break;
+                case "elementsprites":
+                    SpritesCommand(sb);
+                    break;
+                case "whitewatch":
+                    WhiteWatch(a, sb);
+                    break;
                 case "behind":
                     // behind [alpha]: how translucent a whole tall piece turns with the character behind it (1: never)
                     if (a.Length > 1) _behindAlpha = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
@@ -1165,7 +1172,7 @@ namespace JondoOpenWorld
                     }
                     sb.AppendLine($"goal {_goal} hopTo {_hopTo} suppress {_suppress} loading {_loadingId} pending {Pending.Count} calls skipped while loading: {SkippedWhileLoading}");
                     sb.AppendLine(PhysicsState(mv.dpkb));
-                    sb.AppendLine($"duplicate entities let through {DuplicateEntities}; failed maps {string.Join(",", Failed)}");
+                    sb.AppendLine($"duplicate entities let through {DuplicateEntities}; failed maps {string.Join(",", Failed)}; failures: {string.Join(" | ", FailNotes)}");
                     sb.AppendLine(LoadStats() + $"; hops given up {HopsGivenUp}");
                     break;
                 }
