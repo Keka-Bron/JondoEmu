@@ -482,8 +482,48 @@ namespace JondoOpenWorld
                     }
         }
 
+        // Reading every renderer of a dropped map for its materials took 3-11 ms in the frame the map was dropped
+        // (with the cut that follows, frames of 20-45 ms). The map's objects are put aside at once and read a slice
+        // a frame from then on; they are never destroyed before their reading is done (PurgeBuried).
+        internal static bool _sliceAssets = true;
+        private const double ReadingSliceMs = 1.0;
+        private sealed class AssetReading
+        {
+            public int Frame;
+            public List<Transform> Roots;
+            public List<Renderer> Rends;
+            public int At;
+            public readonly HashSet<IntPtr> Seen = new HashSet<IntPtr>();
+        }
+        private static readonly List<AssetReading> Readings = new List<AssetReading>();
+        public static int ReadingsDone;
+
         private static void BuryAssets(MapRenderer r)
         {
+            if (_sliceAssets && r != null)
+            {
+                try
+                {
+                    var job = new AssetReading { Frame = _frame, Roots = new List<Transform> { r.transform } };
+                    void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) { Shielded.Remove(o.Pointer); BuriedAssets.Add((o, job.Frame)); } }
+                    foreach (var g in new[] { r.dfkh, r.dfkn })
+                    {
+                        if (g == null) continue;
+                        job.Roots.Add(g.transform);
+                        for (int i = 0; i < g.transform.childCount; i++)
+                        {
+                            var c = g.transform.GetChild(i);
+                            if (!IsDecor(c.name)) continue;
+                            var mf = c.GetComponent<MeshFilter>();
+                            if (mf != null && mf.sharedMesh != null) Add(mf.sharedMesh);
+                        }
+                    }
+                    if (OtherRoots.TryGetValue(r.dfkf, out var others)) foreach (var t in others) if (t != null) job.Roots.Add(t);
+                    Readings.Add(job);
+                    return;
+                }
+                catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] bury assets (queued): " + ex.Message); }
+            }
             try
             {
                 var seen = new HashSet<IntPtr>();
@@ -626,10 +666,52 @@ namespace JondoOpenWorld
         }
         public static int MaterialsForgotten, FreeCopiesFreed;
 
+        /// <summary>Reads the dropped maps' renderers for their run-time materials and textures, within the time given.</summary>
+        private static void ReadingTick(double budgetMs)
+        {
+            long t0 = Clock();
+            while (Readings.Count > 0)
+            {
+                var job = Readings[0];
+                if (budgetMs > 0 && job.Frame >= _frame) return;       // not in the frame that dropped the map
+                void Add(UnityEngine.Object o) { if (o != null && job.Seen.Add(o.Pointer)) { Shielded.Remove(o.Pointer); BuriedAssets.Add((o, job.Frame)); } }
+                if (job.Rends == null)
+                {
+                    job.Rends = new List<Renderer>();
+                    foreach (var root in job.Roots) if (root != null) job.Rends.AddRange(root.GetComponentsInChildren<Renderer>(true));
+                    if (budgetMs > 0) return;
+                }
+                while (job.At < job.Rends.Count)
+                {
+                    var rend = job.Rends[job.At++];
+                    if (rend == null) continue;
+                    foreach (var m in WholeMaterials(rend))
+                    {
+                        if (m == null || m.GetInstanceID() >= 0) continue;     // an asset of the game, not made for this map
+                        Add(m);
+                        foreach (int prop in m.GetTexturePropertyNameIDs())
+                        {
+                            var t = m.GetTexture(prop);
+                            if (t != null && t.GetInstanceID() < 0) Add(t);
+                        }
+                    }
+                    if (budgetMs > 0 && MsSince(t0) > budgetMs) return;
+                }
+                Readings.RemoveAt(0);
+                ReadingsDone++;
+            }
+        }
+
         internal static void PurgeBuried()
         {
+            long tr = Clock();
+            try { ReadingTick(ReadingSliceMs); } catch (Exception ex) { Readings.Clear(); MelonLoader.MelonLogger.Warning("[OpenWorld] assets reading: " + ex.Message); }
+            Spend("purge.read", tr); tr = Clock();
             try { PurgeAssets(); } catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] purge assets: " + ex.Message); }
+            Spend("purge.assets", tr);
             if (Buried.Count == 0 || _mainResetFrame < 0 || _frame < _mainResetFrame + 90) return;
+            // Nothing buried is destroyed before every dropped map's renderers were read.
+            if (Readings.Count > 0 && Readings.Any(j => j.Frame < _mainResetFrame)) try { ReadingTick(0); } catch (Exception ex) { Readings.Clear(); MelonLoader.MelonLogger.Warning("[OpenWorld] assets reading: " + ex.Message); }
             for (int i = Buried.Count - 1; i >= 0; i--)
             {
                 if (Buried[i].frame >= _mainResetFrame) continue;
@@ -641,7 +723,7 @@ namespace JondoOpenWorld
         internal static string LoadStats() =>
             $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps}, neighbour steps put off {StepsPutOff} " +
             $"(frozen maps {Frozen.Count}); duplicate interactives {DuplicateInteractives}; dead cleanups {DeadCleanups}; buried {Buried.Count}; " +
-            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept}; " +
+            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept}, maps read later {ReadingsDone} (waiting {Readings.Count}); " +
             "neighbour calls skipped " + string.Join(" ", QuietCalls.Select(kv => kv.Key + ":" + kv.Value));
     }
 }

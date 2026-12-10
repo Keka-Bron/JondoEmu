@@ -296,8 +296,11 @@ namespace JondoOpenWorld
                 if (_settledId != id) { _settledId = id; _settledFrame = _frame; }
                 bool settled = _frame > _settledFrame + 45;
                 long t1 = Clock();
+                long td = Clock();
                 if (settled && _frame % 15 == 0 && _handoffId == 0) Discover(main);
+                Spend("loads.discover", td); td = Clock();
                 if (settled && _frame % 30 == 7) PruneByView();
+                Spend("loads.prune", td);
                 bool held = OwnLoadPending();
                 if ((settled || _loading != null) && !held) PumpLoads(main);
                 if (settled) LoadOwnShadow(id);
@@ -474,6 +477,7 @@ namespace JondoOpenWorld
             if (_loading == null)
             {
                 if (Pending.Count == 0) return;
+                long tm = Clock();
                 _loadingId = Pending.Dequeue();
                 var go = new GameObject($"OpenWorld Map Renderer {_loadingId}");
                 _loading = go.AddComponent<MapRenderer>();
@@ -486,15 +490,19 @@ namespace JondoOpenWorld
                 ByMap[_loadingId] = _loading;
                 PatchResets(main, new System.Text.StringBuilder());
                 _loadStep = 0; _loadFrame = _frame;
+                Spend("loads.make", tm);
                 return;
             }
             if (_loadStep == 0 && _frame >= _loadFrame + 2)
             {
+                long ts = Clock();
                 _loading.qdg(_loadingId);
+                Spend("loads.preload", ts); ts = Clock();
                 ExtraIds.Add(_loadingId);
                 // The shared services' resets run later in the load coroutine: skipped until the neighbour is drawn.
                 _suppress = true; _suppressUntil = int.MaxValue;
                 _loading.qdh(_loadingId);
+                Spend("loads.start", ts);
                 _loadStep = 1; _loadFrame = _frame;
                 return;
             }

@@ -207,15 +207,21 @@ namespace JondoOpenWorld
             DropKept(mapId);
             if (ByMap.TryGetValue(mapId, out var r) && r != null)
             {
+                long td = Clock();
                 ForgetCulled(r);
+                Spend("drop.forget", td); td = Clock();
                 RestorePivots(r);
+                Spend("drop.pivots", td); td = Clock();
                 ForgetBaked(r);
+                Spend("drop.baked", td); td = Clock();
                 _culledSignature = 0;
                 Frozen.Add(r.Pointer);
                 BuryAssets(r);
+                Spend("drop.assets", td); td = Clock();
                 foreach (var g in new[] { r.dfkh, r.dfkn })
                     if (g != null) Bury(g);
                 Bury(r.gameObject);
+                Spend("drop.bury", td);
                 Placed.Remove(r.Pointer);
                 ExtraPtrs.Remove(r.Pointer);
                 Extra.RemoveAll(e => e == null || e.Pointer == r.Pointer);

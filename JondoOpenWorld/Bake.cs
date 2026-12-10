@@ -206,7 +206,9 @@ namespace JondoOpenWorld
             if (r != null && r.dfkh != null)
                 foreach (var mf in r.dfkh.GetComponentsInChildren<MeshFilter>(true))
                     if (mf.sharedMesh != null) Baked.Remove(mf.sharedMesh.Pointer);
-            foreach (var k in Baked.Where(kv => kv.Value.mesh == null).Select(kv => kv.Key).ToList()) Baked.Remove(k);
+            // The dead ones by the pointer the engine clears (asking "== null" went through the bridge for every
+            // baked mesh, up to 3 ms at each map dropped).
+            foreach (var k in Baked.Where(kv => !Alive(kv.Value.mesh)).Select(kv => kv.Key).ToList()) Baked.Remove(k);
         }
 
         /// <summary>
