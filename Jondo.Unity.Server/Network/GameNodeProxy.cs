@@ -18,7 +18,7 @@ namespace Jondo.Unity.Server.Network
     {
         private static TcpListener? _tcpListener;
         private static bool _isRunning;
-        // Raw aliases, packet builders, and the initial hello belong to this profile only.
+        // Raw aliases and packet builders belong to this profile only.
         private static bool UsesLegacyRouting => GameCodec.JondoVersion == "3.6.10.10";
 
         private static CancellationTokenSource? _cts;
@@ -141,13 +141,6 @@ namespace Jondo.Unity.Server.Network
             string payloadStr = UsesLegacyRouting ? RoutingTextOf(payload, firstPayloadStr) : string.Empty;
             var entryService = new GameEntryService(session, new GameEntryBackend());
 
-            if (payloadStr.Contains(Op.Uri(Op.Lqu)) || payloadStr.Contains(Op.Uri(Op.Hoy)) || payloadStr.Contains(Op.Uri(Op.Hmt)) || payloadStr.Contains("type.ankama.com/knx"))
-            {
-                byte[] hoyFrame = NetworkEnvelope.ConvertHexStringToByteArray("1D-1A-1B-0A-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-68-6F-79-12-04-08-1E-10-01");
-                await Jondo.Protocol.NetworkMessage.WriteRawFrameAsync(stream, hoyFrame);
-                Console.WriteLine("[Game Node 3.6.10.10] Sent Game Server Hello (hoy)");
-            }
-
             while (_isRunning)
             {
                 // Never trust a context inherited across the lifetime of a connection here.
@@ -185,11 +178,7 @@ namespace Jondo.Unity.Server.Network
                 // the only source of account/authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
                 long sessionAccountId = session.AccountId;
-                if (payloadStr.Contains("type.ankama.com/krt"))
-                {
-                    // Comes along with kqz and expects no response of its own.
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Luy)))
+                if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Luy)))
                 {
                     // Accepting or declining the koliseo match just found. It is NOT
                     // signing up: its field 2 is a boolean, not a mode index.
@@ -969,28 +958,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     await EmoteHandler.MoodAsync(stream, payload);
                 }
-                else if (payloadStr.Contains("type.ankama.com/kqn"))
-                {
-                    await ChatHandler.HandleChatMessage(stream, payload, sessionAccountId);
-                }
-                else if (payloadStr.Contains("type.ankama.com/itn"))
-                {
-                    byte[] rawItt = NetworkEnvelope.ConvertHexStringToByteArray("22-22-08-FF-FF-FF-FF-FF-FF-FF-FF-FF-01-12-15-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-69-74-77");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawItt);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jte"))
-                {
-                    byte[] rawJtf = NetworkEnvelope.ConvertHexStringToByteArray("0A-1B-12-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-6A-74-6F-12-02-10-01");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawJtf);
-                    Console.WriteLine("[Game Node] Sent jtf response");
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kod)))
-                {
-                    Console.WriteLine("[Game Node] Received Heartbeat/Ping Request (kod) [3.6]");
-                    byte[] rawKns = NetworkEnvelope.ConvertHexStringToByteArray("1A-1B-0A-19-0A-13-74-79-70-65-2E-61-6E-6B-61-6D-61-2E-63-6F-6D-2F-6B-6E-73-12-02-08-01");
-                    await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, rawKns);
-                    Console.WriteLine("[Game Node] Sent Heartbeat/Pong Response (kns)");
-                }
                 else
                 {
                     // Known client notifications that need no answer (UI logs, almanax requests,
@@ -1125,6 +1092,9 @@ namespace Jondo.Unity.Server.Network
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
+                case Game.ModdedClientFlagRequest:
+                    // Reported alongside the ticket. Jondo neither tracks the flag nor replies to it.
+                    return GameEntryResult.Handled;
                 case Game.IdentificationRequest or Game.CharacterListRequest or Game.CharacterSelectionRequest
                     or Game.CharacterFirstSelectionRequest or Game.CharacterSelectionWithRemodelRequest or Game.CharacterForceSelectionReadyRequest
                     or Game.SequenceNumberRequest or Game.ContextCreationRequest or Game.ContextReadyRequest

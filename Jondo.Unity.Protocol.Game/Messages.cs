@@ -891,6 +891,7 @@ public sealed record HumanTitleOption(string TitleParameter, int? TitleId);
 public sealed record HumanoidInformation(AlignmentInformation? AlignmentInformation, MutantInformation? MutantInformation, long AccountId, IReadOnlyList<HumanOption> Options, Hierarchy Role, IReadOnlyList<Restriction> Restrictions, Gender Gender);
 
 public sealed record IdentificationRequest(string TicketKey, string LanguageCode) : GameRequest;
+public sealed record ModdedClientFlagRequest : GameRequest;
 
 public sealed record InteractiveElement(int ElementId, int ElementTypeId, IReadOnlyList<InteractiveElementSkill> EnabledSkills, IReadOnlyList<InteractiveElementSkill> DisabledSkills, bool OnCurrentMap, int? AgeBonus);
 

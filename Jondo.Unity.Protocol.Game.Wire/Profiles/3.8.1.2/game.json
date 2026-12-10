@@ -3312,6 +3312,15 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "ksj": {
+      "name": "ModdedClientFlagRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "ksc": {
       "name": "TokenValidationRequest",
       "fields": {

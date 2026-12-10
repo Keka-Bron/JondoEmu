@@ -3314,6 +3314,15 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "kto": {
+      "name": "ModdedClientFlagRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "ktp": {
       "name": "TokenValidationRequest",
       "fields": {

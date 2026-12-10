@@ -3246,6 +3246,15 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "krt": {
+      "name": "ModdedClientFlagRequest",
+      "fields": {},
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "krv": {
       "name": "TokenValidationRequest",
       "fields": {
