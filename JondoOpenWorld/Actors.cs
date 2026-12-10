@@ -98,7 +98,11 @@ namespace JondoOpenWorld
                 // The server ended the view when the client asked for this map.
                 else { _viewCentre = main.dfkf; _viewReset = _mainResetFrame; Viewed.Clear(); }
             }
-            else if (_viewReset != _mainResetFrame)
+            // A map change resets the client's map before its id changes: that reset is the next map's, which the
+            // branch above takes when the id changes. Taken for a reload of the same map, it sent "end every view"
+            // (zero) at every border: the server's removals for it held the session's next message, the context
+            // ready (kmv), some 200 ms, and the character came back that much later.
+            else if (_viewReset != _mainResetFrame && !(_changeTo != 0 && _changeTo != main.dfkf && _frame - _changeSentFrame < 600))
             {
                 // The same map loaded again: the client forgot its actors. What the server still holds goes first.
                 _viewReset = _mainResetFrame;

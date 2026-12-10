@@ -88,6 +88,7 @@ namespace JondoOpenWorld
             MelonLogger.Msg($"[OpenWorld] mode {_mode}");
             if (_mode == 0)
             {
+                ShowCentreParticles();
                 ClearExtras();
                 ShowMasks();
                 foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
@@ -207,6 +208,7 @@ namespace JondoOpenWorld
         // after the next centre change, logged.
         internal static Vector2? _probeScreen;
         private static int[] _probeFrames = new int[0];
+        internal static bool _probeAtRequest;     // console "probechange sx sy req": a few frames after the request too
         private static void ProbeTick()
         {
             if (!_probeScreen.HasValue || Array.IndexOf(_probeFrames, _frame) < 0) return;
@@ -214,7 +216,7 @@ namespace JondoOpenWorld
             if (cam == null) return;
             var w = cam.ScreenToWorldPoint(new Vector3(_probeScreen.Value.x, _probeScreen.Value.y, 0));
             var sb = new System.Text.StringBuilder();
-            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "200" }, sb);
+            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "60" }, sb);
             MelonLogger.Msg($"[OpenWorld] probe t{_frame} at ({w.x:0},{w.y:0}) centre {_centerId} ghost {(_ghost != null)}:" + Environment.NewLine + sb);
             if (_probeFrames.Length > 1 && _frame == _probeFrames[_probeFrames.Length - 1]) _probeScreen = null;
         }
@@ -573,7 +575,7 @@ namespace JondoOpenWorld
                     {
                         var c = t.GetChild(i);
                         if (!c.gameObject.activeSelf && TurnedOffKids.Remove(c.gameObject.Pointer)) c.gameObject.SetActive(true);
-                        if (c.name == "ParticlesParent") FarParticlesBehindGround(c);
+                        if (c.name == "ParticlesParent") { FarParticlesBehindGround(c); CentreParticlesInside(c); }
                     }
                     continue;
                 }

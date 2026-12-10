@@ -30,6 +30,7 @@ namespace JondoOpenWorld
         private const float WholeCut = 1e7f;                        // the "cut" of a piece kept whole
         private static float _behindAlpha = 0.35f;
 
+        internal static int _cropWatch, _cropWatchPiece;
         private sealed class Crop
         {
             public GameObject Go;
@@ -45,6 +46,8 @@ namespace JondoOpenWorld
             public int Stamp;               // the last cull that asked for it
             public IntPtr MeshPtr;
             public bool Tall;               // kept whole: fades while the character is behind it
+            public Material Mat;            // the material it draws with now (set by SyncCrop)
+            public int MatVersion = -1;     // _matVersion when it was read
             public Color[] Base;
             public Vector3[] Verts;         // the copy's own triangles, to know whether they cover the character
             public int[] Tris;
@@ -184,30 +187,62 @@ namespace JondoOpenWorld
             }
         }
 
-        /// <summary>A copy draws with the material of the submesh its piece is in, so it keeps the piece's place in the depth order.</summary>
-        private static void SyncCrop(Crop c, bool refresh)
+        public static int CropMaterialsFollowed;
+        private static readonly Dictionary<IntPtr, Material[]> LayerMats = new Dictionary<IntPtr, Material[]>();
+        private static int _layerMatsFrame = -1;
+        private static IntPtr _liveLayer;
+        private static int _liveLayerFrame = -1;
+        /// <summary>The current map's sortable layer, whose materials the client swaps as it orders the map.</summary>
+        private static IntPtr LiveLayer()
         {
-            var mesh = c.LayerMesh;
+            if (_liveLayerFrame == _frame) return _liveLayer;
+            _liveLayerFrame = _frame; _liveLayer = IntPtr.Zero;
+            try { var m = Main(); var k = m != null ? m.dfkk : null; if (k != null) _liveLayer = k.Pointer; } catch { }
+            return _liveLayer;
+        }
+
+        /// <summary>A layer's materials as they are this frame (read once a frame however many copies it has).</summary>
+        private static Material[] LayerMaterials(MeshRenderer layer)
+        {
+            if (_layerMatsFrame != _frame) { LayerMats.Clear(); _layerMatsFrame = _frame; }
+            if (!LayerMats.TryGetValue(layer.Pointer, out var mats)) LayerMats[layer.Pointer] = mats = layer.sharedMaterials;
+            return mats;
+        }
+
+        /// <summary>The submesh whose range holds an index position now (the client moves the ranges as it orders the map).</summary>
+        private static int SlotHolding(Mesh mesh, int indexAt, int hint)
+        {
             int count = SubMeshCountOf(mesh);
             bool Holds(int s)
             {
                 if (s < 0 || s >= count) return false;
                 var d = SubMeshOf(mesh, s);
-                return c.IndexAt >= d.start && c.IndexAt < d.start + d.count;
+                return indexAt >= d.start && indexAt < d.start + d.count;
             }
-            int sub = c.Sub;
-            if (!Holds(sub))
-            {
-                sub = -1;
-                for (int s = 0; s < count; s++) if (Holds(s)) { sub = s; break; }
-                refresh = true;
-            }
+            if (Holds(hint)) return hint;
+            for (int s = 0; s < count; s++) if (Holds(s)) return s;
+            return -1;
+        }
+
+        /// <summary>A copy draws with the material of the submesh its piece is in, so it keeps the piece's place in the depth order.</summary>
+        private static void SyncCrop(Crop c, bool refresh)
+        {
+            int sub = SlotHolding(c.LayerMesh, c.IndexAt, c.Sub);
+            if (sub != c.Sub) refresh = true;
             if (sub < 0) return;
             c.Sub = sub;
+            // The client keeps two sets of materials for the current map's sortable layer and swaps them each time
+            // it orders the map (every step of an actor): a copy left with the set of a moment ago drew with a
+            // material now on another slot, with that slot's queue - a house over its own door. That layer's slot
+            // is read every frame; a neighbour's materials change only when the mod changes them (_matVersion).
+            if (refresh || c.Mat == null || c.MatVersion != _matVersion || c.Layer.Pointer == LiveLayer())
+            {
+                var mats = LayerMaterials(c.Layer);
+                var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
+                c.MatVersion = _matVersion;
+                if (mat != null && (c.Mat == null || c.Mat.Pointer != mat.Pointer)) { c.Rend.sharedMaterial = mat; c.Mat = mat; CropMaterialsFollowed++; }
+            }
             if (!refresh) return;
-            var mats = c.Layer.sharedMaterials;
-            var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
-            if (mat != null) { c.Rend.sharedMaterial = mat; _matVersion++; }
             if (c.Rend.sortingLayerID != c.Layer.sortingLayerID) c.Rend.sortingLayerID = c.Layer.sortingLayerID;
             if (c.Rend.sortingOrder != c.Layer.sortingOrder) c.Rend.sortingOrder = c.Layer.sortingOrder;
         }
@@ -215,6 +250,7 @@ namespace JondoOpenWorld
         /// <summary>Every frame: the copies follow their layers (shown, place, material).</summary>
         private static void CropTick()
         {
+            if (_cropWatch > 0) _cropWatch--;
             Vector3? player = null;
             try { var pl = Player(); if (Alive(pl)) player = PositionOf(pl); } catch { }
             for (int i = Crops.Count - 1; i >= 0; i--)
@@ -238,6 +274,21 @@ namespace JondoOpenWorld
                     var lp = PositionOf(c.LayerT); var gp = PositionOf(c.GoT);
                     if (gp.x != lp.x || gp.y != lp.y || gp.z != lp.z) c.GoT.position = lp;
                     SyncCrop(c, (_frame + i) % 30 == 0);
+                    if (_cropWatch > 0 && c.Piece == _cropWatchPiece)
+                    {
+                        var lm = LayerMaterials(c.Layer); var cm = c.Mat;
+                        var d = SubMeshOf(c.LayerMesh, Math.Max(0, c.Sub));
+                        string at = "-";
+                        try
+                        {
+                            var ids = (int[])c.LayerMesh.GetIndices(c.Sub);
+                            int o = c.IndexAt - d.start;
+                            var pcs = PiecesOf(c.LayerMesh);
+                            if (o >= 0 && o + 2 < ids.Length && pcs.Comp != null) at = $"{pcs.Comp[ids[o]]}/{pcs.Comp[ids[o + 1]]}/{pcs.Comp[ids[o + 2]]}";
+                        }
+                        catch (Exception ex) { at = ex.GetType().Name; }
+                        MelonLoader.MelonLogger.Msg($"[OpenWorld] cropwatch f{_frame} piece {c.Piece} sub {c.Sub} range {d.start}+{d.count} at {c.IndexAt} holds {at} subs {lm.Length} mat {(cm != null ? cm.Pointer.ToInt64() % 100000 : 0)} q {(cm != null ? cm.renderQueue : -1)}");
+                    }
                     if (c.Tall) FadeBehind(c, player);
                 }
                 catch (Exception ex)

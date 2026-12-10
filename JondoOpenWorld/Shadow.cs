@@ -22,6 +22,19 @@ namespace JondoOpenWorld
         private static bool _keepShadow = true, _adoptObjects = true;
         private static MapRenderer _shadow;
         private static long _shadowId, _preparedFor;
+        private static long _shadowAsCentre;
+        internal static bool _shadowCentreCut = true;
+        public static int ShadowCentreCuts;
+
+        /// <summary>The map the cull takes as the current one: the old map's shadow from the request to the recentre.</summary>
+        private static MapRenderer CullCentre(MapRenderer main)
+        {
+            if (_shadowAsCentre == 0) return main;
+            if (_shadowCentreCut && main.dfkf == _shadowAsCentre && ByMap.TryGetValue(_shadowAsCentre, out var s) && Alive(s) && Placed.Contains(s.Pointer))
+                return s;
+            _shadowAsCentre = 0;
+            return main;
+        }
         private static List<Transform> _shadowRoots = new List<Transform>();
         private static readonly Dictionary<IntPtr, (Mesh mesh, Vector3[] verts, Vector2[] uv)> ShadowCulled =
             new Dictionary<IntPtr, (Mesh, Vector3[], Vector2[])>();
@@ -624,6 +637,11 @@ namespace JondoOpenWorld
                 Shield(target, copy);
                 long old = _centerId;
                 if (!ShowShadow(old)) { if (!ByMap.ContainsKey(old)) MakeGhost(old); return; }
+                // The shadow kept the cut it had as a neighbour of the map before (its bands toward the maps round it
+                // given to them): drawn so where the current map stands, those bands were black holes until the
+                // recentre. Until then it is cut as the current map, at once, before the client's reset.
+                _shadowAsCentre = old; _cullAgain = true;
+                if (_shadowCentreCut) { var m = Main(); if (m != null) CullIfChanged(m); }
                 if (_adoptObjects) AdoptObjects(old, ByMap[old]);
             }
             catch (Exception ex) { LastShadowError = "prepare: " + ex.Message; }

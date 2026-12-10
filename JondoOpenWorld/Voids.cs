@@ -13,6 +13,7 @@ namespace JondoOpenWorld
     public partial class OpenWorldMod
     {
         internal static bool _voidFill = true;
+        internal static bool _voidRim = true;      // the void takes the picture's rim colour, not its mean
         private static Color _mainBackground = Color.black;
         private static int _mainBackgroundFrame = -1;
         private static bool _settingVoid;
@@ -102,10 +103,22 @@ namespace JondoOpenWorld
                 Graphics.Blit(tex, rt, new Vector2(sx, sy), u0);
                 RenderTexture.active = rt;
                 read.ReadPixels(new Rect(0, 0, n, n), 0, 0);
-                float r = 0, g = 0, b = 0, w = 0;
-                foreach (var c in (Color[])read.GetPixels()) { r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; w += c.a; }
-                if (w < 1f) return null;
-                return new Color(r / w, g / w, b / w, 1f);
+                // The picture's rim, two samples deep: what the void meets is the picture's edge, and an island's
+                // edge is its sea (Moon's beaches) while its mean is half sand, a muddy green that drew rectangles
+                // round every map past the shore. The whole picture when the rim is see-through.
+                var px = (Color[])read.GetPixels();
+                Color? Mean(bool rimOnly)
+                {
+                    float r = 0, g = 0, b = 0, w = 0;
+                    for (int k = 0; k < px.Length; k++)
+                    {
+                        int i = k % n, j = k / n;
+                        if (rimOnly && i >= 2 && i < n - 2 && j >= 2 && j < n - 2) continue;
+                        var c = px[k]; r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; w += c.a;
+                    }
+                    return w < 1f ? (Color?)null : new Color(r / w, g / w, b / w, 1f);
+                }
+                return (_voidRim ? Mean(true) : null) ?? Mean(false);
             }
             catch { return null; }
             finally { RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.Destroy(read); }

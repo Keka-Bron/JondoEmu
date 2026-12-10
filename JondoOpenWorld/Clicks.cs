@@ -20,6 +20,7 @@ namespace JondoOpenWorld
         private static bool _aim;               // the click was on a neighbour's actor: _goal is where it stands
         private static long _hopTo, _hopFrom;
         private static int _hopFrame, _arrivedFrame = -1;
+        private static int _arriveWait = 2;     // frames after the arrival before the walk goes on (was 20: ~140 ms standing)
         private static Vector2 _hopAt;
         private static float _hopStillSince;
         public static int HopsGivenUp;
@@ -87,7 +88,7 @@ namespace JondoOpenWorld
             if (_goal == null || main.dfkf != _hopTo || !main.currentMapRendered) return;
             // Arrived on the hop's map: wait for the character to be shown, then go on.
             if (_arrivedFrame < 0) _arrivedFrame = _frame;
-            if (Player() == null || _frame < _arrivedFrame + 20) return;
+            if (Player() == null || _frame < _arrivedFrame + _arriveWait) return;
             int cell = Il2Cpp.oh.oxa(_goal.Value);
             // A click on an actor: act on it as a click on it would here, once the map's own actors are shown.
             if (_aim && cell >= 0)

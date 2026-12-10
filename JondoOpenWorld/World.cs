@@ -139,6 +139,8 @@ namespace JondoOpenWorld
             _handoffId = ByMap.ContainsKey(newId) ? newId : 0;
             if (_goal.HasValue) _goal = _goal.Value - shift;
             _lastPlayer -= (Vector2)shift;
+            _slidePrev -= (Vector2)shift;
+            StandInShift(shift);
             _hopHoldUntil = _frame + 120;
             _camTraceUntil = _frame + 12;
             Empty.Clear();
@@ -452,7 +454,18 @@ namespace JondoOpenWorld
                 float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
                 var pl = Player();
                 bool hasPlayer = Alive(pl);
-                if (hasPlayer)
+                try { SlideTick(pl); } catch (Exception ex) { _slideStart = -1f; SlideErrors++; SlideError = ex.Message; }
+                // The character's stand-in walks across the border: the camera follows it as it follows the player.
+                if (StandInPlace(out var standAt))
+                {
+                    var v = Vec.Mul(Vec.Sub(standAt, _lastPlayer), 1f / dt);
+                    if (Vec.Sq(v) < 3000f * 3000f) _heading = Vec.Lerp(_heading, v, 1 - Mathf.Exp(-2f * dt));
+                    _lastPlayer = standAt;
+                    _hopHoldUntil = 0;
+                    _holdGlideUntil = _frame + 30;
+                    hasPlayer = true;
+                }
+                else if (hasPlayer)
                 {
                     var pos = Vec.Xy(PositionOf(pl));
                     // Right after a map change the player's object still stands where it stood on the map it left,
@@ -493,6 +506,90 @@ namespace JondoOpenWorld
                 _camOwned = true;
             }
             catch (Exception ex) { if (_frame % 300 == 0) MelonLogger.Warning("[OpenWorld] camera " + ex.Message); }
+        }
+
+        // The client fades out for 250 ms before it loads the next map and in for 250 ms after (a tween on the
+        // TransitionContainer's sprite), and loads only once the first one ends: the character stood a quarter of
+        // a second at every border with nothing to see, the fade being hidden. Walking into a drawn outdoor
+        // neighbour, both tweens are completed at once (their callbacks run, so the load starts that frame).
+        internal static bool _fastHop = true, _fastFadeIn = true;
+        private static int _fastDoneFor = -1, _fadeInDoneFor = -1;
+        private static long _changeTo;
+        private static bool _changeOurs;
+        private static int _ownLoadFrame = -1000;
+        private static bool LoadStarted => _ownLoadFrame >= _changeSentFrame;
+        public static int FastTransitions;
+        private static void FastTransitionTick(Il2CppCore.Rendering.MapRenderer main)
+        {
+            if (!_fastHop || _mode == 0 || main == null) return;
+            if (!_sendPatched) PatchSend();
+            if (_frame - _changeSentFrame > 150) return;
+            // The client makes its transition sprite anew with the new map: the fade in plays on the new one.
+            if (_transition == null || _transition.Any(r => !Alive(r)))
+            {
+                var go = GameObject.Find("TransitionContainer(Clone)");
+                _transition = go == null ? null : go.GetComponentsInChildren<Renderer>(true).ToArray();
+                if (_transition == null) return;
+                foreach (var r in _transition) if (EnabledOf(r)) r.enabled = false;
+            }
+            if (!_changeOurs) return;
+            // The fade out: the tween that starts once the client asked for the change (jqk); the load waits for it.
+            // The client also tweens that sprite while the character walks to the border (every dozen frames, all
+            // hidden): those are left alone. The fade in: only once the new map is loaded and centred (completed
+            // before the load ended it made the client ask for the actors of map 0 and say it was ready later);
+            // the client says it is ready (kmv) when it ends, and the server sends the actors then.
+            bool fadeOut = main.dfkf != _changeTo;
+            // The fade out is made a few frames after the request (when the server's answer comes): every tween on
+            // the sprite is completed from the request until the load has begun.
+            if (fadeOut && _fastDoneFor == _changeSentFrame && LoadStarted) return;
+            if (fadeOut ? false
+                        : !_fastFadeIn || _fadeInDoneFor == _changeSentFrame || _recentredFrame < _changeSentFrame || _frame <= _recentredFrame) return;
+            foreach (var r in _transition)
+            {
+                if (!Alive(r)) continue;
+                int n = Il2CppDG.Tweening.DOTween.Complete(r, true);
+                if (n <= 0) continue;
+                FastTransitions += n;
+                if (fadeOut) _fastDoneFor = _changeSentFrame; else _fadeInDoneFor = _changeSentFrame;
+                if (_trace) TraceMain($"transition tween completed ({n}, {(fadeOut ? "fade out" : "fade in")})");
+            }
+        }
+
+        private static bool _sendPatched;
+        private static int _changeSentFrame = -1000;
+        public static int ChangesSeen;
+        private static void PatchSend()
+        {
+            _sendPatched = true;
+            try
+            {
+                var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(NoteSend)));
+                foreach (var m in typeof(Il2Cpp.ecj).GetMethods().Where(m => m.Name == "vrb" && m.GetParameters().Length == 1))
+                    _harmony.Patch(m, prefix: prefix);
+                Patched.Add("send");
+            }
+            catch (Exception ex) { Patched.Add("send:" + ex.Message); }
+        }
+
+        /// <summary>The connection service sends a message: a map change request (jqk) is noted by frame.</summary>
+        public static void NoteSend(Il2CppGoogle.Protobuf.IMessage __0)
+        {
+            try
+            {
+                if (__0 == null) return;
+                if (_trace && _frame - _changeSentFrame < 200) TraceMain($"send {__0.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name}, {_frame - _changeSentFrame} frames after the request");
+                var change = __0.TryCast<Il2Cpp.jqk>();
+                if (change == null) return;
+                // The map asked for (one of the request's two numbers; the other is small or zero).
+                long asked = Math.Max(change.fupj, change.fupk);
+                _changeSentFrame = _frame; _changeTo = asked > 1000000 ? asked : _hopTo; ChangesSeen++;
+                if (_probeScreen.HasValue && _probeAtRequest) _probeFrames = new[] { _frame + 4, _frame + 7 };
+                // A hop of the mod's toward a drawn outdoor neighbour (the client's own changes keep their fade).
+                _changeOurs = _changeTo != 0 && ByMap.ContainsKey(_changeTo) && IsOutdoor(_changeTo);
+                if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
+                if (_trace) TraceMain("map change asked (jqk)");
+            }
+            catch { }
         }
 
         // The map change fades to black over a snapshot of the old map (MapTransition): the world is continuous here.

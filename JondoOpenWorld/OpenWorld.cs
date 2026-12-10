@@ -80,12 +80,13 @@ namespace JondoOpenWorld
         private static readonly HashSet<long> ExtraIds = new HashSet<long>();
         private static readonly Dictionary<long, int> CsrSeen = new Dictionary<long, int>();
         public static int SkippedCsr;
+        private static int _csrTracedFrame = -1;
         public static bool SkipExtraCsr(object[] __args)
         {
             PatchCalls["SkipExtraCsr"] = PatchCalls.TryGetValue("SkipExtraCsr", out var pc__) ? pc__ + 1 : 1;
             if (__args.Length == 0 || !(__args[0] is Il2Cpp.csr e)) return true;
             long id = e.dhgj;
-            if (!ExtraIds.Contains(id)) return true;
+            if (!ExtraIds.Contains(id)) { if (_trace && _csrTracedFrame != _frame) { _csrTracedFrame = _frame; TraceMain($"map rendered event (csr) of {id} passes"); } return true; }
             if (!CsrSeen.TryGetValue(id, out int seen)) CsrSeen[id] = seen = _frame;
             if (_frame <= seen + 2) { SkippedCsr++; return false; }
             ExtraIds.Remove(id); CsrSeen.Remove(id);
@@ -164,6 +165,8 @@ namespace JondoOpenWorld
         {
             if (_lateEnd > 0) Spend("game.render", _lateEnd);
             PerfFrame();
+            TweenTick();
+            try { FastTransitionTick(Main()); } catch (Exception ex) { if (_frame % 600 == 0) MelonLoader.MelonLogger.Warning("[OpenWorld] fast transition " + ex.Message); }
             if (_burstLeft > 0)
             {
                 if (_frame % _burstEvery == 0) ScreenCapture.CaptureScreenshot($"{_burstDir}/b_{_frame:000000}.png");
@@ -172,7 +175,7 @@ namespace JondoOpenWorld
                 {
                     var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
                     var cp = cam != null ? PositionOf(cam.transform) : default(Vector3);
-                    BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame}");
+                    BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}");
                 }
                 catch { }
                 if (--_burstLeft == 0) { System.IO.File.WriteAllText(_burstDir + "/cam.txt", BurstLog.ToString()); BurstLog.Clear(); }
@@ -231,7 +234,7 @@ namespace JondoOpenWorld
             ActorTick(); Spend("late.actors", t0);
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
-            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
@@ -715,8 +718,9 @@ namespace JondoOpenWorld
                     var c = camGo != null ? camGo.GetComponent<Camera>() : null;
                     if (c == null) { sb.AppendLine("no camera"); break; }
                     if (a.Length > 3) c.backgroundColor = new Color(float.Parse(a[1], inv), float.Parse(a[2], inv), float.Parse(a[3], inv), 1f);
-                    if (a.Length == 2) _voidFill = a[1] == "1";
-                    sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill}: {VoidNote}");
+                    if (a.Length == 2 && a[1] == "rim") { _voidRim = !_voidRim; _voidFor = 0; }
+                    else if (a.Length == 2) _voidFill = a[1] == "1";
+                    sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill} rim {_voidRim}: {VoidNote}");
                     break;
                 }
                 case "stepwait":
@@ -827,12 +831,25 @@ namespace JondoOpenWorld
                 case "probe":
                     ProbeType(a[1], sb);
                     break;
+                case "matshare": SharedMaterials(sb); break;
+                case "rendoff":
+                {
+                    // "rendoff <mapId> <name prefix>": that map's renderers of that name turned off, or back on.
+                    long id = long.Parse(a[1]);
+                    var r = id == Main().dfkf ? Main() : ByMap.TryGetValue(id, out var nb) ? nb : null;
+                    if (r == null || r.dfkh == null) { sb.AppendLine("no such map"); break; }
+                    foreach (var rend in r.dfkh.GetComponentsInChildren<Renderer>(true))
+                        if (rend.gameObject.name.StartsWith(a[2])) { rend.enabled = !rend.enabled; sb.AppendLine($"{rend.gameObject.name} on {rend.enabled}"); }
+                    break;
+                }
+                case "cropwatch": _cropWatchPiece = int.Parse(a[1]); _cropWatch = a.Length > 2 ? int.Parse(a[2]) : 20; sb.AppendLine($"copies' materials followed {CropMaterialsFollowed}"); break;
                 case "at":
                     PiecesAt(a, sb);
                     break;
                 case "probechange":
                     _probeScreen = new Vector2(float.Parse(a[1]), float.Parse(a[2]));
                     _probeFrames = new[] { _frame + 1 };     // and a first look now
+                    _probeAtRequest = a.Length > 3 && a[3] == "req";
                     sb.AppendLine("probe at the next centre change");
                     break;
                 case "sig":
@@ -1150,6 +1167,29 @@ namespace JondoOpenWorld
                     if (a.Length > 4) _shieldDestroy = a[4] == "1";
                     sb.AppendLine(ShadowStats());
                     break;
+                case "cropoff":
+                {
+                    // "cropoff x y": the crops whose box holds the world point, listed; "cropoff x y k" turns the k-th off/on.
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    float px = float.Parse(a[1], inv), py = float.Parse(a[2], inv);
+                    var hit = Crops.Where(c => Alive(c.Rend)).Where(c => { var bd = c.Rend.bounds; return px >= bd.min.x && px <= bd.max.x && py >= bd.min.y && py <= bd.max.y; }).ToList();
+                    for (int k = 0; k < hit.Count; k++)
+                    {
+                        var c = hit[k]; var bd = c.Rend.bounds;
+                        if (a.Length > 3 && int.Parse(a[3]) == k) c.Rend.enabled = !c.Rend.enabled;
+                        sb.AppendLine($"{k}: x {bd.min.x:0}..{bd.max.x:0} y {bd.min.y:0}..{bd.max.y:0} tall {c.Tall} alpha {c.Alpha:0.00} piece {c.Piece} layer {(c.Layer != null ? c.Layer.name : "-")} map {(c.Layer != null ? c.Layer.transform.root.name : "-")} queue {c.Rend.sharedMaterial?.renderQueue} order {c.Rend.sortingOrder} slayer {c.Rend.sortingLayerID} z {c.Go.transform.position.z:0.##} sub {c.Sub} on {c.Rend.enabled}");
+                    }
+                    break;
+                }
+                case "overlays":
+                    // "overlays [0|1] [band] [max] [size]": translucent ground pieces faded out before shared edges.
+                    if (a.Length > 1) _featherOverlays = a[1] == "1";
+                    if (a.Length > 2) _overlayBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 3) _overlayFeatherMax = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 4) _overlayFeatherSize = float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 1) { _culledSignature = int.MinValue; _cullAgain = true; }
+                    sb.AppendLine(OverlayStats());
+                    break;
                 case "pieces":
                     Pieces(a, sb);
                     break;
@@ -1283,6 +1323,53 @@ namespace JondoOpenWorld
                         cam.orthographicSize = float.Parse(a[1]);
                     sb.AppendLine("ok");
                     break;
+                case "fasthop":
+                    // fasthop [0|1] [arrival wait in frames]: the client's map change fades skipped on a walk into a drawn neighbour
+                    if (a.Length > 1) _fastHop = a[1] != "0";
+                    if (a.Length > 2) _arriveWait = int.Parse(a[2]);
+                    if (a.Length > 3) _fastFadeIn = a[3] != "0";
+                    if (a.Length > 4) { _slideArrival = a[4] != "0"; if (a.Length > 5) _slideSeconds = float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture); }
+                    if (a.Length > 6) _slideCutOnWalk = a[6] == "cut";
+                    if (a.Length > 7) _standIn = a[7] != "0";
+                    if (a.Length > 8) _shadowCentreCut = a[8] != "0";
+                    if (a.Length > 9) _standInEarly = a[9] != "0";
+                    if (a.Length > 10) _standGlideSeconds = float.Parse(a[10], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"fast hop {_fastHop}, arrival wait {_arriveWait} frames, fade in skipped {_fastFadeIn}, transitions completed {FastTransitions}, map changes asked {ChangesSeen}; arrival slide {_slideArrival} {_slideSeconds:0.00} s, slides {Slides}, cut by a walk {SlidesCut} (cut on walk {_slideCutOnWalk}), followed the client {SlideFollows}; shadow cut as centre {_shadowCentreCut} ({ShadowCentreCuts}); character stand-in {_standIn} (at the request {_standInEarly}, walks on {_standGlideSeconds} s): {StandIns} made, {StandInsShown} shown, {StandInNote}; calls {SlideCalls}, errors {SlideErrors} ({SlideError}); last jump {SlideLastJump}");
+                    break;
+                case "particles":
+                    ParticleReport(sb);
+                    break;
+                case "veil":
+                    // veil [0|1] [band] [order]: the veils over the empty squares around the drawn maps (Veil.cs)
+                    if (a.Length > 1) _veil = a[1] != "0";
+                    if (a.Length > 2) _veilBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 3) _veilOrder = int.Parse(a[3]);
+                    if (a.Length > 1) { _veilColourFor = 0; _veilSignature = null; _culledSignature = int.MinValue; if (!_veil) ClearVeils(); }
+                    sb.AppendLine($"veil {_veil}: {VeilNote}");
+                    break;
+                case "tweens":
+                    _tweenFrames = a.Length > 1 ? int.Parse(a[1]) : 600; TweensSeen.Clear();
+                    sb.AppendLine($"tweens logged for {_tweenFrames} frames");
+                    break;
+                case "rects":
+                {
+                    // rects: every drawn map's own rectangle on screen (pixels from the top left), to tell which map a
+                    // patch of the picture belongs to.
+                    var camGo = GameObject.Find("MainRenderCamera(Clone)");
+                    var cam = camGo != null ? camGo.GetComponent<Camera>() : null;
+                    var main = Main();
+                    if (cam == null || main == null) { sb.AppendLine("no camera or map"); break; }
+                    var list = new List<(long id, Vector3 o)> { (main.dfkf, main.gameObject.transform.position) };
+                    foreach (var (mapId, r) in ByMap)
+                        if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf) list.Add((mapId, Wanted[mapId]));
+                    foreach (var (id, o) in list)
+                    {
+                        var b = OwnRect(o);
+                        var p0 = cam.WorldToScreenPoint(new Vector3(b.xMin, b.yMax, 0)); var p1 = cam.WorldToScreenPoint(new Vector3(b.xMax, b.yMin, 0));
+                        sb.AppendLine($"{id}{(id == main.dfkf ? " centre" : "")} x {p0.x:0}..{p1.x:0} y {Screen.height - p0.y:0}..{Screen.height - p1.y:0}");
+                    }
+                    break;
+                }
                 case "campos":
                     foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                     {

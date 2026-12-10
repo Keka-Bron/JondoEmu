@@ -40,6 +40,8 @@ namespace JondoOpenWorld
         private static readonly Dictionary<IntPtr, (Material m, float refValue, float comp, float op, float zWrite, float zTest)> StencilTouched = new Dictionary<IntPtr, (Material, float, float, float, float, float)>();
         private static GameObject _stencilRoot;
         public static int StencilShared, StencilMaterials;
+        private static HashSet<IntPtr> StencilUnclipped = new HashSet<IntPtr>();
+        private static int StencilUnclippedVersion;
         private static string _stencilNote = "";
         private const int CompAlways = 8, CompEqual = 3, CompLess = 2, OpReplace = 2, OpKeep = 0;
 
@@ -83,6 +85,10 @@ namespace JondoOpenWorld
                 }
                 foreach (var c in Crops) if (Alive(c.Rend)) { var m = c.Rend.sharedMaterial; if (m != null) unclipped.Add(m.Pointer); }
                 StencilShared = 0;
+                // The cull lets a clipped piece keep its margin (the clip cuts it): a ground material left unclipped
+                // does not get that cut, so its pieces go through the margin rules (Cull, UnclippedPiece).
+                var nowUnclipped = new HashSet<IntPtr>(given.Keys.Where(unclipped.Contains));
+                if (!nowUnclipped.SetEquals(StencilUnclipped)) { StencilUnclipped = nowUnclipped; StencilUnclippedVersion++; _cullAgain = true; }
                 foreach (var (ptr, (m, refId)) in given)
                 {
                     if (!m.HasProperty("_StencilRef")) continue;
