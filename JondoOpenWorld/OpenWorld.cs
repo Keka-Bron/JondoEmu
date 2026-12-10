@@ -724,6 +724,11 @@ namespace JondoOpenWorld
                     sb.AppendLine($"background {c.backgroundColor}; map's own {_mainBackground}; fill voids {_voidFill} rim {_voidRim}: {VoidNote}");
                     break;
                 }
+                case "placecut":
+                    // placecut [0|1]: a neighbour is placed in one frame and cut and shown in the next
+                    if (a.Length > 1) _placeThenCut = a[1] == "1";
+                    sb.AppendLine($"place, then cut in the next frame: {_placeThenCut}");
+                    break;
                 case "stepwait":
                     // stepwait [ms] [hold 0|1]: a neighbour's load step waits past this tick time, and while the client loads its own map
                     if (a.Length > 1) _stepWaitMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);

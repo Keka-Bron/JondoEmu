@@ -201,6 +201,7 @@ namespace JondoOpenWorld
         private static void CullIfChanged(MapRenderer main)
         {
             // The same map loaded again (a teleport to it, the end of a fight) brings new meshes under the same id.
+            if (ShowLater.Count > 0 && _frame - _placedFrame > 3) ShowPlacedLater();     // never kept out of sight for long
             var centre = CullCentre(main);
             int sig = unchecked(((_ringVersion * 31 + (int)(main.dfkf & 0xFFFF)) * 7919 + _mainResetFrame) * 3 + (centre == main ? 0 : 1));
             if (sig == _culledSignature && !_cullAgain) return;
@@ -211,6 +212,9 @@ namespace JondoOpenWorld
             // ground black for a frame) and its overlays showed whole for two more. It is culled whole at once.
             bool handoff = _handoffFrame == _frame;
             if (_recentredFrame == _frame && !handoff) return;
+            // A neighbour placed this frame is cut, and shown, in the next one.
+            if (_placedFrame == _frame && !handoff) return;
+            ShowPlacedLater();
             _culledSignature = sig;
             long t0 = Clock();
             // The new centre map is cut whole at once (its layers never wait for the budget); the maps round it,
@@ -534,6 +538,7 @@ namespace JondoOpenWorld
                 // them on every layer of every drawn map at each new neighbour made the hitches.
                 long tSig = Clock();
                 long sig = RuleSignature(l, i, maps, rects, below, centre, fullGround);
+                Spend("sig.calc", tSig);
                 // The old map's shadow cut as the current map: the maps round it were cut against the same rectangle
                 // (the client's own map stood there) and keep that cut; only the shadow's own layers are cut anew.
                 if ((p.RuleDone && p.RuleSig == sig) || (_cullCentreOnly && i != 0))

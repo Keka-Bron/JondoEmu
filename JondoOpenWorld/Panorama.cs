@@ -349,8 +349,22 @@ namespace JondoOpenWorld
             SceneryOf(mapId, r);          // the maps placed before keep theirs: nothing of them moved
             if (main != null && main.dfkh != null) SetDepth(main, 0, _depthByRow);
             Spend("place.scenery", t3);
-            ShowPlaced(mapId);
+            // Placed and cut in one frame, a neighbour took 20-27 ms: it stays out of sight this frame and comes
+            // in with its cut in the next one (the picture holds as it was meanwhile).
+            if (_placeThenCut) { ShowLater.Add(mapId); _placedFrame = _frame; }
+            else ShowPlaced(mapId);
             Spend("place", t2);
+        }
+
+        internal static bool _placeThenCut = true;
+        private static int _placedFrame = -1;
+        private static readonly List<long> ShowLater = new List<long>();
+        /// <summary>The maps placed in an earlier frame come into sight, as the cut that takes them in runs.</summary>
+        private static void ShowPlacedLater()
+        {
+            if (ShowLater.Count == 0) return;
+            foreach (var m in ShowLater) ShowPlaced(m);
+            ShowLater.Clear();
         }
 
         private static readonly Dictionary<long, List<Renderer>> HiddenUnplaced = new Dictionary<long, List<Renderer>>();
