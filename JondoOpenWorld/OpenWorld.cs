@@ -108,6 +108,7 @@ namespace JondoOpenWorld
             _harmony = HarmonyInstance;
             LoadPreferences();
             PatchDisplayables(HarmonyInstance);
+            PatchSortOrder(HarmonyInstance);
             PatchBorders(HarmonyInstance);
             PatchLoads(HarmonyInstance);
             try { PatchPilot(); Patched.Add("pilot"); } catch (Exception ex) { Patched.Add("pilot:" + ex.Message); }
@@ -832,6 +833,7 @@ namespace JondoOpenWorld
                     ProbeType(a[1], sb);
                     break;
                 case "matshare": SharedMaterials(sb); break;
+                case "sortorder": sb.AppendLine($"sort order: threw {SortOrderFailures}, skipped {SortOrderSkips}, known dead {DeadSorters.Count}"); break;
                 case "frames":
                     // frames [0|1] [reach]: foreground pieces reaching past their map (the one-map screen's frame) hidden
                     if (a.Length > 1) _hideFrames = a[1] != "0";
@@ -1347,13 +1349,14 @@ namespace JondoOpenWorld
                     ParticleReport(sb);
                     break;
                 case "veil":
-                    // veil [0|1] [band] [order] [trace] [screen 0|1] [flip 0|1]: the veils over the empty squares around the drawn maps (Veil.cs)
+                    // veil [0|1] [band] [order] [trace] [screen 0|1] [flip 0|1] [wander]: the veils over the empty squares around the drawn maps (Veil.cs)
                     if (a.Length > 1) _veil = a[1] != "0";
                     if (a.Length > 2) _veilBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _veilOrder = int.Parse(a[3]);
                     if (a.Length > 4) _veilTrace = a[4] != "0";
                     if (a.Length > 5) { _veilScreen = a[5] != "0"; ScreenColours.Clear(); }
                     if (a.Length > 6) { _screenFlip = a[6] != "0"; ScreenColours.Clear(); }
+                    if (a.Length > 7) _veilWander = float.Parse(a[7], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 1) { _veilColourFor = 0; _veilSignature = null; _culledSignature = int.MinValue; if (!_veil) ClearVeils(); }
                     sb.AppendLine($"veil {_veil}: {VeilNote}; screen {ScreenNote}");
                     break;

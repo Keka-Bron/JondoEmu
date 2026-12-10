@@ -29,6 +29,73 @@ namespace JondoOpenWorld
                     catch (Exception ex) { MelonLogger.Warning($"[OpenWorld] patch {m.Name}: {ex.Message}"); }
         }
 
+        /// <summary>
+        /// The current map's LateUpdate sets each registered character's material order (ApplyMaterialSortOrder). A
+        /// character whose material is gone throws there, and the throw ended the whole interleave: every frame the
+        /// client sorted, until the next map change (eight times a second after the open world was turned off and
+        /// on). That character now keeps no slot and the others are ordered as usual.
+        /// </summary>
+        internal static void PatchSortOrder(HarmonyLib.Harmony h)
+        {
+            try
+            {
+                var m = typeof(Il2CppAnkama.Animations.Rendering.Animator2DCustomisableRenderer).GetMethod("ApplyMaterialSortOrder");
+                if (m == null) { Patched.Add("sortorder: not found"); return; }
+                h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SortOrderPrefix))),
+                        finalizer: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SortOrderFinalizer))));
+                Patched.Add("sortorder");
+            }
+            catch (Exception ex) { Patched.Add("sortorder: " + ex.Message); }
+        }
+
+        public static int SortOrderFailures, SortOrderSkips;
+        private static int _sortOrderNotes;
+        // Characters that threw once: a dropped map's animated elements, still registered with the client until its
+        // next reset, whose materials went with the map. Skipped without the throw (each one cost a native exception
+        // carried into managed code). Forgotten at each map change: the reset lets them go, and their addresses can
+        // be used again.
+        private static readonly HashSet<IntPtr> DeadSorters = new HashSet<IntPtr>();
+        private static long _deadSortersFor;
+
+        public static bool SortOrderPrefix(Il2CppAnkama.Animations.Rendering.Animator2DCustomisableRenderer __instance, int __0, ref int __result)
+        {
+            if (DeadSorters.Count == 0 || ReferenceEquals(__instance, null)) return true;
+            if (_deadSortersFor != _centerId) { DeadSorters.Clear(); return true; }
+            if (!DeadSorters.Contains(__instance.Pointer)) return true;
+            SortOrderSkips++;
+            __result = __0;
+            return false;
+        }
+        public static Exception SortOrderFinalizer(Il2CppAnkama.Animations.Rendering.Animator2DCustomisableRenderer __instance, int __0, ref int __result, Exception __exception)
+        {
+            if (__exception == null) return null;
+            SortOrderFailures++;
+            if (!ReferenceEquals(__instance, null))
+            {
+                if (_deadSortersFor != _centerId) { DeadSorters.Clear(); _deadSortersFor = _centerId; }
+                if (DeadSorters.Count < 4096) DeadSorters.Add(__instance.Pointer);
+            }
+            if (_sortOrderNotes < 6)
+            {
+                _sortOrderNotes++;
+                try
+                {
+                    var mr = __instance != null ? __instance.m_meshRenderer : null;
+                    var go = mr != null ? mr.gameObject : null;
+                    var mats = __instance != null ? __instance.m_currentMaterials : null;
+                    int dead = 0, all = 0;
+                    if (mats != null) foreach (var mm in mats) { all++; if (mm == null) dead++; }
+
+                    var root = go != null ? go.transform.root : null;
+                    MelonLogger.Msg($"[OpenWorld] sort order failed on {(go == null ? "-" : go.name)} under {(root == null ? "-" : root.name)}, " +
+                                    $"active {(go != null && go.activeInHierarchy)}, materials gone {dead}/{all}, centre {_centerId}, mode {_mode}: {__exception.Message.Split((char)10)[0]}");
+                }
+                catch { }
+            }
+            __result = __0;
+            return null;
+        }
+
         private static readonly Dictionary<IntPtr, string> ClassNames = new Dictionary<IntPtr, string>();
         private static readonly Dictionary<IntPtr, bool> ExtraRootOf = new Dictionary<IntPtr, bool>();
         private static int _extraRootRing = -1;
