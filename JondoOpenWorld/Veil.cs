@@ -65,6 +65,9 @@ namespace JondoOpenWorld
                 for (int gy = y0; gy <= y1; gy++)
                 {
                     if (drawn.Contains((gx, gy))) continue;
+                    // Only where the world has no map: a square whose map is still loading (walking on through Astrub)
+                    // is the world going on, not a sea.
+                    if (!WorldHole(main.r.dfkf, (gx, gy))) continue;
                     float bl = drawn.Contains((gx - 1, gy)) ? _veilBand : 0f, br = drawn.Contains((gx + 1, gy)) ? _veilBand : 0f;
                     float bb = drawn.Contains((gx, gy - 1)) ? _veilBand : 0f, bt = drawn.Contains((gx, gy + 1)) ? _veilBand : 0f;
                     float cx0 = home.xMin + gx * W, cy0 = home.yMin + gy * H, cx1 = cx0 + W, cy1 = cy0 + H;
@@ -141,6 +144,36 @@ namespace JondoOpenWorld
 
         private static int _veilLayer;
 
+        private static readonly Dictionary<(long, int, int), bool> Holes = new Dictionary<(long, int, int), bool>();
+
+        /// <summary>Whether no outdoor map of the centre's world map stands at the square <paramref name="c"/> squares
+        /// from it (x east, y north): an island's sea, not a map still to load.</summary>
+        private static bool WorldHole(long centre, (int x, int y) c)
+        {
+            if (Holes.TryGetValue((centre, c.x, c.y), out bool hole)) return hole;
+            hole = false;
+            try
+            {
+                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                var at = infos.GetMapInformationById(centre);
+                if (at != null)
+                {
+                    var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(at.posX + c.x, at.posY - c.y);
+                    hole = true;
+                    if (coords?.mapIds != null)
+                        foreach (long id in coords.mapIds)
+                        {
+                            var info = infos.GetMapInformationById(id);
+                            if (info != null && info.worldMap == at.worldMap && IsOutdoor(id) && !IsInstanceMap(id)) { hole = false; break; }
+                        }
+                }
+            }
+            catch { hole = false; }
+            if (Holes.Count > 2000) Holes.Clear();
+            Holes[(centre, c.x, c.y)] = hole;
+            return hole;
+        }
+
         /// <summary>A copy of the map's ground material drawing plain vertex colour, outside the clip.</summary>
         private static bool VeilMaterial(MapRenderer main)
         {
@@ -171,8 +204,10 @@ namespace JondoOpenWorld
             if (_voidCandidateMap == main.dfkf && Alive(_voidTexture)) c = DominantRim(_voidTexture, _voidU0, _voidDu, _voidDv);
             if (!c.HasValue)
             {
-                // No picture: the camera's own clear colour, as the client set it.
-                if (_veilColour.a > 0f) return true;        // the last map's, until this one has a picture
+                // No picture: the camera's own clear colour, as the client set it. The last map's colour stays until
+                // this one has a picture only while that map is still drawn (a step along the shore); after a jump
+                // elsewhere it was another island's sea.
+                if (_veilColour.a > 0f && ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) return true;
                 c = _mainBackground;
                 if (c.Value.r + c.Value.g + c.Value.b < 0.06f) return false;
             }
