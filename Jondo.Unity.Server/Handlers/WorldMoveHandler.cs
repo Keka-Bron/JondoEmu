@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
@@ -72,7 +73,13 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
             var map = session.Map;
-            var cells = Remember(session, request);
+            var cells = Remember(session, request, out bool blocked);
+            if (blocked)
+            {
+                var (x, y) = MapGeometry.CellToPoint(session.State.CellId);
+                await session.SendAsync(new MapMovementRefusedEvent(x, y));
+                return;
+            }
             if (cells.Count == 0) return;
 
             await map.SendAsync(new GameMapMovementEvent(cells, session.CharacterId, request.Cautious));
@@ -96,8 +103,9 @@ namespace Jondo.Unity.Server.Handlers
         /// until this was recorded the character was still officially standing wherever it logged
         /// in.
         /// </summary>
-        private static List<int> Remember(GameSession session, MapMovementRequest request)
+        private static List<int> Remember(GameSession session, MapMovementRequest request, out bool blocked)
         {
+            blocked = false;
             var state = session.State;
             var steps = request.KeyCells;
             if (steps.Count == 0) return new();
@@ -113,6 +121,14 @@ namespace Jondo.Unity.Server.Handlers
 
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
+
+            if (cells.Skip(cells[0] == state.CellId ? 1 : 0)
+                .Any(cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
+            {
+                blocked = true;
+                Console.WriteLine($"[Move] {state.CharacterName} attempted to cross a closed interactive obstacle on {state.MapId}.");
+                return new();
+            }
 
             long last = steps[steps.Count - 1];
             int cell = (int)(last & 0xFFF);
@@ -170,7 +186,9 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             int cell = request.CellId;
             var state = session.State;
-            if (cell < 0 || !MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))
+            if (cell < 0 || InteractiveTriggers.IsBlocked(state.MapId, cell) ||
+                (!InteractiveTriggers.IsOpened(state.MapId, cell) &&
+                 (!MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))))
                 return;
             state.CellId = cell;
             state.PendingMovementMapId = 0;
@@ -203,6 +221,11 @@ namespace Jondo.Unity.Server.Handlers
             // goes on exactly to the usual jqk.
             if (!TryTakeCompletedMovement(session.State, out long mapId, out int cellId) || stream == null)
                 return;
+            if (InteractiveTriggers.IsBlocked(mapId, cellId))
+            {
+                Console.WriteLine($"[Move] Passage on {mapId}:{cellId} is blocked by a closed interactive.");
+                return;
+            }
             // A quest that only asked to take a few steps here (the tutorial's first objective).
             await Managers.Quests.OnWalkedAsync(session, mapId, cellId);
             // A plate of a gate that wants characters on all its plates at once.

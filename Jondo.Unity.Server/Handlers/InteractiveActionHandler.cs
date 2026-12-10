@@ -140,6 +140,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            if (resolved && action.Kind == InteractiveActionKind.MapTrigger)
+            {
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, action.SkillId));
+                await InteractiveTriggers.ActivateAsync(mapId, elementId);
+                await session.SendAsync(InteractiveUseMessages.Ended(elementId));
+                return;
+            }
+
             // Something that only speaks (InteractiveMessages): a tombstone's epitaph, a statue, the
             // hourglass that sends you back out. After the quests, which take the element first when
             // it is one of their objectives; as the official server does it: in use, then the message.

@@ -95,6 +95,13 @@ internal static class MapInteractiveMessages
             Add(altar, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
         }
         else if (altar != 0 && AlmanaxOfferingHandler.MayPray()) Add(altar, QuestBinding.DefaultSkill, QuestBinding.DefaultType);
+        foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+        {
+            var element = Interactives.ByElementId(mapId, target.Element);
+            if (element.Id == 0) continue;
+            states.RemoveAll(s => s.ElementId == target.Element);
+            states.Add(Placement(element, state));
+        }
         return (elements.ToArray(), states.ToArray());
     }
 

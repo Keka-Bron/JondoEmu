@@ -31,6 +31,7 @@ namespace Jondo.Unity.Server.Managers
             Handlers.NpcBarterHandler.Forget();
             Managers.MapStagings.Forget();
             Managers.PlateGates.Forget();
+            Managers.InteractiveTriggers.Forget();
             Managers.DimensionDungeons.Forget();
             Managers.ClosedBorders.Forget();
             Managers.MeasuredArrivals.Forget();
