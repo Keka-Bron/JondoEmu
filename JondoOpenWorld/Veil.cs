@@ -38,10 +38,7 @@ namespace JondoOpenWorld
         {
             if (!_veil || _mode == 0 || _indoor || maps.Count < 2) { ClearVeils(); _veilSignature = null; VeilNote = "off"; return; }
             var main = maps[0];
-            VeilStep("colour");
-            if (!VeilColour(main.r)) { ClearVeils(); _veilSignature = null; VeilNote = "no colour"; return; }
-            VeilStep("material");
-            if (!VeilMaterial(main.r)) { ClearVeils(); _veilSignature = null; VeilNote = "no material"; return; }
+            _veilMaps = maps;
             var home = OwnRect(main.origin);
             const float W = 1204f, H = 860f;
             var drawn = new HashSet<(int, int)>();
@@ -50,8 +47,30 @@ namespace JondoOpenWorld
                 var b = OwnRect(m.origin);
                 drawn.Add(((int)Math.Round((b.xMin - home.xMin) / W), (int)Math.Round((b.yMin - home.yMin) / H)));
             }
+            // The holes next to the drawn maps, and the strips of drawn map along them (what the hole fades from).
+            var strips = new List<Box>();
+            bool anyHole = false;
+            {
+                int hx0 = drawn.Min(c => c.Item1) - 1, hx1 = drawn.Max(c => c.Item1) + 1, hy0 = drawn.Min(c => c.Item2) - 1, hy1 = drawn.Max(c => c.Item2) + 1;
+                for (int gx = hx0; gx <= hx1; gx++)
+                    for (int gy = hy0; gy <= hy1; gy++)
+                    {
+                        if (drawn.Contains((gx, gy)) || !WorldHole(main.r.dfkf, (gx, gy))) continue;
+                        anyHole = true;
+                        float cx0 = home.xMin + gx * W, cy0 = home.yMin + gy * H, cx1 = cx0 + W, cy1 = cy0 + H;
+                        if (drawn.Contains((gx - 1, gy))) strips.Add(new Box(cx0 - ScreenStripFar, cy0, cx0 - ScreenStripNear, cy1));
+                        if (drawn.Contains((gx + 1, gy))) strips.Add(new Box(cx1 + ScreenStripNear, cy0, cx1 + ScreenStripFar, cy1));
+                        if (drawn.Contains((gx, gy - 1))) strips.Add(new Box(cx0, cy0 - ScreenStripFar, cx1, cy0 - ScreenStripNear));
+                        if (drawn.Contains((gx, gy + 1))) strips.Add(new Box(cx0, cy1 + ScreenStripNear, cx1, cy1 + ScreenStripFar));
+                    }
+            }
+            if (!anyHole) { ClearVeils(); _veilSignature = null; VeilNote = "no holes"; return; }
+            VeilStep("colour");
+            if (!VeilColour(main.r, strips)) { ClearVeils(); _veilSignature = null; VeilNote = _screenStage != 0 ? "reading the screen" : "no colour"; return; }
+            VeilStep("material");
+            if (!VeilMaterial(main.r)) { ClearVeils(); _veilSignature = null; VeilNote = "no material"; return; }
             // A cull cut short runs again the next frames with the same maps: the veils it made stand.
-            string sig = $"{main.r.dfkf}|{string.Join(";", drawn.OrderBy(c => c.Item1).ThenBy(c => c.Item2))}|{_veilColour}|{_veilBand}|{_veilOrder}";
+            string sig = $"{main.r.dfkf}|{string.Join(";", drawn.OrderBy(c => c.Item1).ThenBy(c => c.Item2))}|{_veilColour}|{_veilColourPlain}|{_veilBand}|{_veilOrder}";
             if (sig == _veilSignature && Veils.Count > 0 && Veils.All(v => Alive(v.Go))) return;
             VeilStep("clear");
             ClearVeils();
@@ -104,7 +123,7 @@ namespace JondoOpenWorld
                     VeilStep("renderer");
                     var rend = go.AddComponent<MeshRenderer>();
                     rend.shadowCastingMode = ShadowCastingMode.Off; rend.receiveShadows = false;
-                    rend.sharedMaterial = _veilMat;
+                    rend.sharedMaterial = _veilColourPlain && Alive(_veilPlainMat) ? _veilPlainMat : _veilMat;
                     rend.sortingLayerID = _veilLayer;
                     rend.sortingOrder = _veilOrder;
                     go.transform.position = new Vector3(centre.x, centre.y, 0f);
@@ -114,7 +133,7 @@ namespace JondoOpenWorld
                     made++;
                 }
             VeilStep("done");
-            VeilNote = $"{made} veils, colour {_veilColour}, band {_veilBand}, order {_veilOrder}";
+            VeilNote = $"{made} veils, colour {_veilColour}, band {_veilBand}, order {_veilOrder}, {(_veilColourPlain ? "as shown" : "the map's picture")}";
         }
 
         /// <summary>Every frame: the veils follow the maps (a step recentres every drawn map).</summary>
@@ -143,6 +162,132 @@ namespace JondoOpenWorld
         }
 
         private static int _veilLayer;
+        internal static bool _veilScreen = true;
+        internal static bool _veilPlain = true;
+
+        private static Shader PlainSpriteShader()
+        {
+            if (!_veilPlain) return null;
+            var sh = Shader.Find("Sprites/Default");
+            if (sh != null) return sh;
+            foreach (var sr in UnityEngine.Object.FindObjectsOfType<SpriteRenderer>(true))
+            {
+                var m = sr.sharedMaterial;
+                if (m != null && m.shader != null && m.shader.name == "Sprites/Default") return m.shader;
+            }
+            return null;
+        }
+        private const float ScreenStripNear = 24f, ScreenStripFar = 260f;
+
+        // The colour of what the drawn maps show next to a hole, read back from the screen (no picture, a black
+        // clear colour): asked for once per map, it comes some frames later and the veils are made then.
+        private static bool _veilColourPlain;           // the colour is as shown on screen: the plain material draws it
+        private static Material _veilPlainMat;
+        private static readonly Dictionary<long, Color> ScreenColours = new Dictionary<long, Color>();
+        private static List<(MapRenderer r, Vector3 origin, bool centre)> _veilMaps;
+        private static long _screenFor; private static int _screenStage, _screenFrame;
+        private static RenderTexture _screenBig, _screenSmall;
+        private static AsyncGPUReadbackRequest _screenReq;
+        private static Vector2 _screenCam; private static float _screenHalfW, _screenHalfH;
+        private static List<Box> _screenStrips;
+        internal static bool _screenFlip = false;       // the read starts at the bottom row, as Unity textures do
+        public static string ScreenNote = "none";
+
+        private static void AskScreenColour(MapRenderer main, List<Box> strips)
+        {
+            if (_screenStage != 0 || strips.Count == 0) return;
+            var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic && c.isActiveAndEnabled);
+            if (cam == null) return;
+            try
+            {
+                _screenBig = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
+                ScreenCapture.CaptureScreenshotIntoRenderTexture(_screenBig);
+            }
+            catch (Exception ex) { ScreenNote = "capture: " + ex.Message; if (_screenBig != null) RenderTexture.ReleaseTemporary(_screenBig); _screenBig = null; return; }
+            var p = cam.transform.position;
+            _screenCam = new Vector2(p.x, p.y); _screenHalfH = cam.orthographicSize; _screenHalfW = cam.orthographicSize * cam.aspect;
+            _screenFor = main.dfkf; _screenStrips = strips; _screenStage = 1; _screenFrame = _frame;
+            VeilStep($"screen asked for {main.dfkf}, {strips.Count} strips");
+        }
+
+        private static void ScreenColourTick()
+        {
+            if (_screenStage == 0) return;
+            if (_screenStage == 1)
+            {
+                if (_frame == _screenFrame) return;          // the capture is made at the end of its frame
+                try
+                {
+                    _screenSmall = RenderTexture.GetTemporary(Math.Max(8, Screen.width / 8), Math.Max(8, Screen.height / 8), 0, RenderTextureFormat.ARGB32);
+                    Graphics.Blit(_screenBig, _screenSmall);
+                    _screenReq = AsyncGPUReadback.Request(_screenSmall, 0, TextureFormat.RGBA32);
+                    _screenStage = 2;
+                }
+                catch (Exception ex) { ScreenNote = "blit: " + ex.Message; EndScreen(); }
+                finally { if (_screenBig != null) { RenderTexture.ReleaseTemporary(_screenBig); _screenBig = null; } }
+                return;
+            }
+            if (!_screenReq.done && _frame - _screenFrame < 300) return;
+            Color? found = null;
+            try
+            {
+                if (_screenReq.done && !_screenReq.hasError)
+                {
+                    int w = _screenSmall.width, h = _screenSmall.height;
+                    var data = _screenReq.GetData<byte>(0);
+                    IntPtr buf; unsafe { buf = (IntPtr)data.m_Buffer; }
+                    if (buf != IntPtr.Zero && data.m_Length >= w * h * 4)
+                    {
+                        var groups = new Dictionary<int, (float r, float g, float b, int n)>();
+                        int seen = 0;
+                        unsafe
+                        {
+                            byte* px = (byte*)buf;
+                            foreach (var st in _screenStrips)
+                            {
+                                int x0 = (int)((st.xMin - _screenCam.x + _screenHalfW) / (2 * _screenHalfW) * w), x1 = (int)((st.xMax - _screenCam.x + _screenHalfW) / (2 * _screenHalfW) * w);
+                                int y0 = (int)((st.yMin - _screenCam.y + _screenHalfH) / (2 * _screenHalfH) * h), y1 = (int)((st.yMax - _screenCam.y + _screenHalfH) / (2 * _screenHalfH) * h);
+                                for (int y = Math.Max(0, y0); y < Math.Min(h, y1); y++)
+                                    for (int x = Math.Max(0, x0); x < Math.Min(w, x1); x++)
+                                    {
+                                        int row = _screenFlip ? h - 1 - y : y;
+                                        byte* q = px + (row * w + x) * 4;
+                                        float r = q[0] / 255f, g = q[1] / 255f, b = q[2] / 255f;
+                                        if (r + g + b < 0.06f) continue;      // the hole itself, where a strip reaches it
+                                        int key = (int)(r * 7.99f) * 64 + (int)(g * 7.99f) * 8 + (int)(b * 7.99f);
+                                        groups.TryGetValue(key, out var gs);
+                                        groups[key] = (gs.r + r, gs.g + g, gs.b + b, gs.n + 1);
+                                        seen++;
+                                    }
+                            }
+                        }
+                        if (groups.Count > 0)
+                        {
+                            var best = groups.Values.OrderByDescending(v => v.n).First();
+                            found = new Color(best.r / best.n, best.g / best.n, best.b / best.n, 1f);
+                        }
+                        ScreenNote = $"{_screenFor}: {seen} pixels, {(found.HasValue ? found.Value.ToString() : "none")}";
+                    }
+                    else ScreenNote = "empty read";
+                }
+                else ScreenNote = _screenReq.hasError ? "read failed" : "read late";
+            }
+            catch (Exception ex) { ScreenNote = "read: " + ex.Message; }
+            VeilStep("screen " + ScreenNote);
+            if (found.HasValue) { if (ScreenColours.Count > 200) ScreenColours.Clear(); ScreenColours[_screenFor] = found.Value; }
+            else ScreenColours[_screenFor] = Color.clear;    // asked once: the hole stays as it is
+            EndScreen();
+            var main = Main();
+            if (_veilMaps != null && main != null && main.dfkf == _screenFor && _veilMaps.Count > 0 && Alive(_veilMaps[0].r) && _veilMaps[0].r.Pointer == main.Pointer)
+                try { _veilSignature = null; VeilCullEnd(_veilMaps); } catch (Exception ex) { VeilNote = "failed: " + ex.Message; }
+        }
+
+        private static void EndScreen()
+        {
+            _screenStage = 0;
+            if (_screenSmall != null) { RenderTexture.ReleaseTemporary(_screenSmall); _screenSmall = null; }
+            if (_screenBig != null) { RenderTexture.ReleaseTemporary(_screenBig); _screenBig = null; }
+        }
 
         private static readonly Dictionary<(long, int, int), bool> Holes = new Dictionary<(long, int, int), bool>();
 
@@ -177,7 +322,8 @@ namespace JondoOpenWorld
         /// <summary>A copy of the map's ground material drawing plain vertex colour, outside the clip.</summary>
         private static bool VeilMaterial(MapRenderer main)
         {
-            if (Alive(_veilMat)) return true;
+            if (Alive(_veilMat) && (!_veilColourPlain || Alive(_veilPlainMat))) return true;
+            if (Alive(_veilMat)) UnityEngine.Object.Destroy(_veilMat);
             MeshRenderer src = null;
             foreach (var b in Backdrops) if (Alive(b.Rend) && Alive(b.Rend.sharedMaterial)) { src = b.Rend; break; }
             if (src == null && main.dfkh != null)
@@ -188,19 +334,26 @@ namespace JondoOpenWorld
             if (m == null) return false;
             VeilStep($"material from {src.gameObject.name}, shader {(m.shader != null ? m.shader.name : "-")}");
             if (_veilTex == null) { _veilTex = new Texture2D(4, 4); var w = new Color[16]; for (int i = 0; i < 16; i++) w[i] = Color.white; _veilTex.SetPixels(w); _veilTex.Apply(); }
+            // The map's picture colour goes through the ground's own shader, which shows it as the map's pictures are
+            // shown. A colour read as shown (the clear colour, the screen) goes through a plain sprite shader: the
+            // ground's brightens its vertex colour (0.40 showed at 0.80).
             _veilMat = new Material(m) { name = "OpenWorld veil" };
             _veilMat.mainTexture = _veilTex;
             if (StencilTouched.TryGetValue(m.Pointer, out var was)) RestoreStencil(was, _veilMat);
             else if (_veilMat.HasProperty("_StencilComp")) _veilMat.SetFloat("_StencilComp", 8f);
+            var plain = PlainSpriteShader();
+            if (plain != null) { _veilPlainMat = new Material(plain) { name = "OpenWorld veil (as shown)" }; _veilPlainMat.mainTexture = _veilTex; _veilPlainMat.renderQueue = m.renderQueue; }
             _veilLayer = src.sortingLayerID;
             return true;
         }
 
-        /// <summary>The colour of the current map's picture where the void meets it: its rim's dominant colour.</summary>
-        private static bool VeilColour(MapRenderer main)
+        /// <summary>The colour of the current map's picture where the void meets it: its rim's dominant colour; without
+        /// a picture the clear colour the map set, or, when that is black, what the drawn maps show along the hole.</summary>
+        private static bool VeilColour(MapRenderer main, List<Box> strips)
         {
             if (_veilColourFor == main.dfkf && _veilColour.a > 0f && _veilColourTex == (_voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer)) return true;
             Color? c = null;
+            bool plain = false;
             if (_voidCandidateMap == main.dfkf && Alive(_voidTexture)) c = DominantRim(_voidTexture, _voidU0, _voidDu, _voidDv);
             if (!c.HasValue)
             {
@@ -208,12 +361,22 @@ namespace JondoOpenWorld
                 // this one has a picture only while that map is still drawn (a step along the shore); after a jump
                 // elsewhere it was another island's sea.
                 if (_veilColour.a > 0f && ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) return true;
-                c = _mainBackground;
-                if (c.Value.r + c.Value.g + c.Value.b < 0.06f) return false;
+                c = _mainBackground; plain = true;
+                // A black clear colour (Sidimote's dead lands) never shows on the client's one-map screen: the hole
+                // takes what the drawn maps show along it, read back from the screen once.
+                if (c.Value.r + c.Value.g + c.Value.b < 0.06f)
+                {
+                    c = null;
+                    if (_veilScreen)
+                    {
+                        if (ScreenColours.TryGetValue(main.dfkf, out var seen)) { if (seen.a > 0f) c = seen; }
+                        else AskScreenColour(main, strips);
+                    }
+                }
+                if (!c.HasValue) return false;
             }
-            _veilColour = c.Value; _veilColour.a = 1f;
+            _veilColour = c.Value; _veilColour.a = 1f; _veilColourPlain = plain;
             _veilColourFor = main.dfkf; _veilColourTex = _voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer;
-            if (Alive(_veilMat)) foreach (var v in Veils) if (Alive(v.Mesh)) { var cs = (Color[])v.Mesh.colors; for (int i = 0; i < cs.Length; i++) { float a = cs[i].a; cs[i] = _veilColour; cs[i].a = a; } v.Mesh.colors = cs; }
             return true;
         }
 

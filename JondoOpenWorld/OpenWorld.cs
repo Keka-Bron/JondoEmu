@@ -234,7 +234,7 @@ namespace JondoOpenWorld
             ActorTick(); Spend("late.actors", t0);
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); Spend("late.order", t1);
-            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); Spend("late.backdrops", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
@@ -1347,13 +1347,15 @@ namespace JondoOpenWorld
                     ParticleReport(sb);
                     break;
                 case "veil":
-                    // veil [0|1] [band] [order] [trace]: the veils over the empty squares around the drawn maps (Veil.cs)
+                    // veil [0|1] [band] [order] [trace] [screen 0|1] [flip 0|1]: the veils over the empty squares around the drawn maps (Veil.cs)
                     if (a.Length > 1) _veil = a[1] != "0";
                     if (a.Length > 2) _veilBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _veilOrder = int.Parse(a[3]);
                     if (a.Length > 4) _veilTrace = a[4] != "0";
+                    if (a.Length > 5) { _veilScreen = a[5] != "0"; ScreenColours.Clear(); }
+                    if (a.Length > 6) { _screenFlip = a[6] != "0"; ScreenColours.Clear(); }
                     if (a.Length > 1) { _veilColourFor = 0; _veilSignature = null; _culledSignature = int.MinValue; if (!_veil) ClearVeils(); }
-                    sb.AppendLine($"veil {_veil}: {VeilNote}");
+                    sb.AppendLine($"veil {_veil}: {VeilNote}; screen {ScreenNote}");
                     break;
                 case "tweens":
                     _tweenFrames = a.Length > 1 ? int.Parse(a[1]) : 600; TweensSeen.Clear();
