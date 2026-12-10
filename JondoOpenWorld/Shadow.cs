@@ -707,6 +707,7 @@ namespace JondoOpenWorld
                 made.transform.SetParent(mine[0], false);
                 return made.transform;
             }
+            var adopted = new List<Transform>();
             foreach (var t in SceneRoots())
             {
                 if (t.name != name || mine.Any(m => m.Pointer == t.Pointer)) continue;
@@ -718,11 +719,14 @@ namespace JondoOpenWorld
                     if (!home.gameObject.activeSelf) home.gameObject.SetActive(true);
                     for (int k = c.childCount - 1; k >= 0; k--)
                     {
-                        c.GetChild(k).SetParent(home, true);
+                        var child = c.GetChild(k);
+                        child.SetParent(home, true);
+                        adopted.Add(child);
                         ObjectsAdopted++;
                     }
                 }
             }
+            NoteAdopted(old, adopted);
         }
 
         internal static string ShadowStats() =>

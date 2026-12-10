@@ -389,6 +389,7 @@ namespace JondoOpenWorld
         internal static void Tall(string[] a, StringBuilder sb)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
+            _tallNotesWanted = true;
             if (a.Length > 1) SetCropTall(a[1] == "1");
             if (a.Length > 2) _tallRise = float.Parse(a[2], inv);
             if (a.Length > 3) _fadeBelow = float.Parse(a[3], inv);

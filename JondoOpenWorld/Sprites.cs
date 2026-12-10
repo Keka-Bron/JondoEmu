@@ -47,6 +47,27 @@ namespace JondoOpenWorld
             SpritesNoted += list.Count;
         }
 
+        /// <summary>The client's own elements the shadow took over (AdoptObjects): their sprites, before the client lets them go.</summary>
+        private static void NoteAdopted(long mapId, List<Transform> adopted)
+        {
+            if (!_keepSprites || adopted.Count == 0) return;
+            if (!SpritesOf.TryGetValue(mapId, out var list)) SpritesOf[mapId] = list = new List<SpriteNote>();
+            list.RemoveAll(n => !Alive(n.Rend));
+            foreach (var t in adopted)
+            {
+                if (t == null) continue;
+                foreach (var rend in t.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var m = rend.sharedMaterial;
+                    if (m == null) continue;
+                    var texs = m.GetTexturePropertyNameIDs().Select(p => (p, m.GetTexture(p))).Where(x => x.Item2 != null).ToArray();
+                    if (texs.Length == 0) continue;
+                    list.Add(new SpriteNote { Rend = rend, Texs = texs });
+                    SpritesNoted++;
+                }
+            }
+        }
+
         private static void SpritesTick()
         {
             if (!_keepSprites || SpritesOf.Count == 0) return;

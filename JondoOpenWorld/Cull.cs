@@ -191,6 +191,71 @@ namespace JondoOpenWorld
         private static bool SameBox((float x0, float y0, float x1, float y1) a, (float x0, float y0, float x1, float y1) b) =>
             Math.Abs(a.x0 - b.x0) <= 8f && Math.Abs(a.x1 - b.x1) <= 8f && Math.Abs(a.y1 - b.y1) <= 8f;
 
+        /// <summary>
+        /// Boxes of many maps by their left edge, 16 units a bucket: a box the same as another (SameBox: left edges
+        /// within 8) is in one of two buckets. The rules asked "does another map draw this very piece" of every
+        /// standing piece against every other map's pieces (O(n^2), the 4-8 ms passes).
+        /// </summary>
+        private sealed class BoxIndex
+        {
+            private readonly Dictionary<int, List<(int map, (float x0, float y0, float x1, float y1) b)>> _by =
+                new Dictionary<int, List<(int, (float, float, float, float))>>();
+            private static int Key(float x) => (int)Math.Floor(x / 16f);
+            public void Add(int map, (float x0, float y0, float x1, float y1) b)
+            {
+                int k = Key(b.x0);
+                if (!_by.TryGetValue(k, out var l)) _by[k] = l = new List<(int, (float, float, float, float))>();
+                l.Add((map, b));
+            }
+            /// <summary>A box of the given map the same as b.</summary>
+            public bool Any(int map, (float x0, float y0, float x1, float y1) b)
+            {
+                for (int k = Key(b.x0 - 8f), k1 = Key(b.x0 + 8f); k <= k1; k++)
+                    if (_by.TryGetValue(k, out var l))
+                        foreach (var (m, s) in l) if (m == map && SameBox(s, b)) return true;
+                return false;
+            }
+            /// <summary>A box of another map the same as b (and within that map's rectangle, when given).</summary>
+            public bool AnyOther(int map, (float x0, float y0, float x1, float y1) b, List<Box> rects)
+            {
+                for (int k = Key(b.x0 - 8f), k1 = Key(b.x0 + 8f); k <= k1; k++)
+                    if (_by.TryGetValue(k, out var l))
+                        foreach (var (m, s) in l)
+                            if (m != map && SameBox(s, b) && (rects == null || rects[m].Overlaps(new Box(b.x0, b.y0, b.x1, b.y1)))) return true;
+                return false;
+            }
+        }
+        private static BoxIndex SketchIndex(List<List<(float x0, float y0, float x1, float y1)>> sketches)
+        {
+            var x = new BoxIndex();
+            for (int i = 0; i < sketches.Count; i++) foreach (var b in sketches[i]) x.Add(i, b);
+            return x;
+        }
+        private static BoxIndex StandingIndex(List<LayerPieces> standing)
+        {
+            var x = new BoxIndex();
+            foreach (var o in standing) foreach (var b in o.Groups.Values) x.Add(o.Map, b);
+            return x;
+        }
+        private static BoxIndex GroundIndex(List<LayerPieces> layers)
+        {
+            var x = new BoxIndex();
+            foreach (var o in layers) if (o.Background) foreach (var b in o.Groups.Values) x.Add(o.Map, b);
+            return x;
+        }
+
+        /// <summary>What a cull read, kept for the pass that goes on with what it put off.</summary>
+        private sealed class CullRead
+        {
+            public int Ring; public IntPtr Main; public bool CentreOnly;
+            public List<(MapRenderer r, Vector3 origin, bool centre)> Maps; public List<Box> Rects; public List<LayerPieces> Layers;
+            public List<List<(float x0, float y0, float x1, float y1)>> Sketches; public List<List<(float x0, float x1)>> Below;
+            public bool[] FullGround; public BoxIndex Standing, Ground;
+        }
+        private static CullRead _lastRead;
+        public static int ReadsReused;
+        internal static bool _tallNotesWanted;
+
         private static Box OwnRect(Vector3 origin) =>
             new Box(origin.x - 602f, origin.y + GridCentreY - 430f, origin.x + 602f, origin.y + GridCentreY + 430f);
 
@@ -418,20 +483,42 @@ namespace JondoOpenWorld
             bool rerun = _cullAgain && _ringVersion == _layersRing;
             _layersRing = _ringVersion;
             _cullAgain = false;
+            int skipped = 0;
+            int feathered = 0, pieces = 0, margin = 0, light = 0, frames = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
+            long t0 = Clock();
+            List<(MapRenderer r, Vector3 origin, bool centre)> maps;
+            List<Box> rects;
+            List<LayerPieces> layers;
+            List<List<(float x0, float y0, float x1, float y1)>> sketches;
+            List<List<(float x0, float x1)>> below;
+            bool[] fullGround;
+            CullRead keep = null;
+            BoxIndex sketchIdx = null, standingIdx = null, groundIdx = null;
+            // A cull that goes on with the layers the last one put off reads nothing again: the maps, their pieces
+            // and boxes are as they were (same ring: nothing placed, dropped or moved since). Each continuation read
+            // every drawn map again (3-4 ms), and a cut cull came back three frames in a row.
+            var cached = _lastRead;
+            _lastRead = null;
+            bool reuse = rerun && sb == null && cached != null && cached.Ring == _ringVersion && cached.Main == main.Pointer && cached.CentreOnly == _cullCentreOnly;
+            if (reuse)
+            {
+                maps = cached.Maps; rects = cached.Rects; layers = cached.Layers; sketches = cached.Sketches; below = cached.Below; fullGround = cached.FullGround;
+                keep = cached;
+                ReadsReused++;
+            }
+            else
+            {
             long tg = Clock();
             GateCullStart();
             Spend("cull.gate", tg);
             TallNotes.Clear();
-            var maps = new List<(MapRenderer r, Vector3 origin, bool centre)> { (main, main.gameObject.transform.position, true) };
+            maps = new List<(MapRenderer r, Vector3 origin, bool centre)> { (main, main.gameObject.transform.position, true) };
             foreach (var (mapId, r) in ByMap)
                 if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf) maps.Add((r, Wanted[mapId], false));
-            var rects = maps.Select(m => OwnRect(m.origin)).ToList();
-            int skipped = 0;
-            int feathered = 0, pieces = 0, margin = 0, light = 0, frames = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
+            rects = maps.Select(m => OwnRect(m.origin)).ToList();
             // First every layer's pieces, then the rules: a tall piece is measured against the map above.
-            long t0 = Clock();
-            var layers = new List<LayerPieces>();
-            var sketches = maps.Select(_ => new List<(float x0, float y0, float x1, float y1)>()).ToList();
+            layers = new List<LayerPieces>();
+            sketches = maps.Select(_ => new List<(float x0, float y0, float x1, float y1)>()).ToList();
             for (int i = 0; i < maps.Count; i++)
             {
                 var root = maps[i].r.dfkh;
@@ -496,7 +583,7 @@ namespace JondoOpenWorld
             // Otherwise the map above was painted without it: the piece ends at its own map's edge, and over its
             // stretch the map above keeps its own sketches, from the edge up (Crop). Each side shows the game's
             // own picture and the two fade into each other at the edge.
-            var below = maps.Select(_ => new List<(float x0, float x1)>()).ToList();     // per map, the stretches cut under it
+            below = maps.Select(_ => new List<(float x0, float x1)>()).ToList();     // per map, the stretches cut under it
             long tTall = Clock();
             if (_cropTall)
                 foreach (var l in layers)
@@ -516,24 +603,22 @@ namespace JondoOpenWorld
                         for (int j = 0; j < rects.Count && up < 0; j++)
                             if (j != i && rects[j].Contains((b.x0 + b.x1) / 2, line + 10f)) up = j;
                         if (up < 0) continue;
-                        bool drawn = sketches[up].Any(s => SameBox(s, b));
+                        bool drawn = (sketchIdx ??= SketchIndex(sketches)).Any(up, b);
                         if (!drawn)
                         {
                             l.Cuts[c] = _fadeTall ? WholeCut : line;
                             if (!_fadeTall) below[up].Add((b.x0, b.x1));
                         }
                         var o = maps[i].origin;
-                        TallNotes.Add($"map {maps[i].r.dfkf} x {b.x0 - o.x:0}..{b.x1 - o.x:0} rises {rise:0} {(drawn ? "whole" : _fadeTall ? "fades behind" : "cut")}");
+                        if (_trace || _tallNotesWanted) TallNotes.Add($"map {maps[i].r.dfkf} x {b.x0 - o.x:0}..{b.x1 - o.x:0} rises {rise:0} {(drawn ? "whole" : _fadeTall ? "fades behind" : "cut")}");
                     }
                 }
             Spend("cull.tall", tTall);
-            var standing = layers.Where(l => l.Sortable).ToList();
             // Which maps paint their whole rectangle with ground of their own: only towards those may a
             // neighbour's ground be cut back, or the cut leaves holes where the margin was the only ground.
             // A ground sheet counts only if it is painted all over and solid (a city's ground of isometric tiles
             // ends in a zigzag at the edge and leaves the rest to the next map's margin).
-            var fullGround = new bool[maps.Count];
-            var featherDone = new bool[maps.Count];       // one backdrop per map
+            fullGround = new bool[maps.Count];
             foreach (var l in layers)
                 if (l.Background && !fullGround[l.Map])
                 {
@@ -553,6 +638,12 @@ namespace JondoOpenWorld
                         if (cover >= 0.97f && solid >= 0.9f) { fullGround[l.Map] = true; break; }
                     }
                 }
+            if (putOff == 0)
+                keep = new CullRead { Ring = _ringVersion, Main = main.Pointer, CentreOnly = _cullCentreOnly, Maps = maps, Rects = rects,
+                                      Layers = layers, Sketches = sketches, Below = below, FullGround = fullGround };
+            }
+            var standing = layers.Where(l => l.Sortable).ToList();
+            var featherDone = new bool[maps.Count];       // one backdrop per map
             foreach (var l in layers)
             {
                 int i = l.Map;
@@ -617,7 +708,7 @@ namespace JondoOpenWorld
                         float wide = b.x1 - b.x0;
                         if (sortable && b.y0 < rects[i].yMin && b.y1 > rects[i].yMin + 20f &&
                             below[i].Any(st => Math.Min(b.x1, st.x1) - Math.Max(b.x0, st.x0) >= 0.5f * wide) &&
-                            !standing.Any(o => o.Map != i && o.Groups.Values.Any(g => SameBox(g, b))))
+                            !(keep?.Standing ?? (standingIdx ??= StandingIndex(standing))).AnyOther(i, b, null))
                             cuts.Add((c, rects[i].yMin, true));
                         else { hide.Add(c); margin++; }
                         continue;
@@ -720,9 +811,7 @@ namespace JondoOpenWorld
                         Math.Max(gb.x1 - gb.x0, gb.y1 - gb.y0) < _overlayFeatherSize || !ReachesOther(gb, rects, i)) return false;
                     // The next map paints the same piece on its side (a house both maps draw, painted to match): cut
                     // at the edge, the two halves meet. Faded, it showed as a ghost of the house.
-                    foreach (var other in layers)
-                        if (other.Map != i && other.Background && rects[other.Map].Overlaps(new Box(gb.x0, gb.y0, gb.x1, gb.y1)) &&
-                            other.Groups.Values.Any(o => SameBox(o, gb))) return false;
+                    if ((keep?.Ground ?? (groundIdx ??= GroundIndex(layers))).AnyOther(i, gb, rects)) return false;
                     if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
                     return FeatherOverlay(l, c, i, rects, Whole(), WholeUv(), p.Cols);
                 }
@@ -898,6 +987,11 @@ namespace JondoOpenWorld
             Spend("cull.veils", t0);
             if (sb != null) sb.AppendLine("stencil: " + _stencilNote);
             if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
+            if (putOff > 0 && keep != null && sb == null)
+            {
+                keep.Standing ??= standingIdx; keep.Ground ??= groundIdx;
+                _lastRead = keep;
+            }
             if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
