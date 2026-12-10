@@ -14397,7 +14397,7 @@
      "npc": 3582,
      "cell": 300,
      "orientation": 1,
-     "criterion": "Qa=1815",
+     "criterion": "Qa=1815&Qo>11875",
      "name": "Anne Cadiss",
      "kept": "quest [1815] sends the player to it on this map"
     }
@@ -14829,7 +14829,7 @@
      "npc": 3659,
      "cell": 356,
      "orientation": 1,
-     "criterion": "Qa=1818",
+     "criterion": "Qa=1818&Qo>11995&Qo<11997",
      "name": "Rafa Jeste",
      "kept": "quest [1818] sends the player to it on this map"
     }
@@ -15488,7 +15488,7 @@
      "npc": 3678,
      "cell": 300,
      "orientation": 1,
-     "criterion": "(Qf=1829)|(Qf=1831&PL>179)|Qa=1831|Qa=1832|Qf=1831|Qf=1832",
+     "criterion": "((Qf=1829)|(Qf=1831&PL>179)|Qa=1831|Qa=1832|Qf=1831|Qf=1832)|(Qa=1829&Qo>12078)",
      "name": "Mahandos Suk",
      "kept": "gives quest [1831, 1832] here; shown once it can be started (its start criterion), under way or done"
     }

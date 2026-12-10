@@ -99,7 +99,7 @@ namespace Jondo.Unity.Server.Network
                     spoke = true;
                     if (firstPayload == null) return;
 
-                    LogTraffic("C->S", firstPayload, firstPayload.Length);
+                    LogTraffic("C->S", firstPayload, firstPayload.Length, clientStream);
                     string firstPayloadStr = Encoding.UTF8.GetString(firstPayload);
 
                     if (firstPayloadStr.Contains(ConnectionProtocol.UriPrefix))
@@ -219,7 +219,7 @@ namespace Jondo.Unity.Server.Network
         private static readonly bool SeRegistraElTrafico =
             Environment.GetEnvironmentVariable("JONDO_SIN_REGISTRO_DE_TRAFICO") != "1";
 
-        public static void LogTraffic(string direction, byte[] data, int length)
+        public static void LogTraffic(string direction, byte[] data, int length, System.IO.Stream? stream = null)
         {
             if (!SeRegistraElTrafico) return;
 
@@ -232,7 +232,8 @@ namespace Jondo.Unity.Server.Network
             string hex = BitConverter.ToString(shown, 0, length);
             string str = Encoding.UTF8.GetString(shown, 0, length).Replace("\r", "\\r").Replace("\n", "\\n");
             LogFile.Traffic.Write(
-                $"[{DateTime.Now:HH:mm:ss.fff}] {direction} ({length} bytes)\nHex: {hex}\nStr: {str}\n" +
+                $"[{DateTime.Now:HH:mm:ss.fff}] {direction} ({length} bytes)" +
+                Diagnostics.TrafficSessionIdentity.For(stream) + $"\nHex: {hex}\nStr: {str}\n" +
                 "--------------------------------------------------\n");
         }
     }

@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Collections.Generic;
 using Microsoft.Data.Sqlite;
@@ -1023,6 +1023,7 @@ namespace Jondo.Unity.Server.Managers
         internal static bool Roams(long mapId, int monster)
             => monster != PunchingBag
                && !WantedPosters.Is(monster)
+               && !VictoryRespawnGates.Reserves(monster)
                && (monster != LaBete || mapId == LaBeteBasement);
 
         /// <summary>
@@ -1187,6 +1188,7 @@ namespace Jondo.Unity.Server.Managers
                         CellId = escrito.Cell,
                         Orientation = escrito.Orientation,
                         PlayerTurn = escrito.PlayerTurn,
+                        Modular = escrito.Modular,
                         Criterion = escrito.Criterion ?? "",
                         WinItems = escrito.WinItems ?? Array.Empty<int>(),
                     };

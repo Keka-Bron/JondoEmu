@@ -81,8 +81,9 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
         // marker; a fabricated zero on a known map breaks MapInfoUI initialization.
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
         public IReadOnlyList<MapObstacle> Obstacles(long mapId)
-            => PlateGates.On(mapId) is { } gate && PlateGates.IsOpen(mapId)
-                ? gate.Obstacles.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)).ToArray() : [];
+            => (PlateGates.On(mapId) is { } gate && PlateGates.IsOpen(mapId)
+                ? gate.Obstacles.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)) : Enumerable.Empty<MapObstacle>())
+                .Concat(LinkedPlateCircuits.Obstacles(mapId)).Concat(VictoryRespawnGates.Obstacles(mapId)).ToArray();
         public IReadOnlyList<House> Houses(long mapId) => MapHouseMessages.OnMap(mapId);
         public (InteractiveElement[] Elements, StatedElement[] States) Interactives(GameSession session)
             => MapInteractiveMessages.Snapshot(session.MapId, session.AccountId);

@@ -49,6 +49,10 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Optional linked cooperative controls own only their explicitly configured
+            // native levers. They acknowledge/release every pull and never tick a quest.
+            if (await LinkedPlateCircuits.TryUseAsync(session, mapId, elementId)) return;
+
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
             session.State.CloseDocument();
@@ -102,10 +106,18 @@ namespace Jondo.Unity.Server.Handlers
             // tick only once the right explosive goes off.
             if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
 
-            bool stayOnMap = false;
+            bool stayOnMap = false, inspectionCompleted = false;
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
+                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; },
                 binding => stayOnMap = binding.StayOnMap))
             {
+                // An inspection can also reveal a native scene opening. Play only that
+                // physical consequence after its objective has validated, including when
+                // StayOnMap suppresses travel; do not replay hand-outs or other effects.
+                if (inspectionCompleted && said is { Opens: > 0 } &&
+                    (said.Criterion.Length == 0 || ItemCriteria.Holds(said.Criterion)))
+                    await OpenAsync(session, mapId, said,
+                        InteractiveMessages.Pull(session.CharacterId, mapId, said));
                 // A statue prayed at no longer offers «Rezar».
                 if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(session, mapId);
                 // A way the quest asked to take still takes the character: the mine's cart ticks
@@ -171,13 +183,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (said.Gives.Length > 0) await HandOutAsync(session, mapId, elementId, said);
                 // A lever of an ordered row opens and sends only when the row is complete.
                 bool complete = InteractiveMessages.Pull(SessionContext.State.CharacterId, mapId, said);
-                if (said.Opens != 0 && complete)
-                {
-                    await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, said.OpensState, false)));
-                    if (said.Frees.Length + said.Blocks.Length > 0)
-                        await session.SendAsync(Obstacles(said.Frees, said.Blocks));
-                    if (said.ClosesAfter > 0) _ = ShutLaterAsync(session, mapId, said);
-                }
+                await OpenAsync(session, mapId, said, complete);
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} says {said.Message}.");
                 if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
@@ -371,6 +377,17 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>The scene opening shared by an ordinary use and a successful quest inspection.</summary>
+        private static async Task OpenAsync(GameSession session, long mapId, InteractiveMessages.Said said, bool complete)
+        {
+            if (said.Opens == 0 || !complete ||
+                (said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))) return;
+            await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, said.OpensState, true)));
+            if (said.Frees.Length + said.Blocks.Length > 0)
+                await session.SendAsync(Obstacles(said.Frees, said.Blocks));
+            if (said.ClosesAfter > 0) _ = ShutLaterAsync(session, mapId, said);
+        }
+
         /// <summary>jrg { f1: state, f2: cell } per cell, walkable being zero and left out (PlateGates).</summary>
         private static MapObstacleUpdateEvent Obstacles(int[] walkable, int[] blocked) => new([
             ..walkable.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)),
@@ -392,7 +409,7 @@ namespace Jondo.Unity.Server.Handlers
                 using var turn = await session.EnterTurnAsync();
                 if (session.MapId != mapId || session.State.TimedDoors.GetValueOrDefault(said.Opens) != opening) return;
                 session.State.TimedDoors.Remove(said.Opens);
-                await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, 0, false)));
+                await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, 0, true)));
                 await session.SendAsync(Obstacles(said.Blocks, said.Frees));
             }
             catch (Exception ex)

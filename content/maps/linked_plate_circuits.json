@@ -1,0 +1,90 @@
+{
+  "circuits": [
+    {
+      "id": "saharach-elemental-doors",
+      "activation": "allLeversWhileOccupied",
+      "openSeconds": 600,
+      "banks": [
+        {
+          "map": 175642882,
+          "lever": 509657,
+          "skill": 400,
+          "type": 127,
+          "plates": [
+            323,
+            229
+          ]
+        },
+        {
+          "map": 175645698,
+          "lever": 509661,
+          "skill": 400,
+          "type": 127,
+          "plates": [
+            372,
+            314
+          ]
+        }
+      ],
+      "faces": [
+        {
+          "map": 175642624,
+          "elements": [
+            509656
+          ],
+          "drawn": [
+            509656
+          ],
+          "obstacles": [
+            433
+          ],
+          "closedState": 0,
+          "openState": 1
+        },
+        {
+          "map": 175639553,
+          "elements": [
+            509662
+          ],
+          "drawn": [
+            509662
+          ],
+          "obstacles": [
+            113
+          ],
+          "closedState": 0,
+          "openState": 1
+        },
+        {
+          "map": 175644672,
+          "elements": [
+            509659
+          ],
+          "drawn": [
+            509659
+          ],
+          "obstacles": [
+            144
+          ],
+          "closedState": 0,
+          "openState": 1
+        },
+        {
+          "map": 175641601,
+          "elements": [
+            509663
+          ],
+          "drawn": [
+            509663
+          ],
+          "obstacles": [
+            517
+          ],
+          "closedState": 0,
+          "openState": 1
+        }
+      ],
+      "why": "Saharach elemental doors, restoration reviewed2026-12-10: four real distinct characters, two controls while all four plates stay occupied, puller counted on a plate, one shared600s window. Two levers and600s are explicit restoration choices, not a measured official timing. Native animated props3815/3816 provide state0/state1 and transition clips; closed0/open1 and each gate cell as obstacle are reconstructed for native testing. Reciprocal destinations and nearby landing cells are reconstructed from matching faces and native+exported walkability. Every route is guarded by LinkedPlateCircuits through PlateGates.MayPass, the floor passage guard and the resolved-border target guard; never install these routes in a server without that engine."
+    }
+  ]
+}

@@ -114,6 +114,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>For a content reload: read the file again, and forget the gates left open.</summary>
         public static void Forget()
         {
+            LinkedPlateCircuits.Forget();
+            VictoryRespawnGates.Forget();
             lock (_lock)
             {
                 _gates = null;
@@ -130,13 +132,15 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Whether that element is a gate's, drawn open or shut.</summary>
         public static bool IsGateElement(long mapId, int elementId)
-            => On(mapId) is { } gate && gate.Elements.Contains(elementId);
+            => On(mapId) is { } gate && gate.Elements.Contains(elementId) || LinkedPlateCircuits.IsGateElement(mapId, elementId) || VictoryRespawnGates.IsGateElement(mapId, elementId);
 
         public static int StateOf(long mapId) => IsOpen(mapId) && On(mapId) is { DrawsState: true } ? Open : 0;
 
         /// <summary>That element's state: open only if the gate is and the element is one it draws.</summary>
         public static int StateOf(long mapId, int elementId)
-            => On(mapId) is { } gate && DrawnOf(gate).Contains(elementId) ? StateOf(mapId) : 0;
+            => VictoryRespawnGates.TryState(mapId, elementId, out int victory) ? victory
+                : LinkedPlateCircuits.TryState(mapId, elementId, out int linked) ? linked
+                : On(mapId) is { } gate && DrawnOf(gate).Contains(elementId) ? StateOf(mapId) : 0;
 
         private static int[] DrawnOf(Gate gate)
             => !gate.DrawsState ? Array.Empty<int>() : gate.Drawn ?? gate.Elements;
@@ -171,7 +175,12 @@ namespace Jondo.Unity.Server.Managers
         /// Whether a passage lets through: anything but a shut gate's own element. The
         /// Kralamoure's gate is itself the way into its lair, and only while it stands open.
         /// </summary>
-        public static bool MayPass(long mapId, int elementId) => !IsGateElement(mapId, elementId) || IsOpen(mapId);
+        public static bool MayPass(long mapId, int elementId)
+            => VictoryRespawnGates.IsGateElement(mapId, elementId)
+                ? VictoryRespawnGates.MayPass(mapId, elementId)
+                : LinkedPlateCircuits.IsGateElement(mapId, elementId)
+                ? LinkedPlateCircuits.MayPass(mapId, elementId)
+                : !IsGateElement(mapId, elementId) || IsOpen(mapId);
 
         public static Task TellShutAsync(GameSession session, long mapId)
             => session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(

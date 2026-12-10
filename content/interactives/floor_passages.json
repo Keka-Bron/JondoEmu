@@ -570,6 +570,7 @@
       "toMap": 168165888,
       "toCell": 261,
       "why": "«Et l'emmental ?» (676,Dofus pour les noobs (Et l'emmental ?)): «Cellule de sortie»: the lower ledge's exit cell leads back up to the red cell 261. INFERRED: the cell (two to the right of the X cell 481 in the guide's screenshot) and the landing."
-    }
+    },
+    {"map": 173279233, "cell": 191, "toMap": 173934080, "toCell": 260, "criterion": "Qa=1818&Qo>12004&Qo<12008", "why": "Quest 1818: native 3.6.10.11 quest/NPC/item/monster/map catalogue and https://www.dofuspourlesnoobs.com/terres-mortes.html. Dialogue edges and conditional companion cells reconstructed; native replay required. Esteban fight advances on either outcome. Native reward5599 is five Cactana scrolls. No played counter is changed. Guide107_orig.png shows a floor entrance behind grass, not an interactive. Cell191 inferred from reverse native509526; landing260 is a native walkable cell near that stair. Native replay must confirm the visible entrance."}
   ]
 }

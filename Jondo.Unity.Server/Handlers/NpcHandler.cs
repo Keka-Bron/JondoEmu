@@ -1269,7 +1269,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
             }
             // And the kamas it pays: the mulou's 10,000 for a goblin.
-            if (choice.GivesKamas > 0) await Managers.CharacterRewards.GiveKamasAsync(stream, choice.GivesKamas);
+            if (choice.GivesKamas > 0)
+            {
+                await Managers.CharacterRewards.GiveKamasAsync(stream, choice.GivesKamas);
+                // A continuing reply returns before any later character save. Its one-time
+                // mark is already durable, so persist the purse before sending the next question.
+                DatabaseManager.SaveCurrentCharacter();
+            }
             foreach (var (item, count) in items)
             {
                 if (!await Managers.QuestFollowers.GiveAsync(stream, item, count))

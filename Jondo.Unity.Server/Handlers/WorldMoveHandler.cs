@@ -118,10 +118,12 @@ namespace Jondo.Unity.Server.Handlers
             int cell = (int)(last & 0xFFF);
             int facing = (int)(last >> 12);
 
-            state.CellId = cell;
-            if (facing >= 0 && facing <= 7) state.Orientation = facing;
             state.PendingMovementMapId = state.MapId;
             state.PendingMovementCellId = cell;
+            // Publish the in-flight marker before the destination. A cooperative control
+            // on another session must never count a destination before the actual jqi.
+            state.CellId = cell;
+            if (facing >= 0 && facing <= 7) state.Orientation = facing;
             DatabaseManager.SaveCurrentCharacter();
 
             return cells;
@@ -221,6 +223,10 @@ namespace Jondo.Unity.Server.Handlers
                 route = route.Otherwise;
             if (route == null)
                 return;
+            // A client retaining an old open drawing cannot walk through a closed
+            // linked-circuit face. The existing local-gate behaviour is unchanged.
+            if (!Managers.LinkedPlateCircuits.MayPass(mapId, route.ElementId)
+                || !Managers.VictoryRespawnGates.MayPass(mapId, route.ElementId)) return;
             // Nor through an abyssal base door that is shut.
             if (!Managers.AbyssalBase.MayPass(mapId, route.ElementId))
                 return;
@@ -310,6 +316,19 @@ namespace Jondo.Unity.Server.Handlers
             if (MapManager.GetMapInfo(target) == null)
             {
                 Console.WriteLine($"[Move] Map {target} is not in the world data. Not moving.");
+                return;
+            }
+
+            // A legacy MapScrolls or border-graph link can name the same destination as
+            // a linked door. Check the resolved target, not the client's arithmetic guess,
+            // so that a closed face cannot be bypassed with an ordinary map-change packet.
+            // Unrelated borders and every pre-existing local plate gate keep their behaviour.
+            if (Managers.TeleportManager.On(here).Any(route =>
+                    (route.DestinationMapId == target || route.InsteadMapId == target) &&
+                    (!Managers.LinkedPlateCircuits.MayPass(here, route.ElementId)
+                        || !Managers.VictoryRespawnGates.MayPass(here, route.ElementId))))
+            {
+                Console.WriteLine($"[Move] Linked gate from {here} to {target} is shut; it stays.");
                 return;
             }
 
