@@ -70,7 +70,7 @@ namespace JondoOpenWorld
             VeilStep("material");
             if (!VeilMaterial(main.r)) { ClearVeils(); _veilSignature = null; VeilNote = "no material"; return; }
             // A cull cut short runs again the next frames with the same maps: the veils it made stand.
-            string sig = $"{main.r.dfkf}|{string.Join(";", drawn.OrderBy(c => c.Item1).ThenBy(c => c.Item2))}|{_veilColour}|{_veilColourPlain}|{_veilBand}|{_veilOrder}";
+            string sig = $"{main.r.dfkf}|{string.Join(";", drawn.OrderBy(c => c.Item1).ThenBy(c => c.Item2))}|{_veilColour}|{_veilColourPlain}|{_veilBand}|{_veilOrder}|{_veilWander}";
             if (sig == _veilSignature && Veils.Count > 0 && Veils.All(v => Alive(v.Go))) return;
             VeilStep("clear");
             ClearVeils();
@@ -80,6 +80,7 @@ namespace JondoOpenWorld
             // client's own map, never every neighbour).
             var anchors = maps.Where(m => Alive(m.r) && Alive(m.r.gameObject)).Select(m => (t: m.r.gameObject.transform, at: PositionOf(m.r.gameObject.transform))).ToList();
             int made = 0;
+            var worldOff = WorldOffset(main.r.dfkf, main.origin);
             for (int gx = x0; gx <= x1; gx++)
                 for (int gy = y0; gy <= y1; gy++)
                 {
@@ -90,28 +91,52 @@ namespace JondoOpenWorld
                     float bl = drawn.Contains((gx - 1, gy)) ? _veilBand : 0f, br = drawn.Contains((gx + 1, gy)) ? _veilBand : 0f;
                     float bb = drawn.Contains((gx, gy - 1)) ? _veilBand : 0f, bt = drawn.Contains((gx, gy + 1)) ? _veilBand : 0f;
                     float cx0 = home.xMin + gx * W, cy0 = home.yMin + gy * H, cx1 = cx0 + W, cy1 = cy0 + H;
-                    var xs = new List<float> { cx0 - bl, cx0, cx1, cx1 + br }.Distinct().ToArray();
-                    var ys = new List<float> { cy0 - bb, cy0, cy1, cy1 + bt }.Distinct().ToArray();
-                    var P = new Vector3[xs.Length * ys.Length]; var C = new Color[P.Length]; var U = new Vector2[P.Length];
                     var centre = new Vector3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0f);
-                    for (int yi = 0; yi < ys.Length; yi++)
-                        for (int xi = 0; xi < xs.Length; xi++)
+                    var PL = new List<Vector3>(); var CL = new List<Color>(); var I = new List<int>();
+                    int Vert(float x, float y, float alpha)
+                    {
+                        PL.Add(new Vector3(x - centre.x, y - centre.y, 0f));
+                        var c = _veilColour; c.a = Mathf.Clamp01(alpha); CL.Add(c);
+                        return PL.Count - 1;
+                    }
+                    void Tri(int a, int b, int c)
+                    {
+                        // Clockwise, Unity's front face, whichever way the strip runs.
+                        var pa = PL[a]; var pb = PL[b]; var pc = PL[c];
+                        if ((pb.x - pa.x) * (pc.y - pa.y) - (pb.y - pa.y) * (pc.x - pa.x) > 0f) { int t = b; b = c; c = t; }
+                        I.Add(a); I.Add(b); I.Add(c);
+                    }
+                    int q0 = Vert(cx0, cy0, 1f), q1 = Vert(cx1, cy0, 1f), q2 = Vert(cx0, cy1, 1f), q3 = Vert(cx1, cy1, 1f);
+                    Tri(q0, q2, q1); Tri(q1, q2, q3);
+                    // A band into each drawn neighbour: solid sea pushed in by a wandering amount, then a fade of a
+                    // wandering depth, so the shore that ends at the map's frame thins out along a ragged line.
+                    // The wander follows world coordinates: the same edge looks the same from every map.
+                    void Strip(bool alongY, float edge, float into, float s0, float s1, float ext0, float ext1)
+                    {
+                        float a = s0 - ext0, b = s1 + ext1;
+                        int n = Math.Max(2, (int)Math.Ceiling((b - a) / VeilStep_));
+                        float off = alongY ? worldOff.y : worldOff.x, seed = (edge + (alongY ? worldOff.x : worldOff.y)) * 0.0037f;
+                        int pe = -1, pp = -1, pi = -1;
+                        for (int k = 0; k <= n; k++)
                         {
-                            int v = yi * xs.Length + xi;
-                            float x = xs[xi], y = ys[yi];
-                            bool inside = x >= cx0 - 0.5f && x <= cx1 + 0.5f && y >= cy0 - 0.5f && y <= cy1 + 0.5f;
-                            P[v] = new Vector3(x - centre.x, y - centre.y, 0f);
-                            var c = _veilColour; c.a = inside ? 1f : 0f; C[v] = c;
-                            U[v] = new Vector2(0.5f, 0.5f);
+                            float t = a + (b - a) * k / n, w = t + off;
+                            float alpha = t < s0 && ext0 > 0f ? (t - a) / ext0 : t > s1 && ext1 > 0f ? (b - t) / ext1 : 1f;
+                            float push = _veilBand * _veilWander * Wander(w, seed), depth = _veilBand * (0.55f + 0.9f * Wander(w, seed + 5.3f));
+                            float e0 = edge, e1 = edge + into * push, e2 = edge + into * (push + depth);
+                            int ve = alongY ? Vert(e0, t, alpha) : Vert(t, e0, alpha);
+                            int vp = alongY ? Vert(e1, t, alpha) : Vert(t, e1, alpha);
+                            int vi = alongY ? Vert(e2, t, 0f) : Vert(t, e2, 0f);
+                            if (k > 0) { Tri(pe, pp, ve); Tri(ve, pp, vp); Tri(pp, pi, vp); Tri(vp, pi, vi); }
+                            pe = ve; pp = vp; pi = vi;
                         }
-                    var I = new List<int>();
-                    for (int yi = 0; yi + 1 < ys.Length; yi++)
-                        for (int xi = 0; xi + 1 < xs.Length; xi++)
-                        {
-                            int v = yi * xs.Length + xi, w = v + xs.Length;
-                            I.Add(v); I.Add(w); I.Add(v + 1); I.Add(v + 1); I.Add(w); I.Add(w + 1);
-                        }
-                    VeilStep($"mesh {gx},{gy}: {xs.Length}x{ys.Length} vertices, {I.Count} indices");
+                    }
+                    if (bl > 0f) Strip(true, cx0, -1f, cy0, cy1, bb, bt);
+                    if (br > 0f) Strip(true, cx1, 1f, cy0, cy1, bb, bt);
+                    if (bb > 0f) Strip(false, cy0, -1f, cx0, cx1, bl, br);
+                    if (bt > 0f) Strip(false, cy1, 1f, cx0, cx1, bl, br);
+                    var P = PL.ToArray(); var C = CL.ToArray(); var U = new Vector2[P.Length];
+                    for (int k = 0; k < U.Length; k++) U[k] = new Vector2(0.5f, 0.5f);
+                    VeilStep($"mesh {gx},{gy}: {P.Length} vertices, {I.Count} indices");
                     if (_veilRoot == null) _veilRoot = new GameObject("OpenWorld Veils");
                     var go = new GameObject("OpenWorld veil") { layer = main.r.gameObject.layer };
                     go.transform.SetParent(_veilRoot.transform, false);
@@ -178,6 +203,24 @@ namespace JondoOpenWorld
             return null;
         }
         private const float ScreenStripNear = 24f, ScreenStripFar = 260f;
+        internal static float _veilWander = 0.4f;       // how far the solid veil wanders into the drawn map, in bands
+        private const float VeilStep_ = 36f;            // the bands' vertex spacing along an edge
+
+        /// <summary>A smooth value in 0..1 along a line (three sines), the same for the same world position.</summary>
+        private static float Wander(float w, float seed) =>
+            0.5f + 0.5f * (0.55f * (float)Math.Sin(w * 0.0113f + seed) + 0.3f * (float)Math.Sin(w * 0.0291f + seed * 1.7f) + 0.15f * (float)Math.Sin(w * 0.0667f + seed * 2.3f));
+
+        /// <summary>What turns scene coordinates into world-map ones (cells of 1204 x 860, y north) for the current map.</summary>
+        private static Vector2 WorldOffset(long mapId, Vector3 origin)
+        {
+            try
+            {
+                var at = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot.GetMapInformationById(mapId);
+                if (at != null) return new Vector2(at.posX * 1204f - origin.x, -at.posY * 860f - origin.y);
+            }
+            catch { }
+            return new Vector2(-origin.x, -origin.y);
+        }
 
         // The colour of what the drawn maps show next to a hole, read back from the screen (no picture, a black
         // clear colour): asked for once per map, it comes some frames later and the veils are made then.
