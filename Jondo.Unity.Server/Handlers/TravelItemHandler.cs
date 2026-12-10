@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -206,12 +207,18 @@ namespace Jondo.Unity.Server.Handlers
         private static Task RefuseAsync(GameSession session) => session.SendAsync(new Protocol.Game.TextInformationEvent(
             Protocol.Game.TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet, []));
 
+#if JONDO_PROTOCOL_DECEMBER
+        // The finish action kind is unresolved. Don't send an orphan start or August opcodes;
+        // the house/hall transition and item spend still run in their usual order.
+        private static Task SendDelayedUseAsync(GameSession session, Equipment.Item item) => Task.CompletedTask;
+#else
         private static async Task SendDelayedUseAsync(GameSession session, Equipment.Item item)
         {
-            await session.SendAsync(ConnectionProtocol.Push(Op.Hpp,
-                TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), session.CharacterId)));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(session.CharacterId)));
+            await session.SendAsync(new Game.DelayedActionEvent(session.CharacterId, Game.DelayedActionType.ObjectUse,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), item.Template));
+            await session.SendAsync(new Game.DelayedActionFinishedEvent(session.CharacterId, Game.DelayedActionType.ObjectUse));
         }
+#endif
 
         // ─── The anklas' choice ─────────────────────────────────────────────────
 
@@ -227,22 +234,22 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             session.State.ItemChoice = (item.Uid, choice.Id);
-            await session.SendAsync(ConnectionProtocol.Push(Op.Kss, TravelProtocol.BuildChoice(choice)));
+            await session.SendAsync(ChoiceMessages.Offer(choice));
         }
 
         /// <summary>
         /// The option chosen (kso { f1: its place }): to its map reference, the ankla spent there;
         /// «No teletransportarse» keeps it. A kso with no choice pending is let go.
         /// </summary>
-        internal static async Task ChooseAsync(GameSession session, int place)
+        internal static async Task ChooseAsync(GameSession session, Game.ChoiceAnswerRequest answer)
         {
             var me = session.State;
             var pending = me.ItemChoice;
-            me.ItemChoice = null;
             if (pending == null) return;
 
             var choice = TravelData.ChoiceOf(pending.Value.ChoiceId);
-            if (choice == null || place < 0 || place >= choice.Options.Count) return;
+            if (choice == null || ChoiceMessages.Position(choice, answer) is not int place) return;
+            me.ItemChoice = null;
             var option = choice.Options[place];
             if (option.RewardType != TravelData.GoToMapReference) return;
 

@@ -291,7 +291,11 @@ public sealed record ExchangeCraftStartedEvent(int? SkillId) : GameEvent;
 
 public sealed record ExchangeLeaveEvent(bool Success, DialogType DialogType) : GameEvent;
 
-public sealed record ExchangeNpcShopStartedEvent(IReadOnlyList<ItemMinimalInformation> Objects, long SellerId) : GameEvent;
+public sealed record ExchangeNpcShopStartedEvent(IReadOnlyList<ItemMinimalInformation> Objects, long SellerId, int TokenId = 0) : GameEvent;
+public sealed record ExchangeKamaModifiedEvent(long Quantity, bool Remote) : GameEvent;
+public sealed record ExchangePodsModifiedEvent(int CurrentWeight, int MaxWeight, bool Remote) : GameEvent;
+public sealed record DelayedActionEvent(long CharacterId, DelayedActionType DelayedActionType, long DelayedEndTime, int? ObjectGid) : GameEvent;
+public sealed record DelayedActionFinishedEvent(long CharacterId, DelayedActionType DelayedActionType) : GameEvent;
 
 public sealed record ExchangeObjectRemovedEvent(int ObjectUid, bool Remote) : GameEvent;
 

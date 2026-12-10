@@ -36,6 +36,11 @@ def invert(fields):
 
 def with_supplement(report, policy):
     messages = dict(report['messages'])
+    # A reviewed client-flow correction can replace only the exact stale entry.
+    for alias, (stale, reviewed) in policy.get('corrections', {}).items():
+        if messages.get(alias) not in (stale, reviewed):
+            raise ValueError(f'Review the local report correction for {alias}')
+        messages[alias] = reviewed
     for alias, entry in policy.get('supplement', {}).items():
         # Permit additional reviewed fields; never overwrite a published field or endpoint.
         if alias in messages and (messages[alias] | {'fields': entry['fields']} != entry or
@@ -62,7 +67,8 @@ def missing_roles(before, after, allowed, name):
 def retarget(local, donor, target, schema, policy=None):
     policy = policy or {}
     game.check_keys(policy, ('supplement', 'absentTypes', 'endpoints', 'absentFields', 'addedFields',
-                             'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'typeOnly', 'correlatedResponses'))
+                             'scalarMembers', 'ignoreMembers', 'absentValues', 'addedValues', 'addedMessages', 'addedRequests',
+                             'corrections', 'typeOnly', 'correlatedResponses'))
     output = copy.deepcopy(local)
     for section in ('messages', 'enums'):
         old = index(donor[section], lambda alias, _: game.wire_name(alias))
@@ -157,6 +163,12 @@ def retarget(local, donor, target, schema, policy=None):
             output[section][dest] = binding
     if 'gameEnvelope' in local:
         target_messages = index(target['messages'], lambda _, entry: entry['name'])
+        for name in policy.get('addedRequests', []):
+            alias, entry = target_messages[name]
+            wire = game.wire_name(alias)
+            if wire in output['messages'] or entry.get('kind') != 'request' or entry.get('fields') or entry.get('oneofs'):
+                raise ValueError(f'Review added empty request {name}')
+            output['messages'][wire] = {'name': name, 'kind': 'request'}
         for name in policy.get('addedMessages', []):
             alias, entry = target_messages[name]
             wire = game.wire_name(alias)

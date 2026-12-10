@@ -11,6 +11,7 @@ using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.World.Combat;
 using Jondo.Unity.World.Fights;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.World
 {
@@ -156,13 +157,19 @@ namespace Jondo.Unity.Tests.World
                 fight.StartFight();
                 using (SessionContext.Push(pipe.Session)) await FightHandler.LanzarLaConductaAsync(pipe.ToClient, fight, player);
 
-                var kss = ProtoMessage.Parse(await UntilAsync(pipe, Op.Kss));
-                Assert.Equal(GuardianChoice, (int)kss.Fields.Single(f => f.FieldNumber == 3).VarIntValue);
-                Assert.Equal(FightHandler.ChoiceOptionsShown, kss.Fields.Count(f => f.FieldNumber == 1));
+                var menu = await NextMenuAsync(pipe);
+                Assert.Equal(GuardianChoice, menu.SelectionId);
+                Assert.Equal(FightHandler.ChoiceOptionsShown, menu.Choices.Count);
                 Assert.True(FightHandler.WaitsForChoice(who));
 
-                using (SessionContext.Push(pipe.Session))
-                    Assert.True(await FightHandler.AnswerChoiceAsync(pipe.Session, 1));
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+#if JONDO_MODERN_PROTOCOL
+                await pipe.DispatchAsync(new Game.ChoiceSelectedByIdRequest(menu.SelectionId, [-99]), entry);
+                Assert.True(FightHandler.WaitsForChoice(who));
+                await pipe.DispatchAsync(new Game.ChoiceSelectedByIdRequest(menu.SelectionId, [menu.Choices[1].Id]), entry);
+#else
+                await pipe.DispatchAsync(new Game.ChoiceSelectedRequest(1), entry);
+#endif
                 Assert.False(FightHandler.WaitsForChoice(who));
                 Assert.NotEmpty(player.GrantedSpells);
                 Assert.Contains(31795, player.Buffs.Actitudes);
@@ -181,15 +188,16 @@ namespace Jondo.Unity.Tests.World
             }
         }
 
-        /// <summary>The next frame of that opcode, the others let by.</summary>
-        private static async Task<byte[]> UntilAsync(ClientPipe pipe, string opcode)
+        private static async Task<Game.ChoiceSelectionEvent> NextMenuAsync(ClientPipe pipe)
         {
+            var codec = new Game.Wire.GameCodec();
             for (int i = 0; i < 200; i++)
             {
-                var (got, payload) = await pipe.NextAny();
-                if (got == opcode) return payload;
+                var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(10));
+                if (Game.Wire.GameBindings.StableName(codec.ReadEnvelope(bytes).Alias) == nameof(Game.ChoiceSelectionEvent))
+                    return Assert.IsType<Game.ChoiceSelectionEvent>(codec.Decode(bytes).Content);
             }
-            Assert.Fail(opcode + " never came");
+            Assert.Fail("Choice menu never arrived");
             return null!;
         }
     }

@@ -4,6 +4,10 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "ket": { "name": "ExchangeKamaModifiedEvent", "kind": "event", "fields": { "fxcm": "Quantity", "fxco": "Remote" } },
+    "keq": { "name": "ExchangePodsModifiedEvent", "kind": "event", "fields": { "fxbw": "CurrentWeight", "fxbu": "MaxWeight", "fxbv": "Remote" } },
+    "hpp": { "name": "DelayedActionEvent", "kind": "event", "fields": { "fndn": "CharacterId", "fndl": "DelayedActionType", "fndk": "DelayedEndTime", "fndi": "ObjectGid" } },
+    "hpq": { "name": "DelayedActionFinishedEvent", "kind": "event", "fields": { "fndr": "CharacterId", "fnds": "DelayedActionType" } },
     "izy": {
       "name": "HousesToSellEvent", "kind": "event",
       "fields": { "fshl": "Houses", "fshm": "PageIndex", "fshn": "PageCount" }
@@ -2839,7 +2843,8 @@
       "name": "ExchangeNpcShopStartedEvent",
       "fields": {
         "fwmn": "Objects",
-        "fwmo": "SellerId"
+        "fwmo": "SellerId",
+        "fwmp": "TokenId"
       },
       "oneofs": {},
       "ignoredStableMembers": [],

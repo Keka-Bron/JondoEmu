@@ -4,6 +4,10 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "khj": { "name": "ExchangeKamaModifiedEvent", "kind": "event", "fields": { "gadq": "Quantity", "gadr": "Remote" } },
+    "keg": { "name": "ExchangePodsModifiedEvent", "kind": "event", "fields": { "fzqw": "CurrentWeight", "fzqu": "MaxWeight", "fzqv": "Remote" } },
+    "hpt": { "name": "DelayedActionEvent", "kind": "event", "fields": { "fpru": "CharacterId", "fprx": "DelayedActionType", "fprt": "DelayedEndTime", "fprv": "ObjectGid" } },
+    "hpx": { "name": "DelayedActionFinishedEvent", "kind": "event", "fields": { "fpss": "CharacterId", "fpsr": "DelayedActionType" } },
     "jbq": {
       "name": "HousesToSellEvent",
       "kind": "event",
@@ -2905,7 +2909,8 @@
       "name": "ExchangeNpcShopStartedEvent",
       "fields": {
         "gaeb": "Objects",
-        "gaea": "SellerId"
+        "gaea": "SellerId",
+        "gadz": "TokenId"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -8866,17 +8871,8 @@
       "defaultOneofs": {},
       "kind": "event"
     },
-    "ktq": {
-      "name": "ChoiceSelectedRequest",
-      "fields": {},
-      "oneofs": {},
-      "ignoredStableMembers": [
-        "Position"
-      ],
-      "defaultOnAbsence": [],
-      "defaultOneofs": {},
-      "kind": "request"
-    },
+    "ktq": { "name": "ChoiceSelectedByIdRequest", "kind": "request", "fields": { "gbtl": "SelectionId", "gbtk": "SelectedChoiceIds" } },
+    "kti": { "name": "ChoiceSelectionCancelRequest", "kind": "request" },
     "ktf": {
       "name": "ChoiceSelectionEvent",
       "fields": {

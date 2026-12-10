@@ -108,7 +108,7 @@ house and instance IDs. November sends `jbq` for listings and `jax` / `jkk` / `j
 guild updates and removals; December uses `jay` and `jam` / `jky` / `jkx`. Each estate row carries
 the advertised copy's instance ID and 64-bit price. These notifications are events without request UIDs.
 
-`ChoiceSelectedRequest` now carries `Position`. Preset reset replies carry success and the request UID,
+August `ChoiceSelectedRequest` carries a position. Both modern profiles instead submit a selection ID and selected option IDs (`ChoiceSelectedByIdRequest`), or send `ChoiceSelectionCancelRequest`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
 is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
 

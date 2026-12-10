@@ -1418,12 +1418,17 @@ namespace Jondo.Unity.Server.Network
                 case Game.FightReadyRequest ready:
                     await FightHandler.HandleReadyAsync(session, ready);
                     break;
-                case Game.ChoiceSelectedRequest choice:
+                case Game.ChoiceSelectionCancelRequest cancel:
+                    // Closing a fight picker leaves its normal timeout in charge of the reward.
+                    if (GameEntryDispatch.IsAllowed(session, cancel) && !session.State.IsInFight)
+                        session.State.ItemChoice = null;
+                    break;
+                case Game.ChoiceAnswerRequest choice:
                     if (GameEntryDispatch.IsAllowed(session, choice))
                     {
                         using var context = SessionContext.Push(session);
-                        if (!await FightHandler.AnswerChoiceAsync(session, choice.Position) && !session.State.IsInFight)
-                            await TravelItemHandler.ChooseAsync(session, choice.Position);
+                        if (!await FightHandler.AnswerChoiceAsync(session, choice) && !session.State.IsInFight)
+                            await TravelItemHandler.ChooseAsync(session, choice);
                     }
                     break;
                 case Game.FightTurnReadyRequest or Game.GameActionAcknowledgementRequest:

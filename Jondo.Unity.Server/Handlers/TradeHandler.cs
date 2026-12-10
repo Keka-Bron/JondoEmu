@@ -87,12 +87,6 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class TradeHandler
     {
-        private static Task SendAsync(GameSession? session, string opcode, byte[] body)
-            => session == null ? Task.CompletedTask : session.SendAsync(ConnectionProtocol.Push(opcode, body));
-
-        private static Task SendBothAsync(GameSession? a, GameSession? b, string opcode, byte[] body)
-            => Task.WhenAll(SendAsync(a, opcode, body), SendAsync(b, opcode, body));
-
         private static Task SendBothAsync(GameSession? a, GameSession? b, Game.GameEvent message)
             => Task.WhenAll(a?.SendAsync(message) ?? Task.CompletedTask, b?.SendAsync(message) ?? Task.CompletedTask);
 
@@ -298,8 +292,8 @@ namespace Jondo.Unity.Server.Handlers
                 long kamas = Math.Clamp(quantity, 0, me.State.Kamas);
                 trade.Kamas[me.CharacterId] = kamas;
                 var other = SessionOf(trade.Other(me.CharacterId));
-                await SendAsync(me, Op.Ket, TradeProtocol.BuildKamas(kamas, remote: false));
-                await SendAsync(other, Op.Ket, TradeProtocol.BuildKamas(kamas, remote: true));
+                await me.SendAsync(new Game.ExchangeKamaModifiedEvent(kamas, Remote: false));
+                if (other != null) await other.SendAsync(new Game.ExchangeKamaModifiedEvent(kamas, Remote: true));
                 await NobodyReadyAsync(trade, me, other);
             }
             finally { trade.Gate.Release(); }
@@ -407,8 +401,8 @@ namespace Jondo.Unity.Server.Handlers
                         CommissionHandler.As(giver, () => { giver.State.Kamas -= amount; DatabaseManager.SaveCurrentCharacter(); return 0; });
                         CommissionHandler.As(receiver, () => { receiver.State.Kamas += amount; DatabaseManager.SaveCurrentCharacter(); return 0; });
                     }
-                    await SendAsync(source, Op.Ivf, ConnectionProtocol.BuildKamas(source.State.Kamas));
-                    await SendAsync(target, Op.Ivf, ConnectionProtocol.BuildKamas(target.State.Kamas));
+                    await source.SendAsync(new Game.KamasUpdateEvent(source.State.Kamas));
+                    await target.SendAsync(new Game.KamasUpdateEvent(target.State.Kamas));
                 }
 
                 await SendBothAsync(source, target, new Game.ExchangeReadyEvent(false, source.CharacterId));
@@ -417,17 +411,17 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     foreach (var side in new[] { source, target })
                     {
-                        long capacity = Capacity(side);
+                        int capacity = checked((int)Capacity(side));
                         bool mine = side == viewer;
-                        long carried = Carried(side);
-                        await SendAsync(viewer, Op.Keq, TradeProtocol.BuildWeight(capacity, carried, remote: !mine));
-                        if (mine) await SendAsync(viewer, Op.Iun, ConnectionProtocol.BuildPods(carried, capacity));
+                        int carried = checked((int)Carried(side));
+                        await viewer.SendAsync(new Game.ExchangePodsModifiedEvent(carried, capacity, Remote: !mine));
+                        if (mine) await viewer.SendAsync(new Game.InventoryWeightEvent(carried, capacity));
                     }
                 }
 
                 source.State.Trade = null;
                 target.State.Trade = null;
-                await SendBothAsync(source, target, Op.Khd, TradeProtocol.BuildClosed(done: true));
+                await SendBothAsync(source, target, new Game.ExchangeLeaveEvent(true, Game.DialogType.DialogExchange));
                 Console.WriteLine($"[Trade] {source.CharacterId} and {target.CharacterId} trade: " +
                                   $"{trade.OfferOf(source.CharacterId).Count} stack(s) and {fromSource} kamas for " +
                                   $"{trade.OfferOf(target.CharacterId).Count} and {fromTarget}.");
@@ -450,10 +444,10 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var given = CommissionHandler.As(giver, () => Give(uid, quantity));
                 if (given == null) continue;
-                await SendAsync(giver, given.Value.Opcode, given.Value.Body);
+                await giver.SendAsync(given.Value.Update);
 
                 var received = CommissionHandler.As(receiver, () => Receive(given.Value.Gid, quantity, given.Value.Effects));
-                if (received != null) await SendAsync(receiver, received.Value.Opcode, received.Value.Body);
+                if (received != null) await receiver.SendAsync(received.Value.Update);
             }
         }
 

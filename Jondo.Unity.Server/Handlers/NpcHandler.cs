@@ -108,7 +108,7 @@ namespace Jondo.Unity.Server.Handlers
             // And a prism, the same way, with its own question (iot).
             if (action == Npcs.Talk && await PrismHandler.TalkAsync(stream, mapId, contextualId)) return;
             // And a divine dimension's portal, which speaks as its NPC (DimensionPortalHandler).
-            if (action == Npcs.Talk && await DimensionPortalHandler.TalkAsync(stream, mapId, contextualId)) return;
+            if (action == Npcs.Talk && await DimensionPortalHandler.TalkAsync(session, mapId, contextualId)) return;
             // And a contributor's statue, whose sign names its contributor (ContributorStatues): the
             // dialogue of the statue's NPC, its one sentence the sign in the player's language. Its
             // «Leave» closes like a tax collector's (TaxCollectorHandler.CloseTalkAsync).
@@ -154,7 +154,7 @@ namespace Jondo.Unity.Server.Handlers
                     await OpenDialogAsync(session, npc, mapId);
                     return;
                 }
-                await OpenShopAsync(stream, npc);
+                await OpenShopAsync(session, npc);
                 return;
             }
 
@@ -175,7 +175,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The whole catalogue, in one go, which is how the real server sends it.</summary>
-        private static async Task OpenShopAsync(NetworkStream stream, Npcs.Spawn npc)
+        private static async Task OpenShopAsync(GameSession session, Npcs.Spawn npc)
         {
             var subscribedDays = new Lazy<double>(ShopSubscriptionDays);
             var catalogue = NpcShops.CatalogueFor(npc.NpcId,
@@ -192,13 +192,21 @@ namespace Jondo.Unity.Server.Handlers
             // If this vendor charges in tokens, the client is told which the currency is. Without
             // this f3 does not travel and the client draws the price in kamas, which is the usual.
             var tokenShop = TokenShops.Of(npc.NpcId);
-            byte[] kbd = ConnectionProtocol.BuildShop(npc.ContextualId, catalogue, tokenShop, npc.NpcId);
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Kbd, kbd));
+            await session.SendAsync(ShopCatalogue(npc.ContextualId, catalogue, tokenShop, npc.NpcId));
 
             string moneda = tokenShop == null ? "kamas" : $"token {tokenShop.TokenGid}";
-            Console.WriteLine($"[NPC] Shop of {npc.NpcId}: {catalogue.Count} items, " +
-                              $"{kbd.Length} bytes, paid in {moneda}.");
+            Console.WriteLine($"[NPC] Shop of {npc.NpcId}: {catalogue.Count} items, paid in {moneda}.");
+        }
+
+        internal static Game.ExchangeNpcShopStartedEvent ShopCatalogue(long seller, IEnumerable<int> gids, TokenShops.Shop? tokens, int npcId)
+        {
+            Game.ItemMinimalInformation Entry(int gid)
+            {
+                var price = tokens == null ? NpcShops.PriceOf(npcId, gid) : TokenShops.PriceOf(tokens, gid);
+                var effects = Equipment.ParseEffects(NpcShops.EffectsOf(gid)).Select(ItemEffectMessages.FromCatalogue.Effect).OfType<Game.ObjectEffect>().ToArray();
+                return new(gid, effects, new Game.ItemMinimalInformationComplementCaseItemToSellInNpcShop(new(price, -1, "")));
+            }
+            return new(gids.Select(Entry).ToArray(), seller, tokens?.TokenGid ?? 0);
         }
 
         private static double ShopSubscriptionDays()
@@ -858,7 +866,7 @@ namespace Jondo.Unity.Server.Handlers
             await SendQuestionAsync(session, pregunta, respuestas, parametros, arguments, lineParameters);
         }
 
-        private static Task SendQuestionAsync(GameSession session, long question, long[] replies,
+        internal static Task SendQuestionAsync(GameSession session, long question, long[] replies,
             IReadOnlyDictionary<long, IReadOnlyList<long>>? effects = null,
             IReadOnlyDictionary<long, IReadOnlyList<IReadOnlyList<long>>>? arguments = null,
             IReadOnlyList<string>? lineParameters = null)
@@ -2125,7 +2133,7 @@ namespace Jondo.Unity.Server.Handlers
             if (elegidaAhora is { OpensShop: true } && spokenOn == SessionContext.State.MapId)
             {
                 var seller = Npcs.Of(spokenOn).FirstOrDefault(s => s.NpcId == spokenTo);
-                if (seller != null) await OpenShopAsync(stream, seller);
+                if (seller != null) await OpenShopAsync(session, seller);
             }
 
             bool gaveAfterClosing = false;

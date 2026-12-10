@@ -17,8 +17,6 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class TravelItemTests
     {
-        private static string Hex(byte[] bytes) => string.Concat(bytes.Select(b => b.ToString("x2")));
-
         private static DatabaseManager.ItemEffectData Effect(int id, int value = 0)
             => new() { EffectId = id, Value = value };
 
@@ -31,17 +29,17 @@ namespace Jondo.Unity.Tests.World
             var choice = TravelData.ChoiceOf(28);
             if (choice == null) return;   // no datos/travel_*.json
 
-            Assert.Equal("0a0310ef010a05080110f0010a05080210f1010a0508031082021001181c",
-                         Hex(TravelProtocol.BuildChoice(choice)));
-        }
-
-        /// <summary>The home potion's use (hpp, hpq), byte for byte «utilizar pocima de hogar».</summary>
-        [Fact]
-        public void The_home_potions_delay_is_the_captures()
-        {
-            Assert.Equal("08ee13108bbac4d8fe3318012881f092cbdd08",
-                         Hex(TravelProtocol.BuildDelayedUse(2542, 1786355195147, 300000000001)));
-            Assert.Equal("0881f092cbdd081001", Hex(TravelProtocol.BuildDelayFinished(300000000001)));
+            var codec = new Game.Wire.GameCodec();
+            var offer = ChoiceMessages.Offer(choice);
+            var envelope = codec.ReadEnvelope(codec.Encode(new(offer)));
+#if !JONDO_MODERN_PROTOCOL
+            Assert.Equal(Convert.FromHexString("0a0310ef010a05080110f0010a05080210f1010a0508031082021001181c"), envelope.Content.Value.ToByteArray());
+#else
+            var menu = Assert.IsType<Game.ChoiceSelectionEvent>(codec.Decode(codec.Encode(new(offer))).Content);
+            Assert.Equal(new[] { 239, 240, 241, 258 }, menu.Choices.Select(c => c.Id));
+            Assert.Equal(28, menu.SelectionId);
+            Assert.True(menu.IsCancellable);
+#endif
         }
 
         // ─── Where they go ──────────────────────────────────────────────────────
@@ -166,7 +164,16 @@ namespace Jondo.Unity.Tests.World
                 async Task Choose(int place)
                 {
                     actor.Session.State.ItemChoice = (uid, 28);
-                    await TravelItemHandler.ChooseAsync(actor.Session, place);
+                    var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+#if JONDO_MODERN_PROTOCOL
+                    var option = TravelData.ChoiceOf(28)!.Options[place];
+                    await actor.DispatchAsync(new Game.ChoiceSelectedByIdRequest(27, [option.Id]), entry);
+                    Assert.NotNull(actor.Session.State.ItemChoice); // stale picker
+                    if (place == 3) await actor.DispatchAsync(new Game.ChoiceSelectionCancelRequest(), entry);
+                    else await actor.DispatchAsync(new Game.ChoiceSelectedByIdRequest(28, [option.Id]), entry);
+#else
+                    await actor.DispatchAsync(new Game.ChoiceSelectedRequest(place), entry);
+#endif
                     Assert.Null(actor.Session.State.ItemChoice);
                     Assert.Equal((uid + 1, 28), other.State.ItemChoice!.Value);
                     Assert.Equal(4, Equipment.ByUid(uid)!.Quantity);
