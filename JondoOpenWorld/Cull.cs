@@ -65,6 +65,10 @@ namespace JondoOpenWorld
             public Dictionary<int, (float x0, float y0, float x1, float y1)> Trims;    // the ground pieces cut to their map now
             public long RuleSig;                // what the rules saw around this layer the last time they ran on it
             public bool RuleDone;
+            // The boxes' extent, kept while the boxes stand where they were read (same offset, same count).
+            public bool ExtentSet;
+            public float Ex0, Ey0, Ex1, Ey1, ExOffX, ExOffY;
+            public int ExCount;
         }
         private static readonly Dictionary<IntPtr, MeshPieces> PieceCache = new Dictionary<IntPtr, MeshPieces>();
         public static int PiecesRead;
@@ -165,6 +169,7 @@ namespace JondoOpenWorld
             public MeshPieces P;
             public bool Sortable, Foreground, Background;
             public Dictionary<int, (float x0, float y0, float x1, float y1)> Groups;     // the pieces' boxes in the world
+            public float AtX, AtY;          // where the layer's object stands: Groups are the boxes moved by it
             public readonly Dictionary<int, float> Cuts = new Dictionary<int, float>();     // tall pieces that end at a height
         }
 
@@ -245,12 +250,20 @@ namespace JondoOpenWorld
                 Add(_featherOverlays ? 1 : 0); Add(_hideFrames ? (long)_frameReach : -1); Add((long)Math.Round(_overlayBand)); Add((long)Math.Round(_overlayFeatherMax * 100)); Add((long)Math.Round(_overlayFeatherSize)); Add((long)Math.Round(_tallLightAlpha * 100));
                 // The maps this layer's pieces reach, where they stand from this one (sorted: the order of the
                 // list changes). A map farther away than every piece of the layer cannot change its answer.
-                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-                foreach (var b in l.Groups.Values)
+                // The extent of every piece, read once per placing of the boxes: the loop over each piece of
+                // every layer at each cull took up to 4 ms.
+                var p = l.P;
+                if (!p.ExtentSet || p.ExOffX != p.Off.x || p.ExOffY != p.Off.y || p.ExCount != p.Boxes.Count)
                 {
-                    if (b.x0 < x0) x0 = b.x0; if (b.y0 < y0) y0 = b.y0;
-                    if (b.x1 > x1) x1 = b.x1; if (b.y1 > y1) y1 = b.y1;
+                    float a0 = float.MaxValue, b0 = float.MaxValue, a1 = float.MinValue, b1 = float.MinValue;
+                    foreach (var b in p.Boxes.Values)
+                    {
+                        if (b.x0 < a0) a0 = b.x0; if (b.y0 < b0) b0 = b.y0;
+                        if (b.x1 > a1) a1 = b.x1; if (b.y1 > b1) b1 = b.y1;
+                    }
+                    p.Ex0 = a0; p.Ey0 = b0; p.Ex1 = a1; p.Ey1 = b1; p.ExOffX = p.Off.x; p.ExOffY = p.Off.y; p.ExCount = p.Boxes.Count; p.ExtentSet = true;
                 }
+                float x0 = p.Ex0 + l.AtX, y0 = p.Ey0 + l.AtY, x1 = p.Ex1 + l.AtX, y1 = p.Ey1 + l.AtY;
                 var reach = new Box(Math.Min(x0, rects[i].xMin) - 16f, Math.Min(y0, rects[i].yMin) - 16f,
                                             Math.Max(x1, rects[i].xMax) + 16f, Math.Max(y1, rects[i].yMax) + 16f);
                 var near = new List<long>();
@@ -443,7 +456,8 @@ namespace JondoOpenWorld
                     }
                     Spend("read.move", tm); tm = Clock();
                     var at = PositionOf(known.T);
-                    if (Vec.Sq(at) < 0.0001f) l.Groups = p.Boxes;
+                    l.AtX = at.x; l.AtY = at.y;
+                    if (Vec.Sq(at) < 0.0001f) { l.Groups = p.Boxes; l.AtX = 0f; l.AtY = 0f; }
                     else if (known.Groups != null && known.GroupsAt == at && known.GroupsOff == p.Off && known.GroupsCount == p.Boxes.Count) l.Groups = known.Groups;
                     else
                     {

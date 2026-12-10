@@ -565,6 +565,7 @@ namespace JondoOpenWorld
                     var o = PurgeDoomed[i];
                     if (o == null) continue;
                     MatTextures.Remove(o.Pointer);
+                    ForgetMaterial(o.Pointer);
                     UnityEngine.Object.Destroy(o);
                     AssetsFreed++;
                 }
@@ -607,6 +608,23 @@ namespace JondoOpenWorld
             }
             _purgeQueue = null; _purgeUsed = null; _purgeMaps = null;
         }
+
+        /// <summary>
+        /// A material of a dropped map is destroyed: what the mod kept about it goes too. The tables of original
+        /// pivots, bends and shader switches were never emptied (10,000 entries after six map changes), and the
+        /// copy a backdrop drew with stayed alive with nothing to draw.
+        /// </summary>
+        private static void ForgetMaterial(IntPtr p)
+        {
+            PivotOriginal.Remove(p); BendOriginal.Remove(p); Unified.Remove(p); KeywordsTaken.Remove(p); StencilTouched.Remove(p);
+            if (FreeMaterial.TryGetValue(p, out var free))
+            {
+                FreeMaterial.Remove(p);
+                if (free != null) { UnityEngine.Object.Destroy(free); FreeCopiesFreed++; }
+            }
+            MaterialsForgotten++;
+        }
+        public static int MaterialsForgotten, FreeCopiesFreed;
 
         internal static void PurgeBuried()
         {

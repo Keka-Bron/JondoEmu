@@ -356,6 +356,58 @@ namespace JondoOpenWorld
                 case "gcsched":
                     GcCommand(a, sb);
                     break;
+                case "orphans":
+                {
+                    // Console "orphans": the materials made at run time that no renderer draws with, by who still holds them.
+                    var used = new HashSet<IntPtr>();
+                    foreach (var rr in Resources.FindObjectsOfTypeAll<Renderer>()) foreach (var m in rr.sharedMaterials) if (m != null) used.Add(m.Pointer);
+                    var held = new Dictionary<IntPtr, string>();
+                    void Hold(IntPtr p, string who) { if (!held.ContainsKey(p)) held[p] = who; }
+                    foreach (var k in PivotOriginal.Keys) Hold(k, "pivot");
+                    foreach (var k in BendOriginal.Keys) Hold(k, "bend");
+                    foreach (var k in StencilTouched.Keys) Hold(k, "stencil");
+                    foreach (var k in GhostMats.Values) if (k != null) Hold(k.Pointer, "ghost");
+                    foreach (var k in Unified.Keys) Hold(k, "unified");
+                    foreach (var k in KeywordsTaken.Keys) Hold(k, "keywords");
+                    foreach (var v in LayerMats.Values) if (v != null) foreach (var m in v) if (m != null) Hold(m.Pointer, "layermats");
+                    foreach (var v in FreeMaterial.Values) if (v != null) Hold(v.Pointer, "free");
+                    foreach (var (o, _) in BuriedAssets) if (o != null) Hold(o.Pointer, "buried");
+                    var by = new Dictionary<string, int>(); int n = 0;
+                    var texNames = new Dictionary<string, int>();
+                    foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+                    {
+                        if (m.GetInstanceID() >= 0 || used.Contains(m.Pointer)) continue;
+                        n++;
+                        int texes = 0, nulls = 0;
+                        foreach (int prop in m.GetTexturePropertyNameIDs())
+                        {
+                            var t = m.GetTexture(prop);
+                            if (t == null) nulls++; else { texes++; string tn = t.name; texNames[tn] = texNames.TryGetValue(tn, out int c0) ? c0 + 1 : 1; }
+                        }
+                        string k = $"{m.shader?.name ?? "-"} q{m.renderQueue} {(held.TryGetValue(m.Pointer, out var w) ? w : "nobody")} tex {texes}/{texes + nulls}";
+                        by[k] = by.TryGetValue(k, out int c) ? c + 1 : 1;
+                    }
+                    sb.AppendLine($"orphan run-time materials {n}: " + string.Join(", ", by.OrderByDescending(kv => kv.Value).Take(14).Select(kv => $"{kv.Key}: {kv.Value}")));
+                    sb.AppendLine("their textures: " + string.Join(", ", texNames.OrderByDescending(kv => kv.Value).Take(12).Select(kv => $"'{kv.Key}' {kv.Value}")));
+                    // The textures made at run time: those some material still points at, and those none does (with their size).
+                    var refd = new HashSet<IntPtr>();
+                    foreach (var m in Resources.FindObjectsOfTypeAll<Material>())
+                        foreach (int prop in m.GetTexturePropertyNameIDs()) { var t = m.GetTexture(prop); if (t != null) refd.Add(t.Pointer); }
+                    int rt = 0, unref = 0; long rtBytes = 0, unrefBytes = 0;
+                    var unrefNames = new Dictionary<string, int>();
+                    foreach (var t in Resources.FindObjectsOfTypeAll<Texture2D>())
+                    {
+                        if (t.GetInstanceID() >= 0) continue;
+                        rt++; long bytes = (long)t.width * t.height * 4; rtBytes += bytes;
+                        if (refd.Contains(t.Pointer)) continue;
+                        unref++; unrefBytes += bytes;
+                        string tn = t.name.Length > 24 ? t.name.Substring(0, 24) : t.name; unrefNames[tn] = unrefNames.TryGetValue(tn, out int c1) ? c1 + 1 : 1;
+                    }
+                    sb.AppendLine($"run-time textures {rt} ({rtBytes / 1048576} MB), on no material {unref} ({unrefBytes / 1048576} MB): " +
+                                  string.Join(", ", unrefNames.OrderByDescending(kv => kv.Value).Take(10).Select(kv => $"'{kv.Key}' {kv.Value}")));
+                    sb.AppendLine($"held: pivot {PivotOriginal.Count} bend {BendOriginal.Count} stencil {StencilTouched.Count} ghost {GhostMats.Count} unified {Unified.Count} keywords {KeywordsTaken.Count} layermats {LayerMats.Count} free {FreeMaterial.Count} buried {BuriedAssets.Count}");
+                    break;
+                }
                 case "matnames":
                 {
                     // Console "matnames": the live materials by name, most first (a leak shows as one name in thousands).
