@@ -1404,6 +1404,11 @@ namespace JondoOpenWorld
                         cam.orthographicSize = float.Parse(a[1]);
                     sb.AppendLine("ok");
                     break;
+                case "prepcut":
+                    // prepcut [0|1|2]: the shadow cut as the current map off, in the client's first load step, or in the frame after it
+                    if (a.Length > 1) { _shadowCentreCut = a[1] != "0"; _prepareCutLater = a[1] == "2"; }
+                    sb.AppendLine($"shadow cut as the current map {_shadowCentreCut}, in the frame after the first load step {_prepareCutLater}");
+                    break;
                 case "fasthop":
                     // fasthop [0|1] [arrival wait in frames]: the client's map change fades skipped on a walk into a drawn neighbour
                     if (a.Length > 1) _fastHop = a[1] != "0";
@@ -1412,7 +1417,8 @@ namespace JondoOpenWorld
                     if (a.Length > 4) { _slideArrival = a[4] != "0"; if (a.Length > 5) _slideSeconds = float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture); }
                     if (a.Length > 6) _slideCutOnWalk = a[6] == "cut";
                     if (a.Length > 7) _standIn = a[7] != "0";
-                    if (a.Length > 8) _shadowCentreCut = a[8] != "0";
+                    // 0 off, 1 cut in the client's first load step, 2 cut in the frame after it
+                    if (a.Length > 8) { _shadowCentreCut = a[8] != "0"; _prepareCutLater = a[8] == "2"; }
                     if (a.Length > 9) _standInEarly = a[9] != "0";
                     if (a.Length > 10) _standGlideSeconds = float.Parse(a[10], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine($"fast hop {_fastHop}, arrival wait {_arriveWait} frames, fade in skipped {_fastFadeIn}, transitions completed {FastTransitions}, map changes asked {ChangesSeen}; arrival slide {_slideArrival} {_slideSeconds:0.00} s, slides {Slides}, cut by a walk {SlidesCut} (cut on walk {_slideCutOnWalk}), followed the client {SlideFollows}; shadow cut as centre {_shadowCentreCut} ({ShadowCentreCuts}); character stand-in {_standIn} (at the request {_standInEarly}, walks on {_standGlideSeconds} s): {StandIns} made, {StandInsShown} shown, {StandInNote}; calls {SlideCalls}, errors {SlideErrors} ({SlideError}); last jump {SlideLastJump}");

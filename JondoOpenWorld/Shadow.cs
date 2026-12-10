@@ -23,7 +23,7 @@ namespace JondoOpenWorld
         private static MapRenderer _shadow;
         private static long _shadowId, _preparedFor;
         private static long _shadowAsCentre;
-        internal static bool _shadowCentreCut = true;
+        internal static bool _shadowCentreCut = true, _prepareCutLater;
         public static int ShadowCentreCuts;
 
         /// <summary>The map the cull takes as the current one: the old map's shadow from the request to the recentre.</summary>
@@ -676,15 +676,26 @@ namespace JondoOpenWorld
             try
             {
                 if (!Wanted.ContainsKey(target) || !ByMap.TryGetValue(target, out var copy) || copy == null) return;
+                long ts = Clock();
                 Shield(target, copy);
+                Spend("prepare.shield", ts);
                 long old = _centerId;
+                ts = Clock();
                 if (!ShowShadow(old)) { if (!ByMap.ContainsKey(old)) MakeGhost(old); return; }
+                Spend("prepare.show", ts);
                 // The shadow kept the cut it had as a neighbour of the map before (its bands toward the maps round it
                 // given to them): drawn so where the current map stands, those bands were black holes until the
-                // recentre. Until then it is cut as the current map, at once, before the client's reset.
+                // recentre. Until then it is cut as the current map, at once, before the client's reset. (Put off to
+                // the next frame, to share out this one's 15-30 ms, it left dark bands in two crossings of four.)
                 _shadowAsCentre = old; _cullAgain = true;
-                if (_shadowCentreCut) { var m = Main(); if (m != null) CullIfChanged(m); }
+                if (_shadowCentreCut)
+                {
+                    if (_prepareCutLater) _clientHeavyFrame = _frame;
+                    else { var m = Main(); if (m != null) CullIfChanged(m); }
+                }
+                ts = Clock();
                 if (_adoptObjects) AdoptObjects(old, ByMap[old]);
+                Spend("prepare.adopt", ts);
             }
             catch (Exception ex) { LastShadowError = "prepare: " + ex.Message; }
         }
