@@ -163,6 +163,7 @@ namespace Jondo.Unity.Server.Network
 
         public void LeaveWorld()
         {
+            QuestStateService.ClearProgress(this);
             State.LeaveMap();
             IsInWorld = false;
         }

@@ -150,6 +150,44 @@ public sealed class QuestStateFlowTests
     }
 
     [Fact]
+    public async Task Woodcutter_victory_credits_the_objective_without_redrawing_quest_ui_in_combat()
+    {
+        const long camp = 189530125, fightId = 8_965_100_200;
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        Npcs.Initialize();
+        var codec = new RecordingCodec();
+        await using var own = await ClientPipe.OpenAsync(Character, 0, camp, codec: codec, enterWorld: false);
+        var run = Log(own.Session).Restore(2000, 2645, null, false);
+        for (int id = 14083; id <= 14091; id++) run.Done.Add(id);
+        var fight = new Jondo.Unity.World.Fights.FightInstance(fightId, camp);
+        fight.AddPlayer(new() { Id = 1, TeamId = 0, CurrentHP = 100, MaxHP = 100 });
+        fight.AddPlayer(new() { Id = -2, TeamId = 0, MonsterId = 5272, IsMonster = true, CurrentHP = 100, MaxHP = 100 });
+        fight.AddMonster(new() { Id = -1, TeamId = 1, MonsterId = 5270, IsMonster = true, CurrentHP = 0, MaxHP = 100 });
+        own.Session.State.FightId = fightId;
+        own.Session.State.IsInFight = true;
+
+        await Jondo.Unity.Server.Handlers.QuestWatcher.FightEndedAsync(own.Session, fight, won: true);
+
+        Assert.Contains(14092, run.Done);
+        Assert.DoesNotContain(14093, run.Done);
+        Assert.DoesNotContain(codec.Frames, frame => frame.Content is QuestObjectiveValidatedEvent or QuestStepInformationEvent or NpcsMapQuestStatusUpdateEvent);
+
+        own.Session.State.IsInFight = false;
+        own.Session.State.FightId = 0;
+        await QuestStateService.FlushProgressAsync(own.Session);
+        var progress = codec.Frames.Select(frame => frame.Content).Where(content =>
+            content is QuestObjectiveValidatedEvent or QuestStepInformationEvent).ToArray();
+        Assert.Equal(2, progress.Length);
+        Assert.IsType<QuestObjectiveValidatedEvent>(progress[0]);
+        Assert.IsType<QuestStepInformationEvent>(progress[1]);
+        await QuestStateService.FlushProgressAsync(own.Session);
+        Assert.Equal(2, codec.Frames.Count(frame => frame.Content is QuestObjectiveValidatedEvent or QuestStepInformationEvent));
+        await QuestEngine.SendMarksAsync(own.Session, camp);
+        Assert.Single(codec.Frames, frame => frame.Content is NpcsMapQuestStatusUpdateEvent);
+    }
+
+    [Fact]
     public async Task Uninitialized_owner_and_zero_map_do_not_send_or_touch_another_sessions_state()
     {
         QuestEngine.Load();
