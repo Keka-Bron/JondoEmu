@@ -136,7 +136,9 @@ namespace JondoOpenWorld
             {
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
                 _ownLoadFrame = _frame;
+                long tp = Clock();
                 PrepareHop(_mainTarget);
+                Spend("prepare", tp);
             }
             if (own && _trace) { TraceLayers(true); WatchTick(); TraceMain("load step in, state " + Marshal.ReadInt32(sm, 0)); }
             long t0 = Clock();

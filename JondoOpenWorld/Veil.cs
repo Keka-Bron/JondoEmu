@@ -18,7 +18,7 @@ namespace JondoOpenWorld
     /// </summary>
     public partial class OpenWorldMod
     {
-        internal static bool _veil = false;
+        internal static bool _veil = true;
         internal static float _veilBand = 120f;
         internal static int _veilOrder = -995;            // over the ground (-1000) and the backdrops, under the decor rows
         private sealed class Veil { public GameObject Go; public Transform T; public Mesh Mesh; public List<(Transform t, Vector3 off)> Anchors; }

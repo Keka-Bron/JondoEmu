@@ -29,6 +29,8 @@ namespace JondoOpenWorld
         private static float _veilWidth = 1500f;     // a standing piece wider than this is a veil over the whole map
         private static float _quadSize = 600f;       // a foreground piece that is one plain quad this long is a light layer
         private static bool _lightOnCentre = true;          // also hide the centre map's own light overlays
+        internal static bool _hideFrames = true;
+        internal static float _frameReach = 60f;     // a foreground piece reaching this far past its map frames the screen
         private static int _southQueue = 3140;       // above the character (3126): south maps' decor in front
         private static readonly Dictionary<IntPtr, Vector3[]> Original = new Dictionary<IntPtr, Vector3[]>();
         private static readonly Dictionary<IntPtr, Mesh> Touched = new Dictionary<IntPtr, Mesh>();
@@ -236,7 +238,7 @@ namespace JondoOpenWorld
                 Add(_cropTall ? 1 : 0); Add(_trimGround ? 1 : 0); Add(_stencilClip ? 1 : 0); Add(_featherBackdrops ? 1 : 0); Add((long)_featherBand); Add((long)Math.Round(_stencilOverlayAlpha * 100)); Add(_fadeTall ? 1 : 0); Add(_lightOnCentre ? 1 : 0); Add(centre ? 1 : 0);
                 Add((long)Math.Round(_tallRise)); Add((long)Math.Round(_overlayAlpha * 100)); Add((long)Math.Round(_overlaySize));
                 Add((long)Math.Round(_lightWidth)); Add((long)Math.Round(_veilWidth)); Add((long)Math.Round(_quadSize)); Add(StencilUnclippedVersion);
-                Add(_featherOverlays ? 1 : 0); Add((long)Math.Round(_overlayBand)); Add((long)Math.Round(_overlayFeatherMax * 100)); Add((long)Math.Round(_overlayFeatherSize)); Add((long)Math.Round(_tallLightAlpha * 100));
+                Add(_featherOverlays ? 1 : 0); Add(_hideFrames ? (long)_frameReach : -1); Add((long)Math.Round(_overlayBand)); Add((long)Math.Round(_overlayFeatherMax * 100)); Add((long)Math.Round(_overlayFeatherSize)); Add((long)Math.Round(_tallLightAlpha * 100));
                 // The maps this layer's pieces reach, where they stand from this one (sorted: the order of the
                 // list changes). A map farther away than every piece of the layer cannot change its answer.
                 float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
@@ -394,7 +396,7 @@ namespace JondoOpenWorld
                 if (r != null && Placed.Contains(r.Pointer) && mapId != main.dfkf) maps.Add((r, Wanted[mapId], false));
             var rects = maps.Select(m => OwnRect(m.origin)).ToList();
             int skipped = 0;
-            int feathered = 0, pieces = 0, margin = 0, light = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
+            int feathered = 0, pieces = 0, margin = 0, light = 0, frames = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
             // First every layer's pieces, then the rules: a tall piece is measured against the map above.
             long t0 = Clock();
             var layers = new List<LayerPieces>();
@@ -609,6 +611,15 @@ namespace JondoOpenWorld
                                  p.Alpha.TryGetValue(c, out float faintAlpha) && faintAlpha < 0.15f;
                     bool veil = (foreground && Math.Max(width, height) > _lightWidth) || (sortable && width > _veilWidth) || quad || faint;
                     if (veil && (!centre || _lightOnCentre)) { hide.Add(c); light++; continue; }
+                    // A foreground piece that runs well past its own map frames the client's one-map screen (palm
+                    // fronds hanging in from the edges of Moon's beaches). In the open view that edge is in the middle
+                    // of the screen, and the fronds floated over the sea and the next maps.
+                    if (foreground && _hideFrames)
+                    {
+                        var own = rects[i];
+                        float past = Math.Max(Math.Max(own.xMin - b.x0, b.x1 - own.xMax), Math.Max(own.yMin - b.y0, b.y1 - own.yMax));
+                        if (past > _frameReach) { hide.Add(c); frames++; continue; }
+                    }
                     if (l.Cuts.TryGetValue(c, out float cutAt)) cuts.Add((c, cutAt, false));
                 }
                 Spend("cull.pieces", tPieces);
@@ -837,7 +848,7 @@ namespace JondoOpenWorld
             t0 = Clock();
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
-            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
+            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} frames hidden {frames} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
             GateCullEnd();

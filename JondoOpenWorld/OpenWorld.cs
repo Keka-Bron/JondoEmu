@@ -832,6 +832,13 @@ namespace JondoOpenWorld
                     ProbeType(a[1], sb);
                     break;
                 case "matshare": SharedMaterials(sb); break;
+                case "frames":
+                    // frames [0|1] [reach]: foreground pieces reaching past their map (the one-map screen's frame) hidden
+                    if (a.Length > 1) _hideFrames = a[1] != "0";
+                    if (a.Length > 2) _frameReach = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                    _culledSignature = int.MinValue;
+                    sb.AppendLine($"frames hidden {_hideFrames}, reach {_frameReach}");
+                    break;
                 case "rendoff":
                 {
                     // "rendoff <mapId> <name prefix>": that map's renderers of that name turned off, or back on.
@@ -1340,10 +1347,11 @@ namespace JondoOpenWorld
                     ParticleReport(sb);
                     break;
                 case "veil":
-                    // veil [0|1] [band] [order]: the veils over the empty squares around the drawn maps (Veil.cs)
+                    // veil [0|1] [band] [order] [trace]: the veils over the empty squares around the drawn maps (Veil.cs)
                     if (a.Length > 1) _veil = a[1] != "0";
                     if (a.Length > 2) _veilBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _veilOrder = int.Parse(a[3]);
+                    if (a.Length > 4) _veilTrace = a[4] != "0";
                     if (a.Length > 1) { _veilColourFor = 0; _veilSignature = null; _culledSignature = int.MinValue; if (!_veil) ClearVeils(); }
                     sb.AppendLine($"veil {_veil}: {VeilNote}");
                     break;
