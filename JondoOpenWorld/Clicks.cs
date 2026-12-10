@@ -30,11 +30,13 @@ namespace JondoOpenWorld
             var t = FindType("FrustumShape");
             if (t == null) { Patched.Add("borders: FrustumShape not found"); return; }
             var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(BordersOff)));
-            foreach (var name in new[] { "OnMouseEnter", "OnMouseOver", "OnMouseExit", "OnMouseUpAsButton", "OnMouseDown", "OnMouseUp" })
+            var hover = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(BorderHoverOff)));
+            // The exit always runs: it only takes the highlight down.
+            foreach (var name in new[] { "OnMouseEnter", "OnMouseOver", "OnMouseUpAsButton", "OnMouseDown", "OnMouseUp" })
             {
                 var m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (m == null) continue;
-                try { h.Patch(m, prefix: prefix); Patched.Add("border:" + name); }
+                try { h.Patch(m, prefix: name == "OnMouseEnter" || name == "OnMouseOver" ? hover : prefix); Patched.Add("border:" + name); }
                 catch (Exception ex) { Patched.Add("border:" + name + ":" + ex.Message); }
             }
         }
@@ -44,6 +46,32 @@ namespace JondoOpenWorld
                 PatchCalls["BordersOff"] = PatchCalls.TryGetValue("BordersOff", out var pc__) ? pc__ + 1 : 1;
                 return _mode == 0 || _indoor || SideOpen(__instance);
             }
+
+        /// <summary>The border's highlight and arrow (pointer over the side): shown only where the side leads to a map
+        /// the mod never draws (a cave, a house). Toward an outdoor neighbour still loading they showed the client's
+        /// "change map" arrow and a lighter band at the edge of the open view; the click there still works.</summary>
+        public static bool BorderHoverOff(Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape __instance)
+        {
+            PatchCalls["BorderHoverOff"] = PatchCalls.TryGetValue("BorderHoverOff", out var pc__) ? pc__ + 1 : 1;
+            return _mode == 0 || _indoor || SideShown(__instance);
+        }
+
+        /// <summary>Whether the side's arrow and band are the client's to show: its neighbour is a map the mod never
+        /// draws (not outdoors, an instance, or one that failed to load).</summary>
+        internal static bool SideShown(Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape shape)
+        {
+            try
+            {
+                if (_mode == 0 || _indoor) return true;
+                int dir = (int)shape.dxpw;
+                if (dir != 0 && dir != 2 && dir != 4 && dir != 6) return false;
+                var data = Main() is { } main ? (main.dfkd ?? main.dfke)?.mapData : null;
+                if (data == null) return false;
+                long id = NeighbourOf(Main().dfkf, dir, (dir == 0 ? data.rightNeighbourId : dir == 4 ? data.leftNeighbourId : dir == 6 ? data.topNeighbourId : data.bottomNeighbourId));
+                return id > 0 && (!IsOutdoor(id) || IsInstanceMap(id) || Failed.Contains(id));
+            }
+            catch { return false; }
+        }
 
         /// <summary>
         /// A border side whose neighbour the mod does not draw (none outdoors, not loaded yet, or a map that is not

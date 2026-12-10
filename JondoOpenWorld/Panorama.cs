@@ -734,7 +734,7 @@ namespace JondoOpenWorld
                 foreach (var rend in box.GetComponentsInChildren<Renderer>(true))
                 {
                     var shape = rend.GetComponentInParent<Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape>();
-                    if (shape != null && SideOpen(shape))
+                    if (shape != null && SideShown(shape))
                     {
                         if (HiddenMasks.RemoveAll(h => h != null && h.Pointer == rend.Pointer) > 0) rend.enabled = true;
                         continue;

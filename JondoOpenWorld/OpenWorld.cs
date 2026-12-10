@@ -902,7 +902,7 @@ namespace JondoOpenWorld
                     {
                         int side = (int)shape.dxpw;
                         var col = shape.GetComponent<BoxCollider2D>();
-                        sb.AppendLine($"side {side} active {shape.gameObject.activeInHierarchy} open {SideOpen(shape)} collider {(col == null ? "none" : col.bounds.center + " " + col.bounds.size)}");
+                        sb.AppendLine($"side {side} active {shape.gameObject.activeInHierarchy} open {SideOpen(shape)} shown {SideShown(shape)} collider {(col == null ? "none" : col.bounds.center + " " + col.bounds.size)}");
                         if (a.Length > 2 && int.Parse(a[1]) == side)
                         {
                             var m = shape.GetType().GetMethod(a[2], System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic);
