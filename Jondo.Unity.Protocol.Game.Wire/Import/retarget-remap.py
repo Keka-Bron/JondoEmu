@@ -37,7 +37,9 @@ def invert(fields):
 def with_supplement(report, policy):
     messages = dict(report['messages'])
     for alias, entry in policy.get('supplement', {}).items():
-        if alias in messages and messages[alias] != entry:
+        # Permit additional reviewed fields; never overwrite a published field or endpoint.
+        if alias in messages and (messages[alias] | {'fields': entry['fields']} != entry or
+                                  not messages[alias]['fields'].items() <= entry['fields'].items()):
             raise ValueError(f'Review the local report supplement for {alias}')
         messages[alias] = entry
     return {**report, 'messages': messages}
@@ -210,6 +212,7 @@ def import_target(remap, root, build=REMAP_BUILD):
         else:
             local = read_json(project / 'Mappings' / f'{scope}-{version}.json')
             donor = read_json(remap / 'data/bootstrap' / f'{scope}-11-08-2026.json')
+            donor = with_supplement(donor, policies.get('11-08-2026', {}).get(scope, {}))
         target = json.loads(published(out / 'reports' / f'{report}.json', report), object_pairs_hook=game.unique)
         bindings = retarget(local, donor, with_supplement(target, policy), schema, policy)
         files[dest / f'{scope}.proto'] = schema.normalized(f'Jondo.Unity.Protocol.{scope.title()}.Wire.Messages')

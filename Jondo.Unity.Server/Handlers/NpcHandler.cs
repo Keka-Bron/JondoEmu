@@ -167,7 +167,7 @@ namespace Jondo.Unity.Server.Handlers
             // An estate agent's «Consultar las casas».
             if (action == EstateAgencyHandler.Action)
             {
-                await EstateAgencyHandler.OpenAsync(stream);
+                await EstateAgencyHandler.OpenAsync(session);
                 return;
             }
 
@@ -2452,10 +2452,9 @@ namespace Jondo.Unity.Server.Handlers
         /// INFERRED: no capture sells, so the frames are the purchase's and the bag's.
         /// A token shop buys nothing back: what it would pay in is not known.
         /// </summary>
-        public static async Task SellAsync(NetworkStream stream, byte[] payload)
+        internal static async Task SellAsync(GameSession session, Game.ExchangeObjectsSellRequest request)
         {
-            byte[]? kem = ConnectionProtocol.ReadPayload(payload, Op.Kem);
-            if (kem == null) return;
+            using var actor = SessionContext.Push(session); // Equipment and the database inventory mirror use the current character.
 
             if (OpenShop == 0 || Managers.Npcs.Find(SessionContext.State.MapId, OpenShop) == null)
             {
@@ -2469,24 +2468,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var sales = new List<(long Uid, int Quantity)>();
-            foreach (var field in ProtoMessage.Parse(kem).Fields)
-            {
-                if (field.FieldNumber != 2 || field.WireType != 2) continue;
-                long uid = 0, quantity = 0;
-                foreach (var inner in ProtoMessage.Parse(field.BytesValue).Fields)
-                {
-                    if (inner.WireType != 0) continue;
-                    if (inner.FieldNumber == 1) quantity = inner.VarIntValue;
-                    else if (inner.FieldNumber == 2) uid = inner.VarIntValue;
-                }
-                if (uid != 0 && quantity > 0) sales.Add((uid, (int)Math.Min(quantity, int.MaxValue)));
-            }
-
             long earned = 0;
             int sold = 0;
-            foreach (var (uid, wanted) in sales)
+            foreach (var (wanted, uid) in request.Objects)
             {
+                if (uid <= 0 || wanted <= 0) continue;
                 var item = Equipment.ByUid(uid);
                 if (item == null || item.Position != Equipment.Bag
                     || ItemBinding.BlocksTransfer(item.Effects, DateTimeOffset.UtcNow)) continue;
@@ -2500,22 +2486,18 @@ namespace Jondo.Unity.Server.Handlers
                 earned += price;
                 sold++;
 
-                await SessionContext.Current.SendAsync(InventoryMessages.StackRemaining(uid, left));
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildSystemMessage(
-                        ConnectionProtocol.PurchaseMessage,
-                        item.Template.ToString(), uid.ToString(), quantity.ToString(), price.ToString())));
+                await session.SendAsync(InventoryMessages.StackRemaining(uid, left));
+                static string Number(long value) => value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    ConnectionProtocol.PurchaseMessage, [Number(item.Template), Number(uid), Number(quantity), Number(price)]));
             }
             if (sold == 0) return;
 
             DatabaseManager.SaveCurrentCharacter();
             GameState.SetInventory(DatabaseManager.LoadInventory(GameState.CharacterId));
 
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun, ConnectionProtocol.BuildPods(
-                    ConnectionProtocol.Carried(SessionContext.State), ConnectionProtocol.Capacity(SessionContext.State))));
+            await session.SendAsync(new Game.KamasUpdateEvent(session.State.Kamas));
+            await InventoryMessages.WeighAsync(session);
 
             Console.WriteLine($"[NPC] Sold {sold} stack(s) to vendor {OpenShopNpc} for {earned}; {GameState.Kamas} kamas.");
         }

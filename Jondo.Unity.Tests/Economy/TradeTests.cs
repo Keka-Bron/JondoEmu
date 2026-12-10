@@ -20,13 +20,36 @@ namespace Jondo.Unity.Tests.Economy
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
         private const long Asker = 300000000001, Asked = 290000000003;
 
-        [Fact]
-        public void Asking_and_opening_are_the_captures()
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public async Task Trade_invitation_reaches_both_players_before_the_window(bool companion)
         {
-            Assert.Equal(Hex("0881f092cbdd081083a8e3aab8082001"), TradeProtocol.BuildRequested(Asker, Asked));
-            // The asker 25,738 pods of capacity and 16,677 carried, the asked 22,439 and 12,117.
-            Assert.Equal(Hex("108ac901180120a7af0128a582013081f092cbdd083883a8e3aab80840d55e"),
-                         TradeProtocol.BuildStarted(Asker, 25738, 16677, Asked, 22439, 12117));
+            // Isolate both sockets from movement broadcasts by parallel world tests.
+            const long tradeMap = 9_970_000_001;
+            await using var a = await ClientPipe.OpenAsync(Asker, Asker, tradeMap);
+            await using var b = await ClientPipe.OpenAsync(Asked, Asked, tradeMap);
+            var unregister = companion ? Server.Mods.ServerModHooks.Register<ServerMods.ITradeRoutingPolicy>(new AutoAccept(b.Session)) : null;
+            try
+            {
+                await a.DispatchAsync(new Game.ExchangePlayerRequest(Asked), new(a.Session, new GameEntryBackend()), -7);
+                var notice = new Game.ExchangePlayerRequestedEvent(Asker, Asked, Game.ExchangeType.PlayerTrade);
+                Assert.Equal(notice, await a.NextEvent<Game.ExchangePlayerRequestedEvent>());
+                Assert.Equal(notice, await b.NextEvent<Game.ExchangePlayerRequestedEvent>());
+                Assert.Equal(companion, a.Session.State.Trade!.Accepted);
+                if (!companion) await b.DispatchAsync(new Game.ExchangeAcceptRequest(), new(b.Session, new GameEntryBackend()));
+                var window = await a.NextEvent<Game.ExchangeStartedWithPodsEvent>();
+                Assert.Equal((Asker, Asked, Game.ExchangeType.PlayerTrade), (window.SourceId, window.TargetId, window.ExchangeType));
+                if (companion) await b.Quiet();
+                else Assert.Equal(window, await b.NextEvent<Game.ExchangeStartedWithPodsEvent>());
+            }
+            finally { unregister?.Invoke(); }
+        }
+
+        private sealed class AutoAccept(GameSession partner) : ServerMods.ITradeRoutingPolicy
+        {
+            public (long Target, ServerMods.ICharacterSession? AutoAcceptingSession) ResolveTradeTarget(long requester, long target)
+                => (target, requester == Asker && target == partner.CharacterId ? partner : null);
         }
 
         [Fact]
@@ -86,8 +109,7 @@ namespace Jondo.Unity.Tests.Economy
             var asked = Player(9_000_000_012, 3_000);
             try
             {
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 var trade = asker.State.Trade;
                 Assert.NotNull(trade);
                 Assert.Same(trade, asked.State.Trade);
@@ -135,8 +157,7 @@ namespace Jondo.Unity.Tests.Economy
             var asked = Player(9_000_000_014, 500);
             try
             {
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 var trade = asker.State.Trade!;
                 Assert.True(await CloseAs(asked));
                 Assert.True(trade.Ended);
@@ -145,14 +166,12 @@ namespace Jondo.Unity.Tests.Economy
                 Assert.Equal(500, asker.State.Kamas);
 
                 // Someone busy in a trade cannot be asked again.
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 var again = asker.State.Trade!;
                 var third = Player(9_000_000_015, 0);
                 try
                 {
-                    await As(third, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                        Pb.New().Var(2, asked.CharacterId).Build())));
+                    await TradeHandler.RequestAsync(third, asked.CharacterId);
                     Assert.Null(third.State.Trade);
                     Assert.Same(again, asked.State.Trade);
                 }
@@ -186,8 +205,7 @@ namespace Jondo.Unity.Tests.Economy
                     Jondo.Unity.Server.Managers.Equipment.Add(stack, 6903, 10, Jondo.Unity.Server.Managers.Equipment.Bag, null);
                 }
 
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 await As(asked, TradeHandler.AcceptAsync);
                 await TradeHandler.MoveAsync(asker, 1, whole);
                 await TradeHandler.MoveAsync(asker, 4, stack);
@@ -250,8 +268,7 @@ namespace Jondo.Unity.Tests.Economy
             asker.State.EquipmentItems[1] = new Jondo.Unity.Server.Managers.Equipment.Item { Uid = 1, Template = Purse, Quantity = 3 };
             try
             {
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 await As(asked, TradeHandler.AcceptAsync);
 
                 var opened = ProtoMessage.Parse(codec.ReadEnvelope(
@@ -295,8 +312,7 @@ namespace Jondo.Unity.Tests.Economy
                 // No trade open: not the trade's.
                 Assert.False(await TradeHandler.TransferAsync(asker, new Game.ExchangeObjectTransferAllFromInventoryRequest()));
 
-                await As(asker, () => TradeHandler.RequestAsync(null!, ConnectionProtocol.Push(Op.Keu,
-                    Pb.New().Var(2, asked.CharacterId).Build())));
+                await TradeHandler.RequestAsync(asker, asked.CharacterId);
                 await As(asked, TradeHandler.AcceptAsync);
                 var trade = asker.State.Trade!;
                 var table = trade.OfferOf(asker.CharacterId);

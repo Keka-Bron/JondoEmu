@@ -4,6 +4,35 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "izy": {
+      "name": "HousesToSellEvent", "kind": "event",
+      "fields": { "fshl": "Houses", "fshm": "PageIndex", "fshn": "PageCount" }
+    },
+    "izw": {
+      "name": "HouseForSale",
+      "fields": { "fsgu": "OwnerName", "fsgv": "Chests", "fsgw": "Coordinates", "fsgx": "Owned", "fsgy": "Price",
+        "fsgz": "InstanceId", "fsha": "OwnerTag", "fshb": "Rooms", "fshc": "Locked", "fshe": "ModelId", "fshh": "SubAreaId" }
+    },
+    "jjp": { "name": "GuildHouseUpdateEvent", "kind": "event", "fields": { "ftrz": "House" } },
+    "jjt": { "name": "GuildHouseRemovedEvent", "kind": "event", "fields": { "ftsk": "InstanceId", "ftsl": "HouseId" } },
+    "jbm": { "name": "HavenBagEditStartedEvent", "kind": "event" },
+    "jba": { "name": "HavenBagEditFinishedEvent", "kind": "event" },
+    "jbh": {
+      "name": "HavenBagInvitationEvent", "kind": "event",
+      "fields": { "fsnx": "Host", "fsny": "AnswerSeconds" }
+    },
+    "jat": {
+      "name": "HavenBagInvitationAnswerEvent", "kind": "event",
+      "fields": { "fslt": "Guest", "fslu": "Accepted" }
+    },
+    "kfz": {
+      "name": "ExchangePlayerRequestedEvent", "kind": "event",
+      "fields": { "fxic": "SourceId", "fxid": "TargetId", "fxif": "ExchangeType" }
+    },
+    "kbg": {
+      "name": "ExchangeStartedWithPodsEvent", "kind": "event",
+      "fields": { "fwmw": "SourceCapacity", "fwmx": "ExchangeType", "fwmy": "TargetCapacity", "fwmz": "SourceCarried", "fwna": "SourceId", "fwnb": "TargetId", "fwnc": "TargetCarried" }
+    },
     "kjw": {
       "name": "ExitRequest",
       "kind": "request"
@@ -10499,6 +10528,8 @@
       "name": "HouseGuildRightsEvent",
       "fields": {
         "fsjy": "InstanceId",
+        "fsjz": "Guild",
+        "fska": "Rights",
         "fskb": "HouseId"
       },
       "kind": "event"
@@ -11528,6 +11559,122 @@
       "name": "PaddockStableRefreshData",
       "fields": {
         "fnut": "StableRides"
+      }
+    },
+    "jaj": {
+      "name": "HousesToSellFiltersRequest",
+      "kind": "request",
+      "fields": {
+        "fsjp": "PriceMax",
+        "fsjq": "AtLeastRoomNumber",
+        "fsjr": "SkillRequested",
+        "fsjs": "AreaId",
+        "fsjt": "AtLeastChestNumber",
+        "fsju": "OrderBy"
+      }
+    },
+    "jam": {
+      "name": "HousesToSellRequest",
+      "kind": "request",
+      "fields": {
+        "fskm": "PageIndex"
+      }
+    },
+    "jaq": {
+      "name": "HavenBagExitRequest",
+      "kind": "request"
+    },
+    "jas": {
+      "name": "HavenBagInvitationAnswerRequest",
+      "kind": "request",
+      "fields": {
+        "fslp": "Accepted"
+      }
+    },
+    "jau": {
+      "name": "HavenBagPermissionsUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "fsly": "Permissions"
+      }
+    },
+    "jav": {
+      "name": "HavenBagFurnitureCloseRequest",
+      "kind": "request"
+    },
+    "jaw": {
+      "name": "HavenBagEditCancelRequest",
+      "kind": "request"
+    },
+    "jay": {
+      "name": "HavenBagKickRequest",
+      "kind": "request",
+      "fields": {
+        "fsmq": "GuestId"
+      }
+    },
+    "jbb": {
+      "name": "HavenBagInvitationRequest",
+      "kind": "request",
+      "fields": {
+        "fsnb": "GuestId"
+      }
+    },
+    "jbg": {
+      "name": "HavenBagFurnitureRequest",
+      "kind": "request",
+      "fields": {
+        "fsns": "Furniture"
+      }
+    },
+    "jbk": {
+      "name": "HavenBagFurnitureOpenRequest",
+      "kind": "request"
+    },
+    "jbl": {
+      "name": "HavenBagChangeRoomRequest",
+      "kind": "request",
+      "fields": {
+        "fsoi": "RoomId"
+      }
+    },
+    "jbn": {
+      "name": "HavenBagEnterRequest",
+      "kind": "request",
+      "fields": {
+        "fsor": "Owner"
+      }
+    },
+    "jbt": {
+      "name": "HavenBagThemeChangeRequest",
+      "kind": "request",
+      "fields": {
+        "fspp": "Theme"
+      }
+    },
+    "jbv": {
+      "name": "HavenBagEditRequest",
+      "kind": "request"
+    },
+    "kem": {
+      "name": "ExchangeObjectsSellRequest",
+      "kind": "request",
+      "fields": {
+        "fxba": "Objects"
+      }
+    },
+    "kek": {
+      "name": "ExchangeObject",
+      "fields": {
+        "fxau": "Quantity",
+        "fxav": "ObjectUid"
+      }
+    },
+    "keu": {
+      "name": "ExchangePlayerRequest",
+      "kind": "request",
+      "fields": {
+        "fxcv": "TargetId"
       }
     }
   },
@@ -12791,6 +12938,13 @@
         "eewk": "Unknown3",
         "eewl": "Unknown4",
         "eewm": "Unknown5"
+      }
+    },
+    "lcb": {
+      "name": "RealEstateOrder",
+      "values": {
+        "eyhj": "PriceAsc",
+        "eyhk": "PriceDsc"
       }
     }
   },

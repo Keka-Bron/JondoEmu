@@ -13,36 +13,8 @@ namespace Jondo.Unity.Server.Network
     /// </summary>
     public static class TradeProtocol
     {
-        /// <summary>The kind of exchange a trade between two players is: 1, in kfz f4 and kbg f3.</summary>
-        public const int PlayerTrade = 1;
-
         /// <summary>How the trade window closes (khd f3): 11, as a shop's or a chest's.</summary>
         public const int Closed = 11;
-
-        /// <summary>
-        /// Someone asks someone else to trade (kfz), sent the same to both:
-        /// { f1: who asks, f2: who is asked, f4: 1 }.
-        /// </summary>
-        public static byte[] BuildRequested(long source, long target)
-            => Pb.New().Var(1, source).Var(2, target).Var(4, PlayerTrade).Build();
-
-        /// <summary>
-        /// The trade window opens (kbg), the same to both:
-        /// { f2: the asker's pods capacity, f3: 1, f4: the asked's capacity, f5: the asker's pods
-        /// carried, f6: the asker, f7: the asked, f8: the asked's pods carried }. Which is which
-        /// comes from the two captures seen from either side: f6 is the one who asked in both.
-        /// </summary>
-        public static byte[] BuildStarted(long source, long sourceCapacity, long sourceCarried,
-                                          long target, long targetCapacity, long targetCarried)
-            => Pb.New()
-                .VarIfNotZero(2, sourceCapacity)
-                .Var(3, PlayerTrade)
-                .VarIfNotZero(4, targetCapacity)
-                .VarIfNotZero(5, sourceCarried)
-                .Var(6, source)
-                .Var(7, target)
-                .VarIfNotZero(8, targetCarried)
-                .Build();
 
         /// <summary>The kamas one side puts in (ket): { f1: kamas, f3: true when it is the other one's }.</summary>
         public static byte[] BuildKamas(long kamas, bool remote)

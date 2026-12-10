@@ -441,11 +441,11 @@ namespace Jondo.Unity.Server.Handlers
         /// vulnerable prism's zone --, which keeps it there: it hears why (<paramref name="refusal"/>,
         /// info 1) and true is returned.
         /// </summary>
-        public static async Task<bool> HoldsInAsync(NetworkStream stream, int refusal)
+        public static async Task<bool> HoldsInAsync(GameSession session, int refusal)
         {
-            long id = SessionContext.State.CharacterId;
+            long id = session.CharacterId;
             if (id == 0 || !AllianceStore.TakesPartInAva(id) || !InWarZone(id)) return false;
-            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+            await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
                 Jondo.Unity.Protocol.Game.TextInformationType.TextInformationError, refusal, []));
             return true;
         }

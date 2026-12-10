@@ -242,13 +242,10 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The nuggets tab closing. Nothing to answer.
                 }
-                else if (payloadStr == Op.Uri("jaq")) await MerkasakoHandler.ExitAsync(stream);
                 else if (payloadStr == Op.Uri("jlh"))
                 {
                     // The guild window closing. Nothing to answer.
                 }
-                // The «Cours du marché» window, an item's price history.
-                else if (payloadStr == Op.Uri(Op.Itj)) await MarketplaceHandler.PriceHistoryAsync(stream, payload);
                 // The party leader's «que me sigan».
                 else if (payloadStr == Op.Uri("ikb")) await Handlers.PartyFollowHandler.LeaderSwitchAsync(stream, payload);
                 // A party invitation withdrawn, and the party window's lock.
@@ -864,88 +861,6 @@ namespace Jondo.Unity.Server.Network
                     await DreamHandler.AnswerInvitationAsync(session, payload);
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
                     await DreamHandler.ChooseRoomAsync(session, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jab)))
-                {
-                    // «Ir» from a list of houses: one's own, or the guild's.
-                    await HouseHandler.GoToHouseAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jai)))
-                {
-                    // The guild house window asking a house's guild rights.
-                    await HouseHandler.GuildRightsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jao)))
-                {
-                    // A house shared with the guild, or not any more.
-                    await HouseHandler.ShareWithGuildAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jaj)))
-                {
-                    // The estate agency's search.
-                    await EstateAgencyHandler.SearchAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jam)))
-                {
-                    // Another page of it.
-                    await EstateAgencyHandler.PageAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri("kgy")))
-                {
-                    // An item sent to another tab of the guild chest.
-                    await GuildChestHandler.TransferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jau)))
-                    await MerkasakoHandler.ShareAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jbb)))
-                    await MerkasakoHandler.InviteAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jas)))
-                    await MerkasakoHandler.AnswerInvitationAsync(stream, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jay)))
-                    await MerkasakoHandler.KickAsync(stream, payload);
-                else if (payloadStr.Contains(Op.Uri(Op.Jbn)))
-                {
-                    // The haven bag button, and the H key.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.EnterFromOutsideAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbl)))
-                {
-                    // Going to another room of the haven bag.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.ChangeRoomAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbt)))
-                {
-                    // The room's theme changed.
-                    entryService.OnMapChange();
-                    await MerkasakoHandler.ChangeThemeAsync(stream, payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jbv"))
-                {
-                    // Opening the management menu, to place furniture.
-                    await MerkasakoHandler.OpenEditorAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Jbg)))
-                {
-                    // A piece of the room, stored as it comes with the rest of its upload.
-                    MerkasakoHandler.CollectFurniture(payload);
-                }
-                else if (payloadStr.Contains("type.ankama.com/jbk"))
-                {
-                    // Accepting the room: its upload starts, the pieces follow.
-                    MerkasakoHandler.UploadStarts();
-                }
-                else if (payloadStr.Contains("type.ankama.com/jav")
-                         || payloadStr.Contains("type.ankama.com/jaw"))
-                {
-                    // Closing the management menu.
-                    await MerkasakoHandler.CloseEditorAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Keu)))
-                {
-                    // Asking another player to trade.
-                    await TradeHandler.RequestAsync(stream, payload);
-                }
                 else if (payloadStr.Contains("type.ankama.com/lyk"))
                 {
                     // Opening the appearance window.
@@ -1035,11 +950,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // That window's Save button.
                     await WardrobeHandler.SaveAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Kem)))
-                {
-                    // Selling to the NPC with the shop open: «Vendre» and «Tout vendre».
-                    await NpcHandler.SellAsync(stream, payload);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri("mfb")))
                 {
@@ -1286,6 +1196,84 @@ namespace Jondo.Unity.Server.Network
                     if (GameEntryDispatch.IsAllowed(session, travel))
                         await ZaapTravelHandler.TravelAsync(session, travel, entryService.OnMapChange);
                     break;
+                case Game.ExchangeObjectMoveToTabRequest tabMove:
+                    if (GameEntryDispatch.IsAllowed(session, tabMove)) await GuildChestHandler.TransferAsync(session, tabMove);
+                    break;
+                case Game.MarketPriceHistoryRequest historyQuery:
+                    if (GameEntryDispatch.IsAllowed(session, historyQuery)) await MarketplaceHandler.PriceHistoryAsync(session, historyQuery, frame.Uid.Value);
+                    break;
+                case Game.HouseTeleportRequest houseTravel:
+                    if (GameEntryDispatch.IsAllowed(session, houseTravel)) await HouseHandler.GoToHouseAsync(session, houseTravel);
+                    break;
+                case Game.HouseGuildRightsViewRequest viewRights:
+                    if (GameEntryDispatch.IsAllowed(session, viewRights)) await HouseHandler.GuildRightsAsync(session, viewRights);
+                    break;
+                case Game.HouseGuildShareRequest shareHouse:
+                    if (GameEntryDispatch.IsAllowed(session, shareHouse)) await HouseHandler.ShareWithGuildAsync(session, shareHouse);
+                    break;
+                case Game.HousesToSellFiltersRequest searchEstate:
+                    if (GameEntryDispatch.IsAllowed(session, searchEstate)) await EstateAgencyHandler.SearchAsync(session, searchEstate);
+                    break;
+                case Game.HousesToSellRequest estatePage:
+                    if (GameEntryDispatch.IsAllowed(session, estatePage)) await EstateAgencyHandler.PageAsync(session, estatePage.PageIndex);
+                    break;
+                case Game.ExchangePlayerRequest tradeInvite:
+                    if (GameEntryDispatch.IsAllowed(session, tradeInvite)) await TradeHandler.RequestAsync(session, tradeInvite.TargetId);
+                    break;
+                case Game.HavenBagInvitationRequest inviteGuest:
+                    if (GameEntryDispatch.IsAllowed(session, inviteGuest)) await MerkasakoHandler.InviteAsync(session, inviteGuest.GuestId);
+                    break;
+                case Game.HavenBagInvitationAnswerRequest guestAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, guestAnswer)) await MerkasakoHandler.AnswerInvitationAsync(session, guestAnswer.Accepted);
+                    break;
+                case Game.HavenBagEditRequest edit:
+                    if (GameEntryDispatch.IsAllowed(session, edit)) await MerkasakoHandler.OpenEditorAsync(session);
+                    break;
+                case Game.HavenBagFurnitureCloseRequest closeFurniture:
+                    if (GameEntryDispatch.IsAllowed(session, closeFurniture)) await MerkasakoHandler.CloseEditorAsync(session);
+                    break;
+                case Game.HavenBagEditCancelRequest cancelEdit:
+                    if (GameEntryDispatch.IsAllowed(session, cancelEdit)) await MerkasakoHandler.CloseEditorAsync(session);
+                    break;
+                case Game.HavenBagKickRequest kickGuest:
+                    if (GameEntryDispatch.IsAllowed(session, kickGuest)) await MerkasakoHandler.KickAsync(session, kickGuest.GuestId);
+                    break;
+                case Game.HavenBagExitRequest leaveBag:
+                    if (GameEntryDispatch.IsAllowed(session, leaveBag)) await MerkasakoHandler.ExitAsync(session);
+                    break;
+                case Game.HavenBagEnterRequest enterBag:
+                    if (GameEntryDispatch.IsAllowed(session, enterBag))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.EnterFromOutsideAsync(session, enterBag.Owner);
+                    }
+                    break;
+                case Game.HavenBagChangeRoomRequest room:
+                    if (GameEntryDispatch.IsAllowed(session, room))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.ChangeRoomAsync(session, room.RoomId);
+                    }
+                    break;
+                case Game.HavenBagThemeChangeRequest theme:
+                    if (GameEntryDispatch.IsAllowed(session, theme))
+                    {
+                        entryService.OnMapChange();
+                        await MerkasakoHandler.ChangeThemeAsync(session, theme.Theme);
+                    }
+                    break;
+                case Game.HavenBagFurnitureOpenRequest upload:
+                    if (GameEntryDispatch.IsAllowed(session, upload)) MerkasakoHandler.UploadStarts(session);
+                    break;
+                case Game.HavenBagFurnitureRequest pieces:
+                    if (GameEntryDispatch.IsAllowed(session, pieces)) MerkasakoHandler.CollectFurniture(session, pieces);
+                    break;
+                case Game.ExchangeObjectsSellRequest sale:
+                    if (GameEntryDispatch.IsAllowed(session, sale)) await NpcHandler.SellAsync(session, sale);
+                    break;
+                case Game.HavenBagPermissionsUpdateRequest permissions:
+                    if (GameEntryDispatch.IsAllowed(session, permissions)) await MerkasakoHandler.ShareAsync(session, permissions);
+                    break;
                 case Game.HouseInformationRequest info:
                     if (GameEntryDispatch.IsAllowed(session, info)) await HouseHandler.InfoAsync(session, info, frame.Uid.Value);
                     break;
@@ -1465,7 +1453,7 @@ namespace Jondo.Unity.Server.Network
                     {
                         using var context = SessionContext.Push(session);
                         if (!await FightHandler.AnswerChoiceAsync(session, choice.Position) && !session.State.IsInFight)
-                            await TravelItemHandler.ChooseAsync(session.Stream, choice.Position);
+                            await TravelItemHandler.ChooseAsync(session, choice.Position);
                     }
                     break;
                 case Game.FightTurnReadyRequest or Game.GameActionAcknowledgementRequest:

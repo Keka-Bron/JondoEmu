@@ -234,7 +234,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The storage's side of a move, to everybody else who has that storage open.</summary>
-        private static async Task TellOthersAsync(GameSession actor, StorageStacks.Place place, Game.GameEvent update)
+        internal static async Task TellOthersAsync(GameSession actor, StorageStacks.Place place, Game.GameEvent update)
         {
             foreach (var session in SessionRegistry.InWorld())
             {

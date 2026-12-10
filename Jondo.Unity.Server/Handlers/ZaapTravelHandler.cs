@@ -138,7 +138,7 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [hold]));
                 return;
             }
-            if (await ConquestHandler.HoldsInAsync(session.Stream, ConquestHandler.NoTeleportInAWar)) return;
+            if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
 
             long target;
             long cost = offer.Cost;

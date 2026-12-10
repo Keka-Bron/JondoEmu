@@ -32,7 +32,7 @@ public sealed record TaxCollectorTopListEvent(
 // Housing and locks
 public sealed record HavenBagLotteryResultEvent(long? PrizeItemUid) : GameEvent;
 public sealed record HouseBuyRequest(long ProposedPrice) : GameRequest;
-public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId) : GameEvent;
+public sealed record HouseGuildRightsEvent(int InstanceId, int HouseId, GuildInformation? Guild = null, int Rights = 0) : GameEvent;
 public sealed record HouseGuildRightsViewRequest(int HouseId, int InstanceId) : GameRequest;
 public sealed record HouseGuildShareRequest(bool Share, int HouseId, int InstanceId, int Rights) : GameRequest;
 public sealed record HouseInformationRequest(long HouseInstanceId, int HouseId) : GameRequest;

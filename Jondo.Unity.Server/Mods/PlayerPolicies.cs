@@ -15,7 +15,7 @@ internal static class PlayerPolicies
         => await BlocksActivityAsync(SessionContext.Current, activity, stream == null ? null : text => WriteNoticeAsync(stream, text));
 
     internal static Task<bool> BlocksActivityAsync(GameSession session, PlayerActivity activity)
-        => BlocksActivityAsync(session, activity, text => session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text))));
+        => BlocksActivityAsync(session, activity, text => session.SendAsync(Managers.InfoMessages.Notice(text)));
 
     private static async Task<bool> BlocksActivityAsync(GameSession session, PlayerActivity activity, Func<string, Task>? notice)
     {

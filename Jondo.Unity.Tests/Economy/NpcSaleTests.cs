@@ -1,7 +1,7 @@
 using System;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -21,13 +21,6 @@ namespace Jondo.Unity.Tests.Economy
 
         /// <summary>A level 189 item, 18900 kamas in its template.</summary>
         private const int Item = 9181;
-
-        private static byte[] Kem(params (long Quantity, long Uid)[] sales)
-        {
-            var kem = Pb.New();
-            foreach (var (quantity, uid) in sales) kem.Msg(2, Pb.New().Var(1, quantity).Var(2, uid));
-            return ConnectionProtocol.Push(Op.Kem, kem.Build());
-        }
 
         [Fact]
         public void A_vendor_buys_back_at_a_tenth_of_the_item_s_price()
@@ -51,7 +44,8 @@ namespace Jondo.Unity.Tests.Economy
             if (NpcShops.Count == 0) NpcShops.Initialize();
             var vendor = Npcs.AllSpawns.FirstOrDefault(s => NpcShops.Sells(s.NpcId) && TokenShops.Of(s.NpcId) == null
                                                       && string.IsNullOrEmpty(s.Criterion));
-            if (vendor == null || NpcShops.TemplatePriceOf(Item) == 0) return;   // no world data
+            Assert.NotNull(vendor);
+            Assert.Equal(18900, NpcShops.TemplatePriceOf(Item));
 
             long character = DatabaseManager.CreateCharacter(Account, 1, "Vende-Algo", 9, 0, 1,
                 new long[] { -1, -1, -1, -1, -1 }, vendor.MapId, 50, 0, 0, Array.Empty<(int, int)>());
@@ -65,24 +59,33 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.True(DatabaseManager.InsertCharacterItem(uid, character, Item, 3, Equipment.Bag, ""));
                     Equipment.Add(uid, Item, 3, Equipment.Bag, "");
                     long kamas = pipe.Session.State.Kamas;
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    Task Sell(params Game.ExchangeObject[] lines) => pipe.DispatchAsync(new Game.ExchangeObjectsSellRequest(lines), entry, -12);
+                    async Task Notice(int quantity, long price)
+                    {
+                        var notice = await pipe.NextEvent<Game.TextInformationEvent>();
+                        Assert.Equal(Game.TextInformationType.TextInformationMessage, notice.MessageType);
+                        Assert.Equal(252, notice.MessageId);
+                        Assert.Equal(new[] { Item.ToString(), uid.ToString(), quantity.ToString(), price.ToString() }, notice.Parameters);
+                    }
+                    var one = new Game.ExchangeObject(1, checked((int)uid));
 
                     // No vendor open: nothing goes.
-                    await NpcHandler.SellAsync(pipe.ToClient, Kem((1, uid)));
+                    await Sell(one);
                     Assert.Equal(3, Equipment.ByUid(uid)!.Quantity);
 
                     pipe.Session.State.OpenNpcShopId = vendor.ContextualId;
                     pipe.Session.State.OpenNpcShopNpcId = vendor.NpcId;
 
-                    // One of three: two left, 1890 kamas.
-                    await NpcHandler.SellAsync(pipe.ToClient, Kem((1, uid)));
-                    Assert.Equal(ConnectionProtocol.BuildItemQuantity(uid, 2), await pipe.Next(Op.Ivj));
-                    await pipe.Next(Op.Lqn);
-                    Assert.Equal(ConnectionProtocol.BuildKamas(kamas + 1890), await pipe.Next(Op.Ivf));
-                    await pipe.Next(Op.Iun);
-
-                    // More than is left: the two, and the stack is gone.
-                    await NpcHandler.SellAsync(pipe.ToClient, Kem((5, uid)));
-                    Assert.Equal(ConnectionProtocol.BuildItemGone(uid), await pipe.Next(Op.Ium));
+                    // Batch: ignore zero, sell one, then clamp the second sale to the remaining two.
+                    await Sell(one with { Quantity = 0 }, one, one with { Quantity = 5 });
+                    Assert.Equal(new Game.ObjectUidWithQuantity(one.ObjectUid, 2), (await pipe.NextEvent<Game.ObjectQuantityEvent>()).Object);
+                    await Notice(1, 1890);
+                    Assert.Equal(one.ObjectUid, (await pipe.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
+                    await Notice(2, 3780);
+                    Assert.Equal(kamas + 3 * 1890, (await pipe.NextEvent<Game.KamasUpdateEvent>()).Quantity);
+                    await pipe.NextEvent<Game.InventoryWeightEvent>();
+                    await pipe.Quiet();
                     Assert.Null(Equipment.ByUid(uid));
                     Assert.Equal(kamas + 3 * 1890, pipe.Session.State.Kamas);
                 }

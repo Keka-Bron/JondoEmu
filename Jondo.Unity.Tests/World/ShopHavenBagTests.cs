@@ -1,4 +1,3 @@
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
@@ -121,11 +120,10 @@ public sealed class ShopHavenBagTests
             await using var pipe = await ClientPipe.OpenAsync(Account, character, Merkasako.MapOfTheme(1));
             using (SessionContext.Push(pipe.Session))
             {
-                await MerkasakoHandler.ChangeThemeAsync(pipe.ToClient,
-                    ConnectionProtocol.Push(Op.Jbt, Pb.New().Var(1, Theme).Build()));
+                var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                await pipe.DispatchAsync(new HavenBagThemeChangeRequest(Theme), entry);
                 Assert.Equal(1, HavenBagStore.ThemeOfRoom(character, 0));
-                await MerkasakoHandler.ChangeRoomAsync(pipe.ToClient,
-                    ConnectionProtocol.Push(Op.Jbl, Pb.New().Var(1, 2).Build()));
+                await pipe.DispatchAsync(new HavenBagChangeRoomRequest(2), entry);
                 Assert.Equal(0, HavenBagStore.CurrentRoom(character));
             }
         }

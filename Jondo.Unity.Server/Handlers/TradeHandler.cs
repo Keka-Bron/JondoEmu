@@ -3,7 +3,6 @@ using Jondo.Unity.Server.Mods;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -114,13 +113,8 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Asking ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>keu: asking someone on the map to trade.</summary>
-        public static async Task RequestAsync(NetworkStream stream, byte[] payload)
+        public static async Task RequestAsync(GameSession me, long target)
         {
-            byte[]? keu = ConnectionProtocol.ReadPayload(payload, Op.Keu);
-            if (keu == null) return;
-            long target = VarOf(keu, 2);
-
-            var me = SessionContext.Current;
             var route = ServerModHooks.Get<ITradeRoutingPolicy>()?.ResolveTradeTarget(me.CharacterId, target) ?? (Target: target, AutoAcceptingSession: null);
             target = route.Target;
             var partner = (GameSession?)route.AutoAcceptingSession;
@@ -140,16 +134,14 @@ namespace Jondo.Unity.Server.Handlers
             me.State.Trade = trade;
             other.State.Trade = trade;
 
-            byte[] kfz = TradeProtocol.BuildRequested(me.CharacterId, target);
-            await SendBothAsync(me, other, Op.Kfz, kfz);
+            await SendBothAsync(me, other, new Game.ExchangePlayerRequestedEvent(me.CharacterId, target, Game.ExchangeType.PlayerTrade));
             Console.WriteLine($"[Trade] {me.CharacterId} asks {target} to trade.");
 
             // One of his own companions has no client to accept with: the window opens at once.
             if (partner != null)
             {
                 trade.Accepted = true;
-                await SendAsync(me, Op.Kbg, TradeProtocol.BuildStarted(me.CharacterId, Capacity(me), Carried(me),
-                                                                     target, Capacity(other), Carried(other)));
+                await me.SendAsync(Started(me, other));
                 Console.WriteLine($"[Trade] {me.CharacterId} trades with {target}, a companion of his.");
             }
         }
@@ -157,6 +149,10 @@ namespace Jondo.Unity.Server.Handlers
         private static bool Busy(GameSession session)
             => session.State.Trade != null || session.State.Commission != null || session.State.Barter != null
                || session.State.IsInFight;
+
+        private static Game.ExchangeStartedWithPodsEvent Started(GameSession source, GameSession target) =>
+            new(source.CharacterId, checked((int)Capacity(source)), checked((int)Carried(source)), target.CharacterId,
+                checked((int)Capacity(target)), checked((int)Carried(target)), Game.ExchangeType.PlayerTrade);
 
         /// <summary>kgi: the one asked accepts.</summary>
         /// <returns>False when no trade waits for this character.</returns>
@@ -175,9 +171,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             trade.Accepted = true;
-            byte[] kbg = TradeProtocol.BuildStarted(source.CharacterId, Capacity(source), Carried(source),
-                                                    me.CharacterId, Capacity(me), Carried(me));
-            await SendBothAsync(source, me, Op.Kbg, kbg);
+            await SendBothAsync(source, me, Started(source, me));
             Console.WriteLine($"[Trade] {me.CharacterId} accepts the trade with {source.CharacterId}.");
             return true;
         }
@@ -582,11 +576,5 @@ namespace Jondo.Unity.Server.Handlers
                               (trade.Accepted ? "called off." : "refused or withdrawn."));
         }
 
-        private static long VarOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-                if (f.FieldNumber == field && f.WireType == 0) return f.VarIntValue;
-            return 0;
-        }
     }
 }

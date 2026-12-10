@@ -143,7 +143,7 @@ namespace Jondo.Unity.Server.Handlers
             // for a hunt's prey.
             if (await Managers.Jail.KeepsInAsync(stream)) return;
             if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Koliseo)) return;
-            if (await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoKoliseoInAWar)) return;
+            if (await ConquestHandler.HoldsInAsync(SessionContext.Current, ConquestHandler.NoKoliseoInAWar)) return;
 
             int indice = IndiceDeModalidad(lsm, 1);
 

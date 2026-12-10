@@ -71,13 +71,42 @@ The importer joins maintained bindings by reviewed message and field identity, r
 oneof case names. Run it with `--build 18-11-2026` to retarget August to November, then with
 `--build 08-12-2026` to retarget November to December. `Import/retarget-policy.json` lists the
 exceptions for each transition and protocol. The importer validates manifest stage completion and SHA-256 before writing. The December Game report
-is `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
+used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
 `eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
-There are 1002 typed Game message bindings plus four envelope roles, 111 Game enums, and 37 Connection
+December has 1030 typed Game message bindings plus four envelope roles, 112 Game enums, and 37 Connection
 messages and eight enums. Unprojected wire fields remain available for raw inspection.
 
 Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
 to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
+
+All three Game profiles bind the 17 formerly schema-only estate, haven-bag, trade and NPC sale requests,
+including `ExchangeObject` sale lines and the two reviewed `RealEstateOrder` values. Haven-bag sharing
+now dispatches through the actor's session and sends `HavenBagPermissionsUpdateEvent` with the stored
+permission bits. Furniture upload start and placements also use typed requests and still accept late pieces.
+Guild-chest transfers send each viewer the change to their own tab. NPC sales send per-stack inventory
+and sale notices followed by one purse and weight update for the batch. The token-shop catalogue
+still uses a legacy writer.
+
+Haven-bag entry, exit, guest kick, room and theme changes, and house-list teleport now use the
+session's Game codec for map changes, context resets and notices. Price history is a correlated
+`MarketPriceHistoryResponse`, including for empty queries.
+
+All three profiles dispatch trade invitations, haven-bag invitations and editor handshakes.
+The two `Intercambio/` captures fix the trade request and pods-window fields; the editor capture
+distinguishes the empty start and finish events. The August invitation handlers `fhk.bfbp`
+(`0x529a060`) and `fhk.bfbq` (`0x52a6b20`) consume the host and countdown, and guest and
+answer, respectively. The reviewed reports distinguish the offer to the guest from the guest's
+answer to the host: November uses `jcp` / `jda`, December `jcs` / `jbi`. The profile publish
+gates check both directions, the editor start/finish events, and the trade invitation and window.
+
+All three Game profiles now handle all 22 audited property/exchange requests. The estate agent opens the first page;
+search and pagination send the filtered list as an event. `erh.Enable` (`0x4fca630`) registers the
+`izy` listener; `erh.bbsj` (`0x4fc9e90`) passes each row to `cd.mpq` and publishes the page counts.
+Guild-house sharing sends the guild update/removal, then the owner's rights, the street's plaque and
+the owner's list. `eqx.bboe` (`0x4fa6540`) consumes the optional guild and rights alongside the
+house and instance IDs. November sends `jbq` for listings and `jax` / `jkk` / `jkj` for rights,
+guild updates and removals; December uses `jay` and `jam` / `jky` / `jkx`. Each estate row carries
+the advertised copy's instance ID and 64-bit price. These notifications are events without request UIDs.
 
 `ChoiceSelectedRequest` now carries `Position`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
