@@ -946,6 +946,7 @@ namespace JondoOpenWorld
                     DepthCheck(sb);
                     break;
                 case "order":
+                    if (a.Length > 1 && a[1] == "check") { _keysCheck = !_keysCheck; sb.AppendLine($"keys checked against the old reading: {_keysCheck}; checked {KeysChecked}, differ {KeysDiffer}"); break; }
                     if (a.Length > 1) { _orderNeighbours = a[1] != "0"; Orders.Clear(); if (a.Length > 2) _pieceUp = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); }
                     sb.AppendLine(OrderStats());
                     break;

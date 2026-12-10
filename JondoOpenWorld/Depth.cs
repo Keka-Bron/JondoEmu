@@ -56,7 +56,7 @@ namespace JondoOpenWorld
             ActorMats[t.Pointer] = (_frame, mats);
             return mats;
         }
-        public static int OrdersMade, QueuesGivenBack, PiecesUnshared;
+        public static int OrdersMade, QueuesGivenBack, PiecesUnshared, KeysFromReading;
 
         /// <summary>Per submesh of a neighbour's sortable mesh, the cell its first piece stands on (map coordinates).</summary>
         private static int[] PieceKeys(Mesh mesh)
@@ -67,6 +67,54 @@ namespace JondoOpenWorld
             // The cull read the mesh's pieces already (the same index buffer, so the same pieces).
             var pieces = PiecesOf(mesh);
             var comp = pieces.Comp != null && pieces.Comp.Length == verts.Length ? pieces.Comp : Components(verts.Length, Indices(mesh));
+            var keys = new int[mesh.subMeshCount];
+            // The cull's reading holds the index buffer too (the mod never rewrites a layer's indices): each piece's box
+            // is taken once from the vertices as they are now, and each submesh looks at the pieces its triangles
+            // reach. Asking the mesh for every submesh's indices and boxing each index in a table took 3-4 ms at
+            // every cut of a neighbour.
+            if (ReferenceEquals(comp, pieces.Comp) && pieces.Tris != null && pieces.SubStart != null && pieces.SubStart.Length == keys.Length + 1)
+            {
+                int nv = verts.Length;
+                var bx0 = new float[nv]; var by0 = new float[nv]; var bx1 = new float[nv]; var by1 = new float[nv];
+                var met = new bool[nv];
+                for (int v = 0; v < nv; v++)
+                {
+                    var w = verts[v]; int c = comp[v];
+                    if (!met[c]) { met[c] = true; bx0[c] = w.x; by0[c] = w.y; bx1[c] = w.x; by1[c] = w.y; continue; }
+                    if (w.x < bx0[c]) bx0[c] = w.x; if (w.y < by0[c]) by0[c] = w.y;
+                    if (w.x > bx1[c]) bx1[c] = w.x; if (w.y > by1[c]) by1[c] = w.y;
+                }
+                var seenIn = new int[nv];
+                var tris = pieces.Tris;
+                for (int s = 0; s < keys.Length; s++)
+                {
+                    int key = int.MaxValue;
+                    for (int i = pieces.SubStart[s]; i < pieces.SubStart[s + 1]; i++)
+                    {
+                        int c = comp[tris[i]];
+                        if (seenIn[c] == s + 1) continue;
+                        seenIn[c] = s + 1;
+                        if (bx1[c] - bx0[c] > 0.01f || by1[c] - by0[c] > 0.01f)
+                            key = Math.Min(key, SortKey((bx0[c] + bx1[c]) / 2 - off.x, by0[c] + _pieceUp - off.y));
+                    }
+                    keys[s] = key != int.MaxValue ? key : s > 0 ? keys[s - 1] : 0;
+                }
+                KeysFromReading++;
+                if (_keysCheck)
+                {
+                    var slow = SlowKeys(mesh, verts, comp, off);
+                    for (int s = 0; s < keys.Length; s++) if (slow[s] != keys[s]) { KeysDiffer++; break; }
+                    KeysChecked++;
+                }
+                return keys;
+            }
+            return SlowKeys(mesh, verts, comp, off);
+        }
+
+        internal static bool _keysCheck;
+        public static int KeysChecked, KeysDiffer;
+        private static int[] SlowKeys(Mesh mesh, Vector3[] verts, int[] comp, Vector3 off)
+        {
             var keys = new int[mesh.subMeshCount];
             var box = new Dictionary<int, (float x0, float y0, float x1, float y1)>();
             for (int s = 0; s < keys.Length; s++)
@@ -321,7 +369,7 @@ namespace JondoOpenWorld
         }
 
         internal static string OrderStats() =>
-            $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade}, given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}; " +
+            $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade}, given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}, keys from the cull's reading {KeysFromReading}; " +
             string.Join(" ", Orders.Select(kv => $"{kv.Key}:{kv.Value.Keys?.Length ?? 0}p+{kv.Value.Given.Count}m"));
 
         /// <summary>A place's rank in the client's order of cells, row after row; it holds beyond the map's own cells too.</summary>
