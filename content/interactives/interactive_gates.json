@@ -1,0 +1,711 @@
+{
+  "_comment": [
+    "Each gate is identified by its map and visual element. Its cells are blocked when its state is 0 and released when its state is 1.",
+    "The same cells control movement, floor passages and clickable teleports on this map. Cell walkability is not otherwise changed.",
+    "Levers and their target states are defined separately in interactive_triggers.json."
+  ],
+  "gates": [
+    {
+      "map": 34340864,
+      "element": 442571,
+      "cells": [
+        389,
+        403
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]: gate 442571 (graphic cell 389) controls source cells 389 and 403, whose passages lead to The Labyrinth of the Minotoror - Twenty-fifth Room 34341888 [-36, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34340864,
+      "element": 442572,
+      "cells": [
+        294,
+        309
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]: gate 442572 (graphic cell 294) controls source cells 294 and 309, whose passages lead to The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34340864,
+      "element": 442573,
+      "cells": [
+        132,
+        147
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]: gate 442573 (graphic cell 159) controls source cells 132 and 147, whose passages lead to The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341122,
+      "element": 442556,
+      "cells": [
+        417,
+        431
+      ],
+      "why": "The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]: gate 442556 (graphic cell 417) controls source cells 417 and 431, whose passages lead to The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341122,
+      "element": 442557,
+      "cells": [
+        482,
+        496
+      ],
+      "why": "The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]: gate 442557 (graphic cell 482) controls source cells 482 and 496, whose passages lead to The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341122,
+      "element": 442558,
+      "cells": [
+        366,
+        379
+      ],
+      "why": "The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]: gate 442558 (graphic cell 395) controls source cells 366 and 379, whose passages lead to The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341122,
+      "element": 442559,
+      "cells": [
+        206,
+        220
+      ],
+      "why": "The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]: gate 442559 (graphic cell 233) controls source cells 206 and 220, whose passages lead to The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341124,
+      "element": 442536,
+      "cells": [
+        320,
+        333
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]: gate 442536 (graphic cell 320) controls source cells 320 and 333, whose passages lead to The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341124,
+      "element": 442539,
+      "cells": [
+        452,
+        466
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]: gate 442539 (graphic cell 452) controls source cells 452 and 466, whose passages lead to The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341124,
+      "element": 442540,
+      "cells": [
+        310,
+        323
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]: gate 442540 (graphic cell 339) controls source cells 310 and 323, whose passages lead to The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341124,
+      "element": 442541,
+      "cells": [
+        117,
+        130
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]: gate 442541 (graphic cell 146) controls source cells 117 and 130, whose passages lead to The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341126,
+      "element": 442510,
+      "cells": [
+        489,
+        502
+      ],
+      "why": "The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]: gate 442510 (graphic cell 489) controls source cells 489 and 502, whose passages lead to The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341126,
+      "element": 442511,
+      "cells": [
+        482,
+        496
+      ],
+      "why": "The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]: gate 442511 (graphic cell 482) controls source cells 482 and 496, whose passages lead to The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341126,
+      "element": 442512,
+      "cells": [
+        380,
+        394
+      ],
+      "why": "The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]: gate 442512 (graphic cell 409) controls source cells 380 and 394, whose passages lead to The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341126,
+      "element": 442513,
+      "cells": [
+        130,
+        144
+      ],
+      "why": "The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]: gate 442513 (graphic cell 159) controls source cells 130 and 144, whose passages lead to The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341128,
+      "element": 442488,
+      "cells": [
+        347,
+        361
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]: gate 442488 (graphic cell 374) controls source cells 347 and 361, whose passages lead to The Labyrinth of the Minotoror - Fifth Room 34342152 [-36, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341128,
+      "element": 442489,
+      "cells": [
+        510,
+        524
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]: gate 442489 (graphic cell 510) controls source cells 510 and 524, whose passages lead to The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341128,
+      "element": 442490,
+      "cells": [
+        394,
+        408
+      ],
+      "why": "The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]: gate 442490 (graphic cell 394) controls source cells 394 and 408, whose passages lead to The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341888,
+      "element": 442574,
+      "cells": [
+        408,
+        423
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-fifth Room 34341888 [-36, -13]: gate 442574 (graphic cell 408) controls source cells 408 and 423, whose passages lead to The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34341888,
+      "element": 442575,
+      "cells": [
+        162,
+        177
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-fifth Room 34341888 [-36, -13]: gate 442575 (graphic cell 189) controls source cells 162 and 177, whose passages lead to The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342146,
+      "element": 442560,
+      "cells": [
+        455,
+        469
+      ],
+      "why": "The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]: gate 442560 (graphic cell 455) controls source cells 455 and 469, whose passages lead to The Labyrinth of the Minotoror - Twenty-fifth Room 34341888 [-36, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342146,
+      "element": 442561,
+      "cells": [
+        379,
+        394
+      ],
+      "why": "The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]: gate 442561 (graphic cell 379) controls source cells 379 and 394, whose passages lead to The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342146,
+      "element": 442562,
+      "cells": [
+        163,
+        178
+      ],
+      "why": "The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]: gate 442562 (graphic cell 190) controls source cells 163 and 178, whose passages lead to The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342148,
+      "element": 442542,
+      "cells": [
+        438,
+        453
+      ],
+      "why": "The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]: gate 442542 (graphic cell 438) controls source cells 438 and 453, whose passages lead to The Labyrinth of the Minotoror - Twentieth Room 34342146 [-36, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342148,
+      "element": 442543,
+      "cells": [
+        322,
+        337
+      ],
+      "why": "The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]: gate 442543 (graphic cell 322) controls source cells 322 and 337, whose passages lead to The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342148,
+      "element": 442544,
+      "cells": [
+        174,
+        187
+      ],
+      "why": "The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]: gate 442544 (graphic cell 203) controls source cells 174 and 187, whose passages lead to The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342150,
+      "element": 442514,
+      "cells": [
+        361,
+        375
+      ],
+      "why": "The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]: gate 442514 (graphic cell 361) controls source cells 361 and 375, whose passages lead to The Labyrinth of the Minotoror - Fifteenth Room 34342148 [-36, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342150,
+      "element": 442515,
+      "cells": [
+        378,
+        393
+      ],
+      "why": "The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]: gate 442515 (graphic cell 378) controls source cells 378 and 393, whose passages lead to The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342150,
+      "element": 442516,
+      "cells": [
+        202,
+        215
+      ],
+      "why": "The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]: gate 442516 (graphic cell 231) controls source cells 202 and 215, whose passages lead to The Labyrinth of the Minotoror - Fifth Room 34342152 [-36, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342152,
+      "element": 442491,
+      "cells": [
+        488,
+        501
+      ],
+      "why": "The Labyrinth of the Minotoror - Fifth Room 34342152 [-36, -17]: gate 442491 (graphic cell 488) controls source cells 488 and 501, whose passages lead to The Labyrinth of the Minotoror - Tenth Room 34342150 [-36, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34342152,
+      "element": 442492,
+      "cells": [
+        392,
+        406
+      ],
+      "why": "The Labyrinth of the Minotoror - Fifth Room 34342152 [-36, -17]: gate 442492 (graphic cell 392) controls source cells 392 and 406, whose passages lead to The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34472960,
+      "element": 442568,
+      "cells": [
+        516,
+        529
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]: gate 442568 (graphic cell 516) controls source cells 516 and 529, whose passages lead to The Labyrinth of the Minotoror - Twenty-fourth Room 34340864 [-37, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34472960,
+      "element": 442569,
+      "cells": [
+        449,
+        463
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]: gate 442569 (graphic cell 449) controls source cells 449 and 463, whose passages lead to The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34472960,
+      "element": 442570,
+      "cells": [
+        148,
+        162
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]: gate 442570 (graphic cell 175) controls source cells 148 and 162, whose passages lead to The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473218,
+      "element": 442552,
+      "cells": [
+        362,
+        376
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]: gate 442552 (graphic cell 362) controls source cells 362 and 376, whose passages lead to The Labyrinth of the Minotoror - Nineteenth Room 34341122 [-37, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473218,
+      "element": 442553,
+      "cells": [
+        440,
+        455
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]: gate 442553 (graphic cell 440) controls source cells 440 and 455, whose passages lead to The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473218,
+      "element": 442554,
+      "cells": [
+        324,
+        339
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]: gate 442554 (graphic cell 324) controls source cells 324 and 339, whose passages lead to The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473218,
+      "element": 442555,
+      "cells": [
+        132,
+        147
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]: gate 442555 (graphic cell 159) controls source cells 132 and 147, whose passages lead to The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473220,
+      "element": 442527,
+      "cells": [
+        278,
+        292
+      ],
+      "why": "The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]: gate 442527 (graphic cell 278) controls source cells 278 and 292, whose passages lead to The Labyrinth of the Minotoror - Fourteenth Room 34341124 [-37, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473220,
+      "element": 442529,
+      "cells": [
+        467,
+        482
+      ],
+      "why": "The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]: gate 442529 (graphic cell 467) controls source cells 467 and 482, whose passages lead to The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473220,
+      "element": 442531,
+      "cells": [
+        366,
+        380
+      ],
+      "why": "The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]: gate 442531 (graphic cell 366) controls source cells 366 and 380, whose passages lead to The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473220,
+      "element": 442533,
+      "cells": [
+        188,
+        202
+      ],
+      "why": "The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]: gate 442533 (graphic cell 217) controls source cells 188 and 202, whose passages lead to The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473222,
+      "element": 442500,
+      "cells": [
+        459,
+        472
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]: gate 442500 (graphic cell 459) controls source cells 459 and 472, whose passages lead to The Labyrinth of the Minotoror - Ninth Room 34341126 [-37, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473222,
+      "element": 442503,
+      "cells": [
+        537,
+        551
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]: gate 442503 (graphic cell 537) controls source cells 537 and 551, whose passages lead to The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]. Association inferred from proximity and not yet confirmed."
+    },
+    {
+      "map": 34473222,
+      "element": 442507,
+      "cells": [
+        421,
+        435
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]: gate 442507 (graphic cell 421) controls source cells 421 and 435, whose passages lead to The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473222,
+      "element": 442508,
+      "cells": [
+        134,
+        149
+      ],
+      "why": "The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]: gate 442508 (graphic cell 161) controls source cells 134 and 149, whose passages lead to The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473224,
+      "element": 442485,
+      "cells": [
+        444,
+        458
+      ],
+      "why": "The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]: gate 442485 (graphic cell 444) controls source cells 444 and 458, whose passages lead to The Labyrinth of the Minotoror - Fourth Room 34341128 [-37, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473224,
+      "element": 442486,
+      "cells": [
+        509,
+        523
+      ],
+      "why": "The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]: gate 442486 (graphic cell 509) controls source cells 509 and 523, whose passages lead to The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473224,
+      "element": 442487,
+      "cells": [
+        393,
+        407
+      ],
+      "why": "The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]: gate 442487 (graphic cell 393) controls source cells 393 and 407, whose passages lead to The Labyrinth of the Minotoror - Second Room 34474248 [-39, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473984,
+      "element": 442565,
+      "cells": [
+        459,
+        472
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]: gate 442565 (graphic cell 459) controls source cells 459 and 472, whose passages lead to The Labyrinth of the Minotoror - Twenty-third Room 34472960 [-38, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473984,
+      "element": 442567,
+      "cells": [
+        121,
+        135
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]: gate 442567 (graphic cell 148) controls source cells 121 and 135, whose passages lead to The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34473984,
+      "element": 443740,
+      "cells": [
+        422,
+        436
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]: gate 443740 (graphic cell 422) controls source cells 422 and 436, whose passages lead to The Labyrinth of the Minotoror - Twenty-first Room 34475008 [-40, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474242,
+      "element": 442548,
+      "cells": [
+        348,
+        361
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]: gate 442548 (graphic cell 348) controls source cells 348 and 361, whose passages lead to The Labyrinth of the Minotoror - Eighteenth Room 34473218 [-38, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474242,
+      "element": 442549,
+      "cells": [
+        482,
+        496
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]: gate 442549 (graphic cell 482) controls source cells 482 and 496, whose passages lead to The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474242,
+      "element": 442550,
+      "cells": [
+        366,
+        380
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]: gate 442550 (graphic cell 366) controls source cells 366 and 380, whose passages lead to The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474242,
+      "element": 442551,
+      "cells": [
+        179,
+        193
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]: gate 442551 (graphic cell 206) controls source cells 179 and 193, whose passages lead to The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474244,
+      "element": 442520,
+      "cells": [
+        333,
+        347
+      ],
+      "why": "The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]: gate 442520 (graphic cell 333) controls source cells 333 and 347, whose passages lead to The Labyrinth of the Minotoror - Thirteenth Room 34473220 [-38, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474244,
+      "element": 442521,
+      "cells": [
+        482,
+        496
+      ],
+      "why": "The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]: gate 442521 (graphic cell 482) controls source cells 482 and 496, whose passages lead to The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474244,
+      "element": 442522,
+      "cells": [
+        380,
+        395
+      ],
+      "why": "The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]: gate 442522 (graphic cell 380) controls source cells 380 and 395, whose passages lead to The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474244,
+      "element": 442523,
+      "cells": [
+        161,
+        176
+      ],
+      "why": "The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]: gate 442523 (graphic cell 188) controls source cells 161 and 176, whose passages lead to The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]. Association inferred from proximity and not yet confirmed."
+    },
+    {
+      "map": 34474246,
+      "element": 442496,
+      "cells": [
+        404,
+        418
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]: gate 442496 (graphic cell 431) controls source cells 404 and 418, whose passages lead to The Labyrinth of the Minotoror - Eighth Room 34473222 [-38, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474246,
+      "element": 442497,
+      "cells": [
+        539,
+        553
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]: gate 442497 (graphic cell 539) controls source cells 539 and 553, whose passages lead to The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474246,
+      "element": 442498,
+      "cells": [
+        379,
+        393
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]: gate 442498 (graphic cell 408) controls source cells 379 and 393, whose passages lead to The Labyrinth of the Minotoror - Sixth Room 34475270 [-40, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474246,
+      "element": 442499,
+      "cells": [
+        132,
+        147
+      ],
+      "why": "The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]: gate 442499 (graphic cell 159) controls source cells 132 and 147, whose passages lead to The Labyrinth of the Minotoror - Second Room 34474248 [-39, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474248,
+      "element": 442482,
+      "cells": [
+        403,
+        416
+      ],
+      "why": "The Labyrinth of the Minotoror - Second Room 34474248 [-39, -17]: gate 442482 (graphic cell 403) controls source cells 403 and 416, whose passages lead to The Labyrinth of the Minotoror - Third Room 34473224 [-38, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34474248,
+      "element": 442483,
+      "cells": [
+        524,
+        539
+      ],
+      "why": "The Labyrinth of the Minotoror - Second Room 34474248 [-39, -17]: gate 442483 (graphic cell 524) controls source cells 524 and 539, whose passages lead to The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475008,
+      "element": 442563,
+      "cells": [
+        445,
+        459
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-first Room 34475008 [-40, -13]: gate 442563 (graphic cell 445) controls source cells 445 and 459, whose passages lead to The Labyrinth of the Minotoror - Twenty-second Room 34473984 [-39, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475008,
+      "element": 442564,
+      "cells": [
+        206,
+        220
+      ],
+      "why": "The Labyrinth of the Minotoror - Twenty-first Room 34475008 [-40, -13]: gate 442564 (graphic cell 233) controls source cells 206 and 220, whose passages lead to The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475266,
+      "element": 442545,
+      "cells": [
+        333,
+        348
+      ],
+      "why": "The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]: gate 442545 (graphic cell 360) controls source cells 333 and 348, whose passages lead to The Labyrinth of the Minotoror - Seventeenth Room 34474242 [-39, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475266,
+      "element": 442546,
+      "cells": [
+        482,
+        496
+      ],
+      "why": "The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]: gate 442546 (graphic cell 482) controls source cells 482 and 496, whose passages lead to The Labyrinth of the Minotoror - Twenty-first Room 34475008 [-40, -13]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475266,
+      "element": 442547,
+      "cells": [
+        120,
+        133
+      ],
+      "why": "The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]: gate 442547 (graphic cell 149) controls source cells 120 and 133, whose passages lead to The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475268,
+      "element": 442517,
+      "cells": [
+        376,
+        389
+      ],
+      "why": "The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]: gate 442517 (graphic cell 376) controls source cells 376 and 389, whose passages lead to The Labyrinth of the Minotoror - Twelfth Room 34474244 [-39, -15]. Association inferred from proximity and not yet confirmed."
+    },
+    {
+      "map": 34475268,
+      "element": 442518,
+      "cells": [
+        394,
+        408
+      ],
+      "why": "The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]: gate 442518 (graphic cell 394) controls source cells 394 and 408, whose passages lead to The Labyrinth of the Minotoror - Sixteenth Room 34475266 [-40, -14]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475268,
+      "element": 442519,
+      "cells": [
+        175,
+        189
+      ],
+      "why": "The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]: gate 442519 (graphic cell 202) controls source cells 175 and 189, whose passages lead to The Labyrinth of the Minotoror - Sixth Room 34475270 [-40, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475270,
+      "element": 442493,
+      "cells": [
+        390,
+        404
+      ],
+      "why": "The Labyrinth of the Minotoror - Sixth Room 34475270 [-40, -16]: gate 442493 (graphic cell 390) controls source cells 390 and 404, whose passages lead to The Labyrinth of the Minotoror - Seventh Room 34474246 [-39, -16]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475270,
+      "element": 442494,
+      "cells": [
+        437,
+        452
+      ],
+      "why": "The Labyrinth of the Minotoror - Sixth Room 34475270 [-40, -16]: gate 442494 (graphic cell 437) controls source cells 437 and 452, whose passages lead to The Labyrinth of the Minotoror - Eleventh Room 34475268 [-40, -15]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34475272,
+      "element": 456365,
+      "cells": [
+        211,
+        225
+      ],
+      "why": "The Labyrinth of the Minotoror - First Room 34475272 [-40, -17]: gate 456365 (graphic cell 240) controls source cells 211 and 225, whose passages lead to Entrance 34476296 [-41, -17]. Association follows the supplied teleport list."
+    },
+    {
+      "map": 34476296,
+      "element": 456366,
+      "cells": [
+        431,
+        444
+      ],
+      "why": "Entrance 34476296 [-41, -17]: gate 456366 (graphic cell 431) controls source cells 431 and 444, whose passages lead to The Labyrinth of the Minotoror - First Room 34475272 [-40, -17]. Association follows the supplied teleport list."
+    }
+  ]
+}

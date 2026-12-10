@@ -247,6 +247,11 @@ namespace Jondo.Unity.Server.Handlers
             // Nor through an abyssal base door that is shut.
             if (!Managers.AbyssalBase.MayPass(mapId, route.ElementId))
                 return;
+            if (InteractiveTriggers.IsBlocked(mapId, route.SourceCellId))
+            {
+                Console.WriteLine($"[Teleport] Element {route.ElementId} on {mapId}: its interactive gate is shut.");
+                return;
+            }
 
             var (toMap, toCell) = TeleportHandler.ResolveDestination(route, Managers.ItemCriteria.Holds);
             int landed = await TeleportHandler.ToMapAsync(session, toMap, toCell);
@@ -290,6 +295,11 @@ namespace Jondo.Unity.Server.Handlers
             if (asked == session.State.MapId)
             {
                 Console.WriteLine($"[Move] The client asked again for map {asked}, where it already is; it stays.");
+                return;
+            }
+            if (InteractiveTriggers.IsBlocked(session.State.MapId, session.State.CellId))
+            {
+                Console.WriteLine($"[Move] Map exit on {session.State.MapId}:{session.State.CellId} is blocked by a closed interactive.");
                 return;
             }
             if (session.Stream == null) throw new InvalidOperationException("Map travel requires a connected game session.");

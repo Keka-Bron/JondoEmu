@@ -85,8 +85,7 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
             var obstacles = PlateGates.On(mapId) is { } gate && PlateGates.IsOpen(mapId)
                 ? gate.Obstacles.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)).ToList() : [];
             foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
-                obstacles.AddRange(target.Obstacles.Select(cell => new MapObstacle(cell,
-                    state == InteractiveTriggers.OpenState ? MapObstacleState.ObstacleOpened : MapObstacleState.ObstacleClosed)));
+                obstacles.AddRange(InteractiveTriggers.ObstacleUpdates(target, state));
             return obstacles;
         }
         public IReadOnlyList<House> Houses(long mapId) => MapHouseMessages.OnMap(mapId);

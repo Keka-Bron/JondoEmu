@@ -4,7 +4,8 @@
     "targetMap defaults to the trigger map. state is the visual state applied only if it differs from the current state.",
     "All targets start in state 0 (closed) at server startup and after a content reload.",
     "A positive timeoutSeconds restores state 0 (closed); missing, null or zero keeps the state until another action or a reload.",
-    "Optional obstacles contain cells blocked in state 0 and freed in state 1. Targets without obstacles change appearance only."
+    "Optional obstacles contain cells blocked in state 0 and freed in state 1.",
+    "Gate cells are defined once in interactive_gates.json, independently from these actions."
   ],
   "triggers": [
     {
@@ -52,7 +53,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 442635 on cell 130. Sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442556 (cell 417), 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 442635 on cell 130. Sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442556 (cell 417), 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34340864,
@@ -87,7 +88,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 442634 on cell 324. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 442634 on cell 324. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34340864,
@@ -122,7 +123,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 456363 on cell 430. Sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864): lever 456363 on cell 430. Sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341122,
@@ -169,7 +170,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 442624 on cell 276. Sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442536 (cell 320), 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 442624 on cell 276. Sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442536 (cell 320), 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341122,
@@ -216,7 +217,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 456359 on cell 443. Sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442560 (cell 455), 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 456359 on cell 443. Sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442560 (cell 455), 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341122,
@@ -263,7 +264,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 456360 on cell 498. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442571 (cell 389), 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 456360 on cell 498. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442571 (cell 389), 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341122,
@@ -310,7 +311,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 442623 on cell 353. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442553 (cell 440), 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122): lever 442623 on cell 353. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442553 (cell 440), 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341124,
@@ -357,7 +358,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442610 on cell 187. Sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442510 (cell 489), 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442610 on cell 187. Sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442510 (cell 489), 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341124,
@@ -404,7 +405,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 456342 on cell 331. Sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442542 (cell 438), 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 456342 on cell 331. Sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442542 (cell 438), 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341124,
@@ -451,7 +452,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442611 on cell 440. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442556 (cell 417), 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442611 on cell 440. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442556 (cell 417), 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341124,
@@ -498,7 +499,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442612 on cell 297. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442529 (cell 467), 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124): lever 442612 on cell 297. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442529 (cell 467), 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341126,
@@ -545,7 +546,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 456339 on cell 132. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442488 (cell 374), 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 456339 on cell 132. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442488 (cell 374), 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341126,
@@ -592,7 +593,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 443742 on cell 382. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442503 (cell 537), 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 443742 on cell 382. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442503 (cell 537), 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341126,
@@ -639,7 +640,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 456337 on cell 498. Sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442536 (cell 320), 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 456337 on cell 498. Sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442536 (cell 320), 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341126,
@@ -686,7 +687,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 442597 on cell 500. Sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442514 (cell 361), 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126): lever 442597 on cell 500. Sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442514 (cell 361), 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341128,
@@ -721,7 +722,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 442585 on cell 382. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 442585 on cell 382. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341128,
@@ -756,7 +757,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 456326 on cell 345. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 456326 on cell 345. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341128,
@@ -803,7 +804,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 442586 on cell 526. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442510 (cell 489), 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128): lever 442586 on cell 526. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442510 (cell 489), 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341888,
@@ -838,7 +839,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888): lever 443737 on cell 160. Sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888): lever 443737 on cell 160. Sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34341888,
@@ -873,7 +874,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888): lever 442636 on cell 438. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888): lever 442636 on cell 438. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342146,
@@ -908,7 +909,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 442625 on cell 161. Sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 442625 on cell 161. Sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342146,
@@ -955,7 +956,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 442626 on cell 409. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442557 (cell 482), 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 442626 on cell 409. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442557 (cell 482), 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342146,
@@ -990,7 +991,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 456361 on cell 426. Sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146): lever 456361 on cell 426. Sets 442560 (cell 455) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0; sets 442571 (cell 389) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1; sets 442574 (cell 408) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 1; sets 442575 (cell 189) in Minotoror labyrinth - Twenty-fifth Room [-36,-13] (map 34341888) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342148,
@@ -1025,7 +1026,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442613 on cell 176. Sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442613 on cell 176. Sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342148,
@@ -1072,7 +1073,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442615 on cell 352. Sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442539 (cell 452), 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442615 on cell 352. Sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442536 (cell 320) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442539 (cell 452), 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342148,
@@ -1107,7 +1108,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442614 on cell 455. Sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148): lever 442614 on cell 455. Sets 442542 (cell 438) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442556 (cell 417) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442561 (cell 379) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342150,
@@ -1142,7 +1143,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 456340 on cell 232. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 456340 on cell 232. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 1; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342150,
@@ -1189,7 +1190,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 442598 on cell 408. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442511 (cell 482), 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 442598 on cell 408. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442511 (cell 482), 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342150,
@@ -1224,7 +1225,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 442599 on cell 373. Sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150): lever 442599 on cell 373. Sets 442514 (cell 361) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0; sets 442543 (cell 322) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 1; sets 442544 (cell 203) in Minotoror labyrinth - Fifteenth Room [-36,-15] (map 34342148) to visual state 0; sets 442562 (cell 190) in Minotoror labyrinth - Twentieth Room [-36,-14] (map 34342146) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342152,
@@ -1259,7 +1260,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152): lever 442587 on cell 422. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152): lever 442587 on cell 422. Sets 442488 (cell 374) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442492 (cell 392) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34342152,
@@ -1294,7 +1295,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152): lever 442588 on cell 499. Sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152): lever 442588 on cell 499. Sets 442491 (cell 488) in Minotoror labyrinth - Fifth Room [-36,-17] (map 34342152) to visual state 0; sets 442510 (cell 489) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442515 (cell 378) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 1; sets 442516 (cell 231) in Minotoror labyrinth - Tenth Room [-36,-16] (map 34342150) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34472960,
@@ -1341,7 +1342,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442631 on cell 146. Sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442552 (cell 362), 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442631 on cell 146. Sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442552 (cell 362), 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34472960,
@@ -1376,7 +1377,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442633 on cell 465. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442633 on cell 465. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34472960,
@@ -1411,7 +1412,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442632 on cell 446. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960): lever 442632 on cell 446. Sets 442557 (cell 482) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442568 (cell 516) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473218,
@@ -1458,7 +1459,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 442620 on cell 130. Sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442527 (cell 278), 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 442620 on cell 130. Sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442527 (cell 278), 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473218,
@@ -1505,7 +1506,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 442622 on cell 354. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442549 (cell 482), 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 442622 on cell 354. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442549 (cell 482), 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473218,
@@ -1552,7 +1553,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 443741 on cell 388. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442557 (cell 482), 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 443741 on cell 388. Sets 442539 (cell 452) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442552 (cell 362) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442557 (cell 482), 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 0; sets 442573 (cell 159) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473218,
@@ -1599,7 +1600,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 456358 on cell 457. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442568 (cell 516), 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218): lever 456358 on cell 457. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442568 (cell 516), 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442572 (cell 294) in Minotoror labyrinth - Twenty-fourth Room [-37,-13] (map 34340864) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473220,
@@ -1646,7 +1647,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442606 on cell 190. Sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442500 (cell 459), 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442606 on cell 190. Sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442500 (cell 459), 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442511 (cell 482) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473220,
@@ -1693,7 +1694,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442607 on cell 262. Sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442539 (cell 452), 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442607 on cell 262. Sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442527 (cell 278) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442539 (cell 452), 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 0; sets 442559 (cell 233) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473220,
@@ -1740,7 +1741,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442609 on cell 396. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442521 (cell 482), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442609 on cell 396. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442521 (cell 482), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473220,
@@ -1787,7 +1788,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442608 on cell 484. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442552 (cell 362), 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220): lever 442608 on cell 484. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442552 (cell 362), 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442558 (cell 395) in Minotoror labyrinth - Nineteenth Room [-37,-14] (map 34341122) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473222,
@@ -1834,7 +1835,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 456336 on cell 160. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442485 (cell 444), 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 456336 on cell 160. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442485 (cell 444), 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473222,
@@ -1881,7 +1882,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442593 on cell 464. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442497 (cell 539), 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442593 on cell 464. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442497 (cell 539), 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473222,
@@ -1928,7 +1929,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442595 on cell 470. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442511 (cell 482), 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442595 on cell 470. Sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442500 (cell 459) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442511 (cell 482), 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 0; sets 442541 (cell 146) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473222,
@@ -1975,7 +1976,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442594 on cell 494. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442527 (cell 278), 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222): lever 442594 on cell 494. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442527 (cell 278), 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442540 (cell 339) in Minotoror labyrinth - Fourteenth Room [-37,-15] (map 34341124) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473224,
@@ -2010,7 +2011,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442582 on cell 423. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442582 on cell 423. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473224,
@@ -2057,7 +2058,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442584 on cell 525. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442500 (cell 459), 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442584 on cell 525. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442500 (cell 459), 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442512 (cell 409) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473224,
@@ -2092,7 +2093,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442583 on cell 470. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Third Room [-38,-17] (map 34473224): lever 442583 on cell 470. Sets 442485 (cell 444) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442489 (cell 510) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 1; sets 442490 (cell 394) in Minotoror labyrinth - Fourth Room [-37,-17] (map 34341128) to visual state 0; sets 442513 (cell 159) in Minotoror labyrinth - Ninth Room [-37,-16] (map 34341126) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473984,
@@ -2139,7 +2140,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 443738 on cell 147. Sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442548 (cell 348), 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 443738 on cell 147. Sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442548 (cell 348), 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473984,
@@ -2174,7 +2175,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 456362 on cell 438. Sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 456362 on cell 438. Sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34473984,
@@ -2209,7 +2210,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 442630 on cell 470. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984): lever 442630 on cell 470. Sets 442553 (cell 440) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442565 (cell 459) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474242,
@@ -2256,7 +2257,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 442618 on cell 205. Sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442520 (cell 333), 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 442618 on cell 205. Sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442520 (cell 333), 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474242,
@@ -2303,7 +2304,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 442619 on cell 374. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442553 (cell 440), 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 442619 on cell 374. Sets 442529 (cell 467) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442548 (cell 348) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442553 (cell 440), 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 0; sets 442570 (cell 175) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474242,
@@ -2350,7 +2351,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 456355 on cell 498. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 442565 (cell 459), 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 456355 on cell 498. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 442565 (cell 459), 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0; sets 442569 (cell 449) in Minotoror labyrinth - Twenty-third Room [-38,-13] (map 34472960) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474242,
@@ -2397,7 +2398,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 456356 on cell 396. Sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442546 (cell 482), 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242): lever 456356 on cell 396. Sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442546 (cell 482), 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474244,
@@ -2444,7 +2445,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442603 on cell 159. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442496 (cell 431), 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442603 on cell 159. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442496 (cell 431), 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474244,
@@ -2491,7 +2492,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442604 on cell 359. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442529 (cell 467), 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442604 on cell 359. Sets 442503 (cell 537) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442520 (cell 333) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442529 (cell 467), 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 0; sets 442555 (cell 159) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474244,
@@ -2538,7 +2539,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442605 on cell 498. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442548 (cell 348), 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 442605 on cell 498. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442548 (cell 348), 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442554 (cell 324) in Minotoror labyrinth - Eighteenth Room [-38,-14] (map 34473218) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474244,
@@ -2555,7 +2556,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 456341 on cell 410. Sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244): lever 456341 on cell 410. Sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474246,
@@ -2590,7 +2591,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 456334 on cell 381. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 456334 on cell 381. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474246,
@@ -2625,7 +2626,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 456335 on cell 130. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 456335 on cell 130. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474246,
@@ -2672,7 +2673,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 442592 on cell 555. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442520 (cell 333), 442522 (cell 380), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 442592 on cell 555. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442520 (cell 333), 442522 (cell 380), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442531 (cell 366) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474246,
@@ -2719,7 +2720,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 442591 on cell 402. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442503 (cell 537), 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246): lever 442591 on cell 402. Sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442496 (cell 431) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442503 (cell 537), 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 0; sets 442533 (cell 217) in Minotoror labyrinth - Thirteenth Room [-38,-15] (map 34473220) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474248,
@@ -2754,7 +2755,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Second Room [-39,-17] (map 34474248): lever 442580 on cell 429. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Second Room [-39,-17] (map 34474248): lever 442580 on cell 429. Sets 442482 (cell 403) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442486 (cell 509) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 1; sets 442487 (cell 393) in Minotoror labyrinth - Third Room [-38,-17] (map 34473224) to visual state 0; sets 442508 (cell 161) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34474248,
@@ -2801,7 +2802,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Second Room [-39,-17] (map 34474248): lever 442581 on cell 541. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442496 (cell 431), 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Second Room [-39,-17] (map 34474248): lever 442581 on cell 541. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 0; sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442496 (cell 431), 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442507 (cell 421) in Minotoror labyrinth - Eighth Room [-38,-16] (map 34473222) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475008,
@@ -2836,7 +2837,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008): lever 442627 on cell 189. Sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008): lever 442627 on cell 189. Sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475008,
@@ -2871,7 +2872,7 @@
           "targetMap": 34473984
         }
       ],
-      "why": "Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008): lever 442628 on cell 457. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008): lever 442628 on cell 457. Sets 442549 (cell 482) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475266,
@@ -2906,7 +2907,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 442616 on cell 203. Sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 442616 on cell 203. Sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475266,
@@ -2941,7 +2942,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 456354 on cell 453. Sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 456354 on cell 453. Sets 442546 (cell 482) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442563 (cell 445) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 1; sets 442564 (cell 233) in Minotoror labyrinth - Twenty-first Room [-40,-13] (map 34475008) to visual state 0; sets 443740 (cell 422) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475266,
@@ -2988,7 +2989,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 442617 on cell 318. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442549 (cell 482), 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266): lever 442617 on cell 318. Sets 442521 (cell 482) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442549 (cell 482), 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 0; sets 442567 (cell 148) in Minotoror labyrinth - Twenty-second Room [-39,-13] (map 34473984) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475268,
@@ -3023,7 +3024,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442600 on cell 173. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442600 on cell 173. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475268,
@@ -3058,7 +3059,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442602 on cell 410. Sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442602 on cell 410. Sets 442518 (cell 394) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442545 (cell 360) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 1; sets 442547 (cell 149) in Minotoror labyrinth - Sixteenth Room [-40,-14] (map 34475266) to visual state 0; sets 442550 (cell 366) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475268,
@@ -3105,7 +3106,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442601 on cell 387. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442521 (cell 482), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268): lever 442601 on cell 387. Sets 442497 (cell 539) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442521 (cell 482), 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 0; sets 442551 (cell 206) in Minotoror labyrinth - Seventeenth Room [-39,-14] (map 34474242) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475270,
@@ -3152,7 +3153,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270): lever 442589 on cell 416. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442497 (cell 539), 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270): lever 442589 on cell 416. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442497 (cell 539), 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 0; sets 442523 (cell 188) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475270,
@@ -3187,7 +3188,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270): lever 442590 on cell 454. Sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270): lever 442590 on cell 454. Sets 442494 (cell 437) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 0; sets 442517 (cell 376) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 1; sets 442519 (cell 202) in Minotoror labyrinth - Eleventh Room [-40,-15] (map 34475268) to visual state 0; sets 442522 (cell 380) in Minotoror labyrinth - Twelfth Room [-39,-15] (map 34474244) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475272,
@@ -3211,7 +3212,7 @@
           "targetMap": 34474246
         }
       ],
-      "why": "Minotoror labyrinth - First Room [-40,-17] (map 34475272): lever 442478 on cell 457. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - First Room [-40,-17] (map 34475272): lever 442478 on cell 457. Sets 442493 (cell 390) in Minotoror labyrinth - Sixth Room [-40,-16] (map 34475270) to visual state 1; sets 442498 (cell 408) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34475272,
@@ -3235,7 +3236,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - First Room [-40,-17] (map 34475272): lever 442579 on cell 332. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - First Room [-40,-17] (map 34475272): lever 442579 on cell 332. Sets 442483 (cell 524) in Minotoror labyrinth - Second Room [-39,-17] (map 34474248) to visual state 1; sets 442499 (cell 159) in Minotoror labyrinth - Seventh Room [-39,-16] (map 34474246) to visual state 1. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 34476296,
@@ -3714,7 +3715,7 @@
           "state": 1
         }
       ],
-      "why": "Minotoror labyrinth - Entrance [-41,-17] (map 34476296): lever 456367 on cell 429. Sets the 76 listed labyrinth elements to visual state 0. Sets 456365 (cell 240) in the First Room [-40,-17] (map 34475272) and 456366 (cell 431) at the entrance to visual state 1 for 5 seconds, then back to 0. The lever itself changes to state 1 for 1 second, then back to 0. No obstacle cells are configured: these are visual changes only."
+      "why": "Minotoror labyrinth - Entrance [-41,-17] (map 34476296): lever 456367 on cell 429. Sets the 76 listed labyrinth elements to visual state 0. Sets 456365 (cell 240) in the First Room [-40,-17] (map 34475272) and 456366 (cell 431) at the entrance to visual state 1 for 5 seconds, then back to 0. The lever itself changes to state 1 for 1 second, then back to 0. Gate cells are defined separately in interactive_gates.json."
     },
     {
       "map": 96995845,

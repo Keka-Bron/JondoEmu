@@ -6,10 +6,11 @@ using Jondo.Unity.World.Maps;
 
 namespace Jondo.Unity.Server.Managers;
 
-/// <summary>Shared, cross-map visual states controlled by authored interactive elements.</summary>
+/// <summary>Shared, cross-map states controlled by authored interactive elements.</summary>
 internal static class InteractiveTriggers
 {
     internal const string AuthoredFile = "interactives/interactive_triggers.json";
+    internal const string GatesFile = "interactives/interactive_gates.json";
     internal const int LeverSkill = 179;
     internal const int ClosedState = 0;
     internal const int OpenState = 1;
@@ -17,7 +18,7 @@ internal static class InteractiveTriggers
     private static readonly SemaphoreSlim Changes = new(1, 1);
     private static Engine? _engine;
 
-    internal sealed record Target(long Map, int Element, int[] Obstacles);
+    internal sealed record Target(long Map, int Element, int[] Obstacles, int[] Cells);
     internal sealed record Action(Target Target, int State, int TimeoutSeconds);
     internal sealed record Trigger(long Map, int Element, Action[] Targets);
     internal readonly record struct Change(Target Target, int State, long Version, int TimeoutSeconds);
@@ -26,15 +27,30 @@ internal static class InteractiveTriggers
     {
         private readonly Dictionary<(long Map, int Element), Trigger> _triggers = new();
         private readonly Dictionary<(long Map, int Element), Target> _targets = new();
+        private readonly Dictionary<(long Map, int Cell), Target> _cellTargets = new();
         private readonly Dictionary<(long Map, int Element), (int State, long Version)> _states = new();
         private Dictionary<long, Trigger[]> _triggersByMap = new();
         private Dictionary<long, Target[]> _targetsByMap = new();
         private long _version;
 
-        internal static Engine Parse(string json)
+        internal static Engine Parse(string json, string? gatesJson = null)
         {
             using var document = JsonDocument.Parse(json);
             var engine = new Engine();
+            if (gatesJson != null)
+            {
+                using var gates = JsonDocument.Parse(gatesJson);
+                foreach (var row in gates.RootElement.GetProperty("gates").EnumerateArray())
+                {
+                    long map = row.GetProperty("map").GetInt64();
+                    int element = row.GetProperty("element").GetInt32();
+                    int[] cells = row.GetProperty("cells").EnumerateArray()
+                        .Select(c => c.GetInt32()).Distinct().OrderBy(c => c).ToArray();
+                    if (map <= 0 || element <= 0 || cells.Length == 0 || cells.Any(c => !MapGeometry.IsValid(c)) ||
+                        !engine._targets.TryAdd((map, element), new(map, element, [], cells)))
+                        throw new InvalidDataException($"Invalid or duplicate gate {map}:{element}.");
+                }
+            }
             foreach (var row in document.RootElement.GetProperty("triggers").EnumerateArray())
             {
                 long map = row.GetProperty("map").GetInt64();
@@ -60,33 +76,35 @@ internal static class InteractiveTriggers
                     {
                         if (obstacles.Length > 0 && existing.Obstacles.Length > 0 && !existing.Obstacles.SequenceEqual(obstacles))
                             throw new InvalidDataException($"Conflicting definitions for target {targetMap}:{targetElement}.");
-                        // All references share the same target, including obstacles supplied by a later reference.
-                        if (existing.Obstacles.Length == 0 && obstacles.Length > 0)
-                            engine._targets[key] = existing with { Obstacles = obstacles };
+                        engine._targets[key] = existing with
+                        {
+                            Obstacles = existing.Obstacles.Length == 0 ? obstacles : existing.Obstacles
+                        };
                     }
                     else
-                        engine._targets.Add(key, new(targetMap, targetElement, obstacles));
+                        engine._targets.Add(key, new(targetMap, targetElement, obstacles, []));
                     actions.Add(new(engine._targets[key], state, timeout));
                 }
                 if (actions.Count == 0 || !engine._triggers.TryAdd((map, element), new(map, element, actions.ToArray())))
                     throw new InvalidDataException($"Empty or duplicate trigger {map}:{element}.");
             }
-            // Resolve targets after parsing so every action sees an optional obstacle definition.
+            // Resolve shared definitions after all triggers have been parsed.
             foreach (var (key, trigger) in engine._triggers.ToArray())
             {
                 engine._triggers[key] = trigger with
                 {
                     Targets = trigger.Targets.Select(a => a with { Target = engine._targets[(a.Target.Map, a.Target.Element)] }).ToArray()
                 };
-                if (engine._triggers[key].Targets.Any(a => a.Target.Obstacles.Length > 0 &&
+                if (engine._triggers[key].Targets.Any(a => (a.Target.Obstacles.Length > 0 || a.Target.Cells.Length > 0) &&
                     a.State != ClosedState && a.State != OpenState))
-                    throw new InvalidDataException($"Target obstacles require state 0 or 1 in trigger {trigger.Map}:{trigger.Element}.");
+                    throw new InvalidDataException($"Gate cells and obstacles require state 0 or 1 in trigger {trigger.Map}:{trigger.Element}.");
             }
-            var occupied = new HashSet<(long Map, int Cell)>();
             foreach (var target in engine._targets.Values)
-                foreach (int cell in target.Obstacles)
-                    if (!occupied.Add((target.Map, cell)))
-                        throw new InvalidDataException($"Obstacle {target.Map}:{cell} belongs to more than one target.");
+            {
+                foreach (int cell in target.Obstacles.Concat(target.Cells).Distinct())
+                    if (!engine._cellTargets.TryAdd((target.Map, cell), target))
+                        throw new InvalidDataException($"Cell {target.Map}:{cell} belongs to more than one target.");
+            }
             engine._triggersByMap = engine._triggers.Values.GroupBy(t => t.Map).ToDictionary(g => g.Key, g => g.ToArray());
             engine._targetsByMap = engine._targets.Values.GroupBy(t => t.Map).ToDictionary(g => g.Key, g => g.ToArray());
             return engine;
@@ -98,6 +116,8 @@ internal static class InteractiveTriggers
         internal int State(Target target) => _states.TryGetValue((target.Map, target.Element), out var value) ? value.State : ClosedState;
         internal bool HasObstacle(long map, int cell, int state)
             => TargetsOn(map).Any(target => State(target) == state && target.Obstacles.Contains(cell));
+        internal bool IsBlocked(long map, int cell)
+            => _cellTargets.TryGetValue((map, cell), out var target) && State(target) != OpenState;
 
         internal Change[] Apply(Trigger trigger)
         {
@@ -129,20 +149,20 @@ internal static class InteractiveTriggers
         {
             if (_engine != null) return _engine;
             string path = Paths.ContentFile(AuthoredFile);
+            string gatesPath = Paths.ContentFile(GatesFile);
             if (!File.Exists(path))
-            {
                 Console.WriteLine($"[InteractiveTriggers] {path} is missing; interactive triggers are unavailable.");
-                return _engine = new Engine();
-            }
+            if (!File.Exists(gatesPath))
+                Console.WriteLine($"[InteractiveTriggers] {gatesPath} is missing; separate interactive gates are unavailable.");
             try
             {
-                return _engine = Engine.Parse(File.ReadAllText(path));
+                return _engine = Engine.Parse(File.Exists(path) ? File.ReadAllText(path) : """{"triggers":[]}""",
+                    File.Exists(gatesPath) ? File.ReadAllText(gatesPath) : null);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidDataException
                                        or InvalidOperationException or KeyNotFoundException or FormatException or OverflowException)
             {
-                Console.WriteLine($"[InteractiveTriggers] Cannot load {path}: {ex.Message}");
-                return _engine = new Engine();
+                throw new InvalidDataException($"[InteractiveTriggers] Cannot load {path} or {gatesPath}: {ex.Message}", ex);
             }
         }
     }
@@ -171,7 +191,7 @@ internal static class InteractiveTriggers
         lock (Sync)
         {
             var engine = Current();
-            return engine.HasObstacle(map, cell, ClosedState);
+            return engine.IsBlocked(map, cell);
         }
     }
 
@@ -235,11 +255,21 @@ internal static class InteractiveTriggers
         else
             await SessionRegistry.BroadcastToMapAsync(target.Map,
                 new StatedElementUpdatedEvent(new(element.Id, element.Cell, change.State, false)));
-        if (target.Obstacles.Length > 0)
+        var obstacles = ObstacleUpdates(target, change.State);
+        if (obstacles.Length > 0)
         {
-            var obstacleState = change.State == OpenState ? MapObstacleState.ObstacleOpened : MapObstacleState.ObstacleClosed;
-            await SessionRegistry.BroadcastToMapAsync(target.Map,
-                new MapObstacleUpdateEvent(target.Obstacles.Select(cell => new MapObstacle(cell, obstacleState)).ToArray()));
+            await SessionRegistry.BroadcastToMapAsync(target.Map, new MapObstacleUpdateEvent(obstacles));
         }
+    }
+
+    internal static MapObstacle[] ObstacleUpdates(Target target, int state)
+        => ObstacleUpdates(target, state, cell => MapManager.WalkableCells.TryGetValue(target.Map, out var walkable)
+                                                  && walkable.Contains(cell));
+
+    internal static MapObstacle[] ObstacleUpdates(Target target, int state, Func<int, bool> originallyWalkable)
+    {
+        var obstacleState = state == OpenState ? MapObstacleState.ObstacleOpened : MapObstacleState.ObstacleClosed;
+        return target.Obstacles.Concat(target.Cells.Where(originallyWalkable)).Distinct()
+            .Select(cell => new MapObstacle(cell, obstacleState)).ToArray();
     }
 }
