@@ -725,8 +725,11 @@ namespace JondoOpenWorld
                     break;
                 }
                 case "stepwait":
+                    // stepwait [ms] [hold 0|1]: a neighbour's load step waits past this tick time, and while the client loads its own map
                     if (a.Length > 1) _stepWaitMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
-                    sb.AppendLine($"a neighbour's load step waits when the tick spent over {_stepWaitMs} ms (0 = never); put off {StepsPutOff}");
+                    if (a.Length > 2) _holdForMain = a[2] == "1";
+                    sb.AppendLine($"a neighbour's load step waits when the tick spent over {_stepWaitMs} ms (0 = never); put off {StepsPutOff}; " +
+                                  $"held for the client's own load {_holdForMain}: {StepsHeldForMain}");
                     break;
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);

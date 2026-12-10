@@ -273,7 +273,9 @@ namespace JondoOpenWorld
                 {
                     if (_trace) TraceMain("centre changes to " + id);
                     if (_probeScreen.HasValue) _probeFrames = new[] { _frame, _frame + 2, _frame + 20 };
+                    long ta = Clock();
                     AbortLoad();      // the client's own load must reset its services
+                    Spend("centre.abort", ta);
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
                     else { ClearExtras(); GiveCameraBack(); }
@@ -296,7 +298,8 @@ namespace JondoOpenWorld
                 long t1 = Clock();
                 if (settled && _frame % 15 == 0 && _handoffId == 0) Discover(main);
                 if (settled && _frame % 30 == 7) PruneByView();
-                if (settled || _loading != null) PumpLoads(main);
+                bool held = OwnLoadPending();
+                if ((settled || _loading != null) && !held) PumpLoads(main);
                 if (settled) LoadOwnShadow(id);
                 PreGhostTick(main, settled);
                 Spend("loads", t1);
@@ -307,7 +310,7 @@ namespace JondoOpenWorld
                 HideUnplaced();
                 Spend("unplaced", t9);
                 foreach (var (mapId, r) in ByMap.ToList())
-                    if (Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered)
+                    if (!held && Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered)
                     {
                         PlaceNow(main, mapId, r);
                         if (mapId == id) { MakeShadow(id); OwnShadowsMade++; }    // the copy of the current map waits for the player to leave

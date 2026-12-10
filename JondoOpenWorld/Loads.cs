@@ -129,8 +129,15 @@ namespace JondoOpenWorld
             // A neighbour's step builds its map at once (~27 ms): on a frame the mod's own tick already spent
             // its share (a cull after the last neighbour), it waits for the next one, so the two do not add up
             // to one long frame. The coroutine stays where it was and is asked again next frame.
-            if (!own && renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer) && _stepWaitMs > 0 && TickSpentNow() > _stepWaitMs && _stepWaits < 3)
-            { _stepWaits++; StepsPutOff++; return true; }
+            // While the client loads its own new map (and the frame after the recentre), a neighbour's step waits
+            // too: run in the same frame it added ~10 ms to the client's own ~22 ms step, and the neighbour being
+            // loaded then is dropped at the recentre anyway.
+            if (!own && renderer != IntPtr.Zero && ExtraPtrs.Contains(renderer))
+            {
+                bool mainBusy = _holdForMain && (OwnLoadPending() || _frame - _recentredFrame <= 1 || MainLoading());
+                if ((mainBusy && _stepWaits < 12) || (_stepWaitMs > 0 && TickSpentNow() > _stepWaitMs && _stepWaits < 3))
+                { _stepWaits++; StepsPutOff++; if (mainBusy) StepsHeldForMain++; return true; }
+            }
             if (!own) { _stepWaits = 0; NoteStep(renderer, "load"); }
             if (own)
             {
@@ -167,6 +174,17 @@ namespace JondoOpenWorld
             StepsOf.TryGetValue(renderer, out var d) ? string.Join(", ", d.Select(kv => $"{kv.Key} x{kv.Value.count} last {_frame - kv.Value.frame} frames ago")) : "no step seen";
 
         private static float _stepWaitMs = 8f;
+        internal static bool _holdForMain = true;
+        public static int StepsHeldForMain;
+        /// <summary>The client has begun loading a new map of its own and the recentre has not come yet: the
+        /// neighbours wait (no load step, no placing, no cull), so their work never lands in the client's load
+        /// frame (a neighbour placed and culled there took the step from 26 to 52 ms).</summary>
+        internal static bool OwnLoadPending() =>
+            _holdForMain && _mainTarget != 0 && _mainTarget != _centerId && _frame - _ownLoadFrame < 90;
+        private static bool MainLoading()
+        {
+            try { var m = Main(); return m != null && !m.currentMapRendered; } catch { return false; }
+        }
         private static int _stepWaits;
         public static int StepsPutOff;
         private static double TickSpentNow() => Spent.TryGetValue("tick", out var t) ? t : 0;
