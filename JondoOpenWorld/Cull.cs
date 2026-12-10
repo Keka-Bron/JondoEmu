@@ -536,7 +536,13 @@ namespace JondoOpenWorld
                     {
                         var twinKey = (maps[i].r.dfkf, known.Mf.gameObject.name, mesh.vertexCount);
                         if (Twins.TryGetValue(twinKey, out var twin) && SameShape(twin, mesh)) { known.P = TwinFor(twin, mesh); TwinsUsed++; }
-                        else { known.P = PiecesOf(mesh); Twins[twinKey] = known.P; if (Twins.Count > 600) Twins.Clear(); }
+                        else
+                        {
+                            bool fresh = !PieceCache.ContainsKey(mesh.Pointer);
+                            known.P = PiecesOf(mesh);
+                            if (_trace && fresh) TraceMain($"layer {known.Mf.gameObject.name} of {maps[i].r.dfkf} read anew ({mesh.vertexCount} vertices, {mesh.subMeshCount} ranges; {(twin == null ? "never read before" : $"read before with {twin.IndexStart?.Length ?? 0} ranges, {twin.Alpha.Count} pieces measured")})");
+                            Twins[twinKey] = known.P; if (Twins.Count > 600) Twins.Clear();
+                        }
                     }
                     var p = known.P;
                     Spend("read.pieces", tpo);
@@ -598,7 +604,11 @@ namespace JondoOpenWorld
                         // A faint one is light (a band of sun over a corner of Astrub, 27% solid), not a house: drawn
                         // whole it crossed the next map's houses and ended there in a straight line. The overlay rules
                         // below hide it or fade it out inside its own map instead.
-                        if (l.P.Alpha.TryGetValue(c, out float tallAlpha) && tallAlpha < _tallLightAlpha) continue;
+                        if (l.P.Alpha.TryGetValue(c, out float tallAlpha) && tallAlpha < _tallLightAlpha)
+                        {
+                            if (_trace || _tallNotesWanted) TallNotes.Add($"map {maps[i].r.dfkf} x {b.x0 - maps[i].origin.x:0}..{b.x1 - maps[i].origin.x:0} rises {rise:0} taken as light ({tallAlpha:0.00} solid)");
+                            continue;
+                        }
                         int up = -1;
                         for (int j = 0; j < rects.Count && up < 0; j++)
                             if (j != i && rects[j].Contains((b.x0 + b.x1) / 2, line + 10f)) up = j;
@@ -840,7 +850,11 @@ namespace JondoOpenWorld
                 {
                     long t1 = Clock();
                     // A layer whose textures have to wait is ruled again in a later cull, its overlays whole meanwhile.
-                    if (!MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown)) p.RuleDone = false;
+                    if (!MeasureAlpha(p, mf.GetComponent<MeshRenderer>(), WholeUv(), unknown))
+                    {
+                        p.RuleDone = false; AlphaWaits++;
+                        if (_trace) TraceMain($"layer {mf.gameObject.name} of {maps[i].r.dfkf} waits for its textures' solidity: {unknown.Count} big pieces drawn whole meanwhile ({AlphaPending.Count} reads waiting)");
+                    }
                     foreach (int c in unknown)
                     {
                         float limit = faintOnly != null && faintOnly.Contains(c) ? Math.Min(overlayLimit, _overlayAlpha) : overlayLimit;
@@ -1124,12 +1138,14 @@ namespace JondoOpenWorld
             var inv = System.Globalization.CultureInfo.InvariantCulture;
             float x = float.Parse(a[1], inv), y = float.Parse(a[2], inv), min = a.Length > 3 ? float.Parse(a[3], inv) : 300f;
             var main = Main();
-            var all = new List<(long id, MapRenderer r)> { (main.dfkf, main) };
-            all.AddRange(ByMap.Where(kv => kv.Value != null && kv.Key != main.dfkf).Select(kv => (kv.Key, kv.Value)));
-            foreach (var (id, r) in all)
+            var all = new List<(string id, GameObject root)> { (main.dfkf.ToString(), main.dfkh) };
+            all.AddRange(ByMap.Where(kv => kv.Value != null && kv.Key != main.dfkf).Select(kv => (kv.Key.ToString(), kv.Value.dfkh)));
+            // The ghost's layers too (the map just left, drawn on its own meshes with copies of its materials).
+            if (_ghost != null) all.Add(("ghost " + _ghostId, _ghost));
+            foreach (var (id, root) in all)
             {
-                if (r.dfkh == null) continue;
-                foreach (var mf in r.dfkh.GetComponentsInChildren<MeshFilter>(true))
+                if (root == null) continue;
+                foreach (var mf in root.GetComponentsInChildren<MeshFilter>(true))
                 {
                     var mesh = mf.sharedMesh;
                     if (mesh == null || !mesh.isReadable) continue;
@@ -1156,6 +1172,9 @@ namespace JondoOpenWorld
                         {
                             var ids = mesh.GetIndices(sm);
                             string q = smats != null && sm < smats.Length && smats[sm] != null ? smats[sm].renderQueue.ToString() : "-";
+                            // In the ghost: which texture the slot's copy draws with (a copy out of date drew another page).
+                            if (id.StartsWith("ghost") && q != "-")
+                                try { var tx = smats[sm].mainTexture; q += "/" + (tx != null ? tx.name : "no texture"); } catch { q += "/?"; }
                             for (int k = 0; k + 2 < ids.Length; k += 3)
                             {
                                 int a0 = ids[k], a1 = ids[k + 1];

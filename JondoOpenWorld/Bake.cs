@@ -59,7 +59,9 @@ namespace JondoOpenWorld
                     continue;
                 }
                 if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = default(Vector3);
+                long to = Clock();
                 PlaceObjects(c, inside);
+                Spend("place.objects", to);
             }
         }
 

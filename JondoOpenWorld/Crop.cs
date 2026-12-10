@@ -5,6 +5,7 @@ using System.Text;
 using MelonLoader;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Il2CppCore.Rendering;
 
 namespace JondoOpenWorld
 {
@@ -55,9 +56,16 @@ namespace JondoOpenWorld
             public Vector3[] Verts;         // the copy's own triangles, to know whether they cover the character
             public int[] Tris;
             public float Alpha = 1f;
+            public float Nudge;             // how much nearer the camera than its layer (the pieces' order, below)
             public Transform LayerT, GoT;   // kept: each read of .transform is a new object in the game's heap
             public GameObject LayerGo;
         }
+        // Two pieces of one submesh (a neighbour's houses side by side, never ordered again by the client) draw in
+        // the order of their indices. Their copies are renderers of their own with the same material and queue,
+        // which the engine then orders by distance to the camera: all at the same depth, in no order at all, and one
+        // house's front showed over the next house until the map became the current one and the client gave each
+        // its own queue (a gable gone at the step). Each copy stands nearer the camera by its place in the indices.
+        private const float NudgePerIndex = 2e-5f;      // a triangle apart is 6e-5: more than a float's step at the camera's 100
         private static readonly List<Crop> Crops = new List<Crop>();
         private static readonly List<string> CropNotes = new List<string>();
         private static readonly List<string> TallNotes = new List<string>();
@@ -170,14 +178,16 @@ namespace JondoOpenWorld
                 if (_cropRoot == null) _cropRoot = new GameObject("OpenWorld Crops");
                 var go = new GameObject("OpenWorld crop") { layer = mf.gameObject.layer };
                 go.transform.SetParent(_cropRoot.transform, false);
-                go.transform.position = t.position;
+                float nudge = indexAt * NudgePerIndex;
+                var at0 = t.position;
+                go.transform.position = new Vector3(at0.x, at0.y, at0.z - nudge);
                 go.transform.rotation = t.rotation;
                 go.transform.localScale = t.lossyScale;
                 go.AddComponent<MeshFilter>().sharedMesh = m;
                 var rend = go.AddComponent<MeshRenderer>();
                 rend.shadowCastingMode = ShadowCastingMode.Off;
                 rend.receiveShadows = false;
-                var crop = new Crop { Go = go, Rend = rend, Mesh = m, Layer = layer, LayerMesh = mesh, IndexAt = indexAt, Piece = piece, Above = above, MeshPtr = mesh.Pointer };
+                var crop = new Crop { Go = go, Rend = rend, Mesh = m, Layer = layer, LayerMesh = mesh, IndexAt = indexAt, Piece = piece, Above = above, MeshPtr = mesh.Pointer, Nudge = nudge };
                 SyncCrop(crop, true);
                 Crops.Add(crop);
                 return crop;
@@ -238,7 +248,7 @@ namespace JondoOpenWorld
             // it orders the map (every step of an actor): a copy left with the set of a moment ago drew with a
             // material now on another slot, with that slot's queue - a house over its own door. That layer's slot
             // is read every frame; a neighbour's materials change only when the mod changes them (_matVersion).
-            if (refresh || c.Mat == null || c.MatVersion != _matVersion || c.Layer.Pointer == LiveLayer())
+            if (refresh || c.Mat == null || c.MatVersion != _matVersion || (_liveInTick && c.Layer.Pointer == LiveLayer()))
             {
                 var mats = LayerMaterials(c.Layer);
                 var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
@@ -250,9 +260,62 @@ namespace JondoOpenWorld
             if (c.Rend.sortingOrder != c.Layer.sortingOrder) c.Rend.sortingOrder = c.Layer.sortingOrder;
         }
 
+        public static int CropsAfterOrderFixed;
+        private static int _afterOrderAt = -10;      // Unity's frame count at the last call
+        private static bool _liveInTick = true;
+
+        /// <summary>
+        /// Right after the current map's LateUpdate, where the client orders the map and swaps its sortable layer's
+        /// two sets of materials: the copies cut from that layer take their slot's material as it is now. The mod's
+        /// own LateUpdate runs before the client's, so a copy synced only there drew the frame of every swap with
+        /// the other set's material (another queue), and the next one right: while a character walks the client
+        /// orders the map every other frame, and a house blinked over its own door for as long as it walked.
+        /// </summary>
+        internal static void CropsAfterOrder(MapRenderer main)
+        {
+            if (_mode == 0 || (Crops.Count == 0 && OverlayCopies.Count == 0) || ReferenceEquals(main, null)) return;
+            _afterOrderAt = Time.frameCount;
+            IntPtr live = IntPtr.Zero;
+            try { var k = main.dfkk; if (k != null) live = k.Pointer; } catch { }
+            if (live == IntPtr.Zero) return;
+            Material[] mats = null;
+            foreach (var c in Crops)
+            {
+                try
+                {
+                    if (ReferenceEquals(c.Layer, null) || c.Layer.Pointer != live || !Alive(c.Go) || !Alive(c.LayerMesh)) continue;
+                    mats ??= c.Layer.sharedMaterials;
+                    int sub = SlotHolding(c.LayerMesh, c.IndexAt, c.Sub);
+                    if (sub < 0) continue;
+                    c.Sub = sub;
+                    var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(c.Layer, sub) : null;
+                    if (mat != null && (c.Mat == null || c.Mat.Pointer != mat.Pointer)) { c.Rend.sharedMaterial = mat; c.Mat = mat; CropsAfterOrderFixed++; }
+                }
+                catch { }
+            }
+            // The faded copies of that layer's overlays follow it the same way.
+            foreach (var o in OverlayCopies)
+            {
+                try
+                {
+                    if (ReferenceEquals(o.Layer, null) || o.Layer.Pointer != live || o.Sub < 0 || !Alive(o.Go) || !Alive(o.LayerMesh)) continue;
+                    mats ??= o.Layer.sharedMaterials;
+                    int sub = SlotHolding(o.LayerMesh, o.IndexAt, o.Sub);
+                    if (sub < 0) continue;
+                    o.Sub = sub;
+                    var mat = sub < mats.Length ? mats[sub] ?? TakenMaterial(o.Layer, sub) : null;
+                    if (mat != null && (o.Mat == null || o.Mat.Pointer != mat.Pointer)) { o.Rend.sharedMaterial = mat; o.Mat = mat; CropsAfterOrderFixed++; }
+                }
+                catch { }
+            }
+        }
+
         /// <summary>Every frame: the copies follow their layers (shown, place, material).</summary>
         private static void CropTick()
         {
+            // The current map's layer is read after the client's LateUpdate (CropsAfterOrder); here only while
+            // that is not running.
+            _liveInTick = Time.frameCount - _afterOrderAt > 2;
             if (_cropWatch > 0) _cropWatch--;
             Vector3? player = null;
             try { var pl = Player(); if (Alive(pl)) player = PositionOf(pl); } catch { }
@@ -275,6 +338,7 @@ namespace JondoOpenWorld
                     if (!on) continue;
                     // A map change recentres the world and moves every map: the copy goes with its layer.
                     var lp = PositionOf(c.LayerT); var gp = PositionOf(c.GoT);
+                    lp.z -= c.Nudge;
                     if (gp.x != lp.x || gp.y != lp.y || gp.z != lp.z) c.GoT.position = lp;
                     SyncCrop(c, (_frame + i) % 30 == 0);
                     if (_cropWatch > 0 && c.Piece == _cropWatchPiece)
@@ -386,6 +450,37 @@ namespace JondoOpenWorld
         }
 
         /// <summary>tall [0|1] [rise] [fadeBelow] [fadeAbove]: the rule's settings, then the pieces it cut at the last cull.</summary>
+        /// <summary>crops: every cut copy with its layer, slot and material, and what its layer holds on that slot now.</summary>
+        internal static void CropList(StringBuilder sb)
+        {
+            try
+            {
+                var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
+                if (cam != null)
+                    sb.AppendLine($"camera at z {cam.transform.position.z:0.###} forward {cam.transform.forward} sort {cam.transparencySortMode} axis {cam.transparencySortAxis}; " +
+                                  $"settings sort {GraphicsSettings.transparencySortMode} axis {GraphicsSettings.transparencySortAxis}; pipeline {(GraphicsSettings.currentRenderPipeline != null ? GraphicsSettings.currentRenderPipeline.GetIl2CppType().Name : "built-in")}");
+            }
+            catch (Exception ex) { sb.AppendLine("camera: " + ex.Message); }
+            var live = LiveLayer();
+            sb.AppendLine($"frame {_frame}: {Crops.Count} copies; materials followed {CropMaterialsFollowed}, set right after the client's order {CropsAfterOrderFixed} (running {!_liveInTick}); live layer {live.ToInt64():X}");
+            foreach (var c in Crops)
+            {
+                try
+                {
+                    if (!Alive(c.Go) || !Alive(c.Layer)) { sb.AppendLine($"  piece {c.Piece}: gone"); continue; }
+                    string root = c.Layer.transform.parent != null ? c.Layer.transform.parent.name : "-";
+                    var mats = c.Layer.sharedMaterials;
+                    int sub = SlotHolding(c.LayerMesh, c.IndexAt, c.Sub);
+                    var now = sub >= 0 && sub < mats.Length ? mats[sub] : null;
+                    var b = c.Rend.bounds;
+                    sb.AppendLine($"  piece {c.Piece} of {root}/{c.Layer.gameObject.name} tall {c.Tall} above {c.Above} on {c.Go.activeSelf} live {c.Layer.Pointer == live} " +
+                                  $"slot kept {c.Sub} now {sub} of {mats.Length}; copy draws {(c.Mat != null ? c.Mat.Pointer.ToInt64().ToString("X") + " q " + c.Mat.renderQueue : "-")}; " +
+                                  $"layer holds {(now != null ? now.Pointer.ToInt64().ToString("X") + " q " + now.renderQueue : "-")}; x {b.min.x:0}..{b.max.x:0} y {b.min.y:0}..{b.max.y:0} z {c.Go.transform.position.z:0.#####} index {c.IndexAt}");
+                }
+                catch (Exception ex) { sb.AppendLine($"  piece {c.Piece}: {ex.GetType().Name}"); }
+            }
+        }
+
         internal static void Tall(string[] a, StringBuilder sb)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;
@@ -397,6 +492,9 @@ namespace JondoOpenWorld
             var main = Main();
             if (a.Length > 1 && main != null && _mode != 0) { Cull(main, null); Scenery(main); }
             sb.AppendLine($"crop {_cropTall} rise {_tallRise} fade -{_fadeBelow} +{_fadeAbove}; copies {Crops.Count} failures {CropFailures} {LastCropError}");
+            sb.AppendLine($"solidity measured on a mesh whose ranges had moved: {AlphaMovedReads} times, {AlphaMovedPieces} pieces in another range; " +
+                          $"layers ruled before their pictures were read {AlphaWaits}; frames a loaded map waited for them {PlacesHeld}; " +
+                          $"pictures' solidity kept {AlphaOf.Count} ({_alphaBytes >> 20} MB), let go {AlphaEvicted}, asked {AlphaReadsAsked}");
             foreach (var note in TallNotes) sb.AppendLine(note);
         }
     }

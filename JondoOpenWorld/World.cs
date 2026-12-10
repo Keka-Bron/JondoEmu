@@ -112,10 +112,20 @@ namespace JondoOpenWorld
         /// <summary>The player walked into map newId, drawn at offset shift: move the world by one cell.</summary>
         private static int _recentredFrame = -1;
 
+        // Console "loadlog": when each map around was asked for, began to load and was drawn, and each recentre.
+        private static readonly List<string> LoadLog = new List<string>();
+        private static readonly long LoadLogZero = Clock();
+        private static void NoteLoad(string what)
+        {
+            LoadLog.Add($"t{_frame} {MsSince(LoadLogZero) / 1000.0:0.00}s {what}");
+            if (LoadLog.Count > 80) LoadLog.RemoveAt(0);
+        }
+
         private static void Recentre(long newId, Vector3 shift)
         {
             long t0 = Clock();
             _recentredFrame = _frame;
+            NoteLoad($"recentre on {newId}");
             // Nothing is culled anew here: every drawn map keeps its pieces as they were, moved by one map. The map
             // the player leaves is drawn by its shadow from now on (shown already if the client's load began).
             if (_keepShadow && ShowShadow(_centerId) && _adoptObjects)
@@ -296,6 +306,7 @@ namespace JondoOpenWorld
                 Wanted[id] = new Vector3(c.x * MapW, c.y * MapH);
                 Pending.Enqueue(id);
                 taken.Add(c);
+                NoteLoad($"wanted {id} cell {c.x},{c.y} (waiting {Pending.Count}, player {_lastPlayer.x:0},{_lastPlayer.y:0} heading {_heading.x:0},{_heading.y:0})");
             }
         }
 
@@ -594,6 +605,7 @@ namespace JondoOpenWorld
                 _changeOurs = _changeTo != 0 && ByMap.ContainsKey(_changeTo) && IsOutdoor(_changeTo);
                 if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
                 if (_trace) TraceMain("map change asked (jqk)");
+                FastBurstTrigger();
             }
             catch { }
         }

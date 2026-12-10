@@ -48,9 +48,26 @@ namespace JondoOpenWorld
         }
 
         /// <summary>The client's own elements the shadow took over (AdoptObjects): their sprites, before the client lets them go.</summary>
+        // Noted in the next frame: the step that takes them over is the client's first load step (15-30 ms), and
+        // the client lets the sprites go at its reset, 5-6 frames after it.
+        private static long _adoptedMap; private static List<Transform> _adoptedLater; private static int _adoptedFrame;
         private static void NoteAdopted(long mapId, List<Transform> adopted)
         {
             if (!_keepSprites || adopted.Count == 0) return;
+            if (_adoptedLater != null && _adoptedLater.Count > 0) NoteAdoptedNow(_adoptedMap, _adoptedLater);
+            _adoptedMap = mapId; _adoptedLater = adopted; _adoptedFrame = Time.frameCount;
+        }
+        private static void NoteAdoptedLater()
+        {
+            // Unity's own count: the mod's _frame moves on in LateUpdate, after the load step of the same frame.
+            if (_adoptedLater == null || Time.frameCount == _adoptedFrame) return;
+            long t = Clock();
+            var l = _adoptedLater; _adoptedLater = null;
+            NoteAdoptedNow(_adoptedMap, l);
+            Spend("sprites.adopted", t);
+        }
+        private static void NoteAdoptedNow(long mapId, List<Transform> adopted)
+        {
             if (!SpritesOf.TryGetValue(mapId, out var list)) SpritesOf[mapId] = list = new List<SpriteNote>();
             list.RemoveAll(n => !Alive(n.Rend));
             foreach (var t in adopted)
@@ -70,6 +87,7 @@ namespace JondoOpenWorld
 
         private static void SpritesTick()
         {
+            NoteAdoptedLater();
             if (!_keepSprites || SpritesOf.Count == 0) return;
             int since = _frame - _recentredFrame;
             if (since < 1 || since > 240 || (since > 8 && since % 8 != 0))

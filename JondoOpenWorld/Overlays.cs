@@ -236,7 +236,7 @@ namespace JondoOpenWorld
                 if (!on || o.Sub < 0) continue;
                 bool moved = o.Sub != sub;
                 o.Sub = sub;
-                if (!moved && o.Mat != null && o.MatVersion == _matVersion && o.Layer.Pointer != LiveLayer()) continue;
+                if (!moved && o.Mat != null && o.MatVersion == _matVersion && !(_liveInTick && o.Layer.Pointer == LiveLayer())) continue;
                 o.MatVersion = _matVersion;
                 var mats = LayerMaterials(o.Layer);
                 var m = o.Sub < mats.Length ? mats[o.Sub] ?? TakenMaterial(o.Layer, o.Sub) : null;

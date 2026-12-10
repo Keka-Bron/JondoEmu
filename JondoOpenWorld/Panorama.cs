@@ -327,8 +327,9 @@ namespace JondoOpenWorld
                 HideUnplaced();
                 Spend("unplaced", t9);
                 foreach (var (mapId, r) in ByMap.ToList())
-                    if (!held && Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered)
+                    if (!held && Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered && SolidityAsked(r))
                     {
+                        PlaceAsked.Remove(r.Pointer);
                         PlaceNow(main, mapId, r);
                         if (mapId == id) { MakeShadow(id); OwnShadowsMade++; }    // the copy of the current map waits for the player to leave
                     }
@@ -353,12 +354,51 @@ namespace JondoOpenWorld
             catch (Exception ex) { MelonLogger.Warning("[OpenWorld] " + ex.Message); }
         }
 
+        // A loaded map is drawn once the solidity of its pictures is read. The rules tell a light or a shade (faint:
+        // hidden, or faded out before the next map) from a house by it, and the read comes back from the graphics
+        // card some frames later: placed at once, a map showed its lights and shades whole meanwhile, a pale veil
+        // and a dark box with straight edges over the houses for three frames. Its pictures are asked for when it
+        // has rendered, and it waits (hidden, as while it loads) until they are in: a dozen frames at most.
+        private static readonly Dictionary<IntPtr, int> PlaceAsked = new Dictionary<IntPtr, int>();
+        public static int PlacesHeld;
+
+        private static bool SolidityAsked(MapRenderer r)
+        {
+            if (PlaceAsked.TryGetValue(r.Pointer, out int at))
+            {
+                if (AlphaPending.Count == 0 || _frame - at > 12) return true;
+                PlacesHeld++;
+                return false;
+            }
+            PlaceAsked[r.Pointer] = _frame;
+            if (PlaceAsked.Count > 64) PlaceAsked.Clear();
+            try
+            {
+                foreach (var g in new[] { r.dfkh, r.dfkn })
+                {
+                    if (g == null) continue;
+                    foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(true))
+                        foreach (var m in mr.sharedMaterials)
+                        {
+                            if (m == null || !m.HasProperty("_MainTex")) continue;
+                            var tex = m.mainTexture;
+                            if (tex != null) AlphaMap(tex);       // asked for when it is not known yet
+                        }
+                }
+            }
+            catch { }
+            if (AlphaPending.Count == 0) return true;
+            PlacesHeld++;
+            return false;
+        }
+
         private static void PlaceNow(MapRenderer main, long mapId, MapRenderer r)
         {
             long t2 = Clock();
             Place(r, Wanted[mapId]);
             Placed.Add(r.Pointer);
             _ringVersion++;
+            { var cell = CellOf(Wanted[mapId]); NoteLoad($"drawn {mapId} cell {cell.x},{cell.y}"); }
             long t3 = Clock();
             AlignRoots();
             Spend("place.roots", t3);
@@ -493,6 +533,7 @@ namespace JondoOpenWorld
                 if (Pending.Count == 0) return;
                 long tm = Clock();
                 _loadingId = Pending.Dequeue();
+                NoteLoad($"load of {_loadingId} begins");
                 var go = new GameObject($"OpenWorld Map Renderer {_loadingId}");
                 _loading = go.AddComponent<MapRenderer>();
                 Frozen.Remove(_loading.Pointer);      // an address can come back after a dropped map is collected
@@ -807,6 +848,7 @@ namespace JondoOpenWorld
             if (ReferenceEquals(__instance, null)) return __exception;
             bool extra = ExtraPtrs.Contains(__instance.Pointer);
             if (!extra) try { GiveQueuesBack(); } catch { }
+            if (!extra && __exception == null) try { CropsAfterOrder(__instance); } catch { }
             if (__exception == null) return null;
             string who = extra ? "neighbour" : "current";
             LateFailures[who] = LateFailures.TryGetValue(who, out var n) ? n + 1 : 1;

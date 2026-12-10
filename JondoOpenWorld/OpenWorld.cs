@@ -170,7 +170,7 @@ namespace JondoOpenWorld
             try { FastTransitionTick(Main()); } catch (Exception ex) { if (_frame % 600 == 0) MelonLoader.MelonLogger.Warning("[OpenWorld] fast transition " + ex.Message); }
             if (_burstLeft > 0)
             {
-                if (_frame % _burstEvery == 0) ScreenCapture.CaptureScreenshot($"{_burstDir}/b_{_frame:000000}.png");
+                if (!_fastBurst && _frame % _burstEvery == 0) ScreenCapture.CaptureScreenshot($"{_burstDir}/b_{_frame:000000}.png");
                 // What the last frame showed: the camera as it was drawn against where the mod wanted it.
                 try
                 {
@@ -179,8 +179,20 @@ namespace JondoOpenWorld
                     BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}");
                 }
                 catch { }
-                if (--_burstLeft == 0) { System.IO.File.WriteAllText(_burstDir + "/cam.txt", BurstLog.ToString()); BurstLog.Clear(); }
+                if (--_burstLeft == 0)
+                {
+                    string log = BurstLog.ToString();
+                    if (_fastBurst && _fastRing > 0)
+                    {
+                        // Armed for a long walk, the log holds every frame since: the last ones only.
+                        var logLines = log.Split((char)10);
+                        int keep = (_fastRing + 1) * _burstEvery + 600;
+                        if (logLines.Length > keep) log = string.Join(((char)10).ToString(), logLines, logLines.Length - keep, keep);
+                    }
+                    System.IO.File.WriteAllText(_burstDir + "/cam.txt", log); BurstLog.Clear();
+                }
             }
+            if (_fastBurst || FastPending.Count > 0) FastBurstTick();
             if (!_bundlePatched) PatchBundles();
             if (_keepCentreParticles && !_particlesGuarded) GuardParticles();
             if (!_globalsGuarded) GuardGlobals();
@@ -668,7 +680,18 @@ namespace JondoOpenWorld
                     // Console "burst <folder> <frames> <every>": the game's frame every few frames, named by frame,
                     // to look for black or broken frames while the character crosses into another map.
                     _burstDir = a[1]; _burstLeft = a.Length > 2 ? int.Parse(a[2]) : 300; _burstEvery = a.Length > 3 ? Math.Max(1, int.Parse(a[3])) : 2;
-                    sb.AppendLine($"burst into {_burstDir}: {_burstLeft} frames, one in {_burstEvery}");
+                    // "fast [scale]" after them: copied on the graphics card and written when the burst ends (Burst.cs).
+                    if (a.Length > 4 && a[4] == "fast")
+                    {
+                        _fastScale = a.Length > 5 ? Math.Max(1, int.Parse(a[5])) : 2; _fastName = _frame;
+                        // "ring <after>": the last <frames> pictures before a map change is asked, and <after> past it.
+                        _fastRingAfter = a.Length > 7 && a[6] == "ring" ? int.Parse(a[7]) : 0;
+                        _fastRing = _fastRingAfter > 0 ? (_burstLeft + _fastRingAfter) / _burstEvery : 0;
+                        if (_fastRing > 0) _burstLeft = 60000;       // given up after that many frames with no map change
+                        StartFastBurst();
+                    }
+                    else _fastBurst = false;
+                    sb.AppendLine($"burst into {_burstDir}: {_burstLeft} frames, one in {_burstEvery}{(_fastBurst ? $", fast at 1/{_fastScale}" : "")}; last fast burst: {GrabsDone} grabbed, {GrabsLost} lost {GrabNote}");
                     break;
                 case "shot":
                     // The game's own frame: window captures can return a stale picture.
@@ -1183,6 +1206,43 @@ namespace JondoOpenWorld
                 case "tall":
                     Tall(a, sb);
                     break;
+                case "crops":
+                    CropList(sb);
+                    break;
+                case "loadlog":
+                    foreach (var line in LoadLog) sb.AppendLine(line);
+                    if (a.Length > 1 && a[1] == "clear") LoadLog.Clear();
+                    break;
+                case "texinfo":
+                {
+                    // texinfo <name part>: the current map's textures of that name, and how they are held
+                    var mm = Main();
+                    var seen = new HashSet<IntPtr>();
+                    foreach (var g in new[] { mm.dfkh, mm.dfkn })
+                    {
+                        if (g == null) continue;
+                        foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(true))
+                        {
+                            var ms = mr.sharedMaterials;
+                            for (int k = 0; k < ms.Length; k++)
+                            {
+                                var m = ms[k];
+                                if (m == null) continue;
+                                foreach (int prop in m.GetTexturePropertyNameIDs())
+                                {
+                                    var t = m.GetTexture(prop);
+                                    if (t == null || !t.name.Contains(a[1]) || !seen.Add(t.Pointer)) continue;
+                                    var t2 = t.TryCast<Texture2D>();
+                                    sb.AppendLine($"{mr.gameObject.name} slot {k} q {m.renderQueue}: '{t.name}' id {t.GetInstanceID()} {t.width}x{t.height} {t.graphicsFormat} mips {t.mipmapCount}" +
+                                                  (t2 != null ? $" readable {t2.isReadable} streaming {t2.streamingMipmaps} loaded mip {t2.loadedMipmapLevel} wanted {t2.requestedMipmapLevel} format {t2.format}" : $" type {t.GetIl2CppType().Name}") +
+                                                  $"; block on the renderer {mr.HasPropertyBlock()}; ghost copy {(GhostTextures.TryGetValue(t.Pointer, out var gc) ? (gc != null ? gc.name : "failed") : "none yet")}");
+                                }
+                            }
+                        }
+                    }
+                    sb.AppendLine($"ghost textures copied so far {GhostTexturesCopied}, materials prepared {GhostMaterialsPrepared}; {LastShadowError}");
+                    break;
+                }
                 case "perf":
                     if (a.Length > 1) _slowMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     sb.AppendLine(FrameStats());

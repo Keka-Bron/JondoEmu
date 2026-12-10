@@ -287,6 +287,7 @@ namespace JondoOpenWorld
         private static readonly List<Material> GhostOwn = new List<Material>();
         private static readonly List<Mesh> GhostOwnMeshes = new List<Mesh>();
         public static int GhostsMade;
+        public static string GhostNote = "";
 
         private static void MakeGhost(long id)
         {
@@ -296,6 +297,8 @@ namespace JondoOpenWorld
             if (main == null || main.dfkf != id || !_shieldDestroy) return;
             long t0 = Clock();
             ShieldMeshes(main);
+            GhostFresh.Clear();
+            int staleQ = GhostStaleQueues, staleT = GhostStaleTextures;
             var root = new GameObject("openworld_ghost_" + id);
             var layers = new HashSet<IntPtr>();
             int cropsTaken = 0, backdropsTaken = 0, seenTwice = 0, hidden = 0, noMesh = 0;
@@ -321,7 +324,7 @@ namespace JondoOpenWorld
                     go.AddComponent<MeshFilter>().sharedMesh = mf.sharedMesh;
                     var r = go.AddComponent<MeshRenderer>();
                     var mats = mr.sharedMaterials;
-                    for (int k = 0; k < mats.Length; k++) mats[k] = GhostMaterial(mats[k]);
+                    for (int k = 0; k < mats.Length; k++) mats[k] = GhostMaterial(mats[k], true);
                     r.sharedMaterials = mats;
                     r.sortingLayerID = mr.sortingLayerID; r.sortingOrder = mr.sortingOrder;
                     // The client fades what the player walks behind (a roof, a tent) through the renderer's own
@@ -340,7 +343,7 @@ namespace JondoOpenWorld
                 if (c.Layer == null || !layers.Contains(c.Layer.Pointer) || !Alive(c.Go)) continue;
                 c.Go.transform.SetParent(root.transform, true);
                 var cm = c.Rend.sharedMaterials;
-                for (int i = 0; i < cm.Length; i++) cm[i] = GhostMaterial(cm[i]);
+                for (int i = 0; i < cm.Length; i++) cm[i] = GhostMaterial(cm[i], true);
                 c.Rend.sharedMaterials = cm;
                 if (c.Mesh != null && Alive(c.Mesh)) GhostOwnMeshes.Add(c.Mesh);
                 Crops.RemoveAt(k);
@@ -354,7 +357,7 @@ namespace JondoOpenWorld
                 if (bd.Map != id || !Alive(bd.Go)) continue;
                 bd.GoT.SetParent(root.transform, true);
                 var bm = bd.Rend.sharedMaterials;
-                for (int i = 0; i < bm.Length; i++) bm[i] = GhostMaterial(bm[i]);
+                for (int i = 0; i < bm.Length; i++) bm[i] = GhostMaterial(bm[i], true);
                 bd.Rend.sharedMaterials = bm;
                 if (Alive(bd.Mesh)) GhostOwnMeshes.Add(bd.Mesh);
                 Backdrops.RemoveAt(k);
@@ -386,6 +389,8 @@ namespace JondoOpenWorld
             _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0;
             GhostsMade++;
             Spend("ghost", t0);
+            GhostNote = $"ghost of {id} at t{_frame}: copies made beforehand out of date: {GhostStaleQueues - staleQ} queues, {GhostStaleTextures - staleT} textures";
+            if (_trace) TraceMain(GhostNote);
             if (_trace) TraceMain($"ghost of {id}: {root.transform.childCount} layers, {GhostTextures.Count} textures copied, {cropsTaken} crops, {backdropsTaken} backdrops (of {Backdrops.Count + backdropsTaken}: {string.Join(",", Backdrops.Select(b => b.Map).Distinct())}); {writerNote}, {ghostClipped} clipped; skipped {seenTwice} twice {hidden} hidden {noMesh} meshless; ground " +
                 string.Join(" ", root.GetComponentsInChildren<MeshRenderer>(false).Where(x => x.gameObject.name == "MergedBackground").Select(x => x.sharedMaterial).Where(x => x != null && x.HasProperty("_StencilComp")).Select(x => x.GetFloat("_StencilComp") + "/" + x.GetFloat("_StencilRef"))));
         }
@@ -401,35 +406,58 @@ namespace JondoOpenWorld
         private static readonly Dictionary<IntPtr, Texture> GhostTextures = new Dictionary<IntPtr, Texture>();
         public static int GhostTexturesCopied;
 
-        private static Material GhostMaterial(Material m)
+        public static int GhostStaleQueues, GhostStaleTextures;
+        private static readonly HashSet<IntPtr> GhostFresh = new HashSet<IntPtr>();      // copies made or refreshed for this ghost
+
+        /// <param name="now">For a ghost made now: a copy made beforehand is brought up to date. The client gives
+        /// its sortable layer's materials a new queue, and the texture of whatever piece their slot holds, each
+        /// time it orders the map: a copy of minutes ago drew a house with another piece's texture page (nothing
+        /// of it shown, a black hole in its shape where no ground is painted under it) or out of its place.</param>
+        private static Material GhostMaterial(Material m, bool now = false)
         {
             if (m == null) return null;
-            if (GhostMats.TryGetValue(m.Pointer, out var done)) return done;
+            if (GhostMats.TryGetValue(m.Pointer, out var done))
+            {
+                if (now && done != null && GhostFresh.Add(m.Pointer))
+                {
+                    try
+                    {
+                        int q = m.renderQueue;
+                        bool stale = done.renderQueue != q;
+                        if (stale) GhostStaleQueues++;
+                        foreach (int prop in m.GetTexturePropertyNameIDs())
+                        {
+                            var t = m.GetTexture(prop);
+                            var want = t == null || t.GetInstanceID() < 0 ? t : GhostTextureOf(t) ?? t;
+                            var has = done.GetTexture(prop);
+                            if ((want == null) != (has == null) || (want != null && has != null && want.Pointer != has.Pointer)) { stale = true; GhostStaleTextures++; }
+                        }
+                        if (stale)
+                        {
+                            done.CopyPropertiesFromMaterial(m);
+                            done.renderQueue = q;
+                            if (StencilTouched.ContainsKey(m.Pointer)) done.SetFloat("_StencilComp", CompAlways);
+                            foreach (int prop in m.GetTexturePropertyNameIDs())
+                            {
+                                var t = m.GetTexture(prop);
+                                if (t == null || t.GetInstanceID() < 0) continue;
+                                var copy = GhostTextureOf(t);
+                                if (copy != null) done.SetTexture(prop, copy);
+                            }
+                        }
+                    }
+                    catch (Exception ex) { LastShadowError = "ghost refresh: " + ex.Message; }
+                }
+                return done;
+            }
+            if (now) GhostFresh.Add(m.Pointer);
             var free = new Material(m);
             if (StencilTouched.ContainsKey(m.Pointer)) free.SetFloat("_StencilComp", CompAlways);
             foreach (int prop in m.GetTexturePropertyNameIDs())
             {
                 var t = m.GetTexture(prop);
                 if (t == null || t.GetInstanceID() < 0) continue;      // made at run time: the shield keeps it
-                if (!GhostTextures.TryGetValue(t.Pointer, out var copy))
-                {
-                    copy = null;
-                    try
-                    {
-                        var t2 = t.TryCast<Texture2D>();
-                        if (t2 != null)
-                        {
-                            var c = new Texture2D(t2.width, t2.height, t2.graphicsFormat, t2.mipmapCount,
-                                                  t2.mipmapCount > 1 ? UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain : UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
-                            { name = "openworld_ghost_" + t2.name, filterMode = t2.filterMode, wrapMode = t2.wrapMode, anisoLevel = t2.anisoLevel };
-                            Graphics.CopyTexture(t2, c);
-                            copy = c;
-                            GhostTexturesCopied++;
-                        }
-                    }
-                    catch (Exception ex) { LastShadowError = "ghost texture: " + ex.Message; }
-                    GhostTextures[t.Pointer] = copy;
-                }
+                var copy = GhostTextureOf(t);
                 if (copy != null) free.SetTexture(prop, copy);
             }
             GhostOwn.Add(free);
@@ -437,10 +465,32 @@ namespace JondoOpenWorld
             return GhostMats[m.Pointer] = free;
         }
 
+        /// <summary>The ghost's own copy of one of the map's textures (made once), or null when it cannot be copied.</summary>
+        private static Texture GhostTextureOf(Texture t)
+        {
+            if (GhostTextures.TryGetValue(t.Pointer, out var copy)) return copy;
+            copy = null;
+            try
+            {
+                var t2 = t.TryCast<Texture2D>();
+                if (t2 != null)
+                {
+                    var c = new Texture2D(t2.width, t2.height, t2.graphicsFormat, t2.mipmapCount,
+                                          t2.mipmapCount > 1 ? UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain : UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
+                    { name = "openworld_ghost_" + t2.name, filterMode = t2.filterMode, wrapMode = t2.wrapMode, anisoLevel = t2.anisoLevel };
+                    Graphics.CopyTexture(t2, c);
+                    copy = c;
+                    GhostTexturesCopied++;
+                }
+            }
+            catch (Exception ex) { LastShadowError = "ghost texture: " + ex.Message; }
+            return GhostTextures[t.Pointer] = copy;
+        }
+
         private static void FreeGhostCache()
         {
             foreach (var m in GhostOwn) if (m != null) UnityEngine.Object.Destroy(m);
-            GhostOwn.Clear(); GhostMats.Clear(); GhostMatsOrig.Clear();
+            GhostOwn.Clear(); GhostMats.Clear(); GhostMatsOrig.Clear(); GhostFresh.Clear();
             foreach (var t in GhostTextures.Values) if (t != null) UnityEngine.Object.Destroy(t);
             GhostTextures.Clear();
             _cacheFor = 0; _preQueue = null;
