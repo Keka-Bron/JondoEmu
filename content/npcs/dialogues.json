@@ -12602,6 +12602,7 @@
             { "reply": 38408, "quest": 1968, "completes": 14159, "params": [[30, 14159]] },
             { "reply": 38174, "next": 31594, "beforeQuest": 1992 },
             { "reply": 38177, "quest": 1992, "completes": 14154, "params": [[30, 14154]], "next": 31596, "takesAll": [6765, 1782], "beforeObjective": 14154 },
+            { "reply": 38176, "quest": 1992, "next": 31597, "afterObjective": 14154, "beforeObjective": 14205, "criterion": "PO!6768" },
             { "reply": 38182, "quest": 1992, "completes": 14206, "params": [[30, 14206]], "next": 31598, "afterObjective": 14205, "beforeObjective": 14206 },
             { "reply": 38183, "quest": 1992, "completes": 14208, "params": [[30, 14208]], "next": 31601 },
             { "reply": 38184 }
