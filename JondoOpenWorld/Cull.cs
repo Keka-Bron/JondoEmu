@@ -349,6 +349,44 @@ namespace JondoOpenWorld
             Spend("scenery", t0);
         }
 
+        // Pieces a map hides as haze (measured clear on its own picture), by map, relative to the map: a map beside it
+        // that drew the very same piece hid its own copy as margin ("its base stands in another drawn map") and the
+        // piece was drawn nowhere. Grobe's cliffs are clear in the map they stand in and solid in the maps beside it.
+        private static readonly Dictionary<IntPtr, List<(float x0, float y0, float x1, float y1)>> FaintPieces =
+            new Dictionary<IntPtr, List<(float, float, float, float)>>();
+        public static int MarginsKept, FaintNoted;
+        private static (float x0, float y0, float x1, float y1) b0OfGroup(Dictionary<int, (float x0, float y0, float x1, float y1)> groups, int c) => groups[c];
+
+        private static void NoteFaint((MapRenderer r, Vector3 origin, bool centre) m, (float x0, float y0, float x1, float y1) b)
+        {
+            var rel = (b.x0 - m.origin.x, b.y0 - m.origin.y, b.x1 - m.origin.x, b.y1 - m.origin.y);
+            if (!FaintPieces.TryGetValue(m.r.Pointer, out var list)) FaintPieces[m.r.Pointer] = list = new List<(float, float, float, float)>();
+            foreach (var x in list) if (SameBox(x, rel)) return;
+            list.Add(rel); FaintNoted++;
+        }
+
+        private static bool IsFaint((MapRenderer r, Vector3 origin, bool centre) m, (float x0, float y0, float x1, float y1) b)
+        {
+            if (!FaintPieces.TryGetValue(m.r.Pointer, out var list)) return false;
+            var rel = (b.x0 - m.origin.x, b.y0 - m.origin.y, b.x1 - m.origin.x, b.y1 - m.origin.y);
+            foreach (var x in list) if (SameBox(x, rel)) return true;
+            return false;
+        }
+
+        /// <summary>
+        /// A piece of map i based in map baseMap, which has the very same piece but clear: does map i draw it? The
+        /// first map (the current one first) that has it solid draws it; the others hide theirs as before.
+        /// </summary>
+        private static bool DrawnByNoOther(int i, int baseMap, int c, (float x0, float y0, float x1, float y1) b,
+            List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<LayerPieces> layers, ref BoxIndex all)
+        {
+            if (!IsFaint(maps[baseMap], b)) return false;
+            if (all == null) { all = new BoxIndex(); foreach (var o in layers) if (!o.Background) foreach (var g in o.Groups.Values) all.Add(o.Map, g); }
+            for (int m = 0; m < i; m++)
+                if (m != baseMap && all.Any(m, b) && !IsFaint(maps[m], b)) return false;
+            return true;
+        }
+
         private static long RuleSignature(LayerPieces l, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects,
                                           List<List<(float x0, float x1)>> below, bool centre, bool[] fullGround)
         {
@@ -395,6 +433,8 @@ namespace JondoOpenWorld
                 }
                 near.Sort();
                 foreach (var n in near) Add(n);
+                for (int j = 0; j < rects.Count; j++)
+                    if (j != i && rects[j].Overlaps(reach) && FaintPieces.TryGetValue(maps[j].r.Pointer, out var faint)) Add(faint.Count + 7);
                 Add(-1);
                 foreach (var st in below[i].Select(st => ((long)Math.Round((st.x0 - o.x) / 4f) << 20) ^ (long)Math.Round((st.x1 - o.x) / 4f)).OrderBy(v => v)) Add(st);
                 Add(-2);
@@ -546,7 +586,7 @@ namespace JondoOpenWorld
             _layersRing = _ringVersion;
             _cullAgain = false;
             int skipped = 0;
-            int feathered = 0, pieces = 0, margin = 0, light = 0, frames = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
+            int feathered = 0, pieces = 0, margin = 0, sharedKept = 0, light = 0, frames = 0, meshes = 0, haze = 0, beyond = 0, cropped = 0, sketched = 0, changed = 0, made = 0;
             long t0 = Clock();
             List<(MapRenderer r, Vector3 origin, bool centre)> maps;
             List<Box> rects;
@@ -555,7 +595,7 @@ namespace JondoOpenWorld
             List<List<(float x0, float x1)>> below;
             bool[] fullGround;
             CullRead keep = null;
-            BoxIndex sketchIdx = null, standingIdx = null, groundIdx = null;
+            BoxIndex sketchIdx = null, standingIdx = null, groundIdx = null, faintIdx = null;
             // A cull that goes on with the layers the last one put off reads nothing again: the maps, their pieces
             // and boxes are as they were (same ring: nothing placed, dropped or moved since). Each continuation read
             // every drawn map again (3-4 ms), and a cut cull came back three frames in a row.
@@ -778,9 +818,10 @@ namespace JondoOpenWorld
                     float ax = (b.x0 + b.x1) / 2, ay = sortable ? b.y0 : (b.y0 + b.y1) / 2;
                     bool outside = !rects[i].Contains(ax, ay);
                     bool overOther = false;
+                    int baseMap = -1;
                     if (outside)
                         for (int j = 0; j < rects.Count && !overOther; j++)
-                            if (j != i && rects[j].Contains(ax, ay)) overOther = true;
+                            if (j != i && rects[j].Contains(ax, ay)) { overOther = true; baseMap = j; }
                     // Based in the map just left, which only its ghost draws until its copy is loaded: the map
                     // entered drew its own sketch of that map's edge over the ghost (a clump of firs that the map
                     // itself does not have, for a second and a half, outside Brakmar).
@@ -792,6 +833,7 @@ namespace JondoOpenWorld
                     // it drew over the next map's ground (a backdrop of the map two squares left reaching over the one
                     // in between: a light haze ending in a straight line).
                     bool clipped = l.Background && _stencilClip && !(outside && UnclippedPiece(l, c, ref layerMats));
+                    bool marginKept = false;
                     if (overOther && !clipped)
                     {
                         // Over a stretch where the piece from below was cut, the sketch is this map's picture:
@@ -801,8 +843,15 @@ namespace JondoOpenWorld
                             below[i].Any(st => Math.Min(b.x1, st.x1) - Math.Max(b.x0, st.x0) >= 0.5f * wide) &&
                             !(keep?.Standing ?? (standingIdx ??= StandingIndex(standing))).AnyOther(i, b, null))
                             cuts.Add((c, rects[i].yMin, true));
+                        else if (baseMap >= 0 && DrawnByNoOther(i, baseMap, c, b, maps, layers, ref faintIdx))
+                        {
+                            marginKept = true;
+                            // Its own map has it clear: the copy here is the one that shows (Grobe's cliffs, hidden by
+                            // the maps beside the one they stand in, left black holes where the plain map has none).
+                            MarginsKept++; Why(c, "margin, but the map where its base stands has it clear: drawn here");
+                        }
                         else { hide.Add(c); margin++; Why(c, "margin: its base stands in another drawn map"); }
-                        continue;
+                        if (!marginKept) continue;
                     }
                     // Anchored where no drawn map is: a map's own sketch of what stands beyond the drawn maps,
                     // and no two maps sketch it alike (a tower of the row below rose twice over one square, at
@@ -916,6 +965,10 @@ namespace JondoOpenWorld
                     // in a box where the next map draws its own a little apart: it goes, as does a plain rectangle.
                     if (_stencilClip && l.Background && sizes.TryGetValue(c, out int shapePoints) && shapePoints > 6 &&
                         p.Alpha.TryGetValue(c, out float shapeAlpha) && shapeAlpha < FaintShape && ReachesOther(b, rects, i)) continue;
+                    // Under the clip each map draws its own side of a piece both paint: cut at the edge, the halves
+                    // meet. Grobe's ground is translucent tiles (37% solid) laid over each other across the edge;
+                    // hidden as haze on both sides, the ground went black in patches.
+                    if (_stencilClip && l.Background && (keep?.Ground ?? (groundIdx ??= GroundIndex(layers))).AnyOther(i, b, rects)) { sharedKept++; continue; }
                     float limit = overlayLimit;
                     if (!ReachesOther(b, rects, i))
                     {
@@ -925,7 +978,7 @@ namespace JondoOpenWorld
                         limit = Math.Min(limit, _overlayAlpha);
                         (faintOnly ??= new HashSet<int>()).Add(c);
                     }
-                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < limit) { hide.Add(c); haze++; hazed.Add(c); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (Feathered(c, alpha)) { hide.Add(c); Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
+                    if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < limit) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (Feathered(c, alpha)) { hide.Add(c); Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
                     else (unknown ??= new HashSet<int>()).Add(c);
                 }
                 if (unknown != null)
@@ -940,7 +993,7 @@ namespace JondoOpenWorld
                     foreach (int c in unknown)
                     {
                         float limit = faintOnly != null && faintOnly.Contains(c) ? Math.Min(overlayLimit, _overlayAlpha) : overlayLimit;
-                        if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < limit) { hide.Add(c); haze++; hazed.Add(c); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (Feathered(c, alpha)) { hide.Add(c); Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
+                        if (p.Alpha.TryGetValue(c, out float alpha)) { if (alpha < limit) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (Feathered(c, alpha)) { hide.Add(c); Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
                     }
                     Spend("cull.alpha", t1);
                 }
@@ -1077,7 +1130,7 @@ namespace JondoOpenWorld
             t0 = Clock();
             int objects = CullObjects(maps, rects);
             Spend("cull.objects", t0);
-            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} frames hidden {frames} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
+            LastCull = $"maps {maps.Count} meshes {meshes} pieces {pieces} margin hidden {margin} (kept {MarginsKept} of {FaintNoted} clear pieces) ground both maps paint {sharedKept} beyond hidden {beyond} tall cut {cropped} sketches kept {sketched} light hidden {light} frames hidden {frames} translucent hidden {haze} backdrops feathered {feathered} (solid {string.Join(",", FeatherSolids.Values.Select(v => v.ToString("0.000")))}) objects hidden {objects}; meshes written {changed} copies made {made} of {Crops.Count}; layers unchanged {skipped}";
             t0 = Clock();
             if (_trace || sb != null) MelonLogger.Msg("[OpenWorld] cull: " + LastCull);
             sb?.AppendLine(LastCull);
