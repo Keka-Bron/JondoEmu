@@ -46,6 +46,11 @@ namespace JondoOpenWorld
         private static readonly Dictionary<long, MapOrder> Orders = new Dictionary<long, MapOrder>();
         private static int _orderTurn;
         private static long _orderCentre;
+        internal static bool _scaleWatch = true;
+        private const int ScaleWatchFrames = 12;
+        private static long _scaleHash, _scaleVersion;
+        public static int ScaleChanges, HeldOrderSkips;
+        public static string ScaleNote = "-";
         private static int _orderCentreFrame;
         private static readonly List<long> OrderSoon = new List<long>();
         public static int OrdersSoon;
@@ -513,7 +518,7 @@ namespace JondoOpenWorld
             // its entities stand in its sequence (looked at again now and then: they move).
             bool beside = CellOf(off).y == 0;
             // A map beside the current one counts on that map's scale: another current map is another scale.
-            long signature = order.Keys.Length * 2 + (beside ? 1 + (_frame / 240) * 4L + _centerId * 1_000_033L : 0);
+            long signature = order.Keys.Length * 2 + (beside ? 1 + (_frame / 240) * 4L + _centerId * 1_000_033L + _scaleVersion * 7_919L : 0);
             foreach (var (t, cell) in OrderActors) signature = signature * 1000003 + (long)t.Pointer * 31L + cell;
             if (!fresh && signature == order.Signature) return;
             order.Signature = signature;
@@ -591,7 +596,17 @@ namespace JondoOpenWorld
         }
 
         /// <summary>The current map's own scale: for the rows its entities and objects stand on, the queue the client gave them.</summary>
+        private static int _scaleFrame = -1;
+        private static List<(int row, int q)> _scaleOfFrame;
+
         private static List<(int row, int q)> MainScale()
+        {
+            if (_scaleFrame == _frame && _scaleOfFrame != null) return _scaleOfFrame;
+            _scaleOfFrame = ReadScale(); _scaleFrame = _frame;
+            return _scaleOfFrame;
+        }
+
+        private static List<(int row, int q)> ReadScale()
         {
             var at = new SortedDictionary<int, int>();
             // The client's own list of what it sorts on the current map: each with its cell and the queue it got. (A
@@ -666,6 +681,29 @@ namespace JondoOpenWorld
             return last.q + (row - last.row) * perRow;
         }
 
+        /// <summary>
+        /// While the stand-in draws the map just entered (the client's own layers held until it orders them), the
+        /// stand-in keeps the queues it had as a neighbour, on the old map's scale, and so do the maps beside it:
+        /// they all change scale in the frame the client's own layers are shown.
+        /// </summary>
+        private static bool StandInHeld() => _scaleWatch && _handoffId != 0 && _handoffId == _centerId && HeldLayers.Count > 0;
+
+        /// <summary>The scale read again in a crossing; a change of it puts the maps beside first in line.</summary>
+        private static bool ScaleCheck(List<long> maps, string when)
+        {
+            if (!_scaleWatch || _frame > _orderCentreFrame + ScaleWatchFrames || _frame <= _orderCentreFrame || StandInHeld()) return false;
+            var sc = MainScale();
+            long h = sc.Count;
+            foreach (var (row, q) in sc) h = h * 1_000_003L + row * 8191L + q;
+            if (h == _scaleHash) return false;
+            _scaleHash = h; _scaleVersion++; ScaleChanges++;
+            OrderSoon.Clear();
+            OrderSoon.AddRange(maps.Where(id => Wanted.TryGetValue(id, out var o) && CellOf(o).y == 0)
+                .OrderBy(id => Math.Abs(CellOf(Wanted[id]).x)));
+            ScaleNote = $"t{_frame} (+{_frame - _orderCentreFrame}) {when}: {sc.Count} rows, first {(sc.Count > 0 ? sc[0].q : 0)}; beside {OrderSoon.Count}";
+            return true;
+        }
+
         /// <summary>Every frame: one neighbour is looked at again, in turn (an actor changed cell, one came or went).</summary>
         internal static void OrderTick()
         {
@@ -674,7 +712,11 @@ namespace JondoOpenWorld
             {
                 var maps = ByMap.Where(kv => Alive(kv.Value) && Placed.Contains(kv.Value.Pointer) && ((kv.Key != _centerId && kv.Key != _handoffId) || kv.Key == _orderFirst))
                     .Select(kv => kv.Key).OrderBy(id => id).ToList();
-                foreach (var gone in Orders.Keys.Where(id => !maps.Contains(id)).ToList()) Orders.Remove(gone);
+                // The stand-in's order is kept while it draws: without it the scenery pass gave its pieces the queues
+                // they were loaded with (3011 and on, Bake.cs), and the tower of the map to the west of Astrub's clock
+                // tower stood in front of it for two frames.
+                bool held = StandInHeld();
+                foreach (var gone in Orders.Keys.Where(id => !maps.Contains(id) && !(held && id == _handoffId)).ToList()) Orders.Remove(gone);
                 if (maps.Count == 0) return;
                 // The map being left: its copy is shown again with the map's own things moved onto it, which still
                 // hold the queues the game gave them among its pieces. It is ordered in that frame and each frame
@@ -695,7 +737,13 @@ namespace JondoOpenWorld
                     OrderSoon.AddRange(maps.Where(id => Wanted.TryGetValue(id, out var o) && CellOf(o).y == 0)
                         .OrderBy(id => Math.Abs(CellOf(Wanted[id]).x)));
                 }
-                if (OrderSoon.Count > 0 && _frame >= _orderCentreFrame + 3)
+                // The client orders the map just entered (its stand-in first, then its own layers) a frame or a few
+                // after the crossing, and the maps beside it kept the old scale until their turn: the tower of the map
+                // to the west of Astrub's clock tower stood in front of it for two frames. Through the crossing the
+                // scale is read each frame, and a change of it orders the maps beside again at once.
+                ScaleCheck(maps, "order tick");
+                if (held) { HeldOrderSkips++; return; }
+                if (OrderSoon.Count > 0 && _frame >= _orderCentreFrame + (_scaleWatch ? 1 : 3))
                     for (int n = 0; n < 2 && OrderSoon.Count > 0; n++)
                     {
                         long soon = OrderSoon[0]; OrderSoon.RemoveAt(0);
@@ -738,6 +786,7 @@ namespace JondoOpenWorld
         internal static string OrderStats() =>
             $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade} ({OrdersSoon} beside a new current map at once), given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}, keys from the cull's reading {KeysFromReading}; " +
             $"by the maps' data {_orderByData}: tables {CellTablesRead} (not in order {CellTablesOdd}), keys {KeysFromCells}, things placed by data {StaticsByData} by guess {StaticsGuessed}, placed inside a submesh {PlacedInside}, layers cut by cell {LayersSplit} (+{SubmeshesAdded} draws, refused {SplitsRefused}, last {SplitNote}), ordered at once {OrdersAtOnce}, scales {ScalesByData}; " +
+            $"scale watch {_scaleWatch}: {ScaleChanges} changes, beside maps kept while the stand-in draws {HeldOrderSkips}, last {ScaleNote}\n" +
             string.Join(" ", Orders.Select(kv => $"{kv.Key}:{kv.Value.Keys?.Length ?? 0}p+{kv.Value.Given.Count}m"));
 
         /// <summary>A place's rank in the client's order of cells, row after row; it holds beyond the map's own cells too.</summary>

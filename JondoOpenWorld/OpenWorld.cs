@@ -1888,6 +1888,16 @@ namespace JondoOpenWorld
                 case "rules":
                     SetRules(a, sb);
                     break;
+                case "scalewatch":
+                    // "scalewatch 0|1": through a crossing the maps beside are ordered again as soon as the new map's scale changes.
+                    if (a.Length > 1) _scaleWatch = a[1] == "1";
+                    sb.AppendLine(OrderStats());
+                    break;
+                case "phantommargins":
+                    // "phantommargins 0|1": a piece based in the map just left (drawn by its ghost) is hidden as a margin.
+                    if (a.Length > 1) { _phantomMargins = a[1] == "1"; _culledSignature = int.MinValue; _cullAgain = true; }
+                    sb.AppendLine($"phantom margins hidden {_phantomMargins}");
+                    break;
                 case "lonemargins":
                     // "lonemargins 0|1": a margin piece whose base map draws nothing there is drawn by its own map (Cull.cs).
                     if (a.Length > 1) { _orphanMargins = a[1] == "1"; _culledSignature = int.MinValue; }

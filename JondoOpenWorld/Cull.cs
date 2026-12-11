@@ -355,7 +355,7 @@ namespace JondoOpenWorld
         private static readonly Dictionary<IntPtr, List<(float x0, float y0, float x1, float y1)>> FaintPieces =
             new Dictionary<IntPtr, List<(float, float, float, float)>>();
         public static int MarginsKept, FaintNoted, OrphanMargins;
-        internal static bool _orphanMargins = true;
+        internal static bool _orphanMargins = true, _phantomMargins = true;
 
         /// <summary>The standing pieces of the drawn maps by squares of 128 units (veils, wider than a map, left out).</summary>
         private sealed class AreaGrid
@@ -872,7 +872,7 @@ namespace JondoOpenWorld
                     // Based in the map just left, which only its ghost draws until its copy is loaded: the map
                     // entered drew its own sketch of that map's edge over the ghost (a clump of firs that the map
                     // itself does not have, for a second and a half, outside Brakmar).
-                    if (outside && !overOther && _phantom && _phantomRect.Contains(ax, ay)) overOther = true;
+                    if (outside && !overOther && _phantomMargins && _phantom && _phantomRect.Contains(ax, ay)) overOther = true;
                     // Under the stencil a map's ground keeps its margin: the clip cuts it at the map's edge, to the
                     // pixel. Hidden piece by piece, the next map's own pieces left a row of tile points along the
                     // edge, with a dark outline or bare earth between them.
@@ -1415,8 +1415,8 @@ namespace JondoOpenWorld
                                 }
                                 catch { }
                             // In the ghost: which texture the slot's copy draws with (a copy out of date drew another page).
-                            if (id.StartsWith("ghost") && q != "-")
-                                try { var tx = smats[sm].mainTexture; q += "/" + (tx != null ? tx.name : "no texture"); } catch { q += "/?"; }
+                            if (q != "-")
+                                try { var tx = smats[sm].mainTexture; q += "/" + (tx != null ? $"{tx.name}:{tx.GetInstanceID()}:{tx.width}" : "no texture"); } catch { q += "/?"; }
                             for (int k = 0; k + 2 < ids.Length; k += 3)
                             {
                                 int a0 = ids[k], a1 = ids[k + 1];
