@@ -33,14 +33,28 @@ namespace Jondo.Unity.Launcher.Setup
     {
         private readonly HttpClient _http;
         private readonly GitLabReleaseSource? _gitLab;
+        private readonly GiteaReleaseSource? _gitea;
 
         /// <param name="apiBase">GitHub's API; JONDO_RELEASE_API stands in for it in tests, a local copy of a release.</param>
         /// <param name="rawBase">GitHub's raw files; JONDO_RELEASE_RAW stands in for it the same way.</param>
         public ReleaseFeed(string repository, HttpClient? http = null, string? apiBase = null, string? rawBase = null)
+            : this(repository, null, http, apiBase, rawBase)
         {
-            Repository = Normalize(repository)
+        }
+
+        public ReleaseFeed(string repository, ReleaseProvider provider, HttpClient? http = null,
+                           string? apiBase = null, string? rawBase = null)
+            : this(repository, (ReleaseProvider?)provider, http, apiBase, rawBase)
+        {
+        }
+
+        private ReleaseFeed(string repository, ReleaseProvider? provider, HttpClient? http, string? apiBase, string? rawBase)
+        {
+            Provider = provider ?? InferProvider(repository);
+            Repository = Normalize(repository, Provider)
                 ?? throw new ArgumentException($"Invalid update repository: «{repository}»", nameof(repository));
-            _gitLab = GitLabReleaseSource.TryCreate(Repository);
+            _gitLab = Provider == ReleaseProvider.GitLab ? GitLabReleaseSource.TryCreate(Repository) : null;
+            _gitea = Provider == ReleaseProvider.Gitea ? GiteaReleaseSource.TryCreate(Repository) : null;
             _http = http ?? Http.Shared;
             ApiBase = (apiBase ?? Override("JONDO_RELEASE_API") ?? "https://api.github.com").TrimEnd('/');
             RawBase = (rawBase ?? Override("JONDO_RELEASE_RAW") ?? "https://raw.githubusercontent.com").TrimEnd('/');
@@ -50,6 +64,7 @@ namespace Jondo.Unity.Launcher.Setup
             => Environment.GetEnvironmentVariable(variable) is { Length: > 0 } value ? value : null;
 
         public string Repository { get; }
+        public ReleaseProvider Provider { get; }
         public string ApiBase { get; }
         public string RawBase { get; }
 
@@ -65,7 +80,7 @@ namespace Jondo.Unity.Launcher.Setup
         /// <summary>Whether a text is «owner/name» as GitHub allows them.</summary>
         public static bool IsRepository(string? text) => text != null && RepositoryShape.IsMatch(text.Trim());
 
-        /// <summary>A GitHub shorthand or URL, or an HTTPS GitLab project URL.</summary>
+        /// <summary>A GitHub shorthand or a public HTTPS project URL.</summary>
         public static string? Normalize(string? text)
         {
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -75,21 +90,61 @@ namespace Jondo.Unity.Launcher.Setup
             return IsRepository(t) ? t : GitLabReleaseSource.TryCreate(t)?.ProjectUrl;
         }
 
+        /// <summary>Normalizes a repository only when it matches the selected provider.</summary>
+        public static string? Normalize(string? text, ReleaseProvider provider)
+        {
+            if (provider == ReleaseProvider.GitHub)
+            {
+                if (string.IsNullOrWhiteSpace(text)) return null;
+                string value = text.Trim();
+                var url = Regex.Match(value,
+                    @"^(?:https?://)?(?:www\.)?github\.com/([^/\s]+/[^/\s#?]+?)(?:\.git)?/?$",
+                    RegexOptions.IgnoreCase);
+                if (url.Success) value = url.Groups[1].Value;
+                return IsRepository(value) ? value : null;
+            }
+
+            if (provider == ReleaseProvider.Gitea)
+                return GiteaReleaseSource.TryCreate(text ?? "")?.ProjectUrl;
+            if (provider == ReleaseProvider.GitLab)
+                return GitLabReleaseSource.TryCreate(text ?? "")?.ProjectUrl;
+            return null;
+        }
+
+        public static bool IsGitHubRepository(string? text)
+        {
+            if (IsRepository(text)) return true;
+            if (string.IsNullOrWhiteSpace(text)) return false;
+            var url = Regex.Match(text.Trim(),
+                @"^(?:https?://)?(?:www\.)?github\.com/[^/\s]+/[^/\s#?]+?(?:\.git)?/?$",
+                RegexOptions.IgnoreCase);
+            return url.Success;
+        }
+
+        internal static ReleaseProvider InferProvider(string repository)
+            => IsGitHubRepository(repository) ? ReleaseProvider.GitHub : ReleaseProvider.GitLab;
+
         /// <summary>The latest published release, never a draft nor a pre-release.</summary>
         public async Task<Release> LatestAsync(CancellationToken cancel = default)
         {
-            string url = _gitLab?.LatestUrl ?? $"{ApiBase}/repos/{Repository}/releases/latest";
+            string url = _gitLab?.LatestUrl ?? _gitea?.LatestUrl ?? $"{ApiBase}/repos/{Repository}/releases/latest";
             using var answer = await _http.GetAsync(url, cancel);
             if ((int)answer.StatusCode == 404)
                 throw new SetupException($"{Repository} has no published release.");
             if ((int)answer.StatusCode == 403 || (int)answer.StatusCode == 429)
-                throw new SetupException(_gitLab is null
+                throw new SetupException(Provider == ReleaseProvider.GitHub
                     ? "GitHub refuses more questions from this address for now; try again in a while."
-                    : "GitLab refused the release request. Check that the release is accessible without signing in.");
+                    : $"{Provider} refused the release request. Check that the release is accessible without signing in.");
             answer.EnsureSuccessStatusCode();
             using var json = JsonDocument.Parse(await answer.Content.ReadAsStringAsync(cancel));
+            if (_gitea != null) return GiteaReleaseSource.ParseLatest(json.RootElement);
             return _gitLab is null ? Parse(json.RootElement) : GitLabReleaseSource.Parse(json.RootElement);
         }
+
+        /// <summary>The release page, for the news screen.</summary>
+        public string ReleaseUrl(string tag)
+            => _gitLab?.ReleaseUrl(tag) ?? _gitea?.ReleaseUrl(tag)
+                ?? $"https://github.com/{Repository}/releases/tag/{Uri.EscapeDataString(tag)}";
 
         internal static Release Parse(JsonElement root)
         {
@@ -113,7 +168,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>A raw file of the repository at a tag or branch.</summary>
         public string RawUrl(string reference, string path)
-            => _gitLab?.RawUrl(reference, path)
+            => _gitLab?.RawUrl(reference, path) ?? _gitea?.RawUrl(reference, path)
                 ?? $"{RawBase}/{Repository}/{reference}/{string.Join('/', path.Replace('\\', '/').Split('/').Select(Uri.EscapeDataString))}";
 
         private static readonly Regex ClientLink = new(

@@ -28,8 +28,8 @@
     <PublishSingleFile>true</PublishSingleFile>
     <EnableCompressionInSingleFile Condition="'$(_IsPublishing)' == 'true'">true</EnableCompressionInSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <!-- The GitHub repository updates are looked for in until the player names another; the
-         release workflow passes its own. -->
+    <!-- The default GitHub repository updates are looked for in until the player chooses another;
+         the release workflow passes its own. -->
     <JondoRepository Condition="'$(JondoRepository)' == ''">Keka-Bron/JondoEmu</JondoRepository>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
   </PropertyGroup>

@@ -9,7 +9,7 @@ namespace Jondo.Unity.Launcher.Setup
 {
     /// <summary>
     /// Where the emulator is installed and what the installation holds, as <c>install.json</c>
-    /// in its folder says: the version, the repository its updates come from, every file the
+    /// in its folder says: the version, the repository and provider its updates come from, every file the
     /// release put there with its hash, the client and its MelonLoader.
     /// </summary>
     /// <remarks>
@@ -119,8 +119,11 @@ namespace Jondo.Unity.Launcher.Setup
         /// <summary>The release installed, as its tag says it: «v0.2.30». Empty while the first install is under way.</summary>
         public string Version { get; set; } = "";
 
-        /// <summary>The GitHub repository updates are looked for in: «owner/name».</summary>
+        /// <summary>The updates repository: a GitHub «owner/name» or a forge project URL.</summary>
         public string Repository { get; set; } = "";
+
+        /// <summary>The release API dialect used for <see cref="Repository"/>.</summary>
+        public ReleaseProvider Provider { get; set; } = ReleaseProvider.GitHub;
 
         /// <summary>The platform of the release's files: «win-x64», «linux-x64».</summary>
         public string Platform { get; set; } = "";
@@ -153,6 +156,7 @@ namespace Jondo.Unity.Launcher.Setup
         {
             WriteIndented = true,
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            Converters = { new JsonStringEnumConverter() },
         };
 
         public static InstallState Read(string path)
@@ -161,9 +165,13 @@ namespace Jondo.Unity.Launcher.Setup
             {
                 if (File.Exists(path))
                 {
-                    var state = JsonSerializer.Deserialize<InstallState>(File.ReadAllText(path), Options);
+                    string json = File.ReadAllText(path);
+                    var state = JsonSerializer.Deserialize<InstallState>(json, Options);
                     if (state != null)
                     {
+                        using var document = JsonDocument.Parse(json);
+                        if (!document.RootElement.TryGetProperty("provider", out _))
+                            state.Provider = ReleaseFeed.InferProvider(state.Repository);
                         state.Files = new Dictionary<string, string>(state.Files ?? new(), StringComparer.OrdinalIgnoreCase);
                         return state;
                     }
@@ -187,7 +195,7 @@ namespace Jondo.Unity.Launcher.Setup
 
         /// <summary>The installed files sorted, for logs.</summary>
         public override string ToString()
-            => $"{Version} from {Repository} ({Platform}), {Files.Count} files, client {Client}, " +
+            => $"{Version} from {Repository} ({Provider}, {Platform}), {Files.Count} files, client {Client}, " +
                $"MelonLoader {(MelonLoader.Length > 0 ? MelonLoader : "none")}{(Generated ? " generated" : "")}";
     }
 }
