@@ -47,6 +47,8 @@ namespace JondoOpenWorld
                 { Failed.Remove(id); FailedAt.Remove(id); }
         }
         private static long _settledId;
+        private static bool _settledOnce;
+        private static int _ownSeenFrame = -1;   // the first frame the current map registered a thing of its own
 
         // What the player chose last, kept between runs (UserData/MelonPreferences.cfg, [JondoOpenWorld]):
         // Mode 0 is the game as it is, 1 and 2 the open world at two zooms; LiveActors asks the server for the
@@ -298,6 +300,8 @@ namespace JondoOpenWorld
                     if (_trace) TraceMain("centre changes to " + id);
                     if (_probeScreen.HasValue) _probeFrames = new[] { _frame, _frame + 2, _frame + 20 };
                     long ta = Clock();
+                    SettleStart(id);
+                    _ownSeenFrame = -1;
                     AbortLoad();      // the client's own load must reset its services
                     Spend("centre.abort", ta);
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
@@ -316,13 +320,19 @@ namespace JondoOpenWorld
                 ClickTick(main);
                 Spend("click", t9);
                 if (_indoor) return;
-                // The current map registers its own interactives and animated elements for a moment after it
-                // renders; a neighbour's load starting then would have them taken for the neighbour's.
-                if (_settledId != id) { _settledId = id; _settledFrame = _frame; }
-                bool settled = _frame > _settledFrame + 45;
+                // The current map registers its own interactives when the server's word on it is handled, a frame
+                // or two after it renders, and its actors right after; a neighbour's load starting before that would
+                // have them taken for the neighbour's. Settled three frames after the first of them is seen (console
+                // "settle"), and in any case 45 frames after the render: counting frames alone made the world
+                // wait 0.3 s at 165 fps and 1.5 s at 30 before the first neighbour was even asked for.
+                if (_settledId != id) { _settledId = id; _settledFrame = _frame; _settledOnce = false; SettleSaw("rendered"); }
+                bool settled = _frame > _settledFrame + 45
+                               || (_ownSeenFrame >= _settledFrame && _frame >= _settledFrame + 3 && _frame >= _ownSeenFrame + 3);
+                bool justSettled = settled && !_settledOnce;
+                if (settled) _settledOnce = true;
                 long t1 = Clock();
                 long td = Clock();
-                if (settled && _frame % 15 == 0 && _handoffId == 0) { RetryFailed(); Discover(main); }
+                if (settled && (justSettled || _frame % 15 == 0) && _handoffId == 0) { RetryFailed(); Discover(main); }
                 Spend("loads.discover", td); td = Clock();
                 if (settled && _frame % 30 == 7) PruneByView();
                 Spend("loads.prune", td);

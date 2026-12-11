@@ -109,6 +109,25 @@ namespace JondoOpenWorld
             {
                 // Interactives and particles are registered while a map loads: during a neighbour's load they are its own.
                 bool extraLoading = _loading != null && _suppress;
+                // The current map's own registrations: the server's word on it has been handled (Panorama, settled).
+                if (_ownSeenFrame < _settledFrame && !extraLoading && name is "rvb" or "rus" && __args.Length > 0
+                    && __args[0] is Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase os)
+                {
+                    var clsS = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(os.Pointer);
+                    if (!ClassNames.TryGetValue(clsS, out var tyS)) ClassNames[clsS] = tyS = os.Cast<Il2CppSystem.Object>().GetIl2CppType().Name;
+                    if (tyS is "Interactive" or "EntityDisplay") _ownSeenFrame = _frame;
+                }
+                if (_settleTrace && _settleFor != 0 && __args.Length > 0 && _frame - _settleFrame0 <= 150)
+                {
+                    string key = name;
+                    if (__args[0] is Il2CppInterop.Runtime.InteropTypes.Il2CppObjectBase o0)
+                    {
+                        var cls0 = Il2CppInterop.Runtime.IL2CPP.il2cpp_object_get_class(o0.Pointer);
+                        if (!ClassNames.TryGetValue(cls0, out var ty0)) ClassNames[cls0] = ty0 = o0.Cast<Il2CppSystem.Object>().GetIl2CppType().Name;
+                        key += ":" + ty0;
+                    }
+                    SettleSaw((extraLoading ? "N:" : "") + key);
+                }
                 if (ExtraPtrs.Count > 0 && __args.Length > 0)
                 {
                     if (name is "rvz" or "rwa")
