@@ -560,9 +560,15 @@ namespace JondoOpenWorld
             catch { return false; }
         }
 
-        /// <summary>Frame N: the renderer is made; N+2 (its Start has run): preload and load; then wait for it.</summary>
+        /// <summary>
+        /// Frame N: the renderer is made; N+1 (Unity runs a new script's Start before the next frame's updates):
+        /// preload and load; then wait for it, and make the next one in the frame it is drawn. A map took 10
+        /// frames of which two were waits (N+2, and the next renderer a frame after the last was drawn): 8 now.
+        /// One map at a time all the same: a load's steps cost 3-11 ms each, two at once would stack them.
+        /// </summary>
         private static void PumpLoads(MapRenderer main)
         {
+            if (_loading != null && _loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
             if (_loading == null)
             {
                 if (Pending.Count == 0) return;
@@ -583,7 +589,7 @@ namespace JondoOpenWorld
                 Spend("loads.make", tm);
                 return;
             }
-            if (_loadStep == 0 && _frame >= _loadFrame + 2)
+            if (_loadStep == 0 && _frame >= _loadFrame + 1)
             {
                 long ts = Clock();
                 _clientHeavyFrame = _frame;     // the client's preload runs in this frame: the cut waits for the next
@@ -597,11 +603,10 @@ namespace JondoOpenWorld
                 _loadStep = 1; _loadFrame = _frame; _loadStarted = Clock();
                 return;
             }
-            if (_loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
             // Given up after a time, not a count of frames: 600 frames were 4 s at 150 fps, and a map dropped
             // then was never asked for again (a hole in the world for the rest of the session). It is asked
             // again a while later (Failed holds it out for a time), and given up for good after a few tries.
-            else if (_loadStep == 1 && _frame > _loadFrame + 600 && MsSince(_loadStarted) > LoadTimeoutMs)
+            if (_loadStep == 1 && _frame > _loadFrame + 600 && MsSince(_loadStarted) > LoadTimeoutMs)
             {
                 string note = $"{_loadingId} after {MsSince(_loadStarted) / 1000:0.0} s, {_frame - _loadFrame} frames ({StepsNote(_loading.Pointer)})";
                 MelonLogger.Warning($"[OpenWorld] map {note}: dropped");
