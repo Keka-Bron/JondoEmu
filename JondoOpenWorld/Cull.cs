@@ -1082,7 +1082,8 @@ namespace JondoOpenWorld
                 {
                     if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
                     var gi = keep?.Ground ?? (groundIdx ??= GroundIndex(layers));
-                    groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gb => gi.AnyOther(i, gb, rects), Whole(), WholeUv(), p.Cols);
+                    if (_groundFadeOpaque)
+                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gb => gi.AnyOther(i, gb, rects), Whole(), WholeUv(), p.Cols);
                     if (faintKept != null)
                         groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gb => gi.AnyOther(i, gb, rects), Whole(), WholeUv(), p.Cols, faintKept, true);
                 }

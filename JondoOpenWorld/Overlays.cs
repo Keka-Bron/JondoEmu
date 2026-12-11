@@ -230,6 +230,15 @@ namespace JondoOpenWorld
         internal static bool _groundFade = true;
         internal static float _groundFadeBand = 200f;
         internal static float _groundFadeSolid = 0.9f;
+        /// <summary>
+        /// Opaque ground run one way over the map drawn before it (off by default). In Madrestam it smeared the grass
+        /// of the map to the west over the paving of the one beside it, a pale green veil with a straight top where
+        /// the strip ended, where both maps met cleanly without it. The faint lights (the glow that made the step in
+        /// the Treechnid forest) still fade both ways.
+        /// </summary>
+        internal static bool _groundFadeOpaque = false;
+        /// <summary>A piece wider or taller than this share of its map is not faded past it.</summary>
+        internal static float WholeMapPiece = 0.6f;
         public static int GroundFades;
 
         public static string GroundFadeNote = "-";
@@ -273,7 +282,7 @@ namespace JondoOpenWorld
                 if (GroundFadeNotes.Count > 64) GroundFadeNotes.Clear();
                 GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: nothing past them";
                 if (!left && !right && !low && !high) { GroundFadeNotes[who] = "no map drawn before it beside it"; return 0; }
-                int hidden = 0, sharedN = 0;
+                int hidden = 0, sharedN = 0, wholeN = 0;
 
                 // The tiles that run past a fading side, and how far each does.
                 const float past = 4f;
@@ -290,10 +299,13 @@ namespace JondoOpenWorld
                     if (low && colsIn && b.y0 < own.yMin - past) { reach[2].Add(own.yMin - b.y0); any = true; }
                     if (high && colsIn && b.y1 > own.yMax + past) { reach[3].Add(b.y1 - own.yMax); any = true; }
                     if (!any) continue;
+                    // A piece over most of its map (its tint, a whole-map light) is no glow at an edge: run past the side
+                    // it laid a rectangle of its colour over the map beside, with straight edges (Madrestam, 68551172).
+                    if (b.x1 - b.x0 > WholeMapPiece * (own.xMax - own.xMin) || b.y1 - b.y0 > WholeMapPiece * (own.yMax - own.yMin)) { wholeN++; continue; }
                     if (shared(b)) { sharedN++; continue; }
                     taken.Add(c); sum = unchecked(sum * 31 + c);
                 }
-                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: {taken.Count} tiles past them, {sharedN} shared, {hidden} hidden in the layer";
+                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: {taken.Count} tiles past them, {sharedN} shared, {wholeN} over most of the map, {hidden} hidden in the layer";
                 if (taken.Count == 0) return 0;
                 // A side whose tiles barely pass it (a sliver) has nothing to fade.
                 // A light thins out in its own picture: it fades over the whole band, or as far as it reaches.
@@ -470,6 +482,6 @@ namespace JondoOpenWorld
         }
 
         internal static string OverlayStats() =>
-            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}; {_overlayNote}";
+            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid} opaque {_groundFadeOpaque}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}; {_overlayNote}";
     }
 }

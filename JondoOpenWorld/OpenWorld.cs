@@ -1866,10 +1866,12 @@ namespace JondoOpenWorld
                     break;
                 }
                 case "groundfade":
-                    // "groundfade [0|1] [band] [solid]": solid ground faded out past its map over the map drawn before it.
+                    // "groundfade [0|1] [band] [solid] [opaque 0|1] [whole share]": ground faded out past its map over the map drawn before it.
                     if (a.Length > 1) _groundFade = a[1] == "1";
                     if (a.Length > 2) _groundFadeBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _groundFadeSolid = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 4) _groundFadeOpaque = a[4] == "1";
+                    if (a.Length > 5) WholeMapPiece = float.Parse(a[5], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 1) { _culledSignature = int.MinValue; _cullAgain = true; }
                     sb.AppendLine(OverlayStats());
                     break;
