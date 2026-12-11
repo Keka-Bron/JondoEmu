@@ -30,29 +30,32 @@ namespace Jondo.Unity.Studio.Ui
         private readonly TextBlock _showing;
         private readonly TextBlock _nothing;
 
-        public MapField(MapCatalogue maps, double width = 320)
+        public MapField(MapCatalogue maps, double width = 320, bool compact = false)
         {
             _maps = maps;
 
-            Background = Skin.SurfaceBrush;
-            BorderBrush = Skin.LineBrush;
-            BorderThickness = new Thickness(1);
-            CornerRadius = new CornerRadius(Skin.Radius);
-            Padding = new Thickness(10);
+            if (!compact)
+            {
+                Background = Skin.SurfaceBrush;
+                BorderBrush = Skin.LineBrush;
+                BorderThickness = new Thickness(1);
+                CornerRadius = new CornerRadius(Skin.Radius);
+                Padding = new Thickness(10);
+            }
             Width = width;
 
             _search = new TextBox
             {
                 Watermark = Words.T("maps.byCoordinates") + "  ·  4,-18  ·  id  ·  " + Words.T("common.name"),
-                FontSize = 12.5,
             };
+            if (!compact) _search.FontSize = 12.5;
 
             _showing = new TextBlock
             {
                 Foreground = Skin.TextSoftBrush,
                 FontSize = 12,
                 Margin = new Thickness(2, 6, 0, 0),
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.Wrap,
             };
 
             _nothing = new TextBlock
@@ -82,9 +85,9 @@ namespace Jondo.Unity.Studio.Ui
             };
 
             var panel = new StackPanel { Spacing = 0 };
-            panel.Children.Add(Skin.Label(Words.T("maps.title")));
+            if (!compact) panel.Children.Add(Skin.Label(Words.T("maps.title")));
             panel.Children.Add(_search);
-            panel.Children.Add(_showing);
+            if (!compact) panel.Children.Add(_showing);
             panel.Children.Add(_nothing);
             panel.Children.Add(_found);
             Child = panel;
@@ -94,6 +97,15 @@ namespace Jondo.Unity.Studio.Ui
 
         /// <summary>The map in the field, or zero.</summary>
         public long Current { get; private set; }
+
+        internal TextBox SearchInput => _search;
+
+        internal void ClearSearch()
+        {
+            _search.Text = "";
+            _found.IsVisible = false;
+            _nothing.IsVisible = false;
+        }
 
         /// <summary>Raised when somebody picks one out of the list.</summary>
         public event Action<MapPlace>? Chosen;
@@ -173,7 +185,7 @@ namespace Jondo.Unity.Studio.Ui
                 Text = place.Area.Length > 0 ? place.Area : place.MapId.ToString(),
                 Foreground = Skin.TextBrush,
                 FontSize = 12.5,
-                TextTrimming = TextTrimming.CharacterEllipsis,
+                TextWrapping = TextWrapping.Wrap,
             };
             Grid.SetColumn(area, 1);
             row.Children.Add(area);

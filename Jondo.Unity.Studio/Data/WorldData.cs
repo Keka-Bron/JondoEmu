@@ -34,6 +34,11 @@ namespace Jondo.Unity.Studio.Data
     public sealed class WorldData
     {
         private readonly Dictionary<long, MapCells> _maps = new Dictionary<long, MapCells>();
+        private readonly Func<GameLanguage, string> _textPath;
+
+        public WorldData() : this(language => Paths.ClientTextFile(ClientText.TagOf(language))) { }
+
+        internal WorldData(Func<GameLanguage, string> textPath) => _textPath = textPath;
 
         /// <summary>NPC placements, merged across the content layers, with their provenance.</summary>
         public ContentStore<NpcSpawnKey, NpcSpawn> NpcPlacements { get; private set; }
@@ -75,6 +80,8 @@ namespace Jondo.Unity.Studio.Data
         /// <summary>Which language the game's words are being read in.</summary>
         public GameLanguage Language { get; private set; } = GameLanguage.Spanish;
 
+        internal int TextRevision { get; private set; }
+
         /// <summary>
         /// Re-reads the game's words in another language.
         /// </summary>
@@ -88,7 +95,8 @@ namespace Jondo.Unity.Studio.Data
             if (Language == language && Text != null) return;
 
             Language = language;
-            Text = ClientText.Open(Paths.ClientTextFile(ClientText.TagOf(language)), language, Complaints.Add);
+            Text = ClientText.Open(_textPath(language), language, Complaints.Add);
+            TextRevision++;
         }
 
         /// <summary>One of the game's words, or the id when there is no table to look it up in.</summary>
@@ -128,7 +136,8 @@ namespace Jondo.Unity.Studio.Data
                 Paths.WorldNpcsJson,
                 Paths.ContentFile(NpcSpawnContent.AuthoredFile),
                 Complaints.Add,
-                Paths.WorldNpcsDerivedJson);
+                Paths.WorldNpcsDerivedJson,
+                Paths.ContentFile(NpcSpawnContent.OfficialFile));
         }
 
         private void LoadProtocol()

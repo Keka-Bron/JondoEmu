@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia;
 
 namespace Jondo.Unity.Studio.Ui
 {
@@ -118,6 +119,28 @@ namespace Jondo.Unity.Studio.Ui
         {
             box.SelectedItem = null;
             box.Text = "";
+        }
+
+        internal static Grid WithManualId(AutoCompleteBox search, string buttonName, string tooltip,
+                                          Func<int, bool> canAdd, Action<int> chosen)
+        {
+            var add = new Button { Name = buttonName, Content = "+", IsEnabled = false, Margin = new Thickness(4, 0, 0, 0) };
+            ToolTip.SetTip(add, tooltip);
+            search.PropertyChanged += (_, e) =>
+            {
+                if (e.Property != AutoCompleteBox.TextProperty) return;
+                add.IsEnabled = int.TryParse(search.Text, out int id) && id > 0 && canAdd(id);
+            };
+            add.Click += (_, _) =>
+            {
+                if (!int.TryParse(search.Text, out int id) || id <= 0 || !canAdd(id)) return;
+                chosen(id);
+            };
+            var line = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto"), HorizontalAlignment = HorizontalAlignment.Stretch };
+            Grid.SetColumn(add, 1);
+            line.Children.Add(search);
+            line.Children.Add(add);
+            return line;
         }
     }
 }
