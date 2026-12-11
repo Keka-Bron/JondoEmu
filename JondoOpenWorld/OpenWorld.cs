@@ -1209,6 +1209,9 @@ namespace JondoOpenWorld
                     sb.AppendLine($"{things} things, {blank} with no picture");
                     break;
                 }
+                case "animstate":
+                    AnimStateCommand(a, sb);
+                    break;
                 case "findobj":
                 {
                     // Console "findobj text": every object whose name holds the text, shown or not: where it hangs and how.
