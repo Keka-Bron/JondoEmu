@@ -134,6 +134,53 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Contains(ChallengeWatcher.Espejo, lonely.ChallengesBroken);
         }
 
+        [Theory]
+        [InlineData(true, true, true, 50)]
+        [InlineData(false, true, false, 0)]
+        [InlineData(true, false, false, 0)]
+        public async Task Mirror_has_a_final_verdict_for_every_client(bool mirrored, bool won, bool success, int bonus)
+        {
+            if (Available) Load();
+            long id = 8_960_101_000 + (mirrored ? 10 : 20) + (won ? 0 : 100);
+            var (fight, a, b, enemy) = Fight(ChallengeWatcher.Espejo, id);
+            fight.Rojo.RemoveAll(f => f.Id != enemy.Id);
+            await using var killer = await ClientPipe.OpenAsync(a.Id, a.Id, fight.MapId, a.Name);
+            await using var teammate = await ClientPipe.OpenAsync(b.Id, b.Id, fight.MapId, b.Name);
+            if (mirrored) b.CellId = MapGeometry.Reflejar(a.CellId, enemy.CellId);
+
+            try
+            {
+                if (won)
+                {
+                    enemy.CurrentHP = 0;
+                    using (SessionContext.Push(killer.Session))
+                        await ChallengeWatcher.DiedAsync(killer.ToClient, fight, enemy, false, a);
+                    if (!mirrored)
+                    {
+                        var early = await killer.NextEvent<Jondo.Unity.Protocol.Game.ChallengeResultEvent>();
+                        Assert.Equal(ChallengeWatcher.Espejo, early.ChallengeId);
+                        Assert.False(early.Success);
+                        await killer.NextEvent<Jondo.Unity.Protocol.Game.TextInformationEvent>();
+                    }
+                }
+                Assert.Equal(bonus, ChallengeWatcher.EndBonus(fight, won));
+
+                using (SessionContext.Push(killer.Session))
+                    Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(killer.ToClient, fight, won));
+                using (SessionContext.Push(teammate.Session))
+                    Assert.Equal(bonus, await ChallengeWatcher.FightEndedAsync(teammate.ToClient, fight, won));
+
+                foreach (var client in new[] { killer, teammate })
+                {
+                    var verdict = await client.NextEvent<Jondo.Unity.Protocol.Game.ChallengeResultEvent>();
+                    Assert.Equal(ChallengeWatcher.Espejo, verdict.ChallengeId);
+                    Assert.Equal(success, verdict.Success);
+                }
+                Assert.Equal(success, ChallengeWatcher.WonIn(fight).Contains(ChallengeWatcher.Espejo));
+            }
+            finally { ChallengeWatcher.Forget(fight); }
+        }
+
         /// <summary>
         /// «First» is met the moment its target falls first, as the real game draws it green then,
         /// and the end still pays it.
