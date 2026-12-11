@@ -322,6 +322,9 @@ internal static class LinkedPlateCircuits
             if (_entries != null) return _entries;
             string path = Paths.ContentFile(AuthoredFile);
             if (!File.Exists(path)) return _entries = [];
+            // Every lever and face is checked against the world's interactives: loaded first when nothing
+            // has loaded them yet (a tool or a test asking for a map before the server's start does).
+            if (!Interactives.Loaded) Interactives.Initialize();
             try
             {
                 var circuits = Parse(File.ReadAllText(path));
