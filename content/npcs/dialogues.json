@@ -2612,7 +2612,7 @@
             { "reply": 37063, "quest": 716, "completes": 4645, "params": [[30, 4645]], "next": 30699, "takes": 12279 },
             { "reply": 37920, "quest": 1977, "completes": 14120, "params": [[30, 14120]], "next": 31395, "afterObjective": 14119 },
             { "reply": 37503, "quest": 1962, "completes": 13949, "params": [[30, 13949]], "next": 31063, "afterObjective": 13948 },
-            { "reply": 37062, "quest": 1959, "completes": 13855, "params": [[30, 13855]], "next": 30696, "afterObjective": 13854 },
+            { "reply": 37062, "quest": 1959, "completes": 13855, "params": [[30, 13855]], "next": 30696, "afterObjective": 13854, "takes": 19653 },
             { "reply": 36630, "next": 30381, "quest": 1959, "afterQuest": true, "beforeQuest": 1978 },
             { "reply": 36639, "quest": 1978, "completes": 13770, "params": [[30, 13770]], "next": 30387, "afterObjective": 13769 },
             { "reply": 36642, "next": 30388, "quest": 1978, "afterQuest": true, "beforeQuest": 1979 },
@@ -10126,6 +10126,7 @@
       "map": 0,
       "opening": 30689,
       "openings": [
+        { "quest": 1959, "objective": 13855, "message": 30686 },
         { "quest": 1959, "objective": 13854, "message": 30687 },
         { "quest": 1959, "objective": 13853, "message": 30688 },
         { "after": 1959, "message": 30686 }
@@ -10184,7 +10185,7 @@
         {
           "message": 30687,
           "choices": [
-            { "reply": 37049 }
+            { "reply": 37049, "quest": 1959, "afterObjective": 13854, "beforeObjective": 13855, "criterion": "PO!19653", "gives": 19653, "leaves": true }
           ]
         },
         {
@@ -10192,7 +10193,7 @@
           "choices": []
         }
       ],
-      "why": "Nowa, the pandawa who sells false dofus, from his own lines and replies, by «On marche sur des œufs» of Dofus pour les noobs: the password «La tortilla ya está lista para servirse.» (the visit, 13853), ten thousand kamas for a shining egg (30690, 30691), the threat with the weapon (37054), his ten-kama bribe and «Soy incorruptible.» (30693), and he runs: the fight (npc_fights.json). Beaten, he gives himself up (30687) and «Escoltar al pandawa hasta el jefe de la milicia»; still standing, «¿Otra vez tú?» (30688); afterwards, his trafficking days are over (30686)."
+      "why": "Nowa, the pandawa who sells false dofus, from his own lines and replies, by «On marche sur des œufs» of Dofus pour les noobs: the password «La tortilla ya está lista para servirse.» (the visit, 13853), ten thousand kamas for a shining egg (30690, 30691), the threat with the weapon (37054), his ten-kama bribe and «Soy incorruptible.» (30693), and he runs: the fight (npc_fights.json). Beaten, he gives himself up (30687) and «Escoltar al pandawa hasta el jefe de la milicia» makes him the character's follower (19653, «Escolta a Nowa hasta la milicia de Astrub, donde lo entregarás a las autoridades competentes.», its 148 naming him, 4379; «811: 1 fight left»): he leaves his spot and walks behind the character to Bajofrente, who takes him back on «Entregar el traficante» (13855); whoever loses him in a fight finds him on his spot again and the same reply hands him over once more. Still standing, «¿Otra vez tú?» (30688); handed over (13855) and afterwards, his trafficking days are over (30686)."
     },
   {
       "npc": 4470,
