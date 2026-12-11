@@ -22,7 +22,7 @@ namespace JondoOpenWorld
     {
         internal static bool _stencilClip = true;
         internal static float _stencilOverlayAlpha = 0.5f;
-        private sealed class StencilWriter { public GameObject Go, CornerGo, FeatherGo, BaseGo; public Mesh Mesh, CornerMesh, FeatherMesh, BaseMesh; public Material Mat, FeatherMat, BaseMat; public bool BaseOn; public Box BaseBox; public Color BaseColour; public int Ref; public long Shape; }
+        private sealed class StencilWriter { public GameObject SeamGo; public Mesh SeamMesh; public long SeamShape; public GameObject Go, CornerGo, FeatherGo, BaseGo; public Mesh Mesh, CornerMesh, FeatherMesh, BaseMesh; public Material Mat, FeatherMat, BaseMat; public bool BaseOn; public Box BaseBox; public Color BaseColour; public int Ref; public long Shape; }
         // Two maps' ground meet in a straight line, and two maps of different areas are painted in different tones
         // (the Cania fields beside the Bonta shores): the line showed. Each map's ground runs some way past its edge,
         // so across a band on each shared edge the stencil gets the other map's number on a share of the pixels, by
@@ -260,11 +260,13 @@ namespace JondoOpenWorld
                 if (shader == null) return;
                 if (_stencilRoot == null) _stencilRoot = new GameObject("OpenWorld Stencil");
                 var (stripsOf, cornersOf) = _stencilShare ? UndrawnShares(rects, ids) : (null, null);
+                SeamsWandering = 0; SeamsNamed.Clear();
+                var seamOff = maps.Count > 0 ? WorldOffset(ids[0], maps[0].origin) : default;
                 for (int i = 0; i < maps.Count; i++)
                 {
                     long id = ids[i];
                     int refId = StencilRef(id);
-                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo) || !Alive(w.FeatherGo) || !Alive(w.BaseGo))
+                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo) || !Alive(w.FeatherGo) || !Alive(w.BaseGo) || !Alive(w.SeamGo))
                     {
                         if (w != null) DropWriter(w);
                         w = new StencilWriter { Mat = new Material(shader) { name = "OpenWorld stencil" } };
@@ -279,6 +281,9 @@ namespace JondoOpenWorld
                         w.FeatherMat.mainTexture = DitherTexture();
                         if (w.FeatherMat.HasProperty("_AlphaClip")) w.FeatherMat.SetFloat("_AlphaClip", 0.5f);
                         (w.FeatherGo, w.FeatherMesh) = WriterPart("OpenWorld stencil feather " + id, layer, short.MinValue + 2, w.FeatherMat);
+                        // After every map's own rectangle: over a map it is no neighbour of, the border wanders (SeamWander.cs).
+                        (w.SeamGo, w.SeamMesh) = WriterPart("OpenWorld stencil seam " + id, layer, short.MinValue + 2, w.Mat);
+                        w.SeamShape = 0;
                         // The map's own colour: drawn after the numbers, only where the map's own number stands, and
                         // it leaves the numbers as they are.
                         // A plain sprite shader shows the colour as the camera would clear to it (the ground's own
@@ -338,6 +343,18 @@ namespace JondoOpenWorld
                             if (x1 - x0 < 1f || y1 - y0 < 1f) continue;
                             (dx != 0 && dy != 0 ? corners : sides).Add(new Box(x0, y0, x1, y1));
                         }
+                    {
+                        var sv = new List<Vector3>(); var si = new List<int>();
+                        if (_seamWander) SeamBulges(i, maps, rects, seamOff, maps[i].origin.z, sv, si);
+                        long seam = 23 + (long)(_seamAcross * 8) + (long)(_seamAlong * 64) + sv.Count;
+                        foreach (var p in sv) seam = unchecked(seam * 31 + (long)(p.x * 4f) * 7 + (long)(p.y * 4f) * 13);
+                        if (w.SeamShape != seam)
+                        {
+                            w.SeamShape = seam;
+                            w.SeamGo.transform.localPosition = Vector3.zero;
+                            FillSeam(w.SeamMesh, sv, si);
+                        }
+                    }
                     var bands = _stencilFeather ? FeatherBands(i, rects) : new List<(Box box, int across, float edge)>();
                     long shape = 17 + (long)_featherWidth;
                     foreach (var q in sides.Concat(corners).Concat(bands.Select(b => b.box))) shape = unchecked(shape * 31 + (long)q.xMin * 7 + (long)q.yMin * 13 + (long)q.xMax * 17 + (long)q.yMax * 19);
@@ -456,7 +473,7 @@ namespace JondoOpenWorld
         private static void ShiftStencil(Vector3 shift)
         {
             foreach (var w in StencilWriters.Values)
-                foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo })
+                foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.SeamGo })
                     if (Alive(go)) go.transform.position -= shift;
         }
 
@@ -501,7 +518,7 @@ namespace JondoOpenWorld
 
         private static void DropWriter(StencilWriter w)
         {
-            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.Mesh, w.CornerMesh, w.FeatherMesh, w.BaseMesh, w.Mat, w.FeatherMat, w.BaseMat })
+            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.SeamGo, w.Mesh, w.CornerMesh, w.FeatherMesh, w.BaseMesh, w.SeamMesh, w.Mat, w.FeatherMat, w.BaseMat })
                 if (Alive(o)) UnityEngine.Object.Destroy(o);
         }
 
@@ -597,6 +614,22 @@ namespace JondoOpenWorld
                 }
                 return;
             }
+            if (a.Length > 2 && a[1] == "seam")
+            {
+                // "stencil seam <side width|0> [top width]": the wandering border between maps that are no neighbours.
+                float across = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                _seamWander = across > 0;
+                if (across > 0) { _seamAcross = across; if (a.Length > 3) _seamAlong = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture); }
+                _culledSignature = int.MinValue;
+                sb.AppendLine($"seam {_seamWander} side {_seamAcross} top {_seamAlong}");
+                return;
+            }
+            if (a.Length > 1 && a[1] == "seam")
+            {
+                sb.AppendLine($"seam {_seamWander} side {_seamAcross} top {_seamAlong}: {SeamsNamed.Count} edges wander");
+                foreach (var line in SeamsNamed) sb.AppendLine("  " + line);
+                return;
+            }
             if (a.Length > 1 && a[1] != "feather") { _stencilClip = a[1] == "1"; _culledSignature = int.MinValue; if (!_stencilClip) StencilOff(); }
             if (a.Length > 2 && a[1] == "feather")
             {
@@ -606,7 +639,7 @@ namespace JondoOpenWorld
                 _stencilClip = true; StencilOff(); _culledSignature = int.MinValue;
             }
             else if (a.Length > 2) _stencilOverlayAlpha = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
-            sb.AppendLine($"feather {_stencilFeather} width {_featherWidth}; stencil clip {_stencilClip}, overlays under {_stencilOverlayAlpha} hidden: {_stencilNote}");
+            sb.AppendLine($"feather {_stencilFeather} width {_featherWidth}; seam {_seamWander} side {_seamAcross} top {_seamAlong}, {SeamsWandering} edges; stencil clip {_stencilClip}, overlays under {_stencilOverlayAlpha} hidden: {_stencilNote}");
         }
     }
 }
