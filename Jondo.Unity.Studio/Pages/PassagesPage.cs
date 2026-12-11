@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Text;
 using Avalonia;
@@ -46,6 +47,7 @@ namespace Jondo.Unity.Studio.Pages
     public sealed class PassagesPage : IStudioPage
     {
         private readonly WorldData _world;
+        private readonly string _authoredPath;
 
         /// <summary>What the world should look like when this is saved.</summary>
         private readonly Dictionary<PassageKey, Passage> _authored = new Dictionary<PassageKey, Passage>();
@@ -57,8 +59,24 @@ namespace Jondo.Unity.Studio.Pages
         private MapCatalogue? _maps;
         private bool _loaded;
         private bool _dirty;
+        private int _textRevision;
+        private ContentFileSnapshot? _snapshot;
+        private string? _loadError;
 
-        public PassagesPage(WorldData world) => _world = world;
+        public PassagesPage(WorldData world) : this(world, Paths.ContentFile(TeleportContent.AuthoredFile)) { }
+
+        private PassagesPage(WorldData world, string authoredPath)
+        {
+            _world = world;
+            _authoredPath = authoredPath;
+        }
+
+        internal PassagesPage(WorldData world, string authoredPath, InteractiveCatalogue elements, MapCatalogue maps)
+            : this(world, authoredPath)
+        {
+            _elements = elements;
+            _maps = maps;
+        }
 
         public string TitleKey => "nav.passages";
 
@@ -70,8 +88,11 @@ namespace Jondo.Unity.Studio.Pages
             public MapField Field = null!;
             public CellGrid Grid = null!;
             public ListBox List = null!;
+            public TextBlock Details = null!;
             public long MapId;
             public MapElement? Chosen;
+            public int InspectedCell = -1;
+            public bool UpdatingList;
 
             /// <summary>Where the author says to land, or minus one for the worked-out default.</summary>
             public int Landing = -1;
@@ -79,7 +100,10 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
+
+            if (_loadError != null)
+                return Skin.Card(new TextBlock { Text = _loadError, TextWrapping = TextWrapping.Wrap, Foreground = Skin.WrongBrush });
 
             if (_elements == null || !_elements.Ready)
             {
@@ -99,13 +123,15 @@ namespace Jondo.Unity.Studio.Pages
                 FontSize = 12.5,
             };
 
-            var tie = new Button { Content = Words.T("tp.tie"), IsEnabled = false };
-            var oneWay = new Button { Content = Words.T("tp.oneWay"), IsEnabled = false };
-            var cut = new Button { Content = Words.T("tp.cut"), IsEnabled = false };
+            var tie = new Button { Name = "PassageTie", Content = Words.T("tp.tie"), IsEnabled = false };
+            var oneWay = new Button { Name = "PassageOneWay", Content = Words.T("tp.oneWay"), IsEnabled = false };
+            var cut = new Button { Name = "PassageCut", Content = Words.T("tp.cut"), IsEnabled = false };
             var hint = new TextBlock { Foreground = Skin.TextSoftBrush, TextWrapping = TextWrapping.Wrap };
 
             var here = NewSide();
             var there = NewSide();
+            here.Field.Name = "PassageSourceMap"; here.Grid.Name = "PassageSourceGrid"; here.List.Name = "PassageSourceList";
+            there.Field.Name = "PassageTargetMap"; there.Grid.Name = "PassageTargetGrid"; there.List.Name = "PassageTargetList";
 
             // ─── what is on each half ─────────────────────────────────────────────
 
@@ -114,28 +140,40 @@ namespace Jondo.Unity.Studio.Pages
                 side.Grid.Show(side.MapId != 0 && _world.Maps.TryGetValue(side.MapId, out var cells)
                     ? cells : null);
 
-                var marks = new Dictionary<int, CellMark>();
+                var marks = new Dictionary<int, List<CellMark>>();
                 foreach (var element in _elements.On(side.MapId))
                 {
-                    marks[element.Cell] = new CellMark
+                    if (!marks.TryGetValue(element.Cell, out var onCell))
+                        marks[element.Cell] = onCell = new List<CellMark>();
+                    onCell.Add(new CellMark
                     {
                         Colour = Colour(element),
                         Label = Label(element, other.MapId),
-                    };
+                    });
                 }
 
                 if (side.Landing >= 0 && !marks.ContainsKey(side.Landing))
                 {
-                    marks[side.Landing] = new CellMark
+                    marks[side.Landing] = new List<CellMark> { new CellMark
                     {
                         Colour = Skin.MeasuredBrush,
                         Label = Words.T("tp.landsHere"),
-                    };
+                    } };
                 }
 
-                side.Grid.Mark(marks);
+                side.Grid.MarkMultiple(marks);
                 side.Grid.Select(side.Chosen?.Cell ?? -1);
-                side.List.ItemsSource = _elements.On(side.MapId).ToList();
+                if (side.InspectedCell < 0)
+                    side.Details.Text = "";
+                else
+                {
+                    var element = side.Chosen;
+                    string elementDetails = element != null && element.Cell == side.InspectedCell
+                        ? Words.T("tp.inspectElement", element.ElementId, element.GfxId, element.MeasuredType)
+                        : "";
+                    side.Details.Text = Words.T("tp.inspectCell", side.InspectedCell, elementDetails,
+                                                string.Join(", ", MapGeometry.GetNeighbors(side.InspectedCell)));
+                }
             }
 
             void Say()
@@ -161,7 +199,13 @@ namespace Jondo.Unity.Studio.Pages
             void Hint()
             {
                 if (here.MapId == 0 || there.MapId == 0) { hint.Text = Words.T("tp.pickTwoMaps"); return; }
-                if (here.Chosen == null || there.Chosen == null) { hint.Text = Words.T("tp.pickTwoDoors"); return; }
+                if (here.Chosen == null) { hint.Text = Words.T("tp.pickSource"); return; }
+                if (there.Chosen == null && there.Landing < 0) { hint.Text = Words.T("tp.pickTarget"); return; }
+                if (there.Chosen == null)
+                {
+                    hint.Text = Words.T("tp.oneWayReady", here.Chosen.Cell, here.MapId, there.Landing, there.MapId);
+                    return;
+                }
 
                 hint.Text = Words.T("tp.ready",
                                     here.Chosen.Cell, here.MapId,
@@ -171,15 +215,26 @@ namespace Jondo.Unity.Studio.Pages
                                                 LandingFor(here.Chosen, here.Landing));
             }
 
-            void Refresh()
+            void Refresh(bool updateLists = false)
             {
                 _elements.Apply(_authored, _removed);
+                if (updateLists)
+                    foreach (var side in new[] { here, there })
+                    {
+                        side.UpdatingList = true;
+                        try
+                        {
+                            side.List.ItemsSource = _elements.On(side.MapId).ToList();
+                            side.List.SelectedItem = side.Chosen;
+                        }
+                        finally { side.UpdatingList = false; }
+                    }
                 Draw(here, there);
                 Draw(there, here);
 
                 bool both = here.Chosen != null && there.Chosen != null;
                 tie.IsEnabled = both;
-                oneWay.IsEnabled = both;
+                oneWay.IsEnabled = here.Chosen != null && there.MapId != 0 && (there.Chosen != null || there.Landing >= 0);
                 cut.IsEnabled = here.Chosen is { IsPassage: true } || there.Chosen is { IsPassage: true };
 
                 Say();
@@ -193,24 +248,30 @@ namespace Jondo.Unity.Studio.Pages
                     side.MapId = place.MapId;
                     side.Chosen = null;
                     side.Landing = -1;
-                    Refresh();
+                    side.InspectedCell = -1;
+                    Refresh(updateLists: true);
                 };
 
                 side.List.SelectionChanged += (_, _) =>
                 {
+                    if (side.UpdatingList) return;
                     side.Chosen = side.List.SelectedItem as MapElement;
+                    if (side.Chosen != null) side.InspectedCell = side.Chosen.Cell;
                     Refresh();
                 };
 
                 side.Grid.Clicked += cell =>
                 {
+                    side.InspectedCell = cell;
                     // An element on that cell means "pick that door", which is how anybody would
                     // expect a map to behave. An empty cell means "land here" — the worked-out
                     // default is right about half the time, so overriding it has to be one click.
                     var on = _elements.On(side.MapId).FirstOrDefault(e => e.Cell == cell);
                     if (on != null)
                     {
+                        bool alreadyChosen = ReferenceEquals(side.List.SelectedItem, on);
                         side.List.SelectedItem = on;
+                        if (alreadyChosen) Refresh();
                         return;
                     }
 
@@ -226,13 +287,15 @@ namespace Jondo.Unity.Studio.Pages
 
             void Join(bool bothWays)
             {
-                if (here.Chosen == null || there.Chosen == null) return;
+                if (here.Chosen == null || there.MapId == 0 || (there.Chosen == null && there.Landing < 0)) return;
+                if (bothWays && there.Chosen == null) return;
 
-                Put(here.Chosen, there.Chosen, there.Landing);
-                if (bothWays) Put(there.Chosen, here.Chosen, here.Landing);
+                int target = there.Chosen == null ? there.Landing : LandingFor(there.Chosen, there.Landing);
+                Put(here.Chosen, there.MapId, target);
+                if (bothWays) Put(there.Chosen!, here.MapId, LandingFor(here.Chosen, here.Landing));
 
                 _dirty = true;
-                Refresh();
+                Refresh(updateLists: true);
             }
 
             tie.Click += (_, _) => Join(bothWays: true);
@@ -250,7 +313,7 @@ namespace Jondo.Unity.Studio.Pages
                 }
 
                 _dirty = true;
-                Refresh();
+                Refresh(updateLists: true);
             };
 
             save.Click += (_, _) =>
@@ -264,8 +327,10 @@ namespace Jondo.Unity.Studio.Pages
 
                 try
                 {
-                    TeleportContent.Save(Paths.ContentFile(TeleportContent.AuthoredFile),
-                                         _authored.Values, _removed);
+                    _snapshot!.EnsureUnchanged();
+                    TeleportContent.Save(_authoredPath,
+                                         _authored.Values, _removed, beforeReplace: _snapshot.EnsureUnchanged);
+                    _snapshot.Refresh();
                     _world.ReloadPassages();
                     _dirty = false;
                     Say();
@@ -323,6 +388,7 @@ namespace Jondo.Unity.Studio.Pages
                     ItemTemplate = new FuncDataTemplate<MapElement>((element, _) => ElementRow(element),
                                                                     supportsRecycling: true),
                 },
+                Details = new TextBlock { Foreground = Skin.TextSoftBrush, TextWrapping = TextWrapping.Wrap },
             };
 
             ScrollViewer.SetHorizontalScrollBarVisibility(side.List, ScrollBarVisibility.Disabled);
@@ -345,10 +411,12 @@ namespace Jondo.Unity.Studio.Pages
 
             side.List.Margin = new Thickness(0, 8, 0, 0);
             DockPanel.SetDock(side.List, Dock.Bottom);
+            DockPanel.SetDock(side.Details, Dock.Bottom);
 
             panel.Children.Add(heading);
             panel.Children.Add(above);
             panel.Children.Add(side.List);
+            panel.Children.Add(side.Details);
             panel.Children.Add(new ScrollViewer
             {
                 Content = side.Grid,
@@ -360,14 +428,19 @@ namespace Jondo.Unity.Studio.Pages
         }
 
         /// <summary>Writes one leg of a passage.</summary>
-        private void Put(MapElement from, MapElement to, int landing)
+        private void Put(MapElement from, long destinationMap, int destinationCell)
         {
             var key = new PassageKey(from.MapId, from.ElementId);
 
             _removed.Remove(key);
-            _authored.TryGetValue(key, out var existing);
-            int destinationCell = LandingFor(to, landing);
-            _authored[key] = new Passage
+            bool hadExisting = _authored.TryGetValue(key, out var existing);
+            _authored[key] = Retarget(from, hadExisting ? existing : null, destinationMap, destinationCell);
+        }
+
+        internal static Passage Retarget(MapElement from, Passage? current, long destinationMap, int destinationCell)
+        {
+            var existing = current.GetValueOrDefault();
+            return existing with
             {
                 SourceMapId = from.MapId,
                 ElementId = from.ElementId,
@@ -376,13 +449,12 @@ namespace Jondo.Unity.Studio.Pages
 
                 // The type measured for this drawing when there is one. Type 0 is not a fallback:
                 // it appears zero times in the 154 types observed across the captures.
-                InteractiveType = existing.MarkerSkills is { Count: > 0 } ? existing.InteractiveType
+                InteractiveType = current.HasValue ? existing.InteractiveType
                     : from.MeasuredType > 0 ? from.MeasuredType : TeleportContent.DefaultType,
-                SkillId = TeleportContent.DefaultSkill,
-                MarkerSkills = existing.MarkerSkills,
-                DestinationMapId = to.MapId,
+                SkillId = current.HasValue ? existing.SkillId : TeleportContent.DefaultSkill,
+                DestinationMapId = destinationMap,
                 DestinationCell = destinationCell,
-                AllowBorderLanding = existing.AllowBorderLanding && existing.DestinationMapId == to.MapId
+                AllowBorderLanding = existing.AllowBorderLanding && existing.DestinationMapId == destinationMap
                     && existing.DestinationCell == destinationCell,
             };
         }
@@ -425,12 +497,34 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
-            _elements = new InteractiveCatalogue(_world.Complaints.Add);
-            _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
+            _elements ??= new InteractiveCatalogue(_world.Complaints.Add);
+            if (_maps == null || (_loaded && _textRevision != _world.TextRevision))
+            {
+                _maps?.Dispose();
+                _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
+            }
 
-            foreach (var pair in _world.Passages.Rows) _authored[pair.Key] = pair.Value.Value;
-            foreach (var key in _world.Passages.ErasedKeys) _removed.Add(key);
+            if (!_loaded)
+            {
+                try
+                {
+                    string path = _authoredPath;
+                    _snapshot = new ContentFileSnapshot(path);
+                    var passages = TeleportContent.Load(path, error => _loadError = error);
+                    _snapshot.EnsureUnchanged();
+                    if (_loadError == null)
+                    {
+                        foreach (var pair in passages.Rows) _authored[pair.Key] = pair.Value.Value;
+                        foreach (var key in passages.ErasedKeys) _removed.Add(key);
+                    }
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    _loadError = ex.Message;
+                }
+            }
 
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 
