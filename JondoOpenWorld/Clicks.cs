@@ -117,6 +117,8 @@ namespace JondoOpenWorld
             // Arrived on the hop's map: wait for the character to be shown, then go on.
             if (_arrivedFrame < 0) _arrivedFrame = _frame;
             if (Player() == null || _frame < _arrivedFrame + _arriveWait) return;
+            // The client's path and first step cost 7 ms: not in a frame that is long already.
+            if (_heavyMs > 0 && _frameEarlyMs > _heavyMs && _frame < _arrivedFrame + _arriveWait + 4) { WalksWaitedHeavy++; return; }
             int cell = Il2Cpp.oh.oxa(_goal.Value);
             // A click on an actor: act on it as a click on it would here, once the map's own actors are shown.
             if (_aim && cell >= 0)
@@ -133,6 +135,7 @@ namespace JondoOpenWorld
                 {
                     move.bajm();
                     move.bajr(Il2CppCore.PathFinding.WorldData.MapPoint.bjgb(cell));
+                    _walkOnFrame = _frame;      // a cut that can wait leaves this frame to the client's path
                 }
                 MelonLogger.Msg($"[OpenWorld] walk to cell {cell} of {main.dfkf}");
                 _goal = null;

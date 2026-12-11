@@ -152,6 +152,8 @@ namespace JondoOpenWorld
             _slidePrev -= (Vector2)shift;
             StandInShift(shift);
             ActorStandsShift(shift);
+            ThingStandsShift(shift);
+            if (_whyOn) _whyAt -= (Vector2)shift;     // the watched point is a place of the world
             _hopHoldUntil = _frame + 120;
             _camTraceUntil = _frame + 12;
             Empty.Clear();
@@ -161,6 +163,7 @@ namespace JondoOpenWorld
             _gameCam = null;
             ShiftGhost(shift);
             ShiftStencil(shift);
+            ShiftGate(shift);
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
             tr = Clock();
@@ -177,9 +180,56 @@ namespace JondoOpenWorld
         public static int HandoffsHeld;
 
         /// <summary>Once the client shows the new current map, the extra that stood in for it goes.</summary>
+        // The step's frame carried the recentre (7-11 ms) and, when the client's new map was drawn already, the
+        // handoff with its cut of that map (9-15 ms) on top of the client's own 13: 35-48 ms, the longest frame of
+        // a walk into the next map. The handoff waits for the next frame: for this one the stand-in goes on drawing
+        // the map (it has since the step began) and the client's own layers, not cut yet, are kept out of sight.
+        internal static bool _handoffLater = true;
+        private static readonly List<MeshRenderer> HeldLayers = new List<MeshRenderer>();
+        private static int _heldFrame = -1;
+        public static int HandoffsLater, LayersHeld;
+        public static string HandoffNote = "-";
+
+        private static void HoldOwnLayers(MapRenderer main)
+        {
+            foreach (var g in new[] { main.dfkh, main.dfkn })
+            {
+                if (!Alive(g)) continue;
+                foreach (var c in ChildrenOf(g.transform))
+                {
+                    string name;
+                    try { name = NameCached(c); } catch { continue; }
+                    if (!IsDecor(name)) continue;
+                    var rend = c.GetComponent<MeshRenderer>();
+                    if (rend == null || !rend.enabled) continue;
+                    rend.enabled = false;
+                    HeldLayers.Add(rend); LayersHeld++;
+                }
+            }
+            _heldFrame = _frame; HandoffsLater++;
+        }
+
+        private static void ShowOwnLayers()
+        {
+            if (HeldLayers.Count == 0) return;
+            foreach (var rend in HeldLayers)
+                try { if (Alive(rend)) rend.enabled = true; } catch { }
+            HeldLayers.Clear();
+        }
+
         private static void FinishHandoff(MapRenderer main)
         {
+            // Never kept out of sight for more than the one frame, whatever became of the handoff.
+            if (HeldLayers.Count > 0 && (_frame > _heldFrame + 1 || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
             if (_handoffId == 0 || main.dfkf != _handoffId || !main.currentMapRendered) return;
+            if (_handoffLater && _recentredFrame == _frame && _mode != 0 && ByMap.ContainsKey(_handoffId))
+            {
+                if (HeldLayers.Count == 0) HoldOwnLayers(main);
+                if (_trace) TraceMain($"handoff waits a frame, {HeldLayers.Count} layers of the client's map kept out of sight");
+                HandoffNote = $"t{_frame}: {HeldLayers.Count} held of " + string.Join(" ", new[] { main.dfkh, main.dfkn }.Where(g => Alive(g)).Select(g => g.name + ":" + g.GetComponentsInChildren<MeshRenderer>(true).Count(x => x.enabled) + " on/" + g.transform.childCount + " children"));
+                return;
+            }
+            ShowOwnLayers();
             // If the client reused the stand-in's third root for its own map, it is the current map's now: keep it.
             if (OtherRoots.TryGetValue(_handoffId, out var roots))
             {
@@ -197,6 +247,7 @@ namespace JondoOpenWorld
             _handoffId = 0;
             _ringVersion++;
             _handoffFrame = _frame;
+            ThingStandsOnMain();
             HandoffsHeld++;
         }
 
@@ -408,7 +459,9 @@ namespace JondoOpenWorld
         {
             if (Alive(_player) && Alive(_playerGo) && ActiveInHierarchyOf(_playerGo)) { _playerSeen = _frame; return _player; }
             _player = null;
-            if (_frame % 15 != 0) return null;
+            // While a stand-in holds the character's place the new one is looked for in every frame: found up to
+            // fourteen frames late, it walked beside its own stand-in meanwhile (the character drawn twice).
+            if (_frame % 15 != 0 && _standGo == null) return null;
             var entities = GameObject.Find("entities");
             if (entities == null) return null;
             var t = entities.transform;
@@ -601,11 +654,12 @@ namespace JondoOpenWorld
                 // The map asked for (one of the request's two numbers; the other is small or zero).
                 long asked = Math.Max(change.fupj, change.fupk);
                 _changeSentFrame = _frame; _changeTo = asked > 1000000 ? asked : _hopTo; ChangesSeen++;
-                if (_probeScreen.HasValue && _probeAtRequest) _probeFrames = new[] { _frame + 4, _frame + 7 };
+                if (_probeScreen.HasValue && _probeAtRequest) _probeFrames = new[] { _frame + 1, _frame + 5 };
                 // A hop of the mod's toward a drawn outdoor neighbour (the client's own changes keep their fade).
                 _changeOurs = _changeTo != 0 && ByMap.ContainsKey(_changeTo) && IsOutdoor(_changeTo);
                 if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
                 if (_changeOurs) ActorStandsSnapshot(_centerId);
+                if (_changeOurs) ThingStandsSnapshot(_changeTo);
                 if (_trace) TraceMain("map change asked (jqk)");
                 FastBurstTrigger();
             }

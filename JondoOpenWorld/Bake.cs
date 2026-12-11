@@ -196,6 +196,7 @@ namespace JondoOpenWorld
             tv = Clock();
             ShiftCrops(mesh, delta);
             ShiftOverlays(mesh, delta);
+            ShiftBackdrops(mesh, delta);
             Spend("shift.crops", tv);
             // The vertices moved as one: so do the bounds (measuring them again read every vertex).
             if (haveBounds) try { before.center += delta; mesh.bounds = before; } catch { }

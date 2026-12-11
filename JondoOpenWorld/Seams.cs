@@ -281,6 +281,12 @@ namespace JondoOpenWorld
                 float w = Math.Min(b.x1, rc.xMax) - Math.Max(b.x0, rc.xMin), h = Math.Min(b.y1, rc.yMax) - Math.Max(b.y0, rc.yMin);
                 if (w > 8f && h > 8f) return true;
             }
+            if (_phantom)
+            {
+                var rc = _phantomRect;
+                float w = Math.Min(b.x1, rc.xMax) - Math.Max(b.x0, rc.xMin), h = Math.Min(b.y1, rc.yMax) - Math.Max(b.y0, rc.yMin);
+                if (w > 8f && h > 8f) return true;
+            }
             return false;
         }
     }

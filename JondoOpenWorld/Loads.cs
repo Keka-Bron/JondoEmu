@@ -89,6 +89,13 @@ namespace JondoOpenWorld
                 Patched.Add("keep:Entity.qtc");
             }
             catch (Exception ex) { Patched.Add("keep:Entity.qtc:" + ex.Message); }
+            try
+            {
+                var hold = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(HoldLingeringAlias)));
+                foreach (var m in typeof(Il2Cpp.ekf).GetMethods().Where(m => m.Name == "yyx" && m.GetParameters().Length == 1 && m.GetParameters()[0].ParameterType == typeof(long)))
+                { h.Patch(m, prefix: hold); Patched.Add("linger:ekf.yyx"); }
+            }
+            catch (Exception ex) { Patched.Add("linger:ekf.yyx:" + ex.Message); }
         }
 
         /// <summary>The nested type (at any depth) whose name holds the text.</summary>
@@ -579,6 +586,41 @@ namespace JondoOpenWorld
             }
         }
 
+        public static int PurgeRestarts, PurgeMainSaves;
+        private static int _purgeDoomedLook = -1;
+        private static HashSet<IntPtr> _mainAssets;
+        private static int _mainAssetsFrame = -1;
+        /// <summary>The meshes, materials and pictures the client's own map draws with in this frame.</summary>
+        private static HashSet<IntPtr> MainAssets()
+        {
+            if (_mainAssetsFrame == _frame && _mainAssets != null) return _mainAssets;
+            _mainAssetsFrame = _frame; _mainAssets = new HashSet<IntPtr>();
+            var main = Main();
+            if (main == null) return _mainAssets;
+            foreach (var g in new[] { main.dfkh, main.dfkn })
+            {
+                if (g == null) continue;
+                foreach (var rend in g.GetComponentsInChildren<Renderer>(true))
+                {
+                    if (rend == null) continue;
+                    var mf = rend.GetComponent<MeshFilter>();
+                    if (mf != null && mf.sharedMesh != null) _mainAssets.Add(mf.sharedMesh.Pointer);
+                    foreach (var m in WholeMaterials(rend))
+                    {
+                        if (m == null) continue;
+                        _mainAssets.Add(m.Pointer);
+                        if (m.GetInstanceID() >= 0) continue;
+                        foreach (int prop in m.GetTexturePropertyNameIDs())
+                        {
+                            var t = m.GetTexture(prop);
+                            if (t != null) _mainAssets.Add(t.Pointer);
+                        }
+                    }
+                }
+            }
+            return _mainAssets;
+        }
+
         private static void PurgeAssets()
         {
             long t0 = Clock();
@@ -586,10 +628,20 @@ namespace JondoOpenWorld
             if (PurgeDoomed.Count > 0)
             {
                 int n = Math.Min(PurgeDestroyBatch, PurgeDoomed.Count);
+                var mainNow = MainAssets();
                 for (int i = PurgeDoomed.Count - 1; i >= PurgeDoomed.Count - n; i--)
                 {
                     var o = PurgeDoomed[i];
                     if (o == null) continue;
+                    // Never what the client's map draws with now, whatever the look found: it waits for a later look.
+                    if (mainNow.Contains(o.Pointer))
+                    {
+                        PurgeMainSaves++;
+                        BuriedAssets.Add((o, _frame));
+                        if (PurgeMainSaves <= 20 || _trace)
+                            MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} purge: {o.GetIl2CppType().Name} '{o.name}' is drawn by the client's map {_centerId}: kept (look began t{_purgeDoomedLook}, map reset t{_mainResetFrame}, recentred t{_recentredFrame})");
+                        continue;
+                    }
                     MatTextures.Remove(o.Pointer);
                     ForgetMaterial(o.Pointer);
                     UnityEngine.Object.Destroy(o);
@@ -622,6 +674,15 @@ namespace JondoOpenWorld
                 if ((_purgeAt & 15) == 0 && MsSince(t0) > PurgeSliceMs) return;
             }
             if (ByMap.Values.Any(r => r != null && !_purgeMaps.Contains(r.Pointer))) return;
+            // The client changed map while the look went on: its renderer is the same object, read at the start
+            // with the old map's pieces, and the new map's were never looked at. What the new map draws with was
+            // found unused and destroyed (the ground of the map just entered black, for good). The look starts again.
+            if (_mainResetFrame >= _purgeStartFrame || _recentredFrame >= _purgeStartFrame || _changeSentFrame >= _purgeStartFrame || _handoffId != 0 || OwnLoadPending())
+            {
+                _purgeQueue = null; _purgeUsed = null; _purgeMaps = null; PurgeRestarts++;
+                return;
+            }
+            _purgeDoomedLook = _purgeStartFrame;
             // Every drawn map read: what was buried before the look began and nothing uses goes.
             for (int i = BuriedAssets.Count - 1; i >= 0; i--)
             {
@@ -714,7 +775,7 @@ namespace JondoOpenWorld
         internal static string LoadStats() =>
             $"steps hooked {_stepsHooked}; neighbour pauses skipped {QuietPauses} resumes {QuietResumes} resets {QuietResets}; frozen steps {FrozenSteps} " +
             $"(frozen maps {Frozen.Count}); duplicate interactives {DuplicateInteractives}; dead cleanups {DeadCleanups}; buried {Buried.Count}; " +
-            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept} (shielded, looked at again {AssetsShieldedWait}), maps read later {ReadingsDone} (waiting {Readings.Count}); " +
+            $"assets waiting {BuriedAssets.Count} freed {AssetsFreed} kept {AssetsKept} (looks begun again after a map change {PurgeRestarts}, kept for the client's map at the last moment {PurgeMainSaves}; shielded, looked at again {AssetsShieldedWait}), maps read later {ReadingsDone} (waiting {Readings.Count}); " +
             "neighbour calls skipped " + string.Join(" ", QuietCalls.Select(kv => kv.Key + ":" + kv.Value));
     }
 }

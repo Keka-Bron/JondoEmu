@@ -31,6 +31,7 @@ namespace JondoOpenWorld
             public int Sub = -1; public Material Mat;   // a standing piece's copy draws with its slot's material
             public Mesh LayerMesh; public int IndexAt;  // where the piece starts in the layer's index buffer
             public int MatVersion = -1;
+            public int Order = int.MinValue;            // the sorting order last given to the copy
         }
         private static readonly List<OverlayCopy> OverlayCopies = new List<OverlayCopy>();
         private static GameObject _overlayRoot;
@@ -79,7 +80,7 @@ namespace JondoOpenWorld
                 if (layer == null || verts == null || uvs == null || !p.First.TryGetValue(piece, out int start) || !l.Groups.TryGetValue(piece, out var b)) return false;
                 var own = rects[i];
                 // The sides of the map that another drawn map lies against, where the piece runs.
-                bool Drawn(float x, float y) { for (int j = 0; j < rects.Count; j++) if (j != i && rects[j].Contains(x, y)) return true; return false; }
+                bool Drawn(float x, float y) { for (int j = 0; j < rects.Count; j++) if (j != i && rects[j].Contains(x, y)) return true; return _phantom && _phantomRect.Contains(x, y); }
                 float midY = (Math.Max(b.y0, own.yMin) + Math.Min(b.y1, own.yMax)) / 2, midX = (Math.Max(b.x0, own.xMin) + Math.Min(b.x1, own.xMax)) / 2;
                 float band = _overlayBand;
                 bool left = b.x0 < own.xMin + band && Drawn(own.xMin - 10f, midY);
@@ -192,7 +193,8 @@ namespace JondoOpenWorld
                 copy.Rend.sharedMaterial = free;
                 copy.Rend.sortingLayerID = layer.sortingLayerID;
                 // Over every map's ground (order -1000), under the decor.
-                copy.Rend.sortingOrder = layer.sortingOrder + (l.Background ? 1 : 0);   // a standing one sorts with its layer by queue
+                copy.Order = layer.sortingOrder + (l.Background ? 1 : 0);                 // a standing one sorts with its layer by queue
+                copy.Rend.sortingOrder = copy.Order;
                 copy.Mesh.Clear();
                 copy.Mesh.vertices = P.ToArray(); copy.Mesh.uv = U.ToArray(); copy.Mesh.colors = C.ToArray();
                 var idx = I.ToArray();
@@ -205,6 +207,25 @@ namespace JondoOpenWorld
             catch (Exception ex) { _overlayNote = "failed: " + ex.Message; return false; }
         }
         private static string _overlayNote = "-";
+
+        /// <summary>
+        /// After the scenery gave the layers their depth: a copy sorts with its layer as the layer sorts now. A copy
+        /// is made by the cull, before the scenery: for a map that had just become the current one the ground still
+        /// had the order the game gave it, and the copy of a shade on the ground stayed above that map's decor - a
+        /// green veil over a tower, with a straight edge, for as long as the player stayed on the map.
+        /// </summary>
+        private static void OverlayOrders()
+        {
+            foreach (var o in OverlayCopies)
+            {
+                if (!Alive(o.Go) || !Alive(o.Layer)) continue;
+                int want = o.Layer.sortingOrder + (o.Sub < 0 ? 1 : 0);
+                if (o.Order == want) continue;
+                o.Rend.sortingOrder = want; o.Order = want;
+                OverlayOrdersSet++;
+            }
+        }
+        public static int OverlayOrdersSet;
 
         /// <summary>After a cull: copies nobody asked for go.</summary>
         private static void OverlayCullEnd()

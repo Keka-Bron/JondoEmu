@@ -97,7 +97,8 @@ namespace JondoOpenWorld
                     int dash = name.LastIndexOf('-');
                     if (dash >= 0 && long.TryParse(name.Substring(dash), out long id) && id <= -AliasBase) ids.Add(id);
                 }
-                foreach (long id in ids) service.yyx(id);
+                _lingerDropping = true;
+                try { foreach (long id in ids) service.yyx(id); } finally { _lingerDropping = false; }
                 AliasesDroppedOnEntry += ids.Count;
             }
             catch (Exception ex) { MelonLogger.Warning("[OpenWorld] drop aliases of " + mapId + ": " + ex.Message); }

@@ -88,7 +88,8 @@ namespace JondoOpenWorld
                 {
                     // A walk into a neighbour kept the aliases (KeepAliases.cs): the server kept the view around the
                     // new map, the entered map's aliases go, and the map left is asked for as a neighbour.
-                    DropAliasesOf(main.dfkf);
+                    if (_lingerAliases) { _lingerMap = main.dfkf; _lingerFrame = _frame; AliasesLingered++; }
+                    else DropAliasesOf(main.dfkf);
                     Viewed.Remove(main.dfkf);
                     foreach (long m in Viewed.ToList())
                         if (!ByMap.TryGetValue(m, out var vr) || vr == null || !Placed.Contains(vr.Pointer)) { Viewed.Remove(m); DropAliasesOf(m); Ask(main, -m); }
@@ -152,6 +153,8 @@ namespace JondoOpenWorld
         internal static void ActorTick()
         {
             try { ActorStandsTick(); } catch (Exception ex) { ActorStandsNote = "tick: " + ex.Message; ActorStandsClear(); }
+            try { ThingStandsTick(); } catch (Exception ex) { ThingStandsNote = "tick: " + ex.Message; ThingStandsClear(); }
+            try { LingerTick(); } catch (Exception ex) { LingerNote = "tick: " + ex.Message; EndLinger(); }
             try
             {
                 if (_entitiesRoot == null)
@@ -175,8 +178,11 @@ namespace JondoOpenWorld
                     }
                     if (a.Map == 0) continue;
                     seen++;
-                    bool drawn = _mode != 0 && Wanted.ContainsKey(a.Map) && ByMap.TryGetValue(a.Map, out var r) && !ReferenceEquals(r, null) && Placed.Contains(r.Pointer);
-                    var want = drawn ? Wanted[a.Map] : Away;
+                    // The aliases of the map just entered stand where they stood (the map is the current one now) until
+                    // its own actors are drawn.
+                    bool linger = a.Map == _lingerMap && _mode != 0;
+                    bool drawn = linger || (_mode != 0 && Wanted.ContainsKey(a.Map) && ByMap.TryGetValue(a.Map, out var r) && !ReferenceEquals(r, null) && Placed.Contains(r.Pointer));
+                    var want = linger ? default(Vector3) : drawn ? Wanted[a.Map] : Away;
                     Vector3 here;
                     try { here = PositionOf(c); } catch { continue; }
                     var applied = a.Placed ? a.Off : default(Vector3);
@@ -206,6 +212,93 @@ namespace JondoOpenWorld
                     foreach (var k in Aliased.Where(kv => kv.Value.T == null).Select(kv => kv.Key).ToList()) Aliased.Remove(k);
             }
             catch (Exception ex) { if (_frame % 300 == 0) MelonLogger.Warning("[OpenWorld] actors: " + ex.Message); }
+        }
+
+        // The monsters and NPCs of the map being entered were drawn as a neighbour's (aliases). The aliases went the
+        // moment the map became the current one, and the client drew its own actors of the map some four frames
+        // later, when the server had described it: every monster of the map blinked at each step into it. Each
+        // alias now stays until an actor of the client's own is drawn where it stands, or a second and a half.
+        internal static bool _lingerAliases = true;
+        private static long _lingerMap;
+        private static int _lingerFrame;
+        public static int AliasesLingered, AliasesMet, AliasesLingerTimedOut;
+        public static string LingerNote = "-";
+        private static readonly List<Vector3> OwnActorsAt = new List<Vector3>();
+        private static readonly Dictionary<IntPtr, int> LingerMet = new Dictionary<IntPtr, int>();     // alias -> the frame its own actor was first seen drawn
+
+        // The server takes the entered map's aliases away itself, in the same batch that describes the map: the
+        // client removed them a frame before it drew its own actors. Its removal of those aliases is held back
+        // while they stand in; the mod removes each one when its own actor is drawn.
+        private static bool _lingerDropping;
+        public static int LingerRemovalsHeld;
+        public static bool HoldLingeringAlias(long __0)
+        {
+            if (_lingerDropping || !_lingerAliases || _mode == 0 || __0 > -AliasBase) return true;
+            long map = (-__0 - AliasBase) / AliasPerMap;
+            if (map == 0) return true;
+            if (map != _lingerMap && !(map == _keptFor && _frame - _changeSentFrame < 600)) return true;
+            LingerRemovalsHeld++;
+            return false;
+        }
+
+        private static void EndLinger()
+        {
+            if (_lingerMap == 0) return;
+            long map = _lingerMap; _lingerMap = 0; LingerMet.Clear();
+            try { DropAliasesOf(map); } catch { }
+        }
+
+        private static void LingerTick()
+        {
+            if (_lingerMap == 0) return;
+            if (_mode == 0 || _centerId != _lingerMap || !Alive(_entitiesRoot)) { EndLinger(); return; }
+            var service = _rpService ?? Main()?.dfjr?.TryCast<Il2Cpp.ekf>();
+            if (service == null) { EndLinger(); return; }
+            var pl = Player();
+            IntPtr player = Alive(pl) ? pl.Pointer : IntPtr.Zero;
+            OwnActorsAt.Clear();
+            var left = new List<(Transform t, long id)>();
+            var kids = ChildrenOf(_entitiesRoot);
+            for (int i = 0; i < kids.Length; i++)
+            {
+                var c = kids[i];
+                if (!Alive(c) || c.Pointer == player) continue;
+                string name = c.name;
+                long map = AliasMapOf(name);
+                if (map == _lingerMap)
+                {
+                    int dash = name.LastIndexOf('-');
+                    if (dash >= 0 && long.TryParse(name.Substring(dash), out long id) && id <= -AliasBase) left.Add((c, id));
+                }
+                else if (map == 0 && c.gameObject.activeInHierarchy && DrawnParts(c).parts > 0) OwnActorsAt.Add(PositionOf(c));
+            }
+            bool late = _frame > _lingerFrame + 90;
+            int met = 0;
+            foreach (var (t, id) in left)
+            {
+                var at = PositionOf(t);
+                bool own = false;
+                foreach (var o in OwnActorsAt)
+                    if ((o.x - at.x) * (o.x - at.x) + (o.y - at.y) * (o.y - at.y) < 40f * 40f) { own = true; break; }
+                // The client's actor has its parts a frame before it shows (as the character does): the alias
+                // stays that frame more.
+                if (own && !late)
+                {
+                    if (!LingerMet.TryGetValue(t.Pointer, out int since)) { LingerMet[t.Pointer] = _frame; continue; }
+                    if (_frame < since + 1) continue;
+                }
+                if (!own && !late) continue;
+                _lingerDropping = true;
+                try { service.yyx(id); } finally { _lingerDropping = false; }
+                met++;
+                if (own) AliasesMet++; else AliasesLingerTimedOut++;
+            }
+            if (met == left.Count)
+            {
+                LingerNote = $"t{_frame}: the aliases of {_lingerMap} went {_frame - _lingerFrame} frames after the map became the current one{(late ? " (time ran out)" : "")}";
+                if (_trace) TraceMain(LingerNote);
+                _lingerMap = 0; LingerMet.Clear();
+            }
         }
 
         /// <summary>queues [map]: the render queues of a map's decor renderers and of everything under "entities".</summary>
@@ -241,7 +334,7 @@ namespace JondoOpenWorld
         {
             var by = Aliased.Values.Where(a => a.T != null && a.Map != 0).GroupBy(a => a.Map)
                 .Select(g => $"{g.Key}:{g.Count()}@{g.First().Order}{(Wanted.ContainsKey(g.Key) ? "" : "(not drawn)")}");
-            return $"live actors {_liveActors}; kept over map changes {_keepAliases}: {AliasClearsKept} clears, {AliasesKept} aliases kept, {AliasesDroppedOnEntry} dropped on entry {AliasTrialsDropped} dropped after a clear on trial; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen} ({ActorsPaused} off the screen, animators stopped: {_pauseHidden}): {string.Join(" ", by)}";
+            return $"aliases of the map entered kept until its own actors are drawn {_lingerAliases}: {AliasesLingered} times, {LingerRemovalsHeld} removals held back, {AliasesMet} met, {AliasesLingerTimedOut} timed out, last {LingerNote}; live actors {_liveActors}; kept over map changes {_keepAliases}: {AliasClearsKept} clears, {AliasesKept} aliases kept, {AliasesDroppedOnEntry} dropped on entry {AliasTrialsDropped} dropped after a clear on trial; asks sent {ActorAsks}; view from {_viewCentre} of {Viewed.Count} maps; aliases {ActorsSeen} ({ActorsPaused} off the screen, animators stopped: {_pauseHidden}): {string.Join(" ", by)}";
         }
     }
 }

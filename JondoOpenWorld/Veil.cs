@@ -88,8 +88,12 @@ namespace JondoOpenWorld
                     // Only where the world has no map: a square whose map is still loading (walking on through Astrub)
                     // is the world going on, not a sea.
                     if (!WorldHole(main.r.dfkf, (gx, gy))) continue;
-                    float bl = drawn.Contains((gx - 1, gy)) ? _veilBand : 0f, br = drawn.Contains((gx + 1, gy)) ? _veilBand : 0f;
-                    float bb = drawn.Contains((gx, gy - 1)) ? _veilBand : 0f, bt = drawn.Contains((gx, gy + 1)) ? _veilBand : 0f;
+                    // A band into every square of the world that has a map, drawn yet or not: the map walked off after
+                    // a teleport is drawn by its ghost for a second (no map of the list), and the veil above it ended
+                    // in a straight line along its edge until its copy came.
+                    bool Stands(int x, int y) => drawn.Contains((x, y)) || !WorldHole(main.r.dfkf, (x, y));
+                    float bl = Stands(gx - 1, gy) ? _veilBand : 0f, br = Stands(gx + 1, gy) ? _veilBand : 0f;
+                    float bb = Stands(gx, gy - 1) ? _veilBand : 0f, bt = Stands(gx, gy + 1) ? _veilBand : 0f;
                     float cx0 = home.xMin + gx * W, cy0 = home.yMin + gy * H, cx1 = cx0 + W, cy1 = cy0 + H;
                     var centre = new Vector3((cx0 + cx1) / 2, (cy0 + cy1) / 2, 0f);
                     var PL = new List<Vector3>(); var CL = new List<Color>(); var I = new List<int>();

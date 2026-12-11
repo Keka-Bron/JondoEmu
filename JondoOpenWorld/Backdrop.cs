@@ -28,6 +28,7 @@ namespace JondoOpenWorld
         }
         private static readonly List<Backdrop> Backdrops = new List<Backdrop>();
         private static readonly Dictionary<long, float> FeatherSolids = new Dictionary<long, float>();
+        private static readonly Dictionary<long, (float l, float r, float lo, float hi)> BackdropReach = new Dictionary<long, (float, float, float, float)>();
         // One copy of each ground material, without the clip.
         private static readonly Dictionary<IntPtr, Material> FreeMaterial = new Dictionary<IntPtr, Material>();
         private static GameObject _backdropRoot;
@@ -72,32 +73,61 @@ namespace JondoOpenWorld
             float h = _featherBand / 2;
             // Each side: no map drawn there (the picture keeps its margin), a map drawn after this one (this picture
             // stays solid over the band) or before it (this one fades in over the band).
-            int Side(Func<Box, bool> touches)
+            long mapId = maps[i].r.dfkf;
+            // How far the picture runs past each side of its map. The pictures of an area are cut alike, so a
+            // neighbour whose picture was not seen yet is taken to reach as far as this one does on that side.
+            var reach = (l: ox0 - x0, r: x1 - ox1, lo: oy0 - y0, hi: y1 - oy1);
+            if (slot == 0) { if (BackdropReach.Count > 256) BackdropReach.Clear(); BackdropReach[mapId] = reach; }
+            // The neighbour's reach into this map across that side, when it is the one drawn over this picture.
+            // Past a side the picture is seen over a band as wide as the fade; "end" is where it has thinned out
+            // to nothing, counted outwards from the map's edge. Drawn over its neighbour (-1), it goes from nothing
+            // at the band's outer end to whole at its inner end; the band lies past the edge as far as the picture
+            // reaches, and the rest of it inside the picture's own map (a picture with next to no margin on that
+            // side - 13 points over the top of the Kwismas island's ice - ended in a line at nine tenths solid).
+            // Drawn under it (1), it stays whole as far as the neighbour's band runs into its side and thins out
+            // over the band after that, where the neighbour covers it.
+            (int kind, float end) Side(Func<Box, bool> touches, float mine, Func<(float l, float r, float lo, float hi), float> into)
             {
-                int found = 0;
-                for (int j = 0; j < rects.Count; j++)
+                int found = 0; float end = float.MaxValue;
+                float plain = Math.Min(h, Math.Max(0f, mine));
+                void See(Vector3 origin, bool full, long id)
                 {
-                    if (j == i || !touches(rects[j])) continue;
+                    if (found < 0) return;
                     // Fading in needs the earlier picture solid under the band: a map without a full base has none.
-                    found = DrawnBefore(maps[j].origin, maps[i].origin) && fullGround[j] ? -1 : Math.Max(found, 1);
-                    if (found < 0) break;
+                    if (DrawnBefore(origin, maps[i].origin)) { if (full) { found = -1; end = plain; } else if (found == 0) { found = 1; end = plain; } return; }
+                    float over = Mathf.Clamp(into(BackdropReach.TryGetValue(id, out var theirs) ? theirs : reach), 0f, h);
+                    // Too short to reach the part its neighbour covers whole: it thins out where it ends.
+                    found = 1; end = mine >= h - over ? 2 * h - over : plain;
                 }
-                return found;
+                for (int j = 0; j < rects.Count; j++)
+                    if (j != i && touches(rects[j])) See(maps[j].origin, fullGround[j], maps[j].r.dfkf);
+                // The map left a moment ago, drawn by its ghost until its copy is loaded, still stands there.
+                if (_phantom && touches(_phantomRect)) See(_phantomOrigin, _phantomFull, _phantomId);
+                return (found, end);
             }
             bool RowsMeet(Box o) => o.yMax > own.yMin + 1f && o.yMin < own.yMax - 1f;
             bool ColsMeet(Box o) => o.xMax > own.xMin + 1f && o.xMin < own.xMax - 1f;
-            int left_ = Side(o => RowsMeet(o) && Math.Abs(o.xMax - own.xMin) < 2f);
-            int right_ = Side(o => RowsMeet(o) && Math.Abs(o.xMin - own.xMax) < 2f);
-            int low_ = Side(o => ColsMeet(o) && Math.Abs(o.yMax - own.yMin) < 2f);
-            int high_ = Side(o => ColsMeet(o) && Math.Abs(o.yMin - own.yMax) < 2f);
+            var (left_, endL) = Side(o => RowsMeet(o) && Math.Abs(o.xMax - own.xMin) < 2f, reach.l, t => t.r);
+            var (right_, endR) = Side(o => RowsMeet(o) && Math.Abs(o.xMin - own.xMax) < 2f, reach.r, t => t.l);
+            var (low_, endLo) = Side(o => ColsMeet(o) && Math.Abs(o.yMax - own.yMin) < 2f, reach.lo, t => t.hi);
+            var (high_, endHi) = Side(o => ColsMeet(o) && Math.Abs(o.yMin - own.yMax) < 2f, reach.hi, t => t.lo);
             // A picture painted over the base (islands over a dimension's sky) keeps no margin into the void, where
             // its islands stood one map away from any other: it thins out past its own edge on every side.
-            if (slot > 0) { if (left_ == 0) left_ = 1; if (right_ == 0) right_ = 1; if (low_ == 0) low_ = 1; if (high_ == 0) high_ = 1; }
-            float ex0 = left_ == 0 ? x0 : Math.Max(x0, ox0 - h), ex1 = right_ == 0 ? x1 : Math.Min(x1, ox1 + h);
-            float ey0 = low_ == 0 ? y0 : Math.Max(y0, oy0 - h), ey1 = high_ == 0 ? y1 : Math.Min(y1, oy1 + h);
+            if (slot > 0)
+            {
+                if (left_ == 0) { left_ = 1; endL = h; }
+                if (right_ == 0) { right_ = 1; endR = h; }
+                if (low_ == 0) { low_ = 1; endLo = h; }
+                if (high_ == 0) { high_ = 1; endHi = h; }
+            }
+            float ex0 = left_ == 0 ? x0 : Math.Max(x0, ox0 - endL), ex1 = right_ == 0 ? x1 : Math.Min(x1, ox1 + endR);
+            float ey0 = low_ == 0 ? y0 : Math.Max(y0, oy0 - endLo), ey1 = high_ == 0 ? y1 : Math.Min(y1, oy1 + endHi);
             if (ex1 - ex0 < 1f || ey1 - ey0 < 1f) return false;
             long shape = 17;
-            foreach (float f in new[] { ex0, ey0, ex1, ey1, left_, right_, low_, high_, _featherBand })
+            // Counted from the map's own rectangle: a recentre moves the layer's mesh and the copy with it
+            // (ShiftBackdrops), and the copy still fits.
+            foreach (float f in new[] { ex0 - ox0, ey0 - oy0, ex1 - ox1, ey1 - oy1, left_, right_, low_, high_, _featherBand,
+                                        left_ == 0 ? 0f : endL, right_ == 0 ? 0f : endR, low_ == 0 ? 0f : endLo, high_ == 0 ? 0f : endHi })
                 shape = unchecked(shape * 31 + (long)Math.Round(f));
 
             // The fade, on every side with a drawn neighbour: 1 at its own edge, 0 at the band's outer side. Each
@@ -106,20 +136,22 @@ namespace JondoOpenWorld
             // copy kept solid under its neighbour's stopped.
             // With no map drawn past a side, the picture keeps its margin and thins out over its last band into
             // the void (filled with the current map's picture's mean colour, Voids.cs) instead of ending in a line.
-            float Ramp(float t, float edge, int side, bool lowSide, float end)
+            // "past" is where the fade ends, counted outwards from the map's edge (End above).
+            float Ramp(float t, float edge, int side, bool lowSide, float end, float past)
             {
-                float s = side != 0 ? (lowSide ? (t - (edge - h)) / h : ((edge + h) - t) / h)
+                float s = side != 0 ? (lowSide ? (t - (edge - past)) / h : ((edge + past) - t) / h)
                                     : (lowSide ? (t - end) / h : (end - t) / h);
                 return Mathf.Clamp01(s);
             }
             float AlphaAt(float x, float y) =>
-                Ramp(x, ox0, left_, true, ex0) * Ramp(x, ox1, right_, false, ex1) * Ramp(y, oy0, low_, true, ey0) * Ramp(y, oy1, high_, false, ey1);
+                Ramp(x, ox0, left_, true, ex0, endL) * Ramp(x, ox1, right_, false, ex1, endR) * Ramp(y, oy0, low_, true, ey0, endLo) * Ramp(y, oy1, high_, false, ey1, endHi);
             var xs = new SortedSet<float> { ex0, ex1 };
             var ys = new SortedSet<float> { ey0, ey1 };
-            foreach (float e in new[] { ox0 - h, ox0, ox0 + h, ox1 - h, ox1, ox1 + h, ex0 + h, ex1 - h }) if (e > ex0 && e < ex1) xs.Add(e);
-            foreach (float e in new[] { oy0 - h, oy0, oy0 + h, oy1 - h, oy1, oy1 + h, ey0 + h, ey1 - h }) if (e > ey0 && e < ey1) ys.Add(e);
+            foreach (float e in new[] { ox0 - h, ox0, ox0 + h, ox1 - h, ox1, ox1 + h, ex0 + h, ex1 - h,
+                                        ox0 - endL, ox0 - endL + h, ox1 + endR, ox1 + endR - h }) if (e > ex0 && e < ex1) xs.Add(e);
+            foreach (float e in new[] { oy0 - h, oy0, oy0 + h, oy1 - h, oy1, oy1 + h, ey0 + h, ey1 - h,
+                                        oy0 - endLo, oy0 - endLo + h, oy1 + endHi, oy1 + endHi - h }) if (e > ey0 && e < ey1) ys.Add(e);
 
-            long mapId = maps[i].r.dfkf;
             if (maps[i].centre)
             {
                 var lr = l.Mf.GetComponent<MeshRenderer>();
@@ -179,7 +211,9 @@ namespace JondoOpenWorld
                 copy = new Backdrop { Go = go, GoT = go.transform, Rend = rend, Mesh = mesh, MeshPtr = l.Mesh.Pointer, Piece = piece };
                 Backdrops.Add(copy);
                 BackdropsMade++;
+                if (_trace) TraceMain($"backdrop of {mapId} made (piece {piece})");
             }
+            else if (_trace) TraceMain($"backdrop of {mapId} drawn anew (sides {left_},{right_},{low_},{high_})");
             copy.Layer = layer; copy.LayerT = layer.transform; copy.LayerGo = layer.gameObject;
             copy.Map = mapId; copy.Shape = shape; copy.Stamp = _cullStamp; copy.Slot = slot;
             copy.GoT.position = at;
@@ -204,11 +238,15 @@ namespace JondoOpenWorld
             {
                 var b = Backdrops[k];
                 if (b.Stamp == _cullStamp && Alive(b.Go)) continue;
+                if (_trace) TraceMain($"backdrop of {b.Map} goes: no layer asked for it in this pass");
                 if (Alive(b.Go)) UnityEngine.Object.Destroy(b.Go);
                 if (Alive(b.Mesh)) UnityEngine.Object.Destroy(b.Mesh);
                 Backdrops.RemoveAt(k);
             }
-            var order = maps.OrderByDescending(m => Mathf.RoundToInt(m.origin.y)).ThenBy(m => m.origin.x).Select(m => m.r.dfkf).ToList();
+            // The ghost's picture keeps the place it had in the order: the maps after it do not move up into it.
+            var places = maps.Select(m => (m.origin, id: m.r.dfkf)).ToList();
+            if (_phantom) places.Add((_phantomOrigin, _phantomId));
+            var order = places.OrderByDescending(m => Mathf.RoundToInt(m.origin.y)).ThenBy(m => m.origin.x).Select(m => m.id).ToList();
             foreach (var b in Backdrops)
             {
                 int rank = order.IndexOf(b.Map);
@@ -223,13 +261,86 @@ namespace JondoOpenWorld
             {
                 var b = Backdrops[k];
                 if (!Alive(b.Go)) { Backdrops.RemoveAt(k); continue; }
-                if (!Alive(b.Layer)) { UnityEngine.Object.Destroy(b.Go); if (Alive(b.Mesh)) UnityEngine.Object.Destroy(b.Mesh); Backdrops.RemoveAt(k); continue; }
+                if (!Alive(b.Layer))
+                {
+                    if (_trace) TraceMain($"backdrop of {b.Map} goes with its layer");
+                    UnityEngine.Object.Destroy(b.Go); if (Alive(b.Mesh)) UnityEngine.Object.Destroy(b.Mesh); Backdrops.RemoveAt(k); continue;
+                }
                 bool on = EnabledOf(b.Layer) && ActiveInHierarchyOf(b.LayerGo);
-                if (ActiveSelfOf(b.Go) != on) b.Go.SetActive(on);
+                if (ActiveSelfOf(b.Go) != on) { b.Go.SetActive(on); if (_trace) TraceMain($"backdrop of {b.Map} {(on ? "shown" : "hidden")} with its layer"); }
                 if (!on) continue;
                 var lp = PositionOf(b.LayerT); var gp = PositionOf(b.GoT);
                 if (gp.x != lp.x || gp.y != lp.y || gp.z != lp.z) b.GoT.position = lp;
             }
+        }
+
+        /// <summary>A layer's mesh was moved (a recentre shifts every neighbour's vertices by one map): its backdrop
+        /// goes with it. Left behind, every picture lay one map away until its layer was ruled again, up to seven
+        /// frames later: on maps whose ground is that picture (the ice of the Kwismas island, a dimension's sky)
+        /// each map change showed the wrong picture, then none, then the right one.</summary>
+        private static void ShiftBackdrops(Mesh mesh, Vector3 delta)
+        {
+            foreach (var b in Backdrops)
+            {
+                if (b.MeshPtr != mesh.Pointer || !Alive(b.Mesh)) continue;
+                var v = Managed(b.Mesh.vertices);
+                Add(v, delta);
+                b.Mesh.vertices = v;
+                try { var bd = b.Mesh.bounds; bd.center += delta; b.Mesh.bounds = bd; } catch { }
+                BackdropsShifted++;
+            }
+        }
+        public static int BackdropsShifted;
+
+        // A map whose ground is not drawn for a moment still counts as it did: the current map between the
+        // client's reset and its new ground, the map just left while only its ghost draws it. Without it the
+        // pictures round it were drawn anew twice at each map change, with other margins.
+        private static readonly Dictionary<long, bool> FullGroundOf = new Dictionary<long, bool>();
+        private static bool _phantom, _phantomFull;
+        private static Box _phantomRect;
+        private static Vector3 _phantomOrigin;
+        private static long _phantomId;
+
+        private static void BackdropStandIns(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<LayerPieces> layers, bool[] fullGround)
+        {
+            _phantom = false;
+            var hasGround = new bool[maps.Count];
+            foreach (var l in layers) if (l.Background) hasGround[l.Map] = true;
+            if (FullGroundOf.Count > 512) FullGroundOf.Clear();
+            for (int j = 0; j < maps.Count; j++) if (hasGround[j]) FullGroundOf[maps[j].r.dfkf] = fullGround[j];
+            bool ghost = _ghost != null && _ghostId != 0;
+            bool ghostFull = ghost && FullGroundOf.TryGetValue(_ghostId, out bool gf) && gf;
+            bool ghostSeen = false;
+            for (int j = 0; j < maps.Count; j++)
+            {
+                bool atGhost = ghost && Math.Abs(maps[j].origin.x - _ghostOffset.x) < 2f && Math.Abs(maps[j].origin.y - _ghostOffset.y) < 2f;
+                if (atGhost) ghostSeen = true;
+                if (fullGround[j] || hasGround[j]) continue;
+                if (atGhost ? ghostFull : j == 0 && FullGroundOf.TryGetValue(_centerId, out bool was) && was) fullGround[j] = true;
+            }
+            if (ghost && !ghostSeen)
+            {
+                _phantom = true; _phantomFull = ghostFull; _phantomId = _ghostId; _phantomOrigin = _ghostOffset;
+                _phantomRect = OwnRect(_ghostOffset);
+            }
+        }
+
+        /// <summary>Console "backdrops": every feathered copy, where it lies and how it draws.</summary>
+        internal static void BackdropList(System.Text.StringBuilder sb)
+        {
+            foreach (var b in Backdrops.OrderBy(x => Alive(x.Rend) ? x.Rend.sortingOrder : 0))
+            {
+                if (!Alive(b.Go) || !Alive(b.Rend)) { sb.AppendLine($"  map {b.Map} piece {b.Piece}: gone"); continue; }
+                var m = b.Rend.sharedMaterial;
+                var bounds = b.Rend.bounds;
+                float lo = 1f, hi = 0f;
+                try { foreach (var c in b.Mesh.colors) { lo = Math.Min(lo, c.a); hi = Math.Max(hi, c.a); } } catch { }
+                sb.AppendLine($"  map {b.Map} piece {b.Piece} slot {b.Slot} order {b.Rend.sortingOrder} on {b.Rend.enabled && ActiveInHierarchyOf(b.Go)} " +
+                              $"layer on {Alive(b.Layer) && EnabledOf(b.Layer) && ActiveInHierarchyOf(b.LayerGo)} x {bounds.min.x:0}..{bounds.max.x:0} y {bounds.min.y:0}..{bounds.max.y:0} " +
+                              $"alpha {lo:0.00}..{hi:0.00} queue {(m != null ? m.renderQueue : -1)} comp {(m != null && m.HasProperty("_StencilComp") ? m.GetFloat("_StencilComp") : -1f)} " +
+                              $"shader {(m != null ? m.shader.name : "none")}");
+            }
+            sb.AppendLine($"{Backdrops.Count} backdrops, {BackdropsMade} made, {BackdropsShifted} moved with their layers{(_phantom ? $", the ghost of {_phantomId} counted as a map" : "")}");
         }
 
         private static void ClearBackdrops()

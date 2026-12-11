@@ -60,12 +60,13 @@ namespace JondoOpenWorld
                 if (d2 > 50f * 50f) SlideLastJump = $"t{_frame} jump {Math.Sqrt(d2):0} from {_slidePrev.x:0},{_slidePrev.y:0} to {now.x:0},{now.y:0}, {_frame - _recentredFrame} frames after the recentre";
                 float least = _frame - _standLastHeld <= 2 ? 6f : 50f;   // after a stand-in any gap is the client's
                 // After a stand-in the server may put the character a few cells from where the stand-in walked (the
-                // cell across the border was not walkable): it slides there too, at no more than the walk's pace.
-                float most = _frame - _standLastHeld <= 2 ? 300f : 140f;
+                // cell across the border was not walkable; four cells past the corals of a Sufokian beach): it slides
+                // there too, in half a second at most. Popped there, the camera lurched 46 pixels in one frame.
+                float most = _frame - _standLastHeld <= 2 ? 520f : 140f;
                 if (d2 > least * least && d2 < most * most)
                 {
                     _slideT = pl; _slideOffset = jump; _slideBase = cur; _slideStart = Time.unscaledTime; Slides++;
-                    _slideLength = Math.Max(_slideSeconds, (float)Math.Sqrt(d2) / 600f);
+                    _slideLength = Math.Min(0.6f, Math.Max(_slideSeconds, (float)Math.Sqrt(d2) / 600f));
                     var at = cur + new Vector3(jump.x, jump.y, 0f);
                     pl.position = at; _slideWritten = at; _slidePrev = jump + now;
                     if (_trace) TraceMain($"arrival slide of {System.Math.Sqrt(d2):0} units");
@@ -88,62 +89,138 @@ namespace JondoOpenWorld
     /// <summary>
     /// Between the map change and the server's actor list the client has no character object (about a third of a
     /// second; the fade hid it): the character blinked out at every border. At the request (jqk) the character stands
-    /// on the border cell: a copy of its current mesh and materials stands in for it while it is missing, and goes
-    /// once the client has made it again (which then slides from there, see SlideTick).
+    /// on the border cell: a copy of it as it is drawn then stands in for it while it is missing, and goes once the
+    /// client has made it again whole (which then slides from there, see SlideTick).
+    /// The copy takes every part of the character: a mounted character is its mount with the rider as a child
+    /// object, each with its own mesh, and a copy of the root alone showed half of it. The copy draws with pictures
+    /// of its own: the client frees the character's when it drops it, and the copy went blank at the reset.
     /// </summary>
     public partial class OpenWorldMod
     {
         internal static bool _standIn = true;
         internal static bool _standInEarly = true;        // shown at the request, the character hidden at once
+        internal static bool _standOwnTextures = true;    // the copy draws with pictures of its own
+        internal static bool _standWaitsWhole = true;     // the copy stays until the new character has all its parts
         internal static float _standGlideSeconds = 0f;     // the one cell's walk lasts at least this long (0: the walk's pace)
         private static Vector2 _walkVel, _standVel;
         private static int _walkVelFrame = -1000;
         private static float _standGlideLeft, _standSince;
         private static float _standMissing = 0.22f;        // how long the client leaves the character out, averaged
-        private static Renderer _standHidden;
         private static GameObject _standGo;
-        private static Mesh _standMesh;
-        private static Material[] _standMats;
-        private static int _standFor = -1000;
+        private static IntPtr _standOld;                   // the character the copy was taken from
+        private static readonly System.Collections.Generic.List<UnityEngine.Object> StandOwned = new System.Collections.Generic.List<UnityEngine.Object>();
+        private static readonly System.Collections.Generic.List<Renderer> StandHid = new System.Collections.Generic.List<Renderer>();
+        private static int _standFor = -1000, _standParts, _standVerts, _standNewAt = -1;
         private static bool _standShown;
-        public static int StandIns, StandInsShown;
+        public static int StandIns, StandInsShown, StandInsWaited, StandInsGivenUp;
         public static string StandInNote = "-";
+
+        /// <summary>A picture of the copy's own: the client's is freed with the character.</summary>
+        private static Texture StandTexture(Texture t, System.Collections.Generic.Dictionary<IntPtr, Texture> made)
+        {
+            if (made.TryGetValue(t.Pointer, out var copy)) return copy;
+            copy = null;
+            try
+            {
+                var t2 = t.TryCast<Texture2D>();
+                if (t2 != null)
+                {
+                    var c = new Texture2D(t2.width, t2.height, t2.graphicsFormat, t2.mipmapCount,
+                                          t2.mipmapCount > 1 ? UnityEngine.Experimental.Rendering.TextureCreationFlags.MipChain : UnityEngine.Experimental.Rendering.TextureCreationFlags.None)
+                    { name = "openworld_standin_" + t2.name, filterMode = t2.filterMode, wrapMode = t2.wrapMode, anisoLevel = t2.anisoLevel };
+                    Graphics.CopyTexture(t2, c);
+                    copy = c;
+                    StandOwned.Add(c);
+                }
+            }
+            catch (Exception ex) { StandInNote = "texture: " + ex.Message; }
+            return made[t.Pointer] = copy;
+        }
+
+        /// <summary>The parts of a character that are drawn now, and how many vertices they hold.</summary>
+        private static (int parts, int verts) DrawnParts(Transform pl)
+        {
+            int parts = 0, verts = 0;
+            foreach (var mr in pl.GetComponentsInChildren<MeshRenderer>(false))
+            {
+                if (mr == null || !mr.enabled) continue;
+                var mf = mr.GetComponent<MeshFilter>();
+                var sm = mf != null ? mf.sharedMesh : null;
+                if (sm == null) continue;
+                int v = sm.vertexCount;
+                if (v == 0) continue;
+                parts++; verts += v;
+            }
+            return (parts, verts);
+        }
 
         /// <summary>At the map change request: the character as it stands now, hidden until it is missing.</summary>
         private static void StandInSnapshot(Vector3 toward)
         {
             StandInClear();
             if (!_standIn || _mode == 0) return;
+            long t0 = Clock();
             try
             {
                 var pl = Player();
                 if (!Alive(pl)) { StandInNote = "no character"; return; }
-                var mf = pl.GetComponent<MeshFilter>();
-                var mr = pl.GetComponent<MeshRenderer>();
-                if (mf == null || mr == null || mf.sharedMesh == null) { StandInNote = "no mesh"; return; }
-                _standMesh = UnityEngine.Object.Instantiate(mf.sharedMesh);
-                var src = (Material[])mr.sharedMaterials;
-                _standMats = new Material[src.Length];
-                for (int i = 0; i < src.Length; i++)
-                    if (src[i] != null) { _standMats[i] = new Material(src[i]); _standMats[i].renderQueue = src[i].renderQueue; }
                 _standGo = new GameObject("OpenWorld stand-in") { layer = pl.gameObject.layer };
-                var t = _standGo.transform;
-                t.position = pl.position; t.rotation = pl.rotation; t.localScale = pl.lossyScale;
-                _standGo.AddComponent<MeshFilter>().sharedMesh = _standMesh;
-                var rend = _standGo.AddComponent<MeshRenderer>();
-                rend.sharedMaterials = _standMats;
-                rend.sortingLayerID = mr.sortingLayerID;
-                rend.sortingOrder = mr.sortingOrder;
-                rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
-                // The client's sprite shader takes the frame's place in its atlas (turned or not) from the renderer's
-                // property block: without it the copy was drawn lying on its side.
-                if (mr.HasPropertyBlock())
+                var rootT = _standGo.transform;
+                rootT.position = pl.position;
+                var textures = new System.Collections.Generic.Dictionary<IntPtr, Texture>();
+                var olds = new System.Collections.Generic.List<Renderer>();
+                int parts = 0, verts = 0, pictures = 0;
+                foreach (var mr in pl.GetComponentsInChildren<MeshRenderer>(false))
                 {
-                    var block = new MaterialPropertyBlock();
-                    mr.GetPropertyBlock(block);
-                    rend.SetPropertyBlock(block);
+                    if (mr == null || !mr.enabled || mr.forceRenderingOff) continue;
+                    var mf = mr.GetComponent<MeshFilter>();
+                    var sm = mf != null ? mf.sharedMesh : null;
+                    if (sm == null || sm.vertexCount == 0) continue;
+                    var mesh = UnityEngine.Object.Instantiate(sm);
+                    StandOwned.Add(mesh);
+                    var src = (Material[])mr.sharedMaterials;
+                    var mats = new Material[src.Length];
+                    for (int i = 0; i < src.Length; i++)
+                    {
+                        if (src[i] == null) continue;
+                        var m = new Material(src[i]);
+                        m.renderQueue = src[i].renderQueue;
+                        StandOwned.Add(m);
+                        if (_standOwnTextures)
+                            foreach (int prop in src[i].GetTexturePropertyNameIDs())
+                            {
+                                var tex = src[i].GetTexture(prop);
+                                if (tex == null) continue;
+                                var own = StandTexture(tex, textures);
+                                if (own != null) m.SetTexture(prop, own);
+                            }
+                        mats[i] = m;
+                    }
+                    var go = new GameObject("part") { layer = mr.gameObject.layer };
+                    var t = go.transform; var st = mr.transform;
+                    t.SetParent(rootT, false);
+                    t.position = st.position; t.rotation = st.rotation; t.localScale = st.lossyScale;
+                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var rend = go.AddComponent<MeshRenderer>();
+                    rend.sharedMaterials = mats;
+                    rend.sortingLayerID = mr.sortingLayerID;
+                    rend.sortingOrder = mr.sortingOrder;
+                    rend.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+                    // The client's sprite shader takes the frame's place in its atlas (turned or not) from the renderer's
+                    // property block: without it the copy was drawn lying on its side.
+                    if (mr.HasPropertyBlock())
+                    {
+                        var block = new MaterialPropertyBlock();
+                        mr.GetPropertyBlock(block);
+                        rend.SetPropertyBlock(block);
+                    }
+                    olds.Add(mr);
+                    parts++; verts += sm.vertexCount;
                 }
+                foreach (var own in textures.Values) if (own != null) pictures++;
+                if (parts == 0) { StandInNote = "nothing drawn"; StandInClear(); return; }
                 _standGo.SetActive(false);
+                _standOld = pl.Pointer; _standParts = parts; _standVerts = verts; _standNewAt = -1;
                 _standFor = _frame; _standSince = Time.unscaledTime; _standShown = false; StandIns++;
                 // The server puts the character one cell into the next map: the stand-in walks there, toward that
                 // map, at the walk's pace of the last frames (the client stops it on the border cell at the request).
@@ -168,15 +245,16 @@ namespace JondoOpenWorld
                 if (_standInEarly)
                 {
                     _standGo.SetActive(true); _standShown = true; StandInsShown++;
-                    mr.enabled = false; _standHidden = mr;
+                    foreach (var old in olds) { old.forceRenderingOff = true; StandHid.Add(old); }
                     if (_trace) TraceMain($"character stand-in shown at the request, walking on at {_standVel.x:0},{_standVel.y:0}");
                 }
-                StandInNote = $"made t{_frame}: {src.Length} materials, queue {(src.Length > 0 && src[0] != null ? src[0].renderQueue : -1)}, order {mr.sortingOrder}";
+                StandInNote = $"made t{_frame}: {parts} parts, {verts} vertices, {pictures} pictures of its own, {MsSince(t0):0.0} ms";
+                if (_trace) TraceMain("character stand-in " + StandInNote);
             }
             catch (Exception ex) { StandInNote = "failed: " + ex.Message; StandInClear(); }
+            Spend("standin.take", t0);
         }
 
-        /// <summary>Every frame: shown while the character is missing, gone once it is back (or after four seconds).</summary>
         /// <summary>Where the stand-in stands while it holds the character's place (the camera follows it).</summary>
         private static bool StandInPlace(out Vector2 at)
         {
@@ -195,6 +273,7 @@ namespace JondoOpenWorld
             return _standHolding;
         }
 
+        /// <summary>Every frame: shown while the character is missing, gone once it is back (or after four seconds).</summary>
         private static bool StandInHolds(Transform pl)
         {
             if (_standGo == null) return false;
@@ -204,12 +283,33 @@ namespace JondoOpenWorld
             if (!here && !_standShown) { _standGo.SetActive(true); _standShown = true; StandInsShown++; if (_trace) TraceMain("character stand-in shown"); }
             if (!_standShown) return false;
             // The old character, hidden at the request, until the client drops it; any other is the new one.
-            bool old = here && _standHidden != null && Alive(_standHidden) && pl.GetComponent<MeshRenderer>() is { } own && own.Pointer == _standHidden.Pointer;
+            bool old = here && pl.Pointer == _standOld;
             if (here && !old)
             {
-                float gone = Time.unscaledTime - _standSince;
-                if (gone > 0.05f && gone < 0.6f) _standMissing = Mathf.Lerp(_standMissing, gone, 0.3f);
-                StandInClear(); return false;
+                // The client builds the new character over some frames (the mount, then the rider and what it
+                // wears): the copy stays, and the new one out of sight, until it has all the parts the old one had.
+                var (parts, verts) = DrawnParts(pl);
+                if (_standNewAt < 0)
+                {
+                    _standNewAt = _frame;
+                    if (_trace) TraceMain($"the new character is there with {parts} parts, {verts} vertices (the old one had {_standParts}, {_standVerts})");
+                }
+                bool whole = parts >= _standParts && verts * 10 >= _standVerts * 6;
+                bool tooLong = _frame - _standNewAt > 90;
+                if (_standWaitsWhole && !whole && !tooLong)
+                {
+                    if (_frame == _standNewAt) StandInsWaited++;
+                    foreach (var mr in pl.GetComponentsInChildren<MeshRenderer>(true))
+                        if (mr != null && !mr.forceRenderingOff) { mr.forceRenderingOff = true; StandHid.Add(mr); }
+                }
+                else
+                {
+                    if (tooLong && !whole) StandInsGivenUp++;
+                    float gone = Time.unscaledTime - _standSince;
+                    if (gone > 0.05f && gone < 0.6f) _standMissing = Mathf.Lerp(_standMissing, gone, 0.3f);
+                    if (_trace) TraceMain($"character stand-in goes, {_frame - _standFor} frames after the request, {_frame - _standNewAt} after the new character came ({parts} parts, {verts} vertices)");
+                    StandInClear(); return false;
+                }
             }
             if (_standGlideLeft > 0f)
             {
@@ -231,10 +331,11 @@ namespace JondoOpenWorld
         private static void StandInClear()
         {
             if (_standGo != null) UnityEngine.Object.Destroy(_standGo);
-            if (_standMesh != null) UnityEngine.Object.Destroy(_standMesh);
-            if (_standMats != null) foreach (var m in _standMats) if (m != null) UnityEngine.Object.Destroy(m);
-            if (_standHidden != null) { try { if (Alive(_standHidden)) _standHidden.enabled = true; } catch { } _standHidden = null; }
-            _standGo = null; _standMesh = null; _standMats = null; _standShown = false;
+            foreach (var o in StandOwned) if (o != null) UnityEngine.Object.Destroy(o);
+            StandOwned.Clear();
+            foreach (var r in StandHid) { try { if (Alive(r)) r.forceRenderingOff = false; } catch { } }
+            StandHid.Clear();
+            _standGo = null; _standShown = false; _standOld = IntPtr.Zero; _standNewAt = -1;
         }
     }
 }

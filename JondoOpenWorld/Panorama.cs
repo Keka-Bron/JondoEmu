@@ -230,7 +230,15 @@ namespace JondoOpenWorld
             if (cam == null) return;
             var w = cam.ScreenToWorldPoint(new Vector3(_probeScreen.Value.x, _probeScreen.Value.y, 0));
             var sb = new System.Text.StringBuilder();
-            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "60" }, sb);
+            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "40" }, sb);
+            // Where every drawn map stands, and whether it has its place.
+            foreach (var (pid, pr) in ByMap)
+            {
+                if (pr == null) { sb.AppendLine($"  {pid}: no renderer"); continue; }
+                var root = pr.dfkh;
+                Wanted.TryGetValue(pid, out var woff);
+                sb.AppendLine($"  {pid}: placed {Placed.Contains(pr.Pointer)} wanted at {woff.x:0},{woff.y:0} root {(root == null ? "none" : root.name + " at " + root.transform.position.x.ToString("0") + "," + root.transform.position.y.ToString("0") + (root.activeSelf ? "" : " (off)"))}");
+            }
             MelonLogger.Msg($"[OpenWorld] probe t{_frame} at ({w.x:0},{w.y:0}) centre {_centerId} ghost {(_ghost != null)}:" + Environment.NewLine + sb);
             if (_probeFrames.Length > 1 && _frame == _probeFrames[_probeFrames.Length - 1]) _probeScreen = null;
         }
@@ -341,7 +349,7 @@ namespace JondoOpenWorld
                 AlphaTick();
                 Spend("alpha", t9);
                 CullIfChanged(main);
-                if (_sceneryPending) { long ts = Clock(); Scenery(main); Spend("scenery.later", ts); }
+                if (_sceneryPending) { long ts = Clock(); Scenery(main); OverlayOrders(); Spend("scenery.later", ts); }
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
                 // The new map's particles come a few frames after its load: its far clouds drew over the ground
@@ -395,6 +403,8 @@ namespace JondoOpenWorld
         private static void PlaceNow(MapRenderer main, long mapId, MapRenderer r)
         {
             long t2 = Clock();
+            SplitByCell(mapId, r);
+            Spend("place.split", t2); t2 = Clock();
             Place(r, Wanted[mapId]);
             Placed.Add(r.Pointer);
             _ringVersion++;

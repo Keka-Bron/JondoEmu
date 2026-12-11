@@ -182,7 +182,7 @@ namespace JondoOpenWorld
                     if (c == null || !c.name.StartsWith("Merged")) continue;
                     var rend = c.GetComponent<Renderer>();
                     if (rend == null) continue;
-                    foreach (var m in rend.sharedMaterials)
+                    foreach (var m in WholeMaterials(rend))      // with the slots the gate holds
                     {
                         if (m == null) continue;
                         foreach (int prop in m.GetTexturePropertyNameIDs()) { var tx = m.GetTexture(prop); if (tx != null) MergedInUse.Add(tx.Pointer); }
@@ -247,9 +247,13 @@ namespace JondoOpenWorld
                 if (g == null) continue;
                 foreach (var mf in g.GetComponentsInChildren<MeshFilter>(true))
                     if (mf.sharedMesh != null) Shielded.Add(mf.sharedMesh.Pointer);
-                // The textures the client made for the map (its merged layers) go the same way as its meshes.
+                // The textures the client made for the map (its merged layers, the atlas of its sortable layer) go
+                // the same way as its meshes. The slots the gate holds count too (Gate.cs: a submesh off the screen
+                // has its material taken away): a map reached by a teleport while it stood out of view had every
+                // slot of its atlas taken, the atlas was not held back, and the client destroyed it when the player
+                // walked off; the map's houses turned into scraps of other pictures until it was loaded again.
                 foreach (var rend in g.GetComponentsInChildren<MeshRenderer>(true))
-                    foreach (var m in rend.sharedMaterials)
+                    foreach (var m in WholeMaterials(rend))
                     {
                         if (m == null) continue;
                         Shielded.Add(m.Pointer);
@@ -386,7 +390,7 @@ namespace JondoOpenWorld
                     { copy.SetFloat("_StencilRef", GhostStencilRef); copy.SetFloat("_StencilComp", CompEqual); ghostClipped++; }
                 }
             }
-            _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0;
+            _ghost = root; _ghostId = id; _ghostFrame = _frame; _ghostLeft = false; _ghostSeenAt = 0; _ghostOffset = Vector3.zero;
             GhostsMade++;
             Spend("ghost", t0);
             GhostNote = $"ghost of {id} at t{_frame}: copies made beforehand out of date: {GhostStaleQueues - staleQ} queues, {GhostStaleTextures - staleT} textures";
@@ -447,11 +451,13 @@ namespace JondoOpenWorld
                         }
                     }
                     catch (Exception ex) { LastShadowError = "ghost refresh: " + ex.Message; }
+                    GhostWind(m, done);
                 }
                 return done;
             }
             if (now) GhostFresh.Add(m.Pointer);
             var free = new Material(m);
+            GhostWind(m, free);
             if (StencilTouched.ContainsKey(m.Pointer)) free.SetFloat("_StencilComp", CompAlways);
             foreach (int prop in m.GetTexturePropertyNameIDs())
             {
@@ -463,6 +469,38 @@ namespace JondoOpenWorld
             GhostOwn.Add(free);
             GhostMatsOrig[m.Pointer] = m;
             return GhostMats[m.Pointer] = free;
+        }
+
+        // The wind turns each tree about points the client sets on the material as lists, from code: a copy of the
+        // material comes without them, and the shader then reads whatever list the piece drawn before it left (the
+        // trees of the map walked off were gone or flung elsewhere for as long as the ghost stood, after every
+        // teleport). The lists are copied by hand, and moved with the ghost when the world recentres.
+        private static readonly string[] GhostLists = { "_WSBendCenters", "_WSBendStarts", "_BendAxes" };
+        private static int[] _ghostListIds;
+        private static Vector3 _ghostOffset;
+        public static int GhostWindCopied;
+        private static readonly Dictionary<IntPtr, Material> GhostMoving = new Dictionary<IntPtr, Material>();   // the copies with points in the world
+        private static void GhostWind(Material from, Material to)
+        {
+            bool moves = false;
+            try
+            {
+                _ghostListIds ??= GhostLists.Select(n => Shader.PropertyToID(n)).ToArray();
+                PivotOriginal.Remove(to.Pointer); BendOriginal.Remove(to.Pointer);      // what it held before is another piece's
+                for (int i = 0; i < GhostLists.Length; i++)
+                {
+                    var list = from.GetVectorArray(GhostLists[i]);
+                    if (list == null || list.Length == 0) { if (i == 0) break; continue; }
+                    to.SetVectorArray(_ghostListIds[i], list);
+                    if (i == 0) { GhostWindCopied++; moves = true; }
+                }
+                // What turns or swells about a point of its own (a mill's sails) moves with the ghost as well.
+                if (!moves)
+                    foreach (var prop in _pivotProps)
+                        if (from.HasProperty(prop) && from.GetVector(prop) != Vector4.zero) { moves = true; break; }
+            }
+            catch (Exception ex) { LastShadowError = "ghost wind: " + ex.Message; }
+            if (moves) GhostMoving[to.Pointer] = to; else GhostMoving.Remove(to.Pointer);
         }
 
         /// <summary>The ghost's own copy of one of the map's textures (made once), or null when it cannot be copied.</summary>
@@ -487,10 +525,45 @@ namespace JondoOpenWorld
             return GhostTextures[t.Pointer] = copy;
         }
 
+        /// <summary>Console "ghostcheck": how the copies made for a ghost differ from the materials they stand for.</summary>
+        internal static void GhostCheck(System.Text.StringBuilder sb)
+        {
+            int n = 0, bendOrig = 0, bendLost = 0, bendOff = 0, pivotOff = 0, queueOff = 0, keywordOff = 0, listed = 0;
+            foreach (var (ptr, orig) in GhostMatsOrig)
+            {
+                if (orig == null || !GhostMats.TryGetValue(ptr, out var copy) || copy == null) continue;
+                n++;
+                try
+                {
+                    if (copy.renderQueue != orig.renderQueue) queueOff++;
+                    if (string.Join(",", orig.shaderKeywords) != string.Join(",", copy.shaderKeywords)) keywordOff++;
+                    foreach (var prop in _pivotProps)
+                        if (orig.HasProperty(prop) && orig.GetVector(prop) != copy.GetVector(prop)) { pivotOff++; break; }
+                    foreach (var prop in BendPoints.Concat(new[] { "_BendAxes" }))
+                    {
+                        Vector4[] a = null, b = null;
+                        try { a = orig.GetVectorArray(prop); } catch { }
+                        try { b = copy.GetVectorArray(prop); } catch { }
+                        if (a == null || a.Length == 0) continue;
+                        bendOrig++;
+                        if (b == null || b.Length != a.Length) { bendLost++; if (listed++ < 6) sb.AppendLine($"  {orig.name} {prop}: {a.Length} in the map's, {(b == null ? "none" : b.Length.ToString())} in the copy"); }
+                        else if (!a.SequenceEqual(b)) { bendOff++; if (listed++ < 6) sb.AppendLine($"  {orig.name} {prop}[0]: {a[0]} in the map's, {b[0]} in the copy"); }
+                    }
+                }
+                catch (Exception ex) { sb.AppendLine("  " + ex.Message); }
+            }
+            sb.AppendLine($"ghost copies {n} (for {_cacheFor}; wind lists copied {GhostWindCopied} times): queue differs {queueOff}, keywords {keywordOff}, pivots {pivotOff}; wind arrays {bendOrig}, missing in the copy {bendLost}, other values {bendOff}");
+        }
+
         private static void FreeGhostCache()
         {
-            foreach (var m in GhostOwn) if (m != null) UnityEngine.Object.Destroy(m);
-            GhostOwn.Clear(); GhostMats.Clear(); GhostMatsOrig.Clear(); GhostFresh.Clear();
+            foreach (var m in GhostOwn)
+            {
+                if (ReferenceEquals(m, null)) continue;
+                PivotOriginal.Remove(m.Pointer); BendOriginal.Remove(m.Pointer);
+                if (m != null) UnityEngine.Object.Destroy(m);
+            }
+            GhostOwn.Clear(); GhostMats.Clear(); GhostMoving.Clear(); GhostMatsOrig.Clear(); GhostFresh.Clear();
             foreach (var t in GhostTextures.Values) if (t != null) UnityEngine.Object.Destroy(t);
             GhostTextures.Clear();
             _cacheFor = 0; _preQueue = null;
@@ -549,6 +622,8 @@ namespace JondoOpenWorld
             }
             GhostAssets.Clear();
             _ghostId = 0;
+            // Its square no longer counts as a drawn map (Backdrop.cs): the layers round it are ruled again.
+            if (_phantom) { _phantom = false; _culledSignature = int.MinValue; }
         }
 
         /// <summary>The ghost goes once the map's copy has been drawn for a few frames, if the player comes back
@@ -570,6 +645,12 @@ namespace JondoOpenWorld
             if (_ghost == null) return;
             var t = _ghost.transform;
             t.position = PositionOf(t) - shift;
+            // Its trees turn about points in the world: they go with it.
+            _ghostOffset -= shift;
+            var add = new Vector4(_ghostOffset.x, _ghostOffset.y, 0, 0);
+            foreach (var copy in GhostMoving.Values)
+                if (copy != null)
+                    try { PivotsOf(copy, add); } catch { }
         }
         private static long _ownShadowFor;
 
@@ -678,6 +759,7 @@ namespace JondoOpenWorld
             Wanted[id] = default(Vector3);
             Placed.Add(r.Pointer);
             ShadowsShown++;
+            _orderFirst = id; _orderFirstUntil = _frame + 40;
             if (_trace) TraceMain($"shadow of {id} shown: {RootState(r)}");
             return true;
         }
@@ -742,7 +824,7 @@ namespace JondoOpenWorld
                 if (_shadowCentreCut)
                 {
                     if (_prepareCutLater) _clientHeavyFrame = _frame;
-                    else { var m = Main(); if (m != null) CullIfChanged(m); }
+                    else { var m = Main(); if (m != null) { _cullUrgentFrame = _frame; CullIfChanged(m); } }
                 }
                 ts = Clock();
                 if (_adoptObjects) AdoptObjects(old, ByMap[old]);
@@ -788,6 +870,7 @@ namespace JondoOpenWorld
                     }
                 }
             }
+            NoteElementsLeft(adopted);
             NoteAdopted(old, adopted);
         }
 

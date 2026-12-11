@@ -15,10 +15,13 @@ namespace JondoOpenWorld
     /// </summary>
     /// <remarks>
     /// So the mod orders each neighbour the same way, with what stands on it: the neighbour's actors (the aliases
-    /// of Actors.cs), its animated elements and interactives, and the pieces of its sortable mesh. A piece's cell
-    /// is not in reach, so it is read from where the piece touches the ground: the bottom of its box (checked
-    /// against the client's own order on the current map with "depthcheck"). The map's sorting order (Scenery)
-    /// keeps the maps apart, so the queues of one map never meet another's.
+    /// of Actors.cs), its animated elements and interactives, and the pieces of its sortable mesh. The cell of
+    /// every piece, and its place among the things of that cell, is in the map's own data (CellsOf), with those of
+    /// its interactive and animated things: a neighbour is ordered with the very numbers the client would use, so a
+    /// map looks the same before and after the player steps off it. Before, a piece's cell was guessed from the
+    /// bottom of its box, and a tower that the client draws behind the bushes at its foot came in front of them the
+    /// moment its map became a neighbour. That guess is kept for a map whose data cannot be read. The map's sorting
+    /// order (Scenery) keeps the maps apart, so the queues of one map never meet another's.
     /// </remarks>
     public partial class OpenWorldMod
     {
@@ -31,6 +34,10 @@ namespace JondoOpenWorld
             public IntPtr Mesh;             // the sortable mesh the keys were read from
             public int Culled;              // and how many times the mod had written that mesh then
             public int[] Keys;              // per submesh, the cell of its first piece
+            public int[] Last;              // by the map's data: the key of its last piece (null when the keys are guessed)
+            public int[] Counts;            // and where its pieces start in the map's list (one more entry than submeshes)
+            public CellTable Cells;         // the map's data the keys were read from, or null: guessed from the boxes
+            public int Span = 64;           // how many keys a row of cells takes
             public int[] Rows;              // the same as rows that never go back (the pieces are stored back to front)
             public long Signature;
             public Material[] Mats;         // the sortable layer's materials as last set (read again when fresh)
@@ -38,6 +45,278 @@ namespace JondoOpenWorld
         }
         private static readonly Dictionary<long, MapOrder> Orders = new Dictionary<long, MapOrder>();
         private static int _orderTurn;
+
+        /// <summary>
+        /// What the map's own data tells of its order: the client draws a map cell after cell, and in a cell each
+        /// thing in its turn (pieces, interactive and animated things), with whoever stands on the cell last.
+        /// </summary>
+        private sealed class CellTable
+        {
+            public int[] Start;             // where each sortable piece starts in the index buffer, in the order drawn
+            public int[] Key;               // its cell and its turn in the cell (CellKey)
+            public readonly Dictionary<long, int> ById = new Dictionary<long, int>();      // interactive things, by their id
+            public readonly List<(int gfx, float x, float y, int key)> Animated = new List<(int, float, float, int)>();
+        }
+        private static readonly Dictionary<long, CellTable> CellTables = new Dictionary<long, CellTable>();
+        private static readonly Dictionary<IntPtr, int> StaticKeys = new Dictionary<IntPtr, int>();
+        internal static bool _orderByData = true;
+        private const int CellSpan = 64, ActorTurn = CellSpan - 1, RowSpan = 14 * CellSpan;
+        public static int CellTablesRead, CellTablesOdd, KeysFromCells, StaticsByData, StaticsGuessed, PlacedInside;
+
+        private static int CellKey(int cell, int turn) => cell * CellSpan + Math.Max(0, Math.Min(ActorTurn - 1, turn));
+
+        /// <summary>The cell of the map's grid a place stands on (40 rows of 14).</summary>
+        private static int CellOnGrid(float x, float y)
+        {
+            int row = Math.Max(0, Math.Min(39, (int)Math.Round((483.75f - y) / 21.5f)));
+            int col = Math.Max(0, Math.Min(13, (int)Math.Round((x + 580.5f - (row & 1) * 43f) / 86f)));
+            return row * 14 + col;
+        }
+
+        private static CellTable CellsOf(long mapId, MapRenderer r)
+        {
+            if (!_orderByData) return null;
+            if (CellTables.TryGetValue(mapId, out var t)) return t.Start != null ? t : null;
+            try
+            {
+                var md = r.dfkd ?? r.dfke ?? r.dfkt;
+                var els = md?.elementIndices;
+                var data = md?.mapData;
+                if (els == null || data == null) return null;       // not loaded yet: asked again
+                int n = els.Count;
+                t = new CellTable { Start = new int[n], Key = new int[n] };
+                bool odd = n == 0;
+                for (int i = 0; i < n; i++)
+                {
+                    var e = els[i];
+                    t.Start[i] = e.ebcv; t.Key[i] = CellKey(e.ebct, e.ebcu);
+                    if (i > 0 && (t.Start[i] < t.Start[i - 1] || t.Key[i] < t.Key[i - 1])) odd = true;
+                }
+                var inter = data.interactiveElements;
+                if (inter != null)
+                    for (int i = 0; i < inter.Count; i++)
+                    {
+                        var e = inter[i];
+                        if (e == null) continue;
+                        var still = e.TryCast<Il2CppEditor.AleCore.Data.ClientInteractiveElementTransform>();
+                        if (still != null) { t.ById[still.interactionId] = CellKey(still.cellId, still.innerCellRenderOrder); continue; }
+                        var moving = e.TryCast<Il2CppEditor.AleCore.Data.ClientInteractiveAnimatedElementTransform>();
+                        if (moving != null) t.ById[moving.interactionId] = CellKey(moving.cellId, moving.innerCellRenderOrder);
+                    }
+                var boxes = data.boundingBoxes;
+                if (boxes != null)
+                    for (int i = 0; i < boxes.Count; i++)
+                    {
+                        var e = boxes[i];
+                        if (e != null && !t.ById.ContainsKey(e.interactionId)) t.ById[e.interactionId] = CellKey(e.cellId, e.innerCellRenderOrder);
+                    }
+                var animated = data.animatedElements;
+                if (animated != null)
+                    for (int i = 0; i < animated.Count; i++)
+                    {
+                        var e = animated[i];
+                        if (e != null) t.Animated.Add((e.gfxId, e.transform.m31, e.transform.m32, CellKey(e.cellId, e.innerCellRenderOrder)));
+                    }
+                // Not stored in the order it is drawn (never seen): the boxes tell instead.
+                if (odd) { CellTablesOdd++; t.Start = null; t.Key = null; }
+                CellTablesRead++;
+                if (CellTables.Count > 96) CellTables.Clear();
+                CellTables[mapId] = t;
+                return t.Start != null ? t : null;
+            }
+            catch (Exception ex)
+            {
+                if (_frame % 300 == 0) MelonLoader.MelonLogger.Warning("[OpenWorld] order: the map's data of " + mapId + ": " + ex.Message);
+                return null;
+            }
+        }
+
+        internal static bool _splitCells = true;
+        public static int LayersSplit, SubmeshesAdded, SplitsRefused;
+        internal static string SplitNote = "none";
+        private static readonly HashSet<int> SplitDone = new HashSet<int>();
+
+        /// <summary>
+        /// A neighbour's sortable layer, cut cell by cell. The game stores a layer's pieces in drawing order and
+        /// draws each run of pieces that share a picture in one go; its own renderer cuts those runs wherever
+        /// something stands between two pieces. A neighbour is not drawn by that renderer, and its runs stayed
+        /// whole: a cart whose place fell inside one could only go before all of it or after all of it, and stood
+        /// behind the bush it is in front of for as long as the pieces in view tipped the choice that way (it
+        /// vanished at a crossing and came back seconds later). The runs are cut once, when the map is placed: at
+        /// every change of cell (whoever stands on a cell is drawn after all of it) and, inside a cell, at the
+        /// place of each thing of the map's data. Every thing then falls between two draws.
+        /// </summary>
+        private static bool SplitByCell(long mapId, MapRenderer r)
+        {
+            if (!_splitCells || !_orderByData || ReferenceEquals(r, null)) return false;
+            try
+            {
+                var mesh = r.dfkj; var rend = r.dfkk;
+                if (!Alive(mesh) || !Alive(rend) || !mesh.isReadable) return false;
+                var t = CellsOf(mapId, r);
+                if (t == null) return false;                       // its data not read yet, or not in drawing order
+                if (!SplitDone.Add(mesh.GetInstanceID())) return false;
+                if (SplitDone.Count > 512) { SplitDone.Clear(); SplitDone.Add(mesh.GetInstanceID()); }
+                int subs = mesh.subMeshCount, n = t.Start.Length;
+                var mats = WholeMaterials(rend);
+                if (mats.Length != subs || n == 0) { SplitsRefused++; return false; }
+                var things = new List<int>(t.ById.Values);
+                foreach (var a in t.Animated) things.Add(a.key);
+                things.Sort();
+                var starts = new List<int>(n); var ends = new List<int>(n); var slot = new List<int>(n);
+                var bases = new int[subs];
+                int e = 0;
+                for (int s = 0; s < subs; s++)
+                {
+                    var d = mesh.GetSubMesh(s);
+                    int start = d.indexStart, end = d.indexStart + d.indexCount;
+                    if (d.topology != MeshTopology.Triangles) { SplitsRefused++; return false; }
+                    bases[s] = d.baseVertex;
+                    starts.Add(start); slot.Add(s);
+                    while (e < n && t.Start[e] < start) e++;
+                    // A run that does not begin where a piece does is not one this reading understands.
+                    if (end > start && (e >= n || t.Start[e] != start)) { SplitsRefused++; SplitNote = $"{mapId}: submesh {s} begins at {start}, no piece does"; return false; }
+                    int prev = e < n ? t.Key[e] : 0;
+                    for (e++; e < n && t.Start[e] < end; e++)
+                    {
+                        int key = t.Key[e];
+                        bool cut = key / CellSpan != prev / CellSpan;
+                        if (!cut)
+                        {
+                            int lo = 0, hi = things.Count;
+                            while (lo < hi) { int mid = (lo + hi) / 2; if (things[mid] < prev) lo = mid + 1; else hi = mid; }
+                            cut = lo < things.Count && things[lo] < key;
+                        }
+                        if (cut) { ends.Add(t.Start[e]); starts.Add(t.Start[e]); slot.Add(s); }
+                        prev = key;
+                    }
+                    ends.Add(end);
+                }
+                int m = starts.Count;
+                if (m == subs) return false;
+                var bounds = mesh.bounds;
+                mesh.subMeshCount = m;
+                for (int i = 0; i < m; i++)
+                {
+                    var cutRun = new UnityEngine.Rendering.SubMeshDescriptor(starts[i], ends[i] - starts[i], MeshTopology.Triangles);
+                    cutRun.baseVertex = bases[slot[i]];
+                    mesh.SetSubMesh(i, cutRun);
+                }
+                mesh.bounds = bounds;
+                var cutMats = new Material[m];
+                for (int i = 0; i < m; i++) cutMats[i] = mats[slot[i]];
+                rend.sharedMaterials = cutMats; _matVersion++;
+                // Whatever was read of the layer as it was is read again.
+                if (PieceCache.TryGetValue(mesh.Pointer, out var was)) { SubPieces.Remove(was); PieceCache.Remove(mesh.Pointer); }
+                StencilMatsOf.Remove(rend.Pointer);
+                if (Orders.TryGetValue(mapId, out var order)) { order.Keys = null; order.Mats = null; }
+                LayersSplit++; SubmeshesAdded += m - subs;
+                SplitNote = $"{mapId}: {subs} runs cut into {m} ({n} pieces, {things.Count} things)";
+                return true;
+            }
+            catch (Exception ex)
+            {
+                SplitsRefused++; SplitNote = mapId + ": " + ex.Message;
+                return false;
+            }
+        }
+
+        /// <summary>The key of an interactive or animated thing of the map, by its name (its id, or its picture and place).</summary>
+        private static bool StaticKey(CellTable t, Transform o, string name, float x, float y, out int key)
+        {
+            if (StaticKeys.TryGetValue(o.Pointer, out key)) return key >= 0;
+            bool found = false;
+            key = -1;
+            if (long.TryParse(name, out long id)) found = t.ById.TryGetValue(id, out key);
+            else
+            {
+                // "entity_animated_element_<picture>_<id>": an id above zero is an interactive thing's.
+                int u = name.LastIndexOf('_');
+                if (u > 0 && long.TryParse(name.Substring(u + 1), out id) && id > 0) found = t.ById.TryGetValue(id, out key);
+                int u2 = u > 0 ? name.LastIndexOf('_', u - 1) : -1;
+                if (!found && u2 >= 0 && int.TryParse(name.Substring(u2 + 1, u - u2 - 1), out int gfx))
+                {
+                    float best = 4f;
+                    foreach (var a in t.Animated)
+                    {
+                        float d = Math.Abs(a.x - x) + Math.Abs(a.y - y);
+                        if (a.gfx == gfx && d < best) { best = d; key = a.key; found = true; }
+                    }
+                }
+            }
+            if (!found) key = -1;
+            if (StaticKeys.Count > 8000) StaticKeys.Clear();
+            StaticKeys[o.Pointer] = key;
+            if (found) StaticsByData++; else StaticsGuessed++;
+            return found;
+        }
+
+        /// <summary>Per submesh of a neighbour's sortable mesh, the key of the first piece it shows, by the map's data.</summary>
+        private static bool KeysByCell(CellTable t, Mesh mesh, MapOrder order)
+        {
+            var pieces = PiecesOf(mesh);
+            int subs = SubMeshCountOf(mesh);
+            if (pieces.Comp == null || pieces.Tris == null || pieces.SubStart == null || pieces.IndexStart == null || pieces.SubStart.Length != subs + 1) return false;
+            var verts = GetVertices(mesh);
+            if (verts.Length != pieces.Comp.Length) return false;
+            // Which pieces show: one the cull hid is a single point.
+            int nv = verts.Length;
+            var comp = pieces.Comp;
+            var bx0 = new float[nv]; var by0 = new float[nv]; var bx1 = new float[nv]; var by1 = new float[nv];
+            var met = new bool[nv];
+            for (int v = 0; v < nv; v++)
+            {
+                var w = verts[v]; int c = comp[v];
+                if (!met[c]) { met[c] = true; bx0[c] = w.x; by0[c] = w.y; bx1[c] = w.x; by1[c] = w.y; continue; }
+                if (w.x < bx0[c]) bx0[c] = w.x; if (w.y < by0[c]) by0[c] = w.y;
+                if (w.x > bx1[c]) bx1[c] = w.x; if (w.y > by1[c]) by1[c] = w.y;
+            }
+            var keys = new int[subs]; var last = new int[subs]; var counts = new int[subs + 1];
+            int n = t.Start.Length, i = 0, prev = 0;
+            for (int s = 0; s < subs; s++)
+            {
+                int start = pieces.IndexStart[s], end = start + pieces.SubStart[s + 1] - pieces.SubStart[s];
+                while (i < n && t.Start[i] < start) i++;
+                counts[s] = i;
+                int first = int.MinValue, final = int.MinValue;
+                for (; i < n && t.Start[i] < end; i++)
+                {
+                    int c = comp[pieces.Tris[pieces.SubStart[s] + t.Start[i] - start]];
+                    if (bx1[c] - bx0[c] <= 0.01f && by1[c] - by0[c] <= 0.01f) continue;
+                    if (first == int.MinValue) first = t.Key[i];
+                    final = t.Key[i];
+                }
+                // A submesh that shows nothing takes the key before it: nothing is told apart by it.
+                keys[s] = first != int.MinValue ? first : prev;
+                last[s] = final != int.MinValue ? final : prev;
+                prev = last[s];
+            }
+            counts[subs] = i;
+            order.Keys = keys; order.Last = last; order.Counts = counts; order.Cells = t; order.Span = RowSpan;
+            KeysFromCells++;
+            return true;
+        }
+
+        /// <summary>
+        /// Where a thing with that key goes among the submeshes, by the map's data: after every submesh that starts
+        /// at or before it. One submesh can hold pieces on both sides of it (pieces that share a material are one
+        /// draw): then it goes on the side that leaves fewer of them out of order.
+        /// </summary>
+        private static int PlaceByCell(MapOrder order, int key)
+        {
+            var keys = order.Keys;
+            int lo = 0, hi = keys.Length;
+            while (lo < hi) { int mid = (lo + hi) / 2; if (keys[mid] <= key) lo = mid + 1; else hi = mid; }
+            if (lo > 0 && order.Last[lo - 1] > key)
+            {
+                PlacedInside++;
+                var t = order.Cells;
+                int before = 0, after = 0;
+                for (int i = order.Counts[lo - 1]; i < order.Counts[lo]; i++) { if (t.Key[i] <= key) before++; else after++; }
+                if (after > before) return lo - 1;
+            }
+            return lo;
+        }
 
         // An actor's materials, listed again every few seconds (a look can change): listing them, their "!= null"
         // and the renderers' material arrays each leave arrays or boxes in the game's heap, and the order of a
@@ -56,7 +335,7 @@ namespace JondoOpenWorld
             ActorMats[t.Pointer] = (_frame, mats);
             return mats;
         }
-        public static int OrdersMade, QueuesGivenBack, PiecesUnshared, KeysFromReading;
+        public static int OrdersMade, QueuesGivenBack, PiecesUnshared, KeysFromReading, ScalesByData;
 
         /// <summary>Per submesh of a neighbour's sortable mesh, the cell its first piece stands on (map coordinates).</summary>
         private static int[] PieceKeys(Mesh mesh)
@@ -154,14 +433,23 @@ namespace JondoOpenWorld
 
         private static readonly List<(Transform t, int cell)> OrderActors = new List<(Transform, int)>();
 
-        private static void GatherActors(long mapId, MapRenderer r, Vector3 off)
+        private static readonly HashSet<IntPtr> GatheredRoots = new HashSet<IntPtr>(), GatheredThings = new HashSet<IntPtr>();
+        private static void GatherActors(long mapId, MapRenderer r, Vector3 off, CellTable cells = null)
         {
             OrderActors.Clear();
+            // Each thing once: a map's two roots can be the same object, and its other roots list them again. Met
+            // three times, a thing took three queues and kept the lowest (the giving back goes through them backwards).
+            GatheredRoots.Clear(); GatheredThings.Clear();
             foreach (var a in Aliased.Values)
-                if (a.Map == mapId && !ReferenceEquals(a.T, null)) { Vector3 at; try { at = PositionOf(a.T); } catch { continue; } OrderActors.Add((a.T, SortKey(at.x - off.x, at.y - off.y))); }
+                if (a.Map == mapId && !ReferenceEquals(a.T, null) && GatheredThings.Add(a.T.Pointer))
+                {
+                    Vector3 at; try { at = PositionOf(a.T); } catch { continue; }
+                    // Whoever stands on a cell is drawn after everything of that cell.
+                    OrderActors.Add((a.T, cells != null ? CellOnGrid(at.x - off.x, at.y - off.y) * CellSpan + ActorTurn : SortKey(at.x - off.x, at.y - off.y)));
+                }
             void Roots(Transform root)
             {
-                if (!Alive(root)) return;
+                if (!Alive(root) || !GatheredRoots.Add(root.Pointer)) return;
                 foreach (var c in ChildrenOf(root))
                 {
                     string name;
@@ -169,9 +457,14 @@ namespace JondoOpenWorld
                     if (name != "AnimatedObjectRoot" && name != "InteractiveRoot") continue;
                     foreach (var o in ChildrenOf(c))
                     {
+                        if (!GatheredThings.Add(o.Pointer)) continue;
                         Vector3 at;
                         try { at = PositionOf(o); } catch { continue; }
-                        OrderActors.Add((o, SortKey(at.x - off.x, at.y - off.y)));
+                        if (cells == null) { OrderActors.Add((o, SortKey(at.x - off.x, at.y - off.y))); continue; }
+                        // Its cell is in the map's data (its place is where its picture starts, often rows away).
+                        string oname;
+                        try { oname = NameCached(o); } catch { continue; }
+                        OrderActors.Add((o, StaticKey(cells, o, oname, at.x - off.x, at.y - off.y, out int key) ? key : CellOnGrid(at.x - off.x, at.y - off.y) * CellSpan + ActorTurn));
                     }
                 }
             }
@@ -192,17 +485,24 @@ namespace JondoOpenWorld
             if (!Alive(mesh) || !Alive(rend) || !Wanted.TryGetValue(mapId, out var off)) return;
             if (!Orders.TryGetValue(mapId, out var order)) Orders[mapId] = order = new MapOrder();
             if (order.Mesh != mesh.Pointer && !mesh.isReadable) return;
-            bool fresh = order.Keys == null || order.Mesh != mesh.Pointer || order.Culled != WritesOf(mesh) || (_frame % 60 == 0 && order.Keys.Length != mesh.subMeshCount);
+            var cells = CellsOf(mapId, r);
+            bool fresh = order.Keys == null || order.Mesh != mesh.Pointer || order.Culled != WritesOf(mesh) || !ReferenceEquals(order.Cells, cells) || (_frame % 60 == 0 && order.Keys.Length != mesh.subMeshCount);
             long tk = Clock();
             if (fresh)
             {
-                order.Keys = PieceKeys(mesh);
-                order.Rows = NeverBack(order.Keys.Select(k => k / 64).ToArray());
+                if (cells == null || !KeysByCell(cells, mesh, order))
+                {
+                    order.Keys = PieceKeys(mesh); order.Last = null; order.Counts = null; order.Cells = null; order.Span = 64;
+                    cells = null;
+                }
+                int span = order.Span;
+                order.Rows = NeverBack(order.Keys.Select(k => k / span).ToArray());
                 order.Mesh = mesh.Pointer;
                 order.Culled = WritesOf(mesh);
             }
+            cells = order.Cells;
             Spend("order.keys", tk); tk = Clock();
-            GatherActors(mapId, r, off);
+            GatherActors(mapId, r, off, cells);
             Spend("order.gather", tk);
             // Maps side by side are told apart by queue alone, so every map of a row counts on one scale: by rows
             // of cells, 20 queues a row. The row of the current map counts on the client's own, read from where
@@ -218,7 +518,8 @@ namespace JondoOpenWorld
             int Floor(int row) => scale == null ? FirstQueue + Math.Max(0, row + 20) * 20 : OnScale(scale, row);
 
             var keys = order.Keys;
-            var placed = OrderActors.Select((a, i) => (a.t, a.cell, at: PlaceAmong(keys, a.cell), i))
+            int rowSpan = order.Span;
+            var placed = OrderActors.Select((a, i) => (a.t, a.cell, at: cells != null ? PlaceByCell(order, a.cell) : PlaceAmong(keys, a.cell), i))
                 .OrderBy(a => a.at).ThenBy(a => a.cell).ThenBy(a => a.i).ToList();
             if (fresh || order.Mats == null) order.Mats = rend.sharedMaterials;
             var mats = order.Mats;
@@ -230,12 +531,13 @@ namespace JondoOpenWorld
             {
                 for (; next < placed.Count && placed[next].at == p; next++)
                 {
-                    q = Math.Min(LastQueue, Math.Max(q, Floor(placed[next].cell / 64)));
+                    q = Math.Min(LastQueue, Math.Max(q, Floor(placed[next].cell / rowSpan)));
                     foreach (var m in MaterialsOf(placed[next].t))
                     {
                         // Written without reading: a read comes back boxed through the bridge.
                         try { m.renderQueue = q; } catch { continue; }
                         order.Given.Add((m, q));
+                        if (_watchedName != null) WatchWrite($"the order of {mapId} (place {placed[next].at} of {keys.Length}, cell key {placed[next].cell})", m, q);
                         if (q < LastQueue) q++;
                     }
                 }
@@ -287,6 +589,36 @@ namespace JondoOpenWorld
         private static List<(int row, int q)> MainScale()
         {
             var at = new SortedDictionary<int, int>();
+            // The client's own list of what it sorts on the current map: each with its cell and the queue it got. (A
+            // thing's place tells its cell only for whoever walks: a lamp's is where its picture starts, rows away,
+            // and one such thing bent the whole scale.) The neighbours' actors are in that list too, with cells that
+            // mean nothing here: they stand outside the map.
+            try
+            {
+                var sorted = _orderByData ? Main()?.dflb : null;
+                if (sorted != null && sorted.Count > 0)
+                {
+                    for (int i = 0; i < sorted.Count; i++)
+                    {
+                        var z = sorted[i];
+                        if (z == null) continue;
+                        var p = z.dfdw;
+                        int q = z.dfdy;
+                        if (q < FirstQueue || p.x < -660f || p.x > 660f || p.y < -400f || p.y > 530f) continue;
+                        int row = z.dfdz / 14;
+                        at[row] = at.TryGetValue(row, out int had) ? Math.Min(had, q) : q;
+                    }
+                    if (at.Count > 0)
+                    {
+                        var byData = new List<(int row, int q)>();
+                        foreach (var (row, q) in at)
+                            if (byData.Count == 0 || q > byData[byData.Count - 1].q) byData.Add((row, q));
+                        ScalesByData++;
+                        return byData;
+                    }
+                }
+            }
+            catch { at.Clear(); }
             void Take(Transform t)
             {
                 var rend = t.GetComponent<Renderer>();
@@ -335,10 +667,18 @@ namespace JondoOpenWorld
             if (!_orderNeighbours || _mode == 0 || ByMap.Count == 0) return;
             try
             {
-                var maps = ByMap.Where(kv => Alive(kv.Value) && Placed.Contains(kv.Value.Pointer) && kv.Key != _centerId && kv.Key != _handoffId)
+                var maps = ByMap.Where(kv => Alive(kv.Value) && Placed.Contains(kv.Value.Pointer) && ((kv.Key != _centerId && kv.Key != _handoffId) || kv.Key == _orderFirst))
                     .Select(kv => kv.Key).OrderBy(id => id).ToList();
                 foreach (var gone in Orders.Keys.Where(id => !maps.Contains(id)).ToList()) Orders.Remove(gone);
                 if (maps.Count == 0) return;
+                // The map being left: its copy is shown again with the map's own things moved onto it, which still
+                // hold the queues the game gave them among its pieces. It is ordered in that frame and each frame
+                // of the crossing, not when its turn comes round (a dozen frames later).
+                if (_orderFirst != 0)
+                {
+                    if (_frame > _orderFirstUntil || !maps.Contains(_orderFirst)) _orderFirst = 0;
+                    else { OrderNeighbour(_orderFirst, ByMap[_orderFirst]); OrdersAtOnce++; }
+                }
                 long turn = maps[_orderTurn++ % maps.Count];
                 OrderNeighbour(turn, ByMap[turn]);
             }
@@ -356,20 +696,26 @@ namespace JondoOpenWorld
             // comes back through the IL2CPP bridge boxed, 32 bytes of the game's heap each, while a write leaves
             // nothing behind. So the queue is written without looking; a material destroyed since the order was
             // made (an actor that left) throws, and is dropped from the list.
-            foreach (var order in Orders.Values)
+            foreach (var (orderOf, order) in Orders)
             {
                 var given = order.Given;
                 for (int i = given.Count - 1; i >= 0; i--)
                 {
                     try { given[i].m.renderQueue = given[i].q; }
-                    catch { given.RemoveAt(i); }
+                    catch { given.RemoveAt(i); continue; }
+                    if (_watchedName != null) WatchWrite("the giving back of " + orderOf, given[i].m, given[i].q);
                 }
                 QueuesGivenBack += given.Count;
             }
         }
 
+        internal static long _orderFirst;
+        internal static int _orderFirstUntil;
+        public static int OrdersAtOnce;
+
         internal static string OrderStats() =>
             $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade}, given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}, keys from the cull's reading {KeysFromReading}; " +
+            $"by the maps' data {_orderByData}: tables {CellTablesRead} (not in order {CellTablesOdd}), keys {KeysFromCells}, things placed by data {StaticsByData} by guess {StaticsGuessed}, placed inside a submesh {PlacedInside}, layers cut by cell {LayersSplit} (+{SubmeshesAdded} draws, refused {SplitsRefused}, last {SplitNote}), ordered at once {OrdersAtOnce}, scales {ScalesByData}; " +
             string.Join(" ", Orders.Select(kv => $"{kv.Key}:{kv.Value.Keys?.Length ?? 0}p+{kv.Value.Given.Count}m"));
 
         /// <summary>A place's rank in the client's order of cells, row after row; it holds beyond the map's own cells too.</summary>

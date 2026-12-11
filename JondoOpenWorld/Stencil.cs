@@ -45,6 +45,88 @@ namespace JondoOpenWorld
         private static string _stencilNote = "";
         private const int CompAlways = 8, CompEqual = 3, CompLess = 2, OpReplace = 2, OpKeep = 0;
 
+        // An undrawn square (an indoor map's place, the world's end) is claimed by every drawn map beside it, each
+        // with its own picture of it in its margin. The claims overlapped at one sorting order and the one drawn
+        // last won, by chance: the same square showed one map's margin before a step and another's after it (by
+        // the castle of Amakna a soft shore turned into a straight line as the character walked into the harbour).
+        // The square is shared out the same way whatever the current map: each map keeps the band along its own
+        // edge (where its ground runs on), the map under or over the square before the ones beside it, then the
+        // rest by the same order, the squares across a corner last. No two claims overlap any more.
+        internal static bool _stencilShare = true;
+        internal static float _shareNear = 140f;
+        public static int SharesCut;
+
+        private static void SubtractBox(Box a, Box b, List<Box> into)
+        {
+            if (!(b.xMax > a.xMin && b.xMin < a.xMax && b.yMax > a.yMin && b.yMin < a.yMax)) { into.Add(a); return; }
+            SharesCut++;
+            if (b.yMin - a.yMin >= 1f) into.Add(new Box(a.xMin, a.yMin, a.xMax, b.yMin));
+            if (a.yMax - b.yMax >= 1f) into.Add(new Box(a.xMin, b.yMax, a.xMax, a.yMax));
+            float y0 = Math.Max(a.yMin, b.yMin), y1 = Math.Min(a.yMax, b.yMax);
+            if (y1 - y0 < 1f) return;
+            if (b.xMin - a.xMin >= 1f) into.Add(new Box(a.xMin, y0, b.xMin, y1));
+            if (a.xMax - b.xMax >= 1f) into.Add(new Box(b.xMax, y0, a.xMax, y1));
+        }
+
+        private static (List<Box>[] strips, List<Box>[] corners) UndrawnShares(List<Box> rects, List<long> ids)
+        {
+            int n = rects.Count;
+            var claims = new List<(int map, Box box, int rank, bool corner)>();
+            for (int i = 0; i < n; i++)
+            {
+                var r0 = rects[i];
+                for (int dx = -1; dx <= 1; dx++)
+                    for (int dy = -1; dy <= 1; dy++)
+                    {
+                        if (dx == 0 && dy == 0) continue;
+                        var inner = new Box(r0.xMin + dx * MapW + 1f, r0.yMin + dy * MapH + 1f, r0.xMax + dx * MapW - 1f, r0.yMax + dy * MapH - 1f);
+                        bool drawn = false;
+                        foreach (var o in rects) if (o.Overlaps(inner)) { drawn = true; break; }
+                        if (drawn) continue;
+                        float x0 = dx < 0 ? r0.xMin - StencilMargin : dx > 0 ? r0.xMax : r0.xMin;
+                        float x1 = dx < 0 ? r0.xMin : dx > 0 ? r0.xMax + StencilMargin : r0.xMax;
+                        float y0 = dy < 0 ? r0.yMin - StencilMargin : dy > 0 ? r0.yMax : r0.yMin;
+                        float y1 = dy < 0 ? r0.yMin : dy > 0 ? r0.yMax + StencilMargin : r0.yMax;
+                        // Past the empty square a strip stops at the next map's rectangle.
+                        var strip = new Box(x0 + 1f, y0 + 1f, x1 - 1f, y1 - 1f);
+                        foreach (var o in rects)
+                        {
+                            if (!o.Overlaps(strip)) continue;
+                            if (dx < 0) x0 = Math.Max(x0, o.xMax); else if (dx > 0) x1 = Math.Min(x1, o.xMin);
+                            if (dy < 0) y0 = Math.Max(y0, o.yMax); else if (dy > 0) y1 = Math.Min(y1, o.yMin);
+                        }
+                        if (x1 - x0 < 1f || y1 - y0 < 1f) continue;
+                        if (dx != 0 && dy != 0) { claims.Add((i, new Box(x0, y0, x1, y1), 1, true)); continue; }
+                        // The band along the map's own edge, then what lies past it.
+                        int near = dy > 0 ? 9 : dy < 0 ? 8 : dx < 0 ? 7 : 6, far = near - 4;
+                        if (dy > 0) { float m = Math.Min(y1, y0 + _shareNear); claims.Add((i, new Box(x0, y0, x1, m), near, false)); if (y1 - m >= 1f) claims.Add((i, new Box(x0, m, x1, y1), far, false)); }
+                        else if (dy < 0) { float m = Math.Max(y0, y1 - _shareNear); claims.Add((i, new Box(x0, m, x1, y1), near, false)); if (m - y0 >= 1f) claims.Add((i, new Box(x0, y0, x1, m), far, false)); }
+                        else if (dx < 0) { float m = Math.Max(x0, x1 - _shareNear); claims.Add((i, new Box(m, y0, x1, y1), near, false)); if (m - x0 >= 1f) claims.Add((i, new Box(x0, y0, m, y1), far, false)); }
+                        else { float m = Math.Min(x1, x0 + _shareNear); claims.Add((i, new Box(x0, y0, m, y1), near, false)); if (x1 - m >= 1f) claims.Add((i, new Box(m, y0, x1, y1), far, false)); }
+                    }
+            }
+            var strips = new List<Box>[n]; var corners = new List<Box>[n];
+            for (int i = 0; i < n; i++) { strips[i] = new List<Box>(); corners[i] = new List<Box>(); }
+            var parts = new List<Box>(); var next = new List<Box>();
+            foreach (var c in claims)
+            {
+                parts.Clear(); parts.Add(c.box);
+                foreach (var d in claims)
+                {
+                    if (d.map == c.map) continue;
+                    // The claim that ranks higher keeps the ground; of two alike, the map with the lower id.
+                    if (d.rank < c.rank || (d.rank == c.rank && ids[d.map] > ids[c.map])) continue;
+                    if (d.rank == c.rank && ids[d.map] == ids[c.map]) continue;
+                    next.Clear();
+                    foreach (var p in parts) SubtractBox(p, d.box, next);
+                    parts.Clear(); parts.AddRange(next);
+                    if (parts.Count == 0) break;
+                }
+                (c.corner ? corners : strips)[c.map].AddRange(parts);
+            }
+            return (strips, corners);
+        }
+
         private static int StencilRef(long mapId)
         {
             if (StencilRefOf.TryGetValue(mapId, out int r)) return r;
@@ -160,6 +242,7 @@ namespace JondoOpenWorld
                 }
                 if (shader == null) return;
                 if (_stencilRoot == null) _stencilRoot = new GameObject("OpenWorld Stencil");
+                var (stripsOf, cornersOf) = _stencilShare ? UndrawnShares(rects, ids) : (null, null);
                 for (int i = 0; i < maps.Count; i++)
                 {
                     long id = ids[i];
@@ -189,6 +272,8 @@ namespace JondoOpenWorld
                     var r0 = rects[i];
                     var sides = new List<Box> { r0 };
                     var corners = new List<Box>();
+                    if (stripsOf != null) { sides.AddRange(stripsOf[i]); corners.AddRange(cornersOf[i]); }
+                    else
                     for (int dx = -1; dx <= 1; dx++)
                         for (int dy = -1; dy <= 1; dy++)
                         {
@@ -423,6 +508,16 @@ namespace JondoOpenWorld
                 // "stencil water 0|1": the water drawn once per pixel by depth under the clip.
                 _waterOnce = a[2] == "1"; StencilOff(); _culledSignature = int.MinValue;
                 sb.AppendLine($"water once {_waterOnce}");
+                return;
+            }
+            if (a.Length > 1 && a[1] == "share")
+            {
+                // "stencil share [0|1] [band]": the undrawn squares shared out among the maps beside them.
+                if (a.Length > 2) _stencilShare = a[2] != "0";
+                if (a.Length > 3) _shareNear = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                foreach (var w in StencilWriters.Values) w.Shape = 0;
+                _culledSignature = int.MinValue;
+                sb.AppendLine($"undrawn squares shared out {_stencilShare}, band {_shareNear:0}; claims cut so far {SharesCut}");
                 return;
             }
             if (a.Length > 1 && a[1] == "dump")

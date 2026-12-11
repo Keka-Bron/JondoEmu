@@ -110,6 +110,7 @@ namespace JondoOpenWorld
             PatchDisplayables(HarmonyInstance);
             PatchSortOrder(HarmonyInstance);
             PatchBorders(HarmonyInstance);
+            PatchCursor(HarmonyInstance);
             PatchLoads(HarmonyInstance);
             try { PatchPilot(); Patched.Add("pilot"); } catch (Exception ex) { Patched.Add("pilot:" + ex.Message); }
             try
@@ -165,6 +166,8 @@ namespace JondoOpenWorld
         private void UpdateBody()
         {
             if (_lateEnd > 0) Spend("game.render", _lateEnd);
+            _frameEarlyMs = _lateEnd > 0 ? (float)((Clock() - _lateEnd) * 1000.0 / System.Diagnostics.Stopwatch.Frequency) : 0f;
+            if (_watchedName != null) WatchObjTick("update");
             PerfFrame();
             TweenTick();
             try { FastTransitionTick(Main()); } catch (Exception ex) { if (_frame % 600 == 0) MelonLoader.MelonLogger.Warning("[OpenWorld] fast transition " + ex.Message); }
@@ -232,6 +235,48 @@ namespace JondoOpenWorld
             return null;
         }
 
+        private static string _watchedName, _watchObjState, _watchLastWrite;
+        private static Transform _watched;
+        private static IntPtr _watchMat;
+        /// <summary>Who gives the watched object's material a queue (console "watchobj"): told when the writer or the number changes.</summary>
+        internal static void WatchWrite(string who, Material m, int q)
+        {
+            if (_watchMat == IntPtr.Zero || m.Pointer != _watchMat) return;
+            string note = who + " " + q;
+            if (note == _watchLastWrite) return;
+            _watchLastWrite = note;
+            MelonLoader.MelonLogger.Msg($"[OpenWorld] watch t{_frame}: {who} writes queue {q}");
+        }
+        internal static void WatchObjTick(string where)
+        {
+            try
+            {
+                string state;
+                if (_watched == null)
+                {
+                    if (_watchObjState == "destroyed" && _frame % 30 != 0) return;
+                    foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+                        if (t != null && t.name.Contains(_watchedName)) { _watched = t; break; }
+                }
+                if (_watched == null || !Alive(_watched)) { _watched = null; state = "destroyed"; }
+                else
+                {
+                    var t = _watched;
+                    var path = new StringBuilder(t.name);
+                    for (var p = t.parent; p != null; p = p.parent) path.Insert(0, p.name + "#" + (p.GetInstanceID() & 0xffff) + (p.gameObject.activeSelf ? "/" : "(off)/"));
+                    var r = t.GetComponent<Renderer>();
+                    var mf = t.GetComponent<MeshFilter>();
+                    _watchMat = r != null && r.sharedMaterial != null ? r.sharedMaterial.Pointer : IntPtr.Zero;
+                    if (r != null && r.sharedMaterial != null) path.Append(" queue " + r.sharedMaterial.renderQueue);
+                    state = $"{path} self {t.gameObject.activeSelf} renderer {(r == null ? "none" : (r.enabled ? "on" : "OFF") + (r.forceRenderingOff ? " FORCED OFF" : "") + (r.sharedMaterial == null ? " no material" : " material #" + (r.sharedMaterial.GetInstanceID() & 0xfffff) + " texture " + (r.sharedMaterial.mainTexture == null ? "NONE" : r.sharedMaterial.mainTexture.name + "#" + (r.sharedMaterial.mainTexture.GetInstanceID() & 0xfffff)) + " order " + r.sortingOrder))} mesh {(mf == null ? "no filter" : mf.sharedMesh == null ? "none" : "#" + (mf.sharedMesh.GetInstanceID() & 0xfffff) + " " + mf.sharedMesh.vertexCount + "v")} at {t.position.x:0},{t.position.y:0}";
+                }
+                if (state == _watchObjState) return;
+                _watchObjState = state;
+                MelonLoader.MelonLogger.Msg($"[OpenWorld] watch t{_frame} ({where}; reset t{_mainResetFrame}, recentred t{_recentredFrame}, request t{_changeSentFrame}): {state}");
+            }
+            catch (Exception ex) { MelonLoader.MelonLogger.Msg("[OpenWorld] watch: " + ex.Message); }
+        }
+
         public override void OnLateUpdate()
         {
             SamplerEnter();
@@ -242,11 +287,13 @@ namespace JondoOpenWorld
         {
             if (_allocTrack) AllocMark("game.update");
             if (_updEnd > 0) Spend("game.update", _updEnd);
+            CursorTick();
             WatchTick();
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
-            long t1 = Clock(); OrderTick(); Spend("late.order", t1);
+            long t1 = Clock(); OrderTick(); ElementTick(); Spend("late.order", t1);
+            if (_watchedName != null) WatchObjTick("late");
             t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1);
             AnimWatchTick();
             WhiteWatchTick();
@@ -779,6 +826,9 @@ namespace JondoOpenWorld
                 case "scenery":
                     SceneryCommand(a, sb);
                     break;
+                case "pivots":
+                    PivotCheck(sb);
+                    break;
                 case "anim":
                     AnimProbe(a, sb);
                     break;
@@ -814,6 +864,10 @@ namespace JondoOpenWorld
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _cutWaitsForPreload = a[2] == "1";
+                    if (a.Length > 3) _heavyMs = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 4) _handoffLater = a[4] != "0";
+                    sb.AppendLine($"handoff a frame after the recentre {_handoffLater}: {HandoffsLater} times, {LayersHeld} layers kept out of sight for a frame; last {HandoffNote}");
+                    sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
                     sb.AppendLine($"cull budget {_cullBudgetMs} ms (waits for a preload {_cutWaitsForPreload}); culls cut {CullsCut}, layers put off {LayersPutOff}, cuts put off for a preload {CutsAfterPreload}");
                     break;
                 case "keepaliases":
@@ -917,6 +971,8 @@ namespace JondoOpenWorld
                     ProbeType(a[1], sb);
                     break;
                 case "matshare": SharedMaterials(sb); break;
+                case "ghostcheck": GhostCheck(sb); break;
+                case "backdrops": BackdropList(sb); break;
                 case "sortorder": sb.AppendLine($"sort order: threw {SortOrderFailures}, skipped {SortOrderSkips}, known dead {DeadSorters.Count}"); break;
                 case "frames":
                     // frames [0|1] [reach]: foreground pieces reaching past their map (the one-map screen's frame) hidden
@@ -939,6 +995,406 @@ namespace JondoOpenWorld
                 case "at":
                     PiecesAt(a, sb);
                     break;
+                case "members":
+                {
+                    // Console "members [methods]": what the client's map renderer holds (names and types), to look for data.
+                    var mt = typeof(MapRenderer);
+                    var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly;
+                    if (a.Length > 2 && a[1] == "type")
+                    {
+                        // "members type Name [Name...]": the same for any type of the client, found by its short or full name.
+                        foreach (string wantedName in a.Skip(2))
+                            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
+                            {
+                                Type[] types;
+                                try { types = asm.GetTypes(); }
+                                catch (System.Reflection.ReflectionTypeLoadException rex) { types = rex.Types; }
+                                catch { continue; }
+                                foreach (var t in types)
+                                {
+                                    if (t == null || (t.Name != wantedName && t.FullName != wantedName && !t.FullName.EndsWith("." + wantedName) && !t.FullName.EndsWith("+" + wantedName))) continue;
+                                    sb.AppendLine($"== {t.FullName} : {t.BaseType?.FullName} [{string.Join(", ", t.GetInterfaces().Select(i => i.Name).Take(6))}]");
+                                    foreach (var p in t.GetProperties(flags)) sb.AppendLine($"  {p.PropertyType} {p.Name}");
+                                    foreach (var f in t.GetFields(flags)) if (!f.Name.StartsWith("NativeFieldInfoPtr") && !f.Name.StartsWith("NativeMethodInfoPtr")) sb.AppendLine($"  field {f.FieldType} {f.Name}");
+                                    foreach (var m in t.GetMethods(flags))
+                                        if (!m.IsSpecialName) sb.AppendLine($"  {m.ReturnType.Name} {m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name))})");
+                                }
+                            }
+                    }
+                    else if (a.Length > 1)
+                        foreach (var m in mt.GetMethods(flags))
+                        {
+                            if (m.IsSpecialName) continue;
+                            sb.AppendLine($"{m.ReturnType.Name} {m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.Name))})");
+                        }
+                    else
+                        foreach (var p in mt.GetProperties(flags))
+                            sb.AppendLine($"{p.PropertyType} {p.Name}");
+                    break;
+                }
+                case "sorted":
+                {
+                    // Console "sorted map [from count]": the client's own list of the sortable pieces of a map (five numbers each).
+                    long sm = long.Parse(a[1]);
+                    var smain = Main();
+                    MapRenderer sr = smain != null && smain.dfkf == sm ? smain : ByMap.TryGetValue(sm, out var sn) ? sn : null;
+                    if (sr == null) { sb.AppendLine("map not drawn"); break; }
+                    int from = a.Length > 2 ? int.Parse(a[2]) : 0, count = a.Length > 3 ? int.Parse(a[3]) : 40;
+                    foreach (var (label, list) in new[] { ("dfky", sr.dfky), ("dflg", sr.dflg) })
+                    {
+                        if (list == null) { sb.AppendLine($"{label}: none"); continue; }
+                        sb.AppendLine($"{label}: {list.Count} entries");
+                        var line = new StringBuilder();
+                        for (int i2 = from; i2 < list.Count && i2 < from + count; i2++)
+                        {
+                            var e = list[i2];
+                            line.Append(e == null ? "null " : $"[{e.ebct} {e.ebcu} {e.ebcv} {e.ebcw} {e.ebcx}] ");
+                        }
+                        sb.AppendLine(line.ToString());
+                    }
+                    try { sb.AppendLine($"dfkz (submesh descriptors): {sr.dfkz?.Count ?? -1}; dfla (cached materials): {sr.dfla?.Count ?? -1}; dflb {sr.dflb?.Count ?? -1}; dflc {sr.dflc?.Count ?? -1}; dfld {sr.dfld?.Count ?? -1}; dfle {sr.dfle?.Count ?? -1}; dflf {sr.dflf?.Length ?? -1}; dfkq {MapRenderer.dfkq} dfkr {MapRenderer.dfkr} dfks {MapRenderer.dfks} dfki {sr.dfki}"); }
+                    catch (Exception ex) { sb.AppendLine("lists: " + ex.Message); }
+                    break;
+                }
+                case "cells":
+                {
+                    // Console "cells map": the cell of every sortable piece as the map's own data tells it, and (on the
+                    // current map) where the client put each thing that stands on it among those pieces.
+                    long sm = long.Parse(a[1]);
+                    var smain = Main();
+                    MapRenderer sr = smain != null && smain.dfkf == sm ? smain : ByMap.TryGetValue(sm, out var sn) ? sn : null;
+                    var smd = sr == null ? null : sr.dfkd ?? sr.dfke ?? sr.dfkt;
+                    var els = smd?.elementIndices;
+                    if (els == null) { sb.AppendLine("no element list"); break; }
+                    int n = els.Count, backStart = 0, backCell = 0, lastStart = -1, lastCell = -1, firstStart = n > 0 ? els[0].ebcv : -1;
+                    var starts = new List<(int start, int count, int cell, int nth, int mat)>();
+                    for (int i2 = 0; i2 < n; i2++)
+                    {
+                        var e = els[i2];
+                        if (e.ebcv < lastStart) backStart++;
+                        if (e.ebct < lastCell) backCell++;
+                        lastStart = e.ebcv; lastCell = e.ebct;
+                        starts.Add((e.ebcv, e.ebcw, e.ebct, e.ebcu, e.ebcx));
+                    }
+                    var smesh = sr.dfkj;
+                    sb.AppendLine($"{n} elements, first index {firstStart}, last ends {(n > 0 ? starts[n - 1].start + starts[n - 1].count : -1)}, mesh indices {(smesh != null ? Indices(smesh).Length : -1)}; out of order by index {backStart}, by cell {backCell}; metadata of {(sr.dfkd != null ? "dfkd" : sr.dfke != null ? "dfke" : "dfkt")}");
+                    sb.AppendLine("first: " + string.Join(" ", starts.Take(12).Select(x => $"[c{x.cell}.{x.nth} {x.start}+{x.count} m{x.mat}]")));
+                    if (sr != smain || smesh == null) break;
+                    var smats = sr.dfkk.sharedMaterials;
+                    var subs = new List<(int start, int q)>();
+                    for (int s2 = 0; s2 < smesh.subMeshCount && s2 < smats.Length; s2++)
+                        if (smats[s2] != null) subs.Add((smesh.GetSubMesh(s2).indexStart, smats[s2].renderQueue));
+                    void Tell(Transform t2, string kind)
+                    {
+                        var r2 = t2.GetComponentInChildren<Renderer>(true);
+                        if (r2 == null || r2.sharedMaterial == null) return;
+                        int q2 = r2.sharedMaterial.renderQueue;
+                        int at = int.MaxValue;
+                        foreach (var (st, sq) in subs) if (sq > q2 && st < at) at = st;
+                        int before = -1, after = -1;
+                        foreach (var x in starts) { if (x.start < at) before = Math.Max(before, x.cell); else if (after < 0) after = x.cell; }
+                        sb.AppendLine($"  {kind} {t2.name} cell by place {GameCellAt(t2.position.x, t2.position.y)} queue {q2}: pieces before it reach cell {before}, the next piece is of cell {after}");
+                    }
+                    foreach (var g in new[] { smain.dfkh, smain.dfkn })
+                        if (g != null)
+                            for (int i2 = 0; i2 < g.transform.childCount; i2++)
+                            {
+                                var c2 = g.transform.GetChild(i2);
+                                if (c2.name != "AnimatedObjectRoot" && c2.name != "InteractiveRoot") continue;
+                                for (int k2 = 0; k2 < c2.childCount; k2++) Tell(c2.GetChild(k2), c2.name == "InteractiveRoot" ? "interactive" : "animated");
+                            }
+                    if (_entitiesRoot != null)
+                        for (int i2 = 0; i2 < _entitiesRoot.childCount && i2 < 40; i2++)
+                        {
+                            var c2 = _entitiesRoot.GetChild(i2);
+                            if (!Aliased.TryGetValue(c2.Pointer, out var al) || al.Map == 0) Tell(c2, "entity");
+                        }
+                    break;
+                }
+                case "sortables":
+                {
+                    // Console "sortables map": what the client sorts among the pieces (its own list on the current map), and
+                    // for each thing that stands on the map which of its components tells its place in that order.
+                    long sm = long.Parse(a[1]);
+                    var smain = Main();
+                    MapRenderer sr = smain != null && smain.dfkf == sm ? smain : ByMap.TryGetValue(sm, out var sn) ? sn : null;
+                    if (sr == null) { sb.AppendLine("map not drawn"); break; }
+                    string Zd(Il2Cpp.zd z) => $"id {z.dfdx} dfdy {z.dfdy} dfdz {z.dfdz} fhll {z.fhll} dfee {z.dfee} flags {(z.fhlo ? 1 : 0)}{(z.fhlp ? 1 : 0)}{(z.fhlv ? 1 : 0)}{(z.dfeb ? 1 : 0)}{(z.dfec ? 1 : 0)}{(z.dfed ? 1 : 0)}{(z.dfef ? 1 : 0)} at {z.dfdw.x:0},{z.dfdw.y:0}";
+                    foreach (var (label, list) in new[] { ("dflb", sr.dflb), ("dfld", sr.dfld) })
+                    {
+                        if (list == null) { sb.AppendLine($"{label}: none"); continue; }
+                        sb.AppendLine($"{label}: {list.Count}");
+                        int shown = 0;
+                        for (int i2 = 0; i2 < list.Count && shown < 14; i2++)
+                        {
+                            var z = list[i2];
+                            if (z == null) continue;
+                            if (a.Length > 2 ? !a.Skip(2).Contains(z.dfdx.ToString()) : i2 > 3) continue;
+                            sb.AppendLine($"  {label}[{i2}] {Zd(z)}"); shown++;
+                        }
+                    }
+                    var (ra, rb) = MapRoots(sr);
+                    foreach (var root in new[] { ra, rb })
+                    {
+                        if (!Alive(root)) continue;
+                        foreach (var c2 in ChildrenOf(root))
+                        {
+                            string nm = NameCached(c2);
+                            if (nm != "AnimatedObjectRoot" && nm != "InteractiveRoot") continue;
+                            foreach (var o2 in ChildrenOf(c2))
+                            {
+                                var line = new StringBuilder($"  {nm[0]} {o2.name} cell by place {GameCellAt(o2.localPosition.x, o2.localPosition.y)}:");
+                                foreach (var comp in o2.GetComponents<Component>())
+                                {
+                                    if (comp == null) continue;
+                                    string tn = comp.GetIl2CppType().Name;
+                                    line.Append(" " + tn);
+                                    try { var z = comp.TryCast<Il2Cpp.zd>(); if (z != null) line.Append($" <{Zd(z)}>"); } catch (Exception ex) { line.Append(" <" + ex.GetType().Name + ">"); }
+                                }
+                                sb.AppendLine(line.ToString());
+                            }
+                        }
+                    }
+                    break;
+                }
+                case "watchobj":
+                {
+                    // Console "watchobj text": logs, frame by frame, every change in how that object is shown (hidden, moved
+                    // to another parent, renderer or material off, destroyed), until "watchobj" alone.
+                    _watchedName = a.Length > 1 ? a[1] : null; _watched = null; _watchObjState = null;
+                    sb.AppendLine(_watchedName == null ? "watch ended" : "watching " + _watchedName);
+                    break;
+                }
+                case "usables":
+                    if (a.Length > 1) _showStated = a[1] != "0";
+                    if (a.Length > 2) { _thingStands = a[2] != "0"; if (!_thingStands) ThingStandsClear(); }
+                    sb.AppendLine(ElementStats());
+                    sb.AppendLine(ThingStandStats());
+                    break;
+                case "whites":
+                {
+                    // Console "whites [all]": the things of the drawn maps (interactive and animated objects) that
+                    // draw with no picture: a white box where a door or a barrel should be.
+                    bool every = a.Length > 1;
+                    int things = 0, blank = 0;
+                    var wmain = Main();
+                    var wmaps = ByMap.Select(kv => (id: kv.Key, r: kv.Value)).ToList();
+                    if (wmain != null && !wmaps.Any(x => x.id == wmain.dfkf)) wmaps.Add((wmain.dfkf, wmain));
+                    foreach (var (wid, wr) in wmaps)
+                    {
+                        if (wr == null) continue;
+                        var wroots = new List<Transform>();
+                        foreach (var g in new[] { wr.dfkh, wr.dfkn }) if (g != null && !wroots.Any(x => x.Pointer == g.transform.Pointer)) wroots.Add(g.transform);
+                        if (OtherRoots.TryGetValue(wid, out var wother)) foreach (var o in wother) if (o != null && !wroots.Any(x => x.Pointer == o.Pointer)) wroots.Add(o);
+                        foreach (var root in wroots)
+                            foreach (var rend in root.GetComponentsInChildren<Renderer>(true))
+                            {
+                                var par = rend.transform.parent;
+                                string under = null;
+                                for (var p = par; p != null && under == null; p = p.parent) if (p.name == "InteractiveRoot" || p.name == "AnimatedObjectRoot") under = p.name;
+                                if (under == null) continue;
+                                things++;
+                                var m = rend.sharedMaterial;
+                                Texture tex = null; try { tex = m != null ? m.mainTexture : null; } catch { }
+                                bool white = m == null || tex == null;
+                                if (white) blank++;
+                                if (!white && !every) continue;
+                                var kinds = string.Join(",", rend.gameObject.GetComponents<Component>().Select(c => c == null ? "?" : c.GetIl2CppType().Name));
+                                sb.AppendLine($"  {wid} {under}/{rend.gameObject.name} {(m == null ? "NO MATERIAL" : tex == null ? "NO PICTURE (" + m.shader.name + ")" : tex.name + " " + tex.width + "x" + tex.height)} on {rend.enabled && rend.gameObject.activeInHierarchy} at {rend.bounds.center.x:0},{rend.bounds.center.y:0} [{kinds}]");
+                            }
+                    }
+                    sb.AppendLine($"{things} things, {blank} with no picture");
+                    break;
+                }
+                case "findobj":
+                {
+                    // Console "findobj text": every object whose name holds the text, shown or not: where it hangs and how.
+                    int found = 0;
+                    foreach (var t in Resources.FindObjectsOfTypeAll<Transform>())
+                    {
+                        if (t == null || !t.name.Contains(a[1])) continue;
+                        if (++found > 12) break;
+                        var path = new StringBuilder(t.name);
+                        for (var p = t.parent; p != null; p = p.parent) path.Insert(0, p.name + (p.gameObject.activeSelf ? "/" : "(off)/"));
+                        var r = t.GetComponent<Renderer>();
+                        var mf = t.GetComponent<MeshFilter>();
+                        sb.AppendLine($"{path} self {t.gameObject.activeSelf} shown {t.gameObject.activeInHierarchy} at {t.position.x:0},{t.position.y:0} scale {t.lossyScale.x:0.##} renderer {(r == null ? "none" : (r.enabled ? "on" : "off") + (r.forceRenderingOff ? " forced off" : "") + " queue " + (r.sharedMaterial != null ? r.sharedMaterial.renderQueue.ToString() : "no material") + " order " + r.sortingOrder)} mesh {(mf == null ? "no filter" : mf.sharedMesh == null ? "none" : mf.sharedMesh.vertexCount + "v")}");
+                    }
+                    sb.AppendLine($"{found} found");
+                    break;
+                }
+                case "statics":
+                {
+                    // Console "statics map": the map data's own word on where its interactive and animated things sort.
+                    long sm = long.Parse(a[1]);
+                    var smain = Main();
+                    MapRenderer sr = smain != null && smain.dfkf == sm ? smain : ByMap.TryGetValue(sm, out var sn) ? sn : null;
+                    var data = sr == null ? null : (sr.dfkd ?? sr.dfke ?? sr.dfkt)?.mapData;
+                    if (data == null) { sb.AppendLine("no map data"); break; }
+                    var inter = data.interactiveElements;
+                    sb.AppendLine($"interactive {inter?.Count ?? -1}, bounding boxes {data.boundingBoxes?.Count ?? -1}, animated {data.animatedElements?.Count ?? -1}, sortable {data.sortableElements?.Count ?? -1}");
+                    if (inter != null)
+                        for (int i2 = 0; i2 < inter.Count; i2++)
+                        {
+                            var e = inter[i2]?.TryCast<Il2CppEditor.AleCore.Data.ClientInteractiveElementTransform>();
+                            sb.AppendLine(e == null ? $"  interactive [{i2}] of another kind: {(inter[i2] == null ? "null" : new Il2CppSystem.Object(inter[i2].Pointer).GetIl2CppType().FullName)} id {(inter[i2] == null ? 0 : inter[i2].interactionId)}" : $"  interactive {e.interactionId} cell {e.cellId} inner {e.innerCellRenderOrder} gfx {e.gfxId} at {e.transform.m31:0.##},{e.transform.m32:0.##}");
+                        }
+                    if (data.boundingBoxes != null)
+                        for (int i2 = 0; i2 < data.boundingBoxes.Count && i2 < 12; i2++)
+                        {
+                            var e = data.boundingBoxes[i2];
+                            sb.AppendLine($"  box {e.interactionId} cell {e.cellId} inner {e.innerCellRenderOrder} gfx {e.gfxId}");
+                        }
+                    if (data.animatedElements != null)
+                        for (int i2 = 0; i2 < data.animatedElements.Count; i2++)
+                        {
+                            var e = data.animatedElements[i2];
+                            sb.AppendLine($"  animated gfx {e.gfxId} cell {e.cellId} inner {e.innerCellRenderOrder} at {e.transform.m31:0.##},{e.transform.m32:0.##} scale {e.transform.m11:0.##},{e.transform.m22:0.##}");
+                        }
+                    Wanted.TryGetValue(sm, out var soff);
+                    var (ra, rb) = MapRoots(sr);
+                    foreach (var root in new[] { ra, rb })
+                    {
+                        if (!Alive(root)) continue;
+                        foreach (var c2 in ChildrenOf(root))
+                        {
+                            string nm = NameCached(c2);
+                            if (nm != "AnimatedObjectRoot" && nm != "InteractiveRoot") continue;
+                            foreach (var o2 in ChildrenOf(c2))
+                                sb.AppendLine($"  object {nm[0]} {o2.name} local {o2.localPosition.x:0.##},{o2.localPosition.y:0.##} world-origin {o2.position.x - (sr == smain ? 0 : soff.x):0.##},{o2.position.y - (sr == smain ? 0 : soff.y):0.##}");
+                        }
+                    }
+                    break;
+                }
+                case "cursorcost":
+                    CursorCostCommand(a, sb);
+                    break;
+                case "cursortest":
+                {
+                    // Console "cursortest [n]": how long the game's change of pointer picture takes (hand on, hand off).
+                    int cn = a.Length > 1 ? int.Parse(a[1]) : 4;
+                    var cline = new StringBuilder();
+                    for (int ci = 0; ci < cn; ci++)
+                    {
+                        long c0 = Clock();
+                        Il2CppCore.UILogic.DofusCursor.SetCursor(Il2CppCore.UILogic.CursorLayerEnum.Frustum, Il2CppCore.UILogic.CursorType.Link, Il2CppCore.UILogic.CursorStateEnum.None, null);
+                        double on = MsSince(c0); c0 = Clock();
+                        Il2CppCore.UILogic.DofusCursor.RemoveCursor(Il2CppCore.UILogic.CursorLayerEnum.Frustum, null);
+                        cline.Append($"{on:0.0}/{MsSince(c0):0.0} ");
+                    }
+                    sb.AppendLine("pointer picture set/removed, ms: " + cline);
+                    break;
+                }
+                case "texs":
+                {
+                    // Console "texs map [layer]": the picture each submesh of a map's layer draws (name, size, id).
+                    long tm = long.Parse(a[1]);
+                    string tl = a.Length > 2 ? a[2] : "Layer_0";
+                    var tmain = Main();
+                    MapRenderer tr = a.Length > 3 && _shadowId == tm ? _shadow : tmain != null && tmain.dfkf == tm && !ByMap.ContainsKey(tm) ? tmain : ByMap.TryGetValue(tm, out var tn) ? tn : _shadowId == tm ? _shadow : null;
+                    if (tr == null || tr.dfkh == null) { sb.AppendLine("map not there"); break; }
+                    foreach (var trend in tr.dfkh.GetComponentsInChildren<MeshRenderer>(true))
+                    {
+                        if (trend.gameObject.name != tl) continue;
+                        var tmats = WholeMaterials(trend);
+                        var got = trend.sharedMaterials;
+                        var tline = new StringBuilder();
+                        int nulls = 0;
+                        for (int ti = 0; ti < tmats.Length; ti++)
+                        {
+                            var tmat = tmats[ti];
+                            if (ReferenceEquals(tmat, null)) { tline.Append($"{ti}:- "); continue; }
+                            Texture tx = null; try { tx = tmat.mainTexture; } catch { }
+                            if (tx == null) { nulls++; tline.Append($"{ti}:NULL "); continue; }
+                            tline.Append($"{ti}:{tx.name}/{tx.width}x{tx.height}/{tx.GetInstanceID()}{(ReferenceEquals(got[ti], null) ? "g" : "")} ");
+                        }
+                        sb.AppendLine($"{tl} of {tm}: {tmats.Length} materials, {nulls} with no picture");
+                        sb.AppendLine(tline.ToString());
+                    }
+                    break;
+                }
+                case "subs":
+                {
+                    // Console "subs map": the sortable mesh's submeshes (where each starts in the index buffer, its queue)
+                    // and what stands on the map, each with its cell and queue: the order the map is drawn in.
+                    long sm = long.Parse(a[1]);
+                    var smain = Main();
+                    MapRenderer sr = smain != null && smain.dfkf == sm ? smain : ByMap.TryGetValue(sm, out var sn) ? sn : null;
+                    if (sr == null || sr.dfkj == null || sr.dfkk == null) { sb.AppendLine("map not drawn"); break; }
+                    var smesh = sr.dfkj; var smats = sr.dfkk.sharedMaterials;
+                    var sidx = Indices(smesh);
+                    long hash = 17; foreach (int ix in sidx) hash = unchecked(hash * 1000003 + ix);
+                    sb.AppendLine($"{smesh.subMeshCount} submeshes, {sidx.Length} indices (hash {hash & 0xffffff:x}), {smesh.vertexCount} vertices, {smats.Length} materials");
+                    var line = new StringBuilder();
+                    for (int s2 = 0; s2 < smesh.subMeshCount; s2++)
+                    {
+                        var d = smesh.GetSubMesh(s2);
+                        line.Append($"{d.indexStart}+{d.indexCount}@{(s2 < smats.Length && smats[s2] != null ? smats[s2].renderQueue : -1)} ");
+                    }
+                    sb.AppendLine(line.ToString());
+                    Wanted.TryGetValue(sm, out var soff);
+                    GatherActors(sm, sr, sr == smain ? Vector3.zero : soff);
+                    if (sr == smain)
+                    {
+                        OrderActors.Clear();
+                        foreach (var g in new[] { smain.dfkh, smain.dfkn })
+                            if (g != null)
+                                for (int i2 = 0; i2 < g.transform.childCount; i2++)
+                                {
+                                    var c2 = g.transform.GetChild(i2);
+                                    if (c2.name != "AnimatedObjectRoot" && c2.name != "InteractiveRoot") continue;
+                                    for (int k2 = 0; k2 < c2.childCount; k2++) { var o2 = c2.GetChild(k2); OrderActors.Add((o2, SortKey(o2.position.x, o2.position.y))); }
+                                }
+                    }
+                    foreach (var (t2, cell2) in OrderActors.OrderBy(x => x.cell))
+                    {
+                        var r2 = t2.GetComponentInChildren<Renderer>(true);
+                        sb.AppendLine($"  {t2.name} key {cell2} at {t2.position.x - (sr == smain ? 0 : soff.x):0},{t2.position.y - (sr == smain ? 0 : soff.y):0} queue {(r2 != null && r2.sharedMaterial != null ? r2.sharedMaterial.renderQueue : -1)}");
+                    }
+                    break;
+                }
+                case "paint":
+                {
+                    // Console "paint map layer piece": that piece drawn in magenta (to tell which piece a picture shows).
+                    long pm = long.Parse(a[1]); int pc = int.Parse(a[3]);
+                    var pmain = Main();
+                    GameObject proot = pmain != null && pmain.dfkf == pm ? pmain.dfkh : ByMap.TryGetValue(pm, out var pr) && pr != null ? pr.dfkh : null;
+                    if (proot == null) { sb.AppendLine("map not drawn"); break; }
+                    foreach (var mf in proot.GetComponentsInChildren<MeshFilter>(true))
+                    {
+                        if (mf.gameObject.name != a[2]) continue;
+                        var mesh = mf.sharedMesh;
+                        if (mesh == null || !mesh.isReadable) continue;
+                        int n = mesh.vertexCount;
+                        var comp = Components(n, Indices(mesh));
+                        var cols = Colors(mesh, n);
+                        int painted = 0;
+                        for (int v = 0; v < n; v++) if (comp[v] == pc) { cols[v] = new Color(1f, 0f, 1f, 1f); painted++; }
+                        mesh.colors = cols;
+                        sb.AppendLine($"{painted} vertices of piece {pc} painted in {mf.gameObject.name} of {pm}");
+                    }
+                    break;
+                }
+                case "why":
+                {
+                    // Console "why x y [min size]": every layer is ruled again and tells what it does with the pieces that
+                    // cover that point; "why" alone prints what was told (a second or two later) and ends the watch.
+                    var inv = System.Globalization.CultureInfo.InvariantCulture;
+                    if (a.Length > 2)
+                    {
+                        _whyAt = new Vector2(float.Parse(a[1], inv), float.Parse(a[2], inv));
+                        _whyMin = a.Length > 3 ? float.Parse(a[3], inv) : 100f;
+                        WhyNotes.Clear(); _whyOn = true; _whyEpoch++; _ringVersion++;
+                        sb.AppendLine($"watching {_whyAt.x:0},{_whyAt.y:0}: ask again with no arguments");
+                    }
+                    else
+                    {
+                        foreach (var note in WhyNotes.Distinct()) sb.AppendLine(note);
+                        sb.AppendLine($"{WhyNotes.Count} notes");
+                        _whyOn = false; WhyNotes.Clear();
+                    }
+                    break;
+                }
                 case "probechange":
                     _probeScreen = new Vector2(float.Parse(a[1]), float.Parse(a[2]));
                     _probeFrames = new[] { _frame + 1 };     // and a first look now
@@ -971,6 +1427,8 @@ namespace JondoOpenWorld
                     break;
                 case "order":
                     if (a.Length > 1 && a[1] == "check") { _keysCheck = !_keysCheck; sb.AppendLine($"keys checked against the old reading: {_keysCheck}; checked {KeysChecked}, differ {KeysDiffer}"); break; }
+                    // "order data 0|1": the neighbours ordered by the maps' own data (1), or by the pieces' boxes as before (0).
+                    if (a.Length > 2 && a[1] == "data") { _orderByData = a[2] != "0"; Orders.Clear(); CellTables.Clear(); StaticKeys.Clear(); sb.AppendLine(OrderStats()); break; }
                     if (a.Length > 1) { _orderNeighbours = a[1] != "0"; Orders.Clear(); if (a.Length > 2) _pieceUp = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture); }
                     sb.AppendLine(OrderStats());
                     break;
@@ -1126,7 +1584,7 @@ namespace JondoOpenWorld
                     break;
                 case "behind":
                     // behind [alpha]: how translucent a whole tall piece turns with the character behind it (1: never)
-                    if (a.Length > 1) _behindAlpha = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 1) { _behindAlpha = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture); _ringVersion++; }
                     sb.Append(Behind());
                     break;
                 case "cursor":
@@ -1209,6 +1667,49 @@ namespace JondoOpenWorld
                 case "crops":
                     CropList(sb);
                     break;
+                case "standin":
+                {
+                    // Console "standin": the character's stand-in at a map change, and what the character is made of now.
+                    if (a.Length > 1) _standOwnTextures = a[1] != "0";
+                    if (a.Length > 2) _standWaitsWhole = a[2] != "0";
+                    sb.AppendLine($"stand-in {_standIn} (own pictures {_standOwnTextures}, waits for the whole character {_standWaitsWhole}): made {StandIns}, shown {StandInsShown}, " +
+                                  $"waited for the new character {StandInsWaited} times (given up {StandInsGivenUp}); last {StandInNote}");
+                    var pl = Player();
+                    if (!Alive(pl)) { sb.AppendLine("no character"); break; }
+                    int depth0 = 0; for (var up = pl; up != null; up = up.parent) depth0++;
+                    foreach (var tr in pl.GetComponentsInChildren<Transform>(true))
+                    {
+                        int depth = 0; for (var up = tr; up != null; up = up.parent) depth++;
+                        var go = tr.gameObject;
+                        var rend = go.GetComponent<Renderer>();
+                        var mf = go.GetComponent<MeshFilter>();
+                        string what = tr.Pointer == pl.Pointer ? "(character)" : go.name;
+                        var line = new StringBuilder($"  {new string(' ', (depth - depth0) * 2)}{what} active {go.activeInHierarchy} scale {tr.lossyScale.x:0.##},{tr.lossyScale.y:0.##}");
+                        if (rend != null)
+                        {
+                            line.Append($" | {rend.GetIl2CppType().Name} enabled {rend.enabled} off {rend.forceRenderingOff} order {rend.sortingOrder} block {rend.HasPropertyBlock()}");
+                            if (mf != null && mf.sharedMesh != null) line.Append($" verts {mf.sharedMesh.vertexCount} ranges {mf.sharedMesh.subMeshCount}");
+                            foreach (var m in rend.sharedMaterials)
+                            {
+                                if (m == null) { line.Append(" [null]"); continue; }
+                                line.Append($" [{m.shader.name} q{m.renderQueue}");
+                                foreach (int prop in m.GetTexturePropertyNameIDs())
+                                {
+                                    var tex = m.GetTexture(prop);
+                                    if (tex != null) line.Append($" {tex.GetIl2CppType().Name}:{tex.name}:{tex.width}x{tex.height}");
+                                }
+                                line.Append(']');
+                            }
+                        }
+                        foreach (var c in go.GetComponents<Component>())
+                        {
+                            string tn = c.GetIl2CppType().Name;
+                            if (tn != "Transform" && tn != "MeshFilter" && tn != "MeshRenderer") line.Append(" +" + tn);
+                        }
+                        sb.AppendLine(line.ToString());
+                    }
+                    break;
+                }
                 case "stands":
                     // Console "stands [0|1]": the copies of the actors of the map left, while the server's are awaited.
                     if (a.Length > 1) { _actorStands = a[1] != "0"; if (!_actorStands) ActorStandsClear(); }
