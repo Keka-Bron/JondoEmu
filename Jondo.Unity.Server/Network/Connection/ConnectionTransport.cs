@@ -35,7 +35,7 @@ internal static class ConnectionTransport
 
             payload = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(stream);
             if (payload == null) return;
-            GameServerProxy.LogTraffic("C->S", payload, payload.Length);
+            GameServerProxy.LogTraffic("C->S", payload, payload.Length, stream);
         }
     }
 }

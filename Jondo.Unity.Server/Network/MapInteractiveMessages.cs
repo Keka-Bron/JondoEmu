@@ -40,7 +40,22 @@ internal static class MapInteractiveMessages
         {
             // Named repellent props must not fall back to an unnamed action when hidden.
             if (binding.QuestId == CrocuzkoRepellent.Quest && InteractiveRegistry.HasActionsAt(mapId, elementId)) continue;
-            if (elements.Any(e => e.ElementId == elementId && e.EnabledSkills.Count > 0)) continue;
+            if (elements.Any(e => e.ElementId == elementId && e.EnabledSkills.Count > 0))
+            {
+                // An inspection may share a later passage. Its quest-only declaration had a
+                // placement before the route was restored; keep that placement while the
+                // pending click explicitly stays on this map, without declaring its skill twice.
+                // Ordinary travel objectives keep the passive route's map drawing.
+                if (binding.Kind == QuestBindingKind.Click && binding.StayOnMap
+                    && binding.Elements.Contains((mapId, elementId))
+                    && TeleportManager.TryGet(mapId, elementId, out var route) && route.NpcId == 0
+                    && !states.Any(state => state.ElementId == elementId))
+                {
+                    var source = Interactives.ByElementId(mapId, elementId);
+                    if (source.Id != 0) states.Add(Placement(source, (int)ResourceState.Full));
+                }
+                continue;
+            }
             Add(elementId, binding.SkillId, binding.TypeId);
         }
         foreach (int elementId in Readables.OnMap(mapId))
@@ -102,6 +117,36 @@ internal static class MapInteractiveMessages
             states.RemoveAll(s => s.ElementId == target.Element);
             states.Add(Placement(element, state));
         }
+        // A named animation target must exist in the client's state service before
+        // its first update. Only explicit local openings get the closed state;
+        // preserve dynamic placements and the map drawing of other passive routes.
+        foreach (int sourceId in InteractiveMessages.OnMap(mapId))
+        {
+            var said = InteractiveMessages.Of(mapId, sourceId);
+            if (said is not { Opens: > 0 } || states.Any(state => state.ElementId == said.Opens)) continue;
+            var target = Interactives.ByElementId(mapId, said.Opens);
+            if (target.Id != 0 && elements.Any(element => element.ElementId == target.Id))
+                states.Add(Placement(target, 0));
+        }
+        // A linked control is explicitly configured with its reviewed native skill/type.
+        // Faces share one window, including the initial placement for a new map visitor.
+        foreach (var lever in LinkedPlateCircuits.LeversOn(mapId))
+        {
+            elements.RemoveAll(element => element.ElementId == lever.Lever);
+            states.RemoveAll(state => state.ElementId == lever.Lever);
+            Add(lever.Lever, lever.Skill, lever.Type);
+        }
+        foreach (var face in LinkedPlateCircuits.FacesOn(mapId).Concat(VictoryRespawnGates.FacesOn(mapId)))
+            foreach (int id in face.Drawn)
+            {
+                var native = Interactives.ByElementId(mapId, id);
+                if (native.Id == 0) continue;
+                if (!elements.Any(element => element.ElementId == id))
+                    elements.Add(Declaration(id, Interactives.TypeOfGfx(native.Gfx), [], true));
+                states.RemoveAll(state => state.ElementId == id);
+                if (LinkedPlateCircuits.TryState(mapId, id, out int faceState)
+                    || VictoryRespawnGates.TryState(mapId, id, out faceState)) states.Add(Placement(native, faceState));
+            }
         return (elements.ToArray(), states.ToArray());
     }
 
@@ -163,6 +208,14 @@ internal static class MapInteractiveMessages
         var skills = visible.Select(action => new InteractiveElementSkill(action.SkillId, action.SkillInstanceId,
             action.SkillNameId == 0 ? null : action.SkillNameId)).ToArray();
         var declaration = Declaration(elementId, interactive.Type, skills, usable, gathering && usable ? 0 : null);
+
+        if (VictoryRespawnGates.IsGateElement(map, elementId))
+            return (declaration, VictoryRespawnGates.TryState(map, elementId, out int victoryState)
+                ? Placement(interactive.Element, victoryState) : null);
+
+        if (LinkedPlateCircuits.IsGateElement(map, elementId))
+            return (declaration, LinkedPlateCircuits.TryState(map, elementId, out int linkedState)
+                ? Placement(interactive.Element, linkedState) : null);
 
         // A gate that also offers a passage still needs its open/closed placement.
         if (PlateGates.IsGateElement(map, elementId)) return (declaration, Placement(interactive.Element, PlateGates.StateOf(map, elementId)));

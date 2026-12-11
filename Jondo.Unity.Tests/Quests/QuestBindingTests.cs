@@ -3,6 +3,7 @@ using System.IO;
 using System.Linq;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.World.Quests;
+using Jondo.Unity.World.Content;
 using Xunit;
 
 namespace Jondo.Unity.Tests.Quests
@@ -255,6 +256,170 @@ namespace Jondo.Unity.Tests.Quests
             }
         }
 
+        // A reply replaces the engine's NPC auto-completion (Quests.CompleteNpcObjectiveAsync).
+        // It must preserve the same NPC, map and hand-in, and name an actual authored reply.
+        private static bool PreservesNativeNpcObjective(QuestObjective objective, QuestBinding binding,
+                                                         IEnumerable<long> availableReplies)
+        {
+            if (binding.Kind != QuestBindingKind.Reply
+                || objective.TypeId is not (QuestCatalogue.GoToSee or QuestCatalogue.GoBackToSee
+                    or QuestCatalogue.ShowItems or QuestCatalogue.BringItems)
+                || binding.NpcId <= 0 || binding.NpcId != objective.NpcId
+                || binding.Replies.Count == 0 || binding.Replies.Any(r => r <= 0 || !availableReplies.Contains(r))
+                || (objective.MapId != 0 && binding.MapId != objective.MapId && !binding.OverridesMap))
+                return false;
+
+            if (objective.ItemId == 0) return true;
+            var required = binding.Requires.Where(r => r.Item == objective.ItemId).ToArray();
+            return objective.ItemCount > 0 && required.Length == 1
+                && required[0].Count == objective.ItemCount
+                && (binding.SpendsRequired == objective.ConsumesItems || ReturnsWillfreysShownDaggers(objective, binding));
+        }
+
+        // Native11900 is "show the used daggers", but its final native reply30671
+        // explicitly returns them. Keep that documented return exact, without relaxing
+        // consumption for any other show-item objective.
+        private static bool ReturnsWillfreysShownDaggers(QuestObjective objective, QuestBinding binding)
+            => objective.Id == 11900 && objective.TypeId == QuestCatalogue.ShowItems
+                && objective.NpcId == 3592 && objective.MapId == 173938178
+                && objective.ItemId == 18414 && objective.ItemCount == 1
+                && binding.QuestId == 1816 && binding.ObjectiveId == 11900
+                && binding.Kind == QuestBindingKind.Reply && binding.NpcId == 3592
+                && binding.MapId == 173938178 && !binding.OverridesMap
+                && binding.Replies.SequenceEqual(new[] { 30671 })
+                && binding.AfterObjectives.SequenceEqual(new[] { 11899 })
+                && binding.Requires.Count == 1 && binding.Requires[0] == (18414, 1)
+                && binding.SpendsRequired && !binding.OnlyGives && binding.Gives.Count == 0
+                && binding.Worn.Count == 0 && binding.Starts == 0 && binding.ThenStarts == 0
+                && binding.ShowsNpc == 0 && binding.SpawnsMonster == 0;
+
+        [Fact]
+        public void Willfreys_show_then_return_exception_is_bounded_to_the_exact_native_handover()
+        {
+            var objective = new QuestObjective { Id = 11900, TypeId = QuestCatalogue.ShowItems,
+                MapId = 173938178, Parameters = new[] { 3592, 18414, 1 } };
+            QuestBinding Reply(int quest = 1816, int objectiveId = 11900, int npc = 3592,
+                long map = 173938178, int reply = 30671, int item = 18414, int count = 1,
+                int after = 11899, bool overrides = false, bool extra = false) => new()
+            {
+                Kind = QuestBindingKind.Reply, QuestId = quest, ObjectiveId = objectiveId,
+                NpcId = npc, MapId = map, Replies = new[] { reply }, AfterObjectives = new[] { after },
+                Requires = extra ? new[] { (item, count), (18415, 1) } : new[] { (item, count) },
+                SpendsRequired = true, OverridesMap = overrides,
+            };
+            long[] offered = { 30671, 30672 };
+            Assert.True(PreservesNativeNpcObjective(objective, Reply(), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(quest: 1817), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(objectiveId: 11901), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(npc: 3593), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(map: 173938179), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(reply: 30672), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(item: 18415), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(count: 2), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(after: 11898), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(overrides: true), offered));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(extra: true), offered));
+            Assert.False(PreservesNativeNpcObjective(new QuestObjective { Id = 11901,
+                TypeId = QuestCatalogue.ShowItems, MapId = 173938178,
+                Parameters = new[] { 3592, 18414, 1 } }, Reply(), offered));
+        }
+
+        // Some multi-NPC objectives intentionally expose no client reply id: a dialogue
+        // completes them server-side after checking its own marks. Require that real path.
+        private static bool HasAuthoredCompletion(QuestBinding binding, IEnumerable<DialogueChoice> choices)
+            => choices.Any(c => c.Reply > 0 && c.Quest == binding.QuestId
+                && (c.Completes == binding.ObjectiveId || c.CompletesAll.Contains(binding.ObjectiveId)));
+
+        [Fact]
+        public void Empty_reply_guard_requires_a_real_completion_of_the_same_quest_and_objective()
+        {
+            var binding = new QuestBinding { Kind = QuestBindingKind.Reply, QuestId = 2453, ObjectiveId = 18558 };
+            Assert.True(HasAuthoredCompletion(binding, new[]
+                { new DialogueChoice { Reply = 68147, Quest = 2453, Completes = 18558 } }));
+            Assert.False(HasAuthoredCompletion(binding, System.Array.Empty<DialogueChoice>()));
+            Assert.False(HasAuthoredCompletion(binding, new[]
+                { new DialogueChoice { Reply = 68147, Quest = 2452, Completes = 18558 } }));
+            Assert.False(HasAuthoredCompletion(binding, new[]
+                { new DialogueChoice { Reply = 68147, Quest = 2453, Completes = 18559 } }));
+            Assert.False(HasAuthoredCompletion(binding, new[]
+                { new DialogueChoice { Reply = 0, Quest = 2453, Completes = 18558 } }));
+        }
+
+        // A walk on the native discovery map may keep that map's props in the redraw set.
+        // It must not replace discovery by another location or add a handout or a hand-in.
+        private static bool PreservesNativeDiscovery(QuestObjective objective, QuestBinding binding)
+            => binding.Kind == QuestBindingKind.Walk && objective.TypeId == QuestCatalogue.DiscoverMap
+                && objective.DiscoverMapId != 0 && binding.MapId == objective.DiscoverMapId
+                && binding.Props.Count > 0 && binding.Props.All(p => p.MapId == binding.MapId && p.ElementId > 0)
+                && binding.Cells.Count == 0 && binding.Elements.Count == 0
+                && binding.Requires.Count == 0 && binding.Worn.Count == 0 && binding.Gives.Count == 0
+                && !binding.SpendsRequired && !binding.OnlyGives && binding.SpawnsMonster == 0
+                && binding.Starts == 0 && binding.ThenStarts == 0 && binding.ShowsNpc == 0;
+
+        [Theory]
+        [InlineData(QuestCatalogue.GoToSee)]
+        [InlineData(QuestCatalogue.GoBackToSee)]
+        public void Native_npc_reply_guard_rejects_wrong_actors_maps_and_replies(int type)
+        {
+            var objective = new QuestObjective { TypeId = type, Parameters = new[] { 3670 }, MapId = 174587905 };
+            QuestBinding Reply(int npc = 3670, long map = 174587905, params int[] replies)
+                => new() { Kind = QuestBindingKind.Reply, NpcId = npc, MapId = map, Replies = replies };
+            long[] available = { 31707 };
+
+            Assert.True(PreservesNativeNpcObjective(objective, Reply(3670, 174587905, 31707), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(3671, 174587905, 31707), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(3670, 174587906, 31707), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(3670, 174587905, 31708), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(3670, 174587905, 0), new long[] { 0 }));
+        }
+
+        [Theory]
+        [InlineData(QuestCatalogue.ShowItems, false)]
+        [InlineData(QuestCatalogue.BringItems, true)]
+        public void Native_item_reply_guard_preserves_item_quantity_and_consumption(int type, bool spends)
+        {
+            var objective = Objective(type, 3692, 1974, 20);
+            QuestBinding Reply(int item, int count, bool consume) => new()
+            {
+                Kind = QuestBindingKind.Reply, NpcId = 3692, Replies = new[] { 31835 },
+                Requires = new[] { (item, count) }, SpendsRequired = consume,
+            };
+            long[] available = { 31835 };
+
+            Assert.True(PreservesNativeNpcObjective(objective, Reply(1974, 20, spends), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(1975, 20, spends), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(1974, 19, spends), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(1974, 21, spends), available));
+            Assert.False(PreservesNativeNpcObjective(objective, Reply(1974, 20, !spends), available));
+            Assert.False(PreservesNativeNpcObjective(objective,
+                new QuestBinding { Kind = QuestBindingKind.Reply, NpcId = 3692, Replies = new[] { 31835 } }, available));
+            Assert.False(PreservesNativeNpcObjective(Objective(QuestCatalogue.BeatInOneFight, 3692, 1),
+                Reply(1974, 20, spends), available));
+        }
+
+        [Fact]
+        public void Discovery_prop_guard_rejects_another_map_missing_props_or_item_side_effects()
+        {
+            const long map = 175113218;
+            var objective = new QuestObjective { TypeId = QuestCatalogue.DiscoverMap, MapId = map };
+            QuestBinding Walk(long destination = map, long propMap = map, int cell = -1, bool gives = false) => new()
+            {
+                Kind = QuestBindingKind.Walk, MapId = destination,
+                Props = new[] { (propMap, 509645) },
+                Cells = cell < 0 ? System.Array.Empty<int>() : new[] { cell },
+                Gives = gives ? new[] { (18582, 1) } : System.Array.Empty<(int, int)>(),
+            };
+
+            Assert.True(PreservesNativeDiscovery(objective, Walk()));
+            Assert.False(PreservesNativeDiscovery(objective, Walk(destination: map + 1)));
+            Assert.False(PreservesNativeDiscovery(objective, Walk(propMap: map + 1)));
+            Assert.False(PreservesNativeDiscovery(objective, Walk(cell: 304)));
+            Assert.False(PreservesNativeDiscovery(objective, Walk(gives: true)));
+            Assert.False(PreservesNativeDiscovery(objective, new QuestBinding { Kind = QuestBindingKind.Walk, MapId = map }));
+            Assert.False(PreservesNativeDiscovery(Objective(QuestCatalogue.DiscoverMap, 712140), Walk()));
+        }
+
         [Fact]
         public void Every_binding_written_closes_a_real_objective_of_the_quest_it_names()
         {
@@ -268,6 +433,7 @@ namespace Jondo.Unity.Tests.Quests
             if (!book.Ready) return;
 
             var bindings = QuestBindingContent.Load(path);
+            var dialogues = NpcDialogueContent.Load(Paths.ContentFile(NpcDialogueContent.AuthoredFile));
             var wrong = new List<string>();
 
             foreach (var quest in book.All())
@@ -320,8 +486,14 @@ namespace Jondo.Unity.Tests.Quests
                         // Nor an arrival at the map a talk names when its NPC is gone from it (Ripley
                         // Scott's empty cabin): no hello there could close it.
                         bringsOut |= binding.Kind == QuestBindingKind.Enter && binding.NpcAway;
-                        // An escort is like free text: the server cannot see it happen, and a row on it
-                        // replaces the client's claim (QuestClaims.ClientMayClaim) instead of adding a second way.
+                        // An explicit reply replaces the automatic NPC objective, without dropping
+                        // its actor, map or native item requirement. A prop-only walk stays on the
+                        // catalogue's discovery map and keeps its interactive redraw reachable.
+                        var dialogue = NpcDialogueContent.For(dialogues, binding.NpcId, binding.MapId);
+                        var replies = dialogue?.Lines.SelectMany(l => l.Choices).Select(c => c.Reply)
+                            ?? Enumerable.Empty<long>();
+                        bringsOut |= PreservesNativeNpcObjective(objective, binding, replies);
+                        bringsOut |= PreservesNativeDiscovery(objective, binding);
                         if (objective.TypeId != QuestCatalogue.FreeText && objective.TypeId != QuestCatalogue.Escort
                             && !namelessMap && !bringsOut
                             && binding.Kind != QuestBindingKind.Order)
@@ -336,6 +508,10 @@ namespace Jondo.Unity.Tests.Quests
                         {
                             QuestBindingKind.Click when binding.Elements.Count == 0 => "no element",
                             QuestBindingKind.Talk when binding.NpcId == 0 => "no npc",
+                            QuestBindingKind.Reply when binding.Replies.Any(r => r <= 0) => "nonpositive reply",
+                            QuestBindingKind.Reply when binding.Replies.Count == 0
+                                && !HasAuthoredCompletion(binding, dialogues.Rows.SelectMany(row =>
+                                    row.Value.Value.Lines.SelectMany(line => line.Choices))) => "no reply nor authored completion",
                             QuestBindingKind.Enter when binding.MapId == 0 => "no map",
                             QuestBindingKind.Walk when binding.MapId == 0 => "no map",
                             QuestBindingKind.Objectives when binding.AfterObjectives.Count == 0 && binding.Criterion.Length == 0 => "no objectives nor criterion",

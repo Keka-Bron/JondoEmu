@@ -14,6 +14,7 @@ namespace Jondo.Unity.Tests.Content
     /// <summary>
     /// The monsters' quest drops: their criteria judged strictly for whoever would receive them.
     /// </summary>
+    [Collection(Jondo.Unity.Tests.Quests.AlmanaxTests.AlmanaxClock)]
     public class PlayerCriteriaTests
     {
         private static bool Met(string criterion, PlayerCriteria.Facts facts)
