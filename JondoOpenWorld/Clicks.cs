@@ -153,24 +153,30 @@ namespace JondoOpenWorld
         private static void HoverTick(UnityEngine.InputSystem.Mouse mouse)
         {
             if (ReferenceEquals(mouse, null) || _frame % 3 != 0) return;
-            bool want = false;
+            bool want = false, known = false;
+            AliasActor under = null;
+            Vector3 at = default;
             try
             {
                 var sp = mouse.position.ReadValue();
                 // The pointer and the camera stood still: the answer has not changed (the lookups below walk
                 // every drawn neighbour's actors and maps).
                 if (sp.x == _hoverAt.x && sp.y == _hoverAt.y && _camAt.x == _hoverCam.x && _camAt.y == _hoverCam.y && _frame < _hoverUntil) return;
-                _hoverAt = sp; _hoverCam = _camAt; _hoverUntil = _frame + 30;
+                // An actor under the pointer may walk away from it: looked at again sooner.
+                _hoverAt = sp; _hoverCam = _camAt; _hoverUntil = _frame + (_hoverAlias != null ? 9 : 30);
                 var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
                 if (cam != null && !_indoor)
                 {
                     var w = cam.ScreenToWorldPoint(new Vector3(sp.x, sp.y, 0));
                     w.z = 0;
-                    want = Il2Cpp.oh.oxa(w) < 0 && (AliasAt(w).HasValue || DrawnAt(w));
+                    at = w; known = true;
+                    under = AliasUnder(w);
+                    want = Il2Cpp.oh.oxa(w) < 0 && (under != null || DrawnAt(w));
                 }
             }
-            catch { want = false; }
+            catch { want = false; under = null; }
             SetHoverCursor(want);
+            SetHoverAlias(under, at, known);
         }
 
         internal static void SetHoverCursor(bool on)

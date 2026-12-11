@@ -316,6 +316,8 @@ namespace JondoOpenWorld
         /// </summary>
         private static void PatchResets(MapRenderer main, StringBuilder sb)
         {
+            PatchActorInfo();
+            PatchPick();
             if (_resetsPatched) return;
             _resetsPatched = true;
             var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(SkipResetOfExtra)));
@@ -1441,6 +1443,15 @@ namespace JondoOpenWorld
                     break;
                 case "aliases":
                     AliasList(sb);
+                    break;
+                case "aliasinfo":
+                    AliasInfo(a, sb);
+                    break;
+                case "hoverprobe":
+                    HoverProbe(a, sb);
+                    break;
+                case "infowatch":
+                    InfoWatch(a, sb);
                     break;
                 case "frustum":
                 {

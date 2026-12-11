@@ -21,15 +21,19 @@ namespace JondoOpenWorld
         private const long FirstNpc = -20000, LastNpc = -999999, FirstGroup = -1000000;
         public static int Talks, Attacks, WalksToActor, AliasClicks;
 
-        /// <summary>Where the alias under the pointer stands (its feet), or null.</summary>
-        private static Vector3? AliasAt(Vector3 w)
+        /// <summary>
+        /// The neighbour's actor drawn under a point, or null: the smallest one whose sprite covers it. Only the
+        /// actors standing near the point are measured (where each was left is known without asking the game).
+        /// </summary>
+        private static AliasActor AliasUnder(Vector3 w)
         {
             if (_mode == 0 || !_liveActors) return null;
             AliasActor best = null;
             float bestArea = float.MaxValue;
             foreach (var a in Aliased.Values)
             {
-                if (a.Map == 0 || a.T == null || !a.Placed || !Wanted.ContainsKey(a.Map) || !a.T.gameObject.activeInHierarchy) continue;
+                if (a.Map == 0 || !a.Placed || Math.Abs(w.x - a.At.x) > 220f || w.y < a.At.y - 120f || w.y > a.At.y + 420f) continue;
+                if (!Alive(a.T) || !Wanted.ContainsKey(a.Map) || !a.T.gameObject.activeInHierarchy) continue;
                 bool any = false;
                 var b = new Bounds();
                 foreach (var r in a.T.GetComponentsInChildren<Renderer>(false))
@@ -41,6 +45,13 @@ namespace JondoOpenWorld
                 float area = b.size.x * b.size.y;
                 if (area < bestArea) { bestArea = area; best = a; }
             }
+            return best;
+        }
+
+        /// <summary>Where the alias clicked on stands (its feet), or null.</summary>
+        private static Vector3? AliasAt(Vector3 w)
+        {
+            var best = AliasUnder(w);
             if (best == null) return null;
             AliasClicks++;
             MelonLogger.Msg($"[OpenWorld] click on an actor of {best.Map}");

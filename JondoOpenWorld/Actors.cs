@@ -36,6 +36,9 @@ namespace JondoOpenWorld
             public Renderer[] Rends;    // its renderers as last listed, and its child count then
             public int Parts = -1;
             public bool Paused;         // its animators stopped while it is off the screen
+            public Il2Cpp.zd Disp;      // its display, as the client's picker knows it (Pick.cs)
+            public IntPtr DispPtr;
+            public int DispAsked = -1000;
         }
 
         // An actor's animator builds its sprite's mesh each frame whether it is seen or not: a neighbour's actor
