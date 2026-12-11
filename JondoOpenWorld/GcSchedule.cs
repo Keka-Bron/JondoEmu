@@ -27,6 +27,10 @@ namespace JondoOpenWorld
         internal static long _gcLongIdleMinMb = 48;
         internal static float _gcLongIdleSeconds = 2f;
         public static int GcLongIdle, GcBusySkips;
+        // Once per rest: the game makes ~2.4 MB of garbage a second standing still, and a collection each 48 MB was a
+        // stop every 20 s for a player who waits. A rest is new once the character moves again.
+        private static bool _gcRestCollected;
+        private static Vector3 _gcRestPos;
         internal static int _gcSettleFrames = 120;
         /// <summary>A map is being loaded (the client's own or a neighbour), or the centre changed a moment ago.</summary>
         private static bool WorldBusy() =>
@@ -73,9 +77,12 @@ namespace JondoOpenWorld
             bool busy = WorldBusy();
             if (busy && !moved) GcBusySkips++;
             _gcStill = moved || busy ? 0f : _gcStill + Time.unscaledDeltaTime;
+            // An idle character sways a little: a new rest needs a step away (half a cell) from the last collection.
+            if (_gcRestCollected && Vec.Sq(_gcLastPos, _gcRestPos) > 40f * 40f) _gcRestCollected = false;
             if (grown > _gcCapMb * 1048576L) { GcCollect(); GcCapped++; }
             else if (_gcStill >= _gcIdleSeconds && grown > _gcIdleMinMb * 1048576L) { GcCollect(); GcIdle++; }
-            else if (_gcStill >= _gcLongIdleSeconds && grown > _gcLongIdleMinMb * 1048576L) { GcCollect(); GcIdle++; GcLongIdle++; }
+            else if (!_gcRestCollected && _gcStill >= _gcLongIdleSeconds && grown > _gcLongIdleMinMb * 1048576L)
+            { GcCollect(); GcIdle++; GcLongIdle++; _gcRestCollected = true; _gcRestPos = _gcLastPos; }
         }
 
         private static void GcCollect()
@@ -106,7 +113,7 @@ namespace JondoOpenWorld
             long grown = IL2CPP.il2cpp_gc_get_used_size() - _gcBase;
             int n = GcIdle + GcCapped;
             sb.AppendLine($"gc schedule {_gcSchedule} (collector {(IL2CPP.il2cpp_gc_is_disabled() ? "left to the mod" : "the game's")}): cap {_gcCapMb} MB, idle {_gcIdleMinMb} MB after {_gcIdleSeconds} s; " +
-                          $"still frames skipped while the world loads {GcBusySkips}; collected {GcIdle} standing ({GcLongIdle} after {_gcLongIdleSeconds:0} s past {_gcLongIdleMinMb} MB), {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB");
+                          $"rest collected {_gcRestCollected} at {_gcRestPos} now {_gcLastPos} still {_gcStill:0.0} s; still frames skipped while the world loads {GcBusySkips}; collected {GcIdle} standing ({GcLongIdle} after {_gcLongIdleSeconds:0} s past {_gcLongIdleMinMb} MB), {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB");
         }
     }
 }
