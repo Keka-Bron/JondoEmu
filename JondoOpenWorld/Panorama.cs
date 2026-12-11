@@ -306,7 +306,14 @@ namespace JondoOpenWorld
                     Spend("centre.abort", ta);
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
-                    else { ClearExtras(); GiveCameraBack(); }
+                    else
+                    {
+                        // Every neighbour is dropped and the world is built again: seen as a jump. Logged with why.
+                        if (_centerId != 0)
+                            MelonLogger.Msg($"[OpenWorld] centre drop {_centerId} -> {id}: " +
+                                            $"{(Wanted.ContainsKey(id) ? "wanted" : "not among the " + Wanted.Count + " maps wanted")}, {(IsOutdoor(id) ? "outdoor" : "indoor")}");
+                        ClearExtras(); GiveCameraBack();
+                    }
                     _centerId = id;
                     ParkedArrive(id);
                 }
