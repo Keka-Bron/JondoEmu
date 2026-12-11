@@ -2194,12 +2194,12 @@ namespace Jondo.Unity.Server.Managers
             Save(questId, run);
 
             await TellAsync(session, QuestStartedMessage, questId);
-            await session.SendAsync(new Game.QuestStartedEvent(questId));
+            await QuestStateService.SendProgressAsync(session, new Game.QuestStartedEvent(questId));
 
             // A companion's run, socketless, settles the objectives that are not his all the same
             // (SendStepAsync writes nothing without a stream): «Consejo de clase» started for a
             // companion by his master's talk asks his own class's master only.
-            await SendStepAsync(session, questId);
+            await SendStepAsync(session, questId, progressUpdate: true);
 
             // Companion quests that launch automatically alongside this one
             // (content/quests/objectives.json, kind "quests" with "starts"): each obeys its own
@@ -2332,7 +2332,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Tells the client where a quest has got to (idu), which is what the ieo asks for.
         /// </summary>
-        public static async Task SendStepAsync(GameSession session, int questId)
+        public static async Task SendStepAsync(GameSession session, int questId, bool progressUpdate = false)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -2358,8 +2358,10 @@ namespace Jondo.Unity.Server.Managers
             }
             if (settled) Save(questId, run);
 
-            await session.SendAsync(new Game.QuestStepInformationEvent(
-                QuestMessages.Active(questId, run.StepId, Shown(log, run, step, objectives), run.Done)));
+            var information = new Game.QuestStepInformationEvent(
+                QuestMessages.Active(questId, run.StepId, Shown(log, run, step, objectives), run.Done));
+            if (progressUpdate) await QuestStateService.SendProgressAsync(session, information);
+            else await session.SendAsync(information);
         }
 
         /// <summary>
@@ -2825,14 +2827,14 @@ namespace Jondo.Unity.Server.Managers
                 // before the next step does. The tutorial shows that order 21 times, each after
                 // the lqn 55 that names the quest.
                 await TellAsync(session, QuestUpdatedMessage, questId);
-                await session.SendAsync(new Game.QuestStepValidatedEvent(questId, move.FinishedStep));
+                await QuestStateService.SendProgressAsync(session, new Game.QuestStepValidatedEvent(questId, move.FinishedStep));
             }
             else if (move.ObjectiveTicked && !move.StepFinished && move.TickedObjective != 0)
             {
                 // An objective done with more of the step to go: lqn 55 and ieb, as the tutorial's
                 // 2511 and 1629 go, objective by objective.
                 await TellAsync(session, QuestUpdatedMessage, questId);
-                await session.SendAsync(new Game.QuestObjectiveValidatedEvent(questId, move.TickedObjective));
+                await QuestStateService.SendProgressAsync(session, new Game.QuestObjectiveValidatedEvent(questId, move.TickedObjective));
             }
 
             // A step that leaves the quest under way pays before the next step goes out; the quest's
@@ -2842,7 +2844,7 @@ namespace Jondo.Unity.Server.Managers
 
             if (!move.QuestFinished)
             {
-                await SendStepAsync(session, questId);   // settles a companion's foreign objectives too
+                await SendStepAsync(session, questId, progressUpdate: true);   // settles a companion's foreign objectives too
 
                 // And the marks again, as after every ieb and idz of the captures.
                 if (session.HasTransport && (move.ObjectiveTicked || move.StepFinished))
@@ -2860,7 +2862,7 @@ namespace Jondo.Unity.Server.Managers
                 // of its followed box -- without it the box went on asking for an objective long
                 // done. Then the marks, which the quest done may change.
                 await TellAsync(session, QuestFinishedMessage, questId);
-                await session.SendAsync(new Game.QuestValidatedEvent(questId));
+                await QuestStateService.SendProgressAsync(session, new Game.QuestValidatedEvent(questId));
                 if (move.StepFinished) await PayAsync(session, move.FinishedStep);
                 FollowedQuests.Unfollow(SessionContext.State.CharacterId, questId);
                 if (session.HasTransport) await SendMarksAsync(session, session.MapId);

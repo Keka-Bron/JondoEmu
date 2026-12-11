@@ -208,6 +208,39 @@ public sealed class MapInformationServiceTests
     }
 
     [Fact]
+    public async Task Fight_quest_progress_is_replayed_after_map_and_before_arrival_hooks()
+    {
+        var h = new Harness { QuestState = new QuestStateService(new QuestBackend()) };
+        var peer = new Harness();
+        h.Session.State.IsInFight = true;
+        h.Session.State.FightId = 42;
+        var objective = new QuestObjectiveValidatedEvent(2000, 14092);
+        var completion = new QuestValidatedEvent(2000);
+        await QuestStateService.SendProgressAsync(h.Session, objective);
+        await h.QuestState.SendMarksAsync(h.Session, h.Session.State.MapId);
+        await QuestStateService.FlushProgressAsync(h.Session);
+        Assert.Empty(h.Codec.Frames);
+        Assert.Empty(h.Calls);
+        await peer.Service.SendAsync(peer.Session, peer.Character);
+        Assert.DoesNotContain(peer.Calls, call => call == "quest-progress");
+
+        h.Session.State.IsInFight = false;
+        h.Session.State.FightId = 0;
+        await QuestStateService.SendProgressAsync(h.Session, completion);
+        Assert.Empty(h.Codec.Frames);
+        await h.Service.SendAsync(h.Session, h.Character);
+        Assert.Equal(4, h.Codec.Frames.Count);
+        Assert.IsType<NpcsMapQuestStatusUpdateEvent>(h.Codec.Frames[0].Content);
+        Assert.IsType<AreaFightModifierUpdateEvent>(h.Codec.Frames[1].Content);
+        Assert.Same(objective, h.Codec.Frames[2].Content);
+        Assert.Same(completion, h.Codec.Frames[3].Content);
+        Assert.True(h.Calls.IndexOf("modifier") < h.Calls.IndexOf("quest-progress"));
+        Assert.True(h.Calls.LastIndexOf("quest-progress") < h.Calls.IndexOf("quest"));
+        await h.Service.SendAsync(h.Session, h.Character);
+        Assert.Equal(2, h.Calls.Count(call => call == "quest-progress"));
+    }
+
+    [Fact]
     public async Task Typed_quest_marks_precede_actors_on_each_repeatable_map_reply()
     {
         var h = new Harness { QuestState = new QuestStateService(new QuestBackend()) };
@@ -275,6 +308,12 @@ public sealed class MapInformationServiceTests
                 {
                     Assert.NotNull(QuestState);
                     Calls.Add("marks-event");
+                    if (FailCodec) throw Failure;
+                    return;
+                }
+                if (frame.Content is QuestObjectiveValidatedEvent or QuestValidatedEvent)
+                {
+                    Calls.Add("quest-progress");
                     if (FailCodec) throw Failure;
                     return;
                 }
