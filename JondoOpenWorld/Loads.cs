@@ -132,7 +132,7 @@ namespace JondoOpenWorld
         private static bool OnLoadStep(IntPtr sm, IntPtr method)
         {
             IntPtr renderer = Marshal.ReadIntPtr(sm, 24);
-            bool own = renderer != IntPtr.Zero && !ExtraPtrs.Contains(renderer) && !Frozen.Contains(renderer);
+            bool own = renderer != IntPtr.Zero && !ExtraPtrs.Contains(renderer) && !Frozen.Contains(renderer) && !ParkedPtrs.Contains(renderer);
             // A step is never put off here. Answering "more" without running it left the load waiting for good now
             // and then (its first step run, then nothing: the neighbour dropped as failed, a hole in the world).
             // The mod keeps its work apart from the client's by when it starts a load and places a map.
@@ -142,6 +142,7 @@ namespace JondoOpenWorld
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
                 _ownLoadFrame = _frame;
                 long tp = Clock();
+                ParkBeforeLoad(_mainTarget);
                 CurtainArm(_mainTarget);
                 PrepareHop(_mainTarget);
                 Spend("prepare", tp);

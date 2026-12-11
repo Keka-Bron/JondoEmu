@@ -104,6 +104,7 @@ namespace JondoOpenWorld
             {
                 ShowCentreParticles();
                 ClearExtras();
+                DropParked("mode off");
                 ShowMasks();
                 foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
             }
@@ -303,6 +304,7 @@ namespace JondoOpenWorld
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
                     else { ClearExtras(); GiveCameraBack(); }
                     _centerId = id;
+                    ParkedArrive(id);
                 }
                 Spend("centre", t8);
                 if (!main.currentMapRendered) return;
@@ -796,15 +798,19 @@ namespace JondoOpenWorld
             Uncull();
             RestoreScenery();
             _culledSignature = 0;
+            // The neighbours of a map left for a board or a room are put away, not dropped (Park.cs).
+            bool parked = ParkTake();
+            var parkedIds = parked ? new HashSet<long>(ParkedMaps.Select(p => p.Id)) : null;
             // The neighbours' other roots (animated elements, interactives) go with them; the centre map's stay.
             long centre = Main()?.dfkf ?? 0;
-            var gone = new HashSet<string>(ByMap.Keys.Where(id => id != centre).Select(id => "map_" + id));
+            var gone = new HashSet<string>(ByMap.Keys.Where(id => id != centre && (parkedIds == null || !parkedIds.Contains(id))).Select(id => "map_" + id));
             if (gone.Count > 0)
                 foreach (var t in SceneRoots())
                     if (gone.Contains(t.name)) Bury(t.gameObject);
             foreach (var r in Extra)
             {
                 if (r == null) continue;
+                if (parked) { if (ParkedPtrs.Contains(r.Pointer)) continue; ForgetBaked(r); }
                 Frozen.Add(r.Pointer);
                 BuryAssets(r);
                 foreach (var g in new[] { r.dfkh, r.dfkn })
@@ -812,12 +818,17 @@ namespace JondoOpenWorld
                 Bury(r.gameObject);
             }
             Extra.Clear(); ExtraIds.Clear(); CsrSeen.Clear(); ExtraPtrs.Clear(); ByMap.Clear(); Wanted.Clear(); Placed.Clear();
-            Baked.Clear(); Moved.Clear();
+            if (!parked) { Baked.Clear(); Moved.Clear(); }      // the parked maps' pictures stay where they were put
             Pending.Clear(); _loading = null; _suppress = false;
-            foreach (var roots in OtherRoots.Values)
+            foreach (var (otherId, roots) in OtherRoots)
+            {
+                if (parked && parkedIds.Contains(otherId)) continue;
                 foreach (var t in roots)
                     if (t != null && t.name != "map_" + centre) Bury(t.gameObject);
-            OtherRoots.Clear(); Empty.Clear(); DropGhost(); _handoffId = 0; _ringVersion++; _goal = null; SkippedDisplayables.Clear();
+            }
+            OtherRoots.Clear(); Empty.Clear(); DropGhost(); _handoffId = 0; _ringVersion++; _goal = null;
+            if (parked) foreach (var k in SkippedDisplayables.Where(kv => !parkedIds.Contains(kv.Value)).Select(kv => kv.Key).ToList()) SkippedDisplayables.Remove(k);
+            else SkippedDisplayables.Clear();
             HiddenUnplaced.Clear();
             _ownShadowFor = 0;
         }

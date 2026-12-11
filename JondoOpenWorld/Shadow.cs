@@ -870,6 +870,7 @@ namespace JondoOpenWorld
                 {
                     long from = _centerId;
                     bool held = false;
+                    _parkFor = from;        // its neighbours are put away when the world goes (Park.cs)
                     if (ShowShadow(from))
                     {
                         _shadowAsCentre = from; _cullAgain = true;

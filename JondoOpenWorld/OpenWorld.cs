@@ -1213,6 +1213,7 @@ namespace JondoOpenWorld
                 case "curtain":
                     CurtainCommand(a, sb);
                     break;
+                case "park": ParkCommand(a, sb); break;
                 case "holdworld":
                     // Console "holdworld [0|1]": the map left stays drawn while the client loads a board, a house or a dungeon room.
                     if (a.Length > 1) _holdWorld = a[1] == "1";
