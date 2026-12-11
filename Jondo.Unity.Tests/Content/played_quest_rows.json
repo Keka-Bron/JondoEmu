@@ -6913,7 +6913,7 @@
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":16694,"reply":21844},
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":18225,"reply":21840},
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":18227,"reply":21845},
-  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3201,"reply":21855},
+  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3204,"reply":21855},
   {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":18234,"reply":21853},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":3201,"reply":21858},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":18236,"reply":21856},
@@ -6933,7 +6933,7 @@
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":16694,"reply":82818},
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":18297,"reply":21916},
   {"file":"npcs/dialogues.json","npc":2205,"map":122421248,"line":18301,"reply":21919},
-  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3201,"reply":22060},
+  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3204,"reply":22060},
   {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":18584,"reply":21879},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":3201,"reply":22061},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":18585,"reply":21879},
@@ -7036,8 +7036,8 @@
   {"file":"quests/objectives.json","objective":8697,"quest":1527,"kind":"click","_list":"bindings"}
   ],
   "1528": [
-  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3201,"reply":22193},
-  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3201,"reply":22199},
+  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3204,"reply":22193},
+  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3204,"reply":22199},
   {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":18565,"reply":22195},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":3201,"reply":22194},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":3201,"reply":22205},
@@ -7047,7 +7047,7 @@
   {"file":"quests/objectives.json","map":136317440,"objective":8640,"quest":1528,"kind":"beat","_list":"bindings"}
   ],
   "1529": [
-  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3201,"reply":22223},
+  {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":3204,"reply":22223},
   {"file":"npcs/dialogues.json","npc":783,"map":152849,"line":18584,"reply":22222},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":3201,"reply":22225},
   {"file":"npcs/dialogues.json","npc":783,"map":34476296,"line":18585,"reply":22224},
