@@ -28,7 +28,7 @@ namespace JondoOpenWorld
         private static GameObject _veilRoot;
         private static Color _veilColour = Color.clear;
         private static long _veilColourFor; private static IntPtr _veilColourTex;
-        public static string VeilNote = "none";
+        public static string VeilNote = "none", VeilPiece = "";
         internal static bool _veilTrace = false;
         private static void VeilStep(string what) { if (_veilTrace) MelonLoader.MelonLogger.Msg($"[OpenWorld] t{_frame} veil {what}"); }
         private static string _veilSignature;
@@ -162,7 +162,7 @@ namespace JondoOpenWorld
                     made++;
                 }
             VeilStep("done");
-            VeilNote = $"{made} veils, colour {_veilColour}, band {_veilBand}, order {_veilOrder}, {(_veilColourPlain ? "as shown" : "the map's picture")}";
+            VeilNote = $"{made} veils, colour {_veilColour}, band {_veilBand}, order {_veilOrder}, {(_veilColourPlain ? "as shown" : "the map's picture, " + VeilPiece)}";
         }
 
         /// <summary>Every frame: the veils follow the maps (a step recentres every drawn map).</summary>
@@ -401,7 +401,20 @@ namespace JondoOpenWorld
             if (_veilColourFor == main.dfkf && _veilColour.a > 0f && _veilColourTex == (_voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer)) return true;
             Color? c = null;
             bool plain = false;
-            if (_voidCandidateMap == main.dfkf && Alive(_voidTexture)) c = DominantRim(_voidTexture, _voidU0, _voidDu, _voidDv);
+            if (_voidCandidateMap == main.dfkf && Alive(_voidTexture))
+            {
+                c = DominantRim(_voidTexture, _voidU0, _voidDu, _voidDv);
+                // The veil's vertices carry the colour through the ground's shader, which doubles it over the veil's
+                // white texture: the picture's texture colour times the colour its own piece carries shows as the
+                // picture does. Taken as it was, the rim of a picture drawn at 0.5 (Astrub's coves) showed twice as
+                // bright: a white sea next to the shore of a turquoise one.
+                if (c.HasValue)
+                {
+                    var k = _voidPieceColour;
+                    c = new Color(c.Value.r * k.r, c.Value.g * k.g, c.Value.b * k.b, 1f);
+                    VeilPiece = $"piece colour {k.r:0.00},{k.g:0.00},{k.b:0.00}";
+                }
+            }
             if (!c.HasValue)
             {
                 // No picture: the camera's own clear colour, as the client set it. The last map's colour stays until

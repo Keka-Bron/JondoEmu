@@ -22,12 +22,16 @@ namespace JondoOpenWorld
 
         // The current map's largest backdrop picture, offered by the cull (Backdrop.cs).
         private static long _voidCandidateMap; private static Texture _voidTexture; private static Vector2 _voidU0, _voidDu, _voidDv; private static float _voidArea;
+        // The colour that piece's vertices carry: the ground's shader shows the texture times it, doubled, so a
+        // picture drawn at 0.5 shows its texture's colours as they are and one drawn at 1 shows them twice as bright.
+        private static Color _voidPieceColour = Color.white;
 
-        private static void OfferVoidBackdrop(long mapId, Texture tex, Vector2 u0, Vector2 du, Vector2 dv, float area)
+        private static void OfferVoidBackdrop(long mapId, Texture tex, Vector2 u0, Vector2 du, Vector2 dv, float area, Color pieceColour)
         {
             if (tex == null) return;
             if (_voidCandidateMap == mapId && area <= _voidArea && Alive(_voidTexture)) return;
             _voidCandidateMap = mapId; _voidTexture = tex; _voidU0 = u0; _voidDu = du; _voidDv = dv; _voidArea = area;
+            _voidPieceColour = pieceColour;
         }
 
         /// <summary>Called from the camera's backgroundColor setter (Globals.cs): what the current map asked for.</summary>

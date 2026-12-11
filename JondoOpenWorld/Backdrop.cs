@@ -158,7 +158,7 @@ namespace JondoOpenWorld
                 var lm = lr != null ? WholeMaterials(lr) : null;
                 int sb_ = 0;
                 while (sb_ + 1 < p.IndexStart.Length && p.SubStart[sb_ + 1] <= start) sb_++;
-                if (lm != null && sb_ < lm.Length && lm[sb_] != null) OfferVoidBackdrop(mapId, lm[sb_].mainTexture, u0, du, dv, (x1 - x0) * (y1 - y0));
+                if (lm != null && sb_ < lm.Length && lm[sb_] != null) OfferVoidBackdrop(mapId, lm[sb_].mainTexture, u0, du, dv, (x1 - x0) * (y1 - y0), colour);
             }
             if (offerOnly) return false;
             var copy = Backdrops.FirstOrDefault(c => c.MeshPtr == l.Mesh.Pointer && c.Piece == piece);
