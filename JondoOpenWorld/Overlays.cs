@@ -36,6 +36,10 @@ namespace JondoOpenWorld
             public int Order = int.MinValue;            // the sorting order last given to the copy
         }
         private static readonly List<OverlayCopy> OverlayCopies = new List<OverlayCopy>();
+        private static readonly Dictionary<IntPtr, Material> FadeMaterial = new Dictionary<IntPtr, Material>();
+        internal static bool _fadeUnder = true;    // console "fadeunder 0|1": the ground fade's copies over the whole ground, as before
+        // A ground fade's copy (ids -1000 and -2000 less the slot, FadeGroundLayer).
+        private static bool IsFadeUnder(bool background, int piece) => _fadeUnder && background && piece <= -1000;
         private static readonly HashSet<int> FadeSubs = new HashSet<int>();
         private static readonly List<OverlayCopy> FadeKept = new List<OverlayCopy>();
         internal static bool _fadeKeep = true;     // console "fadekeep 0": the ground fade's copies made again at each cull
@@ -189,6 +193,21 @@ namespace JondoOpenWorld
                     else if (free.HasProperty("_StencilComp")) free.SetFloat("_StencilComp", 8f);
                     FreeMaterial[mat.Pointer] = free;
                 }
+                // The ground fade's copy sorts with the ground, one queue after its own slot: over the ground of the map
+                // beside (its tiles' queue) and under what that map lays on its ground in later queues - the flat walls
+                // and roofs of its houses. Sorted over the whole ground, a light of the map to the west lay over a house
+                // of Madrestam as a green veil with a straight edge.
+                bool fadeUnder = IsFadeUnder(l.Background, piece);
+                if (fadeUnder)
+                {
+                    if (!FadeMaterial.TryGetValue(mat.Pointer, out var fm) || !Alive(fm))
+                    {
+                        fm = new Material(free) { name = "OpenWorld ground fade" };
+                        FadeMaterial[mat.Pointer] = fm;
+                    }
+                    if (fm.renderQueue != mat.renderQueue + 1) fm.renderQueue = mat.renderQueue + 1;
+                    free = fm;
+                }
 
                 if (copy == null || !Alive(copy.Go))
                 {
@@ -211,7 +230,7 @@ namespace JondoOpenWorld
                 copy.Rend.sharedMaterial = free;
                 copy.Rend.sortingLayerID = layer.sortingLayerID;
                 // Over every map's ground (order -1000), under the decor.
-                copy.Order = layer.sortingOrder + (l.Background ? 1 : 0);                 // a standing one sorts with its layer by queue
+                copy.Order = layer.sortingOrder + (l.Background && !fadeUnder ? 1 : 0);   // a standing one sorts with its layer by queue
                 copy.Rend.sortingOrder = copy.Order;
                 copy.Mesh.Clear();
                 copy.Mesh.vertices = P.ToArray(); copy.Mesh.uv = U.ToArray(); copy.Mesh.colors = C.ToArray();
@@ -241,8 +260,11 @@ namespace JondoOpenWorld
         /// the Treechnid forest) still fade both ways.
         /// </summary>
         internal static bool _groundFadeOpaque = false;
-        /// <summary>A piece wider or taller than this share of its map is not faded past it.</summary>
-        internal static float WholeMapPiece = 0.6f;
+        /// <summary>A piece wider or taller than this share of its map is not faded past it (0: no limit). It was 0.6 while
+        /// the copies sorted over the whole ground: a whole-map light of the map west of Madrestam lay over a house
+        /// there. Sorted with the ground now (IsFadeUnder), such a light fades past its edge as it should: without it,
+        /// the glow of the Treechnid forest ended in a hard vertical line (luminance 36 -> 90 in a pixel).</summary>
+        internal static float WholeMapPiece = 0f;
         public static int GroundFades;
 
         public static string GroundFadeNote = "-";
@@ -305,7 +327,7 @@ namespace JondoOpenWorld
                     if (!any) continue;
                     // A piece over most of its map (its tint, a whole-map light) is no glow at an edge: run past the side
                     // it laid a rectangle of its colour over the map beside, with straight edges (Madrestam, 68551172).
-                    if (b.x1 - b.x0 > WholeMapPiece * (own.xMax - own.xMin) || b.y1 - b.y0 > WholeMapPiece * (own.yMax - own.yMin)) { wholeN++; continue; }
+                    if (WholeMapPiece > 0f && (b.x1 - b.x0 > WholeMapPiece * (own.xMax - own.xMin) || b.y1 - b.y0 > WholeMapPiece * (own.yMax - own.yMin))) { wholeN++; continue; }
                     if (shared(b)) { sharedN++; continue; }
                     taken.Add(c); sum = unchecked(sum * 31 + c);
                 }
@@ -450,7 +472,7 @@ namespace JondoOpenWorld
             foreach (var o in OverlayCopies)
             {
                 if (!Alive(o.Go) || !Alive(o.Layer)) continue;
-                int want = o.Layer.sortingOrder + (o.Sub < 0 ? 1 : 0);
+                int want = o.Layer.sortingOrder + (o.Sub < 0 && !IsFadeUnder(true, o.Piece) ? 1 : 0);
                 if (o.Order == want) continue;
                 o.Rend.sortingOrder = want; o.Order = want;
                 OverlayOrdersSet++;

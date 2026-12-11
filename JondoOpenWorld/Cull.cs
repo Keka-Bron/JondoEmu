@@ -520,7 +520,7 @@ namespace JondoOpenWorld
                 var o = maps[i].origin;
                 Add(_cropTall ? 1 : 0); Add(_trimGround ? 1 : 0); Add(_stencilClip ? 1 : 0); Add(_featherBackdrops ? 1 : 0); Add((long)_featherBand); Add((long)Math.Round(_stencilOverlayAlpha * 100)); Add(_fadeTall ? 1 : 0); Add(_lightOnCentre ? 1 : 0); Add(centre ? 1 : 0);
                 Add((long)Math.Round(_tallRise)); Add((long)Math.Round(_overlayAlpha * 100)); Add((long)Math.Round(_overlaySize)); Add(_fadeTall && _behindAlpha >= 0.999f ? 1 : 0); Add(_whyEpoch);
-                Add(_orphanMargins ? 1 : 0); Add(_groundFade ? (long)Math.Round(_groundFadeBand) : 0); Add((long)Math.Round(_lightWidth)); Add((long)Math.Round(_veilWidth)); Add((long)Math.Round(_quadSize)); Add(StencilUnclippedVersion);
+                Add(_orphanMargins ? 1 : 0); Add(_groundFade ? (long)Math.Round(_groundFadeBand) : 0); Add(_groundFadeOpaque ? 1 : 0); Add((long)Math.Round(WholeMapPiece * 100)); Add(_fadeUnder ? 1 : 0); Add((long)Math.Round(_lightWidth)); Add((long)Math.Round(_veilWidth)); Add((long)Math.Round(_quadSize)); Add(StencilUnclippedVersion);
                 Add(_featherOverlays ? 1 : 0); Add(_hideFrames ? (long)_frameReach : -1); Add((long)Math.Round(_overlayBand)); Add((long)Math.Round(_overlayFeatherMax * 100)); Add((long)Math.Round(_overlayFeatherSize)); Add((long)Math.Round(_tallLightAlpha * 100));
                 // The maps this layer's pieces reach, where they stand from this one (sorted: the order of the
                 // list changes). A map farther away than every piece of the layer cannot change its answer.

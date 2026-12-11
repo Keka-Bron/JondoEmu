@@ -422,6 +422,10 @@ namespace JondoOpenWorld
                 case "gcsched":
                     GcCommand(a, sb);
                     break;
+                case "fadeunder":
+                    if (a.Length > 1) { _fadeUnder = a[1] == "1"; foreach (var o in OverlayCopies) o.Shape = 0; _culledSignature = int.MinValue; _cullAgain = true; }
+                    sb.AppendLine($"ground fade copies sorted with the ground, a queue after their slot: {_fadeUnder}");
+                    break;
                 case "fadekeep":
                     if (a.Length > 1) _fadeKeep = a[1] == "1";
                     sb.AppendLine($"ground fade copies kept when unchanged {_fadeKeep}: {FadeKeptN} times");
