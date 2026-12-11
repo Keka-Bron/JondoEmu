@@ -18,9 +18,7 @@ namespace JondoOpenWorld
     /// </summary>
     public partial class OpenWorldMod
     {
-        // Off until the parked maps keep their ground: the client destroys every map's Layer_0 mesh while it
-        // loads a fight's board, so they came back with their actors and decor over black (console "park 1").
-        internal static bool _park = false;
+        internal static bool _park = true;      // console "park 0" turns it off
 
         private sealed class ParkedMap
         {
@@ -96,6 +94,34 @@ namespace JondoOpenWorld
                 ParkedMaps.Clear(); ParkedPtrs.Clear(); _parkedCentre = 0;
                 return false;
             }
+        }
+
+        /// <summary>What is known of how far each mesh and object was moved, kept for the parked maps' only.</summary>
+        private static void KeepParkedOnly()
+        {
+            var meshes = new HashSet<IntPtr>();
+            var roots = new HashSet<IntPtr>();
+            foreach (var p in ParkedMaps)
+            {
+                if (!Alive(p.R)) continue;
+                var tops = new List<Transform>();
+                foreach (var g in new[] { p.R.dfkh, p.R.dfkn }) if (g != null) tops.Add(g.transform);
+                tops.AddRange(p.Others.Where(t => t != null));
+                foreach (var t in tops)
+                {
+                    if (!roots.Add(t.Pointer)) continue;
+                    foreach (var mf in t.GetComponentsInChildren<MeshFilter>(true))
+                        if (mf != null && mf.sharedMesh != null) meshes.Add(mf.sharedMesh.Pointer);
+                }
+            }
+            foreach (var k in Baked.Keys.Where(k => !meshes.Contains(k)).ToList()) Baked.Remove(k);
+            foreach (var k in Moved.Where(kv => kv.Value.t == null || !UnderAny(kv.Value.t, roots)).Select(kv => kv.Key).ToList()) Moved.Remove(k);
+        }
+
+        private static bool UnderAny(Transform t, HashSet<IntPtr> roots)
+        {
+            for (var x = t; x != null; x = x.parent) if (roots.Contains(x.Pointer)) return true;
+            return false;
         }
 
         private static void Unhide(ParkedMap p)

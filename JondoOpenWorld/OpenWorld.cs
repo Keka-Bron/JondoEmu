@@ -365,7 +365,8 @@ namespace JondoOpenWorld
                 if (g != null)
                     sb.AppendLine($"   {name} '{g.name}' pos={V(g.transform.position)} parent={(g.transform.parent ? g.transform.parent.name : "-")} children={g.transform.childCount}");
             var mr = r.dfkk;
-            if (mr != null) sb.AppendLine($"   meshRenderer '{mr.gameObject.name}' bounds c={V(mr.bounds.center)} size={V(mr.bounds.size)} enabled={mr.enabled}");
+            if (mr != null) sb.AppendLine($"   meshRenderer '{mr.gameObject.name}' bounds c={V(mr.bounds.center)} size={V(mr.bounds.size)} enabled={mr.enabled} " +
+                                  $"under '{(mr.transform.parent ? mr.transform.parent.name : "-")}' root '{mr.transform.root.name}'");
         }
 
         private static void Run(string[] a, StringBuilder sb)

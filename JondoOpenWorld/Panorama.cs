@@ -818,7 +818,9 @@ namespace JondoOpenWorld
                 Bury(r.gameObject);
             }
             Extra.Clear(); ExtraIds.Clear(); CsrSeen.Clear(); ExtraPtrs.Clear(); ByMap.Clear(); Wanted.Clear(); Placed.Clear();
-            if (!parked) { Baked.Clear(); Moved.Clear(); }      // the parked maps' pictures stay where they were put
+            // The parked maps' pictures stay where they were put, and so does what says how far they were moved:
+            // forgotten at the board's own clear, they were moved by a whole map again on coming back.
+            if (parked || ParkedMaps.Count > 0) KeepParkedOnly(); else { Baked.Clear(); Moved.Clear(); }
             Pending.Clear(); _loading = null; _suppress = false;
             foreach (var (otherId, roots) in OtherRoots)
             {
