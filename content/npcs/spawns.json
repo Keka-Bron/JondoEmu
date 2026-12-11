@@ -1242,8 +1242,8 @@
       "npc": 4467,
       "cell": 300,
       "orientation": 1,
-      "criterion": "Qa!1992|Qo<14154|Qo>14205",
-      "why": "Soki at [7,-20], except while he follows the character on his walk (fed, 14154, until back, 14205). The cell is the derived layer's."
+      "criterion": "Qa!1992|Qo<14154|Qo>14205|PO!6768",
+      "why": "Soki at [7,-20], except while he follows the character on his walk (fed, 14154, until back, 14205). The cell is the derived layer's. Back on his spot when the character is not carrying him (6768): closing the dialogue before «take him for a walk» left him nowhere."
     },
     {
       "map": 188746754,
