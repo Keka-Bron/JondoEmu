@@ -59,6 +59,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".shop"] = "usage.shop",
                 [".size"] = "usage.size",
                 [".item"] = "usage.item",
+                [".win"] = "usage.win",
                 [".itemset"] = "usage.itemset",
                 [".receta"] = "usage.recipe",
                 [".packets"] = "usage.packets",
@@ -131,6 +132,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".forjadios"] = Roles.Administrador,
                 [".forgegod"] = Roles.Administrador,
                 [".forgedieu"] = Roles.Administrador,
+                [".win"] = Roles.Administrador,
                 // The same for skipping a dream forward: it skips the game.
                 [".sueno"] = Roles.Administrador,
                 [".sueño"] = Roles.Administrador,
@@ -398,6 +400,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".shop": await ShopAsync(stream, channel, accountId); break;
                 case ".size": await SizeAsync(stream, rest, channel, accountId); break;
                 case ".item": await ItemAsync(stream, rest, channel, accountId); break;
+                case ".win": await WinAsync(stream, rest, channel, accountId); break;
                 case ".itemset": await ItemSetAsync(stream, rest, channel, accountId); break;
                 case ".receta": await RecipeAsync(stream, rest, channel, accountId); break;
                 case ".packets": await PacketsAsync(stream, rest, channel, accountId); break;
@@ -415,6 +418,27 @@ namespace Jondo.Unity.Server.Handlers
                 case ".allycontrol": await AllyControlProbeAsync(stream, rest, channel, accountId); break;
                 default: await AdminAsync(command, stream, rest, channel, accountId); break;
             }
+        }
+
+        private static async Task WinAsync(NetworkStream stream, string rest, int channel, long accountId)
+        {
+            if (!string.IsNullOrWhiteSpace(rest))
+            {
+                await NotifyAsync(stream, Usage(".win"), channel, accountId);
+                return;
+            }
+
+            var result = await FightHandler.ForceWinAsync(SessionContext.Current, stream);
+            string key = result switch
+            {
+                FightHandler.ForceWinResult.Started => "win.started",
+                FightHandler.ForceWinResult.NoFight => "win.no_fight",
+                FightHandler.ForceWinResult.NotOngoing => "win.not_ongoing",
+                FightHandler.ForceWinResult.AlreadyEnding => "win.already_ending",
+                FightHandler.ForceWinResult.NoLivingAlly => "win.no_living_ally",
+                _ => throw new InvalidOperationException($"Unexpected force win result: {result}"),
+            };
+            await NotifyAsync(stream, T(key), channel, accountId);
         }
 
         // ─── .kamas ─────────────────────────────────────────────────────────────
