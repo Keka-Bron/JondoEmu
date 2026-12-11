@@ -556,7 +556,9 @@ namespace JondoOpenWorld
                         _holdGlideUntil = _frame + 30;
                     }
                 }
-                float k = 1 - Mathf.Exp(-6f * dt);
+                _camSawPlayer = hasPlayer;
+                // Behind the curtain (Curtain.cs) the camera goes straight to the player, at the chosen zoom.
+                float k = CurtainCovers ? 1f : 1 - Mathf.Exp(-6f * dt);
                 var cpos = _camOwned ? new Vector3(_camAt.x, _camAt.y, PositionOf(_camTs[0]).z) : PositionOf(_camTs[0]);
                 if (_trace && _frame <= _camTraceUntil)
                     TraceMain($"camera late: at {V(cpos)} size {cams[0].orthographicSize:0} player {(pl == null ? "none" : V(pl.position))} last {_lastPlayer} hold {_frame < _hopHoldUntil} lookAt {_lookAt.HasValue}");
@@ -566,7 +568,7 @@ namespace JondoOpenWorld
                 // The zoom is the player's: the wheel sets it and nothing else moves it. Giving way to maps not
                 // drawn yet made the camera rise and fall on its own as the neighbours loaded and dropped.
                 float want = _zoom;
-                _zoomNow = _zoomNow <= 0 ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp(-8f * dt));
+                _zoomNow = _zoomNow <= 0 || CurtainCovers ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp(-8f * dt));
                 HideTransition();
                 for (int i = 0; i < cams.Length; i++)
                 {

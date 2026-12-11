@@ -142,6 +142,7 @@ namespace JondoOpenWorld
                 _mainTarget = Marshal.ReadInt64(sm, 32);      // the map the client is loading as its own
                 _ownLoadFrame = _frame;
                 long tp = Clock();
+                CurtainArm(_mainTarget);
                 PrepareHop(_mainTarget);
                 Spend("prepare", tp);
             }

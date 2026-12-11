@@ -257,6 +257,7 @@ namespace JondoOpenWorld
                 var main = Main();
                 if (main == null) return;
                 long id = main.dfkf;
+                if (WorldHeld(main, id)) return;
                 FightTick();
                 if (id != _indoorId && !_fightNow)
                 {

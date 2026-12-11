@@ -802,12 +802,89 @@ namespace JondoOpenWorld
         /// The client starts loading a map as its own (first step of its load, before its reset). When that is a
         /// walk into a drawn neighbour, the map it leaves is taken over by its shadow now.
         /// </summary>
+        internal static bool _holdWorld = true;
+        public static int WorldsHeld, WorldsGhosted, WorldsNotHeld, WorldHoldsTimedOut;
+        private static long _heldFor;                // the board or room the client is loading while the world is held
+        private static float _heldAt;
+        private static bool _heldAborted;
+        private const float HoldSeconds = 2f;
+        internal static readonly List<string> HeldLog = new List<string>();
+        public static int WorldsReleasedLate;
+
+        /// <summary>
+        /// After the client's load has run its step of the frame. The step that builds the board puts it in the
+        /// scene (a root "map_<id>" with its pictures) one frame before the renderer takes the board's id and
+        /// calls it rendered: left to the next frame's work, the board was drawn once over the held world, at the
+        /// world's zoom. The world goes in this same frame instead, and the camera is the client's again
+        /// (CameraTick, later in the frame, on "_indoor").
+        /// </summary>
+        private static void HeldLateTick()
+        {
+            if (_heldFor == 0 || _mode == 0) return;
+            try
+            {
+                var main = Main();
+                if (main == null) return;
+                bool shows = RootInScene(main, _heldFor);
+                if (HeldLog.Count < 60) HeldLog.Add($"t{_frame} late: id {main.dfkf} rendered {main.currentMapRendered} board in the scene {shows}");
+                if (!shows) return;
+                _heldFor = 0;
+                ClearExtras(); ShowMasks();
+                _indoor = true; _aloneChecked = true;
+                WorldsReleasedLate++;
+            }
+            catch (Exception ex) { LastShadowError = "held: " + ex.Message; }
+        }
+
+        /// <summary>
+        /// True while the world is held for a board or a room that is not drawn yet: nothing of the frame's work on
+        /// the world runs (it would clear it). Ends when that map is drawn, or after HoldSeconds.
+        /// </summary>
+        private static bool WorldHeld(MapRenderer main, long id)
+        {
+            if (_heldFor == 0) return false;
+            bool drawn = id == _heldFor && main.currentMapRendered;
+            if (HeldLog.Count < 60) HeldLog.Add($"t{_frame} update: id {id} rendered {main.currentMapRendered} held for {_heldFor}");
+            if (!drawn && Time.realtimeSinceStartup - _heldAt < HoldSeconds)
+            {
+                if (!_heldAborted) { _heldAborted = true; AbortLoad(); }      // a neighbour's load in flight stops, as at any change of centre
+                return true;
+            }
+            if (!drawn) WorldHoldsTimedOut++;
+            _heldFor = 0;
+            return false;
+        }
         private static void PrepareHop(long target)
         {
             if (!_keepShadow || _mode == 0 || _centerId == 0 || target == _centerId || target == _preparedFor) return;
             _preparedFor = target;
             try
             {
+                // A map with no world round it (a fight's board, a house, a dungeon room). The client's reset leaves a
+                // black square where its own map stood while it loads the next one, and the world round it was cleared
+                // part of the way through that load: the maps round a black square, then a black screen, then the
+                // board. The map left is drawn by its shadow instead, as at a walk into a neighbour (by a ghost of its
+                // own pieces when it has no copy yet), and the world is held as it is until the board is drawn
+                // (PanoramaTick): it takes the world's place in one frame.
+                if (_holdWorld && !_indoor && !Wanted.ContainsKey(target) && ByMap.Count > 0 && (!IsOutdoor(target) || IsInstanceMap(target)))
+                {
+                    long from = _centerId;
+                    bool held = false;
+                    if (ShowShadow(from))
+                    {
+                        _shadowAsCentre = from; _cullAgain = true;
+                        if (_shadowCentreCut) { var m = Main(); if (m != null) { _cullUrgentFrame = _frame; CullIfChanged(m); } }
+                        if (_adoptObjects && ByMap.TryGetValue(from, out var left) && left != null) AdoptObjects(from, left);
+                        WorldsHeld++; held = true;
+                    }
+                    else
+                    {
+                        MakeGhost(from);
+                        if (_ghost != null) { WorldsGhosted++; held = true; } else WorldsNotHeld++;
+                    }
+                    if (held) { _heldFor = target; _heldAt = Time.realtimeSinceStartup; _heldAborted = false; HeldLog.Clear(); HeldLog.Add($"t{_frame} held for {target} from {from}"); }
+                    return;
+                }
                 if (!Wanted.ContainsKey(target) || !ByMap.TryGetValue(target, out var copy) || copy == null) return;
                 long ts = Clock();
                 Shield(target, copy);

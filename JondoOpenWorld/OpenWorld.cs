@@ -289,6 +289,7 @@ namespace JondoOpenWorld
             if (_updEnd > 0) Spend("game.update", _updEnd);
             CursorTick();
             WatchTick();
+            HeldLateTick();
             long t0 = Clock();
             ActorTick(); Spend("late.actors", t0);
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
@@ -300,7 +301,7 @@ namespace JondoOpenWorld
             SpritesTick();
             ElementsLeftTick();
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
-            t1 = Clock(); CameraTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
+            t1 = Clock(); CameraTick(); CurtainTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
             Spend("late", t0);
             _lateEnd = Clock();
@@ -1209,6 +1210,15 @@ namespace JondoOpenWorld
                     sb.AppendLine($"{things} things, {blank} with no picture");
                     break;
                 }
+                case "curtain":
+                    CurtainCommand(a, sb);
+                    break;
+                case "holdworld":
+                    // Console "holdworld [0|1]": the map left stays drawn while the client loads a board, a house or a dungeon room.
+                    if (a.Length > 1) _holdWorld = a[1] == "1";
+                    sb.AppendLine($"hold the world {_holdWorld}: {WorldsHeld} times by its shadow, {WorldsGhosted} by a ghost, {WorldsNotHeld} not held, {WorldHoldsTimedOut} given up, {WorldsReleasedLate} let go in the frame the board came; fights seen {FightsSeen}");
+                    foreach (var line in HeldLog) sb.AppendLine("  " + line);
+                    break;
                 case "animstate":
                     AnimStateCommand(a, sb);
                     break;
