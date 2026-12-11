@@ -1865,6 +1865,14 @@ namespace JondoOpenWorld
                     }
                     break;
                 }
+                case "groundfade":
+                    // "groundfade [0|1] [band] [solid]": solid ground faded out past its map over the map drawn before it.
+                    if (a.Length > 1) _groundFade = a[1] == "1";
+                    if (a.Length > 2) _groundFadeBand = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 3) _groundFadeSolid = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 1) { _culledSignature = int.MinValue; _cullAgain = true; }
+                    sb.AppendLine(OverlayStats());
+                    break;
                 case "overlays":
                     // "overlays [0|1] [band] [max] [size]": translucent ground pieces faded out before shared edges.
                     if (a.Length > 1) _featherOverlays = a[1] == "1";
@@ -1879,6 +1887,11 @@ namespace JondoOpenWorld
                     break;
                 case "rules":
                     SetRules(a, sb);
+                    break;
+                case "lonemargins":
+                    // "lonemargins 0|1": a margin piece whose base map draws nothing there is drawn by its own map (Cull.cs).
+                    if (a.Length > 1) { _orphanMargins = a[1] == "1"; _culledSignature = int.MinValue; }
+                    sb.AppendLine($"orphan margins drawn {_orphanMargins}: {OrphanMargins} so far, {MarginsKept} margin pieces kept");
                     break;
                 case "pano":
                     SetMode(int.Parse(a[1]));

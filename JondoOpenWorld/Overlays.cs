@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
+using Il2CppCore.Rendering;
 
 namespace JondoOpenWorld
 {
@@ -154,7 +156,19 @@ namespace JondoOpenWorld
                     }
                 }
                 if (I.Count == 0) return false;
+                if (!PutOverlayCopy(l, start, piece, shape, layer, t, copy, P, U, C, I)) return false;
+                OverlaysFeathered++;
+                return true;
+            }
+            catch (Exception ex) { _overlayNote = "failed: " + ex.Message; return false; }
+        }
 
+        /// <summary>A copy of part of a layer's piece, made or drawn anew (shared by the feathered overlays and the
+        /// ground fades).</summary>
+        private static bool PutOverlayCopy(LayerPieces l, int start, int piece, long shape, MeshRenderer layer, Transform t, OverlayCopy copy,
+                                           List<Vector3> P, List<Vector2> U, List<Color> C, List<int> I)
+        {
+                var p = l.P;
                 int sub = 0;
                 while (sub + 1 < p.IndexStart.Length && p.SubStart[sub + 1] <= start) sub++;
                 var mats = WholeMaterials(layer);
@@ -201,12 +215,179 @@ namespace JondoOpenWorld
                 try { copy.Mesh.SetIndices(idx, MeshTopology.Triangles, 0); }
                 catch (NotSupportedException) { copy.Mesh.SetTriangles(idx, 0); }
                 try { copy.Mesh.RecalculateBounds(); } catch { }
-                OverlaysFeathered++;
                 return true;
-            }
-            catch (Exception ex) { _overlayNote = "failed: " + ex.Message; return false; }
         }
         private static string _overlayNote = "-";
+
+        /// <summary>
+        /// Two maps painted apart (the Dark Treechnid forest: one map's ground in shade, the next one lit by the glows
+        /// under its trees) met at the clip in a straight line, and the current map stood as a dark rectangle among
+        /// its neighbours. A map's ground runs a little past each edge: where the map drawn before it lies there, that
+        /// margin is drawn by a copy over the other map's ground, whole at the edge and thinning out over a band, so
+        /// one picture turns into the other instead of ending in a line. Of two neighbours only the one drawn later
+        /// does it (drawn both ways, each would be whole on the wrong side of the edge).
+        /// </summary>
+        internal static bool _groundFade = true;
+        internal static float _groundFadeBand = 200f;
+        internal static float _groundFadeSolid = 0.9f;
+        public static int GroundFades;
+
+        public static string GroundFadeNote = "-";
+        private static readonly Dictionary<string, string> GroundFadeNotes = new Dictionary<string, string>();
+
+        /// <summary>The value below which the given share of the values lie.</summary>
+        private static float Share(List<float> v, float share)
+        {
+            if (v.Count == 0) return 0f;
+            v.Sort();
+            return v[Math.Min(v.Count - 1, (int)(share * v.Count))];
+        }
+
+        /// <summary>
+        /// The ground's margin past each side where the map drawn before this one lies, drawn by one copy per
+        /// texture of the layer (the ground is hundreds of small tiles: a copy each cost a draw each). The fade ends
+        /// where most tiles still reach, so it is not cut by the tiles' own zigzag. Returns the tiles taken.
+        /// With "only" and "bothWays": the faint lights kept under the clip (a glow of the Dark Treechnid forest, 6%
+        /// solid but bright) run past every side where another map is drawn, so the glow does not end in a line.
+        /// </summary>
+        private static int FadeGroundLayer(LayerPieces l, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects,
+                                           HashSet<int> hide, Func<(float x0, float y0, float x1, float y1), bool> shared,
+                                           Vector3[] verts, Vector2[] uvs, Color[] cols, HashSet<int> only = null, bool bothWays = false)
+        {
+            try
+            {
+                var p = l.P;
+                var layer = l.Mf.GetComponent<MeshRenderer>();
+                if (layer == null || verts == null || uvs == null || (only != null && only.Count == 0)) return 0;
+                var own = rects[i];
+                bool Under(float x, float y)
+                {
+                    for (int j = 0; j < rects.Count; j++)
+                        if (j != i && rects[j].Contains(x, y)) return bothWays || DrawnBefore(maps[j].origin, maps[i].origin);
+                    return false;
+                }
+                float midX = (own.xMin + own.xMax) / 2, midY = (own.yMin + own.yMax) / 2;
+                bool left = Under(own.xMin - 10f, midY), right = Under(own.xMax + 10f, midY);
+                bool low = Under(midX, own.yMin - 10f), high = Under(midX, own.yMax + 10f);
+                string who = $"{maps[i].r.dfkf} {l.Mf.gameObject.name}{(bothWays ? " lights" : "")}";
+                if (GroundFadeNotes.Count > 64) GroundFadeNotes.Clear();
+                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: nothing past them";
+                if (!left && !right && !low && !high) { GroundFadeNotes[who] = "no map drawn before it beside it"; return 0; }
+                int hidden = 0, sharedN = 0;
+
+                // The tiles that run past a fading side, and how far each does.
+                const float past = 4f;
+                var reach = new[] { new List<float>(), new List<float>(), new List<float>(), new List<float>() };
+                var taken = new List<int>();
+                long sum = 17;
+                foreach (var (c, b) in l.Groups)
+                {
+                    if (!p.First.ContainsKey(c) || (only != null && !only.Contains(c))) continue;
+                    if (hide.Contains(c)) { hidden++; continue; }
+                    bool rows = b.y1 > own.yMin && b.y0 < own.yMax, colsIn = b.x1 > own.xMin && b.x0 < own.xMax, any = false;
+                    if (left && rows && b.x0 < own.xMin - past) { reach[0].Add(own.xMin - b.x0); any = true; }
+                    if (right && rows && b.x1 > own.xMax + past) { reach[1].Add(b.x1 - own.xMax); any = true; }
+                    if (low && colsIn && b.y0 < own.yMin - past) { reach[2].Add(own.yMin - b.y0); any = true; }
+                    if (high && colsIn && b.y1 > own.yMax + past) { reach[3].Add(b.y1 - own.yMax); any = true; }
+                    if (!any) continue;
+                    if (shared(b)) { sharedN++; continue; }
+                    taken.Add(c); sum = unchecked(sum * 31 + c);
+                }
+                GroundFadeNotes[who] = $"sides {(left ? "L" : "")}{(right ? "R" : "")}{(low ? "D" : "")}{(high ? "U" : "")}: {taken.Count} tiles past them, {sharedN} shared, {hidden} hidden in the layer";
+                if (taken.Count == 0) return 0;
+                // A side whose tiles barely pass it (a sliver) has nothing to fade.
+                // A light thins out in its own picture: it fades over the whole band, or as far as it reaches.
+                float W(List<float> e) { float w = Math.Min(_groundFadeBand, Share(e, bothWays ? 1f : 0.3f)); return w >= 12f ? w : 0f; }
+                float wl = left ? W(reach[0]) : 0f, wr = right ? W(reach[1]) : 0f, wlo = low ? W(reach[2]) : 0f, whi = high ? W(reach[3]) : 0f;
+                if (wl <= 0f && wr <= 0f && wlo <= 0f && whi <= 0f) return 0;
+
+                var t = l.Mf.transform;
+                var lo = t.InverseTransformPoint(new Vector3(own.xMin, own.yMin, t.position.z));
+                var hi = t.InverseTransformPoint(new Vector3(own.xMax, own.yMax, t.position.z));
+                float x0 = lo.x, y0 = lo.y, x1 = hi.x, y1 = hi.y;
+                long shape = 17;
+                foreach (float f in new[] { x0, y0, x1, y1, wl, wr, wlo, whi, (float)taken.Count }) shape = unchecked(shape * 31 + (long)Math.Round(f));
+                shape = unchecked(shape * 31 + sum);
+
+                var lines = new List<(int axis, float at)> { (0, x0), (0, x1), (1, y0), (1, y1) };
+                if (wl > 0f) lines.Add((0, x0 - wl));
+                if (wr > 0f) lines.Add((0, x1 + wr));
+                if (wlo > 0f) lines.Add((1, y0 - wlo));
+                if (whi > 0f) lines.Add((1, y1 + whi));
+                int Strip(float cx, float cy)
+                {
+                    bool rows = cy > y0 && cy < y1, colsIn = cx > x0 && cx < x1;
+                    if (wl > 0f && rows && cx < x0 && cx > x0 - wl) return 1;
+                    if (wr > 0f && rows && cx > x1 && cx < x1 + wr) return 2;
+                    if (wlo > 0f && colsIn && cy < y0 && cy > y0 - wlo) return 3;
+                    if (whi > 0f && colsIn && cy > y1 && cy < y1 + whi) return 4;
+                    return 0;
+                }
+                float Fade(int strip, Vector3 q)
+                {
+                    float d = strip == 1 ? (x0 - q.x) / wl : strip == 2 ? (q.x - x1) / wr : strip == 3 ? (y0 - q.y) / wlo : (q.y - y1) / whi;
+                    float f = 1f - Mathf.Clamp01(d);
+                    return f * f * (3f - 2f * f);
+                }
+
+                // One copy per slot (texture) of the layer.
+                var bySub = new Dictionary<int, (int start, List<Vector3> P, List<Vector2> U, List<Color> C, List<int> I)>();
+                var work = new List<List<OvVertex>>(); var next = new List<List<OvVertex>>();
+                var below = new List<OvVertex>(8); var above = new List<OvVertex>(8);
+                foreach (int piece in taken)
+                {
+                    int start = p.First[piece];
+                    int sub = 0;
+                    while (sub + 1 < p.IndexStart.Length && p.SubStart[sub + 1] <= start) sub++;
+                    if (!bySub.TryGetValue(sub, out var acc)) bySub[sub] = acc = (start, new List<Vector3>(), new List<Vector2>(), new List<Color>(), new List<int>());
+                    for (int k = start; k + 2 < p.Tris.Length && p.Comp[p.Tris[k]] == piece; k += 3)
+                    {
+                        work.Clear();
+                        var tri = new List<OvVertex>(3);
+                        for (int n = 0; n < 3; n++)
+                        {
+                            int v = p.Tris[k + n];
+                            tri.Add(new OvVertex { P = verts[v], Uv = uvs[v], C = cols != null && v < cols.Length ? cols[v] : Color.white });
+                        }
+                        work.Add(tri);
+                        foreach (var (axis, at) in lines)
+                        {
+                            next.Clear();
+                            foreach (var poly in work)
+                            {
+                                SplitPoly(poly, axis, at, below, above);
+                                if (below.Count >= 3) next.Add(new List<OvVertex>(below));
+                                if (above.Count >= 3) next.Add(new List<OvVertex>(above));
+                            }
+                            (work, next) = (next, work);
+                        }
+                        foreach (var poly in work)
+                        {
+                            float cx = 0, cy = 0;
+                            foreach (var v in poly) { cx += v.P.x; cy += v.P.y; }
+                            int strip = Strip(cx / poly.Count, cy / poly.Count);
+                            if (strip == 0) continue;
+                            int first = acc.P.Count;
+                            foreach (var v in poly) { var c = v.C; c.a *= Fade(strip, v.P); acc.P.Add(v.P); acc.U.Add(v.Uv); acc.C.Add(c); }
+                            for (int m = 1; m + 1 < poly.Count; m++) { acc.I.Add(first); acc.I.Add(first + m); acc.I.Add(first + m + 1); }
+                        }
+                    }
+                }
+                int made = 0;
+                foreach (var (sub, acc) in bySub)
+                {
+                    if (acc.I.Count == 0) continue;
+                    int id = (bothWays ? -2000 : -1000) - sub;
+                    var copy = OverlayCopies.Find(o => o.MeshPtr == l.Mesh.Pointer && o.Piece == id);
+                    if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; made++; continue; }
+                    if (PutOverlayCopy(l, acc.start, id, shape, layer, t, copy, acc.P, acc.U, acc.C, acc.I)) { made++; GroundFades++; }
+                }
+                GroundFadeNotes[who] += $", band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
+                GroundFadeNote = $"map {maps[i].r.dfkf}: {taken.Count} tiles, band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
+                return made > 0 ? taken.Count : 0;
+            }
+            catch (Exception ex) { _overlayNote = "ground fade failed: " + ex.Message; return 0; }
+        }
 
         /// <summary>
         /// After the scenery gave the layers their depth: a copy sorts with its layer as the layer sorts now. A copy
@@ -289,6 +470,6 @@ namespace JondoOpenWorld
         }
 
         internal static string OverlayStats() =>
-            $"overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}; {_overlayNote}";
+            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}; {_overlayNote}";
     }
 }
