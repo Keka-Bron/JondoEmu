@@ -295,7 +295,7 @@ namespace Jondo.Unity.Server.Network
                 return filled ? Bien(new { item, souls = stone.Souls.Count }) : Mal(422, "not given");
             }
             bool given = false;
-            RunInSession(session, async stream => given = await CommandHandler.GrantItemAsync(stream, item, quantity) != null);
+            RunInSession(session, async _ => given = await Equipment.GiveAsync(session, item, quantity));
             return given ? Bien(new { item, quantity }) : Mal(422, "not given");
         }
 

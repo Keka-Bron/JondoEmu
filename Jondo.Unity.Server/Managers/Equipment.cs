@@ -677,8 +677,8 @@ namespace Jondo.Unity.Server.Managers
         /// carry one. Two copies of this would be two answers to "was the client told", and the one
         /// that forgot would show an inventory that only fills in after a relog.
         /// </remarks>
-        public static async Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
-            => await GrantAsync(stream, gid, quantity) != null;
+        public static Task<bool> GiveAsync(NetworkStream stream, int gid, int quantity)
+            => GiveAsync(SessionContext.Current, gid, quantity);
 
         public static async Task<bool> GiveAsync(GameSession session, int gid, int quantity)
             => await GrantAsync(session, gid, quantity) != null;
@@ -706,10 +706,7 @@ namespace Jondo.Unity.Server.Managers
         /// answers with the uid and the effects — and it is the same method rather than a second
         /// one so that the two can never disagree about whether the client was told.
         /// </remarks>
-        public static Task<HavenBagStore.StoredItem?> GrantAsync(NetworkStream stream, int gid, int quantity)
-            => GrantAsync(SessionContext.Current, gid, quantity);
-
-        internal static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
+        public static async Task<HavenBagStore.StoredItem?> GrantAsync(GameSession session, int gid, int quantity)
         {
             using var context = SessionContext.Push(session);
             if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) return null;

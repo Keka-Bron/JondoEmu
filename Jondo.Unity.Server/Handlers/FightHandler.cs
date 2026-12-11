@@ -9297,7 +9297,7 @@ namespace Jondo.Unity.Server.Handlers
                     var suyo = c.Sobre;
                     await ACadaUnoAsync(fight, async sesion =>
                     {
-                        if (sesion.State.CharacterId == suyo.Id) await RefreshPlayerSpellBarAsync(sesion.Stream);
+                        if (sesion.State.CharacterId == suyo.Id) await RefreshPlayerSpellBarAsync(sesion);
                     });
                     continue;
                 }
@@ -14264,18 +14264,18 @@ namespace Jondo.Unity.Server.Handlers
             await AskToConfirmAsync(stream, fight);
         }
 
-        public static async Task RefreshPlayerSpellBarAsync(NetworkStream stream)
+        public static async Task RefreshPlayerSpellBarAsync(GameSession session)
         {
-            if (!GameState.IsInFight || !Managers.SpellTable.IsLoaded || GetCurrentFight() == null)
+            using var context = SessionContext.Push(session);
+            var state = session.State;
+            if (!state.IsInFight || !Managers.SpellTable.IsLoaded || GetCurrentFight() == null)
                 return;
 
-            var layout = Managers.FightSpellLayout.ForFight(GameState.Breed,
-                                                           GameState.CharacterLevel,
-                                                           SessionContext.Current.AccountId);
-            await SessionContext.Current.SendAsync(SpellBar(GameState.CharacterId, GameState.CharacterId,
+            var layout = Managers.FightSpellLayout.ForFight(state.Breed, state.CharacterLevel, session.AccountId);
+            await session.SendAsync(SpellBar(state.CharacterId, state.CharacterId,
                 layout.Spells, layout.Bar, layout.WithWeapon));
             Program.LogDebug($"[FightHandler] Refreshed the in-fight spell bar with " +
-                             $"{layout.Spells.Count} spells at level {GameState.CharacterLevel}.");
+                             $"{layout.Spells.Count} spells at level {state.CharacterLevel}.");
         }
 
         /// <summary>

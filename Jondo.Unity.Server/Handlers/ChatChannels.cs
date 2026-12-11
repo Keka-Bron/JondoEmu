@@ -46,7 +46,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task HandleAsync(GameSession speaker, ChatChannelMessageRequest request)
         {
             var (text, channel, links) = request;
-            if (text.Length == 0 || await CommandHandler.TryHandleAsync(speaker, text, channel)) return;
+            if (text.Length == 0 || await CommandHandler.TryHandleAsync(speaker, text)) return;
 
             long me = speaker.CharacterId;
             var state = speaker.State;

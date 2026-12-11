@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol.Game;
@@ -51,9 +50,9 @@ namespace Jondo.Unity.Tests.Economy
                     Assert.Equal(InfoMessages.FreeText, (await pipe.NextEvent<TextInformationEvent>()).MessageId);
                     Assert.Single(seen);
 
-                    Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".win", 0, account));
-                    var denial = await pipe.Next(Op.Lqn);
-                    Assert.Contains(CommandTexts.Get("es", "command.denied", ".win"), Encoding.UTF8.GetString(denial));
+                    Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".win"));
+                    var denial = await pipe.NextEvent<TextInformationEvent>();
+                    Assert.Equal(CommandTexts.Get("es", "command.denied", ".win"), Assert.Single(denial.Parameters));
                 }
             }
             finally { removeOpen(); removeStaff(); }
