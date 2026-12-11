@@ -41,6 +41,10 @@ namespace JondoOpenWorld
         private static GameObject _stencilRoot;
         public static int StencilShared, StencilMaterials;
         private static HashSet<IntPtr> StencilUnclipped = new HashSet<IntPtr>();
+        // StencilSync runs at each cull: its tables are kept and emptied, not made anew (garbage at every frame of a walk).
+        private static readonly List<long> SyncIds = new List<long>(), SyncGone = new List<long>();
+        private static readonly Dictionary<IntPtr, (Material m, int refId)> SyncGiven = new Dictionary<IntPtr, (Material m, int refId)>();
+        private static readonly HashSet<IntPtr> SyncUnclipped = new HashSet<IntPtr>(), SyncNowUnclipped = new HashSet<IntPtr>();
         private static int StencilUnclippedVersion;
         private static string _stencilNote = "";
         private const int CompAlways = 8, CompEqual = 3, CompLess = 2, OpReplace = 2, OpKeep = 0;
@@ -184,15 +188,21 @@ namespace JondoOpenWorld
             if (!_stencilClip) { if (StencilWriters.Count > 0 || StencilTouched.Count > 0) StencilOff(); return; }
             try
             {
-                var ids = maps.Select(m => m.r.dfkf).ToList();
-                foreach (var gone in StencilRefOf.Keys.Where(id => !ids.Contains(id)).ToList()) StencilRefOf.Remove(gone);
+                var ids = SyncIds;
+                ids.Clear();
+                foreach (var mp in maps) ids.Add(mp.r.dfkf);
+                SyncGone.Clear();
+                foreach (var id in StencilRefOf.Keys) if (!ids.Contains(id)) SyncGone.Add(id);
+                foreach (var gone in SyncGone) StencilRefOf.Remove(gone);
                 // The ground's materials first: the quads go just before the earliest of their queues. A material
                 // that two maps share, or that anything but the ground draws with too (standing decor, the copies of
                 // tall pieces), is left unclipped: it would vanish from one map, or cut trees at the map's edge.
-                var given = new Dictionary<IntPtr, (Material m, int refId)>();
+                var given = SyncGiven;
+                given.Clear();
                 int firstQueue = int.MaxValue;
                 Shader shader = null; int layer = 0;
-                var unclipped = new HashSet<IntPtr>();
+                var unclipped = SyncUnclipped;
+                unclipped.Clear();
                 StencilSeen.Clear();
                 foreach (var l in layers)
                 {
@@ -212,8 +222,10 @@ namespace JondoOpenWorld
                 StencilShared = 0;
                 // The cull lets a clipped piece keep its margin (the clip cuts it): a ground material left unclipped
                 // does not get that cut, so its pieces go through the margin rules (Cull, UnclippedPiece).
-                var nowUnclipped = new HashSet<IntPtr>(given.Keys.Where(unclipped.Contains));
-                if (!nowUnclipped.SetEquals(StencilUnclipped)) { StencilUnclipped = nowUnclipped; StencilUnclippedVersion++; _cullAgain = true; }
+                var nowUnclipped = SyncNowUnclipped;
+                nowUnclipped.Clear();
+                foreach (var ptr in given.Keys) if (unclipped.Contains(ptr)) nowUnclipped.Add(ptr);
+                if (!nowUnclipped.SetEquals(StencilUnclipped)) { StencilUnclipped = new HashSet<IntPtr>(nowUnclipped); StencilUnclippedVersion++; _cullAgain = true; }
                 foreach (var (ptr, (m, refId)) in given)
                 {
                     // What was set last time stands: setting every ground material of every map again on each cull

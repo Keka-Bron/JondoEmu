@@ -422,6 +422,10 @@ namespace JondoOpenWorld
                 case "gcsched":
                     GcCommand(a, sb);
                     break;
+                case "fadekeep":
+                    if (a.Length > 1) _fadeKeep = a[1] == "1";
+                    sb.AppendLine($"ground fade copies kept when unchanged {_fadeKeep}: {FadeKeptN} times");
+                    break;
                 case "marginidx":
                     // Console "marginidx [0|1]": the margin rule's two piece indexes kept between culls (1) or built at each (0).
                     if (a.Length > 1) _marginReuse = a[1] == "1";

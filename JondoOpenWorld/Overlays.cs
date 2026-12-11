@@ -36,6 +36,10 @@ namespace JondoOpenWorld
             public int Order = int.MinValue;            // the sorting order last given to the copy
         }
         private static readonly List<OverlayCopy> OverlayCopies = new List<OverlayCopy>();
+        private static readonly HashSet<int> FadeSubs = new HashSet<int>();
+        private static readonly List<OverlayCopy> FadeKept = new List<OverlayCopy>();
+        internal static bool _fadeKeep = true;     // console "fadekeep 0": the ground fade's copies made again at each cull
+        public static int FadeKeptN;
         private static GameObject _overlayRoot;
         public static int OverlaysMade, OverlaysFeathered;
 
@@ -318,8 +322,42 @@ namespace JondoOpenWorld
                 var hi = t.InverseTransformPoint(new Vector3(own.xMax, own.yMax, t.position.z));
                 float x0 = lo.x, y0 = lo.y, x1 = hi.x, y1 = hi.y;
                 long shape = 17;
-                foreach (float f in new[] { x0, y0, x1, y1, wl, wr, wlo, whi, (float)taken.Count }) shape = unchecked(shape * 31 + (long)Math.Round(f));
+                void Mix(float f) => shape = unchecked(shape * 31 + (long)Math.Round(f));
+                Mix(x0); Mix(y0); Mix(x1); Mix(y1); Mix(wl); Mix(wr); Mix(wlo); Mix(whi); Mix(taken.Count);
                 shape = unchecked(shape * 31 + sum);
+
+                // The same pieces, band and place as when the copies were made: they stand, and the clipping below is
+                // not done again (it made lists for every triangle of every fading layer at each cull: the most of
+                // the mod's garbage left while walking).
+                if (_fadeKeep)
+                {
+                    FadeSubs.Clear();
+                    foreach (int piece in taken)
+                    {
+                        int start = p.First[piece];
+                        int sub = 0;
+                        while (sub + 1 < p.IndexStart.Length && p.SubStart[sub + 1] <= start) sub++;
+                        FadeSubs.Add(sub);
+                    }
+                    IntPtr meshPtr = l.Mesh.Pointer;
+                    bool allKept = FadeSubs.Count > 0;
+                    FadeKept.Clear();
+                    foreach (int sub in FadeSubs)
+                    {
+                        int id = (bothWays ? -2000 : -1000) - sub;
+                        OverlayCopy copy = null;
+                        foreach (var o in OverlayCopies) if (o.MeshPtr == meshPtr && o.Piece == id) { copy = o; break; }
+                        if (copy == null || copy.Shape != shape || !Alive(copy.Go)) { allKept = false; break; }
+                        FadeKept.Add(copy);
+                    }
+                    if (allKept)
+                    {
+                        foreach (var copy in FadeKept) copy.Stamp = _cullStamp;
+                        FadeKeptN++;
+                        GroundFadeNotes[who] += $", {FadeKept.Count} copies as they were";
+                        return taken.Count;
+                    }
+                }
 
                 var lines = new List<(int axis, float at)> { (0, x0), (0, x1), (1, y0), (1, y1) };
                 if (wl > 0f) lines.Add((0, x0 - wl));

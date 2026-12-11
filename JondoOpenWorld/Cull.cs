@@ -494,6 +494,22 @@ namespace JondoOpenWorld
             return true;
         }
 
+        // RuleSignature runs for every layer at each cull: its lists are kept, and nothing in it is a lambda (a lambda
+        // over its locals put them, and the hash, on the heap at each call: 400 MB of garbage in 40 s of walking).
+        private static readonly List<long> SigNear = new List<long>(), SigBelow = new List<long>();
+        private static readonly List<(int c, float at)> SigCuts = new List<(int, float)>();
+        private static readonly Comparison<(int c, float at)> ByPiece = (a, b) => a.c.CompareTo(b.c);
+        private static readonly List<int> FirstPiece = new List<int>(1);
+        // Made here, not in the layer loop: a lambda there over the loop's locals (or a block in it, which the compiler
+        // folds into the loop's) put them on the heap for every layer at every cull, the layers skipped too.
+        private static Func<(float x0, float y0, float x1, float y1), bool> OtherGround(BoxIndex gi, int map, List<Box> rects) =>
+            gb => gi.AnyOther(map, gb, rects);
+        // A stretch cut under the map that shares at least `least` of [x0, x1].
+        private static bool UnderCut(List<(float x0, float x1)> stretches, float x0, float x1, float least)
+        {
+            foreach (var st in stretches) if (Math.Min(x1, st.x1) - Math.Max(x0, st.x0) >= least) return true;
+            return false;
+        }
         private static long RuleSignature(LayerPieces l, int i, List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects,
                                           List<List<(float x0, float x1)>> below, bool centre, bool[] fullGround)
         {
@@ -524,7 +540,8 @@ namespace JondoOpenWorld
                 float x0 = p.Ex0 + l.AtX, y0 = p.Ey0 + l.AtY, x1 = p.Ex1 + l.AtX, y1 = p.Ey1 + l.AtY;
                 var reach = new Box(Math.Min(x0, rects[i].xMin) - 16f, Math.Min(y0, rects[i].yMin) - 16f,
                                             Math.Max(x1, rects[i].xMax) + 16f, Math.Max(y1, rects[i].yMax) + 16f);
-                var near = new List<long>();
+                var near = SigNear;
+                near.Clear();
                 for (int j = 0; j < rects.Count; j++)
                 {
                     if (j == i || !rects[j].Overlaps(reach)) continue;
@@ -543,9 +560,15 @@ namespace JondoOpenWorld
                 for (int j = 0; j < rects.Count; j++)
                     if (j != i && rects[j].Overlaps(reach) && FaintPieces.TryGetValue(maps[j].r.Pointer, out var faint)) Add(faint.Count + 7);
                 Add(-1);
-                foreach (var st in below[i].Select(st => ((long)Math.Round((st.x0 - o.x) / 4f) << 20) ^ (long)Math.Round((st.x1 - o.x) / 4f)).OrderBy(v => v)) Add(st);
+                SigBelow.Clear();
+                foreach (var st in below[i]) SigBelow.Add(((long)Math.Round((st.x0 - o.x) / 4f) << 20) ^ (long)Math.Round((st.x1 - o.x) / 4f));
+                SigBelow.Sort();
+                foreach (var v in SigBelow) Add(v);
                 Add(-2);
-                foreach (var (c, at) in l.Cuts.OrderBy(kv => kv.Key)) { Add(c); Add((long)Math.Round((at - o.y) / 4f)); }
+                SigCuts.Clear();
+                foreach (var (c, at) in l.Cuts) SigCuts.Add((c, at));
+                SigCuts.Sort(ByPiece);
+                foreach (var (c, at) in SigCuts) { Add(c); Add((long)Math.Round((at - o.y) / 4f)); }
                 return h;
             }
         }
@@ -872,9 +895,11 @@ namespace JondoOpenWorld
                 keep = new CullRead { Ring = _ringVersion, Main = main.Pointer, CentreOnly = _cullCentreOnly, Maps = maps, Rects = rects,
                                       Layers = layers, Sketches = sketches, Below = below, FullGround = fullGround };
             }
+            if (_allocTrack) AllocMark("read.tail");      // the garbage of what follows the last read mark
             var standing = layers.Where(l => l.Sortable).ToList();
             BackdropStandIns(maps, layers, fullGround);
             var featherDone = new bool[maps.Count];       // one backdrop per map
+            if (_allocTrack) AllocMark("cull.prep");
             foreach (var l in layers)
             {
                 int i = l.Map;
@@ -947,7 +972,7 @@ namespace JondoOpenWorld
                         // kept from the edge up, unless the row below draws the very same piece whole.
                         float wide = b.x1 - b.x0;
                         if (sortable && b.y0 < rects[i].yMin && b.y1 > rects[i].yMin + 20f &&
-                            below[i].Any(st => Math.Min(b.x1, st.x1) - Math.Max(b.x0, st.x0) >= 0.5f * wide) &&
+                            UnderCut(below[i], b.x0, b.x1, 0.5f * wide) &&
                             !(keep?.Standing ?? (standingIdx ??= StandingIndex(standing))).AnyOther(i, b, null))
                             cuts.Add((c, rects[i].yMin, true));
                         else if (baseMap >= 0 && DrawnByNoOther(i, baseMap, c, b, maps, layers, ref faintIdx, ref coverIdx))
@@ -1011,7 +1036,9 @@ namespace JondoOpenWorld
                     foreach (var (c, at, above) in cuts)
                     {
                         float atMap = at - origin.y;
-                        var crop = Crops.FirstOrDefault(x => x.MeshPtr == key && x.Piece == c && x.Above == above && Math.Abs(x.CutMap - atMap) < 0.5f);
+                        Crop crop = null;
+                        foreach (var x in Crops)
+                            if (x.MeshPtr == key && x.Piece == c && x.Above == above && Math.Abs(x.CutMap - atMap) < 0.5f) { crop = x; break; }
                         if (crop == null)
                         {
                             if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
@@ -1118,7 +1145,11 @@ namespace JondoOpenWorld
                     // islands, Canopea's clouds) was tried as a second copy: it lost Canopea's clouds and kept the
                     // dimension's seams, so it stays clipped (FeatherBackdrop's slot is kept for that trial).
                     var own = rects[i];
-                    var firsts = groups.Keys.Where(c => p.First.ContainsKey(c)).OrderBy(c => p.First[c]).Take(1).ToList();
+                    // The piece drawn first (a loop: a lambda over this layer's locals put them on the heap for every
+                    // layer at every cull, even the layers whose answer stands).
+                    var firsts = FirstPiece;
+                    firsts.Clear();
+                    { int fc = 0, fAt = int.MaxValue; foreach (int c in groups.Keys) if (p.First.TryGetValue(c, out int f) && f < fAt) { fAt = f; fc = c; } if (fAt != int.MaxValue) firsts.Add(fc); }
                     for (int slot = 0; slot < firsts.Count; slot++)
                     {
                         int under = firsts[slot];
@@ -1143,9 +1174,9 @@ namespace JondoOpenWorld
                     if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
                     var gi = keep?.Ground ?? (groundIdx ??= GroundIndex(layers));
                     if (_groundFadeOpaque)
-                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gb => gi.AnyOther(i, gb, rects), Whole(), WholeUv(), p.Cols);
+                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, OtherGround(gi, i, rects), Whole(), WholeUv(), p.Cols);
                     if (faintKept != null)
-                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gb => gi.AnyOther(i, gb, rects), Whole(), WholeUv(), p.Cols, faintKept, true);
+                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, OtherGround(gi, i, rects), Whole(), WholeUv(), p.Cols, faintKept, true);
                 }
                 // The ground runs a little past its map on every side, and the next map paints its own ground there:
                 // where both are drawn, a translucent patch (water, shade) was blended twice and the strip showed
@@ -1187,7 +1218,8 @@ namespace JondoOpenWorld
                     }
                 // A submesh with every piece hidden is still one draw call each frame: the gate takes its material.
                 if (!centre && (l.Sortable || l.Foreground || l.Background)) GateCut(mf, p, hide);
-                bool sameTrims = (p.Trims?.Count ?? 0) == trims.Count && trims.All(kv => p.Trims.TryGetValue(kv.Key, out var w) && w == kv.Value);
+                bool sameTrims = (p.Trims?.Count ?? 0) == trims.Count;
+                if (sameTrims) foreach (var kv in trims) if (!p.Trims.TryGetValue(kv.Key, out var w) || w != kv.Value) { sameTrims = false; break; }
                 if ((p.Hidden == null ? hide.Count == 0 : p.Hidden.SetEquals(hide)) && sameTrims) continue;
                 // Only a mesh whose hidden pieces changed is written again, from its whole vertices.
                 long t2 = Clock();
