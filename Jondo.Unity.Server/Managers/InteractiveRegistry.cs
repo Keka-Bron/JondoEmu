@@ -136,6 +136,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>A lever of the abyssal base: a battery for its door's light (AbyssalBase).</summary>
         AbyssLever,
 
+        /// <summary>An authored interactive that changes shared map elements.</summary>
+        MapTrigger,
+
         /// <summary>A place a time explosive is set off at with its detonator (TimeExplosivesHandler).</summary>
         TimeDetonator,
 
@@ -728,6 +731,21 @@ namespace Jondo.Unity.Server.Managers
                 if (_byElement.TryGetValue((map, elementId), out var existing) && existing.Actions.Count > 0) continue;
                 var registered = Declared(map, element, -1);
                 foreach (int name in names) registered.AddNamed(kind, 184, name);
+            }
+
+            foreach (long mapId in Interactives.MapIds)
+            {
+                foreach (var trigger in InteractiveTriggers.TriggersOn(mapId))
+                {
+                    var element = Interactives.ByElementId(mapId, trigger.Element);
+                    if (element.Id == 0)
+                    {
+                        Console.WriteLine($"[InteractiveTriggers] Lever {trigger.Element} not found on map {mapId}.");
+                        continue;
+                    }
+                    Register(mapId, element, Jondo.Unity.World.Quests.QuestBinding.DefaultType,
+                        InteractiveActionKind.MapTrigger, InteractiveTriggers.LeverSkill);
+                }
             }
 
             foreach (long mapId in Interactives.MapIds)
