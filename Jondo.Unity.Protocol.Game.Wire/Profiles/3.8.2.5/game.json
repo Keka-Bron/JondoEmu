@@ -4,9 +4,40 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
-    "kev": { "name": "ExchangeKamaModifiedEvent", "kind": "event", "fields": { "gbao": "Quantity", "gbap": "Remote" } },
-    "kjg": { "name": "ExchangePodsModifiedEvent", "kind": "event", "fields": { "gbua": "CurrentWeight", "gbub": "MaxWeight", "gbud": "Remote" } },
-    "hpr": { "name": "DelayedActionEvent", "kind": "event", "fields": { "fqxl": "CharacterId", "fqxp": "DelayedActionType", "fqxo": "DelayedEndTime", "fqxm": "ObjectGid" } },
+    "kev": {
+      "name": "ExchangeKamaModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "gbao": "Quantity",
+        "gbap": "Remote"
+      }
+    },
+    "kjg": {
+      "name": "ExchangePodsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "gbua": "CurrentWeight",
+        "gbub": "MaxWeight",
+        "gbud": "Remote"
+      }
+    },
+    "hpr": {
+      "name": "DelayedActionEvent",
+      "kind": "event",
+      "fields": {
+        "fqxl": "CharacterId",
+        "fqxp": "DelayedActionType",
+        "fqxo": "DelayedEndTime",
+        "fqxm": "ObjectGid"
+      }
+    },
+    "hqh": {
+      "name": "DelayedActionFinishedEvent",
+      "kind": "event",
+      "fields": {
+        "fraq": "CharacterId"
+      }
+    },
     "jay": {
       "name": "HousesToSellEvent",
       "kind": "event",
@@ -197,7 +228,8 @@
       "name": "CharacterUpdatedNameEvent",
       "kind": "response",
       "fields": {
-        "ghya": "Name"
+        "ghya": "Name",
+        "ghxx": "Reason"
       }
     },
     "iif": {
@@ -273,6 +305,10 @@
           "member": "ResultCase",
           "noneType": "CharacterPresetCreateResultNone",
           "cases": {
+            "ftre": {
+              "type": "CharacterPresetCreateResultError",
+              "member": "Value"
+            },
             "ftrg": {
               "type": "CharacterPresetCreateResultSuccess",
               "member": "Value"
@@ -287,20 +323,24 @@
       "kind": "request",
       "fields": {
         "ftou": "PresetUuid",
-        "ftov": "Name"
+        "ftov": "Name",
+        "ftow": "PresetType"
       }
     },
     "ifp": {
       "name": "PresetRenameResponse",
       "kind": "response",
-      "fields": {}
+      "fields": {
+        "ftap": "Result"
+      }
     },
     "igs": {
       "name": "PresetSymbolUpdateRequest",
       "kind": "request",
       "fields": {
         "ftev": "PresetUuid",
-        "ftew": "SymbolId"
+        "ftew": "SymbolId",
+        "ftex": "PresetType"
       }
     },
     "ihw": {
@@ -315,7 +355,8 @@
       "kind": "request",
       "fields": {
         "ftiz": "SpellPreset",
-        "ftja": "PresetUuid"
+        "ftja": "PresetUuid",
+        "ftjb": "Target"
       }
     },
     "iia": {
@@ -352,6 +393,10 @@
           "member": "ActionCase",
           "noneType": "PresetEquipmentActionNone",
           "cases": {
+            "fthr": {
+              "type": "PresetEquipmentActionRemoveItem",
+              "member": "Value"
+            },
             "fths": {
               "type": "PresetEquipmentActionSetItem",
               "member": "Value"
@@ -386,7 +431,8 @@
       "name": "PresetSaveRequest",
       "kind": "request",
       "fields": {
-        "ftrn": "Uuid"
+        "ftrn": "Uuid",
+        "ftrl": "Type"
       }
     },
     "ifr": {
@@ -432,7 +478,8 @@
       "name": "PresetDeleteRequest",
       "kind": "request",
       "fields": {
-        "ftrr": "PresetUuid"
+        "ftrr": "PresetUuid",
+        "ftrs": "PresetType"
       }
     },
     "ifq": {
@@ -446,7 +493,8 @@
       "name": "PresetUseRequest",
       "kind": "request",
       "fields": {
-        "ftbk": "PresetUuid"
+        "ftbk": "PresetUuid",
+        "ftbl": "PresetType"
       }
     },
     "iho": {
@@ -457,6 +505,10 @@
           "member": "ResultCase",
           "noneType": "PresetUseResultNone",
           "cases": {
+            "ftik": {
+              "type": "PresetUseResultMissingEquipments",
+              "member": "Value"
+            },
             "ftii": {
               "type": "PresetUseResultCode",
               "member": "Value"
@@ -3349,7 +3401,8 @@
         "gdik": "SenderAccountId",
         "gdic": "Content",
         "gdij": "Channel",
-        "gdil": "FromAdmin"
+        "gdil": "FromAdmin",
+        "gdih": "Links"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -3361,7 +3414,8 @@
       "name": "ChatChannelMessageRequest",
       "fields": {
         "gdhd": "Content",
-        "gdhf": "Channel"
+        "gdhf": "Channel",
+        "gdhc": "Links"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -8872,8 +8926,18 @@
       "defaultOneofs": {},
       "kind": "event"
     },
-    "kup": { "name": "ChoiceSelectedByIdRequest", "kind": "request", "fields": { "gdgo": "SelectionId", "gdgp": "SelectedChoiceIds" } },
-    "kul": { "name": "ChoiceSelectionCancelRequest", "kind": "request" },
+    "kup": {
+      "name": "ChoiceSelectedByIdRequest",
+      "fields": {
+        "gdgo": "SelectionId",
+        "gdgp": "SelectedChoiceIds"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
     "kum": {
       "name": "ChoiceSelectionEvent",
       "fields": {
@@ -11184,7 +11248,8 @@
       "name": "CosmeticInventoryPopObjectsRequest",
       "kind": "request",
       "fields": {
-        "gido": "Gids"
+        "gido": "Gids",
+        "gidn": "CollectionKind"
       }
     },
     "mav": {
@@ -11206,7 +11271,8 @@
       "kind": "response",
       "fields": {
         "gibu": "Success",
-        "gibt": "Outfit"
+        "gibt": "Outfit",
+        "gibv": "Error"
       }
     },
     "mbp": {
@@ -11219,7 +11285,10 @@
     "mad": {
       "name": "OutfitSaveRequest",
       "kind": "request",
-      "fields": {}
+      "fields": {
+        "gibd": "Name",
+        "gibc": "Target"
+      }
     },
     "mac": {
       "name": "OutfitUpdateRequest",
@@ -11242,7 +11311,8 @@
       "name": "CosmeticInventoryPopObjectsResponse",
       "kind": "event",
       "fields": {
-        "gick": "RemovedByGid"
+        "gick": "RemovedByGid",
+        "gicj": "CollectionKind"
       }
     },
     "mak": {
@@ -11597,6 +11667,119 @@
       "kind": "request",
       "fields": {
         "gbqo": "TargetId"
+      }
+    },
+    "hti": {
+      "name": "PaddockStableRefreshEvent",
+      "kind": "event",
+      "oneofs": {
+        "frke": {
+          "member": "Result",
+          "noneType": "PaddockStableRefreshEventCaseNone",
+          "cases": {
+            "frkd": {
+              "type": "PaddockStableRefreshEventCaseSuccess",
+              "member": "Value"
+            }
+          }
+        }
+      },
+      "fields": {}
+    },
+    "ihb": {
+      "name": "PresetRemoveItem",
+      "fields": {
+        "ftgu": "Position"
+      }
+    },
+    "ihm": {
+      "name": "PresetMissingEquipments",
+      "fields": {
+        "ftid": "MissingItemGids"
+      }
+    },
+    "kul": {
+      "name": "ChoiceSelectionCancelRequest",
+      "kind": "request",
+      "fields": {}
+    },
+    "kvj": {
+      "name": "ChatPrivateMessageRequest",
+      "kind": "request",
+      "fields": {
+        "gdjn": "Content",
+        "gdjo": "Links"
+      },
+      "oneofs": {
+        "gdjs": {
+          "member": "TargetCase",
+          "noneType": "ChatPrivateMessageRequestCaseNone",
+          "cases": {
+            "gdjp": {
+              "type": "ChatPrivateMessageRequestCaseTag",
+              "member": "Value"
+            },
+            "gdjq": {
+              "type": "ChatPrivateMessageRequestCaseName",
+              "member": "Value"
+            }
+          }
+        }
+      }
+    },
+    "kuu": {
+      "name": "ChatMonsterGroupLink",
+      "fields": {
+        "gdhk": "LeaderId",
+        "gdhj": "GroupId",
+        "gdhm": "WavesCount",
+        "gdhl": "WorldMapId",
+        "gdho": "Coordinates",
+        "gdhn": "ScaleMode",
+        "gdhp": "GroupInfos"
+      }
+    },
+    "kus": {
+      "name": "ChatPrivateCopyMessageEvent",
+      "kind": "event",
+      "fields": {
+        "gdgy": "Date",
+        "gdgw": "Links",
+        "gdgu": "TargetCharacterId",
+        "gdgx": "TargetName",
+        "gdgv": "Content"
+      }
+    },
+    "kvh": {
+      "name": "ChatErrorEvent",
+      "kind": "event",
+      "fields": {}
+    },
+    "kvd": {
+      "name": "ChatLinks",
+      "fields": {
+        "gdjd": "Object",
+        "gdjb": "MonsterGroups"
+      }
+    },
+    "kvv": {
+      "name": "PlayerStatusUpdatedEvent",
+      "kind": "event",
+      "fields": {
+        "gdku": "Status",
+        "gdkv": "PlayerId"
+      }
+    },
+    "kwq": {
+      "name": "PlayerStatusUpdateErrorEvent",
+      "kind": "event",
+      "fields": {}
+    },
+    "kwg": {
+      "name": "PlayerStatusUpdateRequest",
+      "kind": "request",
+      "fields": {
+        "gdnb": "Status"
       }
     },
     "lqk": {
@@ -12869,6 +13052,50 @@
       "values": {
         "fbfr": "PriceAsc",
         "fbfs": "PriceDsc"
+      }
+    },
+    "ifn": {
+      "name": "PresetRenameResult",
+      "values": {
+        "ejha": "Success",
+        "ejhb": "PresetNotFound",
+        "ejhc": "ErrorNameSize",
+        "ejhd": "UnknownError",
+        "ejhe": "FeatureDisabled"
+      }
+    },
+    "ijm": {
+      "name": "CharacterPresetCreateError",
+      "values": {
+        "ekgi": "MaxQuantity",
+        "ekgj": "InvalidNameSize",
+        "ekgk": "PresetNotFound",
+        "ekgl": "Unknown"
+      }
+    },
+    "ihp": {
+      "name": "PresetSpellUpdateTarget",
+      "values": {
+        "ejto": "Character",
+        "ejtp": "ForgettableBase",
+        "ejtq": "ForgettableSpell"
+      }
+    },
+    "lel": {
+      "name": "PresetType",
+      "values": {
+        "fbci": "Character",
+        "fbcj": "ForgettableSpell"
+      }
+    },
+    "mag": {
+      "name": "OutfitEquipError",
+      "values": {
+        "fhes": "Cooldown",
+        "fhet": "Unknown1",
+        "fheu": "InvalidState",
+        "fhev": "Unknown3",
+        "fhew": "Unknown4"
       }
     }
   },

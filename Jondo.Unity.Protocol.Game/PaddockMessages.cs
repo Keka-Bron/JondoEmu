@@ -3,6 +3,12 @@ using System.Text.Json.Serialization;
 namespace Jondo.Unity.Protocol.Game;
 
 public sealed record PaddockStableRefreshData(IReadOnlyDictionary<string, PaddockRideData> StableRides);
+public sealed record PaddockStableRefreshEvent(PaddockStableRefreshEventCase Result) : GameEvent;
+[JsonDerivedType(typeof(PaddockStableRefreshEventCaseNone), "None")]
+[JsonDerivedType(typeof(PaddockStableRefreshEventCaseSuccess), "Success")]
+public abstract record PaddockStableRefreshEventCase;
+public sealed record PaddockStableRefreshEventCaseNone : PaddockStableRefreshEventCase;
+public sealed record PaddockStableRefreshEventCaseSuccess(PaddockStableRefreshData Value) : PaddockStableRefreshEventCase;
 public sealed record PaddockContentData(IReadOnlyList<PaddockGaugeValue> GaugeValues, IReadOnlyList<PaddockGauge> ActiveGauges,
     IReadOnlyDictionary<string, PaddockRideData> Rides);
 public sealed record PaddockGaugeValue(PaddockGauge Gauge, int Value);

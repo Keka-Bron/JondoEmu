@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Threading;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -33,29 +34,60 @@ namespace Jondo.Unity.Tests.Social
             {
                 Session = new GameSession(Codec, bytes => { Packets.Enqueue(bytes); return Task.CompletedTask; });
                 long id = Interlocked.Increment(ref _nextId);
-                Session.BindAccount(id, 1);
+                Session.BindAccount(id + 100_000, 1);
                 Session.State.CharacterId = id;
+                Session.State.CharacterName = $"Speaker{id}";
                 Session.State.MapId = mapId;
                 Session.EnterWorld();
                 Assert.True(SessionRegistry.Register(Session));
             }
+            internal async Task SayAsync(ChatChannel channel, string text, ChatLinks? links = null)
+            {
+                var packet = Codec.Encode(new GameFrame(new ChatChannelMessageRequest(text, channel, links), -1));
+                Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(Session, packet,
+                    new GameEntryService(Session, new GameEntryBackend()), () => throw new InvalidOperationException("Chat reached raw dispatch")));
+            }
+            internal T ReadOnlyEvent<T>() where T : GameEvent
+            {
+                var frame = Codec.Decode(Assert.Single(Packets));
+                Packets.Clear();
+                Assert.Null(frame.Uid);
+                return Assert.IsType<T>(frame.Content);
+            }
             public void Dispose() => SessionRegistry.Unregister(Session);
         }
 
-        private static readonly byte[] Line = { 1, 2, 3 };
-
         [Theory]
-        [InlineData(ChatChannels.Trade)]
-        [InlineData(ChatChannels.Recruitment)]
-        [InlineData(ChatChannels.Community)]
-        public async Task The_server_wide_channels_reach_another_map(int channel)
+        [InlineData(ChatChannel.Trade)]
+        [InlineData(ChatChannel.Recruitment)]
+        [InlineData(ChatChannel.Community)]
+        public async Task The_server_wide_channels_reach_another_map(ChatChannel channel)
         {
             using var speaker = new Peer(1001);
             using var elsewhere = new Peer(2002);
 
-            Assert.True(await ChatChannels.SayAsync(speaker.Session, channel, Line) >= 1);
-            Assert.Contains(Line, elsewhere.Packets);
-            Assert.Empty(speaker.Packets);   // his own copy is sent apart, before
+            await speaker.SayAsync(channel, "hello");
+            var line = speaker.ReadOnlyEvent<ChatChannelMessageEvent>();
+            Assert.Equal(line, elsewhere.ReadOnlyEvent<ChatChannelMessageEvent>());
+            Assert.Equal(("hello", channel, speaker.Session.State.CharacterName, speaker.Session.CharacterId, speaker.Session.AccountId),
+                (line.Content, line.Channel, line.SenderName, line.SenderCharacterId, line.SenderAccountId));
+        }
+
+        [Fact]
+        public async Task Item_effects_reach_both_readers_without_trusting_supplied_monster_groups()
+        {
+            using var speaker = new Peer(1002);
+            using var listener = new Peer(1002);
+            var item = new ObjectItem(123, [new ObjectEffect(45, new ObjectEffectCaseValueInt(17))], 1, 567, []);
+            await speaker.SayAsync(ChatChannel.General, "{item,123}", new([item], [new(1, -3, 0, 1, null, 0, "unverified")]));
+            foreach (var peer in new[] { speaker, listener })
+            {
+                var links = peer.ReadOnlyEvent<ChatChannelMessageEvent>().Links!;
+                var shown = Assert.Single(links.Object);
+                Assert.Equal((123, 567), (shown.Gid, shown.Uid));
+                Assert.Equal(Assert.Single(item.Effects), Assert.Single(shown.Effects));
+                Assert.Empty(links.MonsterGroups);
+            }
         }
 
         [Fact]
@@ -65,9 +97,10 @@ namespace Jondo.Unity.Tests.Social
             using var beside = new Peer(1003);
             using var elsewhere = new Peer(2004);
 
-            await ChatChannels.SayAsync(speaker.Session, ChatChannels.General, Line);
-            Assert.Contains(Line, beside.Packets);
-            Assert.DoesNotContain(Line, elsewhere.Packets);
+            using var ambient = SessionContext.Push(elsewhere.Session);
+            await speaker.SayAsync(ChatChannel.General, "hello");
+            Assert.Equal(speaker.ReadOnlyEvent<ChatChannelMessageEvent>(), beside.ReadOnlyEvent<ChatChannelMessageEvent>());
+            Assert.Empty(elsewhere.Packets);
         }
 
         /// <summary>Trade and recruitment take a line every two minutes, each its own; the others none.</summary>
@@ -78,24 +111,24 @@ namespace Jondo.Unity.Tests.Social
             var t0 = new System.DateTime(2026, 11, 14, 2, 0, 0, System.DateTimeKind.Utc);
             const int player = Jondo.Unity.Launcher.Roles.Jugador;
 
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.Trade, player, t0));
-            Assert.Equal(120, ChatChannels.WaitLeft(who, ChatChannels.Trade, player, t0));
-            Assert.Equal(90, ChatChannels.WaitLeft(who, ChatChannels.Trade, player, t0.AddSeconds(30)));
-            Assert.Equal(1, ChatChannels.WaitLeft(who, ChatChannels.Trade, player, t0.AddSeconds(119.5)));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.Trade, player, t0));
+            Assert.Equal(120, ChatChannels.WaitLeft(who, ChatChannel.Trade, player, t0));
+            Assert.Equal(90, ChatChannels.WaitLeft(who, ChatChannel.Trade, player, t0.AddSeconds(30)));
+            Assert.Equal(1, ChatChannels.WaitLeft(who, ChatChannel.Trade, player, t0.AddSeconds(119.5)));
             // A refused line does not start the wait again.
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.Trade, player, t0.AddMinutes(2)));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.Trade, player, t0.AddMinutes(2)));
 
             // Recruitment counts on its own; the general channel and the community wait for nothing.
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.Recruitment, player, t0.AddMinutes(2)));
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.General, player, t0));
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.General, player, t0));
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.Community, player, t0));
-            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannels.Community, player, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.Recruitment, player, t0.AddMinutes(2)));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.General, player, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.General, player, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.Community, player, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(who, ChatChannel.Community, player, t0));
 
             // A moderator, not at all.
             long staff = Interlocked.Increment(ref _nextId);
-            Assert.Equal(0, ChatChannels.WaitLeft(staff, ChatChannels.Trade, Jondo.Unity.Launcher.Roles.Moderador, t0));
-            Assert.Equal(0, ChatChannels.WaitLeft(staff, ChatChannels.Trade, Jondo.Unity.Launcher.Roles.Moderador, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(staff, ChatChannel.Trade, Jondo.Unity.Launcher.Roles.Moderador, t0));
+            Assert.Equal(0, ChatChannels.WaitLeft(staff, ChatChannel.Trade, Jondo.Unity.Launcher.Roles.Moderador, t0));
         }
 
         [Fact]
@@ -110,14 +143,71 @@ namespace Jondo.Unity.Tests.Social
                 Assert.True(Parties.Invite(party, member.Session.CharacterId, leader.Session.CharacterId));
                 Assert.True(Parties.Accept(party, member.Session.CharacterId));
 
-                Assert.Equal(1, await ChatChannels.SayAsync(leader.Session, ChatChannels.Party, Line));
-                Assert.Contains(Line, member.Packets);
-                Assert.DoesNotContain(Line, stranger.Packets);
+                await leader.SayAsync(ChatChannel.Group, "party");
+                Assert.Equal(leader.ReadOnlyEvent<ChatChannelMessageEvent>(), member.ReadOnlyEvent<ChatChannelMessageEvent>());
+                Assert.Empty(stranger.Packets);
 
                 // Nobody in a party: nobody hears.
-                Assert.Equal(0, await ChatChannels.SayAsync(stranger.Session, ChatChannels.Party, Line));
+                await stranger.SayAsync(ChatChannel.Group, "alone");
+                Assert.Equal("alone", stranger.ReadOnlyEvent<ChatChannelMessageEvent>().Content);
+                Assert.Empty(leader.Packets);
+                Assert.Empty(member.Packets);
             }
             finally { Parties.Dissolve(party); }
+        }
+
+        [Fact]
+        public async Task Denied_command_is_private_and_unknown_command_is_still_chat()
+        {
+            using var speaker = new Peer(1007);
+            using var beside = new Peer(1007);
+            using var ambient = SessionContext.Push(beside.Session);
+            await speaker.SayAsync(ChatChannel.Trade, ".kamas 1000");
+            var refusal = speaker.ReadOnlyEvent<TextInformationEvent>();
+            Assert.Equal(InfoMessages.FreeText, refusal.MessageId);
+            Assert.Contains(".kamas", Assert.Single(refusal.Parameters));
+            Assert.Empty(beside.Packets);
+            Assert.Equal(0, speaker.Session.State.Kamas);
+
+            await speaker.SayAsync(ChatChannel.General, ".notacommand");
+            Assert.True(speaker.Packets.TryDequeue(out var first));
+            Assert.IsType<TextInformationEvent>(Codec.Decode(first).Content);
+            var echo = speaker.ReadOnlyEvent<ChatChannelMessageEvent>();
+            Assert.Equal(".notacommand", echo.Content);
+            Assert.Equal(echo, beside.ReadOnlyEvent<ChatChannelMessageEvent>());
+        }
+
+        [Fact]
+        public async Task Muted_and_rate_limited_lines_only_notify_the_speaker()
+        {
+            using var speaker = new Peer(1008);
+            using var beside = new Peer(1008);
+            Sanctions.Mute(speaker.Session.CharacterId, TimeSpan.FromMinutes(1));
+            try
+            {
+                await speaker.SayAsync(ChatChannel.Trade, "muted");
+                Assert.Equal(InfoMessages.FreeText, speaker.ReadOnlyEvent<TextInformationEvent>().MessageId);
+                Assert.Empty(beside.Packets);
+            }
+            finally { Sanctions.Unmute(speaker.Session.CharacterId); }
+            await speaker.SayAsync(ChatChannel.Trade, "first");
+            Assert.Equal(speaker.ReadOnlyEvent<ChatChannelMessageEvent>(), beside.ReadOnlyEvent<ChatChannelMessageEvent>());
+            await speaker.SayAsync(ChatChannel.Trade, "too soon");
+            Assert.Equal(InfoMessages.ChannelRestricted, speaker.ReadOnlyEvent<TextInformationEvent>().MessageId);
+            Assert.Empty(beside.Packets);
+        }
+
+        [Fact]
+        public async Task Empty_text_and_out_of_world_senders_do_not_deliver()
+        {
+            using var speaker = new Peer(1009);
+            using var beside = new Peer(1009);
+            await speaker.SayAsync(ChatChannel.General, "");
+            speaker.Session.LeaveWorld();
+            await speaker.SayAsync(ChatChannel.Community, "outside");
+            await speaker.SayAsync(ChatChannel.General, ".kamas 1000");
+            Assert.Empty(speaker.Packets);
+            Assert.Empty(beside.Packets);
         }
     }
 }

@@ -1604,6 +1604,19 @@ exception, `messages`, `enums`, the four `gameEnvelope` roles, and optional
 See the [shared mapping contract](connection-protocol.md#mapping-contract) for
 field, case and enum bindings. Stable-model edits are a separate source change.
 
+To import a reviewed Remap export, pass it as `--mapping` and supply the existing
+Jondo mapping with `--bindings` so local C# names and policies are preserved.
+Use `--version` for a full profile import, or `--bindings-only` to refresh the
+existing mapping in place against its installed schema:
+
+```sh
+python3 Jondo.Unity.Protocol.Game.Wire/Import/import-game.py \
+  --schema Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto \
+  --mapping ../remap/out/11-08-2026/reports/mapping.json \
+  --bindings Jondo.Unity.Protocol.Game.Wire/Mappings/game-3.6.10.10.json \
+  --bindings-only
+```
+
 ### Local binding conventions
 
 Keep Jondo's response bindings for `jyc`, `jqy` and `ltd` (`jxp`, `jrz` and

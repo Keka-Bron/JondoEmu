@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
+using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -34,22 +35,8 @@ namespace Jondo.Unity.Tests.Social
             }
         }
 
-        /// <summary>kus as eak::usm builds it: f2, an lcf with the status alone.</summary>
-        private static byte[] Kus(int status)
-            => ConnectionProtocol.Push(Op.Kus, Pb.New().Msg(2, Pb.New().Var(1, status)).Build());
-
-        /// <summary>kus as the commands with a message build it: f1, status and text.</summary>
-        private static byte[] Kus(int status, string message)
-            => ConnectionProtocol.Push(Op.Kus, Pb.New().Msg(1, Pb.New().Var(1, status).Str(2, message)).Build());
-
-        [Fact]
-        public void Kus_carries_the_status_in_f2_or_with_its_message_in_f1()
-        {
-            Assert.Equal((ChatStatusHandler.Idle, ""),
-                ChatStatusHandler.Read(Pb.New().Msg(2, Pb.New().Var(1, 3)).Build()));
-            Assert.Equal((ChatStatusHandler.Away, "brb"),
-                ChatStatusHandler.Read(Pb.New().Msg(1, Pb.New().Var(1, 2).Str(2, "  brb ")).Build()));
-        }
+        private static Task SetAsync(ClientPipe actor, Game.CharacterStatusStatus status, string text = "") =>
+            actor.DispatchAsync(new Game.PlayerStatusUpdateRequest(new(status, text)), new GameEntryService(actor.Session, new GameEntryBackend()));
 
         [Fact]
         public void Ktx_is_the_lcf_and_the_character()
@@ -68,21 +55,18 @@ namespace Jondo.Unity.Tests.Social
             await using var c = await ClientPipe.OpenAsync(AccountC, CharacterC, Map, "Estado-Tres");
             Contacts.Add(AccountB, AccountA, Contacts.Contact);
 
-            using (SessionContext.Push(a.Session))
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(ChatStatusHandler.Away, "brb"));
-
-            byte[] expected = ChatStatusHandler.BuildUpdate(CharacterA, ChatStatusHandler.Away, "brb");
-            Assert.Equal(expected, await a.Next(Op.Ktx));
-            Assert.Equal(expected, await b.Next(Op.Ktx));
+            using (SessionContext.Push(c.Session)) await SetAsync(a, Game.CharacterStatusStatus.Idle, " brb ");
+            var expected = new Game.PlayerStatusUpdatedEvent(CharacterA, new(Game.CharacterStatusStatus.Idle, "brb"));
+            Assert.Equal(expected, await a.NextEvent<Game.PlayerStatusUpdatedEvent>());
+            Assert.Equal(expected, await b.NextEvent<Game.PlayerStatusUpdatedEvent>());
             await c.Quiet();
 
             Assert.Equal(ChatStatusHandler.Lcf(ChatStatusHandler.Away, "brb").Build(),
                          ChatStatusHandler.Of(CharacterA).Build());
 
             // Back to available: the message goes with «away».
-            using (SessionContext.Push(a.Session))
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(ChatStatusHandler.Available));
-            Assert.Equal(ChatStatusHandler.BuildUpdate(CharacterA, ChatStatusHandler.Available, ""), await a.Next(Op.Ktx));
+            await SetAsync(a, Game.CharacterStatusStatus.Available);
+            Assert.Equal(new Game.CharacterStatus(Game.CharacterStatusStatus.Available, ""), (await a.NextEvent<Game.PlayerStatusUpdatedEvent>()).Status);
             Assert.Equal("", a.Session.State.ChatStatusMessage);
             Forget();
         }
@@ -95,15 +79,14 @@ namespace Jondo.Unity.Tests.Social
 
             using (SessionContext.Push(a.Session))
             {
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(ChatStatusHandler.Offline));
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(9));
+                await SetAsync(a, Game.CharacterStatusStatus.Offline);
+                await SetAsync(a, Game.CharacterStatusStatus.Unknown);
                 Assert.Equal(ChatStatusHandler.Available, a.Session.State.ChatStatus);
 
                 // Neither was answered: the first frame that comes is the refusal below.
 
-                await ChatStatusHandler.SetAsync(a.ToClient,
-                    Kus(ChatStatusHandler.Away, new string('x', ChatStatusHandler.MaxMessageLength + 1)));
-                Assert.Empty(await a.Next(Op.Kty));
+                await SetAsync(a, Game.CharacterStatusStatus.Idle, new string('x', ChatStatusHandler.MaxMessageLength + 1));
+                await a.NextEvent<Game.PlayerStatusUpdateErrorEvent>();
                 Assert.Equal(ChatStatusHandler.Available, a.Session.State.ChatStatus);
             }
             Forget();
@@ -118,9 +101,8 @@ namespace Jondo.Unity.Tests.Social
             await using var c = await ClientPipe.OpenAsync(AccountC, CharacterC, Map, "Estado-Tres");
             Contacts.Add(AccountA, AccountB, Contacts.Contact);
 
-            using (SessionContext.Push(a.Session))
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(ChatStatusHandler.Private));
-            await a.Next(Op.Ktx);
+            await SetAsync(a, Game.CharacterStatusStatus.Private);
+            await a.NextEvent<Game.PlayerStatusUpdatedEvent>();
 
             byte[] Whisper(string text) => ConnectionProtocol.Push(Op.Ktb, Pb.New().Str(1, text).Str(5, "Estado-Uno").Build());
 
@@ -142,9 +124,8 @@ namespace Jondo.Unity.Tests.Social
             await using var a = await ClientPipe.OpenAsync(AccountA, CharacterA, Map, "Estado-Uno");
             await using var b = await ClientPipe.OpenAsync(AccountB, CharacterB, Map, "Estado-Dos");
 
-            using (SessionContext.Push(a.Session))
-                await ChatStatusHandler.SetAsync(a.ToClient, Kus(ChatStatusHandler.Solo));
-            await a.Next(Op.Ktx);
+            await SetAsync(a, Game.CharacterStatusStatus.Solo);
+            await a.NextEvent<Game.PlayerStatusUpdatedEvent>();
 
             using (SessionContext.Push(b.Session))
             {

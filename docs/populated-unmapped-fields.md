@@ -263,6 +263,27 @@ no compatibility path is introduced for them. Other rows retain historical produ
 and native findings for their feature scopes. Builder labels such as `Arena` and
 `Level` do not independently prove protocol semantics.
 
+### Delayed action finish: `DelayedActionFinishedEvent.DelayedActionType`
+
+**Population (historical server code):** When a travel item triggered a delayed use,
+`TravelItemHandler.SendDelayedUseAsync` sent `ObjectUse` on both the start and the finish
+in the August and November profiles (`247d6bf3`). In August this wrote the non-default
+value **1** to `hpq.fnds` (tag **2**). This is evidence from Jondo's writer, not an
+official-server capture. December previously skipped the notification pair.
+
+| Game profile | Finish event | Mapped `CharacterId` | Unmapped enum fields on the finish |
+|---|---|---|---|
+| 3.6.10.10 / .11 | `hpq` | `fndr`, tag 1 | `fnds`, tag 2 (formerly `DelayedActionType`) |
+| 3.8.1.2 | `hpx` | `fpss`, tag 2 | `fpsr`, tag 1 (formerly `DelayedActionType`) |
+| 3.8.2.5 | `hqh` | `fraq`, tag 4 | `fran` and `frao`, tags 1 and 2; neither was bound as `DelayedActionType` |
+
+**Finding and decision:** The reviewed exports bind only `CharacterId` on the finish.
+For August, `code.identify_decoys` classified `fnds` (property **193342**) as
+**indeterminate**: no client-use witness was found, and native caller coverage was incomplete.
+The field remains available to raw decoders. On all three profiles,
+[travel item use](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the action kind
+on `DelayedActionEvent` (start) and only the character ID on `DelayedActionFinishedEvent`.
+
 ### Party leader position: `PartyLeaderPositionEvent` / `ikv`, tag 1
 
 **Population:** On Game `3.6.10.10`, the former `PartyFollowProtocol.BuildLeaderPosition`

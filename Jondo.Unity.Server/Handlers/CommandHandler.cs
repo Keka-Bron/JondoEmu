@@ -10,6 +10,7 @@ using Jondo.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
+using ChatChannel = Jondo.Unity.Protocol.Game.ChatChannel;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -17,15 +18,11 @@ namespace Jondo.Unity.Server.Handlers
     /// The administration commands the player types in the chat.
     ///
     /// They come in where any chat line comes in -- the ktm, with its channel inside -- so they work
-    /// in general, guild, trade or wherever: the channel only decides which tab the answer appears
-    /// in, not whether the command is served. And they are not published: whoever recognises them
+    /// in general, guild, trade or wherever. And they are not published: whoever recognises them
     /// (<see cref="TryHandleAsync"/>) returns true and the echo never goes out, which is what keeps a
     /// ".kamas 10000" from ending up written in the guild chat.
     ///
-    /// The answer goes in a kti, which is the capture's chat line -- the same one the server uses to
-    /// send back what somebody says -- and not in the csm that was used before: csm does not appear
-    /// in any of the captures nor in the client's message table, so there is no way of knowing the
-    /// player is seeing it. With kti it is seen for sure.
+    /// Command feedback is a text information event sent to the session the command is acting on.
     ///
     /// What each command sends after touching the character comes from messages that already exist
     /// in the emulator and are measured against captures:
@@ -250,24 +247,26 @@ namespace Jondo.Unity.Server.Handlers
         /// answering how it is written. Publishing a half-written command would be showing everybody
         /// what the player wanted to do, which is exactly what cannot happen.
         /// </summary>
-        public static async Task<bool> TryHandleAsync(NetworkStream stream, string text,
-                                                      int channel = 0, long accountId = 0)
+        public static async Task<bool> TryHandleAsync(GameSession session, string text, ChatChannel chatChannel = ChatChannel.General)
         {
             string? entered = CommandOf(text);
             if (entered == null) return false;
+            using var actor = SessionContext.Push(session); // Existing gameplay commands and translations use this context.
+            int channel = (int)chatChannel;
+            long accountId = session.AccountId;
             string command = ResolveAlias(entered);
 
             // In jail, no command of any kind -- an administrator's neither: see Managers.Jail.
             // Swallowed, not echoed, so it does not go out on the general channel either.
-            if (Managers.Jail.IsJailed(Network.SessionContext.State.CharacterId)
+            if (Managers.Jail.IsJailed(session.CharacterId)
                 && (Uso.ContainsKey(command) || LooksLikeCommand(command)))
             {
-                await NotifyAsync(stream, T("jail.no_commands"), channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(T("jail.no_commands")));
                 return true;
             }
 
             if (ModCommands.TryGetValue(command, out var modCommand))
-                return await RunModCommandAsync(stream, text, entered, modCommand.Role, modCommand.Handler, channel, accountId);
+                return await RunModCommandAsync(session, text, entered, modCommand.Role, modCommand.Handler);
 
             if (!Uso.ContainsKey(command))
             {
@@ -275,8 +274,7 @@ namespace Jondo.Unity.Server.Handlers
                 // whoever writes "...well" -- but the line goes on its normal way.
                 if (LooksLikeCommand(command))
                 {
-                    await NotifyAsync(stream, T("command.unknown", command,
-                                              string.Join(", ", Names)), channel, accountId);
+                    await session.SendAsync(InfoMessages.Notice(T("command.unknown", command, string.Join(", ", Names))));
                 }
                 return false;
             }
@@ -289,7 +287,7 @@ namespace Jondo.Unity.Server.Handlers
             // role away from somebody takes effect at once.
             //
             // The account comes from this socket's session, not from anything the client sends.
-            long quien = accountId > 0 ? accountId : Network.SessionContext.Current.AccountId;
+            long quien = accountId;
             int rol = DatabaseManager.GetAccountRole(quien);
             int haceFalta = BuiltInRequiredRole(command);
 
@@ -299,7 +297,7 @@ namespace Jondo.Unity.Server.Handlers
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
-                await NotifyAsync(stream, T("command.denied", entered), channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(T("command.denied", entered)));
                 return true;   // swallowed: neither run nor published in the chat
             }
 
@@ -326,23 +324,22 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         // "@Name" is a player and nothing else: one who is not connected is not a
                         // reason to run the command on the staff instead.
-                        await NotifyAsync(stream, T("admin.no_player", LastWordOf(rest)[1..]), channel, accountId);
+                        await session.SendAsync(InfoMessages.Notice(T("admin.no_player", LastWordOf(rest)[1..])));
                         return true;
                     }
                 }
 
-                if (other != null && !ReferenceEquals(other, Network.SessionContext.Current))
-                    await RunOnOtherAsync(stream, other, command, rest, channel);
+                if (other != null && !ReferenceEquals(other, session))
+                    await RunOnOtherAsync(session.Stream!, other, command, rest, channel);
                 else
-                    await DispatchAsync(command, stream, rest, channel, accountId);
+                    await DispatchAsync(command, session.Stream!, rest, channel, accountId);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
-                await NotifyAsync(stream, T("command.failed", entered, ex.Message),
-                                  channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(T("command.failed", entered, ex.Message)));
             }
 
             return true;
@@ -352,10 +349,10 @@ namespace Jondo.Unity.Server.Handlers
         /// A package's command: the same role check and journal as a built-in one, then the package's handler; its answer goes
         /// to the author only. A failing handler is reported like a failing built-in command.
         /// </summary>
-        private static async Task<bool> RunModCommandAsync(NetworkStream stream, string text, string entered, int haceFalta,
-            Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler, int channel, long accountId)
+        private static async Task<bool> RunModCommandAsync(GameSession session, string text, string entered, int haceFalta,
+            Func<Jondo.Unity.ServerMods.ModCommandRequest, string?> handler)
         {
-            long quien = accountId > 0 ? accountId : Network.SessionContext.Current.AccountId;
+            long quien = session.AccountId;
             int rol = DatabaseManager.GetAccountRole(quien);
             if (!Roles.AlMenos(rol, haceFalta))
             {
@@ -363,7 +360,7 @@ namespace Jondo.Unity.Server.Handlers
                                   $"{entered}, which is for {Roles.Nombre(haceFalta)}. Rejected.");
                 ActivityJournal.Current.Write("command.denied", quien, GameState.CharacterId,
                     new { command = entered, role = rol, requiredRole = haceFalta });
-                await NotifyAsync(stream, T("command.denied", entered), channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(T("command.denied", entered)));
                 return true;
             }
             string rest = RestOf(text);
@@ -371,16 +368,16 @@ namespace Jondo.Unity.Server.Handlers
             ActivityJournal.Current.Write("command.requested", quien, GameState.CharacterId, new { command = entered, role = rol });
             try
             {
-                var state = Network.SessionContext.State;
+                var state = session.State;
                 string? reply = handler(new Jondo.Unity.ServerMods.ModCommandRequest(quien, state.CharacterId, rol, rest, state.Language ?? ""));
-                if (!string.IsNullOrEmpty(reply)) await NotifyAsync(stream, reply, channel, accountId);
+                if (!string.IsNullOrEmpty(reply)) await session.SendAsync(InfoMessages.Notice(reply));
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Commands] {entered} failed: {ex}");
                 ActivityJournal.Current.Write("command.failed", quien, GameState.CharacterId,
                     new { command = entered, error = ex.GetType().Name, message = ex.Message });
-                await NotifyAsync(stream, T("command.failed", entered, ex.Message), channel, accountId);
+                await session.SendAsync(InfoMessages.Notice(T("command.failed", entered, ex.Message)));
             }
             return true;
         }

@@ -15,4 +15,4 @@ Request aliases below refer to `3.6.10.10` (also used by `3.6.10.11` clients). F
 ## Raw writers behind other routes
 
 - [ ] **Ankla destination choice:** on both `3.8.1.2` and `3.8.2.5`, capture a non-first selection and a separate cancellation. Verify that selecting an option reaches the displayed destination and cancelling keeps the item.
-- [ ] **December potion use:** capture a `3.8.2.5` finish payload with a non-default action kind to distinguish `hqh.fran` from `hqh.frao`. Bind the confirmed field, then enable the start and finish notifications in [TravelItemHandler](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) without changing their order relative to item spending and map entry.
+- [x] **December potion use:** [TravelItemHandler](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the typed start and finish notifications on all profiles. The reviewed finish event carries the character ID only.

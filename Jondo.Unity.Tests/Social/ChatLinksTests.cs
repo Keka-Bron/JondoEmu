@@ -28,15 +28,10 @@ namespace Jondo.Unity.Tests.Social
             };
             var map = new MapInfo { MapId = 1, PosX = -2, PosY = 5 };
 
-            var kte = ProtoMessage.Parse(ChatLinks.MonsterGroupEntry(group, map).Build());
-
-            Assert.Equal(3271, kte.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(-1021015, kte.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.Equal(1, kte.Fields.Single(f => f.FieldNumber == 4).VarIntValue);
-            var at = ProtoMessage.Parse(kte.Fields.Single(f => f.FieldNumber == 5).BytesValue);
-            Assert.Equal(-2, (int)at.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(5, (int)at.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-            Assert.False(string.IsNullOrEmpty(System.Text.Encoding.UTF8.GetString(kte.Fields.Single(f => f.FieldNumber == 7).BytesValue)));
+            var link = ChatLinkResolver.MonsterGroupEntry(group, map);
+            Assert.Equal((3271, -1021015L, 1), (link.LeaderId, link.GroupId, link.WorldMapId));
+            Assert.Equal((-2, 5), (link.Coordinates!.X, link.Coordinates.Y));
+            Assert.NotEmpty(link.GroupInfos);
         }
 
         /// <summary>
@@ -54,14 +49,14 @@ namespace Jondo.Unity.Tests.Social
                 Members = { Member(982, 3, 6), Member(982, 3, 6), Member(982, 2, 5), Member(4105, 1, 6), Member(4105, 1, 6) },
             };
 
-            Assert.Equal("3x982x6|3x982x6|2x982x5|1x4105x6|1x4105x6", ChatLinks.GroupInfos(group));
+            Assert.Equal("3x982x6|3x982x6|2x982x5|1x4105x6|1x4105x6", ChatLinkResolver.GroupInfos(group));
         }
 
         [Fact]
         public void A_line_without_a_group_carries_nothing()
         {
-            Assert.Null(ChatLinks.Of("bonjour", 1));
-            Assert.Null(ChatLinks.Of("", 1));
+            Assert.Null(ChatLinkResolver.Resolve("bonjour", 1));
+            Assert.Null(ChatLinkResolver.Resolve("", 1));
         }
 
         [Fact]

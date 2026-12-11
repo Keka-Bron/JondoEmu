@@ -16,20 +16,7 @@
       "ignoreMembers": {"CharacterSummary": ["Breed"]}
     },
     "game": {
-      "supplement": {
-        "khj": {"name":"ExchangeKamaModifiedEvent","kind":"event","fields":{"gadq":"quantity","gadr":"remote"}},
-        "keg": {"name":"ExchangePodsModifiedEvent","kind":"event","fields":{"fzqw":"current_weight","fzqu":"max_weight","fzqv":"remote"}},
-        "hpt": {"name":"DelayedActionEvent","kind":"event","fields":{"fpru":"character_id","fprx":"delayed_action_type","fprt":"delayed_end_time","fprv":"object_gid"}},
-        "hpx": {"name":"DelayedActionFinishedEvent","kind":"event","fields":{"fpss":"character_id","fpsr":"delayed_action_type"}},
-        "khm": {"name":"ExchangeNpcShopStartedEvent","kind":"event","fields":{"gaea":"seller_id","gaeb":"objects","gadz":"token_id"}},
-        "kti": {"name":"ChoiceSelectionCancelRequest","kind":"request","fields":{}},
-        "hrv": {"name": "PaddockSelectedResponse", "kind": "response", "fields": {"fpyf": "success", "fpyg": "refusal"}}
-      },
-      "corrections": {"ktq": [
-        {"name":"ChoiceSelectedRequest","kind":"request","fields":{}},
-        {"name":"ChoiceSelectedByIdRequest","kind":"request","fields":{"gbtl":"selection_id","gbtk":"selected_choice_ids"}}]},
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
-      "addedRequests": ["ChoiceSelectionCancelRequest"],
       "absentTypes": [
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
         "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
@@ -64,20 +51,8 @@
   },
   "08-12-2026": {
     "game": {
-      "supplement": {
-        "kev": {"name":"ExchangeKamaModifiedEvent","kind":"event","fields":{"gbao":"quantity","gbap":"remote"}},
-        "kjg": {"name":"ExchangePodsModifiedEvent","kind":"event","fields":{"gbua":"current_weight","gbub":"max_weight","gbud":"remote"}},
-        "hpr": {"name":"DelayedActionEvent","kind":"event","fields":{"fqxl":"character_id","fqxp":"delayed_action_type","fqxo":"delayed_end_time","fqxm":"object_gid"}},
-        "khd": {"name":"ExchangeNpcShopStartedEvent","kind":"event","fields":{"gbld":"objects","gblg":"seller_id","gblf":"token_id"}},
-        "kul": {"name":"ChoiceSelectionCancelRequest","kind":"request","fields":{}},
-        "htw": {"name": "PaddockSelectedResponse", "kind": "response", "fields": {"frls": "success", "frlt": "refusal"}}
-      },
-      "corrections": {"kup": [
-        {"name":"ChoiceSelectedRequest","kind":"request","fields":{"gdgo":"position"}},
-        {"name":"ChoiceSelectedByIdRequest","kind":"request","fields":{"gdgo":"selection_id","gdgp":"selected_choice_ids"}}]},
-      "absentTypes": ["DelayedActionFinishedEvent"],
       "typeOnly": ["ExchangeObjectModifyPricedRequest"],
-      "absentFields": {"CharacterPresetSetResponse": ["preset_info"]},
+      "absentFields": {"CharacterPresetSetResponse": ["preset_info"], "CosmeticInventoryAddObjectsRequest": ["collection_kind"]},
       "ignoreMembers": {"CharacterPresetSetResponse": ["PresetInfo"]}
     }
   }

@@ -112,6 +112,20 @@ August `ChoiceSelectedRequest` carries a position. Both modern profiles instead 
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
 is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
 
+### Game chat and status
+
+All three profiles bind channel links (items with effects and monster groups), whisper targets
+(name or account tag), the whisper sender copy, and player status requests, changes and errors.
+Channel chat and status updates use the owning session. Absent and present-empty links remain
+distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent` and
+`CommunityChannelEvent` are type-only. There is no reviewed recipient-side whisper event;
+the new bindings do not enable a new private-message route.
+
+The modern paddock response and choice selection/cancel bindings now come directly from the
+reports. `DelayedActionFinishedEvent` carries only the character ID on every profile; the
+start event still carries the action kind. The updated preset bindings distinguish removing
+equipment, creation errors, and missing equipment when applying a preset.
+
 ## Verification and publish
 
 ```sh

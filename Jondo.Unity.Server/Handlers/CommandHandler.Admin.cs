@@ -494,8 +494,7 @@ namespace Jondo.Unity.Server.Handlers
 
             Sanctions.Mute(player.CharacterId, time);
             int minutes = (int)Math.Ceiling(time.TotalMinutes);
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "mute.notice", minutes))));
+            await player.SendAsync(InfoMessages.Notice(CommandTexts.Get(player.State.Language, "mute.notice", minutes)));
             await NotifyAsync(stream, T("mute.done", player.State.CharacterName, minutes), channel, 0);
             ActivityJournal.Current.Write("admin.muted", SessionContext.Current.AccountId, GameState.CharacterId,
                 new { target = player.CharacterId, minutes });
@@ -509,8 +508,7 @@ namespace Jondo.Unity.Server.Handlers
                 await NotifyAsync(stream, T("unmute.none", name), channel, 0);
                 return;
             }
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "unmute.notice"))));
+            await player.SendAsync(InfoMessages.Notice(CommandTexts.Get(player.State.Language, "unmute.notice")));
             await NotifyAsync(stream, T("unmute.done", name), channel, 0);
         }
 
@@ -528,8 +526,7 @@ namespace Jondo.Unity.Server.Handlers
                 await NotifyAsync(stream, T("admin.no_player", name), channel, 0);
                 return;
             }
-            await player.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                ConnectionProtocol.BuildNotice(CommandTexts.Get(player.State.Language, "warn.notice", text))));
+            await player.SendAsync(InfoMessages.Notice(CommandTexts.Get(player.State.Language, "warn.notice", text)));
             await NotifyAsync(stream, T("warn.sent", player.State.CharacterName), channel, 0);
             ActivityJournal.Current.Write("admin.warned", SessionContext.Current.AccountId, GameState.CharacterId,
                 new { target = player.CharacterId, text });
@@ -636,8 +633,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 try
                 {
-                    await s.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildNotice(CommandTexts.Get(s.State.Language, key, values))));
+                    await s.SendAsync(InfoMessages.Notice(CommandTexts.Get(s.State.Language, key, values)));
                     told++;
                 }
                 catch (Exception ex)

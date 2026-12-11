@@ -269,78 +269,6 @@ namespace Jondo.Unity.Server.Network
                 {
                     // The window's own setting, sent as it opens. The real server answers nothing.
                 }
-                else if (payloadStr.Contains(Op.Uri(Op.Ktm)))
-                {
-                    // Chat. With one player on the server there is nobody else to hand it to, so
-                    // it comes straight back to whoever said it — which is also what the real
-                    // server does with your own lines, and what makes them appear in the window.
-                    byte[]? ktm = ConnectionProtocol.ReadPayload(payload, Op.Ktm);
-                    if (ktm != null)
-                    {
-                        string text = "";
-                        int channel = 0;
-                        foreach (var f in ProtoMessage.Parse(ktm).Fields)
-                        {
-                            if (f.FieldNumber == 2 && f.WireType == 2) text = Encoding.UTF8.GetString(f.BytesValue);
-                            else if (f.FieldNumber == 3 && f.WireType == 0) channel = (int)f.VarIntValue;
-                        }
-
-                        // Administration commands are written through here, on any channel,
-                        // and they are NOT published: if the handler recognises them, the line stays on the
-                        // server and never goes out through the chat. It holds for all channels
-                        // because what decides is not the channel, it is the text.
-                        bool consumed = text.Length > 0 &&
-                            await CommandHandler.TryHandleAsync(stream, text, channel, sessionAccountId);
-
-                        // A prisoner speaks on the general channel only; private messages come by
-                        // ktb and are not stopped. See Managers.Jail.
-                        bool gagged = text.Length > 0 && !consumed
-                                      && Managers.Sanctions.IsMuted(SessionContext.State.CharacterId);
-                        bool muted = gagged || (text.Length > 0 && !consumed
-                                     && !Managers.Jail.MaySpeakOn(SessionContext.State.CharacterId, channel));
-                        if (muted)
-                        {
-                            // A moderator's mute (".mute") silences every channel; the prison's only
-                            // the ones beyond the general one, each with its own notice.
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(
-                                    Handlers.CommandTexts.Get(gagged ? "sanction.muted_now" : "jail.channel",
-                                        gagged ? new object[] { Managers.Sanctions.MinutesLeft(SessionContext.State.CharacterId) }
-                                               : Array.Empty<object>()))));
-                        }
-
-                        // Trade and recruitment take a line every two minutes (ChatChannels): one
-                        // written sooner stays with whoever wrote it, told how long is left.
-                        int wait = text.Length > 0 && !consumed && !muted
-                            ? Handlers.ChatChannels.WaitLeft(GameState.CharacterId, channel,
-                                  DatabaseManager.GetAccountRole(sessionAccountId), DateTime.UtcNow)
-                            : 0;
-                        if (wait > 0)
-                        {
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(
-                                    Managers.InfoMessages.Info, Managers.InfoMessages.ChannelRestricted, wait.ToString())));
-                        }
-
-                        if (text.Length > 0 && !consumed && !muted && wait == 0)
-                        {
-                            // A monster group shared goes as its id alone: what it is goes with the
-                            // line, for the clients that draw the link (ChatLinks).
-                            byte[] linea = ConnectionProtocol.Push(Op.Kti,
-                                ConnectionProtocol.BuildChatLine(GameState.CharacterName,
-                                    GameState.CharacterId, sessionAccountId, text, channel,
-                                    ChatLinks.Of(text, GameState.MapId)));
-                            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, linea);
-
-                            // And to the others, by the channel (ChatChannels). The line is the same
-                            // for everyone --it carries inside the name and id of whoever speaks--,
-                            // so it is handed out as is.
-                            int oidos = await Handlers.ChatChannels.SayAsync(SessionContext.Current, channel, linea);
-                            Console.WriteLine($"[Chat] channel {channel}: {text}" +
-                                              (oidos > 0 ? $"   (heard by {oidos} more)" : ""));
-                        }
-                    }
-                }
                 // Parties. One invites by name and accepts by party id, so each one
                 // has its message; see Handlers.PartyHandler.
                 else if (payloadStr.Contains(Op.Uri(Op.Ime)))
@@ -392,10 +320,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr.Contains(Op.Uri(Op.Ktb)))
                 {
                     await Handlers.PrivateMessageHandler.WhisperAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Kus)))
-                {
-                    await Handlers.ChatStatusHandler.SetAsync(stream, payload);
                 }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Jjg)))
                 {
@@ -1092,6 +1016,12 @@ namespace Jondo.Unity.Server.Network
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;
             switch (frame.Content)
             {
+                case Game.PlayerStatusUpdateRequest status:
+                    if (GameEntryDispatch.IsAllowed(session, status)) await ChatStatusHandler.SetAsync(session, status);
+                    break;
+                case Game.ChatChannelMessageRequest chat:
+                    if (GameEntryDispatch.IsAllowed(session, chat)) await ChatChannels.HandleAsync(session, chat);
+                    break;
                 case Game.ModdedClientFlagRequest:
                     // Reported alongside the ticket. Jondo neither tracks the flag nor replies to it.
                     return GameEntryResult.Handled;

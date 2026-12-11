@@ -207,18 +207,12 @@ namespace Jondo.Unity.Server.Handlers
         private static Task RefuseAsync(GameSession session) => session.SendAsync(new Protocol.Game.TextInformationEvent(
             Protocol.Game.TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet, []));
 
-#if JONDO_PROTOCOL_DECEMBER
-        // The finish action kind is unresolved. Don't send an orphan start or August opcodes;
-        // the house/hall transition and item spend still run in their usual order.
-        private static Task SendDelayedUseAsync(GameSession session, Equipment.Item item) => Task.CompletedTask;
-#else
         private static async Task SendDelayedUseAsync(GameSession session, Equipment.Item item)
         {
             await session.SendAsync(new Game.DelayedActionEvent(session.CharacterId, Game.DelayedActionType.ObjectUse,
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), item.Template));
-            await session.SendAsync(new Game.DelayedActionFinishedEvent(session.CharacterId, Game.DelayedActionType.ObjectUse));
+            await session.SendAsync(new Game.DelayedActionFinishedEvent(session.CharacterId));
         }
-#endif
 
         // ─── The anklas' choice ─────────────────────────────────────────────────
 
