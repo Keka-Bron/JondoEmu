@@ -5881,8 +5881,8 @@ namespace Jondo.Unity.Server.Handlers
             // place -- a Sadida's doll turns back into its tree where it stood, «se volverán a
             // convertir en árbol cuando mueran». Counted there, the tree came out next door.
             int deseada = celdaApuntada >= 0 ? celdaApuntada : quienInvoca.CellId;
-            bool soloElQueMuere = TodosLosCombatientes(fight).Where(f => f != null && f.IsAlive && f.Occupies(deseada)).All(f => f.Muriendo)
-                                  && MapGeometry.IsValid(deseada);
+            bool soloElQueMuere = MapGeometry.IsValid(deseada) && PisableEnCombate(fight, deseada)
+                                  && TodosLosCombatientes(fight).Where(f => f != null && f.IsAlive && f.Occupies(deseada)).All(f => f.Muriendo);
             int celda = soloElQueMuere ? deseada : CasillaLibreCerca(fight, deseada);
             if (celda < 0)
             {
@@ -7967,21 +7967,23 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The cell a summon fits in: the one asked for, and if it is taken, the nearest free
-        /// neighbour.
+        /// The cell a summon fits in: the one asked for, or a nearby free cell on the arena's
+        /// walkable floor. The 560-cell grid also covers walls and water: Kwakwa's later Bwaks
+        /// must not land there when the first one has occupied their initially shared cell.
         /// </summary>
         private static int CasillaLibreCerca(FightInstance fight, int deseada)
         {
-            if (!Occupied(fight, deseada) && MapGeometry.IsValid(deseada)) return deseada;
+            if (MapGeometry.IsValid(deseada) && PisableEnCombate(fight, deseada)
+                && !Occupied(fight, deseada)) return deseada;
             foreach (int vecina in MapGeometry.GetNeighbors(deseada))
             {
-                if (!Occupied(fight, vecina)) return vecina;
+                if (PisableEnCombate(fight, vecina) && !Occupied(fight, vecina)) return vecina;
             }
             foreach (int vecina in MapGeometry.GetNeighbors(deseada))
             {
                 foreach (int lejos in MapGeometry.GetNeighbors(vecina))
                 {
-                    if (!Occupied(fight, lejos)) return lejos;
+                    if (PisableEnCombate(fight, lejos) && !Occupied(fight, lejos)) return lejos;
                 }
             }
             return -1;
