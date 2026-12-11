@@ -46,6 +46,7 @@ namespace Jondo.Unity.Studio.Pages
         private List<SpellSummary> _allSpells = new List<SpellSummary>();
         private List<MonsterSummary> _allMonsters = new List<MonsterSummary>();
         private bool _loaded;
+        private int _textRevision;
 
         public SpellsPage(WorldData world) => _world = world;
 
@@ -66,7 +67,7 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
 
             if (_spells == null || !_spells.Ready)
             {
@@ -403,11 +404,14 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _spells?.Dispose();
+            _monsters?.Dispose();
             _spells = new SpellCatalogue(_world.Text, _world.Complaints.Add);
             _monsters = new MonsterCatalogue(_world.Text, _world.Complaints.Add);
 
             _allSpells = _spells.Ready ? _spells.All() : new List<SpellSummary>();
             _allMonsters = _monsters.Ready ? _monsters.All() : new List<MonsterSummary>();
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 
