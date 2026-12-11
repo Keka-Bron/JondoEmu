@@ -27,7 +27,8 @@ namespace JondoOpenWorld
         private static bool _allocTrack;
         private static long _heapLast;
         private static readonly Dictionary<string, long> AllocBy = new Dictionary<string, long>();
-        private static long _allocSince;
+        private static long _allocSince, _managedLast;
+        private static readonly Dictionary<string, long> ManagedBy = new Dictionary<string, long>();
 
         private static void AllocMark(string what)
         {
@@ -36,6 +37,10 @@ namespace JondoOpenWorld
             long d = heap - _heapLast;
             _heapLast = heap;
             if (d > 0 && d < 512L << 20) AllocBy[what] = AllocBy.TryGetValue(what, out var x) ? x + d : d;
+            // The mod's own (.NET) garbage too: its collections stop the main thread as well.
+            long m = System.GC.GetAllocatedBytesForCurrentThread(), dm = m - _managedLast;
+            _managedLast = m;
+            if (dm > 0 && dm < 512L << 20) ManagedBy[what] = ManagedBy.TryGetValue(what, out var y) ? y + dm : dm;
         }
 
         private static string AllocReport()
@@ -44,7 +49,10 @@ namespace JondoOpenWorld
             long total = AllocBy.Values.Sum();
             string s = $"game heap growth {total / 1048576.0:0.0} MB in {secs:0} s ({total / 1024.0 / System.Math.Max(1, secs):0} KB/s): " +
                        string.Join(" ", AllocBy.OrderByDescending(kv => kv.Value).Take(20).Select(kv => $"{kv.Key} {kv.Value / 1024}K"));
-            AllocBy.Clear(); _allocSince = Clock();
+            long mt = ManagedBy.Values.Sum();
+            s += $"\nmod (.NET) garbage {mt / 1048576.0:0.0} MB ({mt / 1024.0 / System.Math.Max(1, secs):0} KB/s, {System.GC.CollectionCount(0)} collections so far): " +
+                 string.Join(" ", ManagedBy.OrderByDescending(kv => kv.Value).Take(20).Select(kv => $"{kv.Key} {kv.Value / 1024}K"));
+            AllocBy.Clear(); ManagedBy.Clear(); _allocSince = Clock();
             return s;
         }
 

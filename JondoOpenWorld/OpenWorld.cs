@@ -422,6 +422,11 @@ namespace JondoOpenWorld
                 case "gcsched":
                     GcCommand(a, sb);
                     break;
+                case "marginidx":
+                    // Console "marginidx [0|1]": the margin rule's two piece indexes kept between culls (1) or built at each (0).
+                    if (a.Length > 1) _marginReuse = a[1] == "1";
+                    sb.AppendLine($"margin indexes kept {_marginReuse}: built {MarginIndexBuilt}, kept {MarginIndexKept}");
+                    break;
                 case "orphans":
                 {
                     // Console "orphans": the materials made at run time that no renderer draws with, by who still holds them.

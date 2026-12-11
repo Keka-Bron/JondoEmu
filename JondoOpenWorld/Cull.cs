@@ -237,6 +237,12 @@ namespace JondoOpenWorld
             private readonly Dictionary<int, List<(int map, (float x0, float y0, float x1, float y1) b)>> _by =
                 new Dictionary<int, List<(int, (float, float, float, float))>>();
             private static int Key(float x) => (int)Math.Floor(x / 16f);
+            /// <summary>Emptied for the next build, its lists kept (no garbage); all of it goes past a size.</summary>
+            public void Reset()
+            {
+                if (_by.Count > 20000) { _by.Clear(); return; }
+                foreach (var l in _by.Values) l.Clear();
+            }
             public void Add(int map, (float x0, float y0, float x1, float y1) b)
             {
                 int k = Key(b.x0);
@@ -364,6 +370,11 @@ namespace JondoOpenWorld
             private readonly Dictionary<long, List<(int map, (float x0, float y0, float x1, float y1) b)>> _at =
                 new Dictionary<long, List<(int, (float, float, float, float))>>();
             private static long Key(int gx, int gy) => ((long)gx << 32) ^ (uint)gy;
+            public void Reset()
+            {
+                if (_at.Count > 50000) { _at.Clear(); return; }
+                foreach (var l in _at.Values) l.Clear();
+            }
             public void Add(int map, (float x0, float y0, float x1, float y1) b)
             {
                 if (b.x1 - b.x0 > Biggest || b.y1 - b.y0 > Biggest) return;
@@ -415,17 +426,66 @@ namespace JondoOpenWorld
         /// A piece of map i based in map baseMap, which has the very same piece but clear: does map i draw it? The
         /// first map (the current one first) that has it solid draws it; the others hide theirs as before.
         /// </summary>
+        // The two indexes of every standing and overlay piece drawn, for the margin rule. Built anew at each cull, and
+        // a cull runs at nearly every frame of a walk, they made 5 GB of garbage in 40 s of walking (125 MB a second,
+        // collected in stops of the main thread). Kept while the layers are the same, emptied and refilled otherwise.
+        private static BoxIndex _marginAll;
+        private static AreaGrid _marginGrid;
+        private static long _marginAllSig = long.MinValue, _marginGridSig = long.MinValue;
+        public static int MarginIndexBuilt, MarginIndexKept;
+        internal static bool _marginReuse = true;     // console "marginidx 0" builds them at each cull, as before
+        // The layers by their meshes, boxes and places: a box moves only with its layer (baked offset, object place),
+        // and a layer read anew comes with a new box table.
+        private static long LayersSignature(List<LayerPieces> layers)
+        {
+            unchecked
+            {
+                long h = -3750763034362895579L;
+                foreach (var o in layers)
+                {
+                    if (o.Background) continue;
+                    h = (h ^ o.Map) * 1099511628211L;
+                    h = (h ^ (long)o.Mesh.Pointer) * 1099511628211L;
+                    h = (h ^ System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(o.Groups)) * 1099511628211L;
+                    h = (h ^ o.Groups.Count) * 1099511628211L;
+                    h = (h ^ (long)Math.Round(o.AtX * 16f)) * 1099511628211L;
+                    h = (h ^ (long)Math.Round(o.AtY * 16f)) * 1099511628211L;
+                    h = (h ^ (long)Math.Round(o.P.Off.x * 16f)) * 1099511628211L;
+                    h = (h ^ (long)Math.Round(o.P.Off.y * 16f)) * 1099511628211L;
+                }
+                return h;
+            }
+        }
+        private static BoxIndex MarginAll(List<LayerPieces> layers)
+        {
+            long sig = LayersSignature(layers);
+            if (_marginAll != null && sig == _marginAllSig && _marginReuse) { MarginIndexKept++; return _marginAll; }
+            if (_marginAll == null || !_marginReuse) _marginAll = new BoxIndex(); else _marginAll.Reset();
+            foreach (var o in layers) if (!o.Background) foreach (var g in o.Groups.Values) _marginAll.Add(o.Map, g);
+            _marginAllSig = sig; MarginIndexBuilt++;
+            return _marginAll;
+        }
+        private static AreaGrid MarginGrid(List<LayerPieces> layers)
+        {
+            long sig = LayersSignature(layers);
+            if (_marginGrid != null && sig == _marginGridSig && _marginReuse) { MarginIndexKept++; return _marginGrid; }
+            if (_marginGrid == null || !_marginReuse) _marginGrid = new AreaGrid(); else _marginGrid.Reset();
+            foreach (var o in layers) if (!o.Background) foreach (var g in o.Groups.Values) _marginGrid.Add(o.Map, g);
+            _marginGridSig = sig; MarginIndexBuilt++;
+            return _marginGrid;
+        }
+
         private static bool DrawnByNoOther(int i, int baseMap, int c, (float x0, float y0, float x1, float y1) b,
             List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<LayerPieces> layers, ref BoxIndex all, ref AreaGrid grid)
         {
-            if (all == null) { all = new BoxIndex(); foreach (var o in layers) if (!o.Background) foreach (var g in o.Groups.Values) all.Add(o.Map, g); }
+            if (all == null) all = MarginAll(layers);
             if (!IsFaint(maps[baseMap], b))
             {
                 // Nothing of the map where its base stands is there at all (no copy, no sketch of its own): hidden
                 // here, the piece was drawn by no map. A tree of Astrub stood in front of a house while its map was
                 // the current one and went at the step into the next map, whose picture does not have it.
                 if (!_orphanMargins || all.Any(baseMap, b)) return false;
-                if (grid == null) { grid = new AreaGrid(); foreach (var o in layers) if (!o.Background) foreach (var g in o.Groups.Values) grid.Add(o.Map, g); }
+                if (grid == null) grid = MarginGrid(layers);
                 if (grid.Covered(baseMap, b)) return false;
                 OrphanMargins++;
             }
