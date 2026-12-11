@@ -518,15 +518,23 @@ namespace JondoOpenWorld
             MaterialProps(m, sb);
         }
 
-        /// <summary>matidx &lt;renderer name&gt; &lt;index&gt;: every set property of one material of the current map.</summary>
+        /// <summary>matidx &lt;renderer name&gt; &lt;index&gt; [mapId]: every set property of one material of the current map, or of a drawn neighbour.</summary>
         internal static void MatIndex(string[] a, StringBuilder sb)
         {
-            foreach (var rend in Main().dfkh.GetComponentsInChildren<MeshRenderer>(true))
+            var main = Main();
+            long id = a.Length > 3 ? long.Parse(a[3]) : 0;
+            var r = id == 0 || id == main.dfkf ? main : ByMap.TryGetValue(id, out var x) ? x : null;
+            if (r?.dfkh == null) { sb.AppendLine("no such map"); return; }
+            foreach (var rend in r.dfkh.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (rend.gameObject.name != a[1]) continue;
                 var mats = rend.sharedMaterials;
                 int i = int.Parse(a[2]);
-                if (i < mats.Length && mats[i] != null) { sb.AppendLine($"{a[1]}#{i} queue {mats[i].renderQueue}"); MaterialProps(mats[i], sb); }
+                if (i < mats.Length && mats[i] != null)
+                {
+                    sb.AppendLine($"{a[1]}#{i} of {r.dfkf} queue {mats[i].renderQueue} shader {mats[i].shader.name} block {rend.HasPropertyBlock()} passes {mats[i].passCount}");
+                    MaterialProps(mats[i], sb);
+                }
             }
         }
 

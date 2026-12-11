@@ -22,7 +22,7 @@ namespace JondoOpenWorld
     {
         internal static bool _stencilClip = true;
         internal static float _stencilOverlayAlpha = 0.5f;
-        private sealed class StencilWriter { public GameObject Go, CornerGo, FeatherGo; public Mesh Mesh, CornerMesh, FeatherMesh; public Material Mat, FeatherMat; public int Ref; public long Shape; }
+        private sealed class StencilWriter { public GameObject Go, CornerGo, FeatherGo, BaseGo; public Mesh Mesh, CornerMesh, FeatherMesh, BaseMesh; public Material Mat, FeatherMat, BaseMat; public bool BaseOn; public Box BaseBox; public Color BaseColour; public int Ref; public long Shape; }
         // Two maps' ground meet in a straight line, and two maps of different areas are painted in different tones
         // (the Cania fields beside the Bonta shores): the line showed. Each map's ground runs some way past its edge,
         // so across a band on each shared edge the stencil gets the other map's number on a share of the pixels, by
@@ -162,7 +162,24 @@ namespace JondoOpenWorld
             return mats;
         }
 
-        private static void StencilSync(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects, List<LayerPieces> layers)
+        // A map's ground is painted over the map's own background colour (black for most; a sea's colour on a few):
+        // translucent water tiles over an unpainted floor show it. The camera has one clear colour, the current
+        // map's, or its picture's rim colour where the map's own is black (Voids.cs): a neighbour's harbour basins
+        // came out pale, with a white patch, over the light grey rim colour of the current map's ground. Under the
+        // ground of each drawn map that paints its whole rectangle (or asked for a colour of its own) lies a plain
+        // rectangle of that map's colour, cut to its own rectangle; a map of islands with no ground of its own
+        // keeps the camera's colour between them.
+        internal static bool _ownBase = true;
+        internal static readonly Dictionary<IntPtr, Color> BackgroundOf = new Dictionary<IntPtr, Color>();
+        public static int BasesOn;
+
+        private static Color OwnBackground(MapRenderer r, bool centre)
+        {
+            if (centre) return _mainBackground;
+            return r != null && BackgroundOf.TryGetValue(r.Pointer, out var c) ? c : Color.black;
+        }
+
+        private static void StencilSync(List<(MapRenderer r, Vector3 origin, bool centre)> maps, List<Box> rects, List<LayerPieces> layers, bool[] fullGround = null)
         {
             if (!_stencilClip) { if (StencilWriters.Count > 0 || StencilTouched.Count > 0) StencilOff(); return; }
             try
@@ -247,7 +264,7 @@ namespace JondoOpenWorld
                 {
                     long id = ids[i];
                     int refId = StencilRef(id);
-                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo) || !Alive(w.FeatherGo))
+                    if (!StencilWriters.TryGetValue(id, out var w) || !Alive(w.Go) || !Alive(w.CornerGo) || !Alive(w.FeatherGo) || !Alive(w.BaseGo))
                     {
                         if (w != null) DropWriter(w);
                         w = new StencilWriter { Mat = new Material(shader) { name = "OpenWorld stencil" } };
@@ -262,11 +279,35 @@ namespace JondoOpenWorld
                         w.FeatherMat.mainTexture = DitherTexture();
                         if (w.FeatherMat.HasProperty("_AlphaClip")) w.FeatherMat.SetFloat("_AlphaClip", 0.5f);
                         (w.FeatherGo, w.FeatherMesh) = WriterPart("OpenWorld stencil feather " + id, layer, short.MinValue + 2, w.FeatherMat);
+                        // The map's own colour: drawn after the numbers, only where the map's own number stands, and
+                        // it leaves the numbers as they are.
+                        // A plain sprite shader shows the colour as the camera would clear to it (the ground's own
+                        // shader tints and brightens a colour given to it), tests no number and writes none.
+                        var plain = Shader.Find("Sprites/Default");
+                        w.BaseMat = plain != null ? new Material(plain) { name = "OpenWorld base" } : null;
+                        if (w.BaseMat != null) w.BaseMat.mainTexture = Texture2D.whiteTexture;
+                        (w.BaseGo, w.BaseMesh) = WriterPart("OpenWorld base " + id, layer, short.MinValue + 3, w.BaseMat ?? w.Mat);
+                        w.BaseOn = false; w.BaseColour = new Color(-1f, 0f, 0f, 0f);
                         w.Ref = -1;
                         StencilWriters[id] = w;
                     }
                     if (w.Ref != refId) { w.Mat.SetFloat("_StencilRef", refId); w.FeatherMat.SetFloat("_StencilRef", refId); w.Ref = refId; }
-                    if (firstQueue != int.MaxValue) w.Mat.renderQueue = w.FeatherMat.renderQueue = Math.Max(0, firstQueue - 1);
+                    if (firstQueue != int.MaxValue)
+                    {
+                        w.Mat.renderQueue = w.FeatherMat.renderQueue = Math.Max(0, firstQueue - 1);
+                        if (w.BaseMat != null) w.BaseMat.renderQueue = w.Mat.renderQueue;
+                    }
+                    {
+                        var own = OwnBackground(maps[i].r, maps[i].centre);
+                        bool on = _ownBase && w.BaseMat != null && ((fullGround != null && i < fullGround.Length && fullGround[i]) || own.r + own.g + own.b > 0.06f);
+                        var box = rects[i];
+                        if (on != w.BaseOn || (on && (own != w.BaseColour || box.xMin != w.BaseBox.xMin || box.yMin != w.BaseBox.yMin || box.xMax != w.BaseBox.xMax || box.yMax != w.BaseBox.yMax)))
+                        {
+                            w.BaseOn = on; w.BaseBox = box; w.BaseColour = own;
+                            w.BaseGo.transform.localPosition = Vector3.zero;
+                            FillQuads(w.BaseMesh, on ? new List<Box> { box } : new List<Box>(), maps[i].origin.z, new Color(own.r, own.g, own.b, 1f));
+                        }
+                    }
                     // The map's own rectangle, and the strips past it where no map is drawn: there its margin (its own
                     // picture of the next map) still shows, as it did before the clip.
                     var r0 = rects[i];
@@ -314,7 +355,8 @@ namespace JondoOpenWorld
                     DropWriter(StencilWriters[gone]);
                     StencilWriters.Remove(gone);
                 }
-                _stencilNote = $"{StencilWriters.Count} quads (materials left as set {StencilKept}) at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
+                BasesOn = StencilWriters.Values.Count(x => x.BaseOn);
+                _stencilNote = $"{StencilWriters.Count} quads, {BasesOn} with the map's own colour under its ground (materials left as set {StencilKept}) at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
             }
             catch (Exception ex) { _stencilNote = "failed: " + ex.Message; }
         }
@@ -414,7 +456,7 @@ namespace JondoOpenWorld
         private static void ShiftStencil(Vector3 shift)
         {
             foreach (var w in StencilWriters.Values)
-                foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo })
+                foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo })
                     if (Alive(go)) go.transform.position -= shift;
         }
 
@@ -432,7 +474,9 @@ namespace JondoOpenWorld
             return (go, mesh);
         }
 
-        private static void FillQuads(Mesh mesh, List<Box> quads, float z)
+        private static void FillQuads(Mesh mesh, List<Box> quads, float z) => FillQuads(mesh, quads, z, Color.white);
+
+        private static void FillQuads(Mesh mesh, List<Box> quads, float z, Color colour)
         {
             var verts = new Vector3[quads.Count * 4];
             var uv = new Vector2[verts.Length];
@@ -445,7 +489,7 @@ namespace JondoOpenWorld
                 verts[k * 4] = new Vector3(q.xMin, q.yMin, z); verts[k * 4 + 1] = new Vector3(q.xMax, q.yMin, z);
                 verts[k * 4 + 2] = new Vector3(q.xMax, q.yMax, z); verts[k * 4 + 3] = new Vector3(q.xMin, q.yMax, z);
                 uv[k * 4] = new Vector2(0, 0); uv[k * 4 + 1] = new Vector2(1, 0); uv[k * 4 + 2] = new Vector2(1, 1); uv[k * 4 + 3] = new Vector2(0, 1);
-                for (int v = 0; v < 4; v++) colors[k * 4 + v] = Color.white;
+                for (int v = 0; v < 4; v++) colors[k * 4 + v] = colour;
                 for (int v = 0; v < 6; v++) idx[k * 6 + v] = k * 4 + t[v];
             }
             mesh.Clear();
@@ -457,7 +501,7 @@ namespace JondoOpenWorld
 
         private static void DropWriter(StencilWriter w)
         {
-            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.FeatherGo, w.Mesh, w.CornerMesh, w.FeatherMesh, w.Mat, w.FeatherMat })
+            foreach (var o in new UnityEngine.Object[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.Mesh, w.CornerMesh, w.FeatherMesh, w.BaseMesh, w.Mat, w.FeatherMat, w.BaseMat })
                 if (Alive(o)) UnityEngine.Object.Destroy(o);
         }
 
@@ -508,6 +552,13 @@ namespace JondoOpenWorld
                 // "stencil water 0|1": the water drawn once per pixel by depth under the clip.
                 _waterOnce = a[2] == "1"; StencilOff(); _culledSignature = int.MinValue;
                 sb.AppendLine($"water once {_waterOnce}");
+                return;
+            }
+            if (a.Length > 2 && a[1] == "base")
+            {
+                // "stencil base 0|1": each map's own background colour under its ground.
+                _ownBase = a[2] == "1"; StencilOff(); _culledSignature = int.MinValue;
+                sb.AppendLine($"own colour under each map's ground {_ownBase}");
                 return;
             }
             if (a.Length > 1 && a[1] == "share")

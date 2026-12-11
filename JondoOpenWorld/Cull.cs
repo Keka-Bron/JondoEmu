@@ -1084,7 +1084,7 @@ namespace JondoOpenWorld
             Spend("cull.log", t0); t0 = Clock();
             GateCullEnd();
             Spend("cull.gate", t0); t0 = Clock();
-            StencilSync(maps, rects, layers);
+            StencilSync(maps, rects, layers, fullGround);
             Spend("cull.stencil", t0); t0 = Clock();
             BackdropCullEnd(maps);
             Spend("cull.backdrops", t0); t0 = Clock();
