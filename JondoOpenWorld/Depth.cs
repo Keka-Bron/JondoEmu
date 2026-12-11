@@ -455,7 +455,7 @@ namespace JondoOpenWorld
                     string name;
                     try { name = NameCached(c); } catch { continue; }
                     if (name != "AnimatedObjectRoot" && name != "InteractiveRoot") continue;
-                    foreach (var o in ChildrenOf(c))
+                    foreach (var o in ChildrenOf(c, 0, true))
                     {
                         if (!GatheredThings.Add(o.Pointer)) continue;
                         Vector3 at;

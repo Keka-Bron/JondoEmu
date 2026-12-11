@@ -851,6 +851,8 @@ namespace JondoOpenWorld
                 made.transform.SetParent(mine[0], false);
                 return made.transform;
             }
+            // A change with no request from the player: the copies of the map's sprites are taken here.
+            if (!ThingsLeftWaiting(old)) ThingsLeftSnapshot(old, mine);
             var adopted = new List<Transform>();
             foreach (var t in SceneRoots())
             {
@@ -870,8 +872,15 @@ namespace JondoOpenWorld
                     }
                 }
             }
-            NoteElementsLeft(adopted);
+            NoteElementsLeft(old, adopted);
+            KeepInteractivesLeft(old, adopted, Home("InteractiveRoot"));
             NoteAdopted(old, adopted);
+            foreach (var root in mine)
+                for (int i = 0; i < root.childCount; i++)
+                {
+                    var c = root.GetChild(i);
+                    if (c.name == "AnimatedObjectRoot" || c.name == "InteractiveRoot") ForgetChildren(c);
+                }
         }
 
         internal static string ShadowStats() =>

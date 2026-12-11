@@ -78,7 +78,7 @@ namespace JondoOpenWorld
             // Each read through the IL2CPP bridge (even "k == null" or GetInstanceID) leaves a boxed value in the
             // game's heap: an object here costs one read, its place. The cached children are read again when
             // their count changes; one destroyed in between throws and is skipped.
-            foreach (var k in ChildrenOf(container))
+            foreach (var k in ChildrenOf(container, 0, true))
             {
                 Vector3 here;
                 try { here = LocalPositionOf(k); } catch { continue; }

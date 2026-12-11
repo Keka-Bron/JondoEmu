@@ -153,6 +153,7 @@ namespace JondoOpenWorld
             StandInShift(shift);
             ActorStandsShift(shift);
             ThingStandsShift(shift);
+            ThingsLeftShift(shift);
             if (_whyOn) _whyAt -= (Vector2)shift;     // the watched point is a place of the world
             _hopHoldUntil = _frame + 120;
             _camTraceUntil = _frame + 12;
@@ -660,6 +661,7 @@ namespace JondoOpenWorld
                 if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
                 if (_changeOurs) ActorStandsSnapshot(_centerId);
                 if (_changeOurs) ThingStandsSnapshot(_changeTo);
+                if (_changeOurs) ThingsLeftSnapshot(_centerId);
                 if (_trace) TraceMain("map change asked (jqk)");
                 FastBurstTrigger();
             }
