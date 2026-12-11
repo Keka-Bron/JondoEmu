@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 
 namespace Jondo.Unity.World.Content
 {
@@ -405,7 +406,8 @@ namespace Jondo.Unity.World.Content
             foreach (var pair in wanted)
             {
                 if (measured.TryGetValue(pair.Key, out var already) &&
-                    already.Orientation == pair.Value.Orientation)
+                    already.Orientation == pair.Value.Orientation &&
+                    string.Equals(already.Criterion ?? "", pair.Value.Criterion ?? "", StringComparison.Ordinal))
                 {
                     continue;
                 }
@@ -419,6 +421,129 @@ namespace Jondo.Unity.World.Content
             }
 
             return (rows, removed);
+        }
+
+        /// <summary>
+        /// Applies only edited keys, preserving other rows and metadata. Null removes an override;
+        /// tombstones remove generated rows.
+        /// </summary>
+        public static void SaveChanges(string path, IReadOnlyDictionary<NpcSpawnKey, NpcSpawn?> changes,
+                                       ISet<NpcSpawnKey> tombstones,
+                                       IReadOnlyDictionary<NpcSpawnKey, NpcSpawnKey>? moves = null,
+                                       Action? beforeReplace = null)
+        {
+            var root = JsonNode.Parse(File.ReadAllText(path)) as JsonObject
+                ?? throw new InvalidDataException("NPC spawn file must be a JSON object.");
+            if (root["spawns"] is not JsonArray)
+                throw new InvalidDataException("NPC spawn file must contain a spawns array.");
+
+            var original = (JsonArray)root["spawns"]!;
+            var grouped = new Dictionary<NpcSpawnKey, List<JsonObject>>();
+            foreach (var node in original)
+            {
+                if (node is not JsonObject row || !TryKey(row, out var key)) continue;
+                if (!grouped.TryGetValue(key, out var list)) grouped[key] = list = new List<JsonObject>();
+                list.Add(row);
+            }
+
+            var output = new JsonArray();
+            foreach (var node in original)
+            {
+                if (node is JsonObject row && TryKey(row, out var key) && changes.ContainsKey(key))
+                    continue;
+                output.Add(node?.DeepClone());
+            }
+            foreach (var (key, value) in changes)
+            {
+                if (value == null && !tombstones.Contains(key)) continue;
+                NpcSpawnKey source = key;
+                if (moves != null)
+                    foreach (var move in moves)
+                        if (move.Value.Equals(key)) { source = move.Key; break; }
+
+                grouped.TryGetValue(source, out var originals);
+                if (originals is { Count: > 1 })
+                {
+                    if (value is NpcSpawn moved && !source.Equals(key))
+                    {
+                        string? combined = null;
+                        foreach (var originalRow in originals)
+                        {
+                            if (originalRow["criterion"] is not JsonValue cv ||
+                                !cv.TryGetValue<string>(out string? text) || text == null ||
+                                originalRow["remove"]?.GetValue<bool>() == true)
+                                throw new InvalidDataException($"Cannot safely move duplicate placement {source}; edit it in JSON.");
+                            combined = combined == null ? text : EitherCriterion(combined, text);
+                        }
+                        if (!string.Equals(combined ?? "", moved.Criterion ?? "", StringComparison.Ordinal))
+                            throw new InvalidDataException($"Cannot rewrite duplicate authored placement {source}; edit it in JSON.");
+                        foreach (var originalRow in originals)
+                        {
+                            var copy = (JsonObject)originalRow.DeepClone();
+                            copy["map"] = key.MapId;
+                            copy["npc"] = key.NpcId;
+                            copy["cell"] = key.Cell;
+                            copy["orientation"] = moved.Orientation;
+                            output.Add(copy);
+                        }
+                        continue;
+                    }
+                    // A move retains the originals at the destination, not on its tombstone.
+                    if (value == null && moves != null && moves.ContainsKey(key))
+                        originals = null;
+                    else
+                        throw new InvalidDataException($"Cannot rewrite duplicate authored placement {source}; edit it in JSON.");
+                }
+
+                var entry = originals is { Count: 1 }
+                    ? (JsonObject)originals[0].DeepClone() : new JsonObject();
+                entry["map"] = key.MapId;
+                entry["npc"] = key.NpcId;
+                entry["cell"] = key.Cell;
+                if (value is NpcSpawn spawn)
+                {
+                    entry.Remove("remove");
+                    entry["orientation"] = spawn.Orientation;
+                    entry["criterion"] = spawn.Criterion ?? "";
+                }
+                else
+                {
+                    entry.Remove("orientation");
+                    entry.Remove("criterion");
+                    entry["remove"] = true;
+                }
+                output.Add(entry);
+            }
+            root["spawns"] = output;
+            var options = new JsonSerializerOptions
+            {
+                WriteIndented = true,
+                Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+            };
+            string? folder = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
+            string temporary = path + ".writing." + Guid.NewGuid().ToString("N");
+            try
+            {
+                File.WriteAllText(temporary, root.ToJsonString(options));
+                beforeReplace?.Invoke();
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }
+
+        private static bool TryKey(JsonObject row, out NpcSpawnKey key)
+        {
+            key = default;
+            if (row["map"] is not JsonValue map || !map.TryGetValue<long>(out long m) ||
+                row["npc"] is not JsonValue npc || !npc.TryGetValue<int>(out int n) ||
+                row["cell"] is not JsonValue cell || !cell.TryGetValue<int>(out int c))
+                return false;
+            key = new NpcSpawnKey(m, n, c);
+            return true;
         }
 
         /// <summary>
@@ -474,7 +599,7 @@ namespace Jondo.Unity.World.Content
                     writer.WriteNumber("npc", spawn.NpcId);
                     writer.WriteNumber("cell", spawn.Cell);
                     writer.WriteNumber("orientation", spawn.Orientation);
-                    if (!string.IsNullOrEmpty(spawn.Criterion)) writer.WriteString("criterion", spawn.Criterion);
+                    writer.WriteString("criterion", spawn.Criterion ?? "");
                     writer.WriteEndObject();
                 }
 

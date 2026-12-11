@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 
@@ -141,13 +142,17 @@ namespace Jondo.Unity.World.Content
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(authoredPath));
-                if (!doc.RootElement.TryGetProperty("passages", out var list)) return store;
+                if (doc.RootElement.ValueKind != JsonValueKind.Object ||
+                    !doc.RootElement.TryGetProperty("passages", out var list) ||
+                    list.ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException("The passage file must contain a passages array.");
 
                 foreach (var entry in list.EnumerateArray())
                 {
                     long map = Long(entry, "map");
                     long element = Long(entry, "element");
-                    if (map == 0 || element == 0) continue;
+                    if (map == 0 || element == 0)
+                        throw new InvalidDataException("A passage row has no valid map or element.");
 
                     var key = new PassageKey(map, element);
 
@@ -258,19 +263,51 @@ namespace Jondo.Unity.World.Content
         public const int ExtractedSkill = 114;
 
         public static void Save(string path, IEnumerable<Passage> passages,
-                                IEnumerable<PassageKey> removed, IEnumerable<string>? comment = null)
+                                IEnumerable<PassageKey> removed, IEnumerable<string>? comment = null,
+                                Action? beforeReplace = null)
         {
+            using var original = File.Exists(path) ? JsonDocument.Parse(File.ReadAllBytes(path)) : null;
+            var originalRows = new Dictionary<PassageKey, Queue<JsonElement>>();
+            if (original != null)
+            {
+                if (original.RootElement.ValueKind != JsonValueKind.Object ||
+                    !original.RootElement.TryGetProperty("passages", out var entries) ||
+                    entries.ValueKind != JsonValueKind.Array)
+                    throw new InvalidDataException("The passage file must contain a passages array.");
+
+                var rootFields = new HashSet<string>(StringComparer.Ordinal);
+                foreach (var property in original.RootElement.EnumerateObject())
+                {
+                    if (!rootFields.Add(property.Name))
+                        throw new InvalidDataException($"The passage file contains {property.Name} more than once.");
+                }
+
+                foreach (var entry in entries.EnumerateArray())
+                {
+                    if (entry.ValueKind != JsonValueKind.Object ||
+                        !entry.TryGetProperty("map", out var map) || map.ValueKind != JsonValueKind.Number ||
+                        !map.TryGetInt64(out long mapId) || mapId == 0 ||
+                        !entry.TryGetProperty("element", out var element) || element.ValueKind != JsonValueKind.Number ||
+                        !element.TryGetInt64(out long elementId) || elementId == 0)
+                        throw new InvalidDataException("The passage file contains a row without a valid map and element.");
+
+                    ValidateFields(entry);
+                    var key = new PassageKey(mapId, elementId);
+                    if (!originalRows.TryGetValue(key, out var rows))
+                        originalRows[key] = rows = new Queue<JsonElement>();
+                    else if (!HasCriterion(entry) || rows.Any(row => !HasCriterion(row)))
+                        throw new InvalidDataException($"The passage file has ambiguous duplicate rows for {key}.");
+                    rows.Enqueue(entry);
+                }
+            }
+
             var ordered = new List<Passage>();
             foreach (var passage in passages)
             {
                 ordered.Add(passage with { Alternatives = null });
                 if (passage.Alternatives != null) ordered.AddRange(passage.Alternatives);
             }
-            ordered.Sort((a, b) =>
-            {
-                int byMap = a.SourceMapId.CompareTo(b.SourceMapId);
-                return byMap != 0 ? byMap : a.ElementId.CompareTo(b.ElementId);
-            });
+            ordered = ordered.OrderBy(p => p.SourceMapId).ThenBy(p => p.ElementId).ToList();
 
             var tombstones = new List<PassageKey>(removed);
             tombstones.Sort((a, b) =>
@@ -288,10 +325,28 @@ namespace Jondo.Unity.World.Content
             {
                 writer.WriteStartObject();
 
-                writer.WritePropertyName("_comment");
-                writer.WriteStartArray();
-                foreach (string line in comment ?? DefaultComment) writer.WriteStringValue(line);
-                writer.WriteEndArray();
+                if (comment == null && original != null &&
+                    original.RootElement.TryGetProperty("_comment", out var oldComment))
+                {
+                    writer.WritePropertyName("_comment");
+                    oldComment.WriteTo(writer);
+                }
+                else
+                {
+                    writer.WritePropertyName("_comment");
+                    writer.WriteStartArray();
+                    foreach (string line in comment ?? DefaultComment) writer.WriteStringValue(line);
+                    writer.WriteEndArray();
+                }
+
+                if (original != null)
+                {
+                    foreach (var property in original.RootElement.EnumerateObject())
+                    {
+                        if (property.Name is "_comment" or "passages") continue;
+                        property.WriteTo(writer);
+                    }
+                }
 
                 writer.WritePropertyName("passages");
                 writer.WriteStartArray();
@@ -324,6 +379,7 @@ namespace Jondo.Unity.World.Content
                     }
                     if (passage.Refusal != 0) writer.WriteNumber("refusal", passage.Refusal);
                     if (passage.RefusalType != 0) writer.WriteNumber("refusalType", passage.RefusalType);
+                    WriteAdditionalFields(writer, originalRows, new PassageKey(passage.SourceMapId, passage.ElementId));
                     writer.WriteEndObject();
                 }
 
@@ -333,6 +389,7 @@ namespace Jondo.Unity.World.Content
                     writer.WriteNumber("map", key.SourceMapId);
                     writer.WriteNumber("element", key.ElementId);
                     writer.WriteBoolean("remove", true);
+                    WriteAdditionalFields(writer, originalRows, key);
                     writer.WriteEndObject();
                 }
 
@@ -343,7 +400,79 @@ namespace Jondo.Unity.World.Content
             string? folder = Path.GetDirectoryName(path);
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
-            File.WriteAllBytes(path, buffer.ToArray());
+            string temporary = path + "." + Guid.NewGuid().ToString("N") + ".writing";
+            try
+            {
+                File.WriteAllBytes(temporary, buffer.ToArray());
+                beforeReplace?.Invoke();
+                File.Move(temporary, path, overwrite: true);
+            }
+            finally
+            {
+                if (File.Exists(temporary)) File.Delete(temporary);
+            }
+        }
+
+        private static readonly HashSet<string> PassageFields = new HashSet<string>(StringComparer.Ordinal)
+        {
+            "map", "element", "npc", "cell", "gfx", "type", "skill", "markerSkills",
+            "toMap", "toCell", "allowBorderLanding", "criterion", "insteadToMap",
+            "insteadToCell", "insteadWhen", "refusal", "refusalType", "remove",
+        };
+
+        private static bool HasCriterion(JsonElement entry)
+            => entry.TryGetProperty("criterion", out var criterion) &&
+               criterion.ValueKind == JsonValueKind.String && !string.IsNullOrEmpty(criterion.GetString());
+
+        private static void ValidateFields(JsonElement entry)
+        {
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var property in entry.EnumerateObject())
+            {
+                if (!names.Add(property.Name))
+                    throw new InvalidDataException($"A passage contains the field {property.Name} more than once.");
+
+                var value = property.Value;
+                bool valid = property.Name switch
+                {
+                    "map" or "element" or "toMap" or "insteadToMap" =>
+                        value.ValueKind == JsonValueKind.Number && value.TryGetInt64(out _),
+                    "npc" or "cell" or "gfx" or "type" or "skill" or "toCell" or
+                    "insteadToCell" or "refusal" or "refusalType" =>
+                        value.ValueKind == JsonValueKind.Number && value.TryGetInt32(out _),
+                    "remove" or "allowBorderLanding" => value.ValueKind is JsonValueKind.True or JsonValueKind.False,
+                    "criterion" or "insteadWhen" => value.ValueKind == JsonValueKind.String,
+                    "markerSkills" => ValidMarkerSkills(entry, value),
+                    _ => true,
+                };
+                if (!valid)
+                    throw new InvalidDataException($"A passage contains an invalid {property.Name} field.");
+            }
+        }
+
+        private static bool ValidMarkerSkills(JsonElement entry, JsonElement value)
+        {
+            if (value.ValueKind != JsonValueKind.Array) return false;
+            int skill = entry.TryGetProperty("skill", out var given) &&
+                        given.ValueKind == JsonValueKind.Number && given.TryGetInt32(out int id)
+                ? id : DefaultSkill;
+            var seen = new HashSet<int>();
+            foreach (var marker in value.EnumerateArray())
+            {
+                if (marker.ValueKind != JsonValueKind.Number || !marker.TryGetInt32(out int markerId) ||
+                    markerId <= 0 || markerId == skill || !seen.Add(markerId)) return false;
+            }
+            return true;
+        }
+
+        private static void WriteAdditionalFields(Utf8JsonWriter writer,
+            Dictionary<PassageKey, Queue<JsonElement>> originalRows, PassageKey key)
+        {
+            if (!originalRows.TryGetValue(key, out var rows) || rows.Count == 0) return;
+            foreach (var property in rows.Dequeue().EnumerateObject())
+            {
+                if (!PassageFields.Contains(property.Name)) property.WriteTo(writer);
+            }
         }
 
         /// <summary>

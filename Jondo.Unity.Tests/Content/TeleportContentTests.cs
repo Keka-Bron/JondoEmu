@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using Jondo.Unity.World.Content;
 using Xunit;
 
@@ -171,6 +172,15 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void A_file_without_a_passages_array_is_reported()
+        {
+            File.WriteAllText(_path, """{"other":[]}""");
+            string complaint = "";
+            TeleportContent.Load(_path, said => complaint = said);
+            Assert.Contains("passages", complaint);
+        }
+
+        [Fact]
         public void Rows_on_one_element_with_their_criteria_are_kept_as_alternatives_and_saved_back()
         {
             TeleportContent.Save(_path, new[]
@@ -188,6 +198,67 @@ namespace Jondo.Unity.Tests.Content
             Assert.True(TeleportContent.Load(_path).TryGet(new PassageKey(100, 5), out var again));
             Assert.Equal(new long[] { 201, 202 },
                 new[] { again.Value.DestinationMapId }.Concat(again.Value.Alternatives!.Select(p => p.DestinationMapId)).OrderBy(m => m));
+        }
+
+        [Fact]
+        public void Saving_preserves_comments_unknown_fields_and_alternative_order()
+        {
+            File.WriteAllText(_path, """
+                {
+                  "_comment": ["keep this"],
+                  "futureRoot": {"version": 2},
+                  "passages": [
+                    {"map":100,"element":5,"cell":42,"type":-1,"skill":184,"toMap":201,"toCell":300,"criterion":"Qa=1","why":"first","future":{"a":1}},
+                    {"map":100,"element":5,"cell":42,"type":-1,"skill":184,"toMap":202,"toCell":300,"criterion":"Qa=2","why":"second"}
+                  ]
+                }
+                """);
+
+            var store = TeleportContent.Load(_path);
+            Assert.True(store.TryGet(new PassageKey(100, 5), out var row));
+            TeleportContent.Save(_path, new[] { row.Value with { DestinationMapId = 203 } }, Array.Empty<PassageKey>());
+
+            using var document = JsonDocument.Parse(File.ReadAllText(_path));
+            var root = document.RootElement;
+            Assert.Equal("keep this", root.GetProperty("_comment")[0].GetString());
+            Assert.Equal(2, root.GetProperty("futureRoot").GetProperty("version").GetInt32());
+            var passages = root.GetProperty("passages");
+            Assert.Equal(203, passages[0].GetProperty("toMap").GetInt32());
+            Assert.Equal("first", passages[0].GetProperty("why").GetString());
+            Assert.Equal(1, passages[0].GetProperty("future").GetProperty("a").GetInt32());
+            Assert.Equal(202, passages[1].GetProperty("toMap").GetInt32());
+            Assert.Equal("second", passages[1].GetProperty("why").GetString());
+        }
+
+        [Fact]
+        public void Saving_does_not_replace_an_unreadable_or_ambiguous_file()
+        {
+            const string invalid = "{ not json";
+            File.WriteAllText(_path, invalid);
+            Assert.ThrowsAny<JsonException>(() => TeleportContent.Save(_path, new[] { A() }, Array.Empty<PassageKey>()));
+            Assert.Equal(invalid, File.ReadAllText(_path));
+
+            const string duplicate = """{"passages":[{"map":100,"element":5},{"map":100,"element":5}]}""";
+            File.WriteAllText(_path, duplicate);
+            Assert.Throws<InvalidDataException>(() => TeleportContent.Save(_path, new[] { A() }, Array.Empty<PassageKey>()));
+            Assert.Equal(duplicate, File.ReadAllText(_path));
+
+            const string invalidField = """{"passages":[{"map":100,"element":5,"toCell":"not a cell"}]}""";
+            File.WriteAllText(_path, invalidField);
+            Assert.Throws<InvalidDataException>(() => TeleportContent.Save(_path, new[] { A() }, Array.Empty<PassageKey>()));
+            Assert.Equal(invalidField, File.ReadAllText(_path));
+        }
+
+        [Fact]
+        public void A_conflict_detected_before_replacement_does_not_overwrite_the_file()
+        {
+            TeleportContent.Save(_path, new[] { A() }, Array.Empty<PassageKey>());
+            string before = File.ReadAllText(_path);
+
+            Assert.Throws<IOException>(() => TeleportContent.Save(_path, new[] { A(toMap: 300) },
+                Array.Empty<PassageKey>(), beforeReplace: () => throw new IOException("changed")));
+
+            Assert.Equal(before, File.ReadAllText(_path));
         }
 
         [Fact]
