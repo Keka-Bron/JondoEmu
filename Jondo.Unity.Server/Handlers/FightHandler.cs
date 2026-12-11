@@ -3788,8 +3788,13 @@ namespace Jondo.Unity.Server.Handlers
                 // with it. A controlled ally's turn goes to the controller's client.
                 var his = fighter.IsPlayedAlly ? owner
                         : fighter.IsBot ? null : SessionRegistry.FindByCharacter(fighter.Id);
+                // And the weapon of whoever plays in that client's weapon slot: a hero's own, the
+                // master's back on his turn (FightHeroWeapon).
                 if (his != null)
+                {
+                    await ShowWeaponOfAsync(his, fighter);
                     await his.SendAsync(new Game.FightTurnStartPlayingEvent());
+                }
             }
             else if (owner != null)
             {
@@ -13455,6 +13460,7 @@ namespace Jondo.Unity.Server.Handlers
                     itemQuantity = loot.Sum(item => item.Value),
                 });
 
+            await GiveMasterWeaponBackAsync(session);
             await session.SendAsync(new Game.CharacterExperienceGainEvent(0));
             await session.SendAsync(new Game.FightEndEvent(null,
                 results.Select(FightSettlementMessages.Row).Concat(CollectorRows(fight)).ToArray(), [], duration, 0, null, -1));
