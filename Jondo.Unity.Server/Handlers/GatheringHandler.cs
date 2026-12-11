@@ -136,6 +136,15 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        // A map transfer must close the client's use before discarding the source map.
+        // Clearing the reservation first also makes its delayed completion a no-op.
+        internal static async Task CancelAsync(GameSession session)
+        {
+            if (session.State.Harvest is not { } harvest) return;
+            session.State.CancelHarvest();
+            await session.SendAsync(InteractiveUseMessages.Ended(harvest.Resource.ElementId));
+        }
+
         private static long ExperienceFor(Resources.Resource r) => ServerSettings.WithBonus(
             Managers.Almanax.WithBonus(Managers.Almanax.BonusType.JobExperience, JobExperience.PerGather,
                 Managers.Almanax.Where.AtWork(r.JobId, r.SkillId)), ServerSettings.Current.JobExperienceBonusPercent);
