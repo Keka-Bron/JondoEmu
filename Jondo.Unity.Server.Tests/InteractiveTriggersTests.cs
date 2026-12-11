@@ -11,6 +11,10 @@ namespace Jondo.Unity.Server.Tests;
 
 public sealed class InteractiveTriggersTests
 {
+    // The gate queries also read the linked lever circuits, which check their levers against the
+    // world's interactives: those have to be loaded, as they are on a running server.
+    static InteractiveTriggersTests() => Interactives.Initialize();
+
     private const string Content = """
         {"triggers":[
           {"map":1,"element":10,"targets":[
