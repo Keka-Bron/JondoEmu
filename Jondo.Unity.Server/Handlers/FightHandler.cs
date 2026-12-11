@@ -13628,7 +13628,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // An NPC's fight that is won somewhere else: the trap room whose floor gave way. Decided
             // here, before the jru names the map, for the same reason as a dungeon's below.
-            if (alliesAlive && fight.WinMapId != 0 && fight.WinMapId != back &&
+            if (alliesAlive && fight.WinMapId != 0 && (fight.WinMapId != back || fight.WinCellId > 0) &&
                 MapManager.GetMapInfo(fight.WinMapId) != null)
             {
                 back = fight.WinMapId;

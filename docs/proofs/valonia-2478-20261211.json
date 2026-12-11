@@ -1,0 +1,157 @@
+{
+  "schema": 1,
+  "status": "NATIVE_VALIDATED_WITH_SEPARATE_TERMINAL_FIX",
+  "ready": true,
+  "quest": 2478,
+  "name": "La graine de la révolte",
+  "nativePlayed": true,
+  "coverageIncrement": 1,
+  "publicBase": "0387dd73719c1a4aee84135a95865da2d630b028",
+  "nativeProofSha256": "9051fa811dce07dfb579043a429afe57dc7b491381e82e9bc3b48cf26c39dbba",
+  "nativeClosureSha256": "57341c20b60b93906fcdcb9ed3bb24f6d118f11b84769053cb550cb0b6a9b3cc",
+  "selectedContentManifestSha256": "daf00ea23ef37435a75daedeb81f4e576b475c8225043bba87a467486105061b",
+  "objectiveCount": 18,
+  "objectives": [
+    18781,
+    18782,
+    18783,
+    18784,
+    18785,
+    18786,
+    18787,
+    18788,
+    18789,
+    18790,
+    18791,
+    18792,
+    18793,
+    18794,
+    18795,
+    18796,
+    18797,
+    18798
+  ],
+  "reward": {
+    "experience": 2624999,
+    "kamas": 43980,
+    "items": [
+      {
+        "item": 27718,
+        "quantity": 1
+      },
+      {
+        "item": 27397,
+        "quantity": 5
+      },
+      {
+        "item": 27399,
+        "quantity": 5
+      }
+    ],
+    "repeatDelta": [
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    "repeatMethod": "Actual free Haven-Bag exit and return with the completed NPC absent"
+  },
+  "battles": [
+    {
+      "name": "bibliophiles",
+      "map": 224658185,
+      "arena": 224658185
+    },
+    {
+      "name": "rathrosk",
+      "map": 227278848,
+      "arena": 227280896
+    }
+  ],
+  "documents": [
+    {
+      "document": 663,
+      "nativeVisibleAndClosed": true,
+      "repeatedUiRead": false,
+      "initialUiObserved": true
+    },
+    {
+      "document": 662,
+      "nativeVisibleAndClosed": true,
+      "repeatedUiRead": true,
+      "initialUiObserved": false
+    }
+  ],
+  "elixir": {
+    "item": 23598,
+    "consumed": 1,
+    "alteration": 88,
+    "actuallyUsed": true
+  },
+  "contentRevisionCount": 4,
+  "rejectedReloads": 1,
+  "failedReloadHistoryRetained": true,
+  "futureQuestContentExcluded": true,
+  "existingHouse84PathNotClaimedAsNew184Passage": true,
+  "archiveEntry": {
+    "element": 529081,
+    "skill": 84,
+    "sourceMap": 223480587,
+    "destinationMap": 225969667,
+    "nativeNormalClickVerified": true
+  },
+  "incidentalEncounter": {
+    "monster": 7222,
+    "count": 5,
+    "actualClientAttack": true,
+    "nativeAbandonment": true,
+    "nativeLeaveRequests": 3,
+    "questCredit": 0,
+    "xpDelta": 0,
+    "kamasDelta": 0,
+    "questItemsUnchanged": true
+  },
+  "focusedTests": {
+    "passed": 3,
+    "total": 4,
+    "failed": 1,
+    "skipped": 0,
+    "baselineComparisonSha256": "36f8e1ea02dd7cd14420f171d4e2fee028b23b0c8b0da4d0b899224a85d52829",
+    "newFailuresIntroduced": 0,
+    "receiptSha256": "8159148d022c900c930c21f3bf3004574a3cb23a6b338aa6a311bcd7a3c9987b",
+    "assemblyRecompiled": true,
+    "newPlayedSelectors": 136
+  },
+  "limitations": [
+    "Boosted QA character; ordinary-level balance and party sharing were not validated.",
+    "Pandala prerequisites and the two access items were explicitly prepared before the native quest, with no native coverage for those preparations.",
+    "Dialogue edges and scene cells are reconstructed. Official cinematic fidelity is not claimed.",
+    "Native Lance door destinations were read from the current client; landing cells are reconstructed walkable cells.",
+    "Repeat is actual exit/return with the completed NPC absent; no unavailable duplicate reply was submitted."
+  ],
+  "coverage": {
+    "before": {
+      "valonia": 12,
+      "total": 903
+    },
+    "after": {
+      "valonia": 13,
+      "total": 904
+    },
+    "increment": 1,
+    "denominators": {
+      "valonia": 16,
+      "total": 1976
+    }
+  },
+  "postClosureTerminalFix": {
+    "reply": 69712,
+    "removedNext": 51940,
+    "handlerVerified": true,
+    "nativeReloadObserved": true,
+    "correctedFinalReplayed": false,
+    "receiptSha256": "d78282dbf3dafebdef1a05794de4e0f55d8f73c68a58b2bd3b7ebc029a3486d9",
+    "handlerProofSha256": "26a73772b4656c1ec2808f654c94ea38ae69f9345ec8ec9a05e74bf95ba40156"
+  }
+}

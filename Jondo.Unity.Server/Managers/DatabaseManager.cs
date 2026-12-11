@@ -3542,6 +3542,57 @@ namespace Jondo.Unity.Server
             }
         }
 
+        /// <summary>
+        /// Commits one ordinary item-template deposit and its negative quest-use mark together.
+        /// Existing marks, stale ownership/quantity and any SQL failure debit nothing.
+        /// Only the explicit useMarks path calls this; ordinary inventory takes are unchanged.
+        /// </summary>
+        internal static bool SpendItemAndRememberUse(long characterId, int template, int count, int mark,
+            IReadOnlyList<(long Uid, int Quantity)> taking)
+        {
+            if (characterId <= 0 || template <= 0 || count <= 0 || mark >= 0 || taking.Count == 0) return false;
+            long total = 0;
+            var uids = new HashSet<long>();
+            foreach (var item in taking)
+            {
+                if (item.Uid <= 0 || item.Quantity <= 0 || !uids.Add(item.Uid)) return false;
+                total += item.Quantity;
+            }
+            if (total != count) return false;
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                using var note = connection.CreateCommand();
+                note.Transaction = transaction;
+                note.CommandText = "INSERT OR IGNORE INTO CharacterElements (CharacterId, ElementId) VALUES ($c, $e);";
+                note.Parameters.AddWithValue("$c", characterId);
+                note.Parameters.AddWithValue("$e", mark);
+                if (note.ExecuteNonQuery() != 1) return false; // A persisted replay never spends twice.
+                foreach (var item in taking)
+                {
+                    using var owned = connection.CreateCommand();
+                    owned.Transaction = transaction;
+                    owned.CommandText = "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Uid=$u AND Gid=$g AND Quantity >= $n;";
+                    owned.Parameters.AddWithValue("$c", characterId);
+                    owned.Parameters.AddWithValue("$u", item.Uid);
+                    owned.Parameters.AddWithValue("$g", template);
+                    owned.Parameters.AddWithValue("$n", item.Quantity);
+                    if (Convert.ToInt64(owned.ExecuteScalar()) != 1 ||
+                        !DestroyCharacterItem(connection, transaction, characterId, item.Uid, item.Quantity))
+                        return false;
+                }
+                transaction.Commit();
+                return true;
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not commit quest use {mark}: {ex.Message}");
+                return false;
+            }
+        }
+
         internal static bool SpendDungeonAdmission(int dungeonId, DateTime now,
             IReadOnlyList<(long CharacterId, long Uid, int Quantity)> keys,
             IReadOnlyList<long> keyrings)

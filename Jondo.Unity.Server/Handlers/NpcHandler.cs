@@ -983,6 +983,23 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int npc in choice.AlsoShows) await ComesInAsync(session, npc);
         }
 
+        /// <summary>
+        /// Remove every explicitly named placement whose criterion now hides it, for this
+        /// character only. A continuing conversation must show its changed scene immediately.
+        /// </summary>
+        private static async Task HideNpcsAsync(GameSession session, DialogueChoice choice)
+        {
+            using var context = SessionContext.Push(session);
+            long map = session.State.OpenDialogueMapId;
+            if (choice.HidesNpcs.Count == 0 || map == 0 || map != session.MapId || session.State.IsInFight)
+                return;
+            var ids = choice.HidesNpcs.ToHashSet();
+            var gone = Npcs.Of(map).Where(s => ids.Contains(s.NpcId) && !Npcs.VisibleNow(s))
+                .Select(s => s.ContextualId).Distinct().ToArray();
+            foreach (long actor in gone)
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.BuildActorRemoved(actor));
+        }
+
         /// <summary>An NPC of this map comes in, for this character (jsn), without a word.</summary>
         public static async Task ComesInAsync(GameSession session, int npcId)
         {
@@ -1749,6 +1766,11 @@ namespace Jondo.Unity.Server.Handlers
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+
+            // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
+            // so the actors leave while the original conversation remains open.
+            if (elegidaAhora != null && elegidaAhora.HidesNpcs.Count > 0)
+                await HideNpcsAsync(session, elegidaAhora);
 
             // Does the answer touch the dream points? It is the fountain's shop, which has no protocol
             // of its own: it is this same dialogue, and what it buys is written in the answer.

@@ -1,6 +1,6 @@
 # Une dernière volonté · Native validation
 
-Quest 2480 completed on 11 December 2026 on the local QA build in the native 3.6.10.11 client. This record raises local Valonia coverage to 15/16. The dialogue, combat and objective bindings for this quest are still pending publication on this branch.
+Quest 2480 completed on 11 December 2026 on the local QA build in the native 3.6.10.11 client. This record raises local Valonia coverage to 15/16. This branch includes the quest bindings used for the local QA run.
 
 | Check | Observed result |
 | --- | --- |

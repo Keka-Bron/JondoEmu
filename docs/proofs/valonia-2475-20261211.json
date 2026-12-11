@@ -1,0 +1,3031 @@
+{
+  "schema": 1,
+  "ready": true,
+  "coverageIncrement": 1,
+  "publicBase": "329b134e7dc858b167650dc254e7a641e8efcb54",
+  "quests": [
+    {
+      "quest": 2475,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 22,
+      "objectives": [
+        18855,
+        18856,
+        18857,
+        18858,
+        18859,
+        18860,
+        18861,
+        18862,
+        18863,
+        18864,
+        18865,
+        18866,
+        18867,
+        18868,
+        18869,
+        18870,
+        18871,
+        18872,
+        18873,
+        18874,
+        18875,
+        18876
+      ],
+      "nativeEventCount": 155,
+      "sessions": 1,
+      "completedAt": "2026-12-11T03:53:42.177930+01:00",
+      "repeatAt": "2026-12-11T03:53:57.507230+01:00",
+      "fights": [
+        {
+          "name": "lance-wolves",
+          "fightId": 1007,
+          "sourceMap": 224923648,
+          "arenaMap": 224923907,
+          "nativeVictory": true,
+          "originalEnemyCount": 6,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7326,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37252229,
+                "endOffset": 37253902,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37368350,
+                  "endOffset": 37368639,
+                  "time": "02:14:39.446"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7326,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37254576,
+                "endOffset": 37256249,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37397636,
+                  "endOffset": 37397925,
+                  "time": "02:14:54.906"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7327,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37256923,
+                "endOffset": 37258596,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37353013,
+                  "endOffset": 37353302,
+                  "time": "02:14:30.163"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7327,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37259270,
+                "endOffset": 37260943,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37414247,
+                  "endOffset": 37414536,
+                  "time": "02:15:04.378"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-5",
+              "monster": 7328,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37261617,
+                "endOffset": 37263290,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37384363,
+                  "endOffset": 37384652,
+                  "time": "02:14:48.469"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-6",
+              "monster": 7328,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 37263964,
+                "endOffset": 37265637,
+                "time": "02:13:48.982"
+              },
+              "deaths": [
+                {
+                  "offset": 37462802,
+                  "endOffset": 37463091,
+                  "time": "02:15:32.120"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 8695581,
+            "kamas": 6060,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 6,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 37469241,
+            "endOffset": 37470101,
+            "time": "02:15:33.721"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "castle",
+          "fightId": 1008,
+          "sourceMap": 224658177,
+          "arenaMap": 224658177,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7333,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 6900,
+              "birth": {
+                "offset": 37588121,
+                "endOffset": 37589812,
+                "time": "02:19:27.438"
+              },
+              "deaths": [
+                {
+                  "offset": 37736343,
+                  "endOffset": 37736632,
+                  "time": "02:20:50.237"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7334,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 7100,
+              "birth": {
+                "offset": 37590506,
+                "endOffset": 37592197,
+                "time": "02:19:27.438"
+              },
+              "deaths": [
+                {
+                  "offset": 37719689,
+                  "endOffset": 37719978,
+                  "time": "02:20:41.209"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7335,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 8200,
+              "birth": {
+                "offset": 37592892,
+                "endOffset": 37594583,
+                "time": "02:19:27.438"
+              },
+              "deaths": [
+                {
+                  "offset": 37700900,
+                  "endOffset": 37701189,
+                  "time": "02:20:31.858"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7336,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 7000,
+              "birth": {
+                "offset": 37595277,
+                "endOffset": 37596968,
+                "time": "02:19:27.438"
+              },
+              "deaths": [
+                {
+                  "offset": 37684862,
+                  "endOffset": 37685151,
+                  "time": "02:20:22.106"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 0,
+            "kamas": 4040,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 37742091,
+            "endOffset": 37742903,
+            "time": "02:20:52.613"
+          },
+          "allies": [
+            {
+              "monster": 7338,
+              "died": false,
+              "outcome": 2
+            }
+          ],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "dungeon140-room1",
+          "fightId": 1009,
+          "sourceMap": 223870976,
+          "arenaMap": 223870982,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7206,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 7100,
+              "birth": {
+                "offset": 37842822,
+                "endOffset": 37844513,
+                "time": "02:24:02.470"
+              },
+              "deaths": [
+                {
+                  "offset": 37952391,
+                  "endOffset": 37952680,
+                  "time": "02:24:28.742"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7207,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 8200,
+              "birth": {
+                "offset": 37845208,
+                "endOffset": 37846899,
+                "time": "02:24:02.470"
+              },
+              "deaths": [
+                {
+                  "offset": 37971166,
+                  "endOffset": 37971455,
+                  "time": "02:24:39.408"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7209,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 7700,
+              "birth": {
+                "offset": 37847593,
+                "endOffset": 37849284,
+                "time": "02:24:02.470"
+              },
+              "deaths": [
+                {
+                  "offset": 37937765,
+                  "endOffset": 37938054,
+                  "time": "02:24:21.691"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7205,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 6900,
+              "birth": {
+                "offset": 37849979,
+                "endOffset": 37851670,
+                "time": "02:24:02.470"
+              },
+              "deaths": [
+                {
+                  "offset": 37987704,
+                  "endOffset": 37987993,
+                  "time": "02:24:49.293"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 45387529,
+            "kamas": 6060,
+            "trackedItem27401": 1,
+            "trackedItemFlow": {
+              "item": 27401,
+              "beforeQuantity": 3,
+              "afterQuantity": 4,
+              "delta": 1,
+              "nativeInventoryOperations": [
+                {
+                  "offset": 37996954,
+                  "endOffset": 37997213,
+                  "time": "02:24:51.673",
+                  "kind": "ivj",
+                  "quantity": 4
+                }
+              ],
+              "exactUidFlowVerified": true,
+              "wornSlot": null
+            }
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 37993039,
+            "endOffset": 37993956,
+            "time": "02:24:51.673"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "dungeon140-room2",
+          "fightId": 1010,
+          "sourceMap": 223872000,
+          "arenaMap": 223872006,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7207,
+              "grade": 2,
+              "level": 203,
+              "initialHp": 8400,
+              "birth": {
+                "offset": 38023792,
+                "endOffset": 38025483,
+                "time": "02:25:21.028"
+              },
+              "deaths": [
+                {
+                  "offset": 38118609,
+                  "endOffset": 38118898,
+                  "time": "02:25:38.945"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7208,
+              "grade": 2,
+              "level": 203,
+              "initialHp": 7100,
+              "birth": {
+                "offset": 38026177,
+                "endOffset": 38027868,
+                "time": "02:25:21.028"
+              },
+              "deaths": [
+                {
+                  "offset": 38136650,
+                  "endOffset": 38136939,
+                  "time": "02:25:48.041"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7206,
+              "grade": 2,
+              "level": 203,
+              "initialHp": 7300,
+              "birth": {
+                "offset": 38028562,
+                "endOffset": 38030253,
+                "time": "02:25:21.028"
+              },
+              "deaths": [
+                {
+                  "offset": 38168483,
+                  "endOffset": 38168772,
+                  "time": "02:26:04.350"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7205,
+              "grade": 2,
+              "level": 203,
+              "initialHp": 7000,
+              "birth": {
+                "offset": 38030948,
+                "endOffset": 38032639,
+                "time": "02:25:21.028"
+              },
+              "deaths": [
+                {
+                  "offset": 38155360,
+                  "endOffset": 38155649,
+                  "time": "02:25:57.499"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 47303414,
+            "kamas": 6150,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 38173812,
+            "endOffset": 38174654,
+            "time": "02:26:06.947"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "dungeon140-room3",
+          "fightId": 1011,
+          "sourceMap": 223873024,
+          "arenaMap": 223873030,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7206,
+              "grade": 3,
+              "level": 206,
+              "initialHp": 7500,
+              "birth": {
+                "offset": 38203356,
+                "endOffset": 38205047,
+                "time": "02:26:22.248"
+              },
+              "deaths": [
+                {
+                  "offset": 38345895,
+                  "endOffset": 38346184,
+                  "time": "02:27:05.068"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7209,
+              "grade": 3,
+              "level": 206,
+              "initialHp": 8100,
+              "birth": {
+                "offset": 38205742,
+                "endOffset": 38207433,
+                "time": "02:26:22.248"
+              },
+              "deaths": [
+                {
+                  "offset": 38311207,
+                  "endOffset": 38311496,
+                  "time": "02:26:48.130"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7205,
+              "grade": 3,
+              "level": 206,
+              "initialHp": 7200,
+              "birth": {
+                "offset": 38208128,
+                "endOffset": 38209819,
+                "time": "02:26:22.249"
+              },
+              "deaths": [
+                {
+                  "offset": 38329925,
+                  "endOffset": 38330214,
+                  "time": "02:26:58.338"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7208,
+              "grade": 3,
+              "level": 206,
+              "initialHp": 7300,
+              "birth": {
+                "offset": 38210513,
+                "endOffset": 38212204,
+                "time": "02:26:22.249"
+              },
+              "deaths": [
+                {
+                  "offset": 38299436,
+                  "endOffset": 38299725,
+                  "time": "02:26:41.473"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 33018638,
+            "kamas": 4160,
+            "trackedItem27401": 1,
+            "trackedItemFlow": {
+              "item": 27401,
+              "beforeQuantity": 4,
+              "afterQuantity": 5,
+              "delta": 1,
+              "nativeInventoryOperations": [
+                {
+                  "offset": 38351017,
+                  "endOffset": 38351276,
+                  "time": "02:27:07.674",
+                  "kind": "ivj",
+                  "quantity": 5
+                }
+              ],
+              "exactUidFlowVerified": true,
+              "wornSlot": null
+            }
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 38348361,
+            "endOffset": 38349179,
+            "time": "02:27:07.674"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "dungeon140-room4",
+          "fightId": 1012,
+          "sourceMap": 223874048,
+          "arenaMap": 223874054,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7209,
+              "grade": 4,
+              "level": 209,
+              "initialHp": 8200,
+              "birth": {
+                "offset": 38377515,
+                "endOffset": 38379206,
+                "time": "02:27:22.292"
+              },
+              "deaths": [
+                {
+                  "offset": 38490374,
+                  "endOffset": 38490663,
+                  "time": "02:27:51.691"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7208,
+              "grade": 4,
+              "level": 209,
+              "initialHp": 7500,
+              "birth": {
+                "offset": 38379901,
+                "endOffset": 38381592,
+                "time": "02:27:22.292"
+              },
+              "deaths": [
+                {
+                  "offset": 38472341,
+                  "endOffset": 38472630,
+                  "time": "02:27:40.559"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7206,
+              "grade": 4,
+              "level": 209,
+              "initialHp": 7700,
+              "birth": {
+                "offset": 38382286,
+                "endOffset": 38383977,
+                "time": "02:27:22.292"
+              },
+              "deaths": [
+                {
+                  "offset": 38525702,
+                  "endOffset": 38525991,
+                  "time": "02:28:12.351"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7205,
+              "grade": 4,
+              "level": 209,
+              "initialHp": 7400,
+              "birth": {
+                "offset": 38384672,
+                "endOffset": 38386363,
+                "time": "02:27:22.292"
+              },
+              "deaths": [
+                {
+                  "offset": 38506297,
+                  "endOffset": 38506586,
+                  "time": "02:28:02.776"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 51688549,
+            "kamas": 6330,
+            "trackedItem27401": 1,
+            "trackedItemFlow": {
+              "item": 27401,
+              "beforeQuantity": 5,
+              "afterQuantity": 6,
+              "delta": 1,
+              "nativeInventoryOperations": [
+                {
+                  "offset": 38530543,
+                  "endOffset": 38530802,
+                  "time": "02:28:14.734",
+                  "kind": "ivj",
+                  "quantity": 6
+                }
+              ],
+              "exactUidFlowVerified": true,
+              "wornSlot": null
+            }
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 38528176,
+            "endOffset": 38529042,
+            "time": "02:28:14.733"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "dungeon140-room5",
+          "fightId": 1013,
+          "sourceMap": 223875072,
+          "arenaMap": 223875078,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7210,
+              "grade": 5,
+              "level": 220,
+              "initialHp": 33000,
+              "birth": {
+                "offset": 38558076,
+                "endOffset": 38559725,
+                "time": "02:28:29.321"
+              },
+              "deaths": [
+                {
+                  "offset": 39145840,
+                  "endOffset": 39146129,
+                  "time": "02:34:38.296"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7208,
+              "grade": 5,
+              "level": 212,
+              "initialHp": 7700,
+              "birth": {
+                "offset": 38560369,
+                "endOffset": 38562060,
+                "time": "02:28:29.321"
+              },
+              "deaths": [
+                {
+                  "offset": 38706508,
+                  "endOffset": 38706797,
+                  "time": "02:29:09.332"
+                },
+                {
+                  "offset": 38995002,
+                  "endOffset": 38995291,
+                  "time": "02:33:12.555"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7207,
+              "grade": 5,
+              "level": 212,
+              "initialHp": 9000,
+              "birth": {
+                "offset": 38562754,
+                "endOffset": 38564445,
+                "time": "02:28:29.321"
+              },
+              "deaths": [
+                {
+                  "offset": 38688178,
+                  "endOffset": 38688467,
+                  "time": "02:28:58.864"
+                },
+                {
+                  "offset": 38960389,
+                  "endOffset": 38960678,
+                  "time": "02:33:02.464"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7205,
+              "grade": 5,
+              "level": 212,
+              "initialHp": 7500,
+              "birth": {
+                "offset": 38565139,
+                "endOffset": 38566830,
+                "time": "02:28:29.321"
+              },
+              "deaths": [
+                {
+                  "offset": 38667678,
+                  "endOffset": 38667967,
+                  "time": "02:28:49.502"
+                },
+                {
+                  "offset": 38974722,
+                  "endOffset": 38975011,
+                  "time": "02:33:02.466"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 209929383,
+            "kamas": 4320,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 10,
+          "nativeResurrections": [
+            {
+              "offset": 38815679,
+              "endOffset": 38817376,
+              "time": "02:32:41.153",
+              "monster": 7208,
+              "grade": 5,
+              "hp": 3850,
+              "maxHp": 3850,
+              "priorDeath": {
+                "offset": 38706508,
+                "endOffset": 38706797,
+                "time": "02:29:09.332"
+              },
+              "ownerMonster": 7210,
+              "actionType": 780,
+              "identity": "enemy-2",
+              "subsequentDeathVerified": true
+            },
+            {
+              "offset": 38820102,
+              "endOffset": 38821799,
+              "time": "02:32:41.155",
+              "monster": 7207,
+              "grade": 5,
+              "hp": 6160,
+              "maxHp": 6160,
+              "priorDeath": {
+                "offset": 38688178,
+                "endOffset": 38688467,
+                "time": "02:28:58.864"
+              },
+              "ownerMonster": 7210,
+              "actionType": 780,
+              "identity": "enemy-3",
+              "subsequentDeathVerified": true
+            },
+            {
+              "offset": 38824604,
+              "endOffset": 38826301,
+              "time": "02:32:41.156",
+              "monster": 7205,
+              "grade": 5,
+              "hp": 3780,
+              "maxHp": 3780,
+              "priorDeath": {
+                "offset": 38667678,
+                "endOffset": 38667967,
+                "time": "02:28:49.502"
+              },
+              "ownerMonster": 7210,
+              "actionType": 780,
+              "identity": "enemy-4",
+              "subsequentDeathVerified": true
+            }
+          ],
+          "result": {
+            "offset": 39151632,
+            "endOffset": 39152426,
+            "time": "02:34:39.720"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "inouife",
+          "fightId": 1014,
+          "sourceMap": 224920584,
+          "arenaMap": 224919564,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7337,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39397871,
+                "endOffset": 39399487,
+                "time": "02:45:53.830"
+              },
+              "deaths": [
+                {
+                  "offset": 39482793,
+                  "endOffset": 39483082,
+                  "time": "02:46:10.487"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7337,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39400120,
+                "endOffset": 39401724,
+                "time": "02:45:53.830"
+              },
+              "deaths": [
+                {
+                  "offset": 39499143,
+                  "endOffset": 39499432,
+                  "time": "02:46:18.732"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7337,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39402353,
+                "endOffset": 39403969,
+                "time": "02:45:53.830"
+              },
+              "deaths": [
+                {
+                  "offset": 39510827,
+                  "endOffset": 39511116,
+                  "time": "02:46:27.009"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7337,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39404602,
+                "endOffset": 39406218,
+                "time": "02:45:53.830"
+              },
+              "deaths": [
+                {
+                  "offset": 39523188,
+                  "endOffset": 39523477,
+                  "time": "02:46:35.974"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 0,
+            "kamas": 4040,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 4,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 39526002,
+            "endOffset": 39526727,
+            "time": "02:46:38.035"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        },
+        {
+          "name": "wordeaters",
+          "fightId": 1015,
+          "sourceMap": 224921608,
+          "arenaMap": 224921612,
+          "nativeVictory": true,
+          "originalEnemyCount": 4,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7329,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39630995,
+                "endOffset": 39632668,
+                "time": "03:04:24.977"
+              },
+              "deaths": [
+                {
+                  "offset": 40983918,
+                  "endOffset": 40984225,
+                  "time": "03:24:04.666"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7330,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39633338,
+                "endOffset": 39635056,
+                "time": "03:04:24.977"
+              },
+              "deaths": [
+                {
+                  "offset": 41037268,
+                  "endOffset": 41037575,
+                  "time": "03:24:24.043"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7331,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39635777,
+                "endOffset": 39637468,
+                "time": "03:04:24.977"
+              },
+              "deaths": [
+                {
+                  "offset": 40359895,
+                  "endOffset": 40360202,
+                  "time": "03:12:27.348"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7332,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 39638163,
+                "endOffset": 39639881,
+                "time": "03:04:24.977"
+              },
+              "deaths": [
+                {
+                  "offset": 40343708,
+                  "endOffset": 40344015,
+                  "time": "03:12:15.597"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 909340,
+            "kamas": 6464,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 17,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 41042802,
+            "endOffset": 41043545,
+            "time": "03:24:24.513"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": {
+            "status": "NATIVE_LOTUS_LINKED_DEATHS_VERIFIED",
+            "invocations": [
+              {
+                "ownerMonster": 7331,
+                "monster": 6485,
+                "grade": 5,
+                "level": 212,
+                "hp": 6000,
+                "birth": {
+                  "offset": 39765419,
+                  "endOffset": 39767092,
+                  "time": "03:05:03.390"
+                },
+                "isLotusCounterpart": true,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 39768861,
+                    "endOffset": 39769255,
+                    "time": "03:05:03.392",
+                    "action": 300
+                  },
+                  {
+                    "offset": 39769460,
+                    "endOffset": 39769887,
+                    "time": "03:05:03.394",
+                    "action": 300
+                  },
+                  {
+                    "offset": 39899051,
+                    "endOffset": 39899397,
+                    "time": "03:06:09.649",
+                    "action": 129
+                  },
+                  {
+                    "offset": 40089542,
+                    "endOffset": 40089888,
+                    "time": "03:08:18.865",
+                    "action": 129
+                  },
+                  {
+                    "offset": 40090772,
+                    "endOffset": 40091148,
+                    "time": "03:08:18.865",
+                    "action": 300
+                  },
+                  {
+                    "offset": 40091335,
+                    "endOffset": 40091678,
+                    "time": "03:08:18.865",
+                    "action": 102
+                  },
+                  {
+                    "offset": 40094125,
+                    "endOffset": 40094471,
+                    "time": "03:08:18.867",
+                    "action": 129
+                  },
+                  {
+                    "offset": 40224069,
+                    "endOffset": 40224388,
+                    "time": "03:10:28.269",
+                    "action": 514
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40360351,
+                  "endOffset": 40360658,
+                  "time": "03:12:27.348",
+                  "source": -3,
+                  "action": 103,
+                  "sequence": 330
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7332,
+                "monster": 6493,
+                "grade": 1,
+                "level": 200,
+                "hp": 5500,
+                "birth": {
+                  "offset": 39849927,
+                  "endOffset": 39851627,
+                  "time": "03:05:40.962"
+                },
+                "isLotusCounterpart": true,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 39853501,
+                    "endOffset": 39853895,
+                    "time": "03:05:40.962",
+                    "action": 300
+                  },
+                  {
+                    "offset": 39961626,
+                    "endOffset": 39962053,
+                    "time": "03:06:16.187",
+                    "action": 300
+                  },
+                  {
+                    "offset": 39966424,
+                    "endOffset": 39966770,
+                    "time": "03:06:16.188",
+                    "action": 129
+                  },
+                  {
+                    "offset": 39967654,
+                    "endOffset": 39968030,
+                    "time": "03:06:16.188",
+                    "action": 300
+                  },
+                  {
+                    "offset": 39968220,
+                    "endOffset": 39968563,
+                    "time": "03:06:16.188",
+                    "action": 102
+                  },
+                  {
+                    "offset": 39968744,
+                    "endOffset": 39969057,
+                    "time": "03:06:16.189",
+                    "action": 99
+                  },
+                  {
+                    "offset": 39976991,
+                    "endOffset": 39977337,
+                    "time": "03:06:16.190",
+                    "action": 129
+                  },
+                  {
+                    "offset": 40167200,
+                    "endOffset": 40167627,
+                    "time": "03:08:25.997",
+                    "action": 300
+                  },
+                  {
+                    "offset": 40170418,
+                    "endOffset": 40170794,
+                    "time": "03:08:25.998",
+                    "action": 300
+                  },
+                  {
+                    "offset": 40170984,
+                    "endOffset": 40171327,
+                    "time": "03:08:25.998",
+                    "action": 102
+                  },
+                  {
+                    "offset": 40171508,
+                    "endOffset": 40171821,
+                    "time": "03:08:25.998",
+                    "action": 99
+                  },
+                  {
+                    "offset": 40179776,
+                    "endOffset": 40180122,
+                    "time": "03:08:25.999",
+                    "action": 129
+                  },
+                  {
+                    "offset": 40307814,
+                    "endOffset": 40308241,
+                    "time": "03:10:32.609",
+                    "action": 300
+                  },
+                  {
+                    "offset": 40311037,
+                    "endOffset": 40311413,
+                    "time": "03:10:32.609",
+                    "action": 300
+                  },
+                  {
+                    "offset": 40311603,
+                    "endOffset": 40311946,
+                    "time": "03:10:32.609",
+                    "action": 102
+                  },
+                  {
+                    "offset": 40312127,
+                    "endOffset": 40312440,
+                    "time": "03:10:32.609",
+                    "action": 99
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40344164,
+                  "endOffset": 40344471,
+                  "time": "03:12:15.597",
+                  "source": -4,
+                  "action": 103,
+                  "sequence": 322
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 39913489,
+                  "endOffset": 39915039,
+                  "time": "03:06:10.343"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 39916803,
+                    "endOffset": 39917197,
+                    "time": "03:06:10.344",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40234533,
+                  "endOffset": 40234840,
+                  "time": "03:10:28.277",
+                  "source": -7,
+                  "action": 103,
+                  "sequence": 275
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40107831,
+                  "endOffset": 40109381,
+                  "time": "03:08:21.683"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40111145,
+                    "endOffset": 40111539,
+                    "time": "03:08:21.683",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40419861,
+                  "endOffset": 40420168,
+                  "time": "03:12:36.646",
+                  "source": -8,
+                  "action": 103,
+                  "sequence": 357
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40247539,
+                  "endOffset": 40249089,
+                  "time": "03:10:28.279"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40250853,
+                    "endOffset": 40251247,
+                    "time": "03:10:28.279",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40539878,
+                  "endOffset": 40540185,
+                  "time": "03:14:42.360",
+                  "source": -9,
+                  "action": 103,
+                  "sequence": 416
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40430734,
+                  "endOffset": 40432284,
+                  "time": "03:12:36.648"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40433731,
+                    "endOffset": 40434125,
+                    "time": "03:12:36.648",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40621966,
+                  "endOffset": 40622273,
+                  "time": "03:16:43.693",
+                  "source": -10,
+                  "action": 103,
+                  "sequence": 456
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40549648,
+                  "endOffset": 40551198,
+                  "time": "03:14:42.361"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40552645,
+                    "endOffset": 40553039,
+                    "time": "03:14:42.362",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40718321,
+                  "endOffset": 40718628,
+                  "time": "03:18:49.590",
+                  "source": -11,
+                  "action": 103,
+                  "sequence": 501
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40632123,
+                  "endOffset": 40633673,
+                  "time": "03:16:43.694"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40635120,
+                    "endOffset": 40635514,
+                    "time": "03:16:43.694",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40809473,
+                  "endOffset": 40809780,
+                  "time": "03:20:52.503",
+                  "source": -12,
+                  "action": 103,
+                  "sequence": 546
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40729199,
+                  "endOffset": 40730749,
+                  "time": "03:18:49.591"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40732196,
+                    "endOffset": 40732590,
+                    "time": "03:18:49.591",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40906666,
+                  "endOffset": 40906973,
+                  "time": "03:22:47.727",
+                  "source": -13,
+                  "action": 103,
+                  "sequence": 592
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40819243,
+                  "endOffset": 40820793,
+                  "time": "03:20:52.505"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40822240,
+                    "endOffset": 40822634,
+                    "time": "03:20:52.505",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40984374,
+                  "endOffset": 40984681,
+                  "time": "03:24:04.666",
+                  "source": -1,
+                  "action": 103,
+                  "sequence": 621
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6479,
+                "grade": 1,
+                "level": 200,
+                "hp": 1100,
+                "birth": {
+                  "offset": 40916439,
+                  "endOffset": 40917989,
+                  "time": "03:22:47.728"
+                },
+                "isLotusCounterpart": false,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40919436,
+                    "endOffset": 40919830,
+                    "time": "03:22:47.728",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40984830,
+                  "endOffset": 40985137,
+                  "time": "03:24:04.666",
+                  "source": -1,
+                  "action": 103,
+                  "sequence": 621
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7329,
+                "monster": 6494,
+                "grade": 5,
+                "level": 212,
+                "hp": 6000,
+                "birth": {
+                  "offset": 40957316,
+                  "endOffset": 40958962,
+                  "time": "03:23:53.026"
+                },
+                "isLotusCounterpart": true,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 40960544,
+                    "endOffset": 40960938,
+                    "time": "03:23:53.026",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 40985286,
+                  "endOffset": 40985593,
+                  "time": "03:24:04.666",
+                  "source": -1,
+                  "action": 103,
+                  "sequence": 621
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              },
+              {
+                "ownerMonster": 7330,
+                "monster": 6484,
+                "grade": 5,
+                "level": 212,
+                "hp": 6000,
+                "birth": {
+                  "offset": 41002746,
+                  "endOffset": 41004455,
+                  "time": "03:24:12.283"
+                },
+                "isLotusCounterpart": true,
+                "identitySource": "NATIVE_JWE181_COMPLETE_FIGHTER_CONTEXT",
+                "levelSource": "PINNED_MONSTER_CATALOGUE_FOR_NATIVE_GRADE",
+                "subsequentFighterListObservations": 0,
+                "nativeActorActivity": [
+                  {
+                    "offset": 41006015,
+                    "endOffset": 41006409,
+                    "time": "03:24:12.283",
+                    "action": 300
+                  },
+                  {
+                    "offset": 41006613,
+                    "endOffset": 41007040,
+                    "time": "03:24:12.284",
+                    "action": 300
+                  }
+                ],
+                "nativeDeath": {
+                  "offset": 41039540,
+                  "endOffset": 41039847,
+                  "time": "03:24:24.044",
+                  "source": -2,
+                  "action": 103,
+                  "sequence": 642
+                },
+                "optionalFighterListsCheckedWhenPresent": true
+              }
+            ],
+            "linkedOriginalDeaths": [
+              {
+                "nativePlayerCast": {
+                  "offset": 40337310,
+                  "endOffset": 40337725,
+                  "time": "03:12:15.595",
+                  "spell": 25870,
+                  "level": 65890
+                },
+                "deathHookPrecedesCorpseDeath": true,
+                "sameNativeSequenceVerified": true,
+                "originalMonster": 7332,
+                "counterpartMonster": 6493,
+                "counterpartGrade": 1,
+                "counterpartDeath": {
+                  "offset": 40344164,
+                  "endOffset": 40344471,
+                  "time": "03:12:15.597"
+                },
+                "triggeredSelfKillCast": {
+                  "offset": 40339780,
+                  "endOffset": 40340168,
+                  "time": "03:12:15.596",
+                  "spell": 18426,
+                  "level": 50766,
+                  "chained": true
+                },
+                "originalDeath": {
+                  "offset": 40343708,
+                  "endOffset": 40344015,
+                  "time": "03:12:15.597"
+                },
+                "nativeDeathSequenceVerified": true
+              },
+              {
+                "nativePlayerCast": {
+                  "offset": 40353505,
+                  "endOffset": 40353914,
+                  "time": "03:12:27.346",
+                  "spell": 25870,
+                  "level": 65890
+                },
+                "deathHookPrecedesCorpseDeath": true,
+                "sameNativeSequenceVerified": true,
+                "originalMonster": 7331,
+                "counterpartMonster": 6485,
+                "counterpartGrade": 5,
+                "counterpartDeath": {
+                  "offset": 40360351,
+                  "endOffset": 40360658,
+                  "time": "03:12:27.348"
+                },
+                "triggeredSelfKillCast": {
+                  "offset": 40355967,
+                  "endOffset": 40356355,
+                  "time": "03:12:27.347",
+                  "spell": 18426,
+                  "level": 50766,
+                  "chained": true
+                },
+                "originalDeath": {
+                  "offset": 40359895,
+                  "endOffset": 40360202,
+                  "time": "03:12:27.348"
+                },
+                "nativeDeathSequenceVerified": true
+              },
+              {
+                "nativePlayerCast": {
+                  "offset": 40977528,
+                  "endOffset": 40977937,
+                  "time": "03:24:04.665",
+                  "spell": 25877,
+                  "level": 65902
+                },
+                "deathHookPrecedesCorpseDeath": true,
+                "sameNativeSequenceVerified": true,
+                "originalMonster": 7329,
+                "counterpartMonster": 6494,
+                "counterpartGrade": 5,
+                "counterpartDeath": {
+                  "offset": 40985286,
+                  "endOffset": 40985593,
+                  "time": "03:24:04.666"
+                },
+                "triggeredSelfKillCast": {
+                  "offset": 40979990,
+                  "endOffset": 40980378,
+                  "time": "03:24:04.665",
+                  "spell": 18426,
+                  "level": 50766,
+                  "chained": true
+                },
+                "originalDeath": {
+                  "offset": 40983918,
+                  "endOffset": 40984225,
+                  "time": "03:24:04.666"
+                },
+                "nativeDeathSequenceVerified": true
+              },
+              {
+                "nativePlayerCast": {
+                  "offset": 41030878,
+                  "endOffset": 41031287,
+                  "time": "03:24:24.042",
+                  "spell": 25877,
+                  "level": 65902
+                },
+                "deathHookPrecedesCorpseDeath": true,
+                "sameNativeSequenceVerified": true,
+                "originalMonster": 7330,
+                "counterpartMonster": 6484,
+                "counterpartGrade": 5,
+                "counterpartDeath": {
+                  "offset": 41039540,
+                  "endOffset": 41039847,
+                  "time": "03:24:24.044"
+                },
+                "triggeredSelfKillCast": {
+                  "offset": 41033340,
+                  "endOffset": 41033728,
+                  "time": "03:24:24.042",
+                  "spell": 18426,
+                  "level": 50766,
+                  "chained": true
+                },
+                "originalDeath": {
+                  "offset": 41037268,
+                  "endOffset": 41037575,
+                  "time": "03:24:24.043"
+                },
+                "nativeDeathSequenceVerified": true
+              }
+            ],
+            "originalEnemyCount": 4,
+            "allFourOriginalEnemiesActuallyDead": true,
+            "resurrections": false,
+            "nonLotus6479Distinguished": true,
+            "allEncounterGradesAndInitialHpUnchanged": true
+          },
+          "nativeUnexecutedLateCastRequests": 1
+        },
+        {
+          "name": "book-wolves",
+          "fightId": 1016,
+          "sourceMap": 224922632,
+          "arenaMap": 224920588,
+          "nativeVictory": true,
+          "originalEnemyCount": 6,
+          "allOriginalEnemiesActuallyDied": true,
+          "enemies": [
+            {
+              "identity": "enemy-1",
+              "monster": 7323,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41120977,
+                "endOffset": 41122650,
+                "time": "03:32:30.692"
+              },
+              "deaths": [
+                {
+                  "offset": 41245491,
+                  "endOffset": 41245780,
+                  "time": "03:33:03.886"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-2",
+              "monster": 7323,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41123324,
+                "endOffset": 41124997,
+                "time": "03:32:30.692"
+              },
+              "deaths": [
+                {
+                  "offset": 41218108,
+                  "endOffset": 41218397,
+                  "time": "03:32:46.399"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-3",
+              "monster": 7324,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41125671,
+                "endOffset": 41127335,
+                "time": "03:32:30.692"
+              },
+              "deaths": [
+                {
+                  "offset": 41230038,
+                  "endOffset": 41230327,
+                  "time": "03:32:54.059"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-4",
+              "monster": 7324,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41128006,
+                "endOffset": 41129670,
+                "time": "03:32:30.693"
+              },
+              "deaths": [
+                {
+                  "offset": 41258764,
+                  "endOffset": 41259053,
+                  "time": "03:33:13.316"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-5",
+              "monster": 7325,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41130341,
+                "endOffset": 41132005,
+                "time": "03:32:30.693"
+              },
+              "deaths": [
+                {
+                  "offset": 41271949,
+                  "endOffset": 41272238,
+                  "time": "03:33:21.191"
+                }
+              ]
+            },
+            {
+              "identity": "enemy-6",
+              "monster": 7325,
+              "grade": 1,
+              "level": 200,
+              "initialHp": 5500,
+              "birth": {
+                "offset": 41132676,
+                "endOffset": 41134328,
+                "time": "03:32:30.693"
+              },
+              "deaths": [
+                {
+                  "offset": 41329079,
+                  "endOffset": 41329368,
+                  "time": "03:34:55.444"
+                }
+              ]
+            }
+          ],
+          "combatReward": {
+            "experience": 13912929,
+            "kamas": 9696,
+            "trackedItem27401": 0,
+            "trackedItemFlow": null
+          },
+          "nativePlayerCastRequests": 6,
+          "nativeResurrections": [],
+          "result": {
+            "offset": 41333369,
+            "endOffset": 41334253,
+            "time": "03:34:57.312"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false,
+          "nativeLotus": null,
+          "nativeUnexecutedLateCastRequests": 0
+        }
+      ],
+      "itemFlows": [
+        {
+          "item": 27823,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 37498108,
+              "endOffset": 37498466,
+              "time": "02:16:08.022",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 27
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": 27
+        },
+        {
+          "item": 27823,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 41381847,
+              "endOffset": 41382094,
+              "time": "03:36:38.324",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27404,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 37821754,
+              "endOffset": 37822001,
+              "time": "02:23:53.357",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27785,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39208625,
+              "endOffset": 39208908,
+              "time": "02:36:10.526",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27785,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39339192,
+              "endOffset": 39339439,
+              "time": "02:43:52.428",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27786,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39221166,
+              "endOffset": 39221449,
+              "time": "02:36:46.442",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27786,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39339901,
+              "endOffset": 39340148,
+              "time": "02:43:52.431",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27787,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39272694,
+              "endOffset": 39272977,
+              "time": "02:38:33.474",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27787,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 39340610,
+              "endOffset": 39340857,
+              "time": "02:43:52.433",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27401,
+          "beforeQuantity": 6,
+          "afterQuantity": 11,
+          "delta": 5,
+          "nativeInventoryOperations": [
+            {
+              "offset": 44181963,
+              "endOffset": 44182222,
+              "time": "03:53:40.417",
+              "kind": "ivj",
+              "quantity": 11
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        }
+      ],
+      "followerDeparture": {
+        "item": 27823,
+        "originalUidSha256": "34eb3335d209479b1e072fdf2549c5760a7edb7e16cd1c1fd4142e9d4aa9cbb5",
+        "slot": 27,
+        "reply": 70254,
+        "objective": 18874,
+        "itemRemoval": {
+          "item": 27823,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 41381847,
+              "endOffset": 41382094,
+              "time": "03:36:38.324",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        "beforeAppearance": {
+          "offset": 41364576,
+          "endOffset": 41367494,
+          "time": "03:35:54.954",
+          "opcode": "jss",
+          "followers": [
+            {
+              "bones": 7217,
+              "lookSha256": "0eda38aff81af49d6a6e70fcdf1146a8f19d91a3e51c9b5e43b85ea5e2f1c769",
+              "index": 0
+            }
+          ]
+        },
+        "afterAppearances": [
+          {
+            "offset": 41382192,
+            "endOffset": 41382752,
+            "time": "03:36:38.325",
+            "opcode": "jsn",
+            "followers": []
+          },
+          {
+            "offset": 41385513,
+            "endOffset": 41387705,
+            "time": "03:36:38.330",
+            "opcode": "jss",
+            "followers": []
+          }
+        ],
+        "originalUidAndEffectsRetainedThroughVictories": true,
+        "preAcquisitionVictoriesWithoutFollower": [
+          "native-lance-wolves-victory"
+        ],
+        "victoriesRetainingFollower": [
+          "native-castle-victory",
+          "native-dungeon140-room1-victory",
+          "native-dungeon140-room2-victory",
+          "native-dungeon140-room3-victory",
+          "native-dungeon140-room4-victory",
+          "native-dungeon140-room5-victory",
+          "native-inouife-victory",
+          "native-wordeaters-victory",
+          "native-book-wolves-victory"
+        ],
+        "playerFollowerOptionRemoved": true,
+        "fixedLibraryNpcRemovalClaimed": false
+      },
+      "contentRevision": {
+        "revision": "70254",
+        "onlyPreviouslyUnreachedFinalReply": true,
+        "oldEventCount": 87,
+        "oldEventPrefixSha256": "74340d804bc2f508b066652e7ee4459936328dd771579bce3b882501b3d21496",
+        "sameAttemptSessionAndNativeRun": true,
+        "originalContractSha256": "58100725c7cb41c91fed1a6ae4e1ea106a96ab0d8720072ca8d4b42daf7c5616",
+        "currentContractSha256": "2bdfcc79cf5f6e341e907608267bc1086a34514f4f289038afe66d8186b12c5c",
+        "applicationSha256": "3c453926882b823242e88c91d7775d36bcb56429d4c574396de6168d16fe1836",
+        "targetedTestsSha256": "5b8bbc47a76550cc2de71ffb1087d592c8311ae30b22a46a0199d92e3915743b",
+        "nativeReloadRequest": {
+          "offset": 39542609,
+          "endOffset": 39542909,
+          "time": "02:49:52.463"
+        },
+        "nativeReloadAcknowledgement": {
+          "offset": 39543036,
+          "endOffset": 39543343,
+          "time": "02:49:54.429"
+        },
+        "effectiveAfterNativeOffset": 39543343,
+        "persistentStateUnchanged": true,
+        "runtimeAndSourceIndexUnchanged": true,
+        "concurrentSourceChange": {
+          "relative": "Jondo.Unity.Server/Handlers/FightHandler.cs",
+          "frozenRuntimeInputSha256": "166f9c40f3b3e572337225a81a030a34ebbeaa1d119dc5175b3850823f7398f5",
+          "currentSourceSha256": "3a61fbedc84de53682c3b90f79ebbe306b301acae551b7e32b6d5f0c78035d7a",
+          "sourceChangeNotDeployed": true,
+          "sourceChangeFunctionallyValidated": false,
+          "authorNotEstablished": true,
+          "sourceObservationSha256": "0e16a6e0100482dcf30c98a261bac6c6a8c24aee02d6ddaca48c92994d0ede02",
+          "continuationValidatorSha256": "5fb74e4e9bc1c92d1ea86472aed72fb7c4f1e312f747e5d5346ade42b89a7184",
+          "runtimeSourceSeparationSha256": "608fee65e5bb9be3932133ab0f0ca4890e15a9312edf0d1164e68bab5bcbd451"
+        }
+      },
+      "lateNativeRequest": {
+        "status": "NATIVE_LATE_REQUEST_WITHOUT_OBSERVED_EXECUTION",
+        "fightId": 1015,
+        "spell": 25870,
+        "targetCell": 303,
+        "expiredPlayerTurn": 22,
+        "request": {
+          "offset": 40418331,
+          "endOffset": 40418619,
+          "time": "03:12:35.681"
+        },
+        "observedDuringEnemyTurn": true,
+        "noActivePlayerCastObservedThroughOffset": 40866281,
+        "passiveTriggeredCasts": [
+          {
+            "offset": 40437913,
+            "endOffset": 40438244,
+            "time": "03:12:36.649",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40440106,
+            "endOffset": 40440440,
+            "time": "03:12:36.649",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40442787,
+            "endOffset": 40443118,
+            "time": "03:12:36.650",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40444980,
+            "endOffset": 40445314,
+            "time": "03:12:36.651",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40447661,
+            "endOffset": 40447992,
+            "time": "03:12:36.652",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40449854,
+            "endOffset": 40450188,
+            "time": "03:12:36.652",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40452535,
+            "endOffset": 40452866,
+            "time": "03:12:36.654",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40454728,
+            "endOffset": 40455062,
+            "time": "03:12:36.654",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40455563,
+            "endOffset": 40455897,
+            "time": "03:12:36.654",
+            "spell": 18667,
+            "verbose": false
+          },
+          {
+            "offset": 40480725,
+            "endOffset": 40481059,
+            "time": "03:12:39.853",
+            "spell": 18631,
+            "verbose": false
+          },
+          {
+            "offset": 40486006,
+            "endOffset": 40486340,
+            "time": "03:14:39.867",
+            "spell": 18630,
+            "verbose": false
+          },
+          {
+            "offset": 40488301,
+            "endOffset": 40488632,
+            "time": "03:14:39.868",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40490494,
+            "endOffset": 40490828,
+            "time": "03:14:39.869",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40509477,
+            "endOffset": 40509808,
+            "time": "03:14:39.876",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40511670,
+            "endOffset": 40512004,
+            "time": "03:14:39.876",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40520072,
+            "endOffset": 40520403,
+            "time": "03:14:39.878",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40522266,
+            "endOffset": 40522600,
+            "time": "03:14:39.878",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40529599,
+            "endOffset": 40529930,
+            "time": "03:14:39.880",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40531792,
+            "endOffset": 40532126,
+            "time": "03:14:39.880",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40573076,
+            "endOffset": 40573410,
+            "time": "03:14:42.774",
+            "spell": 18631,
+            "verbose": false
+          },
+          {
+            "offset": 40578357,
+            "endOffset": 40578691,
+            "time": "03:16:42.783",
+            "spell": 18630,
+            "verbose": false
+          },
+          {
+            "offset": 40580659,
+            "endOffset": 40580990,
+            "time": "03:16:42.784",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40582852,
+            "endOffset": 40583186,
+            "time": "03:16:42.784",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40583687,
+            "endOffset": 40584021,
+            "time": "03:16:42.784",
+            "spell": 18667,
+            "verbose": false
+          },
+          {
+            "offset": 40601808,
+            "endOffset": 40602139,
+            "time": "03:16:42.796",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40604001,
+            "endOffset": 40604335,
+            "time": "03:16:42.796",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40610978,
+            "endOffset": 40611309,
+            "time": "03:16:42.798",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40613171,
+            "endOffset": 40613505,
+            "time": "03:16:42.799",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40639302,
+            "endOffset": 40639633,
+            "time": "03:16:43.696",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40641495,
+            "endOffset": 40641829,
+            "time": "03:16:43.696",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40644176,
+            "endOffset": 40644507,
+            "time": "03:16:43.697",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40646370,
+            "endOffset": 40646704,
+            "time": "03:16:43.698",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40649051,
+            "endOffset": 40649382,
+            "time": "03:16:43.699",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40651244,
+            "endOffset": 40651578,
+            "time": "03:16:43.699",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40652079,
+            "endOffset": 40652413,
+            "time": "03:16:43.699",
+            "spell": 18667,
+            "verbose": false
+          },
+          {
+            "offset": 40656178,
+            "endOffset": 40656509,
+            "time": "03:16:43.701",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40659137,
+            "endOffset": 40659471,
+            "time": "03:16:43.701",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40676988,
+            "endOffset": 40677322,
+            "time": "03:16:46.892",
+            "spell": 18631,
+            "verbose": false
+          },
+          {
+            "offset": 40681461,
+            "endOffset": 40681795,
+            "time": "03:18:46.900",
+            "spell": 18630,
+            "verbose": false
+          },
+          {
+            "offset": 40693426,
+            "endOffset": 40693757,
+            "time": "03:18:46.903",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40695619,
+            "endOffset": 40695953,
+            "time": "03:18:46.904",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40702952,
+            "endOffset": 40703283,
+            "time": "03:18:46.905",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40705145,
+            "endOffset": 40705479,
+            "time": "03:18:46.905",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40751243,
+            "endOffset": 40751577,
+            "time": "03:18:50.001",
+            "spell": 18631,
+            "verbose": false
+          },
+          {
+            "offset": 40755716,
+            "endOffset": 40756050,
+            "time": "03:20:50.010",
+            "spell": 18630,
+            "verbose": false
+          },
+          {
+            "offset": 40758018,
+            "endOffset": 40758349,
+            "time": "03:20:50.011",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40760212,
+            "endOffset": 40760546,
+            "time": "03:20:50.011",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40777171,
+            "endOffset": 40777502,
+            "time": "03:20:50.018",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40779365,
+            "endOffset": 40779699,
+            "time": "03:20:50.018",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40780200,
+            "endOffset": 40780534,
+            "time": "03:20:50.018",
+            "spell": 18667,
+            "verbose": false
+          },
+          {
+            "offset": 40790020,
+            "endOffset": 40790351,
+            "time": "03:20:50.019",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40792214,
+            "endOffset": 40792548,
+            "time": "03:20:50.020",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40799192,
+            "endOffset": 40799523,
+            "time": "03:20:50.021",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40801386,
+            "endOffset": 40801720,
+            "time": "03:20:50.021",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40826424,
+            "endOffset": 40826755,
+            "time": "03:20:52.506",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40828618,
+            "endOffset": 40828952,
+            "time": "03:20:52.506",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40831299,
+            "endOffset": 40831630,
+            "time": "03:20:52.508",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40833493,
+            "endOffset": 40833827,
+            "time": "03:20:52.508",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40836174,
+            "endOffset": 40836505,
+            "time": "03:20:52.510",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40838368,
+            "endOffset": 40838702,
+            "time": "03:20:52.510",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40839203,
+            "endOffset": 40839537,
+            "time": "03:20:52.510",
+            "spell": 18667,
+            "verbose": false
+          },
+          {
+            "offset": 40843302,
+            "endOffset": 40843633,
+            "time": "03:20:52.512",
+            "spell": 8395,
+            "verbose": false
+          },
+          {
+            "offset": 40845497,
+            "endOffset": 40845831,
+            "time": "03:20:52.512",
+            "spell": 18666,
+            "verbose": false
+          },
+          {
+            "offset": 40861840,
+            "endOffset": 40862174,
+            "time": "03:20:55.698",
+            "spell": 18631,
+            "verbose": false
+          }
+        ],
+        "acknowledgement": null,
+        "resent": false,
+        "explicitRejectionObserved": false,
+        "runtimeIgnoreIsSourceInference": true,
+        "successfulActionCredit": 0,
+        "helperSha256": "17d5f17091b8a0e76a5dcc5cc9af67153f79f4516f7dc2a24a0cb43828c49707"
+      },
+      "reward": {
+        "combinedDelta": [
+          5249999,
+          87960,
+          5
+        ],
+        "combatDelta": [
+          0,
+          0
+        ],
+        "questDelta": [
+          5249999,
+          87960,
+          5
+        ],
+        "questAndCombatSeparated": true,
+        "nativeQuestGainNoticesVerified": true,
+        "nativeQuestGainNotices": {
+          "experience": {
+            "offset": 44181625,
+            "endOffset": 44181869,
+            "time": "03:53:40.414",
+            "amount": 5249999
+          },
+          "kamas": {
+            "offset": 44176968,
+            "endOffset": 44177224,
+            "time": "03:53:40.414",
+            "amount": 87960
+          }
+        },
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatObservation": "FRESH_GIDRUD_DIALOGUE_ACCEPTANCE_AND_COMPLETION_UNAVAILABLE",
+        "serverDuplicateSubmissionTested": false
+      },
+      "originalAmulet": {
+        "item": 27618,
+        "quantity": 1,
+        "originalUidRetained": true,
+        "uidSha256": "a9740be2d45dd04b909fe02ff328ae7583b1f03cd12fc454c2bb5d21c5d9b441"
+      },
+      "runtimeVersion": "V11",
+      "externalContentAfterFrozenRuntime": true,
+      "normalFullGateTests": 8492,
+      "fullGateRerunForThisContent": false,
+      "nextQuestAccepted": false,
+      "futureQuestsExplicitlyChecked": [
+        2477,
+        2478
+      ],
+      "logCapture": {
+        "inheritedVerified2474Capture": true,
+        "sameClientAndServerAndSession": true,
+        "retainedLogIdentityVerified": true,
+        "observedAfterOffset": 33063391,
+        "exactInterruptedStateCommitRecovered": {
+          "receiptSha256": "2ccc944f7905f1318f29e00e178646b88e6c18e6369c1265c711f301c8c7f8f8",
+          "sequenceBefore": 673,
+          "sequenceAfter": 674,
+          "retainedTrafficPrefixesVerified": true,
+          "nativeInputsSent": 0
+        },
+        "auditedFromImmutableFinalCopy": true,
+        "originalCaptureIdentityAndExactBytesVerifiedBeforeCopyUse": true,
+        "finalCopyManifestSha256": "0cc5fe406bb6710771f8b167fbfc287ac950f7ba717444037e4a641fc6198554"
+      },
+      "monsterGradeSelection": {
+        "scriptedIndex": 0,
+        "scriptedSerializedGrade": 1,
+        "dungeonIndicesByRoom": [
+          0,
+          1,
+          2,
+          3,
+          4
+        ],
+        "dungeonSerializedGrades": [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        "nativeArrayIndexVerified": true,
+        "levelAndHpRemainExact": true
+      },
+      "nativeReportPrefixes": [
+        {
+          "bytes": 428904,
+          "sha256": "556c6532673a9833f435503950017635c4f19e3cc44fe2bf4702ea7557027acf",
+          "boundedAtLastQuestEvent": true
+        }
+      ],
+      "evidenceSha256": {
+        "checkpoint": "268f957a900a4d0b52a62ec7d0123bc44e51c8ae9c77ab37548f052c6c7d1e39",
+        "historical-auditor": "0816cf4f06f950ca7307ed0e44b6401478f8d576fd29b01d75c82c5a5c71b553",
+        "specialized-battle-auditor": "630ae069fb8ff395c42f4778dce46094b8dd14c08ecfe51ed2f70318495e738e",
+        "content-revision-auditor": "a84ece64bbd67e44412f318341efb4d78c496e491867ee3da47fdbabb78353bb",
+        "follower-auditor": "54168bc2970b6c3f36ec36f45caf35f3c14ebb4e9658981846cda4ead17ec61b",
+        "native-driver": "fb92ed9844fd8ee3846256dbb24bac9f8ecb207b99ce9ff27772c81c6eb5d57b",
+        "native-support": "c084b3e48926957672adef6c9f853c23c67c6374c318f4b09aa2924623aa0aa8",
+        "dungeon-extension": "3f1d3410b8c9ca39cae2f5aaf54773941cf75daf65894712403fc3b353790557",
+        "prior-capture-checkpoint": "780c9e5eeb6aee6a29c25b9b15bf65ac47c2531e84d581882d782c4080e1a11f",
+        "prior-capture-return-door-revision": "69d3a2e723544c01d170378c3c31faa9d0024ba930dc30e2ee21f0f53c08ed2a",
+        "prior-capture-return-door-checkpoint-before-repair": "6a6e11d5c1cd0eb5eddef33ace1daf94b51d03a485c3d04ebd77586f84fbd724",
+        "prior-capture-return-door-checkpoint-before-composition": "327e833b2a117f1baeae027dd42964a933079e3bca3c2755979abc91a302c337",
+        "prior-capture-return-door-original-contract": "5a9292ac7a18e687bce8120d5cafd8e287794147360b3981d22a3aac48ef31ab",
+        "prior-capture-return-door-new-contract": "4f5923758f8a30c62f045948fe92540265160611a30141c80be4a86d15cf442f",
+        "prior-capture-captive-placement-capture-origin": "7ed64043ae2e4b8fcae6a232effe4c4274fe3d3eac791193e74c8f9007265022",
+        "prior-capture-rotation-manifest": "cc8e62bdf863f64a174425889dcba9553b41f24258c3ed55e5ec45b7b06f9346",
+        "prior-capture-rotation-checkpoint-before": "d0cd5319ba18055f3a4e2831f4833d6b0611c1d0247e0ea6fed03af5d97e970e",
+        "prior-capture-rotation-checkpoint-proposal": "833718af89e547f04e3db2145d8e9bde2eb94c4f7d59a9cb543a545821acab21",
+        "prior-capture-rotation-root-application": "ef092a8f6339da5743ce089eb81d3443648b02e07f0afb34561241563c28977e",
+        "prior-capture-rotation-binding": "492df73f9698737dcf73ccf4d4c1dc5a2183da0a8a9e2cb52ad4337bd4ea0cb0",
+        "prior-capture-binding-1": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "prior-capture-rotation-completed-predecessor": "f674cd2c5a2fe1b90aabbad7a7f61fc19893ca95a95f841c62ce448c79cdbc83",
+        "prior-capture-rotation-previous-generation": "d50dbee222361b714d68ae0ef0afdaad74dbfae7e2dc09c3a1f0eb13a4fbe95e",
+        "prior-capture-rotation-capture-bounded-prefix": "9a5f8dac5f48b1d5a58903336d77dea450d937fc2c4d57a9817a27cdc2734161",
+        "prior-capture-rotation-sync-bounded-prefix": "4f813883cb42f5c4cb4d4fc00cda3b1dfe8d971547bc5c1262c94dca7338f322",
+        "native-report-prefix": "556c6532673a9833f435503950017635c4f19e3cc44fe2bf4702ea7557027acf",
+        "traffic-session-1": "d18625c7d885e4f05a1d6fdb3928dcc4195589e459d4c4ae6a01e472cc08d226",
+        "runtime-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "exact-capture-state-recovery": "2ccc944f7905f1318f29e00e178646b88e6c18e6369c1265c711f301c8c7f8f8",
+        "frozen-native-audit-inputs": "a04b01fe18d2a66bf5f5fbc6adeb993d6abb6a9f934854bcc033d1a147a80b42",
+        "frozen-Jondo.Unity.Server/Network/FightProtocol.cs": "d153b49bf907966ed6f8b62e41c6240abd672db95231e07b01a16de409a5530e",
+        "frozen-Jondo.Unity.Server/Handlers/FightHandler.cs": "166f9c40f3b3e572337225a81a030a34ebbeaa1d119dc5175b3850823f7398f5",
+        "frozen-Jondo.Unity.Tests/Combat/WaveArrivalTests.cs": "ea0befe5bdac4184d08ebc9d43a9869c19b5208eb8cc238e2b9ca099d131e49a",
+        "frozen-Jondo.Unity.Server/Managers/CharacterRewards.cs": "e07f74b77075742655ce6ef8f37bf5436030777a89f1fa4464551b31753037d1",
+        "frozen-Jondo.Unity.Server/Managers/Quests.cs": "619a5018e0f3229b7f28ad5bfa576b9194c84f4a64dbb5a64277e088808a0488",
+        "frozen-Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto": "eef892ced98f39fdb4c6e604a403e38a575af6afdbab78e96a252f96a508d9e9",
+        "frozen-datos/quests_3.6.10.10.json": "7bc91af8456230df2c0e7b75a2c14e44d7a47336643db0a7470be47db4322ba8",
+        "reviewed-content": "7956fc602f9411b287a760899d0fe9e0d21d00c395e1587bd32c0d883e040f86",
+        "external-content-contract": "58100725c7cb41c91fed1a6ae4e1ea106a96ab0d8720072ca8d4b42daf7c5616",
+        "content-revision-initial-checkpoint": "fb8c5d5eb54a90b53ee152d8da07bff83537bab8a6f074b0b861108fd090569f",
+        "content-revision-initial-contract": "58100725c7cb41c91fed1a6ae4e1ea106a96ab0d8720072ca8d4b42daf7c5616",
+        "content-revision-window": "4c39ad65b71fce267e67253fc6aeeb2364e63f151ffa781546d88e0b410c0ee6",
+        "content-revision-application": "3c453926882b823242e88c91d7775d36bcb56429d4c574396de6168d16fe1836",
+        "content-revision-reload": "b800c0b54ed0e49bf606998d6455614b695799e357bc8cf1bd9e05c835069fc1",
+        "content-revision-current-contract": "2bdfcc79cf5f6e341e907608267bc1086a34514f4f289038afe66d8186b12c5c",
+        "content-revision-boundary-checkpoint": "c4986fd098fd761c653a80ac833ad78fcfb84af13ae6f2413837ef44f829934f",
+        "content-revision-candidate": "082bba496a79b2aaf5cc30f5a98ecc7a9650d1f708fa99b720b32de064ee3a0d",
+        "content-revision-tests": "5b8bbc47a76550cc2de71ffb1087d592c8311ae30b22a46a0199d92e3915743b",
+        "content-revision-handler": "8ad6abb019fa3e10b8040c978e9c5481ef12d1f178933879173947a21544a0d2",
+        "content-revision-validation": "4c595d6b9b74d18461750d998568f7a2979ca50124120ac16ba49ae30a110b1a",
+        "content-revision-source-observation": "0e16a6e0100482dcf30c98a261bac6c6a8c24aee02d6ddaca48c92994d0ede02",
+        "content-revision-continuation-validator": "5fb74e4e9bc1c92d1ea86472aed72fb7c4f1e312f747e5d5346ade42b89a7184",
+        "content-revision-runtime-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "content-revision-runtime-source-separation": "608fee65e5bb9be3932133ab0f0ca4890e15a9312edf0d1164e68bab5bcbd451",
+        "application": "c9e125b1b64a653ac82bddd90821db4bc7b9498f1abb15dc1e1759791a3e0cbc",
+        "runtime-deployment": "b70deb4f4e9b8934d78c0822b026609762c5c865e797edbf14b156cc49e2edc8",
+        "runtime-binding": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "previous-run-closure": "049477e40f5a210abb600be1036e0c5e7ad5077635bc28229e14a02fef8412b3",
+        "closed-prior-report": "d6d916886b8756fd80e0b450ee1a36eba7a92602f109499d68d719449b7c9628",
+        "native-reload": "42fd6378af9c0d2257ecb3d4aa23444212b23c52e7efe5304b4aaf7811c2ec08",
+        "grade-producer-contract": "792480356bc5a31716703b4a3c34d038adb38058b16669577ef56c3fac250fed",
+        "belladone-revival-producer": "c94e3ee182ffaf9a0851c2a72244b08b3989b852c7110efee6ddbae828b7260d",
+        "monster-catalogue": "10d1effd0cc4e6d5e8b231973a9409d38ebbb1233a35e98163bc9d4e3e051bdb",
+        "native-candidate": "809f0e3d28141cd73198ae91e38c0cd62702b85f049c221c66131888f22a7500",
+        "lotus-producer": "8036ec4d4f0cd51be93228416c36d498a30291dc27cd300913dcf3d38fa1e6cd",
+        "lotus-auditor": "336554ba924df677ccc5268a776e7ac3512b3c57b30ac71cceae2735ca32b2a0",
+        "prerequisite-proof": "63a21d47a8b8909030caf28d99846ceabea934e0b184f97e17efc6bbbdd6f727",
+        "prerequisite-checkpoint": "780c9e5eeb6aee6a29c25b9b15bf65ac47c2531e84d581882d782c4080e1a11f",
+        "future-quests-baseline": "c434b8d5e82b2c02efec346792dd358905049f962c2e9e970640a539b8eb1c93",
+        "final-stable-copy-manifest": "0cc5fe406bb6710771f8b167fbfc287ac950f7ba717444037e4a641fc6198554",
+        "immutable-copy-context-runner": "5a5d5f926b8b1f3b0202c452c826463fefe5b8ac64f4d400e60883997d97457a",
+        "immutable-copy-context-receipt": "dc9eddf0646b8fba7c9a22a8c3556d304961719416d5a32d676373e7613dbf8d",
+        "derived-lotus-auditor": "b188d307ed61c16cdad01fc52f48473f2e7780888f483d4d36b013855eb306d4",
+        "derived-lotus-reason-and-producer": "8b5642a959b03dfbcf40fabb1cfcd70ea853fd45e17518d2b52cbc0cba1bfe0b",
+        "derived-follower-auditor": "318cf62cf21ab616a3ee46e6b836f9405439d642583bbcab5f0dea43e68872b7",
+        "derived-follower-reason": "ac4060ac869382fff1a26a5ada49c6393f7290c5d1bff51d79d39cc4518cffc4",
+        "derived-final-audit-runner": "03b70063b106a459eec77881cc6337108ab7f1e7257d2c370de81ea23b53c43e",
+        "late-cast-resolution-helper": "17d5f17091b8a0e76a5dcc5cc9af67153f79f4516f7dc2a24a0cb43828c49707",
+        "late-cast-resolution-record": "f5c4575041ae03f817a90b867485754bb0e3d9d48e6e4cf9ed737aa02b389657",
+        "late-cast-auditor": "96953573afd92ee7c5f7a9e8087289561aac349fefb9749f0a103c5ad03c6acd"
+      },
+      "limitations": [
+        "Native run used a boosted test character; normal-level balance, party credit, defeat/retry and reconnect behavior are not proven.",
+        "Authored actor positions and some arena pairings are reconstructed; exact official parity is not claimed.",
+        "Three distinct books are retained until the third distinct lectern use, which consumes all three; individual intermediate consumption is not claimed.",
+        "No forged/unavailable duplicate reply was submitted; repeated reward protection is measured by a fresh native dialogue and unchanged persistent state.",
+        "Summon jwe181 carries template and grade, not explicit level. Summon levels are pinned catalogue values for observed native grades; no subsequent fighter-list level refresh is claimed."
+      ],
+      "independentDerivedAudit": {
+        "method": "Complete final replay from unchanged prefix-verified immutable capture and checkpoint; protocol-correct summon verifier replaces invalid mandatory fighter-list resend assertion.",
+        "prefixReusedFromVerifiedContext": true,
+        "sourceStateAtPrefixTimePreserved": true,
+        "contextSha256": "14dd4ee48ffe6b285a166afe4616c7bba08e296964b162e0db67885c4c1b89d2",
+        "futureQuestsObservedBeforeFinalReplay": {
+          "observedUtc": "2026-12-11T03:08:48.529099+00:00",
+          "futureRows": [],
+          "readOnly": true
+        },
+        "lotusNativeSummons": 13,
+        "linkedOriginalDeaths": 4,
+        "negativeEvidenceTests": [
+          {
+            "case": "omit_actual_counterpart_death",
+            "rejected": true,
+            "reason": "Triggered original death lacks the player cast and two exact linked deaths in the same native sequence"
+          },
+          {
+            "case": "omit_supplementary_actor_activity",
+            "rejected": true,
+            "reason": "Invocation has no subsequent native action from its actual actor"
+          },
+          {
+            "case": "wrong_native_summoner",
+            "rejected": true,
+            "reason": "Invocation not owned by an original word-eater"
+          }
+        ],
+        "originalAuditorFilesUnchanged": true
+      }
+    }
+  ],
+  "tests": {
+    "total": 106,
+    "passed": 106,
+    "failed": 0,
+    "skipped": 0,
+    "actualNpcReplyCases": 12,
+    "uniqueTests": true,
+    "actualV11LoadersPassed": true,
+    "validationScope": "FINAL_PUBLIC_COMPLETE_CONTENT_AND_PLAYED_LOCKS_PLUS_REAL_V11_SELECTED_ROWS",
+    "validationProofSha256": "4c595d6b9b74d18461750d998568f7a2979ca50124120ac16ba49ae30a110b1a",
+    "trxSha256": "6890178657e1396ebde2b9ada35913b23955c13310e282c1afc403647fbf1df4",
+    "testAssemblySha256": "c6d0d17a15326f37891fdfe6e8e0f10df520ad55067167857a1b2a81f269c886",
+    "publicAssemblyRecompiled": false,
+    "loaderResultSha256": "689540b4a0cb9883f61343a5a30d26eefb037f374b836bfecf322ed9fc11f339",
+    "loaderScope": {
+      "dialogues": 34,
+      "spawns": 37,
+      "bindings": 25,
+      "scriptedFights": 5,
+      "npcPassages": 16,
+      "selectedFromCompletePublicProjection": true,
+      "completeSharedDialogueTreesRetained": true,
+      "worldAssemblySha256": "74d2b7818b4089d3e6ef4616f9c15273c0cecd1f3ab22c1e03f60ab189359984",
+      "serverAssemblySha256": "1cd044435a4bda634a7669c5e4a5782af4bb6e3edb2561d608f603b6c842c8a1"
+    },
+    "additionalFollowerHandlerCases": 3,
+    "actualV11FollowerHandlerPassed": true,
+    "followerHandlerProofSha256": "8ad6abb019fa3e10b8040c978e9c5481ef12d1f178933879173947a21544a0d2",
+    "followerHandlerProbeSourceSha256": "bc866324080fecf3d34e2da1eb71c9d99bf0dd5db8747ecc2e339b2b09cb70b2",
+    "followerHandlerProbeAssemblySha256": "c977802e6a380d6374d7b8f14c5173939a488e63f34a141ced0b199d4f469e24",
+    "followerScenarios": [
+      {
+        "case": "equipped",
+        "passed": true,
+        "objective18874": true,
+        "equippedFollowerBefore": 1,
+        "immediateAndLateReplayChecked": true
+      },
+      {
+        "case": "absent",
+        "passed": true,
+        "objective18874": true,
+        "equippedFollowerBefore": 0,
+        "immediateAndLateReplayChecked": true
+      },
+      {
+        "case": "missing-mark",
+        "passed": true,
+        "objective18874": false,
+        "equippedFollowerBefore": 1,
+        "immediateAndLateReplayChecked": false
+      }
+    ],
+    "followerFixtureInitialisationHistorySha256": "79eadf2e85edf227487d1bf7136fc6a335c0e5ed567f556fdb63ac55d74ef85e",
+    "followerFixtureQualification": "Initial isolated probe omitted normal EffectFields and Interactives initialization. Both failed attempts are retained. The final probe initializes both, preserves native DiceNum148=1, and invokes the unchanged V11 NPC handler with private databases and loopback sockets. No production input was changed to suppress a failure."
+  },
+  "auditorSha256": "03b70063b106a459eec77881cc6337108ab7f1e7257d2c370de81ea23b53c43e",
+  "nativeProofSha256": "b12f65dcfdc5637032917cfb64d901afaa7d49916eb70e2e93188554722ed642",
+  "selectedContentManifestSha256": "0368acf7fb0ff7763cefad0e69a862cbe47926f4e99b205cec80356f3d8401fe",
+  "auditDerivation": {
+    "originalFinalAuditorSha256": "7a0bafc01b16c32a38d35ed0d1b415d307b856084a95371b9520fa914e12fd9f",
+    "derivedFinalAuditorSha256": "03b70063b106a459eec77881cc6337108ab7f1e7257d2c370de81ea23b53c43e",
+    "lotusReason": "The complete native fighter is carried in jwe181; subsequent full fighter-list resend is optional. Verify actual post-birth actor action and native death instead, preserving all owner, grade, HP and linked-death checks.",
+    "followerReason": "The first fight precedes actual follower acquisition; require no follower there and unchanged original UID/effects in all nine later victories before final departure.",
+    "prefixVerifiedImmutableContextReused": true,
+    "originalArtifactsUnmodified": true,
+    "productionDependencyCommit": "329b134e7dc858b167650dc254e7a641e8efcb54",
+    "historicalContentTestsParent": "b1791cd42a7c1b1133af2f96fd3ee2ce8f71071c"
+  }
+}

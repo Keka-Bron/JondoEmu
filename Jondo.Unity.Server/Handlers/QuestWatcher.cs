@@ -132,6 +132,8 @@ namespace Jondo.Unity.Server.Handlers
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
                     if (binding.Alone && !alone) continue;
+                    if (run.QuestId == 2471 && objective.Id == 18704 && !NascheriteOrdealEarned(session, fight))
+                        continue;
 
                     if (binding.LoseMarks != 0 && SessionContext.State.ElementsUsed.Add(binding.LoseMarks))
                         DatabaseManager.RememberElement(SessionContext.State.CharacterId, binding.LoseMarks);
@@ -141,6 +143,27 @@ namespace Jondo.Unity.Server.Handlers
                     closedNow.Add(objective.Id);
                 }
             }
+        }
+
+        /// <summary>Nascherite's native second phase is the success condition of this lost duel.
+        /// Spell 24483 grade 2 puts state 3661 on the player and summons Mani (7263).
+        /// Both must come from the same original Nascherite, not a summon or an unrelated caster.</summary>
+        internal static bool NascheriteOrdealEarned(GameSession session, FightInstance fight)
+        {
+            if (fight.SoulStoneFight == true) return false;
+            var player = fight.Azul.FirstOrDefault(f => f.Id == session.State.CharacterId && !f.IsMonster && !f.EsInvocado);
+            if (player == null || player.IsAlive || !player.Buffs.TieneEstado(3661)) return false;
+            foreach (var teacher in fight.Rojo.Where(f => f.IsMonster && f.MonsterId == 7229 && !f.EsInvocado))
+            {
+                bool marked = player.Buffs.Puestos.Any(row => row.EffectId == 950 && row.Estado == 3661
+                    && row.HechizoOrigen == 24483 && row.NivelOrigen == 2 && row.Quien == teacher.Id
+                    && row.Vivo(fight.RoundNumber));
+                // A summon can have died by the result; its real owner still has to match.
+                bool mani = fight.Rojo.Concat(fight.Muertos).Any(f => f.IsMonster && f.MonsterId == 7263
+                    && f.Invocador == teacher.Id && f.TeamId == teacher.TeamId);
+                if (marked && mani) return true;
+            }
+            return false;
         }
 
         private static async Task CreditKillsAsync(GameSession session, Dictionary<int, int> beaten, long mapId,
@@ -178,6 +201,12 @@ namespace Jondo.Unity.Server.Handlers
                     // Master Kuatinbe is won with the practice shield on, not without it.
                     var row = Quests.Bindings?.Of(objective.Id);
                     if (row != null && row.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
+
+                    // Native monster objectives also honour authored prerequisites: generic
+                    // ordering permits talks in any order, but an explicit instruction must
+                    // precede the kill (Valonia2466, talk18656 before dungeon boss18657).
+                    if (row != null && row.AfterObjectives.Any(before =>
+                        !run.Done.Contains(before) && !log.ObjectiveDone(before))) continue;
 
                     // Type 16 wants it done on one particular map. Exact match first; if the kill
                     // was on another room of the same dungeon (boss placed on the wrong hall while

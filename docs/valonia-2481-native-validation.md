@@ -1,6 +1,6 @@
 # L’heure des adieux · Native validation
 
-Quest 2481 completed on 11 December 2026 on the local QA build in the native 3.6.10.11 client. All 16 Valonia quests now have end-to-end local validation. The full quest bindings for 2480 and 2481 are still pending publication on this branch.
+Quest 2481 completed on 11 December 2026 on the local QA build in the native 3.6.10.11 client. All 16 Valonia quests now have end-to-end local validation. This branch includes the quest bindings used for the local QA run.
 
 | Check | Observed result |
 | --- | --- |

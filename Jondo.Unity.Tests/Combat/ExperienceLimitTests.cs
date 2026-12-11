@@ -20,6 +20,9 @@ namespace Jondo.Unity.Tests.Combat
     /// </summary>
     public class ExperienceLimitTests
     {
+        // Keep these packet assertions away from other tests' map-presence broadcasts.
+        private const long Map = 990_100_104;
+
         private static byte[] Hex(string hex) => Convert.FromHexString(hex);
 
         /// <summary>100 to 50 is kts 0832 and hox 086910692032; back is kts 0864 and hox 086910692064.</summary>
@@ -29,7 +32,7 @@ namespace Jondo.Unity.Tests.Combat
         public async Task The_limit_is_answered_with_the_capture_s_hox(string hox, int limit)
         {
             const long who = 8_999_101;
-            await using var pipe = await ClientPipe.OpenAsync(who, who, 191105026, "Limitado");
+            await using var pipe = await ClientPipe.OpenAsync(who, who, Map, "Limitado");
             try
             {
                 using (SessionContext.Push(pipe.Session))
@@ -106,7 +109,7 @@ namespace Jondo.Unity.Tests.Combat
         public async Task A_quest_s_experience_is_limited_and_the_rest_is_not()
         {
             const long who = 8_999_104;
-            await using var pipe = await ClientPipe.OpenAsync(who, who, 191105026, "Limitado");
+            await using var pipe = await ClientPipe.OpenAsync(who, who, Map, "Limitado");
             ExperienceLimit.Set(who, 50);
             try
             {

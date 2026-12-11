@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "publicBase": "51bc495dfea1bbb0df4652865548370cd85b6c21",
+  "sessionDateUtc": "2026-12-10",
+  "ready": true,
+  "coverageIncrement": 1,
+  "quests": [
+    {
+      "quest": 2472,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 10,
+      "objectives": [
+        18712,
+        18713,
+        18715,
+        18716,
+        18717,
+        18718,
+        18719,
+        18721,
+        18722,
+        18723
+      ],
+      "nativeEventCount": 56,
+      "sessions": 1,
+      "startedFromPriorQuest2471": true,
+      "completedAt": "2026-12-11T00:08:30.334741+01:00",
+      "repeatAt": "2026-12-11T00:09:22.323735+01:00",
+      "sailing": {
+        "required": true,
+        "fromMap": 223346688,
+        "toMap": 227278848,
+        "nativeReply": 69359,
+        "nativeArrivalObserved": true
+      },
+      "scriptedFights": [
+        {
+          "fightId": 1001,
+          "sourceMap": 223085059,
+          "arenaMap": 227284994,
+          "monsters": [
+            7230,
+            7230,
+            7232,
+            7232,
+            7232,
+            7233,
+            7233,
+            7233
+          ],
+          "actualVictory": true,
+          "allOriginalEnemiesDead": true
+        },
+        {
+          "fightId": 1002,
+          "sourceMap": 227280644,
+          "arenaMap": 227280896,
+          "monsters": [
+            7242,
+            7243,
+            7243
+          ],
+          "actualVictory": true,
+          "allOriginalEnemiesDead": true
+        },
+        {
+          "fightId": 1003,
+          "sourceMap": 227280132,
+          "arenaMap": 227280896,
+          "monsters": [
+            7242,
+            7243,
+            7243
+          ],
+          "actualVictory": true,
+          "allOriginalEnemiesDead": true
+        }
+      ],
+      "amulet": {
+        "item": 27618,
+        "originalFrom2471": true,
+        "originalUidRetained": true,
+        "originalQuantityRetained": true,
+        "quantity": 1,
+        "originalUidSha256": "a9740be2d45dd04b909fe02ff328ae7583b1f03cd12fc454c2bb5d21c5d9b441",
+        "alteration": 82,
+        "nativePickaxe": 27619,
+        "nativeUseObserved": true,
+        "guardObservations": [
+          {
+            "condition": "alteration82",
+            "requestObserved": true,
+            "serverRefusalTested": true,
+            "stateUnchanged": true
+          },
+          {
+            "condition": "nativeDisguise",
+            "requestObserved": true,
+            "serverRefusalTested": true,
+            "stateUnchanged": true
+          }
+        ],
+        "reconstructionExplicit": true,
+        "retryAfterLossTestedNatively": false
+      },
+      "disguiseFight": {
+        "fightId": 1004,
+        "sourceMap": 223085059,
+        "arenaMap": 227284994,
+        "monsters": [
+          7216,
+          7217
+        ],
+        "actualVictory": true,
+        "allOriginalEnemiesDead": true,
+        "disguiseItem": 27639,
+        "nativeAddObserved": true,
+        "wornSlot": 26,
+        "alteration82Consumed": true
+      },
+      "floorRoute": {
+        "objective18717": {
+          "observedAfterMap": 223085057,
+          "tick": {
+            "offset": 31934296,
+            "endOffset": 31934546,
+            "time": "23:51:28.046"
+          }
+        },
+        "objective18718": {
+          "acquiredOnFirstLowerArrival": true,
+          "map": 223217169,
+          "arrival": {
+            "offset": 32072882,
+            "endOffset": 32074474,
+            "time": "00:00:14.964"
+          },
+          "tick": {
+            "offset": 32076263,
+            "endOffset": 32076513,
+            "time": "00:00:14.967"
+          }
+        },
+        "reverseStair529293": {
+          "nativeUseObserved": true,
+          "request": {
+            "offset": 32081345,
+            "endOffset": 32081636,
+            "time": "00:00:19.979"
+          },
+          "destinationMap": 223217160,
+          "arrival": {
+            "offset": 32086021,
+            "endOffset": 32088273,
+            "time": "00:00:20.330"
+          }
+        },
+        "disguiseRetained": true,
+        "questInventoryStatsOtherwiseUnchanged": true
+      },
+      "passages": [
+        {
+          "element": 529292,
+          "fromMap": 223217160,
+          "toMap": 223217169,
+          "objective": 18718,
+          "nativeUseObserved": true,
+          "objectiveCompletedByThisPassage": false,
+          "objectiveAlreadyCompletedBeforeThisPassage": true,
+          "nativeArrivalObservation": {
+            "checkpointBeforeNativeArrival": true,
+            "checkpointOffset": 32093584,
+            "arrival": {
+              "offset": 32094708,
+              "endOffset": 32096300,
+              "time": "00:04:16.288"
+            },
+            "firstNextMovement": {
+              "offset": 32097741,
+              "endOffset": 32098125,
+              "time": "00:04:16.460"
+            },
+            "onlyAutomaticMapHandshakeBeforeArrival": true
+          }
+        },
+        {
+          "element": 529181,
+          "fromMap": 223216145,
+          "toMap": 225313792,
+          "objective": 18719,
+          "nativeUseObserved": true,
+          "objectiveCompletedByThisPassage": true,
+          "objectiveAlreadyCompletedBeforeThisPassage": false,
+          "nativeArrivalObservation": null
+        }
+      ],
+      "dungeon": {
+        "dungeon": 141,
+        "roomMaps": [
+          225181696,
+          225182720,
+          225183744,
+          225184768,
+          225185792
+        ],
+        "arenaMaps": [
+          225181702,
+          225182726,
+          225183750,
+          225184774,
+          225185798
+        ],
+        "boss": 7219,
+        "fights": [
+          {
+            "fightId": 1005,
+            "sourceMap": 225181696,
+            "arenaMap": 225181702,
+            "monsters": [
+              7214,
+              7215,
+              7217,
+              7218
+            ],
+            "actualVictory": true,
+            "allOriginalEnemiesDead": true
+          },
+          {
+            "fightId": 1006,
+            "sourceMap": 225182720,
+            "arenaMap": 225182726,
+            "monsters": [
+              7215,
+              7216,
+              7217,
+              7218
+            ],
+            "actualVictory": true,
+            "allOriginalEnemiesDead": true
+          },
+          {
+            "fightId": 1007,
+            "sourceMap": 225183744,
+            "arenaMap": 225183750,
+            "monsters": [
+              7215,
+              7216,
+              7217,
+              7218
+            ],
+            "actualVictory": true,
+            "allOriginalEnemiesDead": true
+          },
+          {
+            "fightId": 1008,
+            "sourceMap": 225184768,
+            "arenaMap": 225184774,
+            "monsters": [
+              7215,
+              7216,
+              7217,
+              7218
+            ],
+            "actualVictory": true,
+            "allOriginalEnemiesDead": true
+          },
+          {
+            "fightId": 1009,
+            "sourceMap": 225185792,
+            "arenaMap": 225185798,
+            "monsters": [
+              7215,
+              7216,
+              7218,
+              7219
+            ],
+            "actualVictory": true,
+            "allOriginalEnemiesDead": true
+          }
+        ],
+        "nativeSoloAlternativeVerified": true,
+        "entry": {
+          "method": "ordinaryKey",
+          "item": 27440,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "consumed": 1,
+          "fixture": {
+            "quantity": 1,
+            "nativeCommandObserved": true,
+            "nativeAddObserved": true,
+            "naturalAcquisitionTested": false
+          }
+        }
+      },
+      "cage": {
+        "item": 27727,
+        "quantity": 1,
+        "originalUidRetained": true,
+        "shownNotConsumed": true
+      },
+      "reward": {
+        "item": 27438,
+        "delta": [
+          5053943,
+          79760,
+          5
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "delivery": {
+          "mode": "mergedWithNativeDungeonLoot",
+          "sameOriginalUid": true,
+          "beforeQuantity": 5,
+          "afterQuantity": 10,
+          "quantityUpdate": {
+            "offset": 33049088,
+            "endOffset": 33049347,
+            "time": "00:08:30.108"
+          },
+          "nativeQuestDelta": 5
+        }
+      },
+      "ordinaryChatObservations": [
+        {
+          "request": {
+            "offset": 31994070,
+            "endOffset": 31994367,
+            "time": "23:52:29.477"
+          },
+          "echo": {
+            "offset": 31994494,
+            "endOffset": 31994927,
+            "time": "23:52:29.479"
+          },
+          "text": "Aïe !",
+          "channel": 0,
+          "administrativeCommand": false,
+          "clientSideTriggerEstablished": false
+        },
+        {
+          "request": {
+            "offset": 31999798,
+            "endOffset": 32000095,
+            "time": "23:53:14.191"
+          },
+          "echo": {
+            "offset": 32000222,
+            "endOffset": 32000655,
+            "time": "23:53:14.191"
+          },
+          "text": "Aïe !",
+          "channel": 0,
+          "administrativeCommand": false,
+          "clientSideTriggerEstablished": false
+        }
+      ],
+      "nextQuest2473Accepted": false,
+      "nativeReportPrefixes": [
+        {
+          "index": 1,
+          "bytes": 61469,
+          "sha256": "a14e70f393f05311e9e87fdabf4add2b0707d3aa1cbf414084cb46a4b152815d",
+          "boundedAtLastQuestEvent": true
+        },
+        {
+          "index": 2,
+          "bytes": 79479,
+          "sha256": "882bc453976ccd7371c1b4bce5c3d1f112cd9b063c83abe22c7aa8e094a20c0f",
+          "boundedAtLastQuestEvent": true
+        }
+      ],
+      "evidenceSha256": {
+        "checkpoint": "473fafd93496b2036066689b25812bc0a5d6dddd3827b07920f906b15ac32729",
+        "native-driver": "7124fb2ea97ba32b618563b6fae3bbb4396d45d3acb941c3ed1a7107c3da00f1",
+        "runtime-certificate": "d89127add037f5c41c7b5a0e344cacb2e071ec06062f8655eac3a8428d96bf3f",
+        "runtime-executable": "7656d180d264b0a9574ec0eee6fd465385ae577c5f90cc5199cbf7ce9c2267b4",
+        "arena-resolution": "f38c2d18caa6caf8df89c46884c19c2df0a604494be039f3c5283c6a29d310c1",
+        "native-quest-catalogue": "7bc91af8456230df2c0e7b75a2c14e44d7a47336643db0a7470be47db4322ba8",
+        "native-protocol": "eef892ced98f39fdb4c6e604a403e38a575af6afdbab78e96a252f96a508d9e9",
+        "native2471-checkpoint": "5b67001f70af22dcd0ce8ca0319a193fe0e290ffc37bb7b8c164c529bacc8f10",
+        "native2471-proof": "b569acd47852f55639e8b5f865a33b584437084569b18a337c66afc6a4e9a6d0",
+        "independent-auditor": "58d165604445d5d399b622b762700dd1854a6c93b51a46f8e7c398f886dcfcdc",
+        "binding-1": "43f3e49824b84841e504c2fd4546337f8dd83893cd9b384ec542c4a58677575b",
+        "native-report-prefix-1": "a14e70f393f05311e9e87fdabf4add2b0707d3aa1cbf414084cb46a4b152815d",
+        "native-report-prefix-2": "882bc453976ccd7371c1b4bce5c3d1f112cd9b063c83abe22c7aa8e094a20c0f",
+        "traffic-session-1": "43ebcb16c0d74e085ec81fd10d3783ca2c600d4d54762b7225a57b23b00b50e3",
+        "v10-entry-context": "06e6bbe5927241416e9e81cedac7b4eaab326f15a4a977cb857218767ed2e71b",
+        "v10-deployment-receipt": "dfe9f245a8549220904773bd7b300a9071e7adb09f359291fdaf234feab413bd",
+        "v10-login-prefix": "ed0a2bb6a621c09464ed810c33577b13e1b958d3131ebb903d31e565119f9344",
+        "independent-battle-decoder": "8747dd8b8d65d57d3f3962a4c6652e938fbf69fb26764f2b7b66a80dea0877d1",
+        "ordinary-key-fixture-event": "fa5d69f23e3ae0f574b8b90f938095e5877196b54278bb9fb6a3592b68b4a308",
+        "normal-chat-source-GameNodeProxy": "1e408a3e202d1eba3876a5e676a459de1eb5133b25ef5099c7a4111feb041ed4",
+        "normal-chat-source-CommandHandler": "0eb2b5b718ede9daeb6cd871e33ec058ff23f48996efbe29ef67464ba342d53e"
+      },
+      "limitations": [
+        "Amulet retention is explicit narrative reconstruction; native effects/criteria are unchanged.",
+        "Retry after a lost disguise fight was not performed natively.",
+        "Two exact ordinary chat messages were observed during door interactions; their client-side trigger is not established.",
+        "One ordinary dungeon key was supplied through a native QA command; natural key acquisition was not tested."
+      ]
+    }
+  ],
+  "tests": {
+    "total": 119,
+    "passed": 119,
+    "failed": 0,
+    "skipped": 0,
+    "newAmuletHandlerCases": 10,
+    "projectionManifestSha256": "f7746c87b72a71c6a4af0bed77fd914a74c955fa38a90f8d6c6d9e5ae4781d30",
+    "validationReportSha256": "cdbf75ef7a7a410917bb8a30f9a34d780c956f060cb04fa4450d33ae383dd1f5",
+    "trxSha256": "4468d843271f613aaa985efc63135f0d7980f334c71a41dc6704d0684d8cc3c8",
+    "compiledFromPublicBase": "51bc495dfea1bbb0df4652865548370cd85b6c21",
+    "privateDatabaseCopies": true,
+    "unchangedInputs": true
+  },
+  "normalV10Gate": {
+    "total": 8471,
+    "passed": 8471,
+    "failed": 0,
+    "skipped": 0,
+    "normalRequiredPublishGate": true,
+    "skipTests": false,
+    "normalGateRerun": false,
+    "certificateSha256": "d89127add037f5c41c7b5a0e344cacb2e071ec06062f8655eac3a8428d96bf3f",
+    "executableSha256": "7656d180d264b0a9574ec0eee6fd465385ae577c5f90cc5199cbf7ce9c2267b4",
+    "inputsManifestSha256": "9e645eb5c46b4aea708600c669f7bdc4249d3ed7a4f123ef99098606628e3861",
+    "suites": [
+      {
+        "assembly": "Jondo.Unity.Tests.dll",
+        "total": 7224,
+        "passed": 7224,
+        "sha256": "2c07477e6b99a4390f232e2e820fb7bf887161c19d59a07e4ffd227ae4b88856"
+      },
+      {
+        "assembly": "Jondo.Unity.Protocol.Connection.Tests.dll",
+        "total": 36,
+        "passed": 36,
+        "sha256": "5c96b293cca67f7cab9663ecd1d2bb94088e883f49b342576f86c14b479c94af"
+      },
+      {
+        "assembly": "Jondo.Unity.Protocol.Game.Tests.dll",
+        "total": 232,
+        "passed": 232,
+        "sha256": "901b23a5fcb797738c06247af602e126e636076940ad96cb37c9a97ac5b7ffe1"
+      },
+      {
+        "assembly": "Jondo.Unity.Server.Tests.dll",
+        "total": 979,
+        "passed": 979,
+        "sha256": "234cc9cad98c1f430193a694d2821b10e80d56b34263710da16718d2c8a6c6ae"
+      }
+    ]
+  },
+  "independentNativeProofSha256": "bc546fcc577f88b4afc8e3d7351448076cf61359ed34ffba8963d163aee5366a",
+  "independentAuditorSha256": "58d165604445d5d399b622b762700dd1854a6c93b51a46f8e7c398f886dcfcdc",
+  "sourceApplicationSha256": "10c3365ffd6f1dc78d42416f31220e12d46fd66c4a53c8e264f1d746bb24ba1f",
+  "deploymentReceiptSha256": "dfe9f245a8549220904773bd7b300a9071e7adb09f359291fdaf234feab413bd",
+  "currentWorldGraphProofSha256": "521efdf597b8364b90d4cb487a658731287030176d9438260ad698abad6a32a3",
+  "transportLoaderRegistryProofSha256": "9596b8b1b663ebcf3ee69315d9ab6ec8cab6df5abceb2d04dc7710f6d946fbf0",
+  "excludedQuestContent": [
+    2473,
+    2474,
+    2475,
+    2477
+  ],
+  "harvestExcludedFromThisCommit": true
+}

@@ -1,0 +1,28 @@
+{
+  "sites": [
+    {
+      "map": 224790532,
+      "element": 529508,
+      "item": 27748,
+      "chancePercent": 50,
+      "regrowthSeconds": 300,
+      "scope": "world"
+    },
+    {
+      "map": 224790532,
+      "element": 529509,
+      "item": 27748,
+      "chancePercent": 50,
+      "regrowthSeconds": 300,
+      "scope": "world"
+    },
+    {
+      "map": 224790021,
+      "element": 529506,
+      "item": 27748,
+      "chancePercent": 50,
+      "regrowthSeconds": 300,
+      "scope": "world"
+    }
+  ]
+}

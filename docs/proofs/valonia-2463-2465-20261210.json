@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "publicBase": "aa0ad1656d8b287fe84fd9b5ac4705d44d46d59c",
+  "date": "2026-12-10",
+  "ready": true,
+  "coverageIncrement": 2,
+  "quests": [
+    {
+      "quest": 2463,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 0,
+      "acceptedAt": "2026-12-10T16:23:13.658375+01:00",
+      "completedAt": "2026-12-10T17:53:04.842543+01:00",
+      "repeatAt": "2026-12-10T17:53:27.086461+01:00",
+      "sessions": 2,
+      "preservedRestart": 1,
+      "nativeEventCount": 32,
+      "fights": [
+        {
+          "fightId": 1001,
+          "sourceMap": 225972993,
+          "fightMap": 225972998,
+          "monsters": [
+            7256,
+            7256,
+            7256
+          ],
+          "allies": [],
+          "endedAt": "17:52:19.728",
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "allEscortsSurvived": false,
+          "sessionAlias": "session-2"
+        }
+      ],
+      "reward": {
+        "item": 27364,
+        "delta": [
+          203765,
+          3480,
+          3
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "fresh native dialogue"
+      },
+      "evidenceSha256": {
+        "checkpoint": "040c96775b170d5a9dc569f282201f95bd052ad55a4e73c80fd10b5f4f951e6c",
+        "binding-1": "314f94c878d79892a09957f8ec15a7191fac032e663e8875c44ac9638dee5b67",
+        "binding-2": "e6a580076b8677cd952e36a4aa63504456faf3677c22a4dc1f45881f7d80b793",
+        "before-restart-checkpoint": "152d98a5211d8a881d8b4f53ca50335b39ecb3f4d576717b5948c8d0072f37b2",
+        "native-report-1": "595070a5ade28ef87752acf07a67e640666342084ad8cbfff13cca3ef1a7a25b",
+        "native-report-2": "d46195b2992436793bb3d85bb174631e51782a9896f093e4724d96d5a69c341f",
+        "native-report-3": "eb79c9d267546609ac2eb4d97e23d5c021f53087c4e274d36539a090738acf09",
+        "native-report-4": "860c0e222999921816f3cc8fef38af743e4aa25b68a8377761771894a8fbd0da",
+        "native-report-5": "3bb6e8881d239a77516765eff03b9d5f2701da7b091753ebea6558428cc46cbb",
+        "native-report-6": "9e6ac853ac08484e67a6b914268f8d0695dcda3cafd04397d1829fbee6cef748",
+        "native-report-7": "1a03379c2f058f5a323ed5f804e1c3e798986112833526c0b0f10115d36f5e72",
+        "traffic-session-1": "28f8e30deb212200123f0b47d3f35cc94e53c54e50157dcf336180eea3142402",
+        "traffic-session-2": "896e3c925de31fce22e64a95bbf5a6cf9fcc95d9c7f8a72438bc82b2be04cd05"
+      },
+      "revalidationOnly": true,
+      "freshThreePileValidation": false,
+      "regression": "Third pile previously completed without a fight; original state was retained.",
+      "recovery": "Actual broom fight and guarded report, remaining objectives, reward and zero repeat payout.",
+      "failedAttemptArchiveSha256": "a6c24bd2e6a281394ffce358cb31caf4182c2308f02fc23624dc37e65eee9e1f"
+    },
+    {
+      "quest": 2464,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "acceptedAt": "2026-12-10T17:53:39.155000+01:00",
+      "completedAt": "2026-12-10T18:13:04.290970+01:00",
+      "repeatAt": "2026-12-10T18:17:44.544042+01:00",
+      "sessions": 2,
+      "preservedRestart": 1,
+      "nativeEventCount": 68,
+      "fights": [
+        {
+          "fightId": 1001,
+          "sourceMap": 223478536,
+          "fightMap": 224921614,
+          "monsters": [
+            7246,
+            7246,
+            7246,
+            7246
+          ],
+          "allies": [
+            7260,
+            7261
+          ],
+          "endedAt": "18:09:18.808",
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "allEscortsSurvived": true,
+          "sessionAlias": "session-2"
+        },
+        {
+          "fightId": 1002,
+          "sourceMap": 223346954,
+          "fightMap": 223348502,
+          "monsters": [
+            7247,
+            7247,
+            7247
+          ],
+          "allies": [
+            7260,
+            7261
+          ],
+          "endedAt": "18:11:00.832",
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "allEscortsSurvived": true,
+          "sessionAlias": "session-2"
+        }
+      ],
+      "reward": {
+        "item": 27363,
+        "delta": [
+          203765,
+          3480,
+          3
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "native phase NPC absent after completion"
+      },
+      "evidenceSha256": {
+        "checkpoint": "c4223a99bfc2e86c8b9d07ada1a70ef87be4835cfa81db35f01369ce77ee82b9",
+        "binding-1": "462ccaf7b32813bf608e0c61af5aa09c3493557e4afd6eee1142f009e07e3d65",
+        "binding-2": "314f94c878d79892a09957f8ec15a7191fac032e663e8875c44ac9638dee5b67",
+        "before-restart-checkpoint": "3b572aa2250fcc18c00d301045d7bafd9510e417e1371af7a66a088d1bd9c1f1",
+        "native-report-1": "df6dacde1d1a31421d3ea6fbc20c1609c44672f14f64928e6ad41b2539a169fe",
+        "native-report-2": "56ab06612e2bca75b8b0e50ff3f58268d48c9df0072436611617ed24ff457d36",
+        "native-report-3": "35946247770fb05453d8093f4a34a93ed871a2db9576dbcf27e1aba9a16a2c7e",
+        "native-report-4": "59fdf1a638511757d3fee5b2e8ff9ed27c6e4fe380b1b02e6b39e3668e732f9f",
+        "native-report-5": "9c79c75efeb17ae93ea3660f818d995039396417633da03d386f074859d44e13",
+        "traffic-session-1": "f517cc4900f063540f68f9f4fb9221b3e2da0c374cd95fb7f5f32576875dcd40",
+        "traffic-session-2": "a090559b7885722ad13a9bbdd32089d3aaa84710d0507c0ad2910087dd1236e5"
+      },
+      "escortItem": 27653,
+      "nativeEscortCounts": [
+        2,
+        0
+      ],
+      "bardTipKamas": 1,
+      "hydromielKamas": 120,
+      "chaseAwayMechanic": "Reconstructed ordinary victories; no native flee threshold is claimed."
+    },
+    {
+      "quest": 2465,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "acceptedAt": "2026-12-10T18:18:02.206225+01:00",
+      "completedAt": "2026-12-10T18:34:55.568456+01:00",
+      "repeatAt": "2026-12-10T18:35:30.909692+01:00",
+      "sessions": 1,
+      "preservedRestart": 0,
+      "nativeEventCount": 34,
+      "fights": [
+        {
+          "fightId": 1003,
+          "sourceMap": 224919554,
+          "fightMap": 226234885,
+          "monsters": [
+            7251,
+            7252,
+            7253,
+            7254
+          ],
+          "allies": [],
+          "endedAt": "18:30:47.213",
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "allEscortsSurvived": false,
+          "sessionAlias": "session-1"
+        }
+      ],
+      "reward": {
+        "item": 27365,
+        "delta": [
+          203765,
+          3480,
+          3
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "fresh native dialogue"
+      },
+      "evidenceSha256": {
+        "checkpoint": "975953ed70d3b2e7b4bb41ae9b8690a12d6ac6400487425325661c88d752c60c",
+        "binding-1": "462ccaf7b32813bf608e0c61af5aa09c3493557e4afd6eee1142f009e07e3d65",
+        "native-report-1": "1d3f614eeffe737ca0f0ddd8bba4f4a9e43ff488071c0940d61b40ae4a7abbdf",
+        "native-report-2": "09d039191ed06c03a0ca2cd9f39ad75e2819c3eb815d58d841f743299fcc872c",
+        "native-report-3": "c7a06c2108ae4cef34a37899952ff65d0c301d2f123836184ba3fc0c66c20087",
+        "native-report-4": "8e58cbd15adb545e5aa89e824aee4a0b60d9e43a6e637e4759583fbc859e6649",
+        "native-report-5": "a7ba260f6501eeba8c37eadf02cf6c5b55d540c37ccf7c0c591024837b292c83",
+        "native-report-6": "e9851e7214f72247b2db4392ba3aa381734f9583fcfaca33352ad68dbf830c8e",
+        "native-report-7": "f613308c9e3c4f7786a7e9f61f032915cd73889a6d9ee2581f8e3a59aa190792",
+        "native-report-8": "26b8b59fd7a1ab391dda21c496229beee106a708c854f769706b99e8b5d2a45d",
+        "traffic-session-1": "58a785a4f5f65a8f2b65b90fbe32757998810be180b5fa15fba8b64a4b6aaa5b"
+      },
+      "traps": [
+        529101,
+        529102
+      ],
+      "door": 529067,
+      "planItem": 27508,
+      "planQuantity": 1
+    }
+  ],
+  "tests": {
+    "selectiveProjection": {
+      "passed": 46,
+      "total": 46,
+      "manifestSha256": "6f0ffc8b199728e1dbb354a8f7b5554064e4b15ef33f30e95779c5f61a040b16",
+      "certificateSha256": "2ec974d2e5bba9d909e46af37dc679e3606332df1c6881f291a12e3eddc573d3"
+    },
+    "frozenRuntime": {
+      "passed": 8427,
+      "total": 8427,
+      "suites": [
+        {
+          "total": 7181,
+          "passed": 7181,
+          "sha256": "cc14d91205adb5a3a13f3472f2713a78117de9dcb5caf18f65dad78193f93733"
+        },
+        {
+          "total": 36,
+          "passed": 36,
+          "sha256": "85752615ce944e39b4030e4b1cd6b75e36793b2fefdb3916d3dc062f1e90eafa"
+        },
+        {
+          "total": 232,
+          "passed": 232,
+          "sha256": "b2de48795042afe4e612f752880a18dc7dfd8e0de103090c83b2531c77cae585"
+        },
+        {
+          "total": 978,
+          "passed": 978,
+          "sha256": "25ddb830171470554472be947cb52caed31aed72a25b811c85a5574c536dcd85"
+        }
+      ],
+      "certificateSha256": "60096e4dcedbb1eacf1c874e716393b69c493b199660d930800cb7d267a71802",
+      "executableSha256": "61ad753fc12a2b630780603400ec6a8b79c50b7de4c86e14d90dd3c61a6c11ac"
+    }
+  },
+  "appearances": {
+    "candidateSha256": "616bf2577bab45e736173fe43e4c4ce083b22ff6d14d2f2c6a7d9ca3a88fcc6d",
+    "appearanceIds": [
+      2087,
+      2088,
+      2092,
+      2093,
+      2094,
+      2095
+    ],
+    "native2464FollowerCount": [
+      2,
+      0
+    ],
+    "otherQuestCredit": 0,
+    "qualification": "Full looks are exact and equal in native NPC and monster templates. Association of each missing appearance ID to its named actor follows the order of native item effects and French item description; no official appearance-to-look capture exists. Follower count and named party composition are exact; ordering association is explicit reconstruction."
+  },
+  "excludedQuestContent": [
+    2466
+  ]
+}

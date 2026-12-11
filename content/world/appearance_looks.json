@@ -1112,6 +1112,30 @@
   "3462": {
    "look": "{6891|||75}",
    "from": "pet 26749 Terrak"
+  },
+  "2087": {
+   "look": "{1|3221,3104,298,189|1=#f4c7b3,2=#854c14,3=#65494b,4=#c12d30,5=#c1a9c2|53}",
+   "from": "Valonia follower item 27653, appearance 2087: exact native NPC 6811 / monster 7260 look (Pierrail de Bagard). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2088": {
+   "look": "{1|3221,3095,1113,1465|1=#f6d4c6,2=#56300d,3=#ac8c8f,4=#876453,5=#bfa69e|53}",
+   "from": "Valonia follower item 27653, appearance 2088: exact native NPC 6812 / monster 7261 look (Jacky du Maquis). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2092": {
+   "look": "{7198|||115}",
+   "from": "Valonia follower item 27691, appearance 2092: exact native NPC 6899 / monster 7262 look (Bentlaitue). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2093": {
+   "look": "{7193}",
+   "from": "Valonia follower item 27691, appearance 2093: exact native NPC 6814 / monster 7257 look (Aster Bou). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2094": {
+   "look": "{7194}",
+   "from": "Valonia follower item 27691, appearance 2094: exact native NPC 6815 / monster 7258 look (Arfinn Hékipe). INFERRED association in native item-description/effect order; no official appearance capture."
+  },
+  "2095": {
+   "look": "{7195}",
+   "from": "Valonia follower item 27691, appearance 2095: exact native NPC 6816 / monster 7259 look (Bjarni Amblok). INFERRED association in native item-description/effect order; no official appearance capture."
   }
  },
  "unresolved": {
@@ -1471,24 +1495,6 @@
   ],
   "2079": [
    "En recuerdo de Atcham"
-  ],
-  "2087": [
-   "Guardias de Albuera"
-  ],
-  "2088": [
-   "Guardias de Albuera"
-  ],
-  "2092": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2093": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2094": [
-   "Bentlechuga y conspiradores POMS"
-  ],
-  "2095": [
-   "Bentlechuga y conspiradores POMS"
   ],
   "2122": [
    "Maskarada de los Riktus"

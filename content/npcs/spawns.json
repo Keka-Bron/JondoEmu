@@ -11712,7 +11712,14 @@
       "why": "Draconiros in his human form beside his dragon form (5130, native at cell 262) before the Horlemar (Dofus pour les noobs, «Cauchemars prémonitoires»). INFERRED cell."
     },
   {"map": 206832133, "npc": 5823, "cell": 288, "orientation": 1, "criterion": "Qa=2198&Qo>16784", "why": "Lantern of Externam at the start of the road of the dead [35,-40] (2198 16785). INFERRED cell. INFERRED cell."},
-  {"map": 207094272, "npc": 5824, "cell": 290, "orientation": 1, "criterion": "Qa=2198&Qo>16787", "why": "Karon le Trépasseur at the misty pontoon [37,-47] (2198 16789). INFERRED cell. INFERRED cell."},
+  {
+    "map": 207094272,
+    "npc": 5824,
+    "cell": 290,
+    "orientation": 1,
+    "criterion": "(Qa=2198&Qo>16787)|(Qa=2478&Qo>18795&Qo<18798&Qf=2198&HA=88)",
+    "why": "Karon le Trépasseur at the misty pontoon [37,-47] (2198 16789). INFERRED cell. INFERRED cell. Quest2478 extends visibility only with Qf2198 and HA88; the historical clause remains verbatim."
+  },
     {
       "map": 192413704,
       "npc": 5260,
@@ -15066,6 +15073,1183 @@
     {"npc": 3680, "map": 175115268, "cell": 302, "orientation": 1, "criterion": "Qa=1833&Qo>12119&Qo<12126", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
     {"npc": 3681, "map": 175114244, "cell": 301, "orientation": 1, "criterion": "Qa=1833&Qo>12120&Qo<12124", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
     {"npc": 3680, "map": 175114244, "cell": 329, "orientation": 1, "criterion": "Qa=1833&Qo>12120&Qo<12124", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
-    {"npc": 3596, "map": 175115268, "cell": 353, "orientation": 1, "criterion": "Qa=1833&Qo>12125", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."}
+    {"npc": 3596, "map": 175115268, "cell": 353, "orientation": 1, "criterion": "Qa=1833&Qo>12125", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim."},
+    {"npc": 6802, "map": 223348994, "cell": 274, "orientation": 1, "criterion": "Qf=2463&Qo<18628&Qf!2464", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {
+      "npc": 6802,
+      "map": 223346946,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "(PL>169&Qf=2468&Qa!2471&Qf!2471)|(PL>39&Qf=2465&Qa!2466&Qf!2466)|(Qa=2464&Qo>18628&Qo<18633)|(Qa=2465&Qo>18641&Qo<18644)|(Qa=2466)|(Qa=2468&Qo>18672&Qo<18673)|(Qa=2471)",
+      "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."
+    },
+    {"npc": 6802, "map": 225970947, "cell": 384, "orientation": 1, "criterion": "Qa=2464&Qo>18633", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6811, "map": 223480072, "cell": 301, "orientation": 1, "criterion": "Qa=2464&Qo>18626&Qo<18629", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6812, "map": 223480072, "cell": 329, "orientation": 1, "criterion": "Qa=2464&Qo>18626&Qo<18629", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6871, "map": 223478536, "cell": 300, "orientation": 1, "criterion": "Qa=2464&Qo>18626&Qo<18627&PO=27653", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6872, "map": 223346954, "cell": 300, "orientation": 1, "criterion": "Qa=2464&Qo>18626&Qo<18627&PO=27653", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6808, "map": 223347972, "cell": 284, "orientation": 1, "criterion": "Qa=2464&Qo>18629&Qo<18631", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6825, "map": 225970947, "cell": 367, "orientation": 1, "criterion": "Qa=2464&Qo>18631&Qo<18633", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim."},
+    {"npc": 6803, "map": 223346946, "cell": 343, "orientation": 1, "criterion": "Qa=2465&Qo>18640&Qo<18676", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim."},
+    {"npc": 6807, "map": 224919554, "cell": 398, "orientation": 1, "criterion": "Qa=2465&Qo>18637&Qo<18639", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim."},
+    {"npc": 6813, "map": 224919554, "cell": 412, "orientation": 1, "criterion": "Qa=2465&Qo>18637&Qo<18639", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim."},
+    {"npc": 6832, "map": 224919554, "cell": 357, "orientation": 1, "criterion": "Qa=2465&Qo>18638&Qo<18639", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim."},
+    {"npc": 6814, "map": 223346946, "cell": 329, "orientation": 1, "criterion": "Qa=2465&Qo>18676&Qo<18644", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim."},
+    {"map": 223346948, "npc": 6804, "cell": 315, "orientation": 1, "criterion": "Qa=2466&Qo<18646", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {"map": 223479562, "npc": 6804, "cell": 414, "orientation": 1, "criterion": "Qa=2466&Qo>18646", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {"map": 223479562, "npc": 6816, "cell": 397, "orientation": 1, "criterion": "Qa=2466&Qo>18647&Qo<18656", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {"map": 223479562, "npc": 6815, "cell": 398, "orientation": 1, "criterion": "Qa=2466&Qo>18647&Qo<18656", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {"map": 224137218, "npc": 6813, "cell": 399, "orientation": 1, "criterion": "Qa=2466&Qo>18657&Qo<18659", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {"map": 224137218, "npc": 6899, "cell": 399, "orientation": 1, "criterion": "Qa=2466&Qo>18659&PO!27698", "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards. Supplemental conditional cell, native walkable but not an official placement capture."},
+    {
+      "npc": 6816,
+      "map": 223346956,
+      "cell": 314,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18665&Qo<18667",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6814,
+      "map": 224921600,
+      "cell": 402,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18667&Qo<18673",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6815,
+      "map": 224921600,
+      "cell": 400,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18667&Qo<18672",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6816,
+      "map": 224921600,
+      "cell": 416,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18667&Qo<18672",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6899,
+      "map": 224921600,
+      "cell": 417,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18667&Qo<18672",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6899,
+      "map": 224137218,
+      "cell": 399,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo<18670&PO!27698",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6899,
+      "map": 223346956,
+      "cell": 315,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo<18670&PO!27698",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6814,
+      "map": 223346946,
+      "cell": 316,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18672&Qo<18673&PO=27691",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement. Cell316 avoids the shared Thorbjarn6802 actor at315."
+    },
+    {
+      "npc": 6899,
+      "map": 223346946,
+      "cell": 329,
+      "orientation": 3,
+      "criterion": "Qa=2468&Qo>18672&Qo<18673&PO=27691",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Cell reconstructed from a native walkable cell, not a captured official placement."
+    },
+    {
+      "npc": 6843,
+      "map": 226492929,
+      "cell": 313,
+      "orientation": 3,
+      "criterion": "(((Qa=2471&Qo>18700&Qo<18703)|(Qa=2474|Qf=2474))|(Qf=2475&Qf!2478&Qo<18781))&(Qa!2481|PO!27737)|(Qa=2481&Qo<18800&PO!27737)",
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Supplemental cell is a native walkable reconstruction, not an official captured location. Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. OR this phase into the existing shared Nascherite spawn; preserve2471/2473/2475/2477 conditions. Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement. Composition review: preserve earlier branches, cell313 and orientation3; hide their actor only while quest2481 is active and follower27737 is carried."
+    },
+    {
+      "npc": 6843,
+      "map": 225968645,
+      "cell": 315,
+      "orientation": 3,
+      "criterion": "Qa=2471&Qo>18702&Qo<18706",
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Supplemental cell is a native walkable reconstruction, not an official captured location."
+    },
+    {
+      "npc": 6843,
+      "map": 226493185,
+      "cell": 315,
+      "orientation": 3,
+      "criterion": "Qa=2471&Qo>18705&Qo<18711",
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Supplemental cell is a native walkable reconstruction, not an official captured location."
+    },
+    {
+      "npc": 6843,
+      "map": 226496003,
+      "cell": 358,
+      "orientation": 3,
+      "criterion": "Qa=2471&Qo>18708&Qo<18711",
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Supplemental cell is a native walkable reconstruction, not an official captured location."
+    },
+    {
+      "npc": 6883,
+      "map": 223346688,
+      "cell": 148,
+      "orientation": 3,
+      "criterion": "((Qa=2471&Qo>18757&Qo<18711)|((Qf=2471&Qa!2472&Qf!2472)|Qa=2472))|Qf=2472",
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Supplemental cell is a native walkable reconstruction, not an official captured location. Post-2472 return trip: native Selma 6883, message 51666 and replies 69359/69360 reused at the existing boat and landing. Completion-only return availability is reconstructed from the native ordinary travel text and repeated destination needs; no official transition capture claimed. The added branch grants no quest, objective, item, XP or kamas."
+    },
+    {
+      "npc": 6849,
+      "map": 223085059,
+      "cell": 329,
+      "orientation": 3,
+      "criterion": "Qa=2472&Qo<18713",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed. Supplemental placement is a native walkable cell, not a captured official NPC cell."
+    },
+    {
+      "npc": 6878,
+      "map": 223216143,
+      "cell": 353,
+      "orientation": 3,
+      "criterion": "Qa=2473|Qf=2473",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 227279876,
+      "cell": 382,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18725&Qo<18727",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 227278850,
+      "cell": 342,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18727&Qo<18732",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6858,
+      "map": 227278850,
+      "cell": 355,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18729&Qo<18730",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6857,
+      "map": 227278850,
+      "cell": 382,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18729&Qo<18730",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 223217173,
+      "cell": 374,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18732&Qo<18737",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 223216149,
+      "cell": 340,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18737&Qo<18738",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 227279874,
+      "cell": 355,
+      "orientation": 3,
+      "criterion": "Qa=2473&Qo>18738&Qo<18831",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6849,
+      "map": 227279874,
+      "cell": 389,
+      "orientation": 3,
+      "criterion": "(Qf=2473&Qa!2474&Qf!2474)|(Qa=2474&Qo<18741)",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6849,
+      "map": 227279874,
+      "cell": 429,
+      "orientation": 3,
+      "criterion": "Qa=2474&Qo>18741&Qo<18742",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6850,
+      "map": 225185794,
+      "cell": 355,
+      "orientation": 3,
+      "criterion": "Qa=2474&Qo>18742&Qo<18747",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured. Revised from370 to adjacent native-walkable355 because actual layered loader proves collision with native NPC6847 at370 during the audience. Exact official cell is not captured."
+    },
+    {
+      "npc": 6849,
+      "map": 225185794,
+      "cell": 397,
+      "orientation": 3,
+      "criterion": "Qa=2474&Qo>18742&Qo<18747",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6930,
+      "map": 223087114,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2474&Qo>18747&Qo<18749",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6931,
+      "map": 223085313,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qa=2474&Qo>18747&Qo<18749",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Supplemental native-walkable cell; official NPC cell not measured."
+    },
+    {
+      "npc": 6849,
+      "map": 227279874,
+      "cell": 314,
+      "criterion": "Qf=2474",
+      "why": "Same-key authored visibility override of the existing derived placement. Captive403 and freed429 are exclusive active phases; preserve the original314 placement after2474completion. Prison cell relocation is a geometry-based reconstruction, not captured official placement.",
+      "orientation": 1
+    },
+    {
+      "npc": 6884,
+      "map": 223348736,
+      "cell": 356,
+      "orientation": 3,
+      "criterion": "",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6933,
+      "map": 224657410,
+      "cell": 342,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18855&Qo<18856",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6933,
+      "map": 224790532,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18856&Qo<18857",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6934,
+      "map": 224923648,
+      "cell": 296,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18856&Qo<18857&Ue!-2475002",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6933,
+      "map": 224923648,
+      "cell": 357,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18856&Qo<18857&Ue!-2475002",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6932,
+      "map": 224923648,
+      "cell": 357,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18856&Qo<18857&Ue=-2475002",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6932,
+      "map": 224790532,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18857&Qo<18858",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6932,
+      "map": 224658177,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18857&Qo<18859",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6935,
+      "map": 224658185,
+      "cell": 381,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit. Stationary floating book placed on a native lectern prop; blocked prop cell intentional, with adjacent accessible cells. Actor-to-lectern identity inferred except Bobby bottom-left."
+    },
+    {
+      "npc": 6935,
+      "map": 224919560,
+      "cell": 397,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6936,
+      "map": 224658185,
+      "cell": 300,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit. Stationary floating book placed on a native lectern prop; blocked prop cell intentional, with adjacent accessible cells. Actor-to-lectern identity inferred except Bobby bottom-left."
+    },
+    {
+      "npc": 6936,
+      "map": 224921608,
+      "cell": 397,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6937,
+      "map": 224658185,
+      "cell": 324,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit. Stationary floating book placed on a native lectern prop; blocked prop cell intentional, with adjacent accessible cells. Actor-to-lectern identity inferred except Bobby bottom-left."
+    },
+    {
+      "npc": 6937,
+      "map": 224922632,
+      "cell": 397,
+      "orientation": 3,
+      "criterion": "Qo>18861",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6985,
+      "map": 224919560,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qo>18862",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6986,
+      "map": 224919560,
+      "cell": 355,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18863&Qo<18865",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6987,
+      "map": 224920584,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18863&Qo<18864",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6986,
+      "map": 224920584,
+      "cell": 369,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18863&Qo<18865",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6988,
+      "map": 224919560,
+      "cell": 356,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18864&Qo<18865&Ue!-2475004",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6989,
+      "map": 224658185,
+      "cell": 383,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18864&Qo<18875&Ue=-2475004",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7003,
+      "map": 224921608,
+      "cell": 343,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18866&Qo<18870&Ue!-2475005",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6990,
+      "map": 224921608,
+      "cell": 329,
+      "orientation": 3,
+      "criterion": "Qo>18866",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7000,
+      "map": 224921608,
+      "cell": 356,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18868&Qo<18869",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6991,
+      "map": 224921608,
+      "cell": 370,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18866&Qo<18870&Ue!-2475006",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7001,
+      "map": 224658185,
+      "cell": 369,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18869&Qo<18874&Ue=-2475006",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6993,
+      "map": 224922632,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18871&Qo<18873",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6992,
+      "map": 224922632,
+      "cell": 369,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18871&Qo<18873",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7003,
+      "map": 224922632,
+      "cell": 370,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18871&Qo<18873",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7002,
+      "map": 224658185,
+      "cell": 357,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18873&Qo<18874",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 7003,
+      "map": 224658185,
+      "cell": 370,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18873&Qo<18874",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6932,
+      "map": 224658185,
+      "cell": 328,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18860&Qo<18874",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6997,
+      "map": 224921608,
+      "cell": 381,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18868&Qo<18869",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6998,
+      "map": 224921608,
+      "cell": 383,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18868&Qo<18869",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6999,
+      "map": 224921608,
+      "cell": 396,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18868&Qo<18869",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6994,
+      "map": 224922632,
+      "cell": 355,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18871&Qo<18872",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6995,
+      "map": 224922632,
+      "cell": 356,
+      "orientation": 3,
+      "criterion": "Qa=2475&Qo>18871&Qo<18872",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "npc": 6921,
+      "map": 227281156,
+      "cell": 356,
+      "orientation": 1,
+      "criterion": "Qa=2477|Qf=2477",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit. Inferred supplemental walkable cell beside derived Craqueboule342, not an official placement capture."
+    },
+    {
+      "npc": 6884,
+      "map": 224790533,
+      "cell": 240,
+      "orientation": 3,
+      "criterion": "",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit."
+    },
+    {
+      "map": 224790533,
+      "npc": 6954,
+      "cell": 395,
+      "orientation": 1,
+      "criterion": "PL>179&Qf!2482",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224658181,
+      "npc": 6951,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo<18819",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224658181,
+      "npc": 6952,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18819&Qo<18818&PO!27751",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224790533,
+      "npc": 6952,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18818",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224789506,
+      "npc": 6950,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo<18820",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224790533,
+      "npc": 6950,
+      "cell": 318,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18820",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224789506,
+      "npc": 6955,
+      "cell": 343,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18817&Qo<18820",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224788995,
+      "npc": 6953,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18826&Qo<18829&PO!27750",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224790533,
+      "npc": 6953,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2482&Qo>18829",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Cell reconstructed on a native walkable cell; not an official NPC capture."
+    },
+    {
+      "map": 224790533,
+      "npc": 6954,
+      "cell": 315,
+      "remove": true
+    },
+    {
+      "npc": 6843,
+      "map": 226494977,
+      "cell": 358,
+      "orientation": 3,
+      "criterion": "Qa=2478",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Cell358 is natively walkable; position is reconstructed."
+    },
+    {
+      "npc": 6909,
+      "map": 225969667,
+      "cell": 384,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18782&Qo<18789&Ue!-2478010",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Upper librarian returns after the briefing; actor placement reconstructed."
+    },
+    {
+      "npc": 6909,
+      "map": 225970691,
+      "cell": 315,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18783&Qo<18784&Ue!-2478002",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Cell315 is natively walkable; actor placement reconstructed. Disappears after the native departure line."
+    },
+    {
+      "npc": 6938,
+      "map": 224658185,
+      "cell": 341,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18788&Qo<18790&Ue=-2478010",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Floating book on the confirmed central native lectern; prop-cell placement is intentional."
+    },
+    {
+      "npc": 6941,
+      "map": 224923656,
+      "cell": 220,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Reconstructed native-walkable cell; native dragon look unchanged. Keep a safe exit if the scene completed just before a disconnect."
+    },
+    {
+      "npc": 6939,
+      "map": 224923656,
+      "cell": 203,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Reconstructed native-walkable cell; disappears after the ash scene."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 185,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 186,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 187,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 188,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 199,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 200,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 201,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 6940,
+      "map": 224923656,
+      "cell": 202,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18789&Qo<18790&Ue!-2478024",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit. Decorative ranks use the native knight template; count/cells reconstructed, not captured placements."
+    },
+    {
+      "npc": 4443,
+      "map": 227278848,
+      "cell": 315,
+      "orientation": 3,
+      "criterion": "Qa=2478&Qo>18791&Qo<18795&(Qo>13942&(Qa!1991|Qo<14068))&Ue=-2478092",
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. Rathrosk's Ereboria cell is reconstructed on a native RP-walkable cell; not an official placement."
+    },
+    {
+      "npc": 6843,
+      "map": 226494979,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qf=2478&Qa!2479&Qf!2479",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6901,
+      "map": 223346946,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18877&Qo<18878",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6901,
+      "map": 223347463,
+      "cell": 338,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18877&Qo<18878",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6901,
+      "map": 223350028,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18877&Qo<18878",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6901,
+      "map": 224921604,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18878",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6802,
+      "map": 224921604,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18878&Qo<18881",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 7008,
+      "map": 224921604,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18879&Qo<18881",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6842,
+      "map": 224921604,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18880&Qo<18881",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6802,
+      "map": 225968897,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18881&Qo<18882",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6977,
+      "map": 192545798,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18884&Qo<18885",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6978,
+      "map": 192545798,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18884&Qo<18885",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6979,
+      "map": 224920576,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18884&Qo<18885",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 4325,
+      "map": 190582276,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18887&Qo<18888",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6980,
+      "map": 224921602,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18888&Qo<18892",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 4325,
+      "map": 224921602,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18891&Qo<18892",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 2014,
+      "map": 224921602,
+      "cell": 318,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18891&Qo<18892",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6984,
+      "map": 224921602,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18891&Qo<18892",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 7009,
+      "map": 224922626,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18892&Qo<18894",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6975,
+      "map": 212731910,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18895&Qo<18909",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6975,
+      "map": 224919558,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18896&Qo<18909",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6841,
+      "map": 224920580,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18896&Qo<18898",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6976,
+      "map": 224920580,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18897&Qo<18898",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6844,
+      "map": 224921606,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18898&Qo<18899",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6841,
+      "map": 224921606,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2479&Qo>18898&Qo<18900",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture."
+    },
+    {
+      "npc": 6926,
+      "map": 226494979,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "(Qa=2479&Qo>18882)|Qf=2479",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture. Retained after2479: native next step3137 explicitly gathers the final two Forgelances around the same table; no departure is described for these four in2479. Future2480 scene lifecycle must refine this override when restored."
+    },
+    {
+      "npc": 6923,
+      "map": 226494979,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "(Qa=2479&Qo>18894)|Qf=2479",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture. Retained after2479: native next step3137 explicitly gathers the final two Forgelances around the same table; no departure is described for these four in2479. Future2480 scene lifecycle must refine this override when restored."
+    },
+    {
+      "npc": 6924,
+      "map": 226494979,
+      "cell": 318,
+      "orientation": 1,
+      "criterion": "(Qa=2479&Qo>18908)|Qf=2479",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture. Retained after2479: native next step3137 explicitly gathers the final two Forgelances around the same table; no departure is described for these four in2479. Future2480 scene lifecycle must refine this override when restored."
+    },
+    {
+      "npc": 6925,
+      "map": 226494979,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "(Qa=2479&Qo>18908)|Qf=2479",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Placement inferred on verified native walkable cell, not an official capture. Retained after2479: native next step3137 explicitly gathers the final two Forgelances around the same table; no departure is described for these four in2479. Future2480 scene lifecycle must refine this override when restored."
+    },
+    {
+      "map": 226494979,
+      "npc": 6922,
+      "cell": 384,
+      "orientation": 1,
+      "why": "Quest2479 authored phase override of derived Nascherite6922 at its preserved cell384. Before acceptance only native intro template6843 is present; after acceptance6922 takes over. Native giver templates and future2479/2480 states retained. Prepared2478 scene on226494977 is untouched.",
+      "criterion": "Qa=2479|Qf=2479|Qa=2480|Qf=2480"
+    },
+    {
+      "npc": 6982,
+      "map": 209192196,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo<18832",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "map": 224923652,
+      "npc": 6982,
+      "cell": 399,
+      "orientation": 1,
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. derived_objective_or_giver_placeholder",
+      "criterion": "Qa=2480&Qo>18832&Qo<18910"
+    },
+    {
+      "npc": 7010,
+      "map": 224923652,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18840&Qo<18910",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 6983,
+      "map": 224923652,
+      "cell": 398,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18910&Qo<18841",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 2933,
+      "map": 184685313,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18843&Qo<18846",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 6927,
+      "map": 226494979,
+      "cell": 325,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18846&Qo<18853",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 6928,
+      "map": 226494979,
+      "cell": 326,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18846&Qo<18853",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 7004,
+      "map": 226494979,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18848&Qo<18852",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 7005,
+      "map": 224923650,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18849&Qo<18850",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 7006,
+      "map": 224923650,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18849&Qo<18850",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 7005,
+      "map": 224922624,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18850&Qo<18851",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 7006,
+      "map": 224922624,
+      "cell": 317,
+      "orientation": 1,
+      "criterion": "Qa=2480&Qo>18850&Qo<18852",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. authored reconstructed placement on native walkable cell; no official capture"
+    },
+    {
+      "npc": 6947,
+      "map": 223217171,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qf=2480&(Qa=2477|Qf=2477)&Qf!2481&Qo<18800",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6843,
+      "map": 223217171,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18799&Qo<18804&(PO=27737|Qo>18800)",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6948,
+      "map": 223217171,
+      "cell": 316,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18800&Qo<18804",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 5824,
+      "map": 223217171,
+      "cell": 357,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18803&Qo<18804",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 5824,
+      "map": 227281156,
+      "cell": 344,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18806&Qo<18809",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6843,
+      "map": 227280898,
+      "cell": 313,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18809&Qo<18815",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6947,
+      "map": 227280898,
+      "cell": 327,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18809&Qo<18813",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6948,
+      "map": 227280898,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18809&Qo<18813",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 6949,
+      "map": 227280898,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18809&Qo<18813",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "npc": 5824,
+      "map": 227280898,
+      "cell": 341,
+      "orientation": 1,
+      "criterion": "Qa=2481&Qo>18812&Qo<18814",
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    }
   ]
 }
