@@ -105,6 +105,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".remove"] = "usage.remove",
                 [".gate"] = "usage.gate",
                 [".gift"] = "usage.gift",
+                [".skin"] = "usage.skin",
             };
 
         /// <summary>
@@ -169,6 +170,7 @@ namespace Jondo.Unity.Server.Handlers
                 [".spawn"] = Roles.GameMaster,
                 [".remove"] = Roles.GameMaster,
                 [".gate"] = Roles.GameMaster,
+                [".skin"] = Roles.GameMaster,
                 // The server itself: an administrator's. Written out although it is the default.
                 // A gift creates any item on an account, like .item: an administrator's.
                 [".gift"] = Roles.Administrador,
@@ -405,6 +407,7 @@ namespace Jondo.Unity.Server.Handlers
                 case ".forjadios":
                 case ".forgegod":
                 case ".forgedieu": await ForgeGodAsync(stream, rest, channel, accountId); break;
+                case ".skin": await SkinAsync(stream, rest, channel, accountId); break;
                 case ".sueno":
                 case ".sueño":
                 case ".dream":
@@ -945,6 +948,46 @@ namespace Jondo.Unity.Server.Handlers
                               channel, accountId);
 
             Console.WriteLine($"[Commands] Size of character {GameState.CharacterId}: {size} %.");
+        }
+
+        // ─── .skin ─────────────────────────────────────────────────────────────
+
+        /// <summary>
+        /// Puts one skin on the character's look, on top of what he wears, to try an equipment skin
+        /// live; ".skin off" takes it away. Kept in memory only: nothing is saved, a restart clears it.
+        /// </summary>
+        private static async Task SkinAsync(NetworkStream stream, string rest, int channel, long accountId)
+        {
+            string arg = rest.Trim();
+            long id = GameState.CharacterId;
+            string said;
+
+            if (arg.Equals("off", StringComparison.OrdinalIgnoreCase))
+            {
+                CharacterLookBuilder.TrialSkins.TryRemove(id, out _);
+                said = "Trial skin removed.";
+            }
+            else if (int.TryParse(arg, NumberStyles.Integer, CultureInfo.InvariantCulture, out int skin) && skin > 0)
+            {
+                CharacterLookBuilder.TrialSkins[id] = skin;
+                int type = EquipmentSkins.TypeOfSkin(skin);
+                said = $"Trying skin {skin}" + (type != 0 ? $" (already used by an item of type {type})." : ".");
+            }
+            else
+            {
+                await NotifyAsync(stream, Usage(".skin"), channel, accountId);
+                return;
+            }
+
+            var character = DatabaseManager.GetCharacterById(id);
+            if (character == null) return;
+
+            await MapPresenceService.Live.RefreshAsync(SessionContext.Current, character, includeMap: false);
+            await NetworkMessage.WriteFrameAsync(stream,
+                ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+
+            await NotifyAsync(stream, said, channel, accountId);
+            Console.WriteLine($"[Commands] Character {id}: {said}");
         }
 
         // ─── .item / .itemset ──────────────────────────────────────────────────
