@@ -176,7 +176,8 @@ public class HavenBagHarvestTests
                 await StartHarvest(pipe, resource);
                 var harvest = pipe.Session.State.Harvest;
                 await EnterBag(pipe);
-                await pipe.NextEvent<TextInformationEvent>();
+                // This unchanged denial still uses the legacy information writer in both profiles.
+                Assert.Equal(ConnectionProtocol.BuildInfoMessage(1, 468), await pipe.Next(Op.Lqn));
                 Assert.Equal(Map, pipe.Session.MapId);
                 Assert.Same(harvest, pipe.Session.State.Harvest);
                 Assert.Equal(ResourceState.Busy, Resources.StateOf(Map, Element));
