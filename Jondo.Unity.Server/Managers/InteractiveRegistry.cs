@@ -747,9 +747,11 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var trigger in InteractiveTriggers.TriggersOn(mapId))
                 {
                     var element = Interactives.ByElementId(mapId, trigger.Element);
-                    if (element.Id == 0)
+                    if (element.Id == 0 || HasActionsAt(mapId, element.Id) ||
+                        InteractiveMessages.Of(mapId, element.Id) != null ||
+                        Readables.Of(mapId, element.Id) != null || PlateGates.IsLever(mapId, element.Id))
                     {
-                        Console.WriteLine($"[InteractiveTriggers] Lever {trigger.Element} not found on map {mapId}.");
+                        Console.WriteLine($"[InteractiveTriggers] Lever {mapId}:{trigger.Element} is missing or already in use.");
                         continue;
                     }
                     Register(mapId, element, Jondo.Unity.World.Quests.QuestBinding.DefaultType,
