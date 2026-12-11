@@ -17,6 +17,7 @@ namespace Jondo.Unity.Studio.Pages
     public sealed class DialogueDraft
     {
         public int NpcId;
+        public long MapId;
         public long Opening;
 
         /// <summary>message → the replies hanging under it, and where each leads.</summary>
@@ -24,6 +25,23 @@ namespace Jondo.Unity.Studio.Pages
 
         /// <summary>The tree as it was read, or null for a new one.</summary>
         private NpcDialogue? _source;
+
+        public bool HasSource => _source != null;
+
+        private readonly List<DialogueOpening> _openings = new List<DialogueOpening>();
+
+        public IReadOnlyList<DialogueOpening> Openings => _openings;
+
+        public void AddOpening(DialogueOpening opening) => _openings.Add(opening);
+
+        public void RemoveOpening(int index) => _openings.RemoveAt(index);
+
+        public void SetOpening(int index, DialogueOpening opening) => _openings[index] = opening;
+
+        public void SetOpeningCriterion(int index, string criterion)
+        {
+            _openings[index] = _openings[index].WithCriterion(criterion);
+        }
 
         /// <summary>The lines as they were read, for their own flags.</summary>
         private readonly Dictionary<long, DialogueLine> _sourceLines = new Dictionary<long, DialogueLine>();
@@ -33,12 +51,19 @@ namespace Jondo.Unity.Studio.Pages
         public List<DraftChoice> Under(long message)
             => Lines.TryGetValue(message, out var choices) ? choices : new List<DraftChoice>();
 
-        public bool Empty => Lines.Count == 0;
+        public bool Empty => Lines.Count == 0 && Opening == 0 && _openings.Count == 0;
 
         /// <summary>A draft of a tree read from the file.</summary>
         public static DialogueDraft From(NpcDialogue dialogue)
         {
-            var draft = new DialogueDraft { NpcId = dialogue.NpcId, Opening = dialogue.Opening, _source = dialogue };
+            var draft = new DialogueDraft
+            {
+                NpcId = dialogue.NpcId,
+                MapId = dialogue.MapId,
+                Opening = dialogue.Opening,
+                _source = dialogue,
+            };
+            draft._openings.AddRange(dialogue.Openings);
             foreach (var line in dialogue.Lines)
             {
                 var choices = new List<DraftChoice>();
@@ -79,10 +104,14 @@ namespace Jondo.Unity.Studio.Pages
 
             // A tree read from the file with no opening greets only through its criteria and keeps none.
             long opening = Opening != 0 || _source != null ? Opening : (lines.Count > 0 ? lines[0].Message : 0);
-            return _source != null
+            return (_source != null
                 ? _source.WithLines(opening, lines)
-                : new NpcDialogue { NpcId = NpcId, MapId = NpcDialogueKey.AnyMap, Opening = opening, Lines = lines };
+                : new NpcDialogue { NpcId = NpcId, MapId = MapId, Opening = opening, Lines = lines })
+                .WithOpenings(_openings.ToArray());
         }
+
+        public DialogueDraft CopyToMap(long mapId)
+            => From(Freeze().WithMap(mapId));
     }
 
     /// <summary>One reply of a <see cref="DialogueDraft"/>: the reply, where it leads, and the rest it carries.</summary>

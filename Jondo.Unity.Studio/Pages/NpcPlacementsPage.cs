@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.IO;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
@@ -60,6 +62,12 @@ namespace Jondo.Unity.Studio.Pages
 
         /// <summary>What the world should look like when this is saved.</summary>
         private readonly Dictionary<NpcSpawnKey, NpcSpawn> _wanted = new Dictionary<NpcSpawnKey, NpcSpawn>();
+        private readonly Dictionary<NpcSpawnKey, NpcSpawn> _saved = new Dictionary<NpcSpawnKey, NpcSpawn>();
+        private readonly Dictionary<NpcSpawnKey, NpcSpawnKey> _moves = new Dictionary<NpcSpawnKey, NpcSpawnKey>();
+        private readonly HashSet<long> _officialMaps = new HashSet<long>();
+        private ContentFileSnapshot? _snapshot;
+        private readonly List<ContentFileSnapshot> _contentSnapshots = new List<ContentFileSnapshot>();
+        private string? _loadError;
 
         private readonly MonsterIcons _icons = new MonsterIcons();
 
@@ -79,10 +87,13 @@ namespace Jondo.Unity.Studio.Pages
 
         private bool _loaded;
         private bool _dirty;
+        private int _textRevision;
 
         public NpcPlacementsPage(WorldData world) => _world = world;
 
         public string TitleKey => "nav.placements";
+
+        public event Action<int, long>? OpenDialogues;
 
         public override string ToString() => Words.T(TitleKey);
 
@@ -91,7 +102,7 @@ namespace Jondo.Unity.Studio.Pages
 
         public Control Build()
         {
-            if (!_loaded) Load();
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
 
             var list = new ListBox
             {
@@ -103,6 +114,9 @@ namespace Jondo.Unity.Studio.Pages
             var search = new TextBox { Watermark = Words.T("common.search"), Width = 210, FontSize = 12.5 };
             var status = new TextBlock { Foreground = Skin.TextSoftBrush, VerticalAlignment = VerticalAlignment.Center };
             var save = new Button { Content = Words.T("common.save"), IsEnabled = _dirty };
+            var undo = new Button { Content = Words.T("npc.undoSave"), IsEnabled = _dirty };
+            var criterion = new Button { Content = Words.T("npc.editCriterion"), IsEnabled = false };
+            var dialogue = new Button { Content = Words.T("npc.openDialogues"), IsEnabled = false };
 
             var mapField = new MapField(_maps!, 330);
             var facing = new ComboBox
@@ -146,7 +160,8 @@ namespace Jondo.Unity.Studio.Pages
 
             void Hint()
             {
-                if (drawn == 0) hint.Text = Words.T("npc.hintNoMap");
+                if (_loadError != null) hint.Text = Words.T("npc.contentUnavailable", _loadError);
+                else if (drawn == 0) hint.Text = Words.T("npc.hintNoMap");
                 else if (chosen != null) hint.Text = Words.T("npc.hintMove", chosen.Name.Length > 0 ? chosen.Name : chosen.Npc.ToString());
                 else if (toPlace != null) hint.Text = Words.T("npc.hintPlace", toPlace.Name.Length > 0 ? toPlace.Name : toPlace.Id.ToString());
                 else hint.Text = Words.T("npc.hintPick");
@@ -170,6 +185,9 @@ namespace Jondo.Unity.Studio.Pages
                 text.AppendLine($"{Words.T("common.map")}    {row.Map}");
                 text.AppendLine($"{Words.T("common.cell")}    {row.Cell}   {Words.T("common.facing")} {row.Facing}");
                 text.AppendLine($"{Words.T("common.name")}    {row.From}");
+                if (_wanted.TryGetValue(row.Key, out var placement))
+                    text.AppendLine($"{Words.T("npc.criterion")}    {(!string.IsNullOrEmpty(placement.Criterion) ? placement.Criterion : Words.T("npc.always"))}");
+                if (_officialMaps.Contains(row.Map)) text.AppendLine(Words.T("npc.officialReadOnly"));
 
                 if (detail != null)
                 {
@@ -214,7 +232,12 @@ namespace Jondo.Unity.Studio.Pages
             {
                 grid.Show(drawn != 0 && _world.Maps.TryGetValue(drawn, out var cells) ? cells : null);
 
-                var marks = new Dictionary<int, CellMark>();
+                var marks = new Dictionary<int, List<CellMark>>();
+                void Mark(int cell, CellMark mark)
+                {
+                    if (!marks.TryGetValue(cell, out var onCell)) marks[cell] = onCell = new List<CellMark>();
+                    onCell.Add(mark);
+                }
 
                 // The monster groups too, and not as a courtesy: putting an NPC on a cell a group
                 // already stands on is a mistake that only shows up in the game.
@@ -222,12 +245,12 @@ namespace Jondo.Unity.Studio.Pages
                 {
                     foreach (var group in _monsters.GroupsOn(drawn))
                     {
-                        marks[group.Cell] = new CellMark
+                        Mark(group.Cell, new CellMark
                         {
                             Colour = new SolidColorBrush(Color.FromArgb(0xAA, 0xE0, 0x70, 0x5F)),
                             Label = "×" + group.Members.Count,
                             Icon = group.Members.Count > 0 ? _icons.Of(Gfx(group.Members[0].Monster)) : null,
-                        };
+                        });
                     }
                 }
 
@@ -236,7 +259,7 @@ namespace Jondo.Unity.Studio.Pages
                     if (pair.Key.MapId != drawn) continue;
 
                     bool generated = _generated.ContainsKey(pair.Key);
-                    marks[pair.Key.Cell] = new CellMark
+                    Mark(pair.Key.Cell, new CellMark
                     {
                         // Three colours, because there are three things worth telling apart: a
                         // person put it here, a capture saw it here, or the quest catalogue says
@@ -246,10 +269,10 @@ namespace Jondo.Unity.Studio.Pages
                                : Skin.MeasuredBrush,
                         Label = Short(Name(pair.Key.NpcId)),
                         Icon = _sprites.Of(LookOf(pair.Key.NpcId)),
-                    };
+                    });
                 }
 
-                grid.Mark(marks);
+                grid.MarkMultiple(marks);
                 grid.Select(chosen != null && chosen.Map == drawn ? chosen.Cell : -1);
 
                 // What would land where the pointer is. Placing something you cannot see until
@@ -285,17 +308,21 @@ namespace Jondo.Unity.Studio.Pages
                     ? Words.T("npc.placements", all.Count.ToString("N0"))
                     : Words.T("npc.someOf", shown.Count.ToString("N0"), all.Count.ToString("N0")));
 
-                var (rows, removed) = NpcSpawnContent.Delta(_generated, _wanted);
+                var (rows, removed) = NpcSpawnContent.Delta(
+                    _generated.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value),
+                    _wanted.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value));
                 if (rows.Count > 0 || removed.Count > 0)
                 {
                     text.Append("   ·   ").Append(Words.T("npc.delta", rows.Count, removed.Count));
                 }
 
                 if (_dirty) text.Append("   ·   ").Append(Words.T("common.unsaved"));
+                if (_loadError != null) text.Append("   ·   ").Append(Words.T("npc.contentUnavailable", _loadError));
                 status.Text = text.ToString();
-                save.IsEnabled = _dirty;
-                resetAll.IsEnabled = rows.Count > 0 || removed.Count > 0;
-                if (chosen != null) reset.IsEnabled = Moved(chosen.Npc).HasValue;
+                save.IsEnabled = _dirty && _loadError == null;
+                undo.IsEnabled = _dirty;
+                resetAll.IsEnabled = _loadError == null && (rows.Count > 0 || removed.Count > 0);
+                if (chosen != null) reset.IsEnabled = _loadError == null && !_officialMaps.Contains(chosen.Map) && Moved(chosen.Npc).HasValue;
             }
 
             void Touch()
@@ -328,10 +355,13 @@ namespace Jondo.Unity.Studio.Pages
                 Describe(chosen);
                 drop.IsEnabled = chosen != null;
                 deselect.IsEnabled = chosen != null;
+                dialogue.IsEnabled = chosen != null;
+                criterion.IsEnabled = _loadError == null && chosen != null && !_officialMaps.Contains(chosen.Map);
+                drop.IsEnabled = criterion.IsEnabled;
 
                 // Only offer to put it back when there is something to put it back to, and when it
                 // is not already there. A button that does nothing is worse than no button.
-                reset.IsEnabled = chosen != null && Moved(chosen.Npc).HasValue;
+                reset.IsEnabled = _loadError == null && chosen != null && !_officialMaps.Contains(chosen.Map) && Moved(chosen.Npc).HasValue;
 
                 if (chosen != null)
                 {
@@ -345,7 +375,12 @@ namespace Jondo.Unity.Studio.Pages
 
             grid.Clicked += cell =>
             {
-                if (drawn == 0) return;
+                if (drawn == 0 || _loadError != null) return;
+                if (_officialMaps.Contains(drawn) || (chosen != null && _officialMaps.Contains(chosen.Map)))
+                {
+                    status.Text = Words.T("npc.officialReadOnly");
+                    return;
+                }
 
                 int orientation = Math.Max(facing.SelectedIndex, 0);
 
@@ -353,8 +388,21 @@ namespace Jondo.Unity.Studio.Pages
                 {
                     // Moving is a remove plus an add, because the cell is part of what identifies a
                     // placement: the same NPC can stand several times on one map, and 18 of them do.
+                    var old = _wanted[chosen.Key];
+                    var destination = new NpcSpawnKey(drawn, chosen.Npc, cell);
+                    if (!destination.Equals(chosen.Key) && _wanted.ContainsKey(destination))
+                    {
+                        status.Text = Words.T("npc.occupied");
+                        return;
+                    }
                     _wanted.Remove(chosen.Key);
-                    Put(chosen.Npc, drawn, cell, orientation);
+                    _wanted[destination] = new NpcSpawn { MapId = drawn, NpcId = old.NpcId, Cell = cell,
+                        Orientation = orientation, Criterion = old.Criterion };
+                    var source = _moves.FirstOrDefault(p => p.Value.Equals(chosen.Key));
+                    if (!source.Equals(default(KeyValuePair<NpcSpawnKey, NpcSpawnKey>)))
+                        _moves.Remove(source.Key);
+                    else source = new KeyValuePair<NpcSpawnKey, NpcSpawnKey>(chosen.Key, destination);
+                    if (!source.Key.Equals(destination)) _moves[source.Key] = destination;
                     chosen = null;
                     list.SelectedItem = null;
                     drop.IsEnabled = false;
@@ -366,28 +414,33 @@ namespace Jondo.Unity.Studio.Pages
 
                 if (toPlace == null) return;
 
-                Put(toPlace.Id, drawn, cell, orientation);
+                if (!TryPut(_wanted, toPlace.Id, drawn, cell, orientation))
+                {
+                    status.Text = Words.T("npc.occupied");
+                    return;
+                }
                 Touch();
             };
 
             reset.Click += (_, _) =>
             {
-                if (chosen == null) return;
+                if (chosen == null || _loadError != null) return;
 
                 var was = Moved(chosen.Npc);
                 if (was == null) return;
 
                 // Put back means exactly that: whatever this NPC's authored rows say, drop them and
                 // let the measured placements stand again.
-                foreach (var key in _wanted.Keys.Where(k => k.NpcId == chosen.Npc).ToList())
+                foreach (var key in _wanted.Keys.Where(k => k.NpcId == chosen.Npc && !_officialMaps.Contains(k.MapId)).ToList())
                 {
                     if (!_generated.ContainsKey(key)) _wanted.Remove(key);
                 }
 
-                foreach (var pair in _generated.Where(p => p.Key.NpcId == chosen.Npc))
+                foreach (var pair in _generated.Where(p => p.Key.NpcId == chosen.Npc && !_officialMaps.Contains(p.Key.MapId)))
                 {
                     _wanted[pair.Key] = pair.Value;
                 }
+                foreach (var key in _moves.Keys.Where(k => k.NpcId == chosen.Npc).ToList()) _moves.Remove(key);
 
                 chosen = null;
                 list.SelectedItem = null;
@@ -400,8 +453,12 @@ namespace Jondo.Unity.Studio.Pages
 
             resetAll.Click += (_, _) =>
             {
-                _wanted.Clear();
-                foreach (var pair in _generated) _wanted[pair.Key] = pair.Value;
+                if (_loadError != null) return;
+                foreach (var key in _wanted.Keys.Where(k => !_officialMaps.Contains(k.MapId)).ToList())
+                    _wanted.Remove(key);
+                foreach (var pair in _generated.Where(p => !_officialMaps.Contains(p.Key.MapId)))
+                    _wanted[pair.Key] = pair.Value;
+                _moves.Clear();
 
                 chosen = null;
                 list.SelectedItem = null;
@@ -414,7 +471,7 @@ namespace Jondo.Unity.Studio.Pages
 
             drop.Click += (_, _) =>
             {
-                if (chosen == null) return;
+                if (chosen == null || _loadError != null) return;
 
                 _wanted.Remove(chosen.Key);
                 chosen = null;
@@ -440,25 +497,87 @@ namespace Jondo.Unity.Studio.Pages
 
             search.TextChanged += (_, _) => Show();
 
+            dialogue.Click += (_, _) =>
+            {
+                if (chosen != null) OpenDialogues?.Invoke(chosen.Npc, chosen.Map);
+            };
+
+            criterion.Click += async (_, _) =>
+            {
+                if (_loadError != null || chosen == null || !_wanted.TryGetValue(chosen.Key, out var before)) return;
+                var key = chosen.Key;
+                string? result = await CriterionEditor.Open(criterion, before.Criterion);
+                if (result == null || result == (before.Criterion ?? "")) return;
+                _wanted[key] = new NpcSpawn { MapId = before.MapId, NpcId = before.NpcId,
+                    Cell = before.Cell, Orientation = before.Orientation, Criterion = result };
+                Describe(chosen);
+                Touch();
+            };
+
+            undo.Click += (_, _) =>
+            {
+                _wanted.Clear();
+                foreach (var pair in _saved) _wanted[pair.Key] = pair.Value;
+                _moves.Clear();
+                _dirty = false;
+                chosen = null;
+                list.SelectedItem = null;
+                Describe(null);
+                criterion.IsEnabled = false;
+                drop.IsEnabled = false;
+                reset.IsEnabled = false;
+                deselect.IsEnabled = false;
+                Show();
+                Redraw();
+                Hint();
+            };
+
             save.Click += (_, _) =>
             {
+                void Failed(Exception ex) => status.Text = Words.T("common.couldNotSave", ex.Message);
                 try
                 {
-                    var (rows, removed) = NpcSpawnContent.Delta(_generated, _wanted);
-                    NpcSpawnContent.Save(Paths.ContentFile(NpcSpawnContent.AuthoredFile), rows, removed);
+                    if (_loadError != null) throw new InvalidOperationException(_loadError);
+                    foreach (var snapshot in _contentSnapshots) snapshot.EnsureUnchanged();
+                    var changes = new Dictionary<NpcSpawnKey, NpcSpawn?>();
+                    var tombstones = new HashSet<NpcSpawnKey>();
+                    foreach (var key in _saved.Keys.Union(_wanted.Keys))
+                    {
+                        bool had = _saved.TryGetValue(key, out var before);
+                        bool has = _wanted.TryGetValue(key, out var after);
+                        if (had == has && (!had || Same(before, after))) continue;
+                        if (has && (!_generated.TryGetValue(key, out var below) || !Same(below, after)))
+                            changes[key] = after;
+                        else
+                        {
+                            changes[key] = null;
+                            if (!has && _generated.ContainsKey(key)) tombstones.Add(key);
+                        }
+                    }
+                    NpcSpawnContent.SaveChanges(Paths.ContentFile(NpcSpawnContent.AuthoredFile), changes,
+                        tombstones, _moves, () =>
+                        {
+                            foreach (var snapshot in _contentSnapshots) snapshot.EnsureUnchanged();
+                        });
+                    _snapshot!.Refresh();
                     _world.ReloadNpcPlacements();
+                    _saved.Clear();
+                    foreach (var pair in _wanted) _saved[pair.Key] = pair.Value;
+                    _moves.Clear();
                     _dirty = false;
                     Show();
                     status.Text += "   ·   " + Words.T("common.saved");
                 }
-                catch (Exception ex)
-                {
-                    status.Text = Words.T("common.couldNotSave", ex.Message);
-                }
+                catch (IOException ex) { Failed(ex); }
+                catch (InvalidDataException ex) { Failed(ex); }
+                catch (UnauthorizedAccessException ex) { Failed(ex); }
+                catch (JsonException ex) { Failed(ex); }
+                catch (InvalidOperationException ex) { Failed(ex); }
+                catch (ArgumentException ex) { Failed(ex); }
             };
 
             var top = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-            foreach (var control in new Control[] { save, search, picker, facing, drop, reset,
+            foreach (var control in new Control[] { save, undo, search, picker, facing, criterion, dialogue, drop, reset,
                                                     resetAll, deselect, view, status })
             {
                 control.Margin = new Thickness(0, 0, 12, 6);
@@ -525,6 +644,10 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _npcNames?.Dispose();
+            _details?.Dispose();
+            _monsters?.Dispose();
+            _maps?.Dispose();
             _npcNames = new NpcCatalogue(_world.Text, _world.Complaints.Add);
             _details = new NpcDetails(_world.Text, _world.Complaints.Add);
             _monsters = new MonsterCatalogue(_world.Text, _world.Complaints.Add);
@@ -543,20 +666,100 @@ namespace Jondo.Unity.Studio.Pages
             // The two regenerable layers without the authored one on top, which is what the delta
             // is worked out against. Read separately from the merged store on purpose: the merged
             // one cannot say which rows came from where once an authored row has replaced one.
-            var generated = NpcSpawnContent.Load(Paths.WorldNpcsJson, null, null,
-                                                 Paths.WorldNpcsDerivedJson);
-            foreach (var pair in generated.Rows)
+            if (!_loaded)
             {
-                _generated[pair.Key] = pair.Value.Value;
-                if (pair.Value.From.Layer == ContentLayer.Base) _guessed.Add(pair.Key);
+                string authoredPath = Paths.ContentFile(NpcSpawnContent.AuthoredFile);
+                string officialPath = Paths.ContentFile(NpcSpawnContent.OfficialFile);
+                void Failed(Exception ex)
+                {
+                    _loadError = ex.Message;
+                    _generated.Clear();
+                    _guessed.Clear();
+                    _wanted.Clear();
+                    _saved.Clear();
+                    _officialMaps.Clear();
+                }
+                try
+                {
+                    foreach (string path in new[] { authoredPath, officialPath, Paths.WorldNpcsJson, Paths.WorldNpcsDerivedJson })
+                    {
+                        if (!File.Exists(path)) throw new FileNotFoundException($"Required placement content is missing or inaccessible: {path}", path);
+                        _contentSnapshots.Add(new ContentFileSnapshot(path));
+                    }
+                    _snapshot = _contentSnapshots[0];
+                    ValidateRows(authoredPath, "spawns", "map", "cell");
+                    ValidateRows(Paths.WorldNpcsJson, "npcs", "mapa", "casilla");
+                    ValidateRows(Paths.WorldNpcsDerivedJson, "spawns", "map", "cell");
+                    _officialMaps.UnionWith(ValidateOfficialRows(officialPath));
+                    void Report(string message) => throw new InvalidDataException(message);
+                    var generated = NpcSpawnContent.Load(Paths.WorldNpcsJson, null, Report,
+                                                         Paths.WorldNpcsDerivedJson);
+                    foreach (var pair in generated.Rows)
+                    {
+                        _generated[pair.Key] = pair.Value.Value;
+                        if (pair.Value.From.Layer == ContentLayer.Base) _guessed.Add(pair.Key);
+                    }
+
+                    var merged = NpcSpawnContent.Load(Paths.WorldNpcsJson, authoredPath, Report,
+                        Paths.WorldNpcsDerivedJson, officialPath);
+                    foreach (var pair in merged.Rows) _wanted[pair.Key] = _saved[pair.Key] = pair.Value.Value;
+                    foreach (var snapshot in _contentSnapshots) snapshot.EnsureUnchanged();
+                }
+                catch (IOException ex) { Failed(ex); }
+                catch (InvalidDataException ex) { Failed(ex); }
+                catch (UnauthorizedAccessException ex) { Failed(ex); }
+                catch (JsonException ex) { Failed(ex); }
+                catch (InvalidOperationException ex) { Failed(ex); }
+                catch (KeyNotFoundException ex) { Failed(ex); }
+                catch (FormatException ex) { Failed(ex); }
+                catch (ArgumentException ex) { Failed(ex); }
             }
 
-            foreach (var pair in _world.NpcPlacements.Rows) _wanted[pair.Key] = pair.Value.Value;
-
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 
+        internal static void ValidateRows(string path, string property, string map, string cell)
+        {
+            using var doc = JsonDocument.Parse(File.ReadAllText(path));
+            ValidateRows(doc.RootElement.GetProperty(property), map, cell, true);
+        }
+
+        internal static HashSet<long> ValidateOfficialRows(string path)
+        {
+            var maps = new HashSet<long>();
+            using var official = JsonDocument.Parse(File.ReadAllText(path));
+            foreach (var map in official.RootElement.GetProperty("maps").EnumerateArray())
+            {
+                long id = map.GetProperty("map").GetInt64();
+                if (id == 0) throw new InvalidDataException("An official map has no ID.");
+                maps.Add(id);
+                ValidateRows(map.GetProperty("spawns"), "map", "cell", false);
+            }
+            return maps;
+        }
+
+        private static void ValidateRows(JsonElement rows, string map, string cell, bool requireMap)
+        {
+            foreach (var row in rows.EnumerateArray())
+            {
+                if ((requireMap && (!row.TryGetProperty(map, out var mapValue) ||
+                    !mapValue.TryGetInt64(out long mapId) || mapId == 0)) ||
+                    !row.TryGetProperty("npc", out var npc) || !npc.TryGetInt32(out int npcId) || npcId == 0 ||
+                    !row.TryGetProperty(cell, out var cellValue) || !cellValue.TryGetInt32(out _) ||
+                    (row.TryGetProperty("criterion", out var criterion) && criterion.ValueKind != JsonValueKind.String) ||
+                    (row.TryGetProperty("orientation", out var orientation) && !orientation.TryGetInt32(out _)) ||
+                    (row.TryGetProperty("remove", out var remove) &&
+                     remove.ValueKind != JsonValueKind.True && remove.ValueKind != JsonValueKind.False))
+                    throw new InvalidDataException("Invalid placement row.");
+            }
+        }
+
         private int Gfx(int monsterId) => _gfx.TryGetValue(monsterId, out int id) ? id : 0;
+
+        private static bool Same(NpcSpawn a, NpcSpawn b)
+            => a.Orientation == b.Orientation &&
+               string.Equals(a.Criterion ?? "", b.Criterion ?? "", StringComparison.Ordinal);
 
         private string LookOf(int npcId) => _looks.TryGetValue(npcId, out string? look) ? look : "";
 
@@ -573,13 +776,14 @@ namespace Jondo.Unity.Studio.Pages
             var wasThere = new List<NpcSpawnKey>();
             foreach (var pair in _generated)
             {
-                if (pair.Key.NpcId == npcId) wasThere.Add(pair.Key);
+                if (pair.Key.NpcId == npcId && !_officialMaps.Contains(pair.Key.MapId)) wasThere.Add(pair.Key);
             }
 
             if (wasThere.Count == 0) return null;
 
-            bool allStillThere = wasThere.TrueForAll(key => _wanted.ContainsKey(key));
-            int nowHasRows = _wanted.Keys.Count(key => key.NpcId == npcId);
+            bool allStillThere = wasThere.TrueForAll(key => _wanted.TryGetValue(key, out var current) &&
+                Same(_generated[key], current));
+            int nowHasRows = _wanted.Keys.Count(key => key.NpcId == npcId && !_officialMaps.Contains(key.MapId));
 
             return allStillThere && nowHasRows == wasThere.Count ? null : wasThere[0];
         }
@@ -590,16 +794,16 @@ namespace Jondo.Unity.Studio.Pages
         private static string Short(string name)
             => name.Length <= 14 ? name : name[..13] + "…";
 
-        private void Put(int npcId, long mapId, int cell, int orientation)
+        internal static bool TryPut(Dictionary<NpcSpawnKey, NpcSpawn> wanted, int npcId, long mapId, int cell, int orientation)
         {
             var key = new NpcSpawnKey(mapId, npcId, cell);
-            _wanted[key] = new NpcSpawn
+            return wanted.TryAdd(key, new NpcSpawn
             {
                 MapId = mapId,
                 NpcId = npcId,
                 Cell = cell,
                 Orientation = orientation,
-            };
+            });
         }
 
         private List<Row> Rows()

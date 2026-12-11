@@ -1,11 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
-using System.Text;
+using System.Text.Json;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
+using Avalonia.Data;
+using Avalonia.Data.Converters;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Jondo.Unity.Launcher;
@@ -15,520 +18,534 @@ using Jondo.Unity.World.Content;
 
 namespace Jondo.Unity.Studio.Pages
 {
-    /// <summary>
-    /// Which reply leads to which line: the only place that decision can be made.
-    /// </summary>
-    /// <remarks>
-    /// The client ships every line an NPC can say and every reply it can be given, and nowhere does
-    /// it say which goes with which — measured across all 6,467 of them. That pairing has always
-    /// lived on Ankama's server, so it cannot be extracted, measured, or asked of dofusdude, which
-    /// reads the same client. It has to be decided by a person, and this is the only screen in the
-    /// project where that is possible.
-    ///
-    /// The first version of this screen showed an empty box until you added something to it, which
-    /// was exactly backwards: what an NPC <em>can</em> say is known, it is right there in the
-    /// template, and hiding it behind a drop-down made the screen look broken. So both lists are
-    /// always full — every line the NPC has and every reply it has — and the editing is about
-    /// which of them are in the tree and what they lead to.
-    ///
-    /// One thing that cannot be done, and it is worth being plain about: <b>a reply's words cannot
-    /// be typed.</b> The client draws them from its own catalogue by id, so an invented text would
-    /// come out blank in the game. What can be done instead is pick a line that exists somewhere
-    /// else in the game — which is what <see cref="NpcCatalogue.EveryReply"/> is for, and in
-    /// practice covers it: "Sí.", "No, gracias." and "Cuéntame más." are all in there already.
-    /// </remarks>
     public sealed class NpcDialoguesPage : IStudioPage
     {
         private readonly WorldData _world;
-        private NpcCatalogue? _catalogue;
-
+        private readonly string _contentPath;
+        private readonly Dictionary<NpcDialogueKey, NpcDialogue> _saved = new Dictionary<NpcDialogueKey, NpcDialogue>();
         private readonly Dictionary<NpcDialogueKey, DialogueDraft> _drafts = new Dictionary<NpcDialogueKey, DialogueDraft>();
-
+        private ContentFileSnapshot? _snapshot;
+        private NpcCatalogue? _catalogue;
+        private string? _loadError;
         private bool _loaded;
         private bool _dirty;
+        private int _textRevision;
+        private NpcDialogueKey? _requestedTarget;
 
-        public NpcDialoguesPage(WorldData world) => _world = world;
-
+        public NpcDialoguesPage(WorldData world) : this(world, Paths.ContentFile(NpcDialogueContent.AuthoredFile)) { }
+        internal NpcDialoguesPage(WorldData world, string contentPath) { _world = world; _contentPath = contentPath; }
         public string TitleKey => "nav.dialogues";
-
         public override string ToString() => Words.T(TitleKey);
+        public void OpenAt(int npcId, long mapId) => _requestedTarget = new NpcDialogueKey(npcId, mapId);
 
-        // ─── What is being edited ─────────────────────────────────────────────────
+        internal sealed record DialogueTarget(NpcSummary Npc, NpcDialogueKey Key)
+        {
+            public override string ToString()
+                => $"{Npc.Id}  {Npc.Name}  ·  {(Key.IsForEveryMap ? Words.T("dlg.anyMap") : $"{Words.T("common.map")} {Key.MapId}")}";
+        }
 
-        /// <summary>One line of the NPC, as the list shows it.</summary>
-        private sealed record LineRow(long Message, string Text, bool InTree, bool Opens);
+        internal sealed record DialogueSuggestion(DialogueText Entry, bool InTree);
 
-        /// <summary>One reply, as the list shows it.</summary>
-        private sealed record ReplyRow(long Reply, string Text, bool InLine, long Next, string NextText);
+        private sealed record MapOption(long MapId)
+        {
+            public override string ToString() => MapId == NpcDialogueKey.AnyMap
+                ? Words.T("dlg.anyMap") : $"{Words.T("common.map")} {MapId}";
+        }
 
         public Control Build()
         {
-            if (!_loaded) Load();
-
+            if (!_loaded || _textRevision != _world.TextRevision) Load();
+            if (_loadError != null)
+                return Skin.Card(new TextBlock { Text = _loadError, Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap });
             if (_catalogue == null || !_catalogue.Ready)
+                return Skin.Card(new TextBlock { Text = Words.T("missing.world"), Foreground = Skin.WrongBrush });
+
+            var catalogue = _catalogue;
+            var npcs = catalogue.WithDialogue();
+            var known = new HashSet<int>(npcs.Select(npc => npc.Id));
+            var needed = new HashSet<int>(_drafts.Keys.Select(key => key.NpcId));
+            if (_requestedTarget is NpcDialogueKey requestedNpc) needed.Add(requestedNpc.NpcId);
+            needed.ExceptWith(known);
+            foreach (var npc in catalogue.All())
+                if (needed.Remove(npc.Id)) npcs.Add(npc);
+            foreach (int id in needed) npcs.Add(new NpcSummary { Id = id });
+            var targets = BuildTargets(npcs);
+            if (_requestedTarget is NpcDialogueKey requested && !targets.Any(target => target.Key.Equals(requested)))
             {
-                return Missing();
+                var npc = npcs.FirstOrDefault(item => item.Id == requested.NpcId);
+                if (npc != null) { targets.Add(new DialogueTarget(npc, requested)); targets.Sort(TargetOrder); }
             }
 
-            var npcs = _catalogue.WithDialogue();
-
-            // ─── who ──────────────────────────────────────────────────────────────
             var npcList = new ListBox
             {
-                ItemTemplate = new FuncDataTemplate<NpcSummary>((npc, _) => NpcLine(npc, HasTree(npc.Id)),
-                                                               supportsRecycling: true),
+                ItemTemplate = new FuncDataTemplate<DialogueTarget>((target, _) => NpcLine(target), supportsRecycling: true),
             };
-
-            var search = new TextBox { Watermark = Words.T("common.search"), FontSize = 12.5 };
+            var search = new TextBox { Watermark = Words.T("common.search"), Width = 200 };
             var counts = new TextBlock { Foreground = Skin.TextSoftBrush, VerticalAlignment = VerticalAlignment.Center };
-            var save = new Button { Content = Words.T("dlg.save"), IsEnabled = _dirty };
-
-            // ─── what it says ─────────────────────────────────────────────────────
-            var lineList = new ListBox
-            {
-                ItemTemplate = new FuncDataTemplate<LineRow>((row, _) => Line(row), supportsRecycling: true),
-            };
-            ScrollViewer.SetHorizontalScrollBarVisibility(lineList, ScrollBarVisibility.Disabled);
-
-            var addLine = new Button { Content = Words.T("dlg.addLine"), IsEnabled = false };
-            var dropLine = new Button { Content = Words.T("dlg.dropLine"), IsEnabled = false };
-            var openHere = new Button { Content = Words.T("dlg.startHere"), IsEnabled = false };
-
-            // ─── what can be said back ────────────────────────────────────────────
-            var replyList = new ListBox
-            {
-                ItemTemplate = new FuncDataTemplate<ReplyRow>((row, _) => Reply(row), supportsRecycling: true),
-            };
-            ScrollViewer.SetHorizontalScrollBarVisibility(replyList, ScrollBarVisibility.Disabled);
-
-            var replyHint = new TextBlock
-            {
-                Foreground = Skin.TextSoftBrush,
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12,
-            };
-
-            var addReply = new Button { Content = Words.T("dlg.addLine"), IsEnabled = false };
-            var dropReply = new Button { Content = Words.T("dlg.dropLine"), IsEnabled = false };
-            var leadsTo = new ComboBox { Width = 260, PlaceholderText = Words.T("dlg.leadsTo"), IsEnabled = false };
-
-            var tree = new SelectableTextBlock
-            {
-                FontFamily = Skin.Mono,
-                FontSize = 12.5,
-                Foreground = Skin.TextBrush,
-                TextWrapping = TextWrapping.Wrap,
-            };
-
-            var complaints = new TextBlock
-            {
-                Foreground = Skin.WrongBrush,
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12.5,
-            };
-
-            NpcDialogueSource? source = null;
+            var save = new Button { Content = Words.T("dlg.save") };
+            var undo = new Button { Content = Words.T("dlg.undo") };
+            var duplicateMap = new ComboBox { Width = 145, PlaceholderText = Words.T("dlg.duplicateMap") };
+            var duplicate = new Button { Content = Words.T("dlg.duplicate") };
+            var extract = new Button { Content = Words.T("dlg.exportReplies") };
+            var tree = new ListBox { Name = "DialogueTree" };
+            ScrollViewer.SetHorizontalScrollBarVisibility(tree, ScrollBarVisibility.Disabled);
+            var suggestions = new ListBox { Name = "DialogueSuggestions" };
+            ScrollViewer.SetHorizontalScrollBarVisibility(suggestions, ScrollBarVisibility.Disabled);
+            var suggestionsTitle = Skin.Heading(Words.T("dlg.suggestedMessages"));
+            var messagePicker = Picker.Of(catalogue.EveryLine(), line => line.Short(110), line => line.Id,
+                Words.T("dlg.everyLine"), _ => { }, width: 400);
+            var replyPicker = Picker.Of(catalogue.EveryReply(), line => line.Short(110), line => line.Id,
+                Words.T("dlg.everyReply"), _ => { }, width: 400);
+            var add = new Button { Content = Words.T("dlg.addLine") };
+            var defaultOpening = new Button { Content = Words.T("dlg.setDefault") };
+            var conditionalOpening = new Button { Content = Words.T("dlg.addOpening") };
+            var roots = new Button { Content = Words.T("dlg.manageOpenings") };
+            var remove = new Button { Content = Words.T("dlg.dropLine") };
+            var parameters = new Button { Content = Words.T("dlg.parameters") };
+            var openingParameters = new Button { Content = Words.T("dlg.openingParameters") };
+            var criterion = new Button { Content = Words.T("npc.editCriterion") };
+            var hint = new TextBlock { Foreground = Skin.TextSoftBrush, TextWrapping = TextWrapping.Wrap };
+            var complaints = new TextBlock { Foreground = Skin.WrongBrush, TextWrapping = TextWrapping.Wrap };
             DialogueDraft? draft = null;
-            bool filling = false;
-            long chosenLine = 0;
+            NpcDialogueSource? source = null;
+            bool choosingSuggestion = false;
 
-            // ─── keeping the three lists in step ──────────────────────────────────
-
-            void ShowTree()
+            string TextFor(long id, bool reply)
             {
-                tree.Text = draft == null || draft.Empty
-                    ? Words.T("dlg.pickNpc")
-                    : Sketch(draft, source);
+                var local = reply ? source?.Replies : source?.Messages;
+                string text = local?.FirstOrDefault(item => item.Id == id)?.Text ?? "";
+                if (text.Length == 0) text = reply ? catalogue.ReplyText(id) : catalogue.LineText(id);
+                return text;
+            }
 
-                complaints.Text = draft == null || draft.Empty
-                    ? ""
+            tree.ItemTemplate = new FuncDataTemplate<DialogueNode>((node, _) =>
+            {
+                if (node == null) return new TextBlock();
+                string label = node.Kind switch
+                {
+                    DialogueNodeKind.DefaultOpening => Words.T("dlg.defaultOpening"),
+                    DialogueNodeKind.Opening => Words.T("dlg.openingCondition") + $" {node.OpeningIndex + 1}",
+                    DialogueNodeKind.Breed => Words.T("dlg.breed", node.Breed),
+                    DialogueNodeKind.Orphan => Words.T("dlg.orphan"),
+                    DialogueNodeKind.Reply => "↳",
+                    _ => "›",
+                };
+                bool isReply = node.Kind == DialogueNodeKind.Reply;
+                long id = isReply ? node.Choice!.Reply : node.Message;
+                string text = id == 0 ? Words.T("dlg.noDefaultMessage") : TextFor(id, isReply);
+                string type = Words.T(isReply ? "dlg.replyType" : "dlg.messageType");
+                string suffix = node.Recursive ? "  " + Words.T("dlg.recursive")
+                    : node.Repeated ? "  " + Words.T("dlg.repeated") : "";
+                var foreground = node.Recursive || node.Repeated ? new SolidColorBrush(Color.Parse("#D989DA"))
+                    : node.Kind == DialogueNodeKind.DefaultOpening ? new SolidColorBrush(Color.Parse("#FFA23A"))
+                    : node.Kind == DialogueNodeKind.Opening || node.Kind == DialogueNodeKind.Breed
+                        ? new SolidColorBrush(Color.Parse("#C87927")) : Skin.TextBrush;
+                var block = new TextBlock
+                {
+                    Text = id == 0 ? $"{label}  {text}{suffix}" : $"{label}  {id}  ·  {type}  ·  {text}{suffix}",
+                    Foreground = foreground,
+                    TextWrapping = TextWrapping.Wrap,
+                    Margin = new Thickness(Math.Min(node.Depth * 22, 440), 3, 3, 3),
+                };
+                var row = new Border { Name = "DialogueOccurrence", Child = block };
+                row.Bind(Border.BackgroundProperty, new Binding(nameof(ListBox.SelectedItem))
+                {
+                    Source = tree,
+                    Converter = new FuncValueConverter<object?, IBrush?>(selected =>
+                        selected is DialogueNode current && current.Kind != DialogueNodeKind.Reply
+                        && node.Kind != DialogueNodeKind.Reply && node.Message != 0 && current.Message == node.Message
+                            ? new SolidColorBrush(Color.Parse("#664A326D")) : Brushes.Transparent),
+                });
+                ToolTip.SetTip(row, block.Text);
+                return row;
+            }, supportsRecycling: false);
+
+            suggestions.ItemTemplate = new FuncDataTemplate<DialogueSuggestion>((item, _) =>
+            {
+                if (item == null) return new TextBlock();
+                var entry = item.Entry;
+                var text = new TextBlock
+                {
+                    Text = entry.Text.Length == 0 ? entry.Id.ToString() : $"{entry.Id}  {entry.Text}",
+                    Foreground = item.InTree ? Skin.DoneBrush : Skin.TextBrush,
+                    TextWrapping = TextWrapping.Wrap,
+                };
+                ToolTip.SetTip(text, item.InTree ? $"{Words.T("dlg.inTree")} · {entry.Text}" : entry.Text);
+                return text;
+            }, supportsRecycling: false);
+
+            long Picked(AutoCompleteBox picker)
+                => picker.SelectedItem is DialogueText picked ? picked.Id
+                    : long.TryParse(picker.Text, out long id) && id > 0 ? id : 0;
+
+            void Controls()
+            {
+                var selected = tree.SelectedItem as DialogueNode;
+                bool hasDraft = draft != null;
+                bool rootMode = selected == null;
+                bool isReply = selected?.Kind == DialogueNodeKind.Reply;
+                bool isMessage = selected != null && !isReply && selected.Message != 0;
+                bool isOpening = selected?.Kind == DialogueNodeKind.Opening || selected?.Kind == DialogueNodeKind.Breed;
+                messagePicker.IsVisible = rootMode || isReply;
+                replyPicker.IsVisible = isMessage;
+                add.IsVisible = !rootMode;
+                add.IsEnabled = hasDraft && ((isReply && Picked(messagePicker) != 0) || (isMessage && Picked(replyPicker) != 0));
+                add.Content = isReply && selected!.Choice!.Next != 0 ? Words.T("dlg.replaceNext") : Words.T("dlg.addLine");
+                defaultOpening.IsVisible = conditionalOpening.IsVisible = rootMode;
+                defaultOpening.IsEnabled = conditionalOpening.IsEnabled = hasDraft && Picked(messagePicker) != 0;
+                roots.IsEnabled = hasDraft;
+                remove.IsEnabled = selected != null && (isReply || selected.Kind == DialogueNodeKind.Message
+                    || selected.Kind == DialogueNodeKind.Opening || selected.Kind == DialogueNodeKind.Breed);
+                parameters.IsEnabled = isReply;
+                openingParameters.IsEnabled = isOpening;
+                criterion.IsEnabled = isReply || isOpening;
+                hint.Text = !hasDraft ? Words.T("dlg.pickNpc")
+                    : rootMode ? Words.T("dlg.rootHint")
+                    : selected!.Kind == DialogueNodeKind.DefaultOpening ? Words.T("dlg.defaultHint")
+                    : selected.Kind == DialogueNodeKind.Orphan ? Words.T("dlg.orphanHint")
+                    : Words.T("dlg.sharedHint");
+            }
+
+            void ShowSuggestions()
+            {
+                var selected = tree.SelectedItem as DialogueNode;
+                bool messages = selected == null || selected.Kind == DialogueNodeKind.Reply;
+                bool available = selected == null || selected.Kind == DialogueNodeKind.Reply || selected.Message != 0;
+                suggestionsTitle.Text = Words.T(messages ? "dlg.suggestedMessages" : "dlg.suggestedReplies");
+                var used = new HashSet<long>();
+                if (tree.ItemsSource is IEnumerable<DialogueNode> rows)
+                    foreach (var row in rows)
+                        if (messages && row.Kind != DialogueNodeKind.Reply) used.Add(row.Message);
+                        else if (!messages && row.Kind == DialogueNodeKind.Reply && row.Choice != null) used.Add(row.Choice.Reply);
+                var entries = !available || source == null
+                    ? Array.Empty<DialogueText>() : messages ? source.Messages : source.Replies;
+                suggestions.ItemsSource = entries.Select(entry => new DialogueSuggestion(entry, used.Contains(entry.Id))).ToList();
+            }
+
+            void ShowTree(DialogueNode? keep = null)
+            {
+                var rows = draft == null ? new List<DialogueNode>() : DialogueTree.Build(draft);
+                tree.ItemsSource = rows;
+                if (keep != null)
+                    tree.SelectedItem = rows.FirstOrDefault(row => row.Kind == keep.Kind
+                        && row.Message == keep.Message && ReferenceEquals(row.Choice, keep.Choice)
+                        && row.OpeningIndex == keep.OpeningIndex && row.Breed == keep.Breed);
+                complaints.Text = draft == null || draft.Empty ? ""
                     : string.Join(Environment.NewLine, NpcDialogueContent.Complaints(draft.Freeze()));
-            }
-
-            void ShowReplies()
-            {
-                var rows = new List<ReplyRow>();
-                if (source != null && draft != null && chosenLine != 0)
-                {
-                    var under = draft.Under(chosenLine);
-                    var byId = under.ToDictionary(c => c.Reply);
-
-                    foreach (var reply in source.Replies)
-                    {
-                        byId.TryGetValue(reply.Id, out var choice);
-                        rows.Add(new ReplyRow(reply.Id, reply.Text, choice != null,
-                                              choice?.Next ?? 0,
-                                              choice == null || choice.Next == 0 ? "" : Preview(source, choice.Next)));
-                    }
-
-                    // A reply that was borrowed from another NPC is not in this one's own list, so
-                    // it would silently vanish from the screen while still being in the file.
-                    foreach (var choice in under)
-                    {
-                        if (rows.Any(r => r.Reply == choice.Reply)) continue;
-                        rows.Add(new ReplyRow(choice.Reply, _catalogue.Text(choice.Reply.ToString()), true,
-                                              choice.Next, choice.Next == 0 ? "" : Preview(source, choice.Next)));
-                    }
-
-                    rows.Sort((a, b) => a.InLine == b.InLine ? 0 : (a.InLine ? -1 : 1));
-                }
-
-                replyList.ItemsSource = rows;
-                addReply.IsEnabled = false;
-                dropReply.IsEnabled = false;
-                leadsTo.IsEnabled = false;
-
-                // Why the buttons are grey. Without this the screen has a dead end in it: the
-                // replies are all there, none of them can be added, and nothing says why.
-                replyHint.Text = draft == null || chosenLine == 0
-                    ? Words.T("dlg.pickLine")
-                    : (draft.Has(chosenLine)
-                           ? Words.T("dlg.chainHint")
-                           : Words.T("dlg.lineNotInTree", Words.T("dlg.addLine")));
-            }
-
-            void ShowLines()
-            {
-                var rows = new List<LineRow>();
-                if (source != null)
-                {
-                    foreach (var message in source.Messages)
-                    {
-                        rows.Add(new LineRow(message.Id, message.Text,
-                                             draft?.Has(message.Id) == true,
-                                             draft?.Opening == message.Id));
-                    }
-
-                    // Same as above: a line in the tree that the template no longer declares still
-                    // has to be visible, or it cannot be taken out.
-                    if (draft != null)
-                    {
-                        foreach (long message in draft.Lines.Keys)
-                        {
-                            if (rows.Any(r => r.Message == message)) continue;
-                            rows.Add(new LineRow(message, "", true, draft.Opening == message));
-                        }
-                    }
-                }
-
-                lineList.ItemsSource = rows;
-                addLine.IsEnabled = false;
-                dropLine.IsEnabled = false;
-                openHere.IsEnabled = false;
-
-                ShowReplies();
-                ShowTree();
+                Controls();
             }
 
             void Count()
             {
-                int written = _drafts.Values.Count(d => !d.Empty);
-                counts.Text = Words.T("dlg.counts", npcs.Count.ToString("N0"), written.ToString("N0"))
-                            + (_dirty ? "   ·   " + Words.T("common.unsaved") : "");
-                save.IsEnabled = _dirty;
+                counts.Text = Words.T("dlg.counts", npcs.Count.ToString("N0"),
+                    _drafts.Values.Count(d => !d.Empty).ToString("N0")) + (_dirty ? "   ·   " + Words.T("common.unsaved") : "");
+                save.IsEnabled = undo.IsEnabled = _dirty;
             }
 
-            void Touch()
+            void Touch(DialogueNode? keep = null)
             {
                 _dirty = true;
                 Count();
+                ShowTree(keep);
+                ShowSuggestions();
+                duplicate.IsEnabled = duplicateMap.IsEnabled = draft != null && !draft.Empty && duplicateMap.Items.Count > 0;
+            }
+
+            void Pick(DialogueTarget? target)
+            {
+                source = target == null ? null : catalogue.Source(target.Npc.Id);
+                draft = target == null ? null : DraftFor(target.Key);
+                duplicateMap.ItemsSource = target == null ? null : DuplicateTargets(target);
+                duplicateMap.SelectedIndex = duplicateMap.Items.Count > 0 ? 0 : -1;
+                duplicate.IsEnabled = duplicateMap.IsEnabled = draft != null && !draft.Empty && duplicateMap.Items.Count > 0;
+                Picker.Clear(messagePicker);
+                Picker.Clear(replyPicker);
                 ShowTree();
-                npcList.ItemsSource = Filter(npcs, search.Text);
+                if (tree.Items.Count > 0) tree.SelectedIndex = 0;
+                ShowSuggestions();
+                Controls();
             }
 
-            void Pick(NpcSummary? npc)
+            void EnsureLine(long id)
             {
-                source = npc == null ? null : _catalogue.Source(npc.Id);
-                draft = npc == null ? null : DraftFor(npc.Id);
-                chosenLine = 0;
-
-                ShowLines();
-
-                // Land on something. An NPC opens on the line its tree opens on, or on its first
-                // one, because a screen that needs a second click before it shows anything is the
-                // screen this one replaced.
-                if (lineList.Items.Count > 0)
-                {
-                    var rows = (List<LineRow>)lineList.ItemsSource!;
-                    int at = rows.FindIndex(r => r.Opens);
-                    if (at < 0) at = rows.FindIndex(r => r.InTree);
-                    lineList.SelectedIndex = at < 0 ? 0 : at;
-                }
+                if (draft != null && !draft.Has(id)) draft.Lines.Add(id, new List<DraftChoice>());
             }
 
-            // ─── what the buttons do ──────────────────────────────────────────────
-
-            npcList.SelectionChanged += (_, _) => Pick(npcList.SelectedItem as NpcSummary);
-
-            lineList.SelectionChanged += (_, _) =>
+            npcList.SelectionChanged += (_, _) => Pick(npcList.SelectedItem as DialogueTarget);
+            tree.SelectionChanged += (_, _) =>
             {
-                if (lineList.SelectedItem is not LineRow row)
+                Picker.Clear(messagePicker);
+                Picker.Clear(replyPicker);
+                ShowSuggestions();
+                Controls();
+            };
+            suggestions.SelectionChanged += (_, _) =>
+            {
+                if (suggestions.SelectedItem is not DialogueSuggestion selected) return;
+                var node = tree.SelectedItem as DialogueNode;
+                var picker = node == null || node.Kind == DialogueNodeKind.Reply ? messagePicker : replyPicker;
+                choosingSuggestion = true;
+                try
                 {
-                    chosenLine = 0;
-                    ShowReplies();
-                    return;
+                    Picker.Clear(picker);
+                    picker.Text = selected.Entry.Id.ToString();
                 }
-
-                chosenLine = row.Message;
-                addLine.IsEnabled = !row.InTree;
-                dropLine.IsEnabled = row.InTree;
-                openHere.IsEnabled = row.InTree && !row.Opens;
-                ShowReplies();
+                finally { choosingSuggestion = false; }
+                Controls();
             };
-
-            addLine.Click += (_, _) =>
+            void PickerChanged(AutoCompleteBox picker)
             {
-                if (draft == null || chosenLine == 0 || draft.Has(chosenLine)) return;
+                if (!choosingSuggestion && suggestions.SelectedItem is DialogueSuggestion selected
+                    && picker.Text != selected.Entry.Id.ToString()
+                    && !(picker.SelectedItem is DialogueText picked && picked.Id == selected.Entry.Id
+                         && picker.Text == picked.ToString()))
+                    suggestions.SelectedItem = null;
+                Controls();
+            }
+            messagePicker.SelectionChanged += (_, _) => PickerChanged(messagePicker);
+            replyPicker.SelectionChanged += (_, _) => PickerChanged(replyPicker);
+            messagePicker.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == AutoCompleteBox.TextProperty) PickerChanged(messagePicker);
+            };
+            replyPicker.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == AutoCompleteBox.TextProperty) PickerChanged(replyPicker);
+            };
+            roots.Click += (_, _) => { tree.SelectedItem = null; Controls(); };
+            search.TextChanged += (_, _) => npcList.ItemsSource = Filter(targets, search.Text);
 
-                draft.Lines[chosenLine] = new List<DraftChoice>();
-                if (draft.Opening == 0) draft.Opening = chosenLine;
-
+            defaultOpening.Click += (_, _) =>
+            {
+                long id = Picked(messagePicker);
+                if (draft == null || id == 0) return;
+                EnsureLine(id);
+                draft.Opening = id;
+                Picker.Clear(messagePicker);
                 Touch();
-                long keep = chosenLine;
-                ShowLines();
-                Reselect(lineList, keep);
+                tree.SelectedIndex = 0;
             };
-
-            dropLine.Click += (_, _) =>
+            conditionalOpening.Click += (_, _) =>
             {
-                if (draft == null || chosenLine == 0) return;
-
-                draft.Lines.Remove(chosenLine);
-                if (draft.Opening == chosenLine) draft.Opening = draft.Lines.Count > 0 ? draft.Lines.Keys.First() : 0;
-
-                // Anything that pointed at it now ends the conversation instead of aiming at a line
-                // that is gone.
-                foreach (var choices in draft.Lines.Values)
+                long id = Picked(messagePicker);
+                if (draft == null || id == 0) return;
+                EnsureLine(id);
+                draft.AddOpening(new DialogueOpening { Message = id });
+                Picker.Clear(messagePicker);
+                Touch();
+                tree.SelectedItem = ((IEnumerable<DialogueNode>)tree.ItemsSource!).FirstOrDefault(
+                    node => node.Kind == DialogueNodeKind.Opening && node.OpeningIndex == draft.Openings.Count - 1);
+            };
+            add.Click += (_, _) =>
+            {
+                if (draft == null || tree.SelectedItem is not DialogueNode node) return;
+                if (node.Kind == DialogueNodeKind.Reply && node.Choice != null)
                 {
-                    foreach (var choice in choices)
-                    {
-                        if (choice.Next == chosenLine) choice.Next = 0;
-                    }
+                    long id = Picked(messagePicker);
+                    if (id == 0) return;
+                    EnsureLine(id);
+                    node.Choice.Next = id;
                 }
-
-                Touch();
-                long keep = chosenLine;
-                ShowLines();
-                Reselect(lineList, keep);
-            };
-
-            openHere.Click += (_, _) =>
-            {
-                if (draft == null || chosenLine == 0) return;
-
-                draft.Opening = chosenLine;
-                Touch();
-                long keep = chosenLine;
-                ShowLines();
-                Reselect(lineList, keep);
-            };
-
-            replyList.SelectionChanged += (_, _) =>
-            {
-                if (replyList.SelectedItem is not ReplyRow row || draft == null || chosenLine == 0)
+                else if (node.Message != 0)
                 {
-                    addReply.IsEnabled = dropReply.IsEnabled = leadsTo.IsEnabled = false;
-                    return;
+                    long id = Picked(replyPicker);
+                    if (id == 0) return;
+                    EnsureLine(node.Message);
+                    draft.Lines[node.Message].Add(new DraftChoice { Reply = id });
                 }
-
-                bool inTree = draft.Has(chosenLine);
-                addReply.IsEnabled = inTree && !row.InLine;
-                dropReply.IsEnabled = inTree && row.InLine;
-                leadsTo.IsEnabled = inTree && row.InLine;
-
-                filling = true;
-                leadsTo.ItemsSource = Destinations(draft, source, chosenLine);
-                leadsTo.SelectedIndex = 0;
-                if (row.Next != 0)
+                else return;
+                Picker.Clear(messagePicker);
+                Picker.Clear(replyPicker);
+                Touch(node);
+            };
+            remove.Click += (_, _) =>
+            {
+                if (draft == null || tree.SelectedItem is not DialogueNode node) return;
+                if (node.Kind == DialogueNodeKind.Reply && node.Choice != null)
+                    draft.Lines[node.Message].Remove(node.Choice);
+                else if (node.Kind == DialogueNodeKind.Message && node.Choice != null)
+                    node.Choice.Next = 0;
+                else if (node.Kind == DialogueNodeKind.Opening)
+                    draft.RemoveOpening(node.OpeningIndex);
+                else if (node.Kind == DialogueNodeKind.Breed)
                 {
-                    var options = (List<Destination>)leadsTo.ItemsSource!;
-                    int at = options.FindIndex(d => d.Message == row.Next);
-                    if (at >= 0) leadsTo.SelectedIndex = at;
+                    var opening = draft.Openings[node.OpeningIndex];
+                    var breeds = opening.ByBreed.Where(pair => pair.Key != node.Breed).ToDictionary(pair => pair.Key, pair => pair.Value);
+                    draft.SetOpening(node.OpeningIndex, OpeningParameters.Apply(opening, field =>
+                        field.Name == nameof(DialogueOpening.ByBreed) ? JsonSerializer.Serialize(breeds) : OpeningParameters.Format(field, opening)));
                 }
-
-                filling = false;
-            };
-
-            addReply.Click += (_, _) =>
-            {
-                if (draft == null || chosenLine == 0) return;
-                if (replyList.SelectedItem is not ReplyRow row) return;
-                if (!draft.Lines.TryGetValue(chosenLine, out var choices)) return;
-
-                choices.Add(new DraftChoice { Reply = row.Reply });
+                else return;
                 Touch();
-                ShowReplies();
-                Reselect(replyList, row.Reply);
             };
-
-            dropReply.Click += (_, _) =>
+            openingParameters.Click += async (_, _) =>
             {
-                if (draft == null || chosenLine == 0) return;
-                if (replyList.SelectedItem is not ReplyRow row) return;
-                if (!draft.Lines.TryGetValue(chosenLine, out var choices)) return;
-
-                choices.RemoveAll(c => c.Reply == row.Reply);
-                Touch();
-                ShowReplies();
-                Reselect(replyList, row.Reply);
+                if (draft == null || tree.SelectedItem is not DialogueNode node || node.OpeningIndex < 0
+                    || TopLevel.GetTopLevel(openingParameters) is not Window owner) return;
+                var editedDraft = draft;
+                var original = draft.Openings[node.OpeningIndex];
+                var dialog = new OpeningParametersDialog(original);
+                await dialog.ShowDialog(owner);
+                if (dialog.Result == null || !ReferenceEquals(draft, editedDraft)
+                    || node.OpeningIndex >= draft.Openings.Count || !ReferenceEquals(draft.Openings[node.OpeningIndex], original)) return;
+                draft.SetOpening(node.OpeningIndex, dialog.Result);
+                Touch(node);
             };
-
-            leadsTo.SelectionChanged += (_, _) =>
+            parameters.Click += async (_, _) =>
             {
-                if (filling || draft == null || chosenLine == 0) return;
-                if (replyList.SelectedItem is not ReplyRow row) return;
-                if (leadsTo.SelectedItem is not Destination where) return;
-                if (!draft.Lines.TryGetValue(chosenLine, out var choices)) return;
-
-                var choice = choices.Find(c => c.Reply == row.Reply);
-                if (choice == null) return;
-
-                choice.Next = where.Message;
-
-                // A reply that leads to a line puts that line in the tree. Making somebody add it
-                // first and then come back to point at it is two steps for one intention, and it
-                // was the step nobody found.
-                if (where.Message != 0 && !draft.Has(where.Message))
+                if (draft == null || tree.SelectedItem is not DialogueNode node || node.Choice == null
+                    || TopLevel.GetTopLevel(parameters) is not Window owner) return;
+                var editedDraft = draft;
+                var choice = node.Choice;
+                var dialog = new ReplyParametersDialog(choice.Freeze());
+                await dialog.ShowDialog(owner);
+                if (dialog.Result == null || !ReferenceEquals(draft, editedDraft) || !draft.Under(node.Message).Contains(choice)) return;
+                choice.Source = dialog.Result.Leading(choice.Reply, choice.Next);
+                Touch(node);
+            };
+            criterion.Click += async (_, _) =>
+            {
+                if (draft == null || tree.SelectedItem is not DialogueNode node) return;
+                var editedDraft = draft;
+                var originalOpening = node.OpeningIndex >= 0 ? draft.Openings[node.OpeningIndex] : null;
+                var choice = node.Kind == DialogueNodeKind.Reply ? node.Choice : null;
+                if (originalOpening == null && choice == null) return;
+                string? value = await CriterionEditor.Open(criterion, originalOpening?.Criterion ?? choice!.Freeze().Criterion);
+                if (value == null || !ReferenceEquals(draft, editedDraft)) return;
+                if (originalOpening != null)
                 {
-                    draft.Lines[where.Message] = new List<DraftChoice>();
+                    if (node.OpeningIndex >= draft.Openings.Count || !ReferenceEquals(draft.Openings[node.OpeningIndex], originalOpening)) return;
+                    draft.SetOpeningCriterion(node.OpeningIndex, value);
                 }
-
-                Touch();
-                long keep = chosenLine;
-                ShowLines();
-                Reselect(lineList, keep);
-                Reselect(replyList, row.Reply);
+                else
+                {
+                    if (!draft.Under(node.Message).Contains(choice!)) return;
+                    var existing = choice!.Freeze();
+                    choice.Source = DialogueChoiceParameters.Apply(existing, field =>
+                        field.Name == nameof(DialogueChoice.Criterion) ? value : DialogueChoiceParameters.Format(field, existing));
+                }
+                Touch(node);
             };
 
-            // ─── borrowing a reply from the rest of the game ──────────────────────
-            var borrow = Picker.Of(
-                _catalogue.EveryReply(),
-                reply => reply.Short(90),
-                reply => reply.Id,
-                Words.T("dlg.everyReply"),
-                reply =>
-                {
-                    if (draft == null || chosenLine == 0) return;
-                    if (!draft.Lines.TryGetValue(chosenLine, out var choices)) return;
-                    if (choices.Any(c => c.Reply == reply.Id)) return;
-
-                    choices.Add(new DraftChoice { Reply = reply.Id });
-                    Touch();
-                    ShowReplies();
-                },
-                width: 360);
-
-            // Any line in the game, not only the ones this NPC declares. The ios the server sends
-            // carries the line as a plain id into the game's own table of 55,037, with nothing
-            // tying it to the speaker, so an NPC can be made to say any of them.
-            var borrowLine = Picker.Of(
-                _catalogue.EveryLine(),
-                line => line.Short(90),
-                line => line.Id,
-                Words.T("dlg.everyLine"),
-                line =>
-                {
-                    if (draft == null || draft.Has(line.Id)) return;
-
-                    draft.Lines[line.Id] = new List<DraftChoice>();
-                    if (draft.Opening == 0) draft.Opening = line.Id;
-
-                    Touch();
-                    ShowLines();
-                    Reselect(lineList, line.Id);
-                },
-                width: 360);
-
-            search.TextChanged += (_, _) => npcList.ItemsSource = Filter(npcs, search.Text);
-
+            undo.Click += (_, _) =>
+            {
+                var previous = npcList.SelectedItem as DialogueTarget;
+                try { _snapshot!.EnsureUnchanged(); }
+                catch (IOException ex) { complaints.Text = ex.Message; return; }
+                catch (UnauthorizedAccessException ex) { complaints.Text = ex.Message; return; }
+                _drafts.Clear();
+                foreach (var saved in _saved.Values) Adopt(saved);
+                _dirty = false;
+                targets.Clear();
+                targets.AddRange(BuildTargets(npcs));
+                npcList.ItemsSource = Filter(targets, search.Text);
+                if (previous != null) npcList.SelectedItem = targets.FirstOrDefault(target => target.Key.Equals(previous.Key));
+                Pick(npcList.SelectedItem as DialogueTarget);
+                Count();
+            };
+            duplicate.Click += (_, _) =>
+            {
+                if (npcList.SelectedItem is not DialogueTarget selected || draft == null || draft.Empty
+                    || duplicateMap.SelectedItem is not MapOption destination) return;
+                var key = new NpcDialogueKey(selected.Npc.Id, destination.MapId);
+                if (_drafts.TryGetValue(key, out var existing) && (existing.HasSource || !existing.Empty)) return;
+                _drafts[key] = draft.CopyToMap(destination.MapId);
+                _dirty = true;
+                var copy = new DialogueTarget(selected.Npc, key);
+                if (!targets.Any(target => target.Key.Equals(key))) targets.Add(copy);
+                targets.Sort(TargetOrder);
+                Count();
+                npcList.ItemsSource = Filter(targets, search.Text);
+                npcList.SelectedItem = copy;
+            };
+            extract.Click += async (_, _) =>
+            {
+                if (TopLevel.GetTopLevel(extract) is Window owner)
+                    await new ReplySearchExportDialog(catalogue).ShowDialog(owner);
+            };
             save.Click += (_, _) =>
             {
                 var trees = new List<NpcDialogue>();
                 var wrong = new List<string>();
-
                 foreach (var pair in _drafts)
                 {
-                    if (pair.Value.Empty) continue;
-
+                    if (pair.Value.Empty && !pair.Value.HasSource) continue;
                     var frozen = pair.Value.Freeze();
-                    foreach (string complaint in NpcDialogueContent.Complaints(frozen))
-                    {
-                        wrong.Add($"npc {frozen.NpcId}: {complaint}");
-                    }
-
+                    wrong.AddRange(NpcDialogueContent.Complaints(frozen).Select(text => $"{frozen}: {text}"));
                     trees.Add(frozen);
                 }
-
-                // Nothing is written while a tree is broken. A reply pointing at a line that is not
-                // there leaves the player looking at a window with no way out, and it would be
-                // found on somebody else's machine days later.
-                if (wrong.Count > 0)
-                {
-                    complaints.Text = Words.T("dlg.notSaved", string.Join(" ", wrong));
-                    return;
-                }
-
+                if (wrong.Count > 0) { complaints.Text = Words.T("dlg.notSaved", string.Join(" ", wrong)); return; }
+                var previous = npcList.SelectedItem as DialogueTarget;
                 try
                 {
-                    NpcDialogueContent.Save(Paths.ContentFile(NpcDialogueContent.AuthoredFile), trees);
-                    _world.ReloadNpcDialogues();
+                    _snapshot!.EnsureUnchanged();
+                    NpcDialogueContent.Save(_contentPath, trees, beforeReplace: _snapshot.EnsureUnchanged);
+                    _snapshot.Refresh();
+                    _saved.Clear();
+                    foreach (var saved in trees) _saved.Add(saved.Key, saved);
+                    if (_contentPath == Paths.ContentFile(NpcDialogueContent.AuthoredFile)) _world.ReloadNpcDialogues();
+                    _drafts.Clear();
+                    foreach (var saved in _saved.Values) Adopt(saved);
+                    targets.Clear();
+                    targets.AddRange(BuildTargets(npcs));
+                    npcList.ItemsSource = Filter(targets, search.Text);
                     _dirty = false;
+                    if (previous != null) npcList.SelectedItem = targets.FirstOrDefault(target => target.Key.Equals(previous.Key));
+                    Pick(npcList.SelectedItem as DialogueTarget);
                     Count();
-                    complaints.Text = "";
                     counts.Text += "   ·   " + Words.T("common.saved");
                 }
-                catch (Exception ex)
-                {
-                    complaints.Text = Words.T("common.couldNotSave", ex.Message);
-                }
+                catch (IOException ex) { complaints.Text = Words.T("common.couldNotSave", ex.Message); }
+                catch (UnauthorizedAccessException ex) { complaints.Text = Words.T("common.couldNotSave", ex.Message); }
+                catch (JsonException ex) { complaints.Text = Words.T("common.couldNotSave", ex.Message); }
             };
 
-            npcList.ItemsSource = Filter(npcs, null);
+            npcList.ItemsSource = Filter(targets, null);
+            if (_requestedTarget is NpcDialogueKey initial)
+            {
+                npcList.SelectedItem = targets.FirstOrDefault(target => target.Key.Equals(initial));
+                _requestedTarget = null;
+            }
             Count();
-            ShowTree();
+            if (npcList.SelectedItem == null) ShowTree();
 
-            // ─── the shape of the screen ──────────────────────────────────────────
-            var top = Bar(save, search, counts);
-
+            var top = Bar(save, undo, duplicateMap, duplicate, extract, search, counts);
+            var actions = Bar(roots, remove, openingParameters, parameters, criterion);
+            var insert = Bar(messagePicker, replyPicker, add, defaultOpening, conditionalOpening);
+            var controls = new StackPanel { Spacing = 4 };
+            controls.Children.Add(actions);
+            controls.Children.Add(insert);
+            controls.Children.Add(hint);
+            controls.Children.Add(complaints);
+            var right = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(controls, Dock.Bottom);
+            right.Children.Add(controls);
+            var suggestedPanel = new DockPanel { LastChildFill = true };
+            DockPanel.SetDock(suggestionsTitle, Dock.Top);
+            suggestedPanel.Children.Add(suggestionsTitle);
+            suggestedPanel.Children.Add(suggestions);
+            var editor = new Grid { RowDefinitions = new RowDefinitions("2*,8,*") };
+            Grid.SetRow(suggestedPanel, 2);
+            editor.Children.Add(tree);
+            editor.Children.Add(suggestedPanel);
+            right.Children.Add(editor);
+            var npcHeader = new Grid { ColumnDefinitions = new ColumnDefinitions("52,*,68,84"), Margin = new Thickness(10, 0, 10, 6) };
+            var idHeader = Skin.Fixed(Words.T("common.id"), Skin.TextFaintBrush);
+            var nameHeader = Skin.Fixed(Words.T("common.name"), Skin.TextFaintBrush);
+            var mapHeader = Skin.Fixed(Words.T("common.map"), Skin.TextFaintBrush);
+            var countsHeader = Skin.Fixed(Words.T("dlg.columns"), Skin.TextFaintBrush);
+            Grid.SetColumn(nameHeader, 1); Grid.SetColumn(mapHeader, 2); Grid.SetColumn(countsHeader, 3);
+            npcHeader.Children.Add(idHeader); npcHeader.Children.Add(nameHeader);
+            npcHeader.Children.Add(mapHeader); npcHeader.Children.Add(countsHeader);
             var left = new DockPanel { LastChildFill = true };
-            var header = NpcHeader();
-            DockPanel.SetDock(header, Dock.Top);
-            left.Children.Add(header);
+            DockPanel.SetDock(npcHeader, Dock.Top);
+            left.Children.Add(npcHeader);
             left.Children.Add(npcList);
-
-            var linesPane = Pane(Words.T("dlg.saysHeader"), lineList,
-                                 Row(addLine, dropLine, openHere, borrowLine));
-            var replyControls = new StackPanel { Spacing = 4 };
-            replyControls.Children.Add(replyHint);
-            replyControls.Children.Add(Row(addReply, dropReply, leadsTo, borrow));
-
-            var repliesPane = Pane(Words.T("dlg.repliesHeader"), replyList, replyControls);
-
-            var middle = new Grid { RowDefinitions = new RowDefinitions("*,10,*") };
-            Grid.SetRow(linesPane, 0);
-            Grid.SetRow(repliesPane, 2);
-            middle.Children.Add(linesPane);
-            middle.Children.Add(repliesPane);
-
-            var rightPanel = new DockPanel { LastChildFill = true };
-            var treeTitle = Skin.Heading(Words.T("dlg.inTree"));
-            DockPanel.SetDock(treeTitle, Dock.Top);
-            treeTitle.Margin = new Thickness(0, 0, 0, 8);
-            complaints.Margin = new Thickness(0, 10, 0, 0);
-            DockPanel.SetDock(complaints, Dock.Bottom);
-            rightPanel.Children.Add(treeTitle);
-            rightPanel.Children.Add(complaints);
-            rightPanel.Children.Add(new ScrollViewer { Content = tree });
-
-            var split = new Grid { ColumnDefinitions = new ColumnDefinitions("300,10,*,10,340") };
+            var split = new Grid { ColumnDefinitions = new ColumnDefinitions("300,10,*") };
             Grid.SetColumn(left, 0);
-            Grid.SetColumn(middle, 2);
-            var card = Skin.Card(rightPanel);
-            Grid.SetColumn(card, 4);
+            var card = Skin.Card(right);
+            Grid.SetColumn(card, 2);
             split.Children.Add(left);
-            split.Children.Add(middle);
             split.Children.Add(card);
-
             var layout = new DockPanel { LastChildFill = true };
             DockPanel.SetDock(top, Dock.Top);
             layout.Children.Add(top);
@@ -536,332 +553,105 @@ namespace Jondo.Unity.Studio.Pages
             return layout;
         }
 
-        // ─── The pieces ───────────────────────────────────────────────────────────
-
-        private sealed record Destination(long Message, string Text)
-        {
-            public override string ToString() => Text;
-        }
-
-        /// <summary>
-        /// Where a reply can lead: the end, or any line this NPC has.
-        /// </summary>
-        /// <remarks>
-        /// Any line it <em>has</em>, not just the ones already in the tree, and that is the whole
-        /// fix for chaining. Before, the list held only what had already been added, so the first
-        /// reply anybody made could go nowhere but the end — the screen offered exactly one option
-        /// and looked like it did not do chaining at all. Now picking a line that is not in the
-        /// tree yet puts it in, which is what somebody choosing "and then he says this" means.
-        /// </remarks>
-        private static List<Destination> Destinations(DialogueDraft draft, NpcDialogueSource? source, long from)
-        {
-            var options = new List<Destination> { new Destination(0, Words.T("dlg.ends")) };
-            var seen = new HashSet<long>();
-
-            foreach (long message in draft.Lines.Keys)
-            {
-                if (message == from || !seen.Add(message)) continue;
-                options.Add(new Destination(message, Preview(source, message)));
-            }
-
-            if (source != null)
-            {
-                foreach (var line in source.Messages)
-                {
-                    if (line.Id == from || !seen.Add(line.Id)) continue;
-                    options.Add(new Destination(line.Id, Short(line.Text, 46)));
-                }
-            }
-
-            return options;
-        }
-
-        /// <summary>The tree as text, so its shape can be seen without clicking through it.</summary>
-        private static string Sketch(DialogueDraft draft, NpcDialogueSource? source)
-        {
-            var text = new StringBuilder();
-            var order = new List<long>(draft.Lines.Keys);
-            order.Sort((a, b) =>
-            {
-                if (a == draft.Opening) return -1;
-                if (b == draft.Opening) return 1;
-                return a.CompareTo(b);
-            });
-
-            foreach (long message in order)
-            {
-                text.Append(message == draft.Opening ? "▶ " : "· ");
-                text.AppendLine(Preview(source, message, 70));
-
-                foreach (var choice in draft.Under(message))
-                {
-                    text.Append("      → ");
-                    text.Append(Short(TextOf(source, choice.Reply, isReply: true), 52));
-                    text.AppendLine(choice.Next == 0
-                        ? "   ✕"
-                        : "   ⇢ " + Short(TextOf(source, choice.Next, isReply: false), 34));
-                }
-
-                text.AppendLine();
-            }
-
-            return text.ToString();
-        }
-
-        private static string TextOf(NpcDialogueSource? source, long id, bool isReply)
-        {
-            if (source == null) return id.ToString();
-
-            var list = isReply ? source.Replies : source.Messages;
-            foreach (var entry in list)
-            {
-                if (entry.Id == id) return entry.Text.Length > 0 ? entry.Text : id.ToString();
-            }
-
-            return id.ToString();
-        }
-
-        private static string Preview(NpcDialogueSource? source, long message, int limit = 46)
-            => Short(TextOf(source, message, isReply: false), limit);
-
-        private static string Short(string text, int limit)
-        {
-            string flat = text.Replace('\n', ' ').Replace('\r', ' ').Trim();
-            if (flat.Length == 0) return "…";
-            return flat.Length <= limit ? flat : flat[..limit] + "…";
-        }
-
-        private static void Reselect(ListBox list, long id)
-        {
-            if (list.ItemsSource is IEnumerable<LineRow> lines)
-            {
-                var rows = lines.ToList();
-                list.SelectedIndex = rows.FindIndex(r => r.Message == id);
-                return;
-            }
-
-            if (list.ItemsSource is IEnumerable<ReplyRow> replies)
-            {
-                var rows = replies.ToList();
-                list.SelectedIndex = rows.FindIndex(r => r.Reply == id);
-            }
-        }
-
         private void Load()
         {
+            _catalogue?.Dispose();
             _catalogue = new NpcCatalogue(_world.Text, _world.Complaints.Add);
-            foreach (var pair in _world.NpcDialogues.Rows) Adopt(pair.Value.Value);
+            if (!_loaded)
+            {
+                try
+                {
+                    _snapshot = new ContentFileSnapshot(_contentPath);
+                    byte[] bytes = File.ReadAllBytes(_contentPath);
+                    _snapshot.EnsureUnchanged();
+                    var store = NpcDialogueContent.LoadStrict(bytes, _contentPath);
+                    _snapshot.EnsureUnchanged();
+                    foreach (var pair in store.Rows) { _saved.Add(pair.Key, pair.Value.Value); Adopt(pair.Value.Value); }
+                    _loadError = null;
+                }
+                catch (IOException ex) { _loadError = Words.T("dlg.unreadable", ex.Message); }
+                catch (UnauthorizedAccessException ex) { _loadError = Words.T("dlg.unreadable", ex.Message); }
+                catch (JsonException ex) { _loadError = Words.T("dlg.unreadable", ex.Message); }
+            }
+            _textRevision = _world.TextRevision;
             _loaded = true;
         }
 
         private void Adopt(NpcDialogue dialogue) => _drafts[dialogue.Key] = DialogueDraft.From(dialogue);
-
-        private DialogueDraft DraftFor(int npcId)
+        private DialogueDraft DraftFor(NpcDialogueKey key)
         {
-            // Every tree written here is for every map the NPC stands on. Per-map openings are in
-            // the file format and in the server, because the real game does make that distinction,
-            // but there is no reason to put the choice in front of somebody until a second opening
-            // is actually wanted.
-            var key = new NpcDialogueKey(npcId, NpcDialogueKey.AnyMap);
-            if (_drafts.TryGetValue(key, out var draft)) return draft;
-
-            draft = new DialogueDraft { NpcId = npcId };
-            _drafts[key] = draft;
+            if (!_drafts.TryGetValue(key, out var draft))
+                _drafts[key] = draft = new DialogueDraft { NpcId = key.NpcId, MapId = key.MapId };
             return draft;
         }
-
-        private bool HasTree(int npcId)
-            => _drafts.TryGetValue(new NpcDialogueKey(npcId, NpcDialogueKey.AnyMap), out var draft)
-            && !draft.Empty;
-
-        private static List<NpcSummary> Filter(List<NpcSummary> all, string? needle)
+        private List<MapOption> DuplicateTargets(DialogueTarget target)
+        {
+            var maps = new HashSet<long> { NpcDialogueKey.AnyMap };
+            foreach (var placement in _world.NpcPlacements.Rows)
+                if (placement.Key.NpcId == target.Npc.Id) maps.Add(placement.Key.MapId);
+            foreach (var key in _drafts.Keys)
+                if (key.NpcId == target.Npc.Id) maps.Add(key.MapId);
+            return maps.Where(id => id != target.Key.MapId)
+                .Where(id => !_drafts.TryGetValue(new NpcDialogueKey(target.Npc.Id, id), out var d) || (!d.HasSource && d.Empty))
+                .OrderBy(id => id).Select(id => new MapOption(id)).ToList();
+        }
+        private List<DialogueTarget> BuildTargets(List<NpcSummary> npcs)
+        {
+            var byId = npcs.ToDictionary(npc => npc.Id);
+            var targets = new Dictionary<NpcDialogueKey, DialogueTarget>();
+            foreach (var npc in npcs)
+            {
+                var key = new NpcDialogueKey(npc.Id, NpcDialogueKey.AnyMap);
+                targets[key] = new DialogueTarget(npc, key);
+            }
+            foreach (var placement in _world.NpcPlacements.Rows)
+                if (byId.TryGetValue(placement.Key.NpcId, out var npc))
+                {
+                    var key = new NpcDialogueKey(npc.Id, placement.Key.MapId);
+                    targets[key] = new DialogueTarget(npc, key);
+                }
+            foreach (var key in _drafts.Keys)
+                if (byId.TryGetValue(key.NpcId, out var npc)) targets[key] = new DialogueTarget(npc, key);
+            var result = targets.Values.ToList();
+            result.Sort(TargetOrder);
+            return result;
+        }
+        private static int TargetOrder(DialogueTarget left, DialogueTarget right)
+        {
+            int name = string.Compare(left.Npc.Name, right.Npc.Name, StringComparison.CurrentCultureIgnoreCase);
+            if (name != 0) return name;
+            int id = left.Npc.Id.CompareTo(right.Npc.Id);
+            return id != 0 ? id : left.Key.MapId.CompareTo(right.Key.MapId);
+        }
+        private static List<DialogueTarget> Filter(List<DialogueTarget> all, string? needle)
         {
             needle = (needle ?? "").Trim();
-            if (needle.Length == 0) return all;
-
-            return all.Where(npc => npc.Name.Contains(needle, StringComparison.CurrentCultureIgnoreCase)
-                                 || npc.Id.ToString().Contains(needle, StringComparison.Ordinal))
-                      .ToList();
+            return needle.Length == 0 ? all : all.Where(target =>
+                target.Npc.Name.Contains(needle, StringComparison.CurrentCultureIgnoreCase)
+                || target.Npc.Id.ToString().Contains(needle, StringComparison.Ordinal)
+                || target.Key.MapId.ToString().Contains(needle, StringComparison.Ordinal)).ToList();
         }
-
-        private Control Missing()
+        private static Control NpcLine(DialogueTarget? target)
         {
-            var panel = new StackPanel { Spacing = 8 };
-            panel.Children.Add(Skin.Heading(Words.T("missing.world")));
-            panel.Children.Add(OverviewPage.Mono(Words.T("missing.lookedIn", Paths.WorldDb)));
-            return Skin.Card(panel);
+            if (target == null) return new TextBlock();
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("52,*,68,84") };
+            var id = Skin.Fixed(target.Npc.Id.ToString(), Skin.TextFaintBrush);
+            var name = new TextBlock { Text = target.Npc.Name, Foreground = Skin.TextBrush, TextTrimming = TextTrimming.CharacterEllipsis };
+            var map = Skin.Fixed(target.Key.IsForEveryMap ? "*" : target.Key.MapId.ToString(), Skin.TextFaintBrush);
+            var counts = Skin.Fixed($"{target.Npc.Messages} / {target.Npc.Replies}", Skin.TextFaintBrush);
+            Grid.SetColumn(name, 1); Grid.SetColumn(map, 2); Grid.SetColumn(counts, 3);
+            row.Children.Add(id); row.Children.Add(name); row.Children.Add(map); row.Children.Add(counts);
+            return row;
         }
-
-        // ─── Rows ─────────────────────────────────────────────────────────────────
-
         private static Control Bar(params Control[] controls)
         {
-            var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-            foreach (var control in controls)
-            {
-                control.Margin = new Thickness(0, 0, 12, 6);
-                if (control is TextBox box) box.Width = 200;
-                else control.VerticalAlignment = VerticalAlignment.Center;
-                bar.Children.Add(control);
-            }
-
-            return bar;
-        }
-
-        private static Control Row(params Control[] controls)
-        {
-            var row = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var bar = new WrapPanel { Margin = new Thickness(0, 0, 0, 8) };
             foreach (var control in controls)
             {
                 control.Margin = new Thickness(0, 0, 8, 4);
-                row.Children.Add(control);
+                bar.Children.Add(control);
             }
-
-            return row;
-        }
-
-        private static Control Pane(string heading, Control list, Control controls)
-        {
-            var panel = new DockPanel { LastChildFill = true };
-
-            var title = Skin.Heading(heading);
-            title.Margin = new Thickness(0, 0, 0, 8);
-            DockPanel.SetDock(title, Dock.Top);
-            DockPanel.SetDock(controls, Dock.Bottom);
-
-            panel.Children.Add(title);
-            panel.Children.Add(controls);
-            panel.Children.Add(list);
-            return panel;
-        }
-
-        /// <summary>
-        /// The column header the NPC list did not have.
-        /// </summary>
-        /// <remarks>
-        /// "1/18" next to a name meant nothing without it, which is a fair complaint about a number
-        /// that is on every row of the screen.
-        /// </remarks>
-        private static Control NpcHeader()
-        {
-            var row = new Grid
-            {
-                ColumnDefinitions = new ColumnDefinitions("52,*,84"),
-                Margin = new Thickness(10, 0, 10, 6),
-            };
-
-            var id = Skin.Fixed(Words.T("common.id"), Skin.TextFaintBrush);
-            Grid.SetColumn(id, 0);
-            row.Children.Add(id);
-
-            var name = Skin.Fixed(Words.T("common.name"), Skin.TextFaintBrush);
-            Grid.SetColumn(name, 1);
-            row.Children.Add(name);
-
-            var howMany = Skin.Fixed(Words.T("dlg.columns"), Skin.TextFaintBrush);
-            howMany.FontSize = 11;
-            Grid.SetColumn(howMany, 2);
-            row.Children.Add(howMany);
-
-            return row;
-        }
-
-        private static Control NpcLine(NpcSummary npc, bool hasTree)
-        {
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("52,*,84") };
-
-            var id = Skin.Fixed(npc.Id.ToString(), Skin.TextFaintBrush);
-            Grid.SetColumn(id, 0);
-            row.Children.Add(id);
-
-            var name = new TextBlock
-            {
-                Text = npc.Name.Length > 0 ? npc.Name : "(?)",
-                Foreground = hasTree ? Skin.DoneBrush : Skin.TextBrush,
-                TextTrimming = TextTrimming.CharacterEllipsis,
-                FontSize = 12.5,
-            };
-            Grid.SetColumn(name, 1);
-            row.Children.Add(name);
-
-            var counts = Skin.Fixed($"{npc.Messages} / {npc.Replies}", Skin.TextFaintBrush);
-            Grid.SetColumn(counts, 2);
-            row.Children.Add(counts);
-
-            return row;
-        }
-
-        /// <summary>
-        /// One line the NPC can say. Wrapped, not trimmed.
-        /// </summary>
-        /// <remarks>
-        /// It was one clipped line before, in a box with room for six. A dialogue is decided by
-        /// reading it, so a screen that shows the first forty characters of every sentence is a
-        /// screen you cannot decide anything on.
-        /// </remarks>
-        private static Control Line(LineRow row)
-        {
-            var panel = new Grid { ColumnDefinitions = new ColumnDefinitions("62,74,*") };
-
-            var id = Skin.Fixed(row.Message.ToString(), Skin.TextFaintBrush);
-            id.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(id, 0);
-            panel.Children.Add(id);
-
-            var badge = Skin.Fixed(
-                row.Opens ? Words.T("dlg.opens") : (row.InTree ? Words.T("dlg.inTree") : Words.T("dlg.notInTree")),
-                row.Opens ? Skin.AuthoredBrush : (row.InTree ? Skin.DoneBrush : Skin.TextFaintBrush));
-            badge.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(badge, 1);
-            panel.Children.Add(badge);
-
-            var text = new TextBlock
-            {
-                Text = row.Text.Length > 0 ? row.Text : row.Message.ToString(),
-                Foreground = row.InTree ? Skin.TextBrush : Skin.TextSoftBrush,
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12.5,
-            };
-            Grid.SetColumn(text, 2);
-            panel.Children.Add(text);
-
-            return panel;
-        }
-
-        private static Control Reply(ReplyRow row)
-        {
-            var panel = new Grid { ColumnDefinitions = new ColumnDefinitions("62,74,*,Auto") };
-
-            var id = Skin.Fixed(row.Reply.ToString(), Skin.TextFaintBrush);
-            id.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(id, 0);
-            panel.Children.Add(id);
-
-            var badge = Skin.Fixed(row.InLine ? Words.T("dlg.inTree") : Words.T("dlg.notInTree"),
-                                    row.InLine ? Skin.DoneBrush : Skin.TextFaintBrush);
-            badge.VerticalAlignment = VerticalAlignment.Top;
-            Grid.SetColumn(badge, 1);
-            panel.Children.Add(badge);
-
-            var text = new TextBlock
-            {
-                Text = row.Text.Length > 0 ? row.Text : row.Reply.ToString(),
-                Foreground = row.InLine ? Skin.TextBrush : Skin.TextSoftBrush,
-                TextWrapping = TextWrapping.Wrap,
-                FontSize = 12.5,
-            };
-            Grid.SetColumn(text, 2);
-            panel.Children.Add(text);
-
-            var next = Skin.Fixed(row.InLine
-                ? (row.Next == 0 ? "✕" : "⇢ " + row.NextText)
-                : "", row.Next == 0 ? Skin.TextFaintBrush : Skin.AuthoredBrush);
-            next.VerticalAlignment = VerticalAlignment.Top;
-            next.MaxWidth = 190;
-            Grid.SetColumn(next, 3);
-            panel.Children.Add(next);
-
-            return panel;
+            return bar;
         }
     }
 }
