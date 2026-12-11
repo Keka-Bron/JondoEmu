@@ -1,4 +1,6 @@
 ﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -126,6 +128,7 @@ namespace Jondo.Unity.Server.Handlers
             try
             {
                 await ShowStateAsync(session, resource, instance, ResourceState.Busy);
+                await TellTheMapAsync(session, resource, instance);
                 await session.SendAsync(new Game.InteractiveUsedEvent(false, elementId, Resources.GatherTenths, skillId, harvest.CharacterId));
                 _ = FinishAsync(session, harvest, instance, jobLevel);
             }
@@ -157,6 +160,43 @@ namespace Jondo.Unity.Server.Handlers
                 r.Type, [new(r.SkillId, instance, null)], usable, usable ? 0 : null)));
         }
 
+        /// <summary>
+        /// The others on the resource's map see what became of it: busy while it is being gathered, then taken, or
+        /// whole again. A resource is one for everybody (Resources keeps a single state), so a player who stood there
+        /// before still saw it whole and could not gather it. Whether it can be gathered depends on each one's job.
+        /// </summary>
+        private static Task TellTheMapAsync(GameSession harvester, Resources.Resource r, int instance)
+            => TellAsync(SessionRegistry.OnMap(r.MapId).Where(s => s != harvester).ToList(), r, instance);
+
+        private static async Task TellAsync(IReadOnlyList<GameSession> viewers, Resources.Resource r, int instance)
+        {
+            if (viewers.Count == 0) return;
+            var state = Resources.StateOf(r.MapId, r.ElementId);
+            await SessionRegistry.SendToAsync(viewers, async viewer =>
+            {
+                using var scope = SessionContext.Push(viewer);
+                await ShowStateAsync(viewer, r, instance, state);
+            });
+        }
+
+        /// <summary>
+        /// When it grows back, everybody on the map sees it whole again, the one who gathered it too: the state was
+        /// only checked on asking, so it stayed taken on their screens until the map was loaded again. A haven bag's
+        /// resource is left out: every bag of a theme shares the map, and who stands in which bag is the owner's.
+        /// </summary>
+        private static async Task TellRegrowthAsync(Resources.Resource r, int instance)
+        {
+            try
+            {
+                if (Merkasako.IsHavenBag(r.MapId) || Resources.RegrowsAt(r.MapId, r.ElementId) is not { } at) return;
+                var wait = at - DateTime.UtcNow;
+                if (wait > TimeSpan.Zero) await Task.Delay(wait + TimeSpan.FromMilliseconds(50));
+                if (!Resources.Regrown(r.MapId, r.ElementId, at)) return;
+                await TellAsync(SessionRegistry.OnMap(r.MapId), r, instance);
+            }
+            catch (Exception ex) { Console.WriteLine($"[Jobs] Element {r.ElementId} grew back unannounced: {ex.Message}"); }
+        }
+
         /// <summary>The second batch, three seconds later.</summary>
         private static async Task FinishAsync(GameSession session, Resources.Harvest harvest, int instance, int jobLevel)
         {
@@ -165,7 +205,13 @@ namespace Jondo.Unity.Server.Handlers
             await Task.Delay(Resources.GatherTenths * 100);
             using var context = SessionContext.Push(session);
             using var turn = await session.EnterTurnAsync();
-            if (session.State.Harvest != harvest) return;
+            // Left before it was over (another map, logged out): the others see it whole again once the time is up,
+            // unless someone has taken it since (and the map was told so then).
+            if (session.State.Harvest != harvest)
+            {
+                if (Resources.StateOf(resource.MapId, resource.ElementId) != ResourceState.Busy) await TellTheMapAsync(session, resource, instance);
+                return;
+            }
             try
             {
                 if (session.MapId != resource.MapId || session.CharacterId != harvest.CharacterId || !session.IsInWorld) return;
@@ -191,6 +237,7 @@ namespace Jondo.Unity.Server.Handlers
                 // Commit ownership before crediting anything. A failed notification must never
                 // make an already credited resource harvestable again.
                 if (!Resources.Spend(harvest)) return;
+                _ = TellRegrowthAsync(resource, instance);
 
                 if (deposit)
                 {
@@ -264,7 +311,13 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Jobs] Gathering was cut short: {ex.Message}");
             }
-            finally { session.State.CancelHarvest(); }
+            finally
+            {
+                session.State.CancelHarvest();
+                // What the others on the map now see of it: taken, or whole again when the harvest stopped.
+                try { await TellTheMapAsync(session, resource, instance); }
+                catch (Exception ex) { Console.WriteLine($"[Jobs] The map was not told of element {resource.ElementId}: {ex.Message}"); }
+            }
         }
     }
 }

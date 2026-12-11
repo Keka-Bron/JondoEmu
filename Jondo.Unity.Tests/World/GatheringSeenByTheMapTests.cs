@@ -1,0 +1,82 @@
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Microsoft.Data.Sqlite;
+using Xunit;
+using Jobs = Jondo.Unity.Server.Managers.JobExperience;
+
+namespace Jondo.Unity.Tests.World;
+
+/// <summary>
+/// A resource is one for everybody: a player who already stood on the map sees it taken while another gathers it and
+/// after, not whole and out of reach.
+/// </summary>
+[Collection("MapManager")]
+public class GatheringSeenByTheMapTests
+{
+    private const long Gatherer = 8_810_100_290, Watcher = Gatherer + 1, Map = 30670857;
+    private const int Element = 495388;
+
+    [Fact]
+    public async Task Another_player_on_the_map_sees_the_resource_busy_then_taken()
+    {
+        if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
+        Interactives.Initialize();
+        Resources.Initialize();
+        InteractiveRegistry.Initialize();
+        Assert.True(Resources.TryGet(Map, Element, out var resource));
+        int instance = Interactives.SkillInstanceOf(Element);
+        Forget();
+        await using var gatherer = await ClientPipe.OpenAsync(Gatherer, Gatherer, Map, "Map-Miner");
+        await using var watcher = await ClientPipe.OpenAsync(Watcher, Watcher, Map, "Map-Watcher");
+        foreach (var pipe in new[] { gatherer, watcher })
+        {
+            pipe.Session.State.Jobs[resource.JobId] = new() { JobId = resource.JobId, Experience = Jobs.Floor(10) };
+            pipe.Session.State.CellId = MapManager.GetNearestWalkableCell(Map, resource.Cell);
+        }
+        try
+        {
+            using (await gatherer.Session.EnterTurnAsync())
+                await GatheringHandler.GatherAsync(gatherer.Session, Element, resource.SkillId, instance);
+
+            await Seen(ResourceState.Busy);
+            // When the gathering is over (three seconds), it is taken for the one who watched too.
+            await Seen(ResourceState.Depleted);
+            Assert.Equal(ResourceState.Depleted, Resources.StateOf(Map, Element));
+            await watcher.Quiet();
+        }
+        finally
+        {
+            using (await gatherer.Session.EnterTurnAsync()) gatherer.Session.State.CancelHarvest();
+            Resources.Initialize();
+            Forget();
+        }
+
+        async Task Seen(ResourceState state)
+        {
+            Assert.Equal(new StatedElement(Element, resource.Cell, (int)state, false),
+                (await watcher.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
+            var declared = (await watcher.NextEvent<InteractiveElementUpdatedEvent>()).InteractiveElement!;
+            Assert.Equal(Element, declared.ElementId);
+            Assert.Empty(declared.EnabledSkills);
+            Assert.Equal(resource.SkillId, Assert.Single(declared.DisabledSkills).SkillId);
+        }
+    }
+
+    private static void Forget()
+    {
+        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "DELETE FROM CharacterItems WHERE CharacterId IN ($a, $b); " +
+                              "DELETE FROM CharacterJobs WHERE CharacterId IN ($a, $b);";
+        command.Parameters.AddWithValue("$a", Gatherer);
+        command.Parameters.AddWithValue("$b", Watcher);
+        command.ExecuteNonQuery();
+    }
+}
