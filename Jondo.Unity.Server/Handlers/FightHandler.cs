@@ -10555,15 +10555,17 @@ namespace Jondo.Unity.Server.Handlers
         /// It is what the client reads to say what you hit with. Without this every hit came out as
         /// «Puñetazo» (Punch) even though the damage and the element were the sword's.
         /// </summary>
-        private static int ArmaEquipada(Fighter caster)
+        internal static int ArmaEquipada(Fighter caster)
         {
-            if (caster.Id != GameState.CharacterId) return 0;
+            const int CasillaDelArma = 1;
+            // A hero the session plays (Heroes mod) holds its own weapon, out of the base.
+            if (caster == null || caster.Id != GameState.CharacterId)
+                return EmpunaArma(caster) ? ArmaDeLaBase(caster.Id) : 0;
 
             // The same slot GetEquippedWeaponAsSpell looks at: 1 is the hand. Out of the live
             // inventory (Equipment), which every equip goes through, and the login's list only
             // when that one does not have it: a hammer equipped after logging in was missing
             // from the second, and its hit went out as «Puñetazo» with the hammer's damage.
-            const int CasillaDelArma = 1;
             var enLaMano = Managers.Equipment.InSlot(CasillaDelArma);
             if (enLaMano != null) return enLaMano.Template;
             foreach (var pieza in GameState.GetInventoryCopy())
@@ -10607,14 +10609,30 @@ namespace Jondo.Unity.Server.Handlers
         private const int HealingWeaponLine = 108;
 
         /// <summary>
-        /// The weapon in a fighter's hand, as a spell: the character in session's, out of the base
-        /// (DatabaseManager.GetEquippedWeaponAsSpell). Nobody else fights with one. One source for
-        /// the hit's limits, its damage and the rest of its lines.
+        /// The weapon in a fighter's hand, as a spell, out of the base
+        /// (DatabaseManager.GetEquippedWeaponAsSpell). One source for the hit's limits, its damage
+        /// and the rest of its lines.
         /// </summary>
         internal static Func<long, SpellCombatData?> ArmaEnLaMano = DatabaseManager.GetEquippedWeaponAsSpell;
 
+        /// <summary>The template in a character's hand (slot 1), out of the base; zero if bare-handed.</summary>
+        internal static Func<long, int> ArmaDeLaBase = id =>
+            DatabaseManager.LoadInventory(id).FirstOrDefault(i => i.Position == 1)?.ItemId ?? 0;
+
+        /// <summary>
+        /// Who fights with the weapon in their own hand: the character in session, and a character
+        /// fighting beside it that the session plays (a hero of the Heroes mod, played from the
+        /// master's session: only the master's hand was read, and the hero hit with its bare fist
+        /// whatever it held). Monsters, summons, companions, incarnations and the Koliseo's bots hit
+        /// with what their spells say.
+        /// </summary>
+        private static bool EmpunaArma(Fighter caster)
+            => caster != null && (caster.Id == GameState.CharacterId
+                                  || (caster.Id > 0 && !caster.IsMonster && !caster.EsInvocado && !caster.IsBot
+                                      && !caster.IsCompanion && caster.IncarnatedMonster == 0));
+
         private static SpellCombatData? ArmaDe(Fighter caster)
-            => caster != null && caster.Id == GameState.CharacterId ? ArmaEnLaMano(caster.Id) : null;
+            => EmpunaArma(caster) ? ArmaEnLaMano(caster.Id) : null;
 
         /// <summary>The equipped weapon's hit, which still comes from the usual summary.</summary>
         /// <remarks>
