@@ -1227,6 +1227,22 @@ namespace JondoOpenWorld
         }
 
         /// <summary>at &lt;x&gt; &lt;y&gt; [minSize]: everything drawn over a world point: decor pieces of every map, then renderers.</summary>
+        private static string[] _atWatchArgs;
+        private static int _atWatchFrames;
+        private static long _atWatchFrom;
+        private static readonly List<string> AtWatchLines = new List<string>();
+
+        /// <summary>Console "atwatch": what covers a point, frame after frame from a change of the current map.</summary>
+        private static void AtWatchTick()
+        {
+            if (_atWatchFrames <= 0 || _centerId == _atWatchFrom || Main() == null) return;
+            var sb = new StringBuilder();
+            try { PiecesAt(_atWatchArgs, sb); } catch (Exception ex) { sb.AppendLine("error " + ex.Message); }
+            foreach (var line in sb.ToString().Split('\n'))
+                if (line.Trim().Length > 0 && !line.Contains("'OpenWorld stencil")) AtWatchLines.Add($"t{_frame} {line.Trim()}");
+            _atWatchFrames--;
+        }
+
         internal static void PiecesAt(string[] a, StringBuilder sb)
         {
             var inv = System.Globalization.CultureInfo.InvariantCulture;

@@ -301,7 +301,7 @@ namespace JondoOpenWorld
             SpritesTick();
             ElementsLeftTick();
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
-            t1 = Clock(); CameraTick(); CurtainTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
+            t1 = Clock(); CameraTick(); CurtainTick(); AtWatchTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
             Spend("late", t0);
             _lateEnd = Clock();
@@ -871,7 +871,7 @@ namespace JondoOpenWorld
                     if (a.Length > 2) _cutWaitsForPreload = a[2] == "1";
                     if (a.Length > 3) _heavyMs = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 4) _handoffLater = a[4] != "0";
-                    sb.AppendLine($"handoff a frame after the recentre {_handoffLater}: {HandoffsLater} times, {LayersHeld} layers kept out of sight for a frame; last {HandoffNote}");
+                    sb.AppendLine($"handoff a frame after the recentre {_handoffLater}: {HandoffsLater} times, {LayersHeld} layers kept out of sight for a frame, {HandoffOrderWaits} frames more for the client's order; last {HandoffNote}");
                     sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
                     sb.AppendLine($"cull budget {_cullBudgetMs} ms (waits for a preload {_cutWaitsForPreload}); culls cut {CullsCut}, layers put off {LayersPutOff}, cuts put off for a preload {CutsAfterPreload}");
                     break;
@@ -997,6 +997,12 @@ namespace JondoOpenWorld
                     break;
                 }
                 case "cropwatch": _cropWatchPiece = int.Parse(a[1]); _cropWatch = a.Length > 2 ? int.Parse(a[2]) : 20; sb.AppendLine($"copies' materials followed {CropMaterialsFollowed}"); break;
+                case "atwatch":
+                    // Console "atwatch x y [frames] [min size]": from the next change of the current map, every frame, what
+                    // "at" tells of that point (in the new map's frame); "atwatch" alone prints it.
+                    if (a.Length > 2) { _atWatchArgs = new[] { "at", a[1], a[2], a.Length > 4 ? a[4] : "300" }; _atWatchFrames = a.Length > 3 ? int.Parse(a[3]) : 40; _atWatchFrom = _centerId; AtWatchLines.Clear(); sb.AppendLine($"armed from {_centerId}"); }
+                    else { foreach (var l in AtWatchLines) sb.AppendLine(l); sb.AppendLine($"{AtWatchLines.Count} lines"); AtWatchLines.Clear(); }
+                    break;
                 case "at":
                     PiecesAt(a, sb);
                     break;

@@ -218,16 +218,45 @@ namespace JondoOpenWorld
             HeldLayers.Clear();
         }
 
+        private const int OrderWaitMost = 4;        // frames the client's layers wait for its order, at most
+        public static int HandoffOrderWaits;
+
+        /// <summary>Whether the client has given its current map's decor its queues (it starts them at 3011).</summary>
+        private static bool ClientOrdered(MapRenderer main)
+        {
+            try
+            {
+                var rend = main.dfkk;
+                if (!Alive(rend)) return true;
+                var mats = rend.sharedMaterials;
+                if (mats.Length == 0) return true;
+                for (int i = 0; i < mats.Length && i < 4; i++)
+                    if (!ReferenceEquals(mats[i], null) && mats[i].renderQueue >= FirstQueue) return true;
+                return false;
+            }
+            catch { return true; }
+        }
+
         private static void FinishHandoff(MapRenderer main)
         {
-            // Never kept out of sight for more than the one frame, whatever became of the handoff.
-            if (HeldLayers.Count > 0 && (_frame > _heldFrame + 1 || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
+            // Never kept out of sight for long, whatever became of the handoff.
+            if (HeldLayers.Count > 0 && (_frame > _heldFrame + OrderWaitMost || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
             if (_handoffId == 0 || main.dfkf != _handoffId || !main.currentMapRendered) return;
             if (_handoffLater && _recentredFrame == _frame && _mode != 0 && ByMap.ContainsKey(_handoffId))
             {
                 if (HeldLayers.Count == 0) HoldOwnLayers(main);
                 if (_trace) TraceMain($"handoff waits a frame, {HeldLayers.Count} layers of the client's map kept out of sight");
                 HandoffNote = $"t{_frame}: {HeldLayers.Count} held of " + string.Join(" ", new[] { main.dfkh, main.dfkn }.Where(g => Alive(g)).Select(g => g.name + ":" + g.GetComponentsInChildren<MeshRenderer>(true).Count(x => x.enabled) + " on/" + g.transform.childCount + " children"));
+                return;
+            }
+            // The client orders its new map's decor among the entities in its LateUpdate two or three frames after it
+            // shows the map: until then every piece of it has its material's own queue (3002), behind the character
+            // and behind the decor of the maps beside it, which came in front of its houses for those frames. The
+            // stand-in goes on drawing the map until the client's order is there.
+            if (HeldLayers.Count > 0 && _frame <= _heldFrame + OrderWaitMost && !ClientOrdered(main))
+            {
+                HandoffOrderWaits++;
+                if (_trace) TraceMain("handoff waits for the client's order of its map");
                 return;
             }
             ShowOwnLayers();

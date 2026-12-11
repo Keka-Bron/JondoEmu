@@ -45,6 +45,10 @@ namespace JondoOpenWorld
         }
         private static readonly Dictionary<long, MapOrder> Orders = new Dictionary<long, MapOrder>();
         private static int _orderTurn;
+        private static long _orderCentre;
+        private static int _orderCentreFrame;
+        private static readonly List<long> OrderSoon = new List<long>();
+        public static int OrdersSoon;
 
         /// <summary>
         /// What the map's own data tells of its order: the client draws a map cell after cell, and in a cell each
@@ -508,7 +512,8 @@ namespace JondoOpenWorld
             // of cells, 20 queues a row. The row of the current map counts on the client's own, read from where
             // its entities stand in its sequence (looked at again now and then: they move).
             bool beside = CellOf(off).y == 0;
-            long signature = order.Keys.Length + (beside ? _frame / 240 : 0);
+            // A map beside the current one counts on that map's scale: another current map is another scale.
+            long signature = order.Keys.Length * 2 + (beside ? 1 + (_frame / 240) * 4L + _centerId * 1_000_033L : 0);
             foreach (var (t, cell) in OrderActors) signature = signature * 1000003 + (long)t.Pointer * 31L + cell;
             if (!fresh && signature == order.Signature) return;
             order.Signature = signature;
@@ -679,6 +684,23 @@ namespace JondoOpenWorld
                     if (_frame > _orderFirstUntil || !maps.Contains(_orderFirst)) _orderFirst = 0;
                     else { OrderNeighbour(_orderFirst, ByMap[_orderFirst]); OrdersAtOnce++; }
                 }
+                // A new current map is a new scale for the maps beside it (Floor): each kept the queues of the old
+                // one until its turn came round, a dozen frames, and a tower of the map to the west stood in front of
+                // the current map's own. The maps beside it are ordered first, nearest first, two a frame, once the
+                // client has ordered its own (three frames).
+                if (_centerId != _orderCentre)
+                {
+                    _orderCentre = _centerId; _orderCentreFrame = _frame;
+                    OrderSoon.Clear();
+                    OrderSoon.AddRange(maps.Where(id => Wanted.TryGetValue(id, out var o) && CellOf(o).y == 0)
+                        .OrderBy(id => Math.Abs(CellOf(Wanted[id]).x)));
+                }
+                if (OrderSoon.Count > 0 && _frame >= _orderCentreFrame + 3)
+                    for (int n = 0; n < 2 && OrderSoon.Count > 0; n++)
+                    {
+                        long soon = OrderSoon[0]; OrderSoon.RemoveAt(0);
+                        if (maps.Contains(soon) && soon != _orderFirst) { OrderNeighbour(soon, ByMap[soon]); OrdersSoon++; }
+                    }
                 long turn = maps[_orderTurn++ % maps.Count];
                 OrderNeighbour(turn, ByMap[turn]);
             }
@@ -714,7 +736,7 @@ namespace JondoOpenWorld
         public static int OrdersAtOnce;
 
         internal static string OrderStats() =>
-            $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade}, given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}, keys from the cull's reading {KeysFromReading}; " +
+            $"neighbour order {_orderNeighbours}: {Orders.Count} maps, made {OrdersMade} ({OrdersSoon} beside a new current map at once), given back {QueuesGivenBack}, pieces unshared {PiecesUnshared}, keys from the cull's reading {KeysFromReading}; " +
             $"by the maps' data {_orderByData}: tables {CellTablesRead} (not in order {CellTablesOdd}), keys {KeysFromCells}, things placed by data {StaticsByData} by guess {StaticsGuessed}, placed inside a submesh {PlacedInside}, layers cut by cell {LayersSplit} (+{SubmeshesAdded} draws, refused {SplitsRefused}, last {SplitNote}), ordered at once {OrdersAtOnce}, scales {ScalesByData}; " +
             string.Join(" ", Orders.Select(kv => $"{kv.Key}:{kv.Value.Keys?.Length ?? 0}p+{kv.Value.Given.Count}m"));
 
