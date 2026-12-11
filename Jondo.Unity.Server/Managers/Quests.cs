@@ -1301,8 +1301,9 @@ namespace Jondo.Unity.Server.Managers
                         var (item, count) = binding.Requires[0];
                         if (!await Equipment.TakeAndRememberUseAsync(session, item, count, binding.UseMarks)) return false;
                         await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, count, item));
+                        // The use mark changes the actor criteria without ticking the quest.
                         if (binding.ShowsNpc != 0)
-                            await Handlers.NpcHandler.ComesInAsync(session, binding.ShowsNpc);
+                            await Handlers.NpcHandler.ComesInAsync(session, binding.ShowsNpc, includeQuestActors: true);
                         return true; // The native follow-up reply, not this deposit, closes the objective.
                     }
                     await SpendAsync(session, binding);

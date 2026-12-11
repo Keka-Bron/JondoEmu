@@ -1001,12 +1001,12 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>An NPC of this map comes in, for this character (jsn), without a word.</summary>
-        public static async Task ComesInAsync(GameSession session, int npcId)
+        public static async Task ComesInAsync(GameSession session, int npcId, bool includeQuestActors = false)
         {
             using var context = SessionContext.Push(session);
             long mapId = session.MapId;
             var spawn = Npcs.OnMap(mapId).FirstOrDefault(s => s.NpcId == npcId);
-            if (spawn == null || CriterionActors.FollowsQuestState(spawn)) return;
+            if (spawn == null || (!includeQuestActors && CriterionActors.FollowsQuestState(spawn))) return;
             await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
         }
 
