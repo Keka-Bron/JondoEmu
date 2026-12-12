@@ -22,9 +22,10 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
 
     /// <summary>
     /// The map's information. A client that draws the world around its map (OpenWorldView.DrawsNeighbours) walks
-    /// into a map that is already on its screen, and built every actor of the list in the frame the map changed:
-    /// 16 to 24 actors were a 40-110 ms frame at the crossing. It gets its own character in the list and the rest
-    /// a few at a time, as a neighbour's actors come; each batch is read again when it goes, so an actor that left
+    /// into a map that is already on its screen, and built every entity of the list in the frame the map changed
+    /// (a monster group is one for each monster): 16 to 24 were a 40-110 ms frame at the crossing. It gets its own
+    /// character in the list and the rest a few entities at a time, as a neighbour's actors come
+    /// (OpenWorldView.Batch); each batch is read again when it goes, so an actor that left
     /// or went into a fight meanwhile does not come back.
     /// </summary>
     internal async Task SendAsync(GameSession session, DbCharacter character)
@@ -70,8 +71,7 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                         || !SessionRegistry.StandsOnTheMap(session)) return (false, null);
                     ActorPositionInformation[] batch;
                     using (SessionContext.Push(session))
-                        batch = source.Actors(session, character).Where(actor => rest.Contains(actor.ActorId))
-                            .Take(OpenWorldView.ActorsPerBatch).ToArray();
+                        batch = OpenWorldView.Batch(source.Actors(session, character).Where(actor => rest.Contains(actor.ActorId)));
                     if (batch.Length == 0) return (false, null);
                     foreach (var actor in batch) rest.Remove(actor.ActorId);
                     return (true, new GameRolePlayShowActorsEvent(batch));

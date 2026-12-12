@@ -33,6 +33,34 @@ public sealed class OpenWorldMapActorsTests
 
     private static ActorPositionInformation Actor(long id) => new(new EntityDisposition(100, Direction.South, null, null), null, id);
 
+    private static ActorPositionInformation Group(long id, int underlings)
+    {
+        var monster = new MonsterInGroupInformation(1, 1, null, 1);
+        var group = new MonsterGroupActor(Alignment.Without,
+            new MonsterGroupStaticInformation(Enumerable.Repeat(monster, underlings).ToArray(), monster, []), null, -1);
+        return new(new EntityDisposition(100, Direction.South, null, null),
+            new ActorInformation(new EntityLook([], 1, 1, [], [], []),
+                new ActorInformationCaseRolePlayActor(new RolePlayActor(new RolePlayActorCaseMonsterGroupActor(group)))), id);
+    }
+
+    [Fact]
+    public void A_batch_is_a_few_entities_a_monster_group_one_for_each_monster()
+    {
+        // The client builds an entity for every monster of a group: four groups of four were 16 entities in a frame.
+        Assert.Equal(4, OpenWorldView.EntitiesOf(Group(-1, 3)));
+        Assert.Equal(1, OpenWorldView.EntitiesOf(Actor(-1)));
+        var actors = new[] { Group(-1, 3), Actor(-2), Actor(-3), Group(-4, 3), Group(-5, 8), Actor(-6) };
+        var batches = new List<long[]>();
+        for (var rest = actors.ToList(); rest.Count > 0;)
+        {
+            var batch = OpenWorldView.Batch(rest);
+            batches.Add(batch.Select(a => a.ActorId).ToArray());
+            rest.RemoveRange(0, batch.Length);
+        }
+        // A group bigger than a batch goes alone.
+        Assert.Equal(new[] { new long[] { -1, -2, -3 }, [-4], [-5], [-6] }, batches);
+    }
+
     private static (GameSession Session, List<GamePayload> Sent) Session()
     {
         var sent = new List<GamePayload>();
@@ -74,7 +102,7 @@ public sealed class OpenWorldMapActorsTests
             actors.RemoveAll(a => a.ActorId == -1013);
             var shown = await ShownAsync(sent, 12);
             Assert.Equal(actors.Skip(1).Select(a => a.ActorId).OrderBy(id => id), shown.OrderBy(id => id));
-            lock (sent) Assert.All(sent.OfType<GameRolePlayShowActorsEvent>(), e => Assert.InRange(e.Actors.Count, 1, OpenWorldView.ActorsPerBatch));
+            lock (sent) Assert.All(sent.OfType<GameRolePlayShowActorsEvent>(), e => Assert.InRange(e.Actors.Count, 1, OpenWorldView.EntitiesPerBatch));
         }
         finally
         {

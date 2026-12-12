@@ -120,10 +120,11 @@ internal static class OpenWorldView
         return true;
     }
 
-    // The client builds every actor of a message in one frame (a few milliseconds each): a neighbour's actors go
-    // a few at a time, so walking into a crowded area does not stall a frame. A batch whose view ended or moved
-    // on is not sent.
-    internal const int ActorsPerBatch = 6;
+    // The client builds every entity of a message in one frame (two milliseconds or so each): a neighbour's actors
+    // go a few entities at a time, so walking into a crowded area does not stall a frame. A monster group is an
+    // entity for each of its monsters: six actors had been up to 24 entities in one frame (50-80 ms). A batch whose
+    // view ended or moved on is not sent.
+    internal const int EntitiesPerBatch = 6;
     private const int RemovalsPerBatch = 12;
     internal static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(35);
 
@@ -170,18 +171,40 @@ internal static class OpenWorldView
         }
     }
 
+    /// <summary>How many entities the client builds for an actor: a monster group's every monster, or one.</summary>
+    internal static int EntitiesOf(ActorPositionInformation actor)
+        => actor.ActorInformation?.ActorCase is ActorInformationCaseRolePlayActor { Value.ActorCase: RolePlayActorCaseMonsterGroupActor group }
+            ? 1 + group.Value.Identification.Underlings.Count
+            : 1;
+
+    /// <summary>The first actors of a list that make a batch: <see cref="EntitiesPerBatch"/> entities at most, one actor at least.</summary>
+    internal static ActorPositionInformation[] Batch(IEnumerable<ActorPositionInformation> actors)
+    {
+        var batch = new List<ActorPositionInformation>();
+        int entities = 0;
+        foreach (var actor in actors)
+        {
+            int weight = EntitiesOf(actor);
+            if (batch.Count > 0 && entities + weight > EntitiesPerBatch) break;
+            batch.Add(actor);
+            entities += weight;
+        }
+        return batch.ToArray();
+    }
+
     private static async Task ShowInBatchesAsync(GameSession session, View view, long map, ActorPositionInformation[] actors)
     {
-        for (int at = 0; at < actors.Length; at += ActorsPerBatch)
+        var rest = new List<ActorPositionInformation>(actors);
+        while (rest.Count > 0)
         {
-            int from = at;
             bool more = await PacedAsync(session, own: false, () =>
             {
                 lock (view)
                 {
                     if (!Views.TryGetValue(session.Id, out var current) || !ReferenceEquals(current, view)) return (false, null);
-                    var batch = actors.Skip(from).Take(ActorsPerBatch)
-                        .Where(actor => view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map).ToArray();
+                    rest.RemoveAll(actor => !(view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map));
+                    var batch = Batch(rest);
+                    rest.RemoveRange(0, batch.Length);
                     return (true, batch.Length > 0 ? new GameRolePlayShowActorsEvent(batch) : null);
                 }
             });
