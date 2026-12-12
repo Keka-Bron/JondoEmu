@@ -73,6 +73,44 @@ namespace Jondo.Unity.Tests.Combat
             return weapons;
         }
 
+        [Theory]
+        [InlineData(false, 424, 497)]
+        [InlineData(true, 545, 618)]
+        public async Task Dagoulinantes_use_chance_and_water_resistance(bool critical, int minDamage, int maxDamage)
+        {
+            const int dagoulinantes = 18017;
+            var weapon = DatabaseManager.WeaponFromTemplate(dagoulinantes, DatabaseManager.FreshEffectsOf(dagoulinantes));
+            Assert.NotNull(weapon);
+            var line = Assert.Single(weapon.WeaponLines);
+            Assert.Equal((96, (int)ElementType.Water, 26, 32), line);
+
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Wielder;
+            using var scope = SessionContext.Push(session);
+            var hand = FightHandler.ArmaEnLaMano;
+            try
+            {
+                FightHandler.ArmaEnLaMano = _ => weapon;
+                var wielder = new Fighter { Id = Wielder, CellId = 300, CurrentHP = 1000, MaxHP = 1000,
+                    Chance = 1000, WaterDamage = 100 };
+                var enemy = new Fighter { Id = -1, CellId = 301, IsMonster = true, CurrentHP = 1000, MaxHP = 1000,
+                    WaterResPct = -10, NeutralResPct = 50 };
+                var fight = new FightInstance(4108, 990_004_108);
+                fight.AddPlayer(wielder);
+                fight.AddMonster(enemy);
+                wielder.CellId = 300;
+                enemy.CellId = 301;
+
+                await FightHandler.HurtAsync(null, fight, wielder, 0, 0, enemy, 301, critical);
+
+                Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
+            }
+            finally
+            {
+                FightHandler.ArmaEnLaMano = hand;
+            }
+        }
+
         private static IEnumerable<(string Road, string Effects)> BornAs(int gid)
         {
             yield return ("template", DatabaseManager.FreshEffectsOf(gid));
