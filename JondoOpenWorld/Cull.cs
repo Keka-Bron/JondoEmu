@@ -506,10 +506,6 @@ namespace JondoOpenWorld
         private static readonly List<(int c, float at)> SigCuts = new List<(int, float)>();
         private static readonly Comparison<(int c, float at)> ByPiece = (a, b) => a.c.CompareTo(b.c);
         private static readonly List<int> FirstPiece = new List<int>(1);
-        // Made here, not in the layer loop: a lambda there over the loop's locals (or a block in it, which the compiler
-        // folds into the loop's) put them on the heap for every layer at every cull, the layers skipped too.
-        private static Func<(float x0, float y0, float x1, float y1), bool> OtherGround(BoxIndex gi, int map, List<Box> rects) =>
-            gb => gi.AnyOther(map, gb, rects);
         // A stretch cut under the map that shares at least `least` of [x0, x1].
         private static bool UnderCut(List<(float x0, float x1)> stretches, float x0, float x1, float least)
         {
@@ -1256,9 +1252,9 @@ namespace JondoOpenWorld
                     Whole(); WholeUv();
                     Spend("gf.arrays", tBack); tBack = Clock();
                     if (_groundFadeOpaque)
-                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, OtherGround(gi, i, rects), Whole(), WholeUv(), p.Cols);
+                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gi, Whole(), WholeUv(), p.Cols);
                     if (faintKept != null)
-                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, OtherGround(gi, i, rects), Whole(), WholeUv(), p.Cols, faintKept, true);
+                        groundFaded += FadeGroundLayer(l, i, maps, rects, hide, gi, Whole(), WholeUv(), p.Cols, faintKept, true);
                 }
                 // The ground runs a little past its map on every side, and the next map paints its own ground there:
                 // where both are drawn, a translucent patch (water, shade) was blended twice and the strip showed

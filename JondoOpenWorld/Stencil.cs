@@ -328,8 +328,9 @@ namespace JondoOpenWorld
                     // The map's own rectangle, and the strips past it where no map is drawn: there its margin (its own
                     // picture of the next map) still shows, as it did before the clip.
                     var r0 = rects[i];
-                    var sides = new List<Box> { r0 };
-                    var corners = new List<Box>();
+                    // Lists kept from frame to frame: this runs for every drawn map at every cull.
+                    var sides = StSides; sides.Clear(); sides.Add(r0);
+                    var corners = StCorners; corners.Clear();
                     if (stripsOf != null) { sides.AddRange(stripsOf[i]); corners.AddRange(cornersOf[i]); }
                     else
                     for (int dx = -1; dx <= 1; dx++)
@@ -337,7 +338,7 @@ namespace JondoOpenWorld
                         {
                             if (dx == 0 && dy == 0) continue;
                             var inner = new Box(r0.xMin + dx * MapW + 1f, r0.yMin + dy * MapH + 1f, r0.xMax + dx * MapW - 1f, r0.yMax + dy * MapH - 1f);
-                            if (rects.Any(o => o.Overlaps(inner))) continue;
+                            if (AnyOverlaps(rects, inner)) continue;
                             float x0 = dx < 0 ? r0.xMin - StencilMargin : dx > 0 ? r0.xMax : r0.xMin;
                             float x1 = dx < 0 ? r0.xMin : dx > 0 ? r0.xMax + StencilMargin : r0.xMax;
                             float y0 = dy < 0 ? r0.yMin - StencilMargin : dy > 0 ? r0.yMax : r0.yMin;
@@ -356,7 +357,7 @@ namespace JondoOpenWorld
                             (dx != 0 && dy != 0 ? corners : sides).Add(new Box(x0, y0, x1, y1));
                         }
                     {
-                        var sv = new List<Vector3>(); var si = new List<int>();
+                        var sv = StSv; sv.Clear(); var si = StSi; si.Clear();
                         if (_seamWander) SeamBulges(i, maps, rects, seamOff, maps[i].origin.z, sv, si);
                         long seam = 23 + (long)(_seamAcross * 8) + (long)(_seamAlong * 64) + sv.Count;
                         foreach (var p in sv) seam = unchecked(seam * 31 + (long)(p.x * 4f) * 7 + (long)(p.y * 4f) * 13);
@@ -367,9 +368,12 @@ namespace JondoOpenWorld
                             FillSeam(w.SeamMesh, sv, si);
                         }
                     }
-                    var bands = _stencilFeather ? FeatherBands(i, rects) : new List<(Box box, int across, float edge)>();
+                    var bands = StBands; bands.Clear();
+                    if (_stencilFeather) FeatherBands(i, rects, bands);
                     long shape = 17 + (long)_featherWidth;
-                    foreach (var q in sides.Concat(corners).Concat(bands.Select(b => b.box))) shape = unchecked(shape * 31 + (long)q.xMin * 7 + (long)q.yMin * 13 + (long)q.xMax * 17 + (long)q.yMax * 19);
+                    foreach (var q in sides) shape = MixBox(shape, q);
+                    foreach (var q in corners) shape = MixBox(shape, q);
+                    foreach (var b in bands) shape = MixBox(shape, b.box);
                     if (w.Shape != shape)
                     {
                         w.Shape = shape;
@@ -379,13 +383,18 @@ namespace JondoOpenWorld
                         FillBands(w.FeatherMesh, bands, maps[i].origin.z);
                     }
                 }
-                foreach (var gone in StencilWriters.Keys.Where(id => !ids.Contains(id)).ToList())
+                // Loops, not lambdas: one over ids put the whole pass's locals on the heap at every cull.
+                SyncGone.Clear();
+                foreach (var id in StencilWriters.Keys) if (!ids.Contains(id)) SyncGone.Add(id);
+                foreach (var gone in SyncGone)
                 {
                     DropWriter(StencilWriters[gone]);
                     StencilWriters.Remove(gone);
                 }
-                BasesOn = StencilWriters.Values.Count(x => x.BaseOn);
-                _stencilNote = $"{StencilWriters.Count} quads, {BasesOn} with the map's own colour under its ground (materials left as set {StencilKept}) at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
+                BasesOn = 0;
+                foreach (var x in StencilWriters.Values) if (x.BaseOn) BasesOn++;
+                // The note is for the console's cull report: made at every cull it was a long string each frame.
+                if (_frame % 30 == 0 || _trace) _stencilNote = $"{StencilWriters.Count} quads, {BasesOn} with the map's own colour under its ground (materials left as set {StencilKept}) at queue {(firstQueue == int.MaxValue ? -1 : firstQueue - 1)}, {StencilMaterials} ground materials, {StencilShared} left unclipped (shared)";
             }
             catch (Exception ex) { _stencilNote = "failed: " + ex.Message; }
         }
@@ -394,9 +403,20 @@ namespace JondoOpenWorld
         /// The bands in which map i's number goes over its neighbours' ground: on each edge it shares with another
         /// drawn map, a strip of the neighbour's side. "across" is the axis that crosses the edge (0 = x, 1 = y).
         /// </summary>
-        private static List<(Box box, int across, float edge)> FeatherBands(int i, List<Box> rects)
+        private static readonly List<Box> StSides = new List<Box>(), StCorners = new List<Box>();
+        private static readonly List<Vector3> StSv = new List<Vector3>();
+        private static readonly List<int> StSi = new List<int>();
+        private static readonly List<(Box box, int across, float edge)> StBands = new List<(Box, int, float)>();
+        private static long MixBox(long shape, Box q) =>
+            unchecked(shape * 31 + (long)q.xMin * 7 + (long)q.yMin * 13 + (long)q.xMax * 17 + (long)q.yMax * 19);
+        private static bool AnyOverlaps(List<Box> rects, Box b)
         {
-            var bands = new List<(Box, int, float)>();
+            foreach (var o in rects) if (o.Overlaps(b)) return true;
+            return false;
+        }
+
+        private static void FeatherBands(int i, List<Box> rects, List<(Box box, int across, float edge)> bands)
+        {
             var me = rects[i];
             float h = _featherWidth;
             for (int j = 0; j < rects.Count; j++)
@@ -416,7 +436,6 @@ namespace JondoOpenWorld
                     else if (Math.Abs(o.yMax - me.yMin) < 2f) bands.Add((new Box(x0, me.yMin - h, x1, me.yMin), 1, me.yMin));
                 }
             }
-            return bands;
         }
 
         /// <summary>The band quads: u runs from 0 at the edge to 1 at the band's inner side, v along the edge in world units.</summary>

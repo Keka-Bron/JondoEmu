@@ -1729,7 +1729,8 @@ namespace JondoOpenWorld
                 case "actors":
                     if (a.Length > 1) SetLiveActors(a[1] == "1");
                     if (a.Length > 2) _pauseHidden = a[2] != "0";
-                    sb.AppendLine(ActorStats());
+                    if (a.Length > 3) _pauseMargin = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"pause margin {_pauseMargin}; " + ActorStats());
                     break;
                 case "movestate":
                 {
