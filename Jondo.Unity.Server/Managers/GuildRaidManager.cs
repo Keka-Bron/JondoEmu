@@ -98,13 +98,14 @@ namespace Jondo.Unity.Server.Managers
                     continue;
                 }
                 if (IsArena(map)) MobSpawnManager.ClearMap(map);
-                else MobSpawnManager.RestoreMap(map);
+                else MobSpawnManager.RestoreMap(map, raid.RaidId == Raids.Gigalodon ? GeneratedRaidBoss(subArea) : 0);
             }
             if (raid.RaidId == Raids.Gigalodon && MapManager.GetMapInfo(WillorqueMap) != null)
                 MobSpawnManager.SpawnComposed(WillorqueMap, new[] { (WillorqueMonster, 0) });
 
             // The Gigalodón's Luminarium, shuffled for this raid.
             GuildRaidLuminarium.Shuffle(raid);
+            if (raid.RaidId == Raids.Gigalodon) PlaceAbyssEncounters();
 
             // The Santuario's health, full (the guides).
             if (Raids.Of(raid.RaidId)?.Health is int health and > 0) raid.SetHealth(health);
@@ -668,6 +669,26 @@ namespace Jondo.Unity.Server.Managers
             => GuildRaidCatalogue.GoalsOf(raid.RaidId)
                                  .Where(g => raid.GoalAt(g.Id) >= Math.Max(1, g.Value))
                                  .Select(g => g.Id).ToList();
+
+        private static int GeneratedRaidBoss(int subArea) => subArea switch
+        {
+            1132 => 8333,
+            1134 => GuildRaidExecrabe.Boss,
+            _ => 0,
+        };
+
+        private static void PlaceAbyssEncounters()
+        {
+            // The generated subarea groups contain duplicates of these bosses. Place each boss with
+            // its own companions and leave the ambient monsters on their existing maps.
+            if (MapManager.GetMapInfo(239081223) != null)
+                MobSpawnManager.SpawnComposed(239081223, new[] { (8333, 0), (8324, 0), (8365, 0), (8325, 0) });
+            if (MapManager.GetMapInfo(239081990) != null)
+                MobSpawnManager.SpawnComposed(239081990, new[]
+                {
+                    (GuildRaidExecrabe.Boss, 0), (8326, 0), (8326, 0), (8365, 0), (8327, 0), (8325, 0),
+                });
+        }
 
         /// <summary>
         /// The raid's variables as its panel shows them, by the id the client's data gives each.
