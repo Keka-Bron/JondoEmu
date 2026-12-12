@@ -20681,19 +20681,6 @@
     },
     {
       "quest": 2481,
-      "objective": 18806,
-      "kind": "beat",
-      "map": 227280130,
-      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
-      "monsters": [
-        7222
-      ],
-      "afterObjectives": [
-        18805
-      ]
-    },
-    {
-      "quest": 2481,
       "objective": 18807,
       "kind": "reply",
       "map": 227281156,

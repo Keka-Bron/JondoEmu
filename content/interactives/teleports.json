@@ -2858,8 +2858,7 @@
       "skill": 184,
       "toMap": 227279876,
       "toCell": 473,
-      "criterion": "Qo>18725|Qf=2473",
-      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed."
+      "why": "Open to everyone, as the world graph left it before: the quest guard was a reconstruction with no official source. Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed."
     },
     {
       "map": 223216149,
@@ -2870,8 +2869,7 @@
       "skill": 184,
       "toMap": 227279874,
       "toCell": 478,
-      "criterion": "Qo=18738|Qo>18738|Qf=2473",
-      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed. Native WorldGraph permits entry while objective18738 is pending as well as completed; the pending branch is restored without granting any combat credit."
+      "why": "Open to everyone, as the world graph left it before: the quest guard was a reconstruction with no official source. Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed. Native WorldGraph permits entry while objective18738 is pending as well as completed; the pending branch is restored without granting any combat credit."
     },
     {
       "map": 227279874,
@@ -2882,8 +2880,7 @@
       "skill": 184,
       "toMap": 223216149,
       "toCell": 310,
-      "criterion": "Qf!2473|Qo>18741|Qf=2474",
-      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed."
+      "why": "Open to everyone, as the world graph left it before: the quest guard was a reconstruction with no official source. Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Existing native world-graph route retained; quest access guard added. Landing normalized to native walkability, still requires visual replay. The current Unity WorldGraph explicitly confirms skill184, source map/cell/element and destination map. Type-1 is the documented generic TeleportContent default, not an official captured type for this door. Arrival cells and supplemental quest guards remain reconstructed."
     },
     {
       "map": 227279874,
@@ -3203,8 +3200,7 @@
       "skill": 114,
       "toMap": 227280898,
       "toCell": 535,
-      "criterion": "(Qa=2481&Qo>18809)|Qf=2481",
-      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Existing WorldGraph-2.73 map link and approximate destination535 preserved. The normal teleport handler chooses its nearest roleplay walkable landing; exact native capture still required. Phase gate reconstructed."
+      "why": "Open to everyone, as the world graph left it before: the quest guard was a reconstruction with no official source. Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Existing WorldGraph-2.73 map link and approximate destination535 preserved. The normal teleport handler chooses its nearest roleplay walkable landing; exact native capture still required. Phase gate reconstructed."
     },
     {
       "map": 223480587,
