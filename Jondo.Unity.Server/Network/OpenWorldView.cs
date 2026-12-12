@@ -28,6 +28,17 @@ internal static class OpenWorldView
     }
 
     private static readonly ConcurrentDictionary<Guid, View> Views = new();
+
+    /// <summary>The sessions whose client draws the maps around its own: they asked for a neighbour once.</summary>
+    private static readonly ConcurrentDictionary<Guid, byte> Drawers = new();
+
+    /// <summary>
+    /// Whether this session's client draws the world around its map (the open world mod), so a map it walks into
+    /// is already on its screen and its actors can come a few at a time (MapInformationMessages).
+    /// </summary>
+    internal static bool DrawsNeighbours(GameSession session) => Drawers.ContainsKey(session.Id);
+
+    internal static void DrawsNeighboursNow(GameSession session) => Drawers[session.Id] = 0;
     private static readonly ConcurrentDictionary<(long Map, long Actor), long> Aliases = new();
     private static readonly ConcurrentDictionary<long, int> Counters = new();
 
@@ -73,7 +84,11 @@ internal static class OpenWorldView
         }
     }
 
-    internal static void Forget(GameSession session) => Views.TryRemove(session.Id, out _);
+    internal static void Forget(GameSession session)
+    {
+        Views.TryRemove(session.Id, out _);
+        Drawers.TryRemove(session.Id, out _);
+    }
 
     /// <summary>
     /// A request for a map that is not the character's own. True when it was taken as this view's (answered, or
@@ -84,6 +99,7 @@ internal static class OpenWorldView
         if (!session.IsInWorld || session.CharacterId <= 0) return false;
         // Open world off (it is experimental): a client that has the mod anyway draws the maps but gets no actors.
         if (!ServerSettings.Current.OpenWorld) return true;
+        DrawsNeighboursNow(session);
         if (asked <= 0)
         {
             await DropAsync(session, -(long)asked);
@@ -107,22 +123,69 @@ internal static class OpenWorldView
     // The client builds every actor of a message in one frame (a few milliseconds each): a neighbour's actors go
     // a few at a time, so walking into a crowded area does not stall a frame. A batch whose view ended or moved
     // on is not sent.
-    private const int ActorsPerBatch = 6, RemovalsPerBatch = 12;
-    private static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(35);
+    internal const int ActorsPerBatch = 6;
+    private const int RemovalsPerBatch = 12;
+    internal static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(35);
+
+    // One batch at a time for a client, whatever map it is of. The client asks for every new neighbour in the same
+    // frame after a step into the next map, and each map's batches went side by side: four maps were 24 actors
+    // built in one frame (45-58 ms) a second after the crossing. The batches of the map the character stands on
+    // (MapInformationMessages) go before any neighbour's.
+    private sealed class Pacer
+    {
+        public readonly SemaphoreSlim Gate = new(1, 1);
+        public int Own;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, Pacer> Pacers = new();
+
+    private static Pacer PacerOf(GameSession session) => Pacers.GetValue(session, _ => new Pacer());
+
+    /// <summary>The batches of the character's own map begin: a neighbour's wait until <see cref="OwnActorsEnd"/>.</summary>
+    internal static void OwnActorsStart(GameSession session) => Interlocked.Increment(ref PacerOf(session).Own);
+
+    internal static void OwnActorsEnd(GameSession session) => Interlocked.Decrement(ref PacerOf(session).Own);
+
+    /// <summary>
+    /// Sends the batch <paramref name="next"/> makes, in this client's turn: read when the turn comes, so it is as
+    /// fresh as it can be. Go false stops the batches (false back); a null message has nothing to send this time.
+    /// </summary>
+    internal static async Task<bool> PacedAsync(GameSession session, bool own, Func<(bool Go, GameEvent? Message)> next)
+    {
+        var pacer = PacerOf(session);
+        while (!own && Volatile.Read(ref pacer.Own) > 0) await Task.Delay(BatchGap);
+        await pacer.Gate.WaitAsync();
+        try
+        {
+            var (go, message) = next();
+            if (!go) return false;
+            if (message == null) return true;
+            await SendQuietlyAsync(session, message);
+            await Task.Delay(BatchGap);
+            return true;
+        }
+        finally
+        {
+            pacer.Gate.Release();
+        }
+    }
 
     private static async Task ShowInBatchesAsync(GameSession session, View view, long map, ActorPositionInformation[] actors)
     {
         for (int at = 0; at < actors.Length; at += ActorsPerBatch)
         {
-            if (at > 0) await Task.Delay(BatchGap);
-            ActorPositionInformation[] batch;
-            lock (view)
+            int from = at;
+            bool more = await PacedAsync(session, own: false, () =>
             {
-                if (!Views.TryGetValue(session.Id, out var current) || !ReferenceEquals(current, view)) return;
-                batch = actors.Skip(at).Take(ActorsPerBatch)
-                    .Where(actor => view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map).ToArray();
-            }
-            if (batch.Length > 0) await SendQuietlyAsync(session, new GameRolePlayShowActorsEvent(batch));
+                lock (view)
+                {
+                    if (!Views.TryGetValue(session.Id, out var current) || !ReferenceEquals(current, view)) return (false, null);
+                    var batch = actors.Skip(from).Take(ActorsPerBatch)
+                        .Where(actor => view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map).ToArray();
+                    return (true, batch.Length > 0 ? new GameRolePlayShowActorsEvent(batch) : null);
+                }
+            });
+            if (!more) return;
         }
     }
 

@@ -20,7 +20,74 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
 {
     internal static MapInformationMessages Live { get; } = new(new LiveSource());
 
-    internal Task SendAsync(GameSession session, DbCharacter character) => session.SendAsync(Snapshot(session, character));
+    /// <summary>
+    /// The map's information. A client that draws the world around its map (OpenWorldView.DrawsNeighbours) walks
+    /// into a map that is already on its screen, and built every actor of the list in the frame the map changed:
+    /// 16 to 24 actors were a 40-110 ms frame at the crossing. It gets its own character in the list and the rest
+    /// a few at a time, as a neighbour's actors come; each batch is read again when it goes, so an actor that left
+    /// or went into a fight meanwhile does not come back.
+    /// </summary>
+    internal async Task SendAsync(GameSession session, DbCharacter character)
+    {
+        var snapshot = Snapshot(session, character);
+        if (snapshot.Actors.Count <= FirstActors || !OpenWorldView.DrawsNeighbours(session))
+        {
+            await session.SendAsync(snapshot);
+            return;
+        }
+        int sending = NextMapSend(session);
+        await session.SendAsync(snapshot with { Actors = snapshot.Actors.Take(FirstActors).ToArray() });
+        var rest = snapshot.Actors.Skip(FirstActors).Select(actor => actor.ActorId).ToHashSet();
+        _ = ShowTheRestAsync(session, character, snapshot.MapId, sending, rest);
+    }
+
+    /// <summary>The character's own actor, which the client needs with the map.</summary>
+    internal const int FirstActors = 1;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, System.Runtime.CompilerServices.StrongBox<int>> MapSends = new();
+
+    private static int NextMapSend(GameSession session)
+    {
+        var box = MapSends.GetOrCreateValue(session);
+        return Interlocked.Increment(ref box.Value);
+    }
+
+    private static bool StillSending(GameSession session, int sending)
+        => MapSends.TryGetValue(session, out var box) && Volatile.Read(ref box.Value) == sending;
+
+    private async Task ShowTheRestAsync(GameSession session, DbCharacter character, long mapId, int sending, HashSet<long> rest)
+    {
+        OpenWorldView.OwnActorsStart(session);
+        try
+        {
+            // The map's own list went just now: the first batch a gap later, as the next ones.
+            await Task.Delay(OpenWorldView.BatchGap);
+            while (rest.Count > 0)
+            {
+                bool more = await OpenWorldView.PacedAsync(session, own: true, () =>
+                {
+                    if (!StillSending(session, sending) || !session.IsInWorld || session.MapId != mapId
+                        || !SessionRegistry.StandsOnTheMap(session)) return (false, null);
+                    ActorPositionInformation[] batch;
+                    using (SessionContext.Push(session))
+                        batch = source.Actors(session, character).Where(actor => rest.Contains(actor.ActorId))
+                            .Take(OpenWorldView.ActorsPerBatch).ToArray();
+                    if (batch.Length == 0) return (false, null);
+                    foreach (var actor in batch) rest.Remove(actor.ActorId);
+                    return (true, new GameRolePlayShowActorsEvent(batch));
+                });
+                if (!more) return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[OpenWorld] actors of map {mapId}: {ex.Message}");
+        }
+        finally
+        {
+            OpenWorldView.OwnActorsEnd(session);
+        }
+    }
 
     internal MapComplementaryInformationEvent Snapshot(GameSession session, DbCharacter character)
     {
