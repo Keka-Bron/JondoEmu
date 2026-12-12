@@ -37,6 +37,7 @@ namespace JondoOpenWorld
         /// <summary>Every frame before the camera reads the player: notes a one-cell pop after a map change and eases it.</summary>
         private static void SlideTick(Transform pl)
         {
+            if (_standGo == null && _hopTo != 0 && _goal.HasValue && Alive(pl)) PoseRecord(pl);
             if (StandInTick(pl)) { _slideStart = -1f; return; }
             if (!_slideArrival || _mode == 0) { _slidePrevOk = false; _slideStart = -1f; return; }
             // The client drops the character between the map change and the server's actor list and makes it again
@@ -287,7 +288,9 @@ namespace JondoOpenWorld
                     var t = go.transform; var st = mr.transform;
                     t.SetParent(rootT, false);
                     t.position = st.position; t.rotation = st.rotation; t.localScale = st.lossyScale;
-                    go.AddComponent<MeshFilter>().sharedMesh = mesh;
+                    var copyFilter = go.AddComponent<MeshFilter>();
+                    copyFilter.sharedMesh = mesh;
+                    PosePlayFor(mr, copyFilter);
                     var rend = go.AddComponent<MeshRenderer>();
                     rend.sharedMaterials = mats;
                     rend.sortingLayerID = mr.sortingLayerID;
@@ -306,6 +309,7 @@ namespace JondoOpenWorld
                 }
                 foreach (var own in textures.Values) if (own != null) pictures++;
                 if (parts == 0) { StandInNote = "nothing drawn"; StandInClear(); return; }
+                if (StandPlays.Count > 0) StandInsWalked++;
                 _standGo.SetActive(false);
                 _standOld = pl.Pointer; _standParts = parts; _standVerts = verts; _standNewAt = -1;
                 _standFor = _frame; _standSince = Time.unscaledTime; _standShown = false; StandIns++;
@@ -357,7 +361,7 @@ namespace JondoOpenWorld
                     foreach (var old in olds) { old.forceRenderingOff = true; StandHid.Add(old); }
                     if (_trace) TraceMain($"character stand-in shown at the request, walking on at {_standVel.x:0},{_standVel.y:0}");
                 }
-                StandInNote = $"made t{_frame}: {parts} parts, {verts} vertices, {pictures} pictures of its own, {MsSince(t0):0.0} ms";
+                StandInNote = $"made t{_frame}: {parts} parts, {verts} vertices, {pictures} pictures of its own, {StandPlays.Count} walking ({string.Join("+", StandPlays.ConvertAll(p => p.Cycle.Count))} poses; kept{PosesNote()}), {MsSince(t0):0.0} ms";
                 if (_trace) TraceMain("character stand-in " + StandInNote);
             }
             catch (Exception ex) { StandInNote = "failed: " + ex.Message; StandInClear(); }
@@ -388,7 +392,7 @@ namespace JondoOpenWorld
             if (_standGo == null) return false;
             bool here = Alive(pl);
             // No recentre soon after the request: the server kept the character where it was (a refused change).
-            if (_frame - _standFor > 600 || _mode == 0 || (_recentredFrame < _standFor && _frame - _standFor > 150)) { StandInClear(); return false; }
+            if (_frame - _standFor > 600 || _mode == 0 || (_recentredFrame < _standFor && _frame - _standFor > 150)) { StandInClear(); PosesClear(); return false; }
             if (!here && !_standShown) { _standGo.SetActive(true); _standShown = true; StandInsShown++; if (_trace) TraceMain("character stand-in shown"); }
             if (!_standShown) return false;
             // The old character, hidden at the request, until the client drops it; any other is the new one.
@@ -418,9 +422,10 @@ namespace JondoOpenWorld
                     if (gone > 0.05f && gone < 0.6f) _standMissing = Mathf.Lerp(_standMissing, gone, 0.3f);
                     _standGoneAt = Time.unscaledTime;
                     if (_trace) TraceMain($"character stand-in goes, {_frame - _standFor} frames after the request, {_frame - _standNewAt} after the new character came ({parts} parts, {verts} vertices)");
-                    StandInClear(); return false;
+                    StandInClear(); PosesClear(); return false;
                 }
             }
+            StandInWalkTick();
             if (_standGlideLeft > 0f)
             {
                 float dt = Math.Min(Time.unscaledDeltaTime, _standGlideLeft);
@@ -448,6 +453,7 @@ namespace JondoOpenWorld
             foreach (var r in StandHid) { try { if (Alive(r)) r.forceRenderingOff = false; } catch { } }
             StandHid.Clear();
             _standGo = null; _standShown = false; _standOld = IntPtr.Zero; _standNewAt = -1;
+            StandPlays.Clear();
         }
     }
 }

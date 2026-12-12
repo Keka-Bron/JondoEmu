@@ -185,7 +185,7 @@ namespace JondoOpenWorld
                     BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}" +
                         $" real {(Alive(_player) ? $"{PositionOf(_player).x:0},{PositionOf(_player).y:0}" : "-")}" +
                         $" stand {(_standGo != null && _standHolding ? $"{PositionOf(_standGo.transform).x:0},{PositionOf(_standGo.transform).y:0}" : "-")}" +
-                        $" slide {(_slideStart >= 0f ? $"{(Time.unscaledTime - _slideStart) / _slideLength:0.00}" : "-")} walkon {_frame - _walkOnFrame} pace {WalkPace():0} step {Math.Sqrt(Vec.Sq(_walkVel)):0}");
+                        $" slide {(_slideStart >= 0f ? $"{(Time.unscaledTime - _slideStart) / _slideLength:0.00}" : "-")} walkon {_frame - _walkOnFrame} pace {WalkPace():0} step {Math.Sqrt(Vec.Sq(_walkVel)):0}" + SpriteSign());
                 }
                 catch { }
                 if (--_burstLeft == 0)
@@ -2106,12 +2106,13 @@ namespace JondoOpenWorld
                     sb.AppendLine($"shadow cut as the current map {_shadowCentreCut}, in the frame after the first load step {_prepareCutLater}");
                     break;
                 case "standpace":
-                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s]
+                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s] [walks its poses 0/1]
                     if (a.Length > 1) _standSlowest = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _slideRate = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _standOvershoot = a[3] != "0";
                     if (a.Length > 4) _slideCoastMost = float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture);
-                    sb.AppendLine($"stand-in at least {_standSlowest:0.00} of the walk's pace (now {WalkPace():0} units/s), slide adds at most {_slideRate:0} units/s; stand-in missing {_standMissing:0.00} s, walk restarts {_walkRestart:0.00} s after; walks past the arrival cell {_standOvershoot} (last {_standGoesOn}), slide coasted {SlideCoastFrames} frames (at most {_slideCoastMost:0.00} s)");
+                    if (a.Length > 5) _standWalks = a[5] != "0";
+                    sb.AppendLine($"stand-in at least {_standSlowest:0.00} of the walk's pace (now {WalkPace():0} units/s), slide adds at most {_slideRate:0} units/s; stand-in missing {_standMissing:0.00} s, walk restarts {_walkRestart:0.00} s after; walks past the arrival cell {_standOvershoot} (last {_standGoesOn}), slide coasted {SlideCoastFrames} frames (at most {_slideCoastMost:0.00} s); stand-in walks its poses {_standWalks}: {StandInsWalked} walked, {StandPosesShown} poses shown, {PosesKept} kept");
                     break;
                 case "fasthop":
                     // fasthop [0|1] [arrival wait in frames]: the client's map change fades skipped on a walk into a drawn neighbour
@@ -2191,6 +2192,26 @@ namespace JondoOpenWorld
                     sb.AppendLine("unknown");
                     break;
             }
+        }
+
+        /// <summary>For the burst log: each part of the character's sprite this frame (its mesh and vertex count:
+        /// the client rewrites the same mesh for every pose).</summary>
+        private static string SpriteSign()
+        {
+            try
+            {
+                if (!Alive(_player)) return " sprite -";
+                var sb = new System.Text.StringBuilder(" sprite");
+                foreach (var mr in _player.GetComponentsInChildren<MeshRenderer>(false))
+                {
+                    if (mr == null || !mr.enabled) continue;
+                    var mf = mr.GetComponent<MeshFilter>();
+                    var sm = mf != null ? mf.sharedMesh : null;
+                    sb.Append($" {(sm == null ? 0 : (long)sm.Pointer & 0xFFFFF):x}/{(sm == null ? 0 : sm.vertexCount)}");
+                }
+                return sb.ToString();
+            }
+            catch (Exception ex) { return " sprite ! " + ex.GetType().Name; }
         }
     }
 }
