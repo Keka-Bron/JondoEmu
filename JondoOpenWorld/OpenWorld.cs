@@ -1919,8 +1919,9 @@ namespace JondoOpenWorld
                     sb.AppendLine($"orphan margins drawn {_orphanMargins}: {OrphanMargins} so far, {MarginsKept} margin pieces kept");
                     break;
                 case "pano":
-                    SetMode(int.Parse(a[1]));
-                    sb.AppendLine("mode " + a[1]);
+                    // With no number it says the mode it is in, as the other switches do.
+                    if (a.Length > 1) SetMode(int.Parse(a[1]));
+                    sb.AppendLine("mode " + _mode);
                     break;
                 case "create":
                 {

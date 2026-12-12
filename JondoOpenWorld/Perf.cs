@@ -83,6 +83,7 @@ namespace JondoOpenWorld
 
         private static int _entsLast;
         private static long _heapPerf;
+        private static long _texPerf;
         private static void PerfFrame()
         {
             long now = Clock();
@@ -90,6 +91,9 @@ namespace JondoOpenWorld
             int ents = -1;
             try { if (!ReferenceEquals(_entitiesRoot, null)) ents = ChildCountOf(_entitiesRoot); } catch { }
             long heap = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
+            // Texture memory on the card: a slow render that grows it is uploading the textures it first drew.
+            long tex = 0;
+            try { tex = (long)UnityEngine.Texture.currentTextureMemory; } catch { }
             if (_perfLast != 0 && _mode == 0)
             {
                 double off = (now - _perfLast) * 1000.0 / Stopwatch.Frequency;
@@ -107,9 +111,9 @@ namespace JondoOpenWorld
                     SlowFrames.Add($"frame {_frame} {ms:0} ms: " + string.Join(" ", Spent.Where(kv => kv.Value >= 1)
                         .OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
                         (managed != _gcManaged ? " [mod GC]" : "") + (game != _gcGame ? " [game GC]" : "") +
-                        $" [entities {ents} ({ents - _entsLast:+0;-0;0}), heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB]");
+                        $" [entities {ents} ({ents - _entsLast:+0;-0;0}), heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB]");
             }
-            _gcManaged = managed; _gcGame = game; _entsLast = ents; _heapPerf = heap;
+            _gcManaged = managed; _gcGame = game; _entsLast = ents; _heapPerf = heap; _texPerf = tex;
             Spent.Clear();
             _perfLast = now;
         }
