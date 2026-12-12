@@ -89,7 +89,9 @@ namespace Jondo.Unity.Server.Managers
             // maps: their maps without a position are fight arenas, which the base also fills with
             // groups nobody can walk to -- they would have kept floor -1 from ever being cleared.
             var floors = Raids.Of(raid.RaidId)?.Floors ?? Array.Empty<int>();
-            foreach (int subArea in floors)
+            bool isAbyss = raid.RaidId == Raids.Gigalodon;
+            if (isAbyss) GuildRaidFirstFloor.Populate(raid, floors[0]);
+            foreach (int subArea in isAbyss ? floors.Skip(1) : floors)
             foreach (long map in DatabaseManager.MapsOfSubArea(subArea))
             {
                 if (raid.RaidId == Raids.Gigalodon && subArea == floors[^1])
@@ -534,11 +536,8 @@ namespace Jondo.Unity.Server.Managers
                 await GuildRaidEfedra.BeatenAsync(raid, beaten);
             }
 
-            if (raid.RaidId == Raids.Gigalodon && floor == 1 && kind != null)
-            {
-                var (loaded, left) = GroupsOn(kind.Floors[0], beatenGroup);
-                if (loaded > 0 && left == 0) await AdvanceGoalAsync(raid, ClearFirstFloorGoal, 1);
-            }
+            if (raid.RaidId == Raids.Gigalodon && floor == 1 && GuildRaidFirstFloor.WasLastEncounter(raid, beatenGroup))
+                await AdvanceGoalAsync(raid, ClearFirstFloorGoal, 1);
         }
 
         /// <summary>

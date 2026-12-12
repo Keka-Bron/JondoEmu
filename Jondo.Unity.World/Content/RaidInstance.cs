@@ -108,10 +108,10 @@ namespace Jondo.Unity.World.Content
         public bool Has(long characterId) => _members.Contains(characterId);
 
         /// <summary>The fights already counted for its goals: each fight ends once per player.</summary>
-        private readonly HashSet<long> _countedFights = new HashSet<long>();
+        private readonly ConcurrentDictionary<long, byte> _countedFights = new();
 
         /// <summary>True the first time a fight is offered, false after.</summary>
-        public bool CountFight(long fightId) => _countedFights.Add(fightId);
+        public bool CountFight(long fightId) => _countedFights.TryAdd(fightId, 0);
 
         // ─── The floors: which are open, and their light ─────────────────────────
 
