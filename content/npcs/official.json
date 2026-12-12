@@ -17364,9 +17364,9 @@
      "npc": 4379,
      "cell": 300,
      "orientation": 1,
-     "criterion": "Qa=1959",
+     "criterion": "Qa=1959&Qo<13855&PO!19653",
      "name": "Nowa",
-     "kept": "quest [1959] sends the player to it on this map"
+     "kept": "quest [1959] sends the player to it on this map; away while he follows the character (19653) and once handed over to Bajofrente (13855)"
     },
     {
      "npc": 4476,
@@ -21118,6 +21118,7 @@
      "npc": 4379,
      "cell": 318,
      "orientation": 3,
+     "criterion": "Qa!1959|Qo>13855",
      "name": "Nowa"
     },
     {
