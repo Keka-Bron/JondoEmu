@@ -47,6 +47,19 @@ namespace Jondo.Unity.Tests.World
             return raid;
         }
 
+        [Fact]
+        public async Task The_Execrabe_statue_room_requires_a_win_on_the_boss_map()
+        {
+            var raid = Inside();
+            raid.Open(4);
+            Assert.NotNull(GuildRaidManager.ClosedFloorNotice(7001, 239083016, "fr"));
+            var defeated = new Dictionary<int, int> { [GuildRaidExecrabe.Boss] = 1 };
+            await GuildRaidManager.AdvanceByFightAsync(raid, 4, defeated, mapId: 239079430);
+            Assert.NotNull(GuildRaidManager.ClosedFloorNotice(7001, 239083016, "fr"));
+            await GuildRaidManager.AdvanceByFightAsync(raid, 4, defeated, mapId: 239081990);
+            Assert.Null(GuildRaidManager.ClosedFloorNotice(7001, 239083016, "fr"));
+        }
+
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
         [Fact]
         public void A_press_switches_the_fish_and_its_neighbours()

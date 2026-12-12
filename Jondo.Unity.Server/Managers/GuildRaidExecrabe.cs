@@ -40,6 +40,9 @@ namespace Jondo.Unity.Server.Managers
     {
         /// <summary>The Cangrancio, the monster goal 16 names.</summary>
         public const int Boss = 8332;
+        internal const long BossMap = 239081990;
+        internal const long StatueRoom = 239083016;
+        internal const string DefeatedVariable = "Execrabe_Defeated";
 
         /// <summary>The four "Clean Seuil" spells, one per threshold, each casting the four forms.</summary>
         public static readonly IReadOnlyList<int> ThresholdSpells = new[] { 32205, 32206, 32207, 32208 };

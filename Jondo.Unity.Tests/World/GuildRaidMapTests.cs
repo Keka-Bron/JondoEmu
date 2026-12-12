@@ -20,6 +20,17 @@ namespace Jondo.Unity.Tests.World
         private static bool HasWorld => DatabaseManager.MapsOfSubArea(Raids.Of(Raids.Gigalodon).Floors[0]).Count > 0
                                         && Interactives.ElementsOf(239081984).Count > 0;
 
+        [Fact]
+        public void The_Execrabe_water_interactives_connect_the_boss_and_statue_maps()
+        {
+            if (!HasWorld) return;
+            var routes = GuildRaidPassages.Derive();
+            Assert.Contains(routes, route => route.SourceMapId == 239081990 && route.ElementId == 541484
+                                           && route.DestinationMapId == 239083016);
+            Assert.Contains(routes, route => route.SourceMapId == 239083016 && route.ElementId == 541486
+                                           && route.DestinationMapId == 239081990);
+        }
+
         /// <summary>
         /// The lifts go to the nearest lift of the next floor: -1 [4,3] down to -2 [4,5], -2 [2,7] down
         /// to -3 [2,9], and the diving cage -5 [10,14] down to -6 [10,16]; the passages join -3 [4,12]
