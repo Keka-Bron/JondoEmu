@@ -47,6 +47,28 @@ namespace Jondo.Unity.Tests.World
             return raid;
         }
 
+        [Fact]
+        public async Task The_last_floor_contains_one_group_with_one_Willorque()
+        {
+            const long bossMap = 239080463;
+            var maps = DatabaseManager.MapsOfSubArea(Raids.Of(Raids.Gigalodon).Floors[^1]);
+            if (!maps.Contains(bossMap) || MobSpawnManager.GetMonsterData(8252) == null) return;
+            var guild = GuildStore.Create(7001, "Abyss", 165, 8, 16744448, 9476018);
+            GuildStore.SpendGuildKamas(guild.Id, -1000);
+            var board = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
+            try
+            {
+                await GuildRaidManager.LaunchAsync(board);
+                var group = Assert.Single(MobSpawnManager.GetMobsForMap(bossMap));
+                Assert.Equal(8252, Assert.Single(group.Members).Monster.Id);
+                Assert.All(maps.Where(map => map != bossMap), map => Assert.Empty(MobSpawnManager.GetMobsForMap(map)));
+            }
+            finally
+            {
+                foreach (long map in maps) MobSpawnManager.RestoreMap(map);
+            }
+        }
+
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
         [Fact]
         public void A_press_switches_the_fish_and_its_neighbours()
