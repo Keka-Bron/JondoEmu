@@ -92,9 +92,16 @@ namespace Jondo.Unity.Server.Managers
             foreach (int subArea in floors)
             foreach (long map in DatabaseManager.MapsOfSubArea(subArea))
             {
+                if (raid.RaidId == Raids.Gigalodon && subArea == floors[^1])
+                {
+                    MobSpawnManager.ClearMap(map);
+                    continue;
+                }
                 if (IsArena(map)) MobSpawnManager.ClearMap(map);
                 else MobSpawnManager.RestoreMap(map);
             }
+            if (raid.RaidId == Raids.Gigalodon && MapManager.GetMapInfo(WillorqueMap) != null)
+                MobSpawnManager.SpawnComposed(WillorqueMap, new[] { (WillorqueMonster, 0) });
 
             // The Gigalodón's Luminarium, shuffled for this raid.
             GuildRaidLuminarium.Shuffle(raid);
@@ -329,6 +336,10 @@ namespace Jondo.Unity.Server.Managers
         /// No goal names it, so the id is the client's own.
         /// </summary>
         public const int KrakHaine = 8328;
+
+        /// <summary>Willorque is the sole group on the Abyss's last floor, at [11,16].</summary>
+        internal const long WillorqueMap = 239080463;
+        internal const int WillorqueMonster = 8252;
 
         /// <summary>How likely a beaten monster drops the first fragment, by the raid's score (the guides).</summary>
         public static double FirstFragmentChance(long score)
