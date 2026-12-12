@@ -679,50 +679,75 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The cell an arrival keeps. Fight walkability decides first: the roleplay set trims
-        /// every border on purpose (no border cell of any map is in it, the band is 3 to 6 cells
-        /// deep) and the border is precisely where somebody arriving from the next map lands.
-        /// A fight-walkable arrival is kept while a fight-walkable path leads from it into the
-        /// roleplay set; only one cut off from it -- the southern edge of 90706177, about a
-        /// thousand border cells over all the maps -- strands the character, and that one goes
-        /// to the nearest roleplay cell. Without roleplay data, the old fight-cell behaviour.
+        /// The cell an arrival keeps. The standable set decides: every cell the client lets a
+        /// character stand on outside fights, borders included (the roleplay set alone trims every
+        /// border on purpose, 3 to 6 cells deep, and the border is precisely where somebody arriving
+        /// from the next map lands). An arrival is kept while a walk over standable cells leads from
+        /// it into the roleplay set. One that is a wall, or cut off from the interior -- the southern
+        /// edge of 90706177 --, goes to the standable cell nearest to it on screen that does lead
+        /// there: the next cell along the border, not a column or five rows inland, which the open
+        /// world showed as a long slide on arrival. Without roleplay data the arrival is kept when
+        /// standable; with nothing that leads inland, the nearest roleplay cell.
         /// </summary>
         internal static int ChooseLandingCell(
-            int arrival, IReadOnlyCollection<int>? fightWalkable,
+            int arrival, IReadOnlyCollection<int>? standable,
             IReadOnlyCollection<int>? roleplayWalkable, Func<int, int> nearestRoleplay,
             Func<int, IEnumerable<int>>? neighbours = null)
         {
-            if (fightWalkable == null) return arrival;
-            if (!fightWalkable.Contains(arrival)) return nearestRoleplay(arrival);
-            if (roleplayWalkable == null || roleplayWalkable.Count == 0) return arrival;
-            return ReachesTheInterior(arrival, fightWalkable, roleplayWalkable,
-                                      neighbours ?? Jondo.Unity.World.Maps.MapGeometry.GetNeighbors)
-                ? arrival : nearestRoleplay(arrival);
+            if (standable == null) return arrival;
+            if (roleplayWalkable == null || roleplayWalkable.Count == 0)
+                return standable.Contains(arrival) ? arrival : nearestRoleplay(arrival);
+
+            var reach = LeadingInland(standable, roleplayWalkable,
+                                      neighbours ?? Jondo.Unity.World.Maps.MapGeometry.GetNeighbors);
+            if (reach.Contains(arrival)) return arrival;
+
+            int best = -1;
+            int bestDistance = int.MaxValue;
+            foreach (int cell in reach)
+            {
+                int distance = ScreenDistance(arrival, cell);
+                if (distance < bestDistance || (distance == bestDistance && cell < best))
+                {
+                    best = cell;
+                    bestDistance = distance;
+                }
+            }
+            return best >= 0 ? best : nearestRoleplay(arrival);
         }
 
-        /// <summary>Whether a walk over fight-walkable cells leads from the cell into the roleplay set.</summary>
-        private static bool ReachesTheInterior(int start, IReadOnlyCollection<int> fightWalkable,
-                                               IReadOnlyCollection<int> roleplayWalkable,
-                                               Func<int, IEnumerable<int>> neighbours)
+        /// <summary>The roleplay cells and every standable cell a walk over standable cells joins to them.</summary>
+        private static HashSet<int> LeadingInland(IReadOnlyCollection<int> standable,
+                                                  IReadOnlyCollection<int> roleplayWalkable,
+                                                  Func<int, IEnumerable<int>> neighbours)
         {
-            var seen = new HashSet<int> { start };
-            var queue = new Queue<int>();
-            queue.Enqueue(start);
+            var reach = new HashSet<int>(roleplayWalkable);
+            var queue = new Queue<int>(roleplayWalkable);
             while (queue.Count > 0)
             {
                 int cell = queue.Dequeue();
-                if (roleplayWalkable.Contains(cell)) return true;
                 foreach (int next in neighbours(cell))
-                    if (fightWalkable.Contains(next) && seen.Add(next)) queue.Enqueue(next);
+                    if (standable.Contains(next) && reach.Add(next)) queue.Enqueue(next);
             }
-            return false;
+            return reach;
+        }
+
+        /// <summary>
+        /// Squared distance between two cells as drawn, in quarter-cell units: a row is half a cell
+        /// high and odd rows sit half a cell to the right.
+        /// </summary>
+        private static int ScreenDistance(int a, int b)
+        {
+            int ra = a / 14, rb = b / 14;
+            int dx = (2 * (a % 14) + (ra & 1)) - (2 * (b % 14) + (rb & 1));
+            int dy = ra - rb;
+            return 4 * dx * dx + dy * dy;
         }
 
         /// <summary>
         /// The cell on the other side, checked against the map.
         ///
-        /// Fight walkability decides first, because the border is where somebody arriving from
-        /// the next map lands; see <see cref="ChooseLandingCell"/> for the stranded borders.
+        /// See <see cref="ChooseLandingCell"/> for a mirrored cell that is a wall or cut off.
         /// </summary>
         private static int Landing(long map, int cell, Way way)
         {
@@ -740,11 +765,12 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static int SafeBorderLanding(long map, int arrival)
         {
-            var fightWalkable = MapManager.GetFightWalkable(map);
-            if (fightWalkable == null) return arrival;
+            // Maps whose borders were never extracted fall back to the fight cells, which keep them.
+            var standable = (IReadOnlyCollection<int>?)MapManager.GetStandable(map) ?? MapManager.GetFightWalkable(map);
+            if (standable == null) return arrival;
 
             MapManager.WalkableCells.TryGetValue(map, out var roleplayWalkable);
-            int landing = ChooseLandingCell(arrival, fightWalkable, roleplayWalkable,
+            int landing = ChooseLandingCell(arrival, standable, roleplayWalkable,
                                             cell => MapManager.GetNearestWalkableCell(map, cell));
             if (landing != arrival)
                 Console.WriteLine($"[Move] Cell {arrival} of map {map} cannot be stood on; {landing} instead.");
