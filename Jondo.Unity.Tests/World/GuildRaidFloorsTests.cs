@@ -4,8 +4,10 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Fights;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -68,6 +70,26 @@ namespace Jondo.Unity.Tests.World
             raid.Add(7002);
             GuildRaidManager.Remember(raid);
             return raid;
+        }
+
+        [Fact]
+        public void Marked_abyss_boss_boards_fit_twelve_fighters()
+        {
+            long[] arenas = [239077639, 239077382, 239077391, GuildRaidManager.GigalodonArena];
+            foreach (long arena in arenas)
+            {
+                if (GuildRaidStagings.PlacementOf(arena) is not { } marked) continue;
+                var fight = new FightInstance(1, 1, arena) { PeopleCap = GuildRaidManager.AbyssBossPeopleCap };
+                fight.SetPlacementCells(marked.Red, marked.Blue);
+                Assert.Equal(12, FightHandler.CapOf(fight));
+                for (int i = 0; i < 12; i++)
+                {
+                    Assert.Equal(FightInstance.JoinRefusal.None, fight.CanJoin(FightInstance.Azules, FightHandler.CapOf(fight)));
+                    fight.AddPlayer(new Fighter { Id = 8000 + i, TeamId = FightInstance.Azules, MaxHP = 1, CurrentHP = 1 });
+                }
+                Assert.Equal(FightInstance.JoinRefusal.TeamFull, fight.CanJoin(FightInstance.Azules, FightHandler.CapOf(fight)));
+            }
+            Assert.Equal(8, FightHandler.CapOf(new FightInstance(2, 1)));
         }
 
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
