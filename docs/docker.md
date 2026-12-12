@@ -19,11 +19,10 @@ docker compose ps             # STATUS shows (healthy)
 ```
 
 The first start unpacks `datos/world.zip` into the `bases` volume (about 240 MB) and creates
-`auth.db`. Later starts reuse it. The container listens on the network, so the public test account
-is not created: sign up, put your login in `JONDO_ADMIN_LOGINS` and restart to be an administrator.
+`auth.db` with the test account. Later starts reuse it.
 
-> An `auth.db` from an older release may still hold the test account `keka` / `test` as an
-> administrator: change its password or delete it before players other than you can reach the server.
+> ⚠️ The test account `keka` / `test` is an administrator and its password is public. Change it or lower
+> its role before players other than you can reach the server.
 
 Stop with `docker compose stop` (SIGTERM: players are told, the world is saved, exit 0). `docker
 compose down` also removes the container but **keeps the volumes**; `down -v` deletes them, with
@@ -99,7 +98,6 @@ The image runs as the non-root `app` user and sets:
 |---|---|---|
 | `JONDO_EMULATOR_ROOT` | `/app` | the data root |
 | `JONDO_PUBLIC_BIND` | `1` | listen on the container's network, not its own loopback |
-| `JONDO_ADMIN_LOGINS` | | logins, separated by commas, made administrators at each start |
 | `JONDO_RESTART_MODE` | `exit` | see [Restart](#restart) |
 | `DOTNET_BUNDLE_EXTRACT_BASE_DIR` | `/tmp/dotnet-bundle` | writable native-library extraction |
 

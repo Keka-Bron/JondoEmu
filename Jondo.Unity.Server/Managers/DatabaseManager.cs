@@ -253,42 +253,27 @@ namespace Jondo.Unity.Server
                     Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
                                       $"they are given a year.");
 
-                // The test account, keka / test: the bundled demo characters belong to it, and it is an
-                // administrator so whoever downloads the emulator can try the administration commands
-                // and the admin window (README, "The test account"; kept on purpose, 04/10/2026). Its
-                // password is public, so it is only created on a local installation: never on a server
-                // opened to the network (JONDO_PUBLIC_BIND=1) or behind a trusted gateway. No other login
-                // is promoted at start: on a shared server roles stay as its operator set them.
-                bool local = !Network.ServerBinding.Public &&
-                             Environment.GetEnvironmentVariable("JONDO_TRUSTED_GATEWAY") != "1";
-                if (local && !AccountExists(TestAccountLogin))
+                // The test account, keka / test, administrator, on every installation (kept on purpose,
+                // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
+                // whoever downloads the emulator can try the administration commands and the admin
+                // window. Its password is published in this repository (README, "The test account").
+                // It is made an administrator only when it is created, and no other login is promoted
+                // at start: whoever runs a server for others lowers its role or changes its password by
+                // hand, and that stays (a deleted one comes back at the next start).
+                if (!AccountExists(TestAccountLogin))
                 {
                     if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
                                            id: TestAccountId))
-                        Console.WriteLine("[DatabaseManager] Local test account created.");
+                    {
+                        var admin = authConnection.CreateCommand();
+                        admin.CommandText = "UPDATE Accounts SET Role = $admin WHERE Id = $id;";
+                        admin.Parameters.AddWithValue("$admin", Roles.Administrador);
+                        admin.Parameters.AddWithValue("$id", TestAccountId);
+                        admin.ExecuteNonQuery();
+                        Console.WriteLine("[DatabaseManager] Test account created, administrator.");
+                    }
                     else
-                        Console.WriteLine($"[DatabaseManager] Could not create the local test account: {reason}");
-                }
-                if (local)
-                {
-                    var test = authConnection.CreateCommand();
-                    test.CommandText = "UPDATE Accounts SET Role = $admin WHERE Login = $login AND Role < $admin;";
-                    test.Parameters.AddWithValue("$admin", Roles.Administrador);
-                    test.Parameters.AddWithValue("$login", TestAccountLogin);
-                    test.ExecuteNonQuery();
-                }
-
-                // Whoever runs a shared server names its administrators: the logins in
-                // JONDO_ADMIN_LOGINS (separated by commas) are raised to administrator at each start,
-                // once they have signed up. Nobody is lowered.
-                string named = Environment.GetEnvironmentVariable("JONDO_ADMIN_LOGINS") ?? "";
-                foreach (string login in named.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
-                {
-                    var promote = authConnection.CreateCommand();
-                    promote.CommandText = "UPDATE Accounts SET Role = $admin WHERE lower(Login) = lower($login) AND Role < $admin;";
-                    promote.Parameters.AddWithValue("$admin", Roles.Administrador);
-                    promote.Parameters.AddWithValue("$login", login);
-                    if (promote.ExecuteNonQuery() > 0) Console.WriteLine("[DatabaseManager] An account named in JONDO_ADMIN_LOGINS was made administrator.");
+                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {reason}");
                 }
             }
 
