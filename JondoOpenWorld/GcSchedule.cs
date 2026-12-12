@@ -23,8 +23,10 @@ namespace JondoOpenWorld
         internal static long _gcIdleMinMb = 384;        // standing still: collect once there is this much
         internal static float _gcIdleSeconds = 0.5f;
         // Standing longer: collect what there is. Past 22 s still in Bonta the heap was under the idle mark, it passed
-        // it with the click that started the next walk, and the collection (231 ms) fell on the first step.
-        internal static long _gcLongIdleMinMb = 48;
+        // it with the click that started the next walk, and the collection (231 ms) fell on the first step. Kept under
+        // the idle mark for that; at 48 MB every rest after a crossing stopped the frame (7 stops in 6 crossings),
+        // at 256 MB, with the neighbours' garbage cut (NeighbourTicks.cs), one rest in two does (3 in 6).
+        internal static long _gcLongIdleMinMb = 256;
         internal static float _gcLongIdleSeconds = 2f;
         public static int GcLongIdle, GcBusySkips;
         // Once per rest: the game makes ~2.4 MB of garbage a second standing still, and a collection each 48 MB was a
