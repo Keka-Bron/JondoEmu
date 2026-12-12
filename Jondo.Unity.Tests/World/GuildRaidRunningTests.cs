@@ -33,6 +33,27 @@ namespace Jondo.Unity.Tests.World
             GuildRaidManager.Forget();
         }
 
+        [Fact]
+        public void Surviving_round_three_wins_the_escape_without_killing_either_side()
+        {
+            var fight = new FightInstance(1, 1) { Reglas = FightRules.GigalodonEscape };
+            var player = new Fighter { Id = 7001, TeamId = FightInstance.Azules, MaxHP = 5_000, CurrentHP = 2_500 };
+            var boss = new Fighter { Id = -1, TeamId = FightInstance.Rojos, MonsterId = GuildRaidManager.GigalodonMonster,
+                                     IsMonster = true, MaxHP = 1_000_000, CurrentHP = 960_000 };
+            fight.AddPlayer(player);
+            fight.AddMonster(boss);
+            fight.StartFight();
+            for (int i = 0; i < 8 && fight.State == FightState.Ongoing; i++) fight.NextTurn();
+
+            Assert.Equal(4, fight.RoundNumber);
+            Assert.Equal(FightState.Ended, fight.State);
+            Assert.True(fight.HaGanado(player.Id));
+            Assert.False(fight.HaGanado(boss.Id));
+            Assert.Equal(2_500, player.CurrentHP);
+            Assert.Equal(960_000, boss.CurrentHP);
+            Assert.False(fight.Reglas.ReparteBotin);
+        }
+
         public void Dispose()
         {
             foreach (var session in _sessions) SessionRegistry.Unregister(session);

@@ -73,8 +73,8 @@
         public abstract bool DefeatCosts { get; }
 
         /// <summary>
-        /// The round at whose start the fight is over, everyone of the players' side falling: zero
-        /// for a fight that runs until a side is beaten.
+        /// The round whose start counts as a successful escape for a surviving player side.
+        /// Zero for a fight that runs until a side is beaten.
         /// </summary>
         public virtual int EndsAtRound => 0;
 
@@ -219,7 +219,7 @@
             public override int RelojDeColocacion => 1800;
             public override int TipoDelKam => 4;
             public override bool EnfrenteHayMonstruos => true;
-            public override bool ReparteBotin => true;
+            public override bool ReparteBotin => false;
             public override bool PagaElKoliseo => false;
             public override bool BorraElGrupoAlGanar => true;
             public override bool AvanzaDeSala => false;

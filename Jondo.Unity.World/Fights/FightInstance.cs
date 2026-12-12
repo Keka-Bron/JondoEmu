@@ -331,6 +331,7 @@ namespace Jondo.Unity.World.Fights
         public bool HaGanado(long fighterId)
         {
             int suyo = EquipoDe(fighterId);
+            if (WonByRoundLimit) return suyo == WinnerTeamId;
             return suyo >= 0 && SigueVivo(suyo);
         }
 
@@ -374,6 +375,7 @@ namespace Jondo.Unity.World.Fights
         public int TurnSlot => PlayingAdditional != null ? -1 - CurrentTurnIndex : CurrentTurnIndex;
 
         public int WinnerTeamId { get; private set; } = -1;
+        private bool WonByRoundLimit { get; set; }
 
         public long RoleplayMapId { get; set; }
 
@@ -1904,12 +1906,13 @@ namespace Jondo.Unity.World.Fights
                     LastBuffBeforeThisRound = _ultimoEmbrujo;
                     StartsNewRound = true;
 
-                    // A fight that ends at a set round (FightRules.EndsAtRound): its players' side falls.
+                    // Surviving the timed escape is a victory. Preserve both sides' health, which
+                    // the raid needs to determine the actual damage dealt to the Gigalodon.
                     if (Reglas.EndsAtRound > 0 && RoundNumber >= Reglas.EndsAtRound)
                     {
-                        foreach (var quien in Azul) if (quien != null && !quien.IsMonster) quien.CurrentHP = 0;
-                        CheckFightEnd();
-                        if (State == FightState.Ended) return null;
+                        WonByRoundLimit = true;
+                        SetWinner(Azules);
+                        return null;
                     }
 
                     // No shield drops here. Its points go with its 1040 row (Buffs.AlIrse), and the row
@@ -1999,6 +2002,7 @@ namespace Jondo.Unity.World.Fights
 
         public void CheckFightEnd()
         {
+            if (WonByRoundLimit) return;
             // Summons do NOT count for knowing whether a side is still standing: killing the rival's
             // beacon does not win a fight. When whoever placed them dies they all drop on the
             // spot, so in practice this is a belt on top of the braces.
@@ -2009,20 +2013,16 @@ namespace Jondo.Unity.World.Fights
             bool team0Alive = SideStands(Azul);
             bool team1Alive = SideStands(Rojo);
 
-            if (!team1Alive)
-            {
-                CancelPlacementTimer();
-                CancelTurnTimer();
-                State = FightState.Ended;
-                WinnerTeamId = 0; // Players won!
-            }
-            else if (!team0Alive)
-            {
-                CancelPlacementTimer();
-                CancelTurnTimer();
-                State = FightState.Ended;
-                WinnerTeamId = 1; // Monsters won!
-            }
+            if (!team1Alive) SetWinner(Azules);
+            else if (!team0Alive) SetWinner(Rojos);
+        }
+
+        private void SetWinner(int team)
+        {
+            CancelPlacementTimer();
+            CancelTurnTimer();
+            State = FightState.Ended;
+            WinnerTeamId = team;
         }
 
         private static bool SideStands(IEnumerable<Fighter> side)
