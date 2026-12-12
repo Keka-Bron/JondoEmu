@@ -58,6 +58,52 @@
     "  alsoLeaves    other NPCs of the map who go with the one spoken to (the dummy that was Riberico)."
   ],
   "dialogues": [
+    {"npc": 4804, "map": 196608258, "opening": 34265, "lines": [{"message": 34265, "choices": [{"reply": 43147, "quest": 2060, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841", "next": 34264}]}, {"message": 34264, "choices": [{"reply": 43146, "next": 34264}, {"reply": 43145, "quest": 2060, "completes": 14855, "takes": 20841, "gives": 20842, "criterion": "Qa=2060&Qo>14854&Qo<14855&PO=20841"}]}]},
+    {"npc": 4842, "map": 196608000, "opening": 34289, "lines": [{"message": 34289, "choices": [{"reply": 43180, "next": 34290}]}, {"message": 34290, "choices": [{"reply": 43179, "next": 34291}]}, {"message": 34291, "choices": [{"reply": 43178, "next": 34292}]}, {"message": 34292, "choices": [{"reply": 43176, "next": 34293}]}, {"message": 34293, "choices": [{"reply": 43175, "next": 34294}]}, {"message": 34294, "choices": [{"reply": 43174, "quest": 2060, "completes": 14859, "takesAll": [20833, 21097], "teleport": 196609030, "cell": 351, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=21097"}]}]},
+    {"npc": 4832, "map": 196609030, "opening": 34272, "lines": [{"message": 34272, "choices": [{"reply": 43159, "next": 34273}]}, {"message": 34273, "choices": [{"reply": 43158, "next": 34274}]}, {"message": 34274, "choices": [{"reply": 43157, "next": 34275}]}, {"message": 34275, "choices": [{"reply": 43156, "quest": 2060, "completes": 14860, "criterion": "Qa=2060&Qo>14859&Qo<14860"}]}]},
+    {"npc": 4807, "map": 196608006, "opening": 34277, "lines": [{"message": 34277, "choices": [{"reply": 43162, "next": 34276}]}, {"message": 34276, "choices": [{"reply": 43161, "next": 34278}]}, {"message": 34278, "choices": [{"reply": 43160, "quest": 2060, "completes": 14861, "showsNpc": 4826, "criterion": "Qa=2060&Qo>14860&Qo<14861"}]}]},
+    {"npc": 4826, "map": 196608006, "opening": 34279, "lines": [{"message": 34279, "choices": [{"reply": 43172, "next": 34280}]}, {"message": 34280, "choices": [{"reply": 43171, "next": 34281}]}, {"message": 34281, "choices": [{"reply": 43170, "next": 34282}]}, {"message": 34282, "choices": [{"reply": 43169, "next": 34283}]}, {"message": 34283, "choices": [{"reply": 43168, "next": 34284}]}, {"message": 34284, "choices": [{"reply": 43167, "next": 34285}]}, {"message": 34285, "choices": [{"reply": 43166, "next": 34286}]}, {"message": 34286, "choices": [{"reply": 43165, "next": 34287}]}, {"message": 34287, "choices": [{"reply": 43164, "next": 34288}]}, {"message": 34288, "choices": [{"reply": 43163, "quest": 2060, "completes": 14862, "teleport": 88083220, "criterion": "Qa=2060&Qo>14861&Qo<14862"}]}]},
+    {"npc": 4827, "map": 197133316, "opening": 33798, "lines": [{"message": 33798, "choices": [{"reply": 41124, "quest": 2060, "criterion": "Qa=2060&Qo<14846&Ue!-2060001", "next": 33799}]}, {"message": 33799, "choices": [{"reply": 41123, "next": 33800}]}, {"message": 33800, "choices": [{"reply": 41122, "next": 33801}]}, {"message": 33801, "choices": [{"reply": 41121, "quest": 2060, "marks": -2060001, "completes": 14846, "criterion": "Qa=2060&Qo<14846&Ue!-2060001&Ue=-2060002&Ue=-2060003"}, {"reply": 41121, "quest": 2060, "marks": -2060001, "criterion": "Qa=2060&Qo<14846&Ue!-2060001"}]}]},
+    {"npc": 4814, "map": 196609282, "opening": 33773, "lines": [{"message": 33773, "choices": [{"reply": 41103, "quest": 2059, "criterion": "Qa=2059&Qo<14819&Ue!-2059001", "marks": -2059001}]}, {"message": 33774, "choices": [{"reply": 41104, "quest": 2059, "criterion": "Qa=2059&Qo<14819&Ue=-2059002&Ue!-2059003", "marks": -2059003}]}], "openings": [{"message": 33774, "criterion": "Qa=2059&Qo<14819&Ue=-2059002"}]},
+    {"npc": 4812, "map": 196609282, "opening": 33775, "lines": [{"message": 33775, "choices": [{"reply": 41105, "quest": 2059, "criterion": "Qa=2059&Qo<14819&Ue=-2059001", "next": 33776}]}, {"message": 33776, "choices": [{"reply": 41106, "quest": 2059, "criterion": "Qa=2059&Qo<14819&Ue!-2059002", "marks": -2059002}]}]},
+    {"npc": 4811, "map": 196609282, "opening": 33779, "lines": [{"message": 33779, "choices": [{"reply": 41107, "quest": 2059, "criterion": "Qa=2059&Qo<14819&Ue=-2059003", "completes": 14819}]}]},
+    {"npc": 4802, "map": 196609024, "opening": 34300, "openings": [{"message": 34301, "criterion": "Qa=2059&Qo>14885&Qo<14831"}], "lines": [{"message": 34300, "choices": [{"reply": 43187, "quest": 2059, "criterion": "Qa=2059&Qo>14820&Qo<14885", "completes": 14885, "next": 34301}]}, {"message": 34301, "choices": [{"reply": 43186, "quest": 2059, "teleport": 196609282}]}]},
+    {"npc": 4802, "map": 196609282, "opening": 33750, "lines": [{"message": 33750, "choices": [{"reply": 41085, "quest": 2059, "criterion": "Qa=2059&Qo>14885&Qo<14831", "next": 33752}]}, {"message": 33752, "choices": [{"reply": 41083, "next": 33753}]}, {"message": 33753, "choices": [{"reply": 41082, "next": 33754}]}, {"message": 33754, "choices": [{"reply": 41081, "quest": 2059, "criterion": "Qa=2059&Qo>14885&Qo<14831", "completes": 14831}]}]},
+    {"npc": 4801, "map": 196609026, "opening": 33784, "lines": [{"message": 33784, "choices": []}, {"message": 33785, "choices": [{"reply": 41109, "next": 33786}]}, {"message": 33786, "choices": [{"reply": 41108, "quest": 2059, "completes": 14823, "criterion": "Qa=2059&Qo>14822&Qo<14823&FD!1"}]}, {"message": 33787, "choices": [{"reply": 41112, "quest": 2059, "criterion": "Qa=2059&Qo>14825&Qo<14826&FD!1&PO=20840", "completes": 14826, "next": 33788}]}, {"message": 33788, "choices": [{"reply": 41111, "next": 33789}]}, {"message": 33789, "choices": [{"reply": 41110}]}, {"message": 34431, "choices": [{"reply": 43367, "quest": 2059, "completes": 14923, "criterion": "Qa=2059&Qo>14827&Qo<14923&FD!1", "next": 34432}]}, {"message": 34432, "choices": [{"reply": 43368, "quest": 2059, "teleport": 196609282}]}], "openings": [{"message": 34432, "criterion": "Qa=2059&Qo>14923&Qo<14924&FD!1"}, {"message": 34431, "criterion": "Qa=2059&Qo>14827&Qo<14923&FD!1"}, {"message": 33787, "criterion": "Qa=2059&Qo>14825&Qo<14826&FD!1"}, {"message": 33785, "criterion": "Qa=2059&Qo>14822&Qo<14823&FD!1"}]},
+    {"npc": 4801, "map": 196609282, "opening": 34433, "lines": [{"message": 34433, "choices": [{"reply": 43369, "quest": 2059, "completes": 14924, "criterion": "Qa=2059&Qo>14923&Qo<14924", "teleport": 197264388, "cell": 326}]}]},
+    {"npc": 4801, "map": 197264388, "opening": 34434, "lines": [{"message": 34434, "choices": [{"reply": 43370, "quest": 2059, "criterion": "Qa=2059&Qo>14924&Qo<14925", "completes": 14925, "next": 34435}]}, {"message": 34435, "choices": [{"reply": 43371, "quest": 2059, "criterion": "Qa=2059&Qo>14925&Qo<14828"}]}], "openings": [{"message": 34435, "criterion": "Qa=2059&Qo>14925&Qo<14828"}]},
+    {"npc": 4801, "map": 196870144, "opening": 33790, "lines": [{"message": 34271, "choices": [{"reply": 43154}]}, {"message": 34270, "choices": [{"reply": 43150}]}, {"message": 34269, "choices": [{"reply": 43151, "next": 34270}]}, {"message": 34268, "choices": [{"reply": 43152, "next": 34269}]}, {"message": 34267, "choices": [{"reply": 43246}]}, {"message": 33797, "choices": [{"reply": 41113}]}, {"message": 33796, "choices": [{"reply": 41114, "beforeQuest": 2060, "startsQuest": 2060, "criterion": "Qf=2059&Sc=945", "next": 33797}]}, {"message": 33795, "choices": [{"reply": 41115, "next": 33796}]}, {"message": 33794, "choices": [{"reply": 41118, "next": 33795}]}, {"message": 33793, "choices": [{"reply": 41117, "next": 33794}]}, {"message": 33790, "choices": [{"reply": 43155, "quest": 2060, "criterion": "Qa=2060&Qo>14928&Qo<14853&PO=20957&PO>16495,4&PO>424,7", "completesAll": [14851, 14852, 14853], "gives": 20841, "next": 34271}, {"reply": 43153, "quest": 2060, "completes": 14850, "criterion": "Qa=2060&Qo>14849&Qo<14850&PO=20827", "next": 34268}, {"reply": 43149, "quest": 2060, "completes": 14847, "criterion": "Qa=2060&Qo>14846&Qo<14847", "next": 34267}, {"reply": 41120, "beforeQuest": 2060, "criterion": "Qf=2059&Sc=945", "next": 33791}, {"reply": 41120, "quest": 2059, "completes": 14829, "criterion": "Qa=2059&Qo>14828&Qo<14829", "next": 33791}]}, {"message": 33791, "choices": [{"reply": 41119, "next": 33792}]}, {"message": 33792, "choices": [{"reply": 41116, "next": 33793}, {"reply": 41113}]}]},
+    {"npc": 4804, "map": 196871176, "opening": 34260, "lines": [{"message": 34260, "choices": [{"reply": 43144, "quest": 2059, "criterion": "Qa=2059&Qo>14823&Qo<14825&PO>394,19", "next": 34261}, {"reply": 46688, "quest": 2059, "criterion": "Qa=2059&Qo>14823&Qo<14825&PO<394,20"}]}, {"message": 34261, "choices": [{"reply": 43143, "quest": 2059, "completes": 14825, "gives": 20840, "criterion": "Qa=2059&Qo>14823&Qo<14825&PO>394,19", "next": 34263}]}, {"message": 34263, "choices": [{"reply": 43141}]}]},
+    {"npc": 4804, "map": 197264388, "opening": 35332, "lines": [{"message": 35332, "choices": [{"reply": 43363, "quest": 2059, "completes": 14827, "takes": 20840, "criterion": "Qa=2059&Qo>14826&Qo<14827&PO=20840"}]}]},
+    {"npc": 4805, "map": 197002244, "opening": 33802, "lines": [{"message": 33802, "choices": [{"reply": 43278, "quest": 2058, "completes": 14918, "criterion": "Qa=2058&Qo<14918&PO>20847,9", "next": 33803}]}, {"message": 33803, "choices": [{"reply": 41128, "quest": 2058, "marks": -2058001, "criterion": "Qa=2058&Qo>14918&Ue!-2058001&FM=1"}]}, {"message": 33806, "choices": [{"reply": 41131, "quest": 2058, "marks": -2058002, "criterion": "Qa=2058&Ue=-2058001&Ue!-2058002&FM=2"}]}, {"message": 33808, "choices": [{"reply": 41133, "quest": 2058, "marks": -2058003, "criterion": "Qa=2058&Ue=-2058002&Ue!-2058003&FM=3"}]}, {"message": 33810, "choices": [{"reply": 41134, "quest": 2058, "completes": 14809, "gives": 20833, "criterion": "Qa=2058&Ue=-2058003&Qo<14809&FM=4"}]}], "openings": [{"message": 33810, "criterion": "Qa=2058&Ue=-2058003&Qo<14809"}, {"message": 33808, "criterion": "Qa=2058&Ue=-2058002&Qo<14809"}, {"message": 33806, "criterion": "Qa=2058&Ue=-2058001&Qo<14809"}, {"message": 33803, "criterion": "Qa=2058&Qo>14918&Qo<14809"}]},
+    {"npc": 4836, "map": 196870154, "opening": 33816, "lines": [{"message": 33816, "choices": [{"reply": 41141, "quest": 2058, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011", "next": 33817}]}, {"message": 33817, "choices": [{"reply": 41140, "next": 33818, "criterion": "PL<110"}, {"reply": 41144, "next": 33819, "criterion": "PL>109&PL<180"}, {"reply": 41146, "next": 33820, "criterion": "PL>179"}]}, {"message": 33818, "choices": [{"reply": 41142, "quest": 2058, "marks": -2058011, "completes": 14810, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011&Ue=-2058012&Ue=-2058013"}, {"reply": 41142, "quest": 2058, "marks": -2058011, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011"}]}, {"message": 33819, "choices": [{"reply": 41143, "quest": 2058, "marks": -2058011, "completes": 14810, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011&Ue=-2058012&Ue=-2058013"}, {"reply": 41143, "quest": 2058, "marks": -2058011, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011"}]}, {"message": 33820, "choices": [{"reply": 41145, "quest": 2058, "marks": -2058011, "completes": 14810, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011&Ue=-2058012&Ue=-2058013"}, {"reply": 41145, "quest": 2058, "marks": -2058011, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058011"}]}]},
+    {"npc": 4838, "map": 197133318, "opening": 33823, "lines": [{"message": 33823, "choices": [{"reply": 41153, "quest": 2058, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058012", "next": 33824}]}, {"message": 33824, "choices": [{"reply": 41152, "next": 33825}]}, {"message": 33825, "choices": [{"reply": 41150, "next": 33826}]}, {"message": 33826, "choices": [{"reply": 41149, "quest": 2058, "marks": -2058012, "completes": 14810, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058012&Ue=-2058011&Ue=-2058013"}, {"reply": 41149, "quest": 2058, "marks": -2058012, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058012"}]}]},
+    {"npc": 4835, "map": 196346884, "opening": 33814, "lines": [{"message": 33814, "choices": [{"reply": 41139, "quest": 2058, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058013", "next": 33815}]}, {"message": 33815, "choices": [{"reply": 41138, "quest": 2058, "marks": -2058013, "completes": 14810, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058013&Ue=-2058011&Ue=-2058012"}, {"reply": 41138, "quest": 2058, "marks": -2058013, "criterion": "Qa=2058&Qo>14809&Qo<14810&Ue!-2058013"}]}]},
+    {"npc": 4808, "map": 106434562, "opening": 33829, "lines": [{"message": 33829, "choices": [{"reply": 41160, "quest": 2058, "criterion": "Qa=2058&Qo>14810&Qo<14811&PL<110", "completes": 14811, "next": 33830}]}, {"message": 33830, "choices": [{"reply": 41159, "quest": 2058, "next": 33831}]}, {"message": 33831, "choices": [{"reply": 41158, "quest": 2058, "next": 33832}]}, {"message": 33832, "choices": [{"reply": 41157, "quest": 2058, "next": 33833, "completes": 14814, "gives": 20810, "criterion": "Qa=2058&Qo>14811&Qo<14814"}]}, {"message": 33833, "choices": [{"reply": 41156}]}]},
+    {"npc": 4808, "map": 197398530, "opening": 33829, "lines": [{"message": 33829, "choices": [{"reply": 41160, "quest": 2058, "criterion": "Qa=2058&Qo>14810&Qo<14812&PL>109&PL<180", "completes": 14812, "next": 33830}]}, {"message": 33830, "choices": [{"reply": 41159, "quest": 2058, "next": 33831}]}, {"message": 33831, "choices": [{"reply": 41158, "quest": 2058, "next": 33832}]}, {"message": 33832, "choices": [{"reply": 41157, "quest": 2058, "next": 33833, "completes": 14814, "gives": 20810, "criterion": "Qa=2058&Qo>14812&Qo<14814"}]}, {"message": 33833, "choices": [{"reply": 41156}]}]},
+    {"npc": 4808, "map": 197660674, "opening": 33829, "lines": [{"message": 33829, "choices": [{"reply": 41160, "quest": 2058, "criterion": "Qa=2058&Qo>14810&Qo<14813&PL>179", "completes": 14813, "next": 33830}]}, {"message": 33830, "choices": [{"reply": 41159, "quest": 2058, "next": 33831}]}, {"message": 33831, "choices": [{"reply": 41158, "quest": 2058, "next": 33832}]}, {"message": 33832, "choices": [{"reply": 41157, "quest": 2058, "next": 33833, "completes": 14814, "gives": 20810, "criterion": "Qa=2058&Qo>14813&Qo<14814"}]}, {"message": 33833, "choices": [{"reply": 41156}]}]},
+    {"npc": 4844, "map": 197132290, "opening": 34302, "lines": [{"message": 34306, "choices": [{"reply": 43191, "quest": 2060, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=7149&PO!20853", "takes": 7149, "gives": 20853}, {"reply": 43192}]}, {"message": 34303, "choices": [{"reply": 43189, "quest": 2060, "marks": -2060003, "completes": 14846, "criterion": "Qa=2060&Qo<14846&Ue!-2060003&Ue=-2060001&Ue=-2060002"}, {"reply": 43189, "quest": 2060, "marks": -2060003, "criterion": "Qa=2060&Qo<14846&Ue!-2060003"}]}, {"message": 34302, "choices": [{"reply": 43193, "quest": 2060, "criterion": "Qa=2060&Qo>14856&Qo<14859", "next": 34306}, {"reply": 43190, "quest": 2060, "criterion": "Qa=2060&Qo<14846&Ue!-2060003", "next": 34303}, {"reply": 43225, "quest": 2058, "criterion": "Qa=2058&Qo>14816&Qo<14903&Ue!-2058021", "gives": 20812, "marks": -2058021}]}]},
+    {"npc": 4843, "map": 197132292, "opening": 34295, "lines": [{"message": 34299, "choices": [{"reply": 43181, "quest": 2060, "marks": -2060002, "completes": 14846, "criterion": "Qa=2060&Qo<14846&Ue!-2060002&Ue=-2060001&Ue=-2060003"}, {"reply": 43181, "quest": 2060, "marks": -2060002, "criterion": "Qa=2060&Qo<14846&Ue!-2060002"}]}, {"message": 34298, "choices": [{"reply": 43182, "next": 34299}]}, {"message": 34297, "choices": [{"reply": 43183, "next": 34298}]}, {"message": 34296, "choices": [{"reply": 43184, "next": 34297}]}, {"message": 34295, "choices": [{"reply": 43185, "quest": 2060, "criterion": "Qa=2060&Qo<14846&Ue!-2060002", "next": 34296}, {"reply": 43226, "quest": 2058, "criterion": "Qa=2058&Qo>14816&Qo<14903&Ue!-2058022", "gives": 20812, "marks": -2058022}]}]},
+    {"npc": 4862, "map": 197264388, "opening": 34328, "lines": [{"message": 34328, "choices": [{"reply": 43227, "quest": 2058, "criterion": "Qa=2058&Qo>14816&Qo<14903&Ue!-2058023", "gives": 20812, "marks": -2058023}]}]},
+    {"npc": 4808, "map": 196345858, "opening": 33832, "lines": [{"message": 33832, "choices": [{"reply": 43242, "quest": 2058, "criterion": "Qa=2058&Qo>14816&Qo<14903&PO>6458,4&PO>7149,11&PO>7147,6&PO>7148,6&PO>20812,2", "gives": 20811, "completes": 14903, "next": 34336}]}, {"message": 34336, "choices": [{"reply": 43243}]}]},
+    {"openings": [{"message": 34339, "criterion": "Qf=2058&Qa!2059&Qf!2059&FD=1"}], "npc": 4813, "map": 197264388, "opening": 33834, "lines": [{"message": 34339, "choices": [{"reply": 43248, "startsQuest": 2059, "beforeQuest": 2059, "teleport": 196609282, "cell": 282, "criterion": "Qf=2058&FD=1"}, {"reply": 43248, "quest": 2059, "teleport": 196609282, "cell": 282, "criterion": "FD=1"}, {"reply": 43248, "afterQuest": 2059, "teleport": 196609282, "cell": 282, "criterion": "FD=1"}]}, {"message": 33834, "choices": [{"reply": 43249, "next": 34339, "criterion": "(Qa=2059|Qf=2059)&FD=1"}, {"reply": 41162, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "next": 33835}, {"reply": 41161}]}, {"message": 33835, "choices": [{"reply": 41164, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 41166, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "next": 34175}, {"reply": 41165, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 41163, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}]}, {"message": 34175, "choices": [{"reply": 42840, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 42839, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "next": 34239}]}, {"message": 34239, "choices": [{"reply": 43045, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 43044, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 43066, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "next": 34240}]}, {"message": 34240, "choices": [{"reply": 43048, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "teleport": 197264386}, {"reply": 43047, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "next": 34643}]}, {"message": 34643, "choices": [{"reply": 43067, "quest": 2058, "criterion": "Qa=2058&Qo>14815&Qo<14818&FD=1", "completes": 14818}]}]},
+    {"npc": 4858, "map": 196871168, "opening": 34320, "lines": [{"message": 34320, "choices": [{"reply": 43214, "next": 34322, "beforeQuest": 2065, "criterion": "PL>19&Qf=2066&Sc=945"}, {"reply": 43216, "next": 34321, "criterion": "PL<20"}]}, {"message": 34321, "choices": [{"reply": 43215}]}, {"message": 34322, "choices": [{"reply": 43213, "startsQuest": 2065, "beforeQuest": 2065, "criterion": "PL>19&Qf=2066&Sc=945"}]}, {"message": 34324, "choices": [{"reply": 43217, "quest": 2065, "criterion": "FC=1"}, {"reply": 43218, "quest": 2065, "next": 34325, "criterion": "FC=2"}]}, {"message": 34325, "choices": [{"reply": 43219, "quest": 2065, "criterion": "FC=2"}]}, {"message": 34323, "choices": [{"reply": 43215}]}], "openings": [{"message": 34324, "criterion": "Qa=2065&FC>0"}, {"message": 34320, "before": 2065}, {"message": 34323, "criterion": "Qf=2065"}]},
+    {"npc": 4858, "map": 0, "opening": 34316, "lines": [{"message": 34316, "choices": [{"reply": 43208, "quest": 2065, "completes": 14886}]}]},
+    {"npc": 4859, "map": 0, "opening": 34318, "lines": [{"message": 34318, "choices": [{"reply": 43210, "quest": 2065, "gives": 20895}]}]},
+    {"npc": 4809, "map": 197002246, "opening": 33756, "lines": [{"message": 33756, "choices": [{"reply": 41088, "next": 33757, "quest": 2057, "completes": 14803, "criterion": "Qa=2057&Qo>14802&Qo<14803"}, {"reply": 41087, "quest": 2057, "criterion": "Qa=2057&Qo>14803&Qo<14805"}]}, {"message": 33757, "choices": [{"reply": 41087}]}, {"message": 33759, "choices": [{"reply": 41093, "next": 33760}]}, {"message": 33760, "choices": [{"reply": 41092, "next": 33761}]}, {"message": 33761, "choices": [{"reply": 41091, "next": 33762}]}, {"message": 33762, "choices": [{"reply": 41090, "next": 33763}]}, {"message": 33763, "choices": [{"reply": 41089, "quest": 2057, "completes": 14806, "gives": 20823, "criterion": "Qa=2057&Qo>14805&Qo<14806"}, {"reply": 43504, "quest": 2057, "criterion": "Qa=2057&Qo>14806&Qo<14807"}]}], "openings": [{"message": 33759, "criterion": "Qa=2057&Qo>14805&Qo<14806"}]},
+    {"npc": 4814, "map": 197002246, "opening": 33769, "lines": [{"message": 33769, "choices": [{"reply": 41102, "quest": 2057, "completes": 14804, "next": 33770, "criterion": "Qa=2057&Qo>14803&Qo<14805"}]}, {"message": 33770, "choices": [{"reply": 41101, "next": 33771}]}, {"message": 33771, "choices": [{"reply": 41100, "next": 33772}]}, {"message": 33772, "choices": [{"reply": 41099, "quest": 2057, "criterion": "Qa=2057&Qo>14804&Qo<14805"}]}, {"message": 34962, "choices": [{"reply": 45193, "quest": 2057, "criterion": "Qa=2057&Qo>14804&Qo<14805"}]}]},
+    {"npc": 4809, "map": 14551301, "opening": 33764, "lines": [{"message": 33764, "choices": [{"reply": 41098, "next": 33765, "beforeQuest": 2058, "criterion": "Qf=2057&Sc=945"}, {"reply": 41098, "quest": 2057, "completes": 14808, "criterion": "Qa=2057&Qo>14807&Qo<14808", "next": 33765}]}, {"message": 33765, "choices": [{"reply": 41097, "next": 33766}]}, {"message": 33766, "choices": [{"reply": 41096, "next": 33767, "beforeQuest": 2058, "criterion": "Qf=2057&Sc=945"}]}, {"message": 33767, "choices": [{"reply": 41095, "next": 33768}]}, {"message": 33768, "choices": [{"reply": 41094, "startsQuest": 2058, "beforeQuest": 2058, "criterion": "Qf=2057&Sc=945"}]}]},
+    {"npc": 4839, "map": 197132288, "opening": 33827, "openings": [{"message": 35366, "criterion": "Qa=2077&Qo>14975&Qo>14976&Qo>14977"}, {"message": 35364, "criterion": "Qa=2077&Qo>14969&Qo<14973"}, {"message": 35363, "criterion": "Qa=2077&Qo<14969"}], "lines": [{"message": 33827, "choices": [{"reply": 46741, "next": 35361, "beforeQuest": 2077, "criterion": "PL>19&Qf=2066"}]}, {"message": 35361, "choices": [{"reply": 46743, "startsQuest": 2077, "beforeQuest": 2077, "criterion": "PL>19&Qf=2066"}]}, {"message": 35363, "choices": [{"reply": 46746, "quest": 2077, "completes": 14969, "criterion": "PO=21100", "next": 35364}]}, {"message": 35364, "choices": [{"reply": 46748, "quest": 2077, "completes": 14973, "completesAll": [14970, 14971, 14972, 14973], "criterion": "PO>20853,2&PO>6765,14&PO>395,8&PO>1634,2", "next": 35365}]}, {"message": 35365, "choices": [{"reply": 46747}]}, {"message": 35366, "choices": [{"reply": 46750, "quest": 2077, "completes": 14978, "criterion": "Qa=2077&Qo>14975&Qo>14976&Qo>14977"}]}]},
+    {"npc": 4815, "map": 196870146, "opening": 34307, "lines": [{"message": 34307, "choices": [{"reply": 46751, "quest": 2077, "completes": 14975, "beforeObjective": 14975, "criterion": "Qa=2077&Qo>14974&PO=21106"}]}]},
+    {"npc": 4919, "map": 196346369, "opening": 35360, "lines": [{"message": 35360, "choices": [{"reply": 46752, "quest": 2077, "completes": 14976, "beforeObjective": 14976, "criterion": "Qa=2077&Qo>14974&PO=21106"}]}]},
+    {"npc": 4880, "map": 196870156, "opening": 34421, "openings": [{"message": 34447, "criterion": "Qa=2070&Qo>14921"}], "lines": [{"message": 34421, "choices": [{"reply": 43356, "next": 34422, "beforeQuest": 2070, "criterion": "PL>19&Qf=2066"}]}, {"message": 34422, "choices": [{"reply": 43357, "next": 34423}]}, {"message": 34423, "choices": [{"reply": 43358, "startsQuest": 2070, "beforeQuest": 2070, "criterion": "PL>19&Qf=2066"}]}, {"message": 34447, "choices": [{"reply": 43385, "quest": 2070, "completes": 14922, "criterion": "PO=20948", "next": 34448}]}, {"message": 34448, "choices": []}]},
+    {"npc": 4881, "map": 196871178, "opening": 34425, "lines": [{"message": 34425, "choices": [{"reply": 43361, "quest": 2070, "afterObjective": 14920, "beforeObjective": 14921}]}]},
+    {"npc": 4914, "map": 196870154, "opening": 35340, "lines": [{"message": 35340, "choices": [{"reply": 46710, "quest": 2076, "beforeObjective": 14965}]}]},
+    {"npc": 4916, "map": 196871172, "opening": 35342, "lines": [{"message": 35342, "choices": [{"reply": 46712, "quest": 2076, "beforeObjective": 14966}]}]},
+    {"npc": 4915, "map": 197002246, "opening": 35341, "lines": [{"message": 35341, "choices": [{"reply": 46711, "quest": 2076, "beforeObjective": 14967}]}]},
+    {"npc": 4885, "map": 196346374, "opening": 34440, "openings": [{"message": 34442, "criterion": "Qa=2071&Qo>14926"}], "lines": [{"message": 34440, "choices": [{"reply": 43378, "next": 34441, "beforeQuest": 2071, "criterion": "PL>109&Qf=2066"}, {"reply": 46753, "quest": 2077, "completes": 14977, "beforeObjective": 14977, "criterion": "Qa=2077&Qo>14974&PO=21106"}]}, {"message": 34441, "choices": [{"reply": 43379, "startsQuest": 2071, "beforeQuest": 2071, "criterion": "PL>109&Qf=2066"}]}, {"message": 34442, "choices": [{"reply": 43380, "quest": 2071, "completes": 14927, "next": 34443, "afterObjective": 14926}]}, {"message": 34443, "choices": []}], "why": "The Pw?k guard starts the Waddict leader quest and pays after the solo victory."},
+    {"npc": 4886, "map": 196346372, "opening": 34439, "lines": [{"message": 34439, "choices": [{"reply": 43377, "quest": 2071, "beforeObjective": 14926}]}], "why": "The Waddict leader's dialogue starts its solo encounter."},
+    {"npc": 4810, "map": 196608004, "opening": 34305, "openings": [{"message": 34329, "criterion": "Qa=2067&PO>20904,9"}], "lines": [{"message": 34305, "choices": [{"reply": 43230, "next": 34329, "beforeQuest": 2067, "criterion": "PL>19&Qf=2066"}]}, {"message": 34329, "choices": [{"reply": 43229, "startsQuest": 2067, "beforeQuest": 2067, "criterion": "PL>19&Qf=2066"}, {"reply": 43231, "quest": 2067, "completes": 14899, "next": 34335, "criterion": "PO>20904,9"}]}, {"message": 34335, "choices": [{"reply": 43241}]}], "why": "Use Apou Lhin's existing quest dialogue in the Fleaster museum, and deliver ten collection pictures for objective 14899."},
   {
       "npc": 4398,
       "map": 153880835,
@@ -48048,150 +48094,7 @@
       ],
       "why": "A tree of the disenchanted thicket (3010), behind the Soft Oak Clearing's exit room: it moves its branches slowly (21543). Dofus pour les noobs («Plongeon et dragon»): «Il n'est pas nécessaire d'attaquer les arbres du bosquet, vous pouvez décider de simplement leur parler. Cependant si vous décidez de leur parler vous obtiendrez 3 malus au total», «ou leur parler trois fois (mais vous allez cumuler les malus)». Talking hands its sadness one at a time: «Hablar con el árbol» first the Melancolía (25871: a sigh, a sob, despair and remorse, 21544-21547, with «Vaya, qué nostalgia me ha entrado... Mejor me alejo» and the other ways off on each), with it on the Tristeza (25872: a sob, despair, remorse, 21548-21550), with that on the Desesperanza and the abraknyde's transformation (25878: despair and remorse, 21551-21552), as the three chains of lines get shorter and sadder. «Atacar al árbol» (25863, 25884, 25885) is a fight against it (npc_fights.json), whose loot holds the transformation (its own row, 30 %) and the next sadness (fight_drops.json); with the despair on, only the fight or «Vale, ya me alejo» (25886). Which reply goes with which line is INFERRED from their order."
     },
-  {
-      "npc": 389,
-      "map": 14551301,
-      "opening": 1627,
-      "openings": [
-        { "quest": 1653, "objective": 9953, "pending": 9954, "message": 1628 }
-      ],
-      "lines": [
-        {
-          "message": 1628,
-          "choices": [
-            { "reply": 25892, "next": 21557, "quest": 1653, "beforeObjective": 9954 }
-          ]
-        },
-        {
-          "message": 21557,
-          "choices": [
-            { "reply": 25891, "next": 21558, "quest": 1653, "completes": 9954, "params": [[30, 9954]], "gives": 16948 }
-          ]
-        },
-        {
-          "message": 21558,
-          "choices": [
-            { "reply": 25890, "next": 21559 },
-            { "reply": 25889 }
-          ]
-        },
-        {
-          "message": 21559,
-          "choices": [
-            { "reply": 25888 },
-            { "reply": 25887, "teleport": 154272257 }
-          ]
-        },
-        {
-          "message": 1627,
-          "choices": [
-            { "reply": 25896, "next": 21560, "quest": 1654, "afterObjective": 9976, "beforeObjective": 9977 },
-            { "reply": 25900, "next": 21563, "quest": 1658, "afterObjective": 10031, "beforeObjective": 10032 },
-            { "reply": 25903, "next": 21566, "quest": 1663, "afterObjectives": [10064, 10065, 10066, 10067, 10068], "beforeObjective": 10069 },
-            { "reply": 29406, "quest": 1756, "next": 24475, "afterObjective": 11229, "beforeObjective": 11230 },
-            { "reply": 39714, "next": 32703, "quest": 2038, "afterObjective": 14435, "beforeObjective": 14436 }
-          ]
-        },
-        {
-          "message": 21560,
-          "choices": [
-            { "reply": 25895, "next": 21561 }
-          ]
-        },
-        {
-          "message": 21561,
-          "choices": [
-            { "reply": 25894, "next": 21562 }
-          ]
-        },
-        {
-          "message": 21562,
-          "choices": [
-            { "reply": 25893, "quest": 1654, "completes": 9977, "params": [[30, 9977]], "gives": 17081, "teleport": 154272257 }
-          ]
-        },
-        {
-          "message": 21563,
-          "choices": [
-            { "reply": 25899, "next": 21564 }
-          ]
-        },
-        {
-          "message": 21564,
-          "choices": [
-            { "reply": 25898, "next": 21565, "quest": 1658, "completes": 10032, "params": [[30, 10032]], "gives": 16892 }
-          ]
-        },
-        {
-          "message": 21565,
-          "choices": [
-            { "reply": 25897 }
-          ]
-        },
-        {
-          "message": 21566,
-          "choices": [
-            { "reply": 25902, "next": 21567, "quest": 1663, "beforeObjective": 10069, "completes": 10069, "params": [[30, 10069]], "gives": 17074 }
-          ]
-        },
-        {
-          "message": 21567,
-          "names": true,
-          "choices": [
-            { "reply": 25901 }
-          ]
-        },
-        {
-          "message": 24475,
-          "choices": [
-            { "reply": 29405, "quest": 1756, "next": 24476 }
-          ]
-        },
-        {
-          "message": 24476,
-          "choices": [
-            { "reply": 29403, "quest": 1756, "next": 24477 }
-          ]
-        },
-        {
-          "message": 24477,
-          "choices": [
-            { "reply": 29402, "quest": 1756, "next": 24478 }
-          ]
-        },
-        {
-          "message": 24478,
-          "choices": [
-            { "reply": 29402, "quest": 1756, "next": 24479 }
-          ]
-        },
-        {
-          "message": 24479,
-          "choices": [
-            { "reply": 29401, "quest": 1756, "next": 24480 }
-          ]
-        },
-        {
-          "message": 24480,
-          "choices": [
-            { "reply": 29400, "quest": 1756, "completes": 11230, "params": [[30, 11230]] }
-          ]
-        },
-        {
-          "message": 32703,
-          "choices": [
-            { "reply": 39713, "next": 32704 }
-          ]
-        },
-        {
-          "message": 32704,
-          "choices": [
-            { "reply": 39712 }
-          ]
-        }
-      ],
-      "why": "Mami Ayuto on the imps' platform at the village gate: «Mientras vele por ellos, los salteadorillos estarán seguros» (1627). «Dragones y chapuzonas» (1653), once the gate is reached (9953): «¡OYE, TITI, ALTO!» (1628), «Vengo de parte de Meriana» (25892): Strig told her of the adventurer, smaller than she thought; it is not her the character has to convince (21557); «Aceptar la pócima» (25891) is 9954 and gives the Pócima de Ayuto (16948), her own elixir that brings one back here (21558); «¿Conoces la receta de la pócima?» (25890) its ingredients (21559), «Voy a ver a Girle» (25889), «Encogerse de hombros e irse» (25888) or «Acercarse a la jaula suspendida» (25887), down to the workshop platform; Dofus pour les noobs («Plongeon et dragon»): «Mama Ayuto vous confie une potion pour vous téléporter ici... Utilisez alors la potion que vous avez obtenue ou bien (conseillé) descendez les escaliers». «Altar del Norte» (1658), back from Berbiquí's robot (10031): «Necesito tu ayuda de nuevo» (25900) -> «Veo que no has estado de brazos cruzados durante mi ausencia...» (21563) -> «Ayudé a Berbiquí a solucionar un problema mecánico» (25899) -> «*te entrega un disco brillante* Esta es mi marca» (21564) -> «Tomar la marca de Ayuto» (25898) gives the Marca de Ayuto (16892) and does 10032 -> «buscaría por la parte norte de Frigost» (21565) -> «Gracias. Hasta luego» (25897). Dofus pour les noobs («Autel du Nord»): «Demandez alors de nouveau l'aide de Mama Ayuto. Apprenez à Mama avoir aidé Chignole et celle-ci vous donnera sa marque en vous indiquant que l'autel se trouve au nord de Frigost». INFERRED order: 25900/25899/25898/25897 descend as 21563/21564/21565 rise, as 1663's 25903/25902/25901 do for 21566/21567. «Oración en los tiempos de cólera» (1663), with the five water spirits caught: «Necesito que me hagas un último favor» (25903) -> «*te entrega una gran caracola grabada con runas minúsculas* Esta es la caracola del remordimiento [...] Se alimenta del poder de los tótems y te permitirá invocar el espíritu de la hija de Meriana» (21566) -> «Tomar la caracola» (25902) gives the Concha de Remordimientos (17074) and does 10069 -> the Rock of the Sacrificed, «Girle te guiará hasta la roca» (21567) -> «Voy a ver a Girle Pylot» (25901). Dofus pour les noobs («Une âme en colère»): «Allez maintenant voir Mama Ayuto en [-19,-23]. Demandez alors une toute dernière fois l'aide de Mama Ayuto. Mama vous donne alors une Conque des Regrets». Mami Ayuto (389), «Quand les astres seront propices» (1756, Dofus pour les noobs): the storm of 492 and the osamodas Bethel (24475-24480); the order of the replies is inferred. Mami Ayuto (Dofus pour les noobs, «À la recherche de Crocoburio»): the girl rests in one of the tents, protected by the imps."
-    },
+  {"npc": 389, "map": 14551301, "opening": 1627, "openings": [{"message": 34537, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823"}, {"quest": 1653, "objective": 9953, "pending": 9954, "message": 1628}], "lines": [{"message": 34537, "choices": [{"reply": 43503, "quest": 2057, "completes": 14807, "takes": 20823, "criterion": "Qa=2057&Qo>14806&Qo<14807&PO=20823", "showsNpc": 4809, "next": 34537}, {"reply": 43502, "quest": 2057, "criterion": "Qa=2057&Qo>14807"}]}, {"message": 1628, "choices": [{"reply": 25892, "next": 21557, "quest": 1653, "beforeObjective": 9954}]}, {"message": 21557, "choices": [{"reply": 25891, "next": 21558, "quest": 1653, "completes": 9954, "params": [[30, 9954]], "gives": 16948}]}, {"message": 21558, "choices": [{"reply": 25890, "next": 21559}, {"reply": 25889}]}, {"message": 21559, "choices": [{"reply": 25888}, {"reply": 25887, "teleport": 154272257}]}, {"message": 1627, "choices": [{"reply": 25896, "next": 21560, "quest": 1654, "afterObjective": 9976, "beforeObjective": 9977}, {"reply": 25900, "next": 21563, "quest": 1658, "afterObjective": 10031, "beforeObjective": 10032}, {"reply": 25903, "next": 21566, "quest": 1663, "afterObjectives": [10064, 10065, 10066, 10067, 10068], "beforeObjective": 10069}, {"reply": 29406, "quest": 1756, "next": 24475, "afterObjective": 11229, "beforeObjective": 11230}, {"reply": 39714, "next": 32703, "quest": 2038, "afterObjective": 14435, "beforeObjective": 14436}]}, {"message": 21560, "choices": [{"reply": 25895, "next": 21561}]}, {"message": 21561, "choices": [{"reply": 25894, "next": 21562}]}, {"message": 21562, "choices": [{"reply": 25893, "quest": 1654, "completes": 9977, "params": [[30, 9977]], "gives": 17081, "teleport": 154272257}]}, {"message": 21563, "choices": [{"reply": 25899, "next": 21564}]}, {"message": 21564, "choices": [{"reply": 25898, "next": 21565, "quest": 1658, "completes": 10032, "params": [[30, 10032]], "gives": 16892}]}, {"message": 21565, "choices": [{"reply": 25897}]}, {"message": 21566, "choices": [{"reply": 25902, "next": 21567, "quest": 1663, "beforeObjective": 10069, "completes": 10069, "params": [[30, 10069]], "gives": 17074}]}, {"message": 21567, "names": true, "choices": [{"reply": 25901}]}, {"message": 24475, "choices": [{"reply": 29405, "quest": 1756, "next": 24476}]}, {"message": 24476, "choices": [{"reply": 29403, "quest": 1756, "next": 24477}]}, {"message": 24477, "choices": [{"reply": 29402, "quest": 1756, "next": 24478}]}, {"message": 24478, "choices": [{"reply": 29402, "quest": 1756, "next": 24479}]}, {"message": 24479, "choices": [{"reply": 29401, "quest": 1756, "next": 24480}]}, {"message": 24480, "choices": [{"reply": 29400, "quest": 1756, "completes": 11230, "params": [[30, 11230]]}]}, {"message": 32703, "choices": [{"reply": 39713, "next": 32704}]}, {"message": 32704, "choices": [{"reply": 39712}]}], "why": "Mami Ayuto on the imps' platform at the village gate: «Mientras vele por ellos, los salteadorillos estarán seguros» (1627). «Dragones y chapuzonas» (1653), once the gate is reached (9953): «¡OYE, TITI, ALTO!» (1628), «Vengo de parte de Meriana» (25892): Strig told her of the adventurer, smaller than she thought; it is not her the character has to convince (21557); «Aceptar la pócima» (25891) is 9954 and gives the Pócima de Ayuto (16948), her own elixir that brings one back here (21558); «¿Conoces la receta de la pócima?» (25890) its ingredients (21559), «Voy a ver a Girle» (25889), «Encogerse de hombros e irse» (25888) or «Acercarse a la jaula suspendida» (25887), down to the workshop platform; Dofus pour les noobs («Plongeon et dragon»): «Mama Ayuto vous confie une potion pour vous téléporter ici... Utilisez alors la potion que vous avez obtenue ou bien (conseillé) descendez les escaliers». «Altar del Norte» (1658), back from Berbiquí's robot (10031): «Necesito tu ayuda de nuevo» (25900) -> «Veo que no has estado de brazos cruzados durante mi ausencia...» (21563) -> «Ayudé a Berbiquí a solucionar un problema mecánico» (25899) -> «*te entrega un disco brillante* Esta es mi marca» (21564) -> «Tomar la marca de Ayuto» (25898) gives the Marca de Ayuto (16892) and does 10032 -> «buscaría por la parte norte de Frigost» (21565) -> «Gracias. Hasta luego» (25897). Dofus pour les noobs («Autel du Nord»): «Demandez alors de nouveau l'aide de Mama Ayuto. Apprenez à Mama avoir aidé Chignole et celle-ci vous donnera sa marque en vous indiquant que l'autel se trouve au nord de Frigost». INFERRED order: 25900/25899/25898/25897 descend as 21563/21564/21565 rise, as 1663's 25903/25902/25901 do for 21566/21567. «Oración en los tiempos de cólera» (1663), with the five water spirits caught: «Necesito que me hagas un último favor» (25903) -> «*te entrega una gran caracola grabada con runas minúsculas* Esta es la caracola del remordimiento [...] Se alimenta del poder de los tótems y te permitirá invocar el espíritu de la hija de Meriana» (21566) -> «Tomar la caracola» (25902) gives the Concha de Remordimientos (17074) and does 10069 -> the Rock of the Sacrificed, «Girle te guiará hasta la roca» (21567) -> «Voy a ver a Girle Pylot» (25901). Dofus pour les noobs («Une âme en colère»): «Allez maintenant voir Mama Ayuto en [-19,-23]. Demandez alors une toute dernière fois l'aide de Mama Ayuto. Mama vous donne alors une Conque des Regrets». Mami Ayuto (389), «Quand les astres seront propices» (1756, Dofus pour les noobs): the storm of 492 and the osamodas Bethel (24475-24480); the order of the replies is inferred. Mami Ayuto (Dofus pour les noobs, «À la recherche de Crocoburio»): the girl rests in one of the tents, protected by the imps."},
   {
       "npc": 383,
       "map": 154272257,
@@ -67277,72 +67180,7 @@
       "why": "As the official server says it, with no quest under way.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
-  {
-      "npc": 4806,
-      "map": 0,
-      "opening": 45598,
-      "_source": "official server packet captures, 2026-11-17 to 11-21",
-      "openings": [
-        { "before": 2056, "criterion": "PL>19&Sc=945", "message": 33727 }
-      ],
-      "lines": [
-        {
-          "message": 33727,
-          "choices": [
-            { "reply": 41059, "next": 33728 }
-          ]
-        },
-        {
-          "message": 33728,
-          "choices": [
-            { "reply": 41058, "next": 33729 }
-          ]
-        },
-        {
-          "message": 33729,
-          "choices": [
-            { "reply": 41057, "next": 33730 }
-          ]
-        },
-        {
-          "message": 33730,
-          "choices": [
-            { "reply": 41056, "next": 33731 }
-          ]
-        },
-        {
-          "message": 33731,
-          "choices": [
-            { "reply": 41055, "next": 33732 }
-          ]
-        },
-        {
-          "message": 33732,
-          "choices": [
-            { "reply": 41054, "startsQuest": 2056, "params": [[34, 2056]] }
-          ]
-        },
-        {
-          "message": 45598,
-          "choices": [
-            { "reply": 41062, "quest": 2056, "afterObjectives": [14790, 14791, 14792, 14793, 14794, 14795], "beforeObjective": 14796, "next": 33733 }
-          ]
-        },
-        {
-          "message": 33733,
-          "choices": [
-            { "reply": 41061, "next": 33734 }
-          ]
-        },
-        {
-          "message": 33734,
-          "choices": [
-            { "reply": 41060, "quest": 2056, "completes": 14796, "params": [[30, 14796]] }
-          ]
-        }
-      ],
-      "why": "«La crisis de fe» (2056) start and report: the Priestess of the Twelve at [6,3] (33727..33732, replies 41059..41054) and the report that earns her scolding (33733, 33734). Dofus pour les noobs («La crise de foi»). Reply-to-line wiring INFERRED from the texts."
-    },
+  {"npc": 4806, "map": 0, "opening": 45598, "_source": "official server packet captures, 2026-11-17 to 11-21", "openings": [{"message": 33735, "criterion": "Qa=2060&Qo>14862&Qo<14863"}, {"before": 2056, "criterion": "PL>19&Sc=945", "message": 33727}], "lines": [{"message": 33737, "choices": [{"reply": 41064, "quest": 2060, "criterion": "Qa=2060&Qo>14862&Qo<14863", "completes": 14863, "gives": 20987}]}, {"message": 33736, "choices": [{"reply": 41062, "quest": 2060, "criterion": "Qa=2060&Qo>14862&Qo<14863", "next": 33737}]}, {"message": 33735, "choices": [{"reply": 41061, "quest": 2060, "criterion": "Qa=2060&Qo>14862&Qo<14863", "next": 33736}]}, {"message": 33727, "choices": [{"reply": 41059, "next": 33728}]}, {"message": 33728, "choices": [{"reply": 41058, "next": 33729}]}, {"message": 33729, "choices": [{"reply": 41057, "next": 33730}]}, {"message": 33730, "choices": [{"reply": 41056, "next": 33731}]}, {"message": 33731, "choices": [{"reply": 41055, "next": 33732}]}, {"message": 33732, "choices": [{"reply": 41054, "startsQuest": 2056, "params": [[34, 2056]]}]}, {"message": 45598, "choices": [{"reply": 41062, "quest": 2056, "afterObjectives": [14790, 14791, 14792, 14793, 14794, 14795], "beforeObjective": 14796, "next": 33733}]}, {"message": 33733, "choices": [{"reply": 41061, "next": 33734}]}, {"message": 33734, "choices": [{"reply": 41060, "quest": 2056, "completes": 14796, "params": [[30, 14796]]}]}], "why": "«La crisis de fe» (2056) start and report: the Priestess of the Twelve at [6,3] (33727..33732, replies 41059..41054) and the report that earns her scolding (33733, 33734). Dofus pour les noobs («La crise de foi»). Reply-to-line wiring INFERRED from the texts."},
   {
       "npc": 7125,
       "map": 0,
@@ -129913,100 +129751,7 @@
       ],
       "why": "Apprenticeship 437: 25710 -> 21417, then 62722 hands the item 17053 over (objective 1707). Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order. Apprenticeship 437: 25710 -> 21417, then 62722 hands the item 17053 over (objective 1707). Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
     },
-    {
-      "npc": 4803,
-      "map": 0,
-      "opening": 33740,
-      "lines": [
-        {
-          "message": 33740,
-          "choices": [
-            { "reply": 45240, "next": 34994, "beforeQuest": 2072, "criterion": "PL>19&Qf=2066&Qa!2072" },
-            { "reply": 45251, "next": 35003, "quest": 2072, "completes": 14929, "params": [[30, 14929]] },
-            { "reply": 41074, "quest": 2056, "afterObjective": 14798, "beforeObjective": 14799, "next": 33741 },
-            { "reply": 41080, "quest": 2056, "afterObjective": 14799, "beforeObjective": 14800, "criterion": "Qf=2061|Qf=2067", "next": 33745 }
-          ]
-        },
-        {
-          "message": 34994,
-          "choices": [
-            { "reply": 45242, "next": 34995 }
-          ]
-        },
-        {
-          "message": 34995,
-          "choices": [
-            { "reply": 45238, "next": 34996 }
-          ]
-        },
-        {
-          "message": 34996,
-          "choices": [
-            { "reply": 45236, "startsQuest": 2072, "params": [[34, 2072]] },
-            { "reply": 45237, "next": 33740 }
-          ]
-        },
-        {
-          "message": 35003,
-          "choices": [
-            { "reply": 45254 }
-          ]
-        },
-        {
-          "message": 33741,
-          "choices": [
-            { "reply": 45235, "next": 33742 }
-          ]
-        },
-        {
-          "message": 33742,
-          "choices": [
-            { "reply": 41073, "next": 33743 }
-          ]
-        },
-        {
-          "message": 33743,
-          "choices": [
-            { "reply": 43235, "quest": 2056, "next": 33744, "completes": 14799, "params": [[30, 14799]] }
-          ]
-        },
-        {
-          "message": 33744,
-          "choices": []
-        },
-        {
-          "message": 33745,
-          "choices": [
-            { "reply": 41079, "next": 33746 }
-          ]
-        },
-        {
-          "message": 33746,
-          "choices": [
-            { "reply": 41073, "next": 33747 }
-          ]
-        },
-        {
-          "message": 33747,
-          "choices": [
-            { "reply": 46842, "next": 33748 }
-          ]
-        },
-        {
-          "message": 33748,
-          "choices": [
-            { "reply": 46841, "next": 33749 }
-          ]
-        },
-        {
-          "message": 33749,
-          "choices": [
-            { "reply": 45195, "quest": 2056, "afterObjective": 14800, "completes": 14801, "params": [[30, 14801]] }
-          ]
-        }
-      ],
-      "why": "Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). La crisis de fe (2056): Emil Kah cannot be seen, the advised activity, then the Dofus Cacao (33741..33749). Dofus pour les noobs («La crise de foi»). Reply 41080 (activity done once): Dofus pour les noobs «La crise de foi»: «vous devez avoir fait au moins une fois la quête La manie du recyclage ou la quête Les problèmes d'une pictopublicéphile (au choix)» = 2061 or 2067 finished."
-    },
+    {"npc": 4803, "map": 0, "opening": 33740, "openings": [{"message": 35347, "criterion": "Qa=2076&Qo>14965&Qo>14966&Qo>14967"}], "lines": [{"message": 34334, "choices": [{"reply": 43240, "startsQuest": 2068, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL>179"}]}, {"message": 34333, "choices": [{"reply": 43239, "startsQuest": 2068, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL>109&PL<180"}]}, {"message": 34332, "choices": [{"reply": 43234, "startsQuest": 2068, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL<110"}]}, {"message": 34331, "choices": [{"reply": 43235, "next": 34332, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL<110"}, {"reply": 43236, "next": 34333, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL>109&PL<180"}, {"reply": 43237, "next": 34334, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066&PL>179"}]}, {"message": 33740, "choices": [{"reply": 45196, "quest": 2068, "completes": 14960, "criterion": "Qa=2068&(Qo>14900|Qo>14901|Qo>14902)"}, {"reply": 43238, "next": 34331, "beforeQuest": 2068, "criterion": "PL>19&Qf=2066"}, {"reply": 41077, "next": 33748, "beforeQuest": 2057, "criterion": "Qf=2056&Sc=945"}, {"reply": 45240, "next": 34994, "beforeQuest": 2072, "criterion": "PL>19&Qf=2066&Qa!2072"}, {"reply": 45251, "next": 35003, "quest": 2072, "completes": 14929, "params": [[30, 14929]]}, {"reply": 41074, "quest": 2056, "afterObjective": 14798, "beforeObjective": 14799, "next": 33741}, {"reply": 41080, "quest": 2056, "afterObjective": 14799, "beforeObjective": 14800, "criterion": "Qf=2061|Qf=2067", "next": 33745}, {"reply": 46720, "next": 35343, "beforeQuest": 2076, "criterion": "PL>179&Qf=2066"}]}, {"message": 34994, "choices": [{"reply": 45242, "next": 34995}]}, {"message": 34995, "choices": [{"reply": 45238, "next": 34996}]}, {"message": 34996, "choices": [{"reply": 45236, "startsQuest": 2072, "params": [[34, 2072]]}, {"reply": 45237, "next": 33740}]}, {"message": 35003, "choices": [{"reply": 45254}]}, {"message": 33741, "choices": [{"reply": 45235, "next": 33742}]}, {"message": 33742, "choices": [{"reply": 41073, "next": 33743}]}, {"message": 33743, "choices": [{"reply": 43235, "quest": 2056, "next": 33744, "completes": 14799, "params": [[30, 14799]]}]}, {"message": 33744, "choices": []}, {"message": 33745, "choices": [{"reply": 41079, "next": 33746}]}, {"message": 33746, "choices": [{"reply": 41073, "next": 33747}]}, {"message": 33747, "choices": [{"reply": 46842, "next": 33748}]}, {"message": 33748, "choices": [{"reply": 46841, "next": 33749}]}, {"message": 33749, "choices": [{"reply": 45195, "startsQuest": 2057, "beforeQuest": 2057, "criterion": "Qf=2056&Sc=945"}, {"reply": 45195, "quest": 2056, "afterObjective": 14800, "completes": 14801, "params": [[30, 14801]]}]}, {"message": 35343, "choices": [{"reply": 46719, "next": 35344}]}, {"message": 35344, "choices": [{"reply": 46718, "next": 35345}]}, {"message": 35345, "choices": [{"reply": 46715, "startsQuest": 2076, "beforeQuest": 2076, "criterion": "PL>179&Qf=2066"}]}, {"message": 35347, "choices": [{"reply": 46722, "quest": 2076, "completes": 14968, "criterion": "Qa=2076&Qo>14965&Qo>14966&Qo>14967", "next": 35348}]}, {"message": 35348, "choices": [{"reply": 46721}]}], "why": "Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). Quest 2072 (Fleaster Egg Hunt). Dofus pour les noobs (Fleaster Egg Hunt). 45240 -> 34994 -> 34995 -> 34996, 45236 starts it; 45251 hands over the common Pazcuak eggs (20984) and ends it with 35003. The rare-egg variants (45252/45253, 35004) are not authored. INFERRED: the reply ids and which message each opens (the client holds sentences, not their order). La crisis de fe (2056): Emil Kah cannot be seen, the advised activity, then the Dofus Cacao (33741..33749). Dofus pour les noobs («La crise de foi»). Reply 41080 (activity done once): Dofus pour les noobs «La crise de foi»: «vous devez avoir fait au moins une fois la quête La manie du recyclage ou la quête Les problèmes d'une pictopublicéphile (au choix)» = 2061 or 2067 finished."},
     {
       "npc": 1337,
       "map": 0,

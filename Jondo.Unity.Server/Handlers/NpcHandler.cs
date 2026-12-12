@@ -1728,6 +1728,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
+                await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;

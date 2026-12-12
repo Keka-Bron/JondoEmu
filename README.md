@@ -660,7 +660,7 @@ played through.
 | Bonta | `██████████` **100%** | 5/5 |
 | Brakmar | `██████████` **100%** | 5/5 |
 | Guided Tutorial | `██████████` **100%** | 5/5 |
-| Fleaster Island | `███░░░░░░░` **31%** | 5/16 |
+| Fleaster Island | `██████████` **100%** | 16/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
 | Almanax | `░░░░░░░░░░` **1%** | 4/390 |
 | Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
@@ -668,7 +668,7 @@ played through.
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **47.3%** | **935/1976** |
+| **All quests** | **47.9%** | **946/1976** |
 <!-- quest-status:end -->
 
 **Ohwymi native validation (10 December 2026): 36/36 (100%).** The remaining 15 quests from this upstream baseline have complete native routes and measured final rewards. Existing quest corrections do not add duplicate coverage. [Validation report, reconstruction choices and test limitations](docs/ohwymi-quest-validation.md).

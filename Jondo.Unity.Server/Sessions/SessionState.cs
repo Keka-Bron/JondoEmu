@@ -241,6 +241,7 @@ namespace Jondo.Unity.Server
 
         /// <summary>When the last emote played, for the gap the real server keeps between two.</summary>
         public DateTime LastEmoteUtc { get; set; } = DateTime.MinValue;
+        internal (int Emote, int Cell, int Direction)? LastCacaoEmote { get; set; }
 
         /// <summary>When the last smiley went up, for the same gap.</summary>
         public DateTime LastSmileyUtc { get; set; } = DateTime.MinValue;

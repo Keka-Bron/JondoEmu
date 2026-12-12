@@ -6,6 +6,7 @@
     "  { map, element, gfx, type, skills, why }"
   ],
   "stations": [
+    {"map": 197132288, "element": 538505, "gfx": 900534, "type": 298, "skills": [373], "why": "The existing Fleaster vat hosts the native docility ration recipe through skill 373. Interactive type inferred."},
     {
       "map": 211295234,
       "element": 520706,

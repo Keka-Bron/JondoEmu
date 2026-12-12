@@ -21,6 +21,14 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"objective": 14854, "quest": 2060, "kind": "enter", "map": 196608258, "afterObjectives": [14853]},
+    {"objective": 14856, "quest": 2060, "kind": "use", "item": 20842, "afterObjectives": [14855]},
+    {"objective": 14849, "quest": 2060, "kind": "click", "afterObjectives": [14848], "elements": [{"map": 196608000, "element": 517101}], "gives": [{"item": 20827, "count": 1}]},
+    {"objective": 14820, "quest": 2059, "kind": "walk", "map": 196609282, "cells": [185], "afterObjectives": [14819], "criterion": "POE15990,1"},
+    {"objective": 14822, "quest": 2059, "kind": "walk", "map": 196609282, "cells": [200], "afterObjectives": [14831], "criterion": "FP=1"},
+    {"objective": 14828, "quest": 2059, "kind": "beat", "map": 197264388, "monsters": [5725], "orDefeat": true, "afterObjectives": [14925]},
+    {"objective": 14903, "quest": 2058, "kind": "use", "map": 196345858, "requires": [{"item": 6458, "count": 5}, {"item": 7149, "count": 12}, {"item": 7147, "count": 7}, {"item": 7148, "count": 7}, {"item": 20812, "count": 3}], "spends": true},
+    {"objective": 14919, "quest": 2070, "kind": "gather", "item": 289, "criterion": "PB=3&PO=20828", "why": "The ordinary wheat harvest credits the objective once its quest bonus ear has been awarded."},
     {"quest": 630, "objective": 3995, "kind": "enter", "map": 112204547, "afterObjectives": [3994], "why": "The Count Harebourg wanted notice credits the post-boss exit room after the dungeon victory, before reporting to Baron d'Ouillard."},
   {"objective": 15941, "quest": 2120, "kind": "click", "skillName": 85, "elements": [{"map": 202899464, "element": 538790}], "afterObjectives": [15940], "why": "«Atraviesa el arco de Vili» (821087): «Viajar en el tiempo» (SkillNamesDataRoot 85) on the Arch of Vili's zaap (content/interactives/ways.json), which takes the character to the Sanctuary of Last Hope. Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps »»."},
   {"objective": 2669, "quest": 445, "kind": "order", "anyOrder": true, "why": "The three Corruptah Stone colors are independent recipes."},

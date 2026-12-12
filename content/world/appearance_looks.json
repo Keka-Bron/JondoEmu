@@ -1,6 +1,7 @@
 {
  "source": "Looks for the appearance ids the 3.6 client no longer carries. Effect 149 (Changes appearance) on the roleplay buffs and curses, and kind 4 of effect 148 (Someone follows you), name an appearance, not bones: their ids (394 on the disguises, those of 87 followers) sit in the same range as the client's AppearancesDataRoot (182 ids kept) without ever colliding with it. Drawn as bones they give other creatures (1039, a bworky, is a ghost dragoturkey in the client's bones). Each look here is the one the client itself gives the creature the item names: a monster, an NPC or a pet of the same name, or, for the stealth disguises, the client's stealth bones in the same order. The unresolved ids have no creature to match (faces, hoods, class attitudes, coloured balloons) and are not drawn.",
  "looks": {
+  "1450": {"look": "{85||3=11970830}", "from": "Anonymous Chocomancien NPC 4845 (Fleaster disguise)"},
   "877": {
    "look": "{895}",
    "from": "stealth bones: the bin"

@@ -66,6 +66,9 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (await FleasterCacao.TryToggleRingAsync(session, item.Template)) return;
+            if (await FleasterCacao.TryInvokeEnergyAsync(session, item.Template)) return;
+
             // The alliance's potions and the guild's: changing its name or its emblem opens the editor.
             if (await AllianceHandler.TryUsePotionAsync(stream, item)) return;
             if (await GuildHandler.TryUsePotionAsync(stream, item)) return;
