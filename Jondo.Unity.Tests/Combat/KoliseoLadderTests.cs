@@ -233,6 +233,31 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         [Fact]
+        public void A_cancelled_offer_preserves_a_partys_wait_and_membership()
+        {
+            var now = new DateTime(2026, 9, 27, 10, 0, 0, DateTimeKind.Utc);
+            KoliseoQueue.Clock = () => now;
+            Profiles(Enumerable.Range(1, 6).ToDictionary(id => (long)id,
+                id => new KoliseoQueue.Profile(200, id <= 4 ? 1_000 : 1_300, true)));
+            KoliseoQueue.EnrolUnit(new long[] { 1, 2 }, 1);
+            KoliseoQueue.EnrolUnit(new long[] { 3, 4 }, 1);
+            Assert.NotNull(KoliseoQueue.TryMatch(1, 2, out var waiting));
+
+            now = now.AddSeconds(25);
+            var eligible = new HashSet<long> { 1, 2 };
+            Assert.True(KoliseoQueue.Restore(1, waiting, eligible).SetEquals(eligible));
+            Assert.Empty(KoliseoQueue.Restore(1, waiting, eligible));
+            Assert.False(KoliseoQueue.Waits(3));
+            Assert.False(KoliseoQueue.Waits(4));
+            KoliseoQueue.EnrolUnit(new long[] { 5, 6 }, 1);
+
+            var match = KoliseoQueue.TryMatch(1, 2);
+            Assert.NotNull(match);
+            Assert.Equal(new long[] { 1, 2 }, match!.Value.Blue);
+            Assert.Equal(new long[] { 5, 6 }, match.Value.Red);
+        }
+
+        [Fact]
         public void The_closest_ratings_are_matched_and_the_sides_evened()
         {
             KoliseoQueue.Clock = () => new DateTime(2026, 9, 27, 10, 0, 0, DateTimeKind.Utc);
