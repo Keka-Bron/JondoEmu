@@ -213,6 +213,17 @@ namespace Jondo.Unity.Server.Managers
 
                 case "Qa": return facts.Log == null ? Answer.Unknown : Truth(facts.Log.Active((int)value), op);
                 case "Qf": return facts.Log == null ? Answer.Unknown : Truth(facts.Log.Finished((int)value), op);
+                // Qe compares the elapsed seconds since a completed quest's saved timestamp.
+                case "Qe":
+                    if (facts.Log == null || condition.Args.Count != 2
+                        || !int.TryParse(condition.Args[0], out int finishedQuest) || value < 0)
+                        return Answer.Unknown;
+                    if (!facts.Log.Runs.TryGetValue(finishedQuest, out var finishedRun) || !finishedRun.Finished)
+                        return Answer.False;
+                    // Completions saved before timestamps were introduced already met the cooldown.
+                    return finishedRun.FinishedAt == default
+                        ? Compare(long.MaxValue, op, value)
+                        : Compare((long)(QuestLog.Clock() - finishedRun.FinishedAt).TotalSeconds, op, value);
                 // Qc asks whether the quest can be taken now, which depends on its catalogue
                 // prerequisites and this character's run/repeat state; completion is Qf.
                 case "Qc":

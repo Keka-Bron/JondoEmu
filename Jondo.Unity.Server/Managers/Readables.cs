@@ -36,6 +36,9 @@ namespace Jondo.Unity.Server.Managers
         {
             public int Document { get; init; }
 
+            /// <summary>Optional eligibility to open this document.</summary>
+            public string Criterion { get; init; } = "";
+
             /// <summary>
             /// The versions a character is given one of, always the same one (<see cref="PuzzleMarks.Variant"/>):
             /// the prison's scrolls show one of 24 riddles, «différente d'une personnage à l'autre».
@@ -190,6 +193,8 @@ namespace Jondo.Unity.Server.Managers
                     into[(map, element)] = new Readable
                     {
                         Document = document != 0 ? document : documents.Count > 0 ? documents[0] : views[0].Document,
+                        Criterion = row.TryGetProperty("criterion", out var criterion)
+                            && criterion.ValueKind == JsonValueKind.String ? criterion.GetString() ?? "" : "",
                         Documents = documents.ToArray(),
                         Views = views.ToArray(),
                         Question = (int)Number(row, "question"),

@@ -636,7 +636,7 @@ played through.
 | Kingdom of Amakna | `█████████░` **95%** | 36/38 |
 | Wanted Notices | `██████████` **100%** | 82/82 |
 | Srambad | `██████████` **100%** | 33/33 |
-| Pandala Island | `█████░░░░░` **55%** | 30/55 |
+| Pandala Island | `██████████` **100%** | 55/55 |
 | Xelorium | `██████████` **100%** | 28/28 |
 | Enurado | `████████░░` **82%** | 27/33 |
 | Cania | `██████████` **100%** | 26/26 |
@@ -668,7 +668,7 @@ played through.
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **47.3%** | **935/1976** |
+| **All quests** | **48.6%** | **960/1976** |
 <!-- quest-status:end -->
 
 **Ohwymi native validation (10 December 2026): 36/36 (100%).** The remaining 15 quests from this upstream baseline have complete native routes and measured final rewards. Existing quest corrections do not add duplicate coverage. [Validation report, reconstruction choices and test limitations](docs/ohwymi-quest-validation.md).

@@ -93,10 +93,9 @@ namespace Jondo.Unity.Server.Managers
         public int DamageElement { get; init; }
         public int DamageDistance { get; init; }
         public int DamageSpellBonus { get; init; }
-        /// <summary>A fixed self-hit resolved after the spell explicitly removed its caster's
-        /// invulnerability, before a later row restores it. Preserve this local ordering when
-        /// the queued damage is applied (the volcano furnace's 8865).</summary>
-        public bool UnshieldedSelfHit { get; init; }
+        /// <summary>A scripted life debit resolved while its target's invulnerability was removed,
+        /// before a later row restored it. This applies only to the selected recipient.</summary>
+        public bool IgnoreReappliedShield { get; init; }
         public bool CriticalDamage { get; init; }
 
         /// <summary>
@@ -555,6 +554,10 @@ namespace Jondo.Unity.Server.Managers
             => PorLaVidaQueLeFalta.Contains(efecto)
                 ? Math.Max(0, lanzador.MaxHP - lanzador.CurrentHP)
                 : Math.Max(0, lanzador.CurrentHP);
+
+        internal static bool IsSummonDeathDebit(SpellEffect effect, Fighter caster, Fighter target)
+            => caster.Muriendo && caster.EsInvocado && target.Id == caster.Invocador
+                && PorLaVidaQueLeFalta.Contains(effect.EffectId);
 
         /// <summary>Does this effect hit?</summary>
         public static bool EsDeDano(int efecto)
@@ -3417,8 +3420,9 @@ namespace Jondo.Unity.Server.Managers
                             // distance took 10% a cell off a point's and the whole map's.
                             DamageDistance = FalloffCells(efecto, caster.CellId, aimedCell, recipient.CellId),
                             DamageSpellBonus = spellBonus,
-                            UnshieldedSelfHit = ReferenceEquals(caster, recipient)
-                                && Fijos.Contains(efecto.EffectId)
+                            IgnoreReappliedShield = ((ReferenceEquals(caster, recipient)
+                                    && Fijos.Contains(efecto.EffectId))
+                                || IsSummonDeathDebit(efecto, caster, recipient))
                                 && !SpellStates.ShieldsFromBlow(recipient, 0)
                                 && fuera.Any(previous => ReferenceEquals(previous.Sobre, recipient)
                                     && previous.HechizoOrigen == spell

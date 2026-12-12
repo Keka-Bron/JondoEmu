@@ -179,13 +179,19 @@ namespace Jondo.Unity.Server.Handlers
             if (ItemLifetimes.Any)
             {
                 var worn = Equipment.All.Where(i => !ended.Contains(i) && ItemLifetimes.Ended(i, seconds)).ToList();
+                var changedTemplates = new HashSet<int>();
                 foreach (var item in worn)
                 {
                     if (!TakeSlotItem(session, item)) continue;
+                    changedTemplates.Add(item.Template);
                     await WriteAsync(stream, ConnectionProtocol.Push(Op.Ium, ConnectionProtocol.BuildItemGone(item.Uid)));
+                    if (ItemLifetimes.RenewalOf(item.Template) is not { } renewal || !ItemCriteria.Holds(renewal.Criterion))
+                        continue;
+                    int drawn = renewal.GivesOneOf[Random.Shared.Next(renewal.GivesOneOf.Length)];
+                    if (await Equipment.GiveAsync(stream, drawn, 1)) changedTemplates.Add(drawn);
                 }
-                if (worn.Count > 0)
-                    await CriterionActors.RefreshAsync(session, worn.Select(i => i.Template).ToHashSet());
+                if (changedTemplates.Count > 0)
+                    await CriterionActors.RefreshAsync(session, changedTemplates);
             }
 
             if (expired.Count == 0 && ended.Count == 0) return;

@@ -856,6 +856,9 @@
       "element": 529534,
       "document": 662,
       "why": "Quest2478: native client interaction element 529534 opened document 662; the visible document was then closed. Item effect620 identifies the document. The observed gfx39403 is a closed-book pile on the floor. Dialogue edges, scene cells and route landings remain reconstructed; see docs/valonia-2478-native-validation.md."
-    }
+    },
+    {"map": 183769092, "element": 511851, "document": 237},
+    {"map": 209458182, "element": 520345, "document": 640, "criterion": "(Qa=2162&Qo>16854&Ue=-2162055)|Qf=2162"},
+    {"map": 211293186, "element": 520858, "document": 643, "criterion": "Qa=2408&Qo<18047"}
   ]
 }

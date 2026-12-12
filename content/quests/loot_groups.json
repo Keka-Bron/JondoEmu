@@ -1342,6 +1342,11 @@
           "maxQuantity": 1
         }
       ]
-    }
+    },
+    {"id": 101, "displayChances": false, "items": [{"itemId": 23845, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23846, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23847, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23848, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23849, "weight": 1, "minQuantity": 1, "maxQuantity": 1}]},
+    {"id": 102, "displayChances": false, "items": [{"itemId": 23850, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23851, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23852, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23853, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23854, "weight": 1, "minQuantity": 1, "maxQuantity": 1}]},
+    {"id": 104, "displayChances": false, "items": [{"itemId": 23860, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23861, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23862, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23863, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23864, "weight": 1, "minQuantity": 1, "maxQuantity": 1}]},
+    {"id": 105, "displayChances": false, "items": [{"itemId": 23865, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23866, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23867, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23868, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23869, "weight": 1, "minQuantity": 1, "maxQuantity": 1}]},
+    {"id": 106, "displayChances": false, "items": [{"itemId": 23870, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23871, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23872, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23873, "weight": 1, "minQuantity": 1, "maxQuantity": 1}, {"itemId": 23874, "weight": 1, "minQuantity": 1, "maxQuantity": 1}]}
   ]
 }

@@ -69,6 +69,25 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>This character's log. Null before entering the world.</summary>
         public static QuestLog? Log => SessionContext.State.Quests;
 
+        /// <summary>Reads the remaining original field notes from Dikoyokai.</summary>
+        internal static async Task<bool> ReadPandalaFieldNotesAsync(GameSession session)
+        {
+            var log = Log;
+            if (log?.Run(2157) is not { Finished: false } run || !run.Done.Contains(16630)
+                || Book?.Step(run.StepId) is not { } step)
+                return false;
+
+            bool read = false;
+            foreach (var objective in step.Objectives)
+            {
+                if (run.Done.Contains(objective.Id) || Bindings.Of(objective.Id) is not { FieldNote.Length: > 0 } binding)
+                    continue;
+                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(binding.FieldNote)));
+                read = true;
+            }
+            return read;
+        }
+
         /// <summary>
         /// Reads the catalogue. Once, at startup: it is 3 MB of JSON and it never changes.
         /// </summary>
@@ -584,9 +603,12 @@ namespace Jondo.Unity.Server.Managers
                 }
                 if (binding.Kind != QuestBindingKind.Click) continue;
                 // Only the named action counts: «Ir a Astrub.» of a temple's statue is a way, not a prayer.
-                if (binding.SkillName != 0
+                var elementAction = binding.ElementActions.GetValueOrDefault((mapId, elementId));
+                if (elementAction.Read) continue;
+                int skillName = elementAction.SkillName == 0 ? binding.SkillName : elementAction.SkillName;
+                if (skillName != 0
                     && (!InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId, out _, out var picked)
-                        || picked.SkillNameId != binding.SkillName)) continue;
+                        || picked.SkillNameId != skillName)) continue;
                 // These personal consequences (e.g. Ougah's blessed mushroom) are rolled
                 // only after an eligible click actually validates its own pending objective.
                 // Neither a teammate nor a replay of an already-completed objective can roll.
@@ -696,6 +718,15 @@ namespace Jondo.Unity.Server.Managers
                 if (await CloseSharedAsync(session, binding,
                     () => binding.AfterElement == 0 || SessionContext.State.ElementsUsed.Contains(binding.AfterElement)))
                 {
+                    if (binding.Lots != null && Log?.ObjectiveDone(binding.ObjectiveId) != true)
+                    {
+                        // Revealing the tokens and placing each partial offering leave the
+                        // same objective pending. Release its interaction for the next lot.
+                        continuedInspection?.Invoke(binding);
+                        await ReleaseInspectionAsync(session, binding, mapId, elementId, skillInstanceId);
+                        moved = true;
+                        break;
+                    }
                     completedInspection?.Invoke(binding);
                     // Tick refreshes the map, but does not end the client's pending use.
                     // A shared action must remain usable without leaving this map first.
@@ -847,7 +878,7 @@ namespace Jondo.Unity.Server.Managers
             if (index < 0) return false;
             int bit = 1 << index;
             int old = run.Counted.GetValueOrDefault(binding.ObjectiveId);
-            if ((old & bit) != 0) return false;
+            if ((old & bit) != 0) return binding.ElementActions.Count > 0;
             if (binding.GivesEach && !await GiveEachAsync(session, binding, mapId, elementId)) return false;
             int next = old | bit;
             if (binding.GivesEach && binding.OnlyGives)
@@ -920,6 +951,9 @@ namespace Jondo.Unity.Server.Managers
             }
             // What the place says when it gives: each of the goblin's four hiding places has its own line.
             int says = binding.ElementSays.TryGetValue((mapId, elementId), out int line) ? line : binding.Says;
+            if (gave && binding.AllElements && binding.SpendsRequired)
+                await SpendAsync(session, binding);
+
             if (gave && says != 0)
             {
                 await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, says, []));
@@ -1555,7 +1589,7 @@ namespace Jondo.Unity.Server.Managers
                     {
                         var binding = Bindings.Of(objective.Id);
                         if (binding == null || binding.Kind != QuestBindingKind.Enter) continue;
-                        if (!ArrivesOn(binding, mapId)) continue;
+                        if (!ArrivesOn(binding, mapId) && !binding.EntrySubAreas.Contains(subAreaId)) continue;
                         // Once it is the character's to do, as a map to discover: the tavern of «El
                         // receptáculo de los dofus» (16271), reached by the Pandala zaap before the
                         // bridge is crossed and the palace seen, ticked ahead of both.
@@ -1628,11 +1662,18 @@ namespace Jondo.Unity.Server.Managers
         /// A document has been read: an objective bound to reading every one of its elements closes
         /// once the last is read (the Dofusarium's statues, the temple's book).
         /// </summary>
-        public static async Task OnReadAsync(GameSession session, long mapId)
+        public static async Task OnReadAsync(GameSession session, long mapId, int elementId = 0)
         {
             using var context = SessionContext.Push(session);
             // Read beside him by the companions who followed him from one to the next.
             foreach (var binding in ReadObjectivesReady()) await CloseSharedAsync(session, binding);
+            if (elementId == 0) return;
+            foreach (var binding in Bindings.At(mapId, elementId))
+            {
+                if (binding.Kind == QuestBindingKind.Click && binding.AllElements
+                    && binding.ElementActions.GetValueOrDefault((mapId, elementId)).Read)
+                    await UseDistinctElementAsync(session, binding, mapId, elementId);
+            }
         }
 
         private static IEnumerable<QuestBinding> ReadObjectivesReady()
@@ -2471,6 +2512,19 @@ namespace Jondo.Unity.Server.Managers
             Console.WriteLine($"[Quests] Elements of map {mapId} sent again for quest {questId}.");
         }
 
+        /// <summary>Show a quest interactive unlocked by a dialogue on this map.</summary>
+        internal static async Task RedrawElementsAfterMarkAsync(GameSession session, int mark)
+        {
+            long mapId = SessionContext.State.MapId;
+            if (mapId == 0 || SessionContext.State.IsInFight) return;
+            var affected = Bindings.OnMap(mapId)
+                .Where(binding => binding.AfterElement == mark && ShouldSee(binding))
+                .SelectMany(binding => binding.Elements)
+                .Where(element => element.MapId == mapId)
+                .Select(element => element.ElementId).ToHashSet();
+            await MapInteractiveMessages.RefreshElementsAsync(session, affected);
+        }
+
         /// <summary>
         /// Puts the green mark over the NPCs of a map that have something to offer.
         /// </summary>
@@ -2845,15 +2899,15 @@ namespace Jondo.Unity.Server.Managers
         /// One more towards an objective that wants several of something its catalogue does not
         /// count (a beat binding's «times»): saved, and true once it is the last one.
         /// </summary>
-        public static bool CountTowards(QuestRun run, int objectiveId, int needed)
+        public static bool CountTowards(QuestRun run, int objectiveId, int needed, int amount = 1)
         {
             run.Counted.TryGetValue(objectiveId, out int already);
-            if (already + 1 >= needed)
+            if (already + amount >= needed)
             {
                 run.Counted.Remove(objectiveId);
                 return true;
             }
-            run.Counted[objectiveId] = already + 1;
+            run.Counted[objectiveId] = already + amount;
             Save(run.QuestId, run);
             return false;
         }

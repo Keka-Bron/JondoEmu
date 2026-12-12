@@ -61,6 +61,9 @@
       "npc": 59,
       "recipes": [],
       "why": "Measured on the official server (20261124-194849, map 99352582): «Trocar» opened the exchange window. Its recipes are not measured: none yet."
-    }
+    },
+    {"npc": 6035, "recipes": [{"takes": [{"item": 23855, "count": 1}], "gives": [{"item": 23859, "count": 1}]}, {"takes": [{"item": 23856, "count": 1}], "gives": [{"item": 23859, "count": 1}]}]},
+    {"npc": 6028, "recipes": [{"takes": [{"item": 23857, "count": 1}], "gives": [{"item": 23859, "count": 1}]}, {"takes": [{"item": 23858, "count": 1}], "gives": [{"item": 23859, "count": 1}]}]},
+    {"npc": 6019, "recipes": [{"takes": [{"item": 23958, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23959, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23960, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23961, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23966, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23967, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23968, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23969, "count": 2}], "gives": [{"item": 24102, "count": 1}]}, {"takes": [{"item": 23957, "count": 5}, {"item": 23965, "count": 5}], "gives": [{"item": 25246, "count": 1}], "criterion": "Qa=2408&Qo>18051&Qo<18052", "map": 211295238}]}
   ]
 }

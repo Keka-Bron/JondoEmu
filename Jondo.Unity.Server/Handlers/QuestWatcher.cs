@@ -131,7 +131,7 @@ namespace Jondo.Unity.Server.Handlers
                         continue;
                     if (binding.AfterObjectives.Any(closedNow.Contains)) continue;
                     if (binding.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
-                    if (binding.Alone && !alone) continue;
+                    if (!binding.AllowsFightParty(alone)) continue;
                     if (run.QuestId == 2471 && objective.Id == 18704 && !NascheriteOrdealEarned(session, fight))
                         continue;
 
@@ -255,16 +255,14 @@ namespace Jondo.Unity.Server.Handlers
                         System.Console.WriteLine($"[Quests] Objective {objective.Id}: won with a weapon in hand; it wants bare hands.");
                         continue;
                     }
-                    if (binding.Alone && !alone)
-                    {
-                        System.Console.WriteLine($"[Quests] Objective {objective.Id}: won with others on the side; it wants the character alone.");
-                        continue;
-                    }
+                    if (!binding.AllowsFightParty(alone)) continue;
 
                     if (!CanCredit(run, step, objective)) continue;
 
-                    // Several fights for one objective: each one counted, the last one ticks it.
-                    if (binding.Times > 1 && !Quests.CountTowards(run, objective.Id, binding.Times))
+                    int count = binding.CountPerMonster && binding.MonsterId != 0
+                        ? beaten[binding.MonsterId]
+                        : 1;
+                    if (binding.Times > 1 && !Quests.CountTowards(run, objective.Id, binding.Times, count))
                         continue;
 
                     // A win that only earns it: the mark goes down, and pressing the element

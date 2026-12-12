@@ -256,6 +256,7 @@
         413
       ],
       "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Recipe27746 consumes10x27748 and native objective18825 requires crafting then closing. Skill association inferred from camp tools position; graphic71180 is a white interaction mask, not a recognisable tool sprite. Needs native client confirmation."
-    }
+    },
+    {"map": 211294210, "element": 520772, "gfx": 303559, "type": 298, "skills": [394]}
   ]
 }

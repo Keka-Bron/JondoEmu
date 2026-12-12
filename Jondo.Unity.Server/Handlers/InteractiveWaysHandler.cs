@@ -55,7 +55,9 @@ namespace Jondo.Unity.Server.Handlers
             var state = actor.State;
             var ways = InteractiveWays.Of(interactive.MapId, interactive.Element.Id);
             var way = ways == null ? null : InteractiveWays.WayOf(ways, action.SkillId, action.SkillNameId);
-            if (way == null || way.ToMap == 0) return;
+            if (way == null) return;
+            bool grantsAlteration = way.GivesAlteration > 0 && ItemCriteria.Holds(way.AlterationCriterion);
+            if (way.ToMap == 0 && !grantsAlteration) return;
             if (!ItemCriteria.Holds(way.Criterion))
             {
                 // Refused as a passage is (TeleportHandler): the client hears why, and the element is
@@ -78,6 +80,12 @@ namespace Jondo.Unity.Server.Handlers
             }
             await Cycle(actor);
             await SessionRegistry.SendToAsync(peers, Cycle);
+            if (grantsAlteration)
+            {
+                await AlterationHandler.GainAsync(actor.Stream, way.GivesAlteration);
+                await RefreshAsync(actor, interactive.MapId);
+            }
+            if (way.ToMap == 0) return;
             Console.WriteLine($"[Ways] {state.CharacterName} takes way {(way.Skill != 0 ? way.Skill : way.Name)} of element {interactive.Element.Id} to {way.ToMap}.");
             await TeleportHandler.ToMapAsync(actor, way.ToMap, way.ToCell);
         }
