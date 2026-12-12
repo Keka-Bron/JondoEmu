@@ -154,7 +154,7 @@ namespace Jondo.Unity.Server.Handlers
                 // Who walked out gave the fight up: his side's win is not his, nor a part of its kamas.
                 if (fight.Gone.Contains(fighter.Id)) continue;
                 if (!fight.HaGanado(fighter.Id) && dream?.Finished != true) continue;
-                var session = SessionToPay(fighter.Id);
+                var session = SessionToPay(fighter);
                 if (session != null) winners.Add((fighter, session));
             }
             if (winners.Count == 0) return;

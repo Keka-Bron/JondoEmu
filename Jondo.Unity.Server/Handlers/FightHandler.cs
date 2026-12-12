@@ -2212,7 +2212,7 @@ namespace Jondo.Unity.Server.Handlers
         private static (IReadOnlyList<(int Spell, int Grade)> Spells, IReadOnlyList<(int Slot, int Spell)> Bar,
             bool WithWeapon) PlayedCharacterLayout(Fighter played)
         {
-            if (_controlledBars.TryGetValue(played, out var controlled))
+            if (_controlledCharacters.TryGetValue(played, out var controlled))
                 return (controlled.Layout.Spells, controlled.Slots, controlled.Layout.WithWeapon);
 
             return (played.HechizosDeInvocado, played.HechizosDeInvocado
@@ -2521,12 +2521,15 @@ namespace Jondo.Unity.Server.Handlers
         /// The fight a character of this account would be put straight back into: running, not
         /// over, and the character still alive in it. Null when the login is an ordinary one.
         /// </summary>
-        public static FightInstance? FightToRejoin(long characterId)
+        public static FightInstance? FightToRejoin(long characterId, bool includeControlled = false)
         {
             var fight = FightOf(characterId);
             if (fight == null || fight.State == Jondo.Unity.World.Fights.FightState.Ended) return null;
             var mine = fight.Buscar(characterId);
-            return mine != null && mine.IsAlive ? fight : null;
+            if (mine == null || !mine.IsAlive) return null;
+            // A controlled character's fight resumes through its controller's character.
+            return includeControlled || !mine.IsPlayedAlly || mine.DrivenBy == 0 || mine.DrivenBy == characterId
+                ? fight : null;
         }
 
         /// <summary>
@@ -2723,7 +2726,12 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(new Game.FightSynchronizeEvent(FightersInPlayOrder(fight)
                 .Select(f => BoardFighter(fight, f, ongoing: true, tellLife: true)).ToArray()));
 
-            if (ResumedTurn(fight) is { } turn) await session.SendAsync(turn);
+            if (ResumedTurn(fight) is { } turn)
+            {
+                if (fight.CurrentFighter is { } current && current.ControlledBy(me))
+                    await ShowWeaponOfAsync(session, current);
+                await session.SendAsync(turn);
+            }
 
             if (fight.Reglas.HayRetos) await ChallengeHandler.SendFinalListAsync(session, fight);
 

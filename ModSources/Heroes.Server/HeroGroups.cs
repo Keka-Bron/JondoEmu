@@ -224,12 +224,14 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
 
     public void Regroup(ICharacterSession master)
     {
+        // The socketless characters still belong to the fight. Reattach them once it is settled.
+        if (master.IsInFight) return;
         Group? group;
         lock (_gate)
         {
             if (_stopping || !_leftBehind.Remove(master.AccountId, out group)) return;
         }
-        if (DateTime.UtcNow - group.LeftAt > GroupWaits || master.IsInFight) return;
+        if (DateTime.UtcNow - group.LeftAt > GroupWaits) return;
         long id = master.CharacterId;
         foreach (var (member, autoPass) in group.Heroes.Prepend((group.ControllerId, false)))
             if (member != id && Connect(master, member) == "ok" && autoPass) SetAutoPass(id, member, true);
