@@ -16,8 +16,12 @@ namespace JondoOpenWorld
         private static int _gcAtPerf, _modGcAtPerf;
         private static long Clock() => Stopwatch.GetTimestamp();
 
+        /// <summary>The last part of the frame timed: where a failure of the world tick came after.</summary>
+        private static string _lastSpent;
+
         private static void Spend(string what, long since)
         {
+            _lastSpent = what;
             double ms = (Clock() - since) * 1000.0 / Stopwatch.Frequency;
             Spent[what] = Spent.TryGetValue(what, out var x) ? x + ms : ms;
             if (_allocTrack) AllocMark(what);

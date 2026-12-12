@@ -384,7 +384,7 @@ namespace JondoOpenWorld
             catch (Exception ex)
             {
                 // Where it broke, the first time each kind of failure is met (the message alone named no place).
-                string where = TickFailuresSeen.Add(ex.GetType().Name + ex.Message) ? " at " + ex.StackTrace : "";
+                string where = TickFailuresSeen.Add(ex.GetType().Name + ex.Message) ? " after " + _lastSpent + " at " + ex.StackTrace : "";
                 MelonLogger.Warning("[OpenWorld] " + ex.Message + where);
             }
         }

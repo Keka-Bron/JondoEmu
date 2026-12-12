@@ -648,7 +648,13 @@ namespace JondoOpenWorld
             {
                 bool fine = true;
                 foreach (var k in list) if (!Alive(k.Mf) || !Alive(k.Mesh)) { fine = false; break; }
-                if (fine) return list;
+                if (fine)
+                {
+                    if (StaleMeshes.Count > 0)
+                        foreach (var k in list) if (StaleMeshes.Remove(k.Mesh.Pointer)) { k.P = null; k.Groups = null; }
+                    if (RedrawnMeshes.Count > 0) list.RemoveAll(k => Redrawn(k.Mesh));
+                    return list;
+                }
             }
             LayersOfRoot.TryGetValue(key, out var old);
             list = new List<KnownLayer>();
@@ -656,7 +662,9 @@ namespace JondoOpenWorld
             {
                 var mesh = mf.sharedMesh;
                 if (mesh == null || !mesh.isReadable) continue;
+                if (RedrawnMeshes.Count > 0 && Redrawn(mesh)) continue;
                 var was = old?.Find(k => k.Mf.Pointer == mf.Pointer && k.Mesh.Pointer == mesh.Pointer);
+                if (StaleMeshes.Count > 0) StaleMeshes.Remove(mesh.Pointer);
                 if (was != null)
                 {
                     // The same mesh object: its pieces still hold unless it was rebuilt with other vertices.
@@ -706,11 +714,42 @@ namespace JondoOpenWorld
         private static bool CullOverBudget(StringBuilder sb) =>
             sb == null && _cullBudgetMs > 0 && (Clock() - _cullStart) * 1000.0 / System.Diagnostics.Stopwatch.Frequency > _cullBudgetMs;
 
+        public static int StaleLayers, RedrawnLeftOut;
+        private static bool _staleNoted;
+        private static readonly HashSet<IntPtr> StaleMeshes = new HashSet<IntPtr>();
+        // Animated things' sprites, drawn anew at each picture: mesh -> its instance (an address is used again).
+        private static readonly Dictionary<IntPtr, int> RedrawnMeshes = new Dictionary<IntPtr, int>();
+        private static bool Redrawn(Mesh mesh) => RedrawnMeshes.TryGetValue(mesh.Pointer, out int id) && id == mesh.GetInstanceID();
+
+        /// <summary>Whether a layer's mesh still has the vertices its pieces (and the copy kept to restore it) were
+        /// read from; when not, what was read of it is dropped.</summary>
+        private static bool LayerStillFits(MeshPieces p, Mesh mesh, IntPtr key, MeshFilter mf, long map, out bool redrawn)
+        {
+            redrawn = false;
+            int count;
+            try { count = mesh.vertexCount; } catch { count = -1; }
+            int kept = Original.TryGetValue(key, out var o) ? o.Length : count;
+            if (count == p.VertexCount && p.Comp != null && p.Comp.Length == count && kept == count) return true;
+            string name = "?";
+            try { name = mf.gameObject.name; } catch { }
+            redrawn = name.StartsWith(AnimatedPrefix);
+            if (!_staleNoted)
+            {
+                _staleNoted = true;
+                MelonLogger.Msg($"[OpenWorld] layer {name} of {map} changed since it was read: {p.VertexCount} vertices read, {p.Comp?.Length} pieces' points, {count} now, {kept} kept to restore");
+            }
+            Touched.Remove(key); Original.Remove(key); OriginalUv.Remove(key); PieceCache.Remove(key);
+            return false;
+        }
+
         internal static void Cull(MapRenderer main, StringBuilder sb)
         {
             _cullStamp++;
             _cullStart = Clock();
             int putOff = 0;
+            bool staleHere = false;
+            if (StaleMeshes.Count > 500) StaleMeshes.Clear();     // of maps dropped before their next cull
+            if (RedrawnMeshes.Count > 4000) RedrawnMeshes.Clear();
             // A cull that goes on with what the last one put off keeps the layers that one listed.
             bool rerun = _cullAgain && _ringVersion == _layersRing;
             _layersRing = _ringVersion;
@@ -731,7 +770,7 @@ namespace JondoOpenWorld
             // every drawn map again (3-4 ms), and a cut cull came back three frames in a row.
             var cached = _lastRead;
             _lastRead = null;
-            bool reuse = rerun && sb == null && cached != null && cached.Ring == _ringVersion && cached.Main == main.Pointer && cached.CentreOnly == _cullCentreOnly;
+            bool reuse = rerun && sb == null && StaleMeshes.Count == 0 && cached != null && cached.Ring == _ringVersion && cached.Main == main.Pointer && cached.CentreOnly == _cullCentreOnly;
             if (reuse)
             {
                 maps = cached.Maps; rects = cached.Rects; layers = cached.Layers; sketches = cached.Sketches; below = cached.Below; fullGround = cached.FullGround;
@@ -932,6 +971,18 @@ namespace JondoOpenWorld
                     StampOverlays(key);
                     if (StampBackdrops(key)) featherDone[i] = true;
                     putOff++;
+                    continue;
+                }
+                // A mesh the client filled again since it was read has other vertices than its pieces: ruled so, an
+                // index ran past their arrays and the whole world tick failed. An animated thing's sprite takes
+                // another number of points from one picture to the next and is drawn anew in each: what a cut wrote
+                // in it did not last, and each new count asked for a cull more (0.20 ms of cull a frame became 0.35
+                // over the Astrub crossings). It is left out of the cut from then on. Another layer is read anew.
+                if (!LayerStillFits(p, mesh, key, mf, maps[i].r.dfkf, out bool redrawn))
+                {
+                    StaleLayers++;
+                    if (redrawn) { RedrawnMeshes[key] = mesh.GetInstanceID(); RedrawnLeftOut++; }
+                    else { StaleMeshes.Add(key); staleHere = true; }
                     continue;
                 }
                 long tPieces = Clock();
@@ -1301,12 +1352,13 @@ namespace JondoOpenWorld
             Spend("cull.veils", t0);
             if (sb != null) sb.AppendLine("stencil: " + _stencilNote);
             if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
+            if (staleHere) _cullAgain = true;
             if (putOff > 0 && keep != null && sb == null)
             {
                 keep.Standing ??= standingIdx; keep.Ground ??= groundIdx;
                 _lastRead = keep;
             }
-            if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
+            if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layers changed since read {StaleLayers} ({RedrawnLeftOut} animated left out); layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
         internal static void Uncull()
