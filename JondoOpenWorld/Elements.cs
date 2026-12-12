@@ -300,6 +300,7 @@ namespace JondoOpenWorld
             {
                 // Only the names of the copies waiting for this map are looked for among the copy's own: asking
                 // every sprite of it for its renderer, mesh and material took some 4 ms of the step's frame.
+                long tk = Clock();
                 var wanted = new HashSet<string>();
                 foreach (var e in ThingsLeft) if (e.Map == map && e.Home == null) wanted.Add(e.Name);
                 var taken = new HashSet<IntPtr>();
@@ -330,9 +331,11 @@ namespace JondoOpenWorld
                 // The game's own sprites, now among the copy's. The game destroys most of them at its reset; one it
                 // keeps is no longer placed in any drawing sequence (the door of a shop drew behind its wall), so
                 // the game's own goes out of sight here and the mod's copy, or the map copy's own, shows.
+                Spend("ki.scan", tk); tk = Clock();
                 var originals = new Dictionary<string, Transform>();
                 foreach (var t in adopted)
                     if (t != null && t.parent != null && t.parent.name == "InteractiveRoot") originals[t.name] = t;
+                Spend("ki.originals", tk); tk = Clock();
                 int passed = 0, had = 0, lost = 0, waiting = 0, hidden = 0;
                 for (int i = ThingsLeft.Count - 1; i >= 0; i--)
                 {
@@ -357,6 +360,7 @@ namespace JondoOpenWorld
                 }
                 // One of the game's own with no copy to stand for it stays as it is, and is watched: the game
                 // takes its picture away a while later and leaves the object (a white door on the map next door).
+                Spend("ki.pass", tk); tk = Clock();
                 foreach (var (oname, orig) in originals)
                 {
                     try
@@ -367,6 +371,7 @@ namespace JondoOpenWorld
                     }
                     catch { }
                 }
+                Spend("ki.emptied", tk);
                 if (_trace) TraceMain($"sprites of the map left pass to the copy of {map}: {waiting} waiting, {passed} passed, {had} the copy had, {lost} lost, "
                     + $"{originals.Count} of the game's among {adopted.Count} things taken, {hidden} of those out of sight, {roots.Count} roots of the copy, home {PathOf(home)}");
             }

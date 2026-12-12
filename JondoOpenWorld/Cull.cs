@@ -281,8 +281,10 @@ namespace JondoOpenWorld
         }
         private static BoxIndex GroundIndex(List<LayerPieces> layers)
         {
+            long t = Clock();
             var x = new BoxIndex();
             foreach (var o in layers) if (o.Background) foreach (var b in o.Groups.Values) x.Add(o.Map, b);
+            Spend("ovl.groundidx", t);
             return x;
         }
 
@@ -910,6 +912,7 @@ namespace JondoOpenWorld
             // neighbour's ground be cut back, or the cut leaves holes where the margin was the only ground.
             // A ground sheet counts only if it is painted all over and solid (a city's ground of isometric tiles
             // ends in a zigzag at the edge and leaves the rest to the next map's margin).
+            long tGround = Clock();
             fullGround = new bool[maps.Count];
             foreach (var l in layers)
                 if (l.Background && !fullGround[l.Map])
@@ -930,13 +933,16 @@ namespace JondoOpenWorld
                         if (cover >= 0.97f && solid >= 0.9f) { fullGround[l.Map] = true; break; }
                     }
                 }
+            Spend("rules.ground", tGround);
             if (putOff == 0)
                 keep = new CullRead { Ring = _ringVersion, Main = main.Pointer, CentreOnly = _cullCentreOnly, Maps = maps, Rects = rects,
                                       Layers = layers, Sketches = sketches, Below = below, FullGround = fullGround };
             }
             if (_allocTrack) AllocMark("read.tail");      // the garbage of what follows the last read mark
             var standing = layers.Where(l => l.Sortable).ToList();
+            long tStand = Clock();
             BackdropStandIns(maps, layers, fullGround);
+            Spend("rules.standins", tStand);
             var featherDone = new bool[maps.Count];       // one backdrop per map
             if (_allocTrack) AllocMark("cull.prep");
             foreach (var l in layers)
@@ -1123,6 +1129,7 @@ namespace JondoOpenWorld
                 // A soft light on the ground (a glow under the Dark Treechnid forest's trees, no pixel solid) that can be
                 // drawn by a copy fading out before the shared edges is: hidden as haze, the current map lost its glows
                 // and stood as a darker rectangle among neighbours whose glows (half solid) were drawn.
+                long tOver = Clock();
                 float overlayLimit = l.Background && _stencilClip ? _stencilOverlayAlpha : _overlayAlpha;
                 HashSet<int> unknown = null;
                 // A big faint one that only runs past its own map (into the void, the sun's rays over a divine
@@ -1142,8 +1149,13 @@ namespace JondoOpenWorld
                     // The next map paints the same piece on its side (a house both maps draw, painted to match): cut
                     // at the edge, the two halves meet. Faded, it showed as a ghost of the house.
                     if ((keep?.Ground ?? (groundIdx ??= GroundIndex(layers))).AnyOther(i, gb, rects)) return false;
+                    long tf = Clock();
                     if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
-                    return FeatherOverlay(l, c, i, rects, Whole(), WholeUv(), p.Cols);
+                    var w = Whole(); var wu = WholeUv();
+                    Spend("ovl.arrays", tf); tf = Clock();
+                    bool done = FeatherOverlay(l, c, i, rects, w, wu, p.Cols);
+                    Spend("ovl.feather", tf);
+                    return done;
                 }
                 foreach (var (c, b) in groups)
                 {
@@ -1170,6 +1182,7 @@ namespace JondoOpenWorld
                     if (p.Alpha.TryGetValue(c, out float alpha)) { bool soft = alpha < limit && l.Background && _stencilClip && Feathered(c, alpha); if (alpha < limit && !soft) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (soft || Feathered(c, alpha)) { hide.Add(c); softFeathered += soft ? 1 : 0; Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
                     else (unknown ??= new HashSet<int>()).Add(c);
                 }
+                Spend("rules.overlays", tOver);
                 if (unknown != null)
                 {
                     long t1 = Clock();
@@ -1190,6 +1203,7 @@ namespace JondoOpenWorld
                 if (hazed.Count > 0)
                     foreach (var cr in Crops) if (cr.MeshPtr == key && hazed.Contains(cr.Piece)) cr.Stamp = -1;
                 // Under the clip, a map's backdrop (a plain rectangle under all its ground) fades into the next one's.
+                long tBack = Clock();
                 if (l.Background && _stencilClip && _featherBackdrops && !featherDone[i])
                 {
                     // Only the first thing the layer draws. A second full rectangle painted on it (a dimension's
@@ -1220,10 +1234,13 @@ namespace JondoOpenWorld
                 }
                 // The ground that runs into a map drawn before this one fades out over it instead of ending in a
                 // line at the clip (Overlays.cs, FadeGroundLayer). A piece both maps paint meets its other half there.
+                Spend("rules.backdrop", tBack); tBack = Clock();
                 if (_groundFade && _stencilClip && l.Background)
                 {
                     if (!p.ColsRead) { p.ColsRead = true; p.Cols = Colors(mesh, p.VertexCount); }
                     var gi = keep?.Ground ?? (groundIdx ??= GroundIndex(layers));
+                    Whole(); WholeUv();
+                    Spend("gf.arrays", tBack); tBack = Clock();
                     if (_groundFadeOpaque)
                         groundFaded += FadeGroundLayer(l, i, maps, rects, hide, OtherGround(gi, i, rects), Whole(), WholeUv(), p.Cols);
                     if (faintKept != null)
@@ -1233,6 +1250,7 @@ namespace JondoOpenWorld
                 // where both are drawn, a translucent patch (water, shade) was blended twice and the strip showed
                 // the other map's version. A plain rectangle of ground is cut back to its own map on each side
                 // where a drawn map lies; elsewhere it keeps its margin.
+                Spend("rules.groundfade", tBack); tBack = Clock();
                 var trims = new Dictionary<int, (float x0, float y0, float x1, float y1)>();
                 if (l.Background && _trimGround && !_stencilClip)
                     foreach (var (c, b) in groups)
@@ -1269,6 +1287,7 @@ namespace JondoOpenWorld
                     }
                 // A submesh with every piece hidden is still one draw call each frame: the gate takes its material.
                 if (!centre && (l.Sortable || l.Foreground || l.Background)) GateCut(mf, p, hide);
+                Spend("rules.gate", tBack);
                 bool sameTrims = (p.Trims?.Count ?? 0) == trims.Count;
                 if (sameTrims) foreach (var kv in trims) if (!p.Trims.TryGetValue(kv.Key, out var w) || w != kv.Value) { sameTrims = false; break; }
                 if ((p.Hidden == null ? hide.Count == 0 : p.Hidden.SetEquals(hide)) && sameTrims) continue;
