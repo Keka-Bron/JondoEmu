@@ -21,6 +21,7 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {"quest": 630, "objective": 3995, "kind": "enter", "map": 112204547, "afterObjectives": [3994], "why": "The Count Harebourg wanted notice credits the post-boss exit room after the dungeon victory, before reporting to Baron d'Ouillard."},
   {"objective": 15941, "quest": 2120, "kind": "click", "skillName": 85, "elements": [{"map": 202899464, "element": 538790}], "afterObjectives": [15940], "why": "«Atraviesa el arco de Vili» (821087): «Viajar en el tiempo» (SkillNamesDataRoot 85) on the Arch of Vili's zaap (content/interactives/ways.json), which takes the character to the Sanctuary of Last Hope. Dofus pour les noobs («Rêves translucides»): «Utilisez le zaap pour « Voyager dans le temps »»."},
   {"objective": 2669, "quest": 445, "kind": "order", "anyOrder": true, "why": "The three Corruptah Stone colors are independent recipes."},
   {"objective": 2670, "quest": 445, "kind": "order", "anyOrder": true},
