@@ -97,6 +97,7 @@ namespace Jondo.Unity.Server.Handlers
                     ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, ZoneTaken)));
                 return true;
             }
+            if (priority != null) Conquests.TakePriority(map.SubAreaId);
             await ItemUseHandler.SpendOneAsync(session, item.Uid);
 
             var shown = MapActorMessages.PrismShown(prism, alliance);
