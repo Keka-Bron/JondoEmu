@@ -185,7 +185,8 @@ namespace JondoOpenWorld
                     BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}" +
                         $" real {(Alive(_player) ? $"{PositionOf(_player).x:0},{PositionOf(_player).y:0}" : "-")}" +
                         $" stand {(_standGo != null && _standHolding ? $"{PositionOf(_standGo.transform).x:0},{PositionOf(_standGo.transform).y:0}" : "-")}" +
-                        $" slide {(_slideStart >= 0f ? $"{(Time.unscaledTime - _slideStart) / _slideLength:0.00}" : "-")} walkon {_frame - _walkOnFrame} pace {WalkPace():0} step {Math.Sqrt(Vec.Sq(_walkVel)):0}" + SpriteSign());
+                        $" slide {(_slideStart >= 0f ? $"{(Time.unscaledTime - _slideStart) / _slideLength:0.00}" : "-")} walkon {_frame - _walkOnFrame} pace {WalkPace():0} step {Math.Sqrt(Vec.Sq(_walkVel)):0}" + SpriteSign() + (_sentThisFrame.Length > 0 ? " sent " + _sentThisFrame : ""));
+                    _sentThisFrame.Clear();
                 }
                 catch { }
                 if (--_burstLeft == 0)

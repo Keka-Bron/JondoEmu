@@ -710,12 +710,16 @@ namespace JondoOpenWorld
             catch (Exception ex) { Patched.Add("send:" + ex.Message); }
         }
 
+        // The messages sent since the burst log's last row (its "sent" field).
+        private static readonly System.Text.StringBuilder _sentThisFrame = new System.Text.StringBuilder();
+
         /// <summary>The connection service sends a message: a map change request (jqk) is noted by frame.</summary>
         public static void NoteSend(Il2CppGoogle.Protobuf.IMessage __0)
         {
             try
             {
                 if (__0 == null) return;
+                if (_burstLeft > 0 && _sentThisFrame.Length < 200) _sentThisFrame.Append(__0.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name).Append('@').Append(DateTime.Now.ToString("ss.fff")).Append(',');
                 if (_trace && _frame - _changeSentFrame < 200) TraceMain($"send {__0.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name}, {_frame - _changeSentFrame} frames after the request");
                 var change = __0.TryCast<Il2Cpp.jqk>();
                 if (change == null) return;
