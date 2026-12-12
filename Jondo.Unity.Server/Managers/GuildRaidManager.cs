@@ -269,7 +269,7 @@ namespace Jondo.Unity.Server.Managers
             GuildRaidEfedra.Forget(fight.FightId);
             GuildRaidReina.Forget(fight.FightId);
             GuildRaidPrincesa.Forget(fight.FightId);
-            if (!fight.Reglas.ReparteBotin) return;
+            if (!fight.Reglas.ReparteBotin && fight.Reglas != Jondo.Unity.World.Fights.FightRules.GigalodonEscape) return;
             var raid = RaidOf(characterId);
             if (raid == null) return;
             int floor = Raids.Of(raid.RaidId)?.FloorOf(SubAreaOf(fight.RoleplayMapId)) ?? 0;
@@ -279,7 +279,7 @@ namespace Jondo.Unity.Server.Managers
             if (fight.Reglas == Jondo.Unity.World.Fights.FightRules.GigalodonEscape)
             {
                 long damage = fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado && m.MonsterId == GigalodonMonster)
-                                        .Sum(m => (long)Math.Max(0, m.MaxHP - m.CurrentHP));
+                                        .Sum(m => Math.Max(0L, (long)m.MaxHP + m.VidaErosionada - m.CurrentHP));
                 await DamageDealtAsync(raid, damage);
 
                 // Over once its people are back on the map: ending it now would send them home in the

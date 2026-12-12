@@ -13353,7 +13353,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                loot = won ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
+                loot = won && fight.Reglas != FightRules.GigalodonEscape
+                    ? RollFightLoot(fight, extraDeRetos, out caidos) : new Dictionary<int, int>();
             }
 
             NpcHarvests.FightEnded(session, fight.FightId, won, caidos.Select(item => item.ItemId));
@@ -14019,6 +14020,12 @@ namespace Jondo.Unity.Server.Handlers
                 // different numbers following each other.
                 await ATodosAsync(fight, new Game.FightNewRoundEvent(0, fight.RoundNumber));
                 Program.LogDebug($"[Fight] Round {fight.RoundNumber} starts.");
+
+                if (fight.State == FightState.Ended)
+                {
+                    await EndFightAsync(fight);
+                    return;
+                }
 
                 // Unpredictable points out another enemy on every global turn.
                 await ChallengeWatcher.RoundStartedAsync(stream, fight);
