@@ -278,7 +278,21 @@ namespace Jondo.Unity.Server.Managers
             GuildRaidPrincesa.Forget(fight.FightId);
             if (!fight.Reglas.ReparteBotin) return;
             var raid = RaidOf(characterId);
-            if (raid == null) return;
+            if (raid == null || raid.RaidId == Raids.EternalGardens) return;
+            await RecordFightResultAsync(raid, fight, won);
+        }
+
+        /// <summary>Sanctuary results can send the whole raid home, once the fighters have returned to roleplay.</summary>
+        internal static async Task SanctuaryFightReturnedAsync(Jondo.Unity.World.Fights.FightInstance fight, bool won)
+        {
+            if (!fight.Reglas.ReparteBotin || Raids.BySubArea(SubAreaOf(fight.RoleplayMapId))?.Id != Raids.EternalGardens) return;
+            var raid = fight.Azul.Where(f => !f.IsMonster && !f.EsInvocado && !f.EsIlusion)
+                            .Select(f => RaidOf(f.Id)).FirstOrDefault(r => r?.RaidId == Raids.EternalGardens);
+            if (raid != null) await RecordFightResultAsync(raid, fight, won);
+        }
+
+        private static async Task RecordFightResultAsync(RaidInstance raid, Jondo.Unity.World.Fights.FightInstance fight, bool won)
+        {
             int floor = Raids.Of(raid.RaidId)?.FloorOf(SubAreaOf(fight.RoleplayMapId)) ?? 0;
             if (floor == 0 || !raid.CountFight(fight.FightId)) return;
 
@@ -713,7 +727,8 @@ namespace Jondo.Unity.Server.Managers
             {
                 // The key's fragments were the raid's, and go with it.
                 await Handlers.AlterationHandler.LoseForAsync(member, FragmentAlterations.Values);
-                await SendHomeAsync(member);
+                await SendHomeAsync(member, afterSanctuaryFight: raid.RaidId == Raids.EternalGardens &&
+                    how is RaidInstance.Ending.Beaten or RaidInstance.Ending.OutOfHealth);
             }
 
             var board = GuildRaidBoard.Find(raid.Uuid);
@@ -887,13 +902,15 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Sends him back to the map he left, if it is known which one and he is still connected.</summary>
-        private static async Task SendHomeAsync(long characterId)
+        private static async Task SendHomeAsync(long characterId, bool afterSanctuaryFight = false)
         {
             if (!_cameFrom.TryRemove(characterId, out var where)) return;
             var session = SessionRegistry.FindByCharacter(characterId);
             if (session == null) return;
             using (SessionContext.Push(session))
             {
+                if (afterSanctuaryFight && session.MapId != where.MapId)
+                    session.AllowSupersededMapAcknowledgements();
                 await TeleportHandler.ToMapAsync(session, where.MapId, where.CellId);
             }
         }

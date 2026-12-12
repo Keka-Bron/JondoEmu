@@ -13174,6 +13174,7 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (var sesion in gente) await policy.RestoreFollowerPresenceAsync(sesion);
             await FightOffTheMapAsync(fight);
 
+            await Managers.GuildRaidManager.SanctuaryFightReturnedAsync(fight, azulGana);
             await FightOverForTheWorldAsync(fight, azulGana);
         }
 

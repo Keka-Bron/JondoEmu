@@ -125,7 +125,8 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 return GameEntryResult.Handled;
             case ContextReadyRequest ready:
                 if (await backend.TrySendFightMapAsync(session, request)) return GameEntryResult.Handled;
-                return ready.MapId == session.MapId ? GameEntryResult.Handled : GameEntryResult.Close;
+                return ready.MapId == session.MapId || session.IsSupersededMap(ready.MapId)
+                    ? GameEntryResult.Handled : GameEntryResult.Close;
             case FightPingsRequest:
                 // A stale readiness notification has no response, but still belongs to this handler.
                 await backend.TrySendFightMapAsync(session, request);
@@ -134,7 +135,10 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
                 if (await backend.TrySendFightMapAsync(session, request)) return GameEntryResult.Handled;
                 // A client that draws the maps around its own asks for theirs too (OpenWorldView).
                 if (map.MapId != session.MapId)
+                {
+                    if (session.IsSupersededMap(map.MapId)) return GameEntryResult.Handled;
                     return await backend.TryNeighbourViewAsync(session, map.MapId) ? GameEntryResult.Handled : GameEntryResult.Close;
+                }
                 backend.EndNeighbourView(session);
                 // Neither fighters nor spectators should receive roleplay actors into the arena.
                 if (SessionRegistry.StandsOnTheMap(session) && backend.FindCharacter(session.CharacterId) is { } character)
