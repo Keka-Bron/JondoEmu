@@ -1723,12 +1723,11 @@ namespace Jondo.Unity.Server.Handlers
             { 107, 150, 120, 121, 122, 123, 124, 125, 141, 142, 143 };
 
         /// <summary>
-        /// The fighter's sheet, in the real jxb's order and with its fifty-three characteristics.
+        /// The fighter's sheet, with the default characteristics in the real jxb's order.
         ///
         /// It used to send twenty-one. The missing ones were not decoration: besides the eleven
         /// multipliers, 85 was missing -- fixed push, which is exactly what feeds the DISPLACEMENT preview
-        /// of spells that push -- and range. And one was wrong: critical damage went in 86, which does
-        /// not appear in any of the capture's fifty-three entries; the right one is 87.
+        /// of spells that push -- and range.
         ///
         /// The same one is sent in placement and in the fight. The real server does too: in the
         /// placement jxg the player carries his values and only the monster goes with the slots empty.
@@ -1767,11 +1766,9 @@ namespace Jondo.Unity.Server.Handlers
                 (34, 0, fighter.FireResPct),
                 (58, 0, fighter.Otra(58)), (54, 0, fighter.Otra(54)), (56, 0, fighter.Otra(56)),
                 (57, 0, fighter.Otra(57)), (55, 0, fighter.Otra(55)),
-                // Push and critical damage, which are among the ones the client needs to estimate.
-                // 84 is push damage and 85 the resistance to it; and criticals go in 87, not in 86,
-                // which does not appear in any entry of the capture.
+                // Push and critical resistance are used by the damage preview.
                 (85, 0, fighter.Otra(85)),
-                (87, 0, fighter.CriticalDamage),
+                (ReduccionCritica, 0, fighter.Otra(ReduccionCritica)),
                 (101, 0, fighter.Otra(101)),
                 (27, 0, fighter.Otra(27)), (28, 0, fighter.Otra(28)), (93, 3, 0),
                 (79, 0, fighter.Otra(79)), (78, 0, fighter.Otra(78)),
@@ -1830,6 +1827,10 @@ namespace Jondo.Unity.Server.Handlers
                  fighter.CurrentHP - fighter.MaxHP, 0),
                 (102, 0, fighter.Otra(102)),
             };
+
+            // Critical damage belongs to the attacker. Keep it separate from the target's resistance.
+            if (fighter.CriticalDamage != 0)
+                ficha.Add((DanoCriticoCaracteristica, 0, fighter.CriticalDamage));
 
             // At a hundred, and the eight damage percentages with what the gear moves them by.
             foreach (int cual in Multiplicadores) ficha.Add((cual, 100, fighter.Otra(cual)));
@@ -10641,10 +10642,8 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The equipped weapon's hit, which still comes from the usual summary.</summary>
         /// <remarks>
-        /// Only the lines a hit deals (<see cref="Managers.WeaponHit"/>), and on a critical with
-        /// the weapon's bonus on both ends of each; on everybody in its type's zone but its
-        /// wielder (<see cref="Managers.WeaponZones"/>), each line losing its step per cell from
-        /// the aimed one.
+        /// Every damage line hits each fighter in the weapon's zone except the wielder.
+        /// The weapon's critical bonus and the zone's damage falloff apply to each line.
         /// </remarks>
         private static List<(Managers.SpellEffect Efecto, int Elemento, Fighter Sobre, int Lejos)>
             GolpeDelArma(FightInstance fight, Fighter caster, Fighter target, int celdaApuntada, bool critico)
@@ -10669,25 +10668,12 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (alcanzados.Count == 0) return fuera;
 
-            int ronda = fight.RoundNumber;
-            int PointsOf(int element) => element < 0
-                ? new[] { 1, 2, 3, 4 }.Max(e => Managers.EffectEngine.PointsOfElement(caster, e, ronda))
-                : Managers.EffectEngine.PointsOfElement(caster, element, ronda);
-            var lineas = Managers.WeaponHit.LinesThatHit(
-                arma.WeaponLines.Select(l => new Managers.WeaponHit.Line(l.Effect, l.Element, l.Min, l.Max)).ToList(),
-                PointsOf);
             int bonus = critico ? arma.CriticalHitBonus : 0;
 
-            // ONE HIT PER LINE. Before, a single one came out, with the line doing the most damage
-            // and the effect number at zero, so a three-line weapon showed one figure in the chat
-            // and the other two did not exist. The effect number matters: it is what makes the
-            // client write «water damage» or «life steal», and the real server uses zero nowhere.
-            //
-            // The weapon hits a single target point-blank, so there is no distance to the centre.
-            // The effect uid has to be different on each line or the die would be rolled once for
-            // all three: whoever walks them groups them by that uid.
+            // Distinct weapon lines can share the same roll range, as on Arc Volkorne.
+            // Each line needs its own effect UID so it rolls independently.
             int cual = 0;
-            foreach (var linea in lineas)
+            foreach (var linea in arma.WeaponLines)
             {
                 var fila = new Managers.SpellEffect
                 {
@@ -10703,7 +10689,7 @@ namespace Jondo.Unity.Server.Handlers
                     TopeDeCaida = zona.MaxSteps,
                 };
                 // The best and worst element's lines are asked of the wielder at the hit.
-                int elemento = Managers.EffectEngine.ElementOfTheBlow(fila, caster, ronda);
+                int elemento = Managers.EffectEngine.ElementOfTheBlow(fila, caster, fight.RoundNumber);
                 foreach (var quien in alcanzados)
                 {
                     fuera.Add((fila, elemento, quien,
