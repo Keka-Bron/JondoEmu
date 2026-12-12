@@ -157,17 +157,32 @@ namespace Jondo.Unity.Tests.World
 
             var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
             raid.Add(7001);
-            var lit = Enumerable.Repeat(true, 16).ToArray();
-            GuildRaidLuminarium.Press(lit, 0);                        // one press from solved
-            GuildRaidLuminarium.Set(raid, lit);
-            Assert.Same(lit, GuildRaidLuminarium.Of(raid));
-            Assert.Equal(GuildRaidLuminarium.Out, GuildRaidLuminarium.StateFor(raid, board.MapId, board.Fish[0].Id));
+            try
+            {
+                GuildRaidLuminarium.Shuffle(raid);
+                Assert.Empty(MobSpawnManager.GetMobsForMap(board.MapId));
+                Assert.Contains(1002, GuildRaidStagings.Standing(raid, board.MapId));
+                var lit = Enumerable.Repeat(true, 16).ToArray();
+                GuildRaidLuminarium.Press(lit, 0);                    // one press from solved
+                GuildRaidLuminarium.Set(raid, lit);
+                Assert.Same(lit, GuildRaidLuminarium.Of(raid));
+                Assert.Equal(GuildRaidLuminarium.Out, GuildRaidLuminarium.StateFor(raid, board.MapId, board.Fish[0].Id));
 
-            Assert.True(await GuildRaidLuminarium.PressAsync(null, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
-            Assert.True(lit.All(l => l));
-            Assert.Equal(1, raid.GoalAt(15));
-            Assert.True(raid.IsOpen(4));
-            Assert.False(await GuildRaidLuminarium.PressAsync(null, raid, 1L, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
+                var finalPress = GuildRaidLuminarium.PressAsync(null, raid, board.MapId, board.Fish[0].Id, GuildRaidLuminarium.FishSkill);
+                Assert.False(raid.IsOpen(4));
+                Assert.True(await finalPress);
+                Assert.All(lit, on => Assert.True(on));
+                Assert.Equal(1, raid.GoalAt(15));
+                Assert.True(raid.IsOpen(4));
+                Assert.Equal(new[] { 1003 }, GuildRaidStagings.Standing(raid, board.MapId));
+                Assert.False(await GuildRaidLuminarium.PressAsync(null, raid, 1L, board.Fish[0].Id, GuildRaidLuminarium.FishSkill));
+            }
+            finally
+            {
+                GuildRaidLuminarium.Forget(raid);
+                GuildRaidStagings.Forget(raid);
+                MobSpawnManager.RestoreMap(board.MapId);
+            }
         }
 
         /// <summary>
