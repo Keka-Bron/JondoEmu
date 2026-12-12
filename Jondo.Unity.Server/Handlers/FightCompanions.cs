@@ -28,16 +28,13 @@ namespace Jondo.Unity.Server.Handlers
             if (companion == null) return null;
 
             var fighter = BuildCompanionFighter(companion, master, id);
-            var taken = fight.Todos.Select(f => f.CellId).ToHashSet();
-            var side = master.TeamId == FightInstance.Azules ? fight.BluePlacementCells : fight.RedPlacementCells;
-            int cell = side.FirstOrDefault(c => !taken.Contains(c), -1);
-            if (cell < 0)
+            // Use the same placement as a player joining an existing fight. AddPlayer chooses
+            // a cell by team index, which can already be occupied after a placement move.
+            if (!fight.JoinTeam(fighter, master.TeamId, MaxPeoplePerTeam))
             {
                 Program.LogDebug($"[Companions] No free cell for {master.Name}'s companion {companion.Id} in fight #{fight.FightId}.");
                 return null;
             }
-            fighter.CellId = cell;
-            fight.AddPlayer(fighter);
             Program.LogDebug($"[Companions] Companion {companion.Id} ({fighter.Id}) comes into fight #{fight.FightId} beside {master.Name}, " +
                              $"level {fighter.Level}, {fighter.MaxHP} life, {fighter.MaxAP} AP, {fighter.MaxMP} MP.");
             return fighter;
