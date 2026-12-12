@@ -415,13 +415,32 @@ namespace Jondo.Unity.Server.Managers
             var raid = RaidOf(characterId);
             int monster = GigalodonMonster;
             if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || stream == null) return false;
-            var group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
-            if (group == null) return false;
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
-                                                              Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
-                                                              arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
-            return true;
+            if (!raid.TryStartFinalFight(DateTimeOffset.UtcNow)) return false;
+
+            MobSpawnManager.MobGroup? group = null;
+            try
+            {
+                group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
+                if (group == null) return false;
+                await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
+                    Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
+                    arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
+                return IsGigalodonFight(characterId);
+            }
+            finally
+            {
+                if (!IsGigalodonFight(characterId))
+                {
+                    if (group != null) MobSpawnManager.RemoveMobGroup(mapId, group.MobId);
+                    raid.CancelFinalFightStart();
+                    if (raid.Left(DateTimeOffset.UtcNow) == TimeSpan.Zero)
+                        await FinishAsync(raid, RaidInstance.Ending.TimeUp);
+                }
+            }
         }
+
+        private static bool IsGigalodonFight(long characterId)
+            => FightHandler.FightOf(characterId)?.Reglas == Jondo.Unity.World.Fights.FightRules.GigalodonEscape;
 
         /// <summary>
         /// The damage dealt to the Gigalodón meets the highest goal it reaches, and only that one
@@ -650,13 +669,13 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task FinishAsync(RaidInstance raid, RaidInstance.Ending how)
         {
-            if (raid == null || !raid.Running) return;
+            if (raid == null) return;
             var now = DateTimeOffset.UtcNow;
+            if (!raid.Finish(how, now)) return;
 
             // Taking the chest out is the Gigalodón's goal of escaping with it in time.
             if (how == RaidInstance.Ending.Beaten && raid.RaidId == Raids.Gigalodon)
                 raid.SetGoal(RaidChest.EscapeGoal, 1);
-            raid.Finish(how, now);
 
             // And to the week's ranking, however it ended: a raid cut short by the clock with
             // twenty thousand points is worth those twenty thousand. What does not count is not
@@ -772,8 +791,7 @@ namespace Jondo.Unity.Server.Managers
         internal static TimeSpan DurationOf(int raidId) => GuildRaidCatalogue.Of(raidId)?.Duration ?? TimeSpan.Zero;
 
         /// <summary>
-        /// The raid's clock: one hour for the Gigalodón's, two for the Santuario's. When it goes
-        /// off, the raid ends with whatever score it has.
+        /// The exploration clock. A Gigalodon final fight started in time may run past it.
         /// </summary>
         private static void StartClock(RaidInstance raid)
         {

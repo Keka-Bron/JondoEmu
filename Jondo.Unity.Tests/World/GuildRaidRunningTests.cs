@@ -334,6 +334,36 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(3_000, raid.Score);
         }
 
+        [Fact]
+        public async Task The_exploration_clock_cannot_end_a_started_Gigalodon_fight()
+        {
+            var (board, raid) = await Launched(Raids.Gigalodon);
+            Assert.False(raid.TryStartFinalFight(raid.EndsUtc));
+            Assert.True(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+            Assert.False(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.TimeUp);
+            Assert.True(raid.Running);
+            Assert.Same(raid, GuildRaidManager.RunningOf(7001));
+
+            await GuildRaidManager.DamageDealtAsync(raid, 55_006);
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.Beaten);
+            Assert.Equal(RaidInstance.Ending.Beaten, raid.Over);
+            Assert.Equal(GuildRaidBoard.State.Finished, board.State);
+            Assert.Equal(3_000, board.Score);
+            Assert.Contains(RaidChest.EscapeGoal, board.ValidatedGoals);
+        }
+
+        [Fact]
+        public async Task An_unsuccessful_final_fight_start_releases_the_raid_clock()
+        {
+            var (_, raid) = await Launched(Raids.Gigalodon);
+            Assert.True(raid.TryStartFinalFight(raid.EndsUtc.AddMilliseconds(-1)));
+            raid.CancelFinalFightStart();
+            await GuildRaidManager.FinishAsync(raid, RaidInstance.Ending.TimeUp);
+            Assert.Equal(RaidInstance.Ending.TimeUp, raid.Over);
+        }
+
         /// <summary>
         /// Finishing is the captain's, and only where the raid's data allows it: the Santuario; the
         /// Gigalodón ends by its clock or its chest. Over, the board keeps how long it ran, its

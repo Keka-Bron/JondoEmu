@@ -73,6 +73,25 @@ namespace Jondo.Unity.World.Content
 
         public TimeSpan Left(DateTimeOffset now) => EndsUtc > now ? EndsUtc - now : TimeSpan.Zero;
 
+        private readonly object _endingLock = new();
+        private bool _finalFightStarted;
+
+        /// <summary>Reserve the final fight before the exploration deadline.</summary>
+        public bool TryStartFinalFight(DateTimeOffset now)
+        {
+            lock (_endingLock)
+            {
+                if (!Running || _finalFightStarted || now >= EndsUtc) return false;
+                _finalFightStarted = true;
+                return true;
+            }
+        }
+
+        public void CancelFinalFightStart()
+        {
+            lock (_endingLock) _finalFightStarted = false;
+        }
+
         /// <summary>The characters inside, in the order they entered.</summary>
         private readonly List<long> _members = new List<long>();
         public IReadOnlyList<long> Members => _members;
@@ -257,11 +276,16 @@ namespace Jondo.Unity.World.Content
         public long Score => Get(ScoreVariable);
 
         /// <summary>Closes the raid. The first ending sticks: a raid does not finish twice.</summary>
-        public void Finish(Ending how, DateTimeOffset now)
+        public bool Finish(Ending how, DateTimeOffset now)
         {
-            if (!Running || how == Ending.Running) return;
-            Over = how;
-            if (EndsUtc > now) EndsUtc = now;
+            lock (_endingLock)
+            {
+                if (!Running || how == Ending.Running || (how == Ending.TimeUp && _finalFightStarted))
+                    return false;
+                Over = how;
+                if (EndsUtc > now) EndsUtc = now;
+                return true;
+            }
         }
 
         /// <summary>
