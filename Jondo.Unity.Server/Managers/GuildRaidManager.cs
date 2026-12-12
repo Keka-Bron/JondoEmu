@@ -697,7 +697,8 @@ namespace Jondo.Unity.Server.Managers
             {
                 // The key's fragments were the raid's, and go with it.
                 await Handlers.AlterationHandler.LoseForAsync(member, FragmentAlterations.Values);
-                await SendHomeAsync(member);
+                await SendHomeAsync(member, afterSanctuaryFight: raid.RaidId == Raids.EternalGardens &&
+                    how is RaidInstance.Ending.Beaten or RaidInstance.Ending.OutOfHealth);
             }
 
             var board = GuildRaidBoard.Find(raid.Uuid);
@@ -872,13 +873,15 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Sends him back to the map he left, if it is known which one and he is still connected.</summary>
-        private static async Task SendHomeAsync(long characterId)
+        private static async Task SendHomeAsync(long characterId, bool afterSanctuaryFight = false)
         {
             if (!_cameFrom.TryRemove(characterId, out var where)) return;
             var session = SessionRegistry.FindByCharacter(characterId);
             if (session == null) return;
             using (SessionContext.Push(session))
             {
+                if (afterSanctuaryFight && session.MapId != where.MapId)
+                    session.AllowSupersededMapAcknowledgements();
                 await TeleportHandler.ToMapAsync(session, where.MapId, where.CellId);
             }
         }
