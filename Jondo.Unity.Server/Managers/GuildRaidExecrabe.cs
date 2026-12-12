@@ -2,6 +2,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -40,6 +42,9 @@ namespace Jondo.Unity.Server.Managers
     {
         /// <summary>The Cangrancio, the monster goal 16 names.</summary>
         public const int Boss = 8332;
+        internal const long BossMap = 239081990;
+        internal const long StatueRoom = 239083016;
+        internal const string DefeatedVariable = "Execrabe_Defeated";
 
         /// <summary>The four "Clean Seuil" spells, one per threshold, each casting the four forms.</summary>
         public static readonly IReadOnlyList<int> ThresholdSpells = new[] { 32205, 32206, 32207, 32208 };
@@ -57,7 +62,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>What a statue worked out of order costs (the guides).</summary>
         public const int MistakeCost = 1000;
 
-        /// <summary>A statue's state: lit once its form has been seen. Not measured, like the Luminarium's.</summary>
+        /// <summary>A statue's state: lit after a correct press in the puzzle.</summary>
         public const int Lit = 1;
         public const int Out = 0;
 
@@ -68,6 +73,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Each fight's forms shown so far, and each threshold's choice, by fight.</summary>
         private static readonly ConcurrentDictionary<long, List<int>> _shown = new();
         private static readonly ConcurrentDictionary<(long Fight, int Threshold), int> _chosen = new();
+        private static readonly ConditionalWeakTable<RaidInstance, SemaphoreSlim> _puzzleLocks = new();
+        private static readonly string[] _statueStages = { "OursinOK", "CoquiOK", "PerleOK", "PoulpeOK" };
 
         // ─── The fight ──────────────────────────────────────────────────────────────────────
 
@@ -150,9 +157,23 @@ namespace Jondo.Unity.Server.Managers
         public static GuildRaidCatalogue.Goal EnigmaGoal(int raidId)
             => GuildRaidCatalogue.GoalsOf(raidId).FirstOrDefault(g => g.Monsters?.Contains(Boss) == true);
 
-        /// <summary>A statue's state for a raid: lit once its form has been seen in the fight.</summary>
+        /// <summary>A statue's state for a raid: lit once selected in the correct order.</summary>
         public static int StateFor(RaidInstance raid, int form)
-            => raid != null && raid.SequenceOf(OrderSequence).Contains(form) ? Lit : Out;
+            => raid != null && raid.SequenceOf(OrderSequence).Take((int)raid.Get(ProgressVariable)).Contains(form) ? Lit : Out;
+
+        internal static Task ShowWaterPassageAsync(RaidInstance raid)
+            => GuildRaidStagings.PlayAsync(raid, BossMap, "Sortie", keep: true);
+
+        internal static async Task ShowClosedExitAsync(GameSession session, RaidInstance raid, long mapId)
+        {
+            if (raid.RaidId != Raids.Gigalodon) return;
+            bool closed = mapId == BossMap && raid.Get(DefeatedVariable) == 0
+                       || mapId == StatueRoom && !raid.IsOpen(5);
+            if (!closed) return;
+            int id = GuildRaidStagings.IdOf(mapId, "Sortie_OFF");
+            if (id != GuildRaidStagings.None)
+                await session.SendAsync(GuildRaidStagings.StandingEvent(id));
+        }
 
         public static int StateFor(long characterId, long mapId, int elementId)
         {
@@ -180,33 +201,54 @@ namespace Jondo.Unity.Server.Managers
 
             if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
+            var gate = _puzzleLocks.GetValue(raid, _ => new SemaphoreSlim(1));
+            await gate.WaitAsync();
+            try
+            {
+                await AdvanceStatuesAsync(raid, mapId, statue.Form);
+            }
+            finally
+            {
+                gate.Release();
+            }
+            return true;
+        }
+
+        private static async Task AdvanceStatuesAsync(RaidInstance raid, long mapId, int form)
+        {
             var goal = EnigmaGoal(raid.RaidId);
-            if (goal == null || raid.GoalAt(goal.Id) >= Math.Max(1, goal.Value)) return true;     // solved
+            if (goal == null || raid.GoalAt(goal.Id) >= Math.Max(1, goal.Value)) return;
             var order = raid.SequenceOf(OrderSequence);
             if (order.Count < Forms.Count)
             {
                 await TellRaidOnMapAsync(raid, mapId, Notice("raid.statues.unknown"));
-                return true;
+                return;
             }
 
             int progress = (int)raid.Get(ProgressVariable);
-            if (order[progress] != statue.Form)
+            if (order[progress] != form)
             {
                 raid.Set(ProgressVariable, 0);
                 raid.Add(RaidInstance.ScoreVariable, -MistakeCost);
+                GuildRaidStagings.Drop(raid, mapId, _statueStages.Select(name => GuildRaidStagings.IdOf(mapId, name)).ToArray());
+                await GuildRaidStagings.PlayAsync(raid, mapId, "#SDEnigme_NOK", keep: false);
                 await Handlers.GuildRaidHandler.TellRunningStateAsync(raid);
                 await TellRaidOnMapAsync(raid, mapId, Notice("raid.statues.wrong", MistakeCost));
                 Console.WriteLine($"[Raid] {raid.Uuid}: a statue out of order, -{MistakeCost} score.");
-                return true;
+                return;
             }
 
             raid.Set(ProgressVariable, ++progress);
-            if (progress < order.Count) return true;
+            if (progress == order.Count)
+                await GuildRaidManager.AdvanceGoalAsync(raid, goal.Id, Math.Max(1, goal.Value));
+            await GuildRaidStagings.PlayAsync(raid, mapId, _statueStages[form - Forms[0]], keep: true);
+            if (progress < order.Count) return;
 
-            await GuildRaidManager.AdvanceGoalAsync(raid, goal.Id, Math.Max(1, goal.Value));
+            await GuildRaidStagings.PlayAsync(raid, mapId, "#SDEnigme_OK", keep: false);
+            await GuildRaidStagings.PlayAsync(raid, mapId, "Enigme_OPEN", keep: true);
+            await GuildRaidStagings.PlayAsync(raid, mapId, "Sortie_ON", keep: true);
             await TellRaidOnMapAsync(raid, mapId, Notice("raid.goal.met", goal.Name));
             Console.WriteLine($"[Raid] {raid.Uuid}: the Cangrancio's statues are solved; floor {goal.UnlocksFloor} opens.");
-            return true;
         }
 
         private static Func<string, Jondo.Unity.Protocol.Game.TextInformationEvent> Notice(string key, object argument = null)

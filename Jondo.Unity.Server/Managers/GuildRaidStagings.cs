@@ -253,8 +253,11 @@ namespace Jondo.Unity.Server.Managers
             foreach (int id in Standing(raid, mapId))
                 await session.SendAsync(StandingEvent(id));
 
-            // And on the Sima's floors, their light.
-            if (raid != null) await GuildRaidLights.OnMapLoadedAsync(session, raid, mapId);
+            if (raid != null)
+            {
+                await GuildRaidExecrabe.ShowClosedExitAsync(session, raid, mapId);
+                await GuildRaidLights.OnMapLoadedAsync(session, raid, mapId);
+            }
         }
 
         /// <summary>The raid's red flash for a life lost, on whichever of its maps its members stand.</summary>

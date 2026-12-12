@@ -76,6 +76,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The Cangrancio's statues, levers of its enigma (GuildRaidExecrabe).</summary>
         RaidStatue,
 
+        /// <summary>Entrance to the existing Mureine encounter.</summary>
+        RaidMureineHole,
+
         /// <summary>The Santuario's manuscript, whose pages are torn one per zone (GuildRaidSanctuary).</summary>
         RaidManuscript,
 
@@ -647,6 +650,12 @@ namespace Jondo.Unity.Server.Managers
                              GuildRaidExecrabe.StatueSkill);
                 }
             }
+
+            var mureineHole = Interactives.ElementsOf(GuildRaidManager.MureineMap)
+                                        .FirstOrDefault(element => element.Id == GuildRaidManager.MureineHole);
+            if (mureineHole.Id != 0 && !_byElement.ContainsKey((GuildRaidManager.MureineMap, mureineHole.Id)))
+                Register(GuildRaidManager.MureineMap, mureineHole, TeleportManager.GenericTeleportType,
+                         InteractiveActionKind.RaidMureineHole, TeleportManager.UseSkill);
 
             // The abyssal base's levers, each lighting its door's light for a battery.
             foreach (var lever in AbyssalBase.Levers)

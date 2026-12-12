@@ -510,6 +510,12 @@ namespace Jondo.Unity.Server.Managers
                                                      long beatenGroup = 0, long mapId = 0)
         {
             var kind = Raids.Of(raid.RaidId);
+            if (raid.RaidId == Raids.Gigalodon && mapId == GuildRaidExecrabe.BossMap
+                && beaten.ContainsKey(GuildRaidExecrabe.Boss))
+            {
+                raid.Set(GuildRaidExecrabe.DefeatedVariable, 1);
+                await GuildRaidExecrabe.ShowWaterPassageAsync(raid);
+            }
             foreach (var (monster, goals) in KillGoals(raid.RaidId))
             {
                 if (!beaten.TryGetValue(monster, out int count)) continue;
@@ -551,6 +557,24 @@ namespace Jondo.Unity.Server.Managers
         }
 
         // ─── Losing, and the floors' monsters ─────────────────────────────────────
+
+        internal const long MureineMap = 239081223;
+        internal const int MureineMonster = 8333;
+        internal const int MureineHole = 539859;
+
+        internal static async Task StartMureineFromHoleAsync(GameSession session, int elementId)
+        {
+            if (session.MapId != MureineMap || elementId != MureineHole
+                || RaidOf(session.CharacterId) is not { RaidId: Raids.Gigalodon } raid
+                || !raid.IsOpen(2)) return;
+            var goal = OpenerOf(raid.RaidId, 3);
+            if (goal != null && raid.GoalAt(goal.Id) >= Math.Max(1, goal.Value)) return;
+
+            var group = MobSpawnManager.GetMobsForMap(MureineMap).FirstOrDefault(candidate =>
+                candidate.Members.Any(member => member.Monster.Id == MureineMonster));
+            if (group != null)
+                await FightHandler.AttackAsync(session, new Jondo.Unity.Protocol.Game.AttackMonsterRequest(group.MobId));
+        }
 
         /// <summary>Whether a map is one of a guild raid's floors.</summary>
         public static bool IsRaidMap(long mapId) => Raids.BySubArea(SubAreaOf(mapId)) != null;
@@ -628,6 +652,10 @@ namespace Jondo.Unity.Server.Managers
             // The Santuario's corridor and tower, closed until the goals they wait for are met.
             if (GuildRaidSanctuary.ClosedBy(raid, targetMapId) is { } waited)
                 return CommandTexts.Get(language, "raid.way.closed", waited.Name);
+
+            if (raid.RaidId == Raids.Gigalodon && targetMapId == GuildRaidExecrabe.StatueRoom
+                && raid.Get(GuildRaidExecrabe.DefeatedVariable) == 0)
+                return CommandTexts.Get(language, "raid.way.closed", GuildRaidExecrabe.EnigmaGoal(raid.RaidId)?.Name ?? "Exécrabe");
 
             int floor = Raids.Of(raid.RaidId)?.FloorOf(SubAreaOf(targetMapId)) ?? 0;
             if (floor <= 1 || raid.IsOpen(floor)) return null;

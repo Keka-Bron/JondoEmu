@@ -390,10 +390,26 @@ namespace Jondo.Unity.Server.Managers
         public static (long Foot, long Dungeon, long Top)? TowerOf(RaidKind kind)
             => StairsOf(kind) is { } tower ? (tower.Down.MapId, tower.Dungeon?.MapId ?? 0, tower.Top?.MapId ?? 0) : null;
 
+        // The water exit on the boss map and the matching water element in the existing statue room.
+        private static IEnumerable<InteractiveTeleport> ExecrabeWater()
+        {
+            const int waterGfx = 90166;
+            var water = Interactives.ElementsOf(GuildRaidExecrabe.BossMap)
+                                    .FirstOrDefault(e => e.Id == 541484 && e.Gfx == waterGfx);
+            var returnWater = Interactives.ElementsOf(GuildRaidExecrabe.StatueRoom)
+                                          .FirstOrDefault(e => e.Id == 541486 && e.Gfx == waterGfx);
+            if (water.Id == 0 || returnWater.Id == 0) yield break;
+            var from = new Spot(4, GuildRaidExecrabe.BossMap, 9, 11, water);
+            var to = new Spot(4, GuildRaidExecrabe.StatueRoom, 9, 12, returnWater);
+            yield return Route(from, to, PassageType, TeleportManager.UseSkill);
+            yield return Route(to, from, PassageType, TeleportManager.UseSkill);
+        }
+
         /// <summary>Every lift, passage and ladder of the raids' floors, both ways, and the Santuario's portals and castle.</summary>
         public static List<InteractiveTeleport> Derive()
         {
             var routes = new List<InteractiveTeleport>();
+            routes.AddRange(ExecrabeWater());
             foreach (var kind in Raids.All)
             {
                 routes.AddRange(PortalsOf(kind));
