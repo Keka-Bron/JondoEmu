@@ -14,6 +14,34 @@ namespace Jondo.Unity.Tests.Combat
     /// </summary>
     public class CompanionTests
     {
+        [Fact]
+        public void A_joiners_companion_uses_a_free_cell_after_the_leader_changes_placement()
+        {
+            Companions.Initialize();
+            var session = GameSession.SinSocket();
+            session.State.EquipmentItems.Add(20, new Equipment.Item
+            {
+                Uid = 20, Template = 14961, Position = Equipment.CompanionSlot, Quantity = 1,
+                Effects = { new Equipment.ItemEffect(Companions.ItemEffect, 1, 0, 0) },
+            });
+            using var context = SessionContext.Push(session);
+
+            var fight = new FightInstance(1, 1);
+            fight.SetPlacementCells(new[] { 286, 298, 326 }, new[] { 411 });
+            var leader = new Fighter { Id = 10, MaxHP = 100, CurrentHP = 100 };
+            fight.AddPlayer(leader);
+            leader.CellId = 326;
+            var joiner = new Fighter { Id = 20, Level = 50, MaxHP = 100, CurrentHP = 100 };
+            Assert.True(fight.JoinTeam(joiner, FightInstance.Azules, FightHandler.MaxPeoplePerTeam));
+
+            var companion = FightHandler.AddCompanion(fight, joiner, -1);
+
+            Assert.NotNull(companion);
+            Assert.Equal(298, companion.CellId);
+            Assert.Equal(joiner.Id, companion.DrivenBy);
+            Assert.Equal(3, fight.Azul.Select(f => f.CellId).Distinct().Count());
+        }
+
         /// <summary>Lumino as datos/companions_3.6.10.11.json has it, cut down.</summary>
         private const string Lumino = """
             [{"id":1,"nameId":346959,"look":"{7531|||110}","startingSpellLevelId":0,
