@@ -147,7 +147,7 @@ Password: test
 
 It is an **administrator**, so every command and the [admin window (F10)](#-admin-window-f10) can be tried with it, and it comes with characters already made. For a player account of your own, use **CREATE ACCOUNT** in the launcher.
 
-> ⚠️ The test account's password is published right here. Before opening a server to other machines (`JONDO_PUBLIC_BIND=1`), change it or delete the account: anybody who knows it is an administrator.
+> ⚠️ The test account's password is published right here. A server opened to other machines (`JONDO_PUBLIC_BIND=1`) does not create it, but one left from an earlier local start stays: change its password or delete it first, since anybody who knows it is an administrator. Name the server's administrators with `JONDO_ADMIN_LOGINS` (logins separated by commas).
 
 ### The Dofus client
 
