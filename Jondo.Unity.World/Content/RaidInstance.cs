@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -242,7 +243,7 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public static string LightVariable(int floor) => "n" + floor + "_worldlight";
 
-        private readonly Dictionary<string, long> _variables = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, long> _variables = new(StringComparer.Ordinal);
 
         public long Get(string name) => _variables.TryGetValue(name ?? "", out long value) ? value : 0;
 
@@ -254,9 +255,17 @@ namespace Jondo.Unity.World.Content
 
         public long Add(string name, long howMuch)
         {
-            long value = Get(name) + howMuch;
-            Set(name, value);
-            return value;
+            if (string.IsNullOrEmpty(name)) return howMuch;
+            return _variables.AddOrUpdate(name, howMuch, (_, current) => current + howMuch);
+        }
+
+        /// <summary>Subtracts from the shared balance only when it can cover the whole cost.</summary>
+        public bool TrySpend(string name, long cost)
+        {
+            if (cost <= 0) return cost == 0;
+            while (_variables.TryGetValue(name, out long balance) && balance >= cost)
+                if (_variables.TryUpdate(name, balance - cost, balance)) return true;
+            return false;
         }
 
         public IReadOnlyDictionary<string, long> Variables => _variables;
