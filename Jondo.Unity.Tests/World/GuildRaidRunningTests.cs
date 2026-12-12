@@ -283,6 +283,26 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(0, GuildRaidManager.VariablesOf(raid)[Luminomachine.SaltVariable]);
         }
 
+        [Fact]
+        public async Task Concurrent_salt_credits_and_deposits_preserve_the_shared_balance()
+        {
+            var (_, raid) = await Launched(Raids.Gigalodon);
+            raid.Add(7001);
+            raid.Add(7002);
+            const int credits = 4_096;
+            Parallel.For(0, credits, index => GuildRaidManager.RefundSalt(7001 + index % 2, 1));
+            Assert.Equal(credits, GuildRaidManager.SaltOf(7001));
+
+            int purchases = 0;
+            Parallel.For(0, credits, index =>
+            {
+                if (GuildRaidManager.SpendSalt(7001 + index % 2, 3))
+                    System.Threading.Interlocked.Increment(ref purchases);
+            });
+            Assert.Equal(credits / 3, purchases);
+            Assert.Equal(credits % 3, GuildRaidManager.SaltOf(7002));
+        }
+
         /// <summary>
         /// The Santuario has 20 health (the guides): a fight lost costs one per character, the
         /// panel shows it in f3, and at none the raid is over. Beating its two final bosses ends it

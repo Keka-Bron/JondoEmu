@@ -605,12 +605,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Burns salt from the raid's pool: false, and nothing burnt, when it does not reach.</summary>
         public static bool SpendSalt(long characterId, int cost)
-        {
-            var raid = RaidOf(characterId);
-            if (raid == null || cost < 0 || raid.Get(RaidInstance.SaltVariable) < cost) return false;
-            raid.Add(RaidInstance.SaltVariable, -cost);
-            return true;
-        }
+            => RaidOf(characterId)?.TrySpend(RaidInstance.SaltVariable, cost) == true;
 
         /// <summary>Gives salt back to the pool, when what it paid for could not be done.</summary>
         public static void RefundSalt(long characterId, int amount) => RaidOf(characterId)?.Add(RaidInstance.SaltVariable, amount);
