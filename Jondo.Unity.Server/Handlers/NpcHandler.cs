@@ -595,7 +595,11 @@ namespace Jondo.Unity.Server.Handlers
 
                 // The Gigalodón comes out for whoever takes the chest (the guides); the raid ends
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
-                if (await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa)) return;
+                if (cual == Raids.Gigalodon)
+                {
+                    await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa);
+                    return;
+                }
 
                 long guild = raid?.GuildId ?? 0;
                 long puntos = await Managers.RaidChests.TakeAsync(who);
