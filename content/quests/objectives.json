@@ -21,7 +21,7 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
-    {"objective": 14854, "quest": 2060, "kind": "enter", "map": 196608258, "afterObjectives": [14853]},
+    {"objective": 14854, "quest": 2060, "kind": "enter", "map": 196608258, "worn": [{"item": 15990, "count": 1}], "afterObjectives": [14853]},
     {"objective": 14856, "quest": 2060, "kind": "use", "item": 20842, "afterObjectives": [14855]},
     {"objective": 14849, "quest": 2060, "kind": "click", "afterObjectives": [14848], "elements": [{"map": 196608000, "element": 517101}], "gives": [{"item": 20827, "count": 1}]},
     {"objective": 14820, "quest": 2059, "kind": "walk", "map": 196609282, "cells": [185], "afterObjectives": [14819], "criterion": "POE15990,1"},
