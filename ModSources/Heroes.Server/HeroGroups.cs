@@ -21,6 +21,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
     private readonly Dictionary<long, List<Member>> _byMaster = new();
     private readonly Dictionary<long, Member> _byHero = new();
     private readonly Dictionary<long, long> _lootTo = new();
+    private readonly HashSet<long> _autoPassEnabled = new();
     private readonly HashSet<long> _questSyncOff = new();
     private readonly HashSet<long> _partyHeld = new();
     private readonly HashSet<long> _transitioning = new();
@@ -77,6 +78,8 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
         {
             if (!_byHero.TryGetValue(heroId, out var hero) || hero.ControllerId != masterId) return false;
             hero.AutoPass = on;
+            if (on) _autoPassEnabled.Add(heroId);
+            else _autoPassEnabled.Remove(heroId);
             return true;
         }
     }
@@ -124,7 +127,8 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
 
             var session = companions.LoadFollower(master, heroId);
             if (session == null) return "missing";
-            hero = new Member(master, session);
+            // The preference still applies when a former controller becomes a Hero again.
+            hero = new Member(master, session) { AutoPass = _autoPassEnabled.Contains(heroId) };
             if (list == null) _byMaster[masterId] = list = [];
             list.Add(hero);
             _byHero.Add(heroId, hero);
@@ -318,6 +322,7 @@ internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld
             foreach (var hero in gone) Detach(hero);
             _lootTo.Clear();
             _partyHeld.Clear();
+            _autoPassEnabled.Clear();
             _questSyncOff.Clear();
             _questLags.Clear();
             _switchTo.Clear();
