@@ -430,8 +430,14 @@ namespace Jondo.Unity.Tests.World
                 // The first hero taken in hand each time, as Tab does, goes round them all.
                 Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, other));
                 Assert.Equal(new[] { master, hero }, _package.Groups.Of(other).Select(h => h.CharacterId));
+                Assert.False(_package.Groups.ShouldPassTurn(other));
                 Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, master));
                 Assert.Equal(new[] { hero, other }, _package.Groups.Of(master).Select(h => h.CharacterId));
+                Assert.True(_package.Groups.ShouldPassTurn(other));
+                Assert.True(_package.Groups.SetAutoPass(master, other, false));
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, other));
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, master));
+                Assert.False(_package.Groups.ShouldPassTurn(other));
                 Assert.Same(party, Parties.Of(master));
                 Assert.Equal(master, party.LeaderId);
             }
