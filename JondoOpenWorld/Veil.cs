@@ -66,7 +66,7 @@ namespace JondoOpenWorld
             }
             if (!anyHole) { ClearVeils(); _veilSignature = null; VeilNote = "no holes"; return; }
             VeilStep("colour");
-            if (!VeilColour(main.r, strips)) { ClearVeils(); _veilSignature = null; VeilNote = _screenStage != 0 ? "reading the screen" : "no colour"; return; }
+            if (!VeilColour(main.r, strips)) { ClearVeils(); _veilSignature = null; VeilNote = _screenStage != 0 ? "reading the screen" : _screenWanted ? "the screen read waits" : "no colour"; return; }
             VeilStep("material");
             if (!VeilMaterial(main.r)) { ClearVeils(); _veilSignature = null; VeilNote = "no material"; return; }
             // A cull cut short runs again the next frames with the same maps: the veils it made stand.
@@ -248,11 +248,26 @@ namespace JondoOpenWorld
         internal static bool _screenFlip = false;       // the read starts at the bottom row, as Unity textures do
         public static string ScreenNote = "none";
 
+        // A read was taken whenever the cull first wanted a colour, and kept for the session even when it saw nothing:
+        // right after a jump, with the camera still on the client's own frame of the map, no strip was on screen and
+        // the map's holes went without a veil until the client was started again. It is now taken once no handoff
+        // waits, some frames after a step, with a strip on screen; a read that sees no pixel is taken again later.
+        private static bool _screenWanted;
+        private static int _screenRetryAt;
+        private static readonly Dictionary<long, int> ScreenTries = new Dictionary<long, int>();
+        private const int ScreenTriesMost = 3;
+
         private static void AskScreenColour(MapRenderer main, List<Box> strips)
         {
             if (_screenStage != 0 || strips.Count == 0) return;
             var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic && c.isActiveAndEnabled);
             if (cam == null) return;
+            if (_handoffId != 0 || HeldLayers.Count > 0 || _frame - _recentredFrame < 30 || _frame < _screenRetryAt) { _screenWanted = true; return; }
+            var cp = cam.transform.position;
+            float hw = cam.orthographicSize * cam.aspect, hh = cam.orthographicSize;
+            if (!strips.Any(st => st.xMax > cp.x - hw && st.xMin < cp.x + hw && st.yMax > cp.y - hh && st.yMin < cp.y + hh))
+            { _screenWanted = true; _screenRetryAt = _frame + 30; return; }
+            _screenWanted = false;
             try
             {
                 _screenBig = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
@@ -267,7 +282,11 @@ namespace JondoOpenWorld
 
         private static void ScreenColourTick()
         {
-            if (_screenStage == 0) return;
+            if (_screenStage == 0)
+            {
+                if (_screenWanted && _frame >= _screenRetryAt && _frame % 15 == 0) { _screenWanted = false; VeilsAgain(Main()); }
+                return;
+            }
             if (_screenStage == 1)
             {
                 if (_frame == _screenFrame) return;          // the capture is made at the end of its frame
@@ -329,11 +348,22 @@ namespace JondoOpenWorld
             }
             catch (Exception ex) { ScreenNote = "read: " + ex.Message; }
             VeilStep("screen " + ScreenNote);
-            if (found.HasValue) { if (ScreenColours.Count > 200) ScreenColours.Clear(); ScreenColours[_screenFor] = found.Value; }
-            else ScreenColours[_screenFor] = Color.clear;    // asked once: the hole stays as it is
+            if (found.HasValue) { if (ScreenColours.Count > 200) ScreenColours.Clear(); ScreenColours[_screenFor] = found.Value; ScreenTries.Remove(_screenFor); }
+            else
+            {
+                ScreenTries.TryGetValue(_screenFor, out int tries);
+                if (++tries < ScreenTriesMost) { ScreenTries[_screenFor] = tries; _screenWanted = true; _screenRetryAt = _frame + 90; }
+                else { ScreenTries.Remove(_screenFor); ScreenColours[_screenFor] = Color.clear; }    // the hole stays as it is
+            }
             EndScreen();
             var main = Main();
-            if (_veilMaps != null && main != null && main.dfkf == _screenFor && _veilMaps.Count > 0 && Alive(_veilMaps[0].r) && _veilMaps[0].r.Pointer == main.Pointer)
+            if (main != null && main.dfkf == _screenFor) VeilsAgain(main);
+        }
+
+        /// <summary>The veils of the last cull made again, once the colour they wait for is known or can be read.</summary>
+        private static void VeilsAgain(MapRenderer main)
+        {
+            if (_veilMaps != null && main != null && _veilMaps.Count > 0 && Alive(_veilMaps[0].r) && _veilMaps[0].r.Pointer == main.Pointer)
                 try { _veilSignature = null; VeilCullEnd(_veilMaps); } catch (Exception ex) { VeilNote = "failed: " + ex.Message; }
         }
 
