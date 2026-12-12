@@ -56,6 +56,7 @@ namespace Jondo.Unity.Server.Managers
             public int TeamSize { get; init; }
             public IReadOnlyList<long> Blue { get; init; } = Array.Empty<long>();
             public IReadOnlyList<long> Red { get; init; } = Array.Empty<long>();
+            internal IReadOnlyList<KoliseoQueue.Unit> Waiting { get; init; } = Array.Empty<KoliseoQueue.Unit>();
 
             /// <summary>Who has said yes. The rest are still pending.</summary>
             public HashSet<long> Accepted { get; } = new HashSet<long>();
@@ -95,6 +96,10 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Opens an offer for the two teams already matched.</summary>
         public static Offer Open(int mode, int teamSize, IReadOnlyList<long> blue,
                                  IReadOnlyList<long> red)
+            => Open(mode, teamSize, blue, red, Array.Empty<KoliseoQueue.Unit>());
+
+        internal static Offer Open(int mode, int teamSize, IReadOnlyList<long> blue,
+                                   IReadOnlyList<long> red, IReadOnlyList<KoliseoQueue.Unit> waiting)
         {
             var offer = new Offer
             {
@@ -103,6 +108,7 @@ namespace Jondo.Unity.Server.Managers
                 TeamSize = teamSize,
                 Blue = new List<long>(blue),
                 Red = new List<long>(red),
+                Waiting = waiting,
             };
 
             _offers[offer.Id] = offer;
