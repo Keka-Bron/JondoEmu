@@ -298,6 +298,10 @@ namespace JondoOpenWorld
             if (ThingsLeft.Count == 0 || home == null) return;
             try
             {
+                // Only the names of the copies waiting for this map are looked for among the copy's own: asking
+                // every sprite of it for its renderer, mesh and material took some 4 ms of the step's frame.
+                var wanted = new HashSet<string>();
+                foreach (var e in ThingsLeft) if (e.Map == map && e.Home == null) wanted.Add(e.Name);
                 var taken = new HashSet<IntPtr>();
                 foreach (var t in adopted) if (t != null) taken.Add(t.Pointer);
                 // The copy's own sprites (it stood as a neighbour before the game took the map over), by name.
@@ -314,11 +318,13 @@ namespace JondoOpenWorld
                         for (int k = 0; k < c.childCount; k++)
                         {
                             var o = c.GetChild(k);
-                            if (taken.Contains(o.Pointer) || !o.gameObject.activeSelf) continue;
+                            if (taken.Contains(o.Pointer)) continue;
+                            string childName = o.name;
+                            if (!wanted.Contains(childName) || !o.gameObject.activeSelf) continue;
                             // Only one that can be drawn counts (the copy of a stall's crates was there, unseen).
                             var orend = o.GetComponent<MeshRenderer>();
                             var omf = o.GetComponent<MeshFilter>();
-                            if (orend != null && orend.enabled && orend.sharedMaterial != null && omf != null && omf.sharedMesh != null) own.Add(o.name);
+                            if (orend != null && orend.enabled && orend.sharedMaterial != null && omf != null && omf.sharedMesh != null) own.Add(childName);
                         }
                     }
                 // The game's own sprites, now among the copy's. The game destroys most of them at its reset; one it
