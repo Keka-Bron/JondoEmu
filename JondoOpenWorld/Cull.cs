@@ -1179,7 +1179,12 @@ namespace JondoOpenWorld
                         limit = Math.Min(limit, _overlayAlpha);
                         (faintOnly ??= new HashSet<int>()).Add(c);
                     }
-                    if (p.Alpha.TryGetValue(c, out float alpha)) { bool soft = alpha < limit && l.Background && _stencilClip && Feathered(c, alpha); if (alpha < limit && !soft) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (soft || Feathered(c, alpha)) { hide.Add(c); softFeathered += soft ? 1 : 0; Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
+                    // A standing layer's faint piece is a tree's shadow as often as a haze: "solid" counts the
+                    // opaque pixels, and a shadow (some 40% dark all over) counts none. Hidden as haze, the shadow of a
+                    // tree by an edge went from both maps (the neighbour's own copy of it is a margin) and came back
+                    // with the next step (Astrub 191105026, the tree west of the portal). Like the ground's, it is
+                    // drawn by a copy that fades out before the edges another drawn map lies against.
+                    if (p.Alpha.TryGetValue(c, out float alpha)) { bool soft = alpha < limit && (l.Background || l.Sortable) && _stencilClip && Feathered(c, alpha); if (alpha < limit && !soft) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (soft || Feathered(c, alpha)) { hide.Add(c); softFeathered += soft ? 1 : 0; Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
                     else (unknown ??= new HashSet<int>()).Add(c);
                 }
                 Spend("rules.overlays", tOver);
@@ -1195,7 +1200,7 @@ namespace JondoOpenWorld
                     foreach (int c in unknown)
                     {
                         float limit = faintOnly != null && faintOnly.Contains(c) ? Math.Min(overlayLimit, _overlayAlpha) : overlayLimit;
-                        if (p.Alpha.TryGetValue(c, out float alpha)) { bool soft = alpha < limit && l.Background && _stencilClip && Feathered(c, alpha); if (alpha < limit && !soft) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (soft || Feathered(c, alpha)) { hide.Add(c); softFeathered += soft ? 1 : 0; Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
+                        if (p.Alpha.TryGetValue(c, out float alpha)) { bool soft = alpha < limit && (l.Background || l.Sortable) && _stencilClip && Feathered(c, alpha); if (alpha < limit && !soft) { hide.Add(c); haze++; hazed.Add(c); NoteFaint(maps[i], b0OfGroup(groups, c)); Why(c, $"haze: {alpha:0.00} solid, under {limit:0.00}"); } else if (soft || Feathered(c, alpha)) { hide.Add(c); softFeathered += soft ? 1 : 0; Why(c, $"a light or shade ({alpha:0.00} solid) drawn by a feathered copy"); } }
                     }
                     Spend("cull.alpha", t1);
                 }
