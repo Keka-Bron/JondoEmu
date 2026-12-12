@@ -290,16 +290,22 @@ namespace Jondo.Unity.Tests.World
 
             var order = new[] { 6726, 6724, 6727, 6725 };
             raid.SetSequence(GuildRaidExecrabe.OrderSequence, order);
-            Assert.Equal(GuildRaidExecrabe.Lit, GuildRaidExecrabe.StateFor(raid, 6725));
+            Assert.Equal(GuildRaidExecrabe.Out, GuildRaidExecrabe.StateFor(raid, 6726));
 
             Assert.True(await Press(6726));
+            Assert.Equal(GuildRaidExecrabe.Lit, GuildRaidExecrabe.StateFor(raid, 6726));
+            Assert.Contains(130, GuildRaidStagings.Standing(raid, statues.MapId));
             Assert.True(await Press(6727));                     // out of order
             Assert.Equal(-GuildRaidExecrabe.MistakeCost, raid.Score);
             Assert.Equal(0, raid.Get(GuildRaidExecrabe.ProgressVariable));
+            Assert.Equal(GuildRaidExecrabe.Out, GuildRaidExecrabe.StateFor(raid, 6726));
+            Assert.DoesNotContain(130, GuildRaidStagings.Standing(raid, statues.MapId));
 
             foreach (int form in order) Assert.True(await Press(form));
             Assert.Equal(1, raid.GoalAt(16));
             Assert.True(raid.IsOpen(5));
+            Assert.Equal(new[] { 130, 110, 140, 120, 600, 1001 }, GuildRaidStagings.Standing(raid, statues.MapId));
+            GuildRaidStagings.Forget(raid);
             Assert.False(await GuildRaidExecrabe.PressAsync(null, raid, 1L, StatueOf(6724), GuildRaidExecrabe.StatueSkill));
         }
 

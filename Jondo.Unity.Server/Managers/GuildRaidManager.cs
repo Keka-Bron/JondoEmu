@@ -468,7 +468,10 @@ namespace Jondo.Unity.Server.Managers
             var kind = Raids.Of(raid.RaidId);
             if (raid.RaidId == Raids.Gigalodon && mapId == GuildRaidExecrabe.BossMap
                 && beaten.ContainsKey(GuildRaidExecrabe.Boss))
+            {
                 raid.Set(GuildRaidExecrabe.DefeatedVariable, 1);
+                await GuildRaidExecrabe.ShowWaterPassageAsync(raid);
+            }
             foreach (var (monster, goals) in KillGoals(raid.RaidId))
             {
                 if (!beaten.TryGetValue(monster, out int count)) continue;
