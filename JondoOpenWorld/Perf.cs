@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
@@ -84,6 +85,31 @@ namespace JondoOpenWorld
         private static int _entsLast;
         private static long _heapPerf;
         private static long _texPerf;
+
+        // Probe: the frames the client took a message of actors to show in (jsn), and by which method.
+        internal static readonly List<string> ActorMessages = new List<string>();
+        internal static void PatchActorMessages(HarmonyLib.Harmony h)
+        {
+            foreach (var (type, name) in new[] { (typeof(Il2Cpp.ehl), "xxk"), (typeof(Il2Cpp.ejv), "epi"), (typeof(Il2Cpp.ejv), "kdq"),
+                                                 (typeof(Il2Cpp.ejv), "kgs"), (typeof(Il2Cpp.ejv), "yvy") })
+            {
+                try
+                {
+                    var m = type.GetMethods().FirstOrDefault(x => x.Name == name && x.GetParameters().Any(p => p.ParameterType == typeof(Il2Cpp.jsn)));
+                    if (m == null) { Patched.Add("actormsg " + type.Name + "." + name + ": not found"); continue; }
+                    h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(ActorMessagePrefix))));
+                    Patched.Add("actormsg " + type.Name + "." + name);
+                }
+                catch (Exception ex) { Patched.Add("actormsg " + type.Name + "." + name + ": " + ex.Message); }
+            }
+        }
+
+        public static void ActorMessagePrefix(System.Reflection.MethodBase __originalMethod)
+        {
+            if (ActorMessages.Count < 400) ActorMessages.Add($"{_frame}:{__originalMethod.DeclaringType?.Name}.{__originalMethod.Name}");
+        }
+        // The actors first seen this frame, by the map they are of (0: the current map's own).
+        internal static readonly Dictionary<long, int> NewActorsByMap = new Dictionary<long, int>();
         private static void PerfFrame()
         {
             long now = Clock();
@@ -111,9 +137,12 @@ namespace JondoOpenWorld
                     SlowFrames.Add($"frame {_frame} {ms:0} ms: " + string.Join(" ", Spent.Where(kv => kv.Value >= 1)
                         .OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
                         (managed != _gcManaged ? " [mod GC]" : "") + (game != _gcGame ? " [game GC]" : "") +
-                        $" [entities {ents} ({ents - _entsLast:+0;-0;0}), heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB]");
+                        $" [entities {ents} ({ents - _entsLast:+0;-0;0})" +
+                        (NewActorsByMap.Count > 0 ? " new " + string.Join(",", NewActorsByMap.Select(kv => $"{kv.Key % 1000}x{kv.Value}")) : "") +
+                        $", heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB]");
             }
             _gcManaged = managed; _gcGame = game; _entsLast = ents; _heapPerf = heap; _texPerf = tex;
+            NewActorsByMap.Clear();
             Spent.Clear();
             _perfLast = now;
         }

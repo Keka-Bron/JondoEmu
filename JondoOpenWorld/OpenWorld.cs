@@ -109,6 +109,7 @@ namespace JondoOpenWorld
             LoadPreferences();
             PatchDisplayables(HarmonyInstance);
             PatchSortOrder(HarmonyInstance);
+            PatchActorMessages(HarmonyInstance);
             PatchBorders(HarmonyInstance);
             PatchCursor(HarmonyInstance);
             PatchLoads(HarmonyInstance);
@@ -1808,6 +1809,8 @@ namespace JondoOpenWorld
                     sb.AppendLine($"slow frames (over {_slowMs} ms): {SlowFrames.Count}");
                     foreach (var line in SlowFrames) sb.AppendLine(line);
                     SlowFrames.Clear();
+                    sb.AppendLine("actor messages: " + string.Join(" ", ActorMessages));
+                    ActorMessages.Clear();
                     break;
                 case "textures":
                 {

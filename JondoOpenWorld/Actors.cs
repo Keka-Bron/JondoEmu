@@ -178,6 +178,7 @@ namespace JondoOpenWorld
                     if (!Aliased.TryGetValue(key, out var a))
                     {
                         try { Aliased[key] = a = new AliasActor { T = c, Map = AliasMapOf(c.name) }; } catch { continue; }
+                        NewActorsByMap[a.Map] = (NewActorsByMap.TryGetValue(a.Map, out int born) ? born : 0) + 1;
                     }
                     if (a.Map == 0) continue;
                     seen++;
