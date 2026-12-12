@@ -719,13 +719,19 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static int ConLaCaidaDeLaZona(int dano, SpellEffect efecto, int lejos)
         {
-            if (dano <= 0 || lejos <= 0 || efecto.PasoDeCaida <= 0) return dano;
+            if (dano <= 0) return dano;
+            return (int)Math.Round(dano * (double)DamagePercentInZone(efecto, lejos) / 100);
+        }
+
+        internal static int DamagePercentInZone(SpellEffect efecto, int lejos)
+        {
+            if (lejos <= 0 || efecto.PasoDeCaida <= 0) return 100;
 
             // The client's grz::blil: the steps capped at the zone's count (a count of zero caps
             // them at zero), times the percentage, never past all of it. It is one subtraction,
             // not a percentage of a percentage: four steps of 10% leave 60%, not 66%.
             int lost = Math.Min(Math.Min(lejos, Math.Max(0, efecto.TopeDeCaida)) * efecto.PasoDeCaida, 100);
-            return Math.Max(0, (int)Math.Round(dano * (100 - lost) / 100.0));
+            return 100 - lost;
         }
 
         /// <summary>

@@ -161,6 +161,48 @@ namespace Jondo.Unity.Tests.Combat
             }
         }
 
+        [Fact]
+        public async Task Weapon_area_falloff_scales_each_full_damage_line()
+        {
+            const int lance = 34331;
+            var weapon = DatabaseManager.WeaponFromTemplate(lance, "[[96,0,20,20]]");
+            Assert.NotNull(weapon);
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Wielder;
+            using var scope = SessionContext.Push(session);
+            var hand = FightHandler.ArmaEnLaMano;
+            try
+            {
+                var hero = new Fighter { Id = Wielder + 1, CellId = 288, MaxHP = 500, CurrentHP = 500, FlatDamage = 80 };
+                FightHandler.AssignAllyController(hero, Wielder);
+                var fight = new FightInstance(4109, 990_004_108);
+                fight.AddPlayer(hero);
+                hero.CellId = 288;
+
+                Fighter Target(long id, int cell)
+                {
+                    var target = new Fighter { Id = id, IsMonster = true, MaxHP = 500, CurrentHP = 500 };
+                    fight.AddMonster(target);
+                    target.CellId = cell;
+                    return target;
+                }
+                var centre = Target(-1, 302);
+                var near = Target(-2, 317);
+                var far = Target(-3, 331);
+                FightHandler.ArmaEnLaMano = id => id == hero.Id ? weapon : null;
+
+                await FightHandler.HurtAsync(null, fight, hero, 0, 0, centre, centre.CellId);
+
+                Assert.Equal(400, centre.CurrentHP);
+                Assert.Equal(410, near.CurrentHP);
+                Assert.Equal(420, far.CurrentHP);
+            }
+            finally
+            {
+                FightHandler.ArmaEnLaMano = hand;
+            }
+        }
+
         /// <summary>
         /// Every line a weapon's hit does -- damage, steal, points taken or stolen, push, pull,
         /// heal, a step -- is read, whichever road made the weapon; its cost is its own and its

@@ -10876,7 +10876,10 @@ namespace Jondo.Unity.Server.Handlers
             // of distance the percentage the spell says is taken off. It is applied BEFORE
             // characteristics and resistances, on the base damage, which is what the effect
             // describes.
-            int enElBorde = Managers.EffectEngine.ConLaCaidaDeLaZona(baseDamage, efecto, lejosDelCentro);
+            bool porHechizo = spell != 0;
+            int enElBorde = porHechizo
+                ? Managers.EffectEngine.ConLaCaidaDeLaZona(baseDamage, efecto, lejosDelCentro)
+                : baseDamage;
             if (enElBorde != baseDamage)
             {
                 Program.LogDebug($"[Fight] {target.Id} is {lejosDelCentro} cell(s) from the centre: " +
@@ -10901,7 +10904,6 @@ namespace Jondo.Unity.Server.Handlers
             // critical reduction (87) taken off before its percentage resistance. The reduction
             // was sent in the sheet and never taken off here, so the client's estimate came out
             // lower than the blow.
-            bool porHechizo = spell != 0;
             int bonusPorCiento = porHechizo
                 ? ConBonos(fuente, DanoPorCientoHechizos, fuente.Otra(DanoPorCientoHechizos), fight.RoundNumber)
                 : ConBonos(fuente, PotenciaDeArmas, fuente.Otra(PotenciaDeArmas), fight.RoundNumber);
@@ -10954,6 +10956,11 @@ namespace Jondo.Unity.Server.Handlers
                 damage = Multiplica(damage, PercentageOf(target, taken.Kind, fight.RoundNumber), $"{target.Id} takes a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(target, taken.Reach, fight.RoundNumber), $"{target.Id} takes at {(atMelee ? "melee" : "range")}");
             }
+
+            // For a weapon, the preview scales the whole line, including flat damage and critical damage.
+            if (!porHechizo)
+                damage = Multiplica(damage, Managers.EffectEngine.DamagePercentInZone(efecto, lejosDelCentro),
+                                    $"weapon falloff on {target.Id}");
 
             // Through portals, the blow grows with the network it crossed: "+#3% daños, +#1% de
             // daños por casilla que separe entre 2 portales" (PortalNetwork.BonusPercent).
