@@ -634,7 +634,7 @@ played through.
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
 | Kingdom of Amakna | `█████████░` **95%** | 36/38 |
-| Wanted Notices | `████░░░░░░` **43%** | 35/82 |
+| Wanted Notices | `██████████` **100%** | 82/82 |
 | Srambad | `██████████` **100%** | 33/33 |
 | Pandala Island | `█████░░░░░` **55%** | 30/55 |
 | Xelorium | `██████████` **100%** | 28/28 |
@@ -668,7 +668,7 @@ played through.
 | Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
 | Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **44.9%** | **888/1976** |
+| **All quests** | **47.3%** | **935/1976** |
 <!-- quest-status:end -->
 
 **Ohwymi native validation (10 December 2026): 36/36 (100%).** The remaining 15 quests from this upstream baseline have complete native routes and measured final rewards. Existing quest corrections do not add duplicate coverage. [Validation report, reconstruction choices and test limitations](docs/ohwymi-quest-validation.md).

@@ -23,6 +23,11 @@
       "maps": [101712387, 101713409, 101713411, 101713413, 188482052, 188483076, 188484100]
     },
     {
+      "name": "Otomai's Ark",
+      "why": "These five public maps of the Ark contain the native Armada roster. Allow their ordinary groups so the zone can place one wanted criminal.",
+      "maps": [22545408, 22545667, 22547203, 22675968, 22676227]
+    },
+    {
       "name": "Dragon Pig's Maze",
       "why": "The open maze has Porco groups (Dofus2.org, Antre du Dragon Cochon). Select the outer 24 rooms of the 5 by 5 grid in subarea 200 from the client map data. Fwed's central room [4,35] and the entrance corridors stay empty.",
       "maps": [

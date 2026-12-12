@@ -96,6 +96,13 @@ namespace Jondo.Unity.Tests.World
             var group = MobSpawnManager.GetMobsForMap(at.Value.Map).Single(g => g.MobId == at.Value.Group);
             Assert.Contains(group.Members, m => m.Monster.Id == 3761);
             Assert.DoesNotContain(WantedPosters.Due(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()), c => c.Monster == 3761);
+
+            var armada = WantedPosters.WhereIs(4274);
+            Assert.NotNull(armada);
+            Assert.Equal(461, MapManager.GetMapInfo(armada!.Value.Map)!.SubAreaId);
+            var armadaGroup = MobSpawnManager.GetMobsForMap(armada.Value.Map).Single(g => g.MobId == armada.Value.Group);
+            Assert.Contains(armadaGroup.Members, m => m.Monster.Id == 4274);
+            Assert.Empty(WantedPosters.Due(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()));
         }
 
         /// <summary>One group of his zone at a time; away a while once beaten.</summary>

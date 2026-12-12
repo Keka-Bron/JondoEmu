@@ -567,7 +567,7 @@
    ],
    "catch": 4267,
    "deliver": 4268,
-   "map": 54536207,
+   "map": 54171466,
    "follower": 11901,
    "jailers": [
     {
@@ -1542,14 +1542,6 @@
    "map": 130023937,
    "follower": 17561,
    "jailers": [
-    {
-     "npc": 606,
-     "deliver": 2113,
-     "pay": 78809,
-     "found": 57723,
-     "seen": 57724,
-     "unseen": 57725
-    },
     {
      "npc": 2358,
      "deliver": 27326,

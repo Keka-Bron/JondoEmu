@@ -1044,7 +1044,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <see cref="LasQueTocan"/> for a single choice, so that a reply a line offers twice --
         /// once for a quest, once for everybody -- is read as the one that was on screen.
         /// </summary>
-        private static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
+        internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (!HasTradeCurrency(choice)) return false;
             var diario = SessionContext.State.Quests;

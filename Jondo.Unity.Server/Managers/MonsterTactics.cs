@@ -344,6 +344,12 @@ namespace Jondo.Unity.Server.Managers
 
             public bool HasRows => Rows.Count > 0;
 
+            /// <summary>A scripted cast that drops the caster's shield and restores the AP it costs.</summary>
+            public bool ShieldRelease { get; init; }
+
+            /// <summary>A mark that lets an enemy lift the caster's shield by ending its turn beside it.</summary>
+            public SpellEffect? ShieldReleaseMark { get; init; }
+
             /// <summary>
             /// The rows that strip an invulnerability when the spell is cast (951 or 952 on a state
             /// that shields): what makes the blow worth aiming at one who holds it. A summary
@@ -1694,6 +1700,7 @@ namespace Jondo.Unity.Server.Managers
                       double weight, int depth)
             {
                 bool summoned = false;
+                bool replacedSummon = false;
                 foreach (var row in rows)
                 {
                     if (EffectEngine.EsMarcadorDeGuion(row.EffectId) || row.ForClientOnly) continue;
@@ -1712,6 +1719,7 @@ namespace Jondo.Unity.Server.Managers
                         {
                             value += p * (SummonStanding(monster, caster, row) + 15 * (Nearest(castFrom) - Nearest(replaced.CellId)));
                             summoned = true;
+                            replacedSummon = true;
                         }
                         continue;
                     }
@@ -1834,6 +1842,8 @@ namespace Jondo.Unity.Server.Managers
                         if (state == null || !(state.Invulnerable || state.InvulnerableMelee || state.InvulnerableRange)) continue;
                         foreach (var who in reached.Where(w => w.Buffs.TieneEstado(row.Value)))
                         {
+                            // A replacement may deliberately trade the caster's shield for the new summon.
+                            if (replacedSummon && who == caster) continue;
                             double worth = 0.6 * PerPointPerTurn(who, 25) * 1000 * p;
                             value += who.TeamId == monster.TeamId ? -worth : worth;
                         }
@@ -2453,6 +2463,12 @@ namespace Jondo.Unity.Server.Managers
         internal static double ValueOfCast(Board board, Spell spell, Fighter monster, int from, int aim,
                                            List<Fighter> enemies, List<Fighter> allies, Fighter target)
         {
+            if (spell.ShieldReleaseMark is { } mark && monster.Buffs.TieneEstado(56)
+                && ReachOf(board, mark, monster, from, aim).Any(who =>
+                    who.TeamId != monster.TeamId && !board.Hidden(who)))
+                return ScriptedStep * spell.Cost;
+            if (spell.ShieldRelease && monster.Buffs.TieneEstado(56))
+                return ScriptedStep * spell.Cost;
             if (!spell.HasRows) return Value(spell, monster, target, aim, from, enemies, allies, board);
             if (ThroughPortals(board, spell, monster, from, aim) is { } through)
             {
