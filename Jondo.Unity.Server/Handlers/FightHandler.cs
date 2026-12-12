@@ -10693,6 +10693,7 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     EffectId = linea.Effect,
                     EffectUid = -(++cual),
+                    Element = linea.Element,
                     DiceNum = linea.Min + bonus,
                     DiceSide = linea.Max + bonus,
                     Forma = zona.Shape,
