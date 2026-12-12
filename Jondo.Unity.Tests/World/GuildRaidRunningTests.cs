@@ -8,6 +8,7 @@ using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Fights;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -217,6 +218,32 @@ namespace Jondo.Unity.Tests.World
             var abyss = await GuildRaidManager.LaunchAsync(board);
             await GuildRaidManager.AdvanceByFightAsync(abyss, 2, new Dictionary<int, int> { [8333] = 1, [8365] = 2 });
             Assert.Equal(new[] { 14 }, GuildRaidManager.MetGoals(abyss));
+        }
+
+        [Fact]
+        public async Task Sanctuary_boss_victory_closes_the_raid_only_after_fight_return()
+        {
+            const long princessMap = 238297364;
+            if (!DatabaseManager.MapsOfSubArea(Raids.Of(Raids.EternalGardens).Floors[^1]).Contains(princessMap)) return;
+            var (board, raid) = await Launched(Raids.EternalGardens);
+            raid.Add(7001);
+            await GuildRaidManager.AdvanceGoalAsync(raid, 11, 1);
+            var fight = new FightInstance(801, princessMap);
+            fight.AddPlayer(new Fighter { Id = 7001, TeamId = FightInstance.Azules });
+            fight.AddMonster(new Fighter
+            {
+                Id = -1, TeamId = FightInstance.Rojos, IsMonster = true, MonsterId = GuildRaidSanctuary.Princesa,
+            });
+
+            await GuildRaidManager.FightEndedAsync(fight, 7001, won: true);
+            Assert.True(raid.Running);
+            Assert.Equal(0, raid.GoalAt(10));
+
+            await GuildRaidManager.SanctuaryFightReturnedAsync(fight, won: true);
+            await GuildRaidManager.SanctuaryFightReturnedAsync(fight, won: true);
+            Assert.False(raid.Running);
+            Assert.Equal(1, raid.GoalAt(10));
+            Assert.Equal(20_000, board.Score);
         }
 
         /// <summary>
