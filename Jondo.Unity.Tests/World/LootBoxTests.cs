@@ -124,5 +124,20 @@ namespace Jondo.Unity.Tests.World
             var given = LootBoxes.Open(group, 1, new Random(1));
             Assert.Equal(new[] { (15551, 1), (13052, 1020) }, given);
         }
+
+        [Fact]
+        public void The_daily_treasure_chest_grants_a_kamaton_and_transformation_consumables()
+        {
+            if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
+            var box = LootBoxes.BoxOf(32382);
+            Assert.NotNull(box);
+            Assert.Equal(463, box.Value.Group.Id);
+
+            var given = LootBoxes.Open(box.Value.Group, box.Value.Draws, new Random(7));
+            Assert.Contains((32387, 1), given);
+            var consumable = Assert.Single(given.Where(item => item.ItemId != 32387));
+            Assert.Contains(consumable.ItemId, new[] { 32398, 32399, 32400, 32401, 32402, 32404, 32408, 32434 });
+            Assert.InRange(consumable.Quantity, 1, 2);
+        }
     }
 }

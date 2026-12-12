@@ -13,11 +13,9 @@ namespace Jondo.Unity.Server.Managers
     /// (datos/random_drop_groups_*.json, extract_random_drops.py).
     /// </summary>
     /// <remarks>
-    /// A group either weighs its items -- the Cofre de la sima's 534 is 690, 100, 100, 100 and 10,
-    /// which the client shows as 69 %, 10 %, 10 %, 10 % and 1 % -- and each draw takes one of them
-    /// by weight, or gives every one of them, its weights all -1 (96 of the 314 groups). Each item
-    /// comes in a quantity between its two bounds. 454 of the 456 items carrying the effect draw
-    /// once; the other two say 0, which is read as once.
+    /// Entries with a negative weight are always granted. Each draw picks one positive-weight
+    /// entry, such as the Cofre de la sima's five rewards. An entry grants a quantity between
+    /// its two bounds, and a group containing only negative weights grants all its entries.
     /// </remarks>
     public static class LootBoxes
     {
@@ -95,7 +93,7 @@ namespace Jondo.Unity.Server.Managers
             return null;
         }
 
-        /// <summary>What one box gives: every item for a group that gives all, else a draw by weight per draw.</summary>
+        /// <summary>Grants the guaranteed rewards and picks one weighted reward for each draw.</summary>
         public static List<(int ItemId, int Quantity)> Open(Group group, int draws, Random dice)
         {
             var given = new List<(int, int)>();
@@ -104,11 +102,8 @@ namespace Jondo.Unity.Server.Managers
             int QuantityOf(DropItem item)
                 => item.MaxQuantity > item.MinQuantity ? dice.Next(item.MinQuantity, item.MaxQuantity + 1) : Math.Max(1, item.MinQuantity);
 
-            if (group.GivesAll)
-            {
-                foreach (var item in group.Items) given.Add((item.ItemId, QuantityOf(item)));
-                return given;
-            }
+            foreach (var item in group.Items.Where(i => i.Weight < 0))
+                given.Add((item.ItemId, QuantityOf(item)));
 
             var weighed = group.Items.Where(i => i.Weight > 0).ToList();
             double total = weighed.Sum(i => i.Weight);
