@@ -65432,7 +65432,10 @@
         {
           "message": 30437,
           "choices": [
-            { "reply": 36701, "next": 30438 }
+            { "reply": 36701, "next": 30438 },
+            { "reply": 36707, "next": 30444, "criterion": "Qf=2005&Qf!2006&Qa!2006&PL>19" },
+            { "reply": 36709, "quest": 2006, "completes": 13800, "params": [[30, 13800]], "next": 30448, "afterObjective": 13799 },
+            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" }
           ]
         },
         {
@@ -65472,10 +65475,41 @@
         },
         {
           "message": 30444,
+          "choices": [
+            { "reply": 36706, "startsQuest": 2006, "params": [[34, 2006]], "next": 30445, "criterion": "Qf=2005&Qf!2006&Qa!2006&PL>19" }
+          ]
+        },
+        {
+          "message": 30445,
+          "choices": [
+            { "reply": 36704, "next": 30446 },
+            { "reply": 36705, "next": 30447 }
+          ]
+        },
+        {
+          "message": 30446,
           "choices": []
+        },
+        {
+          "message": 30447,
+          "choices": []
+        },
+        {
+          "message": 30448,
+          "choices": [
+            { "reply": 36708 },
+            { "reply": 36731, "startsQuest": 153, "params": [[34, 153]], "next": 30463, "criterion": "Qf=2006&Qf!153&Qa!153&PL>29" }
+          ]
+        },
+        {
+          "message": 30463,
+          "choices": [
+            { "reply": 36729 },
+            { "reply": 36730 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde»."
+      "why": "As the official server says it, with no quest under way. Mega Jug'Onh of the peasants' workshop and the Astrub inn (2005 «La vuelta al mundo»), from the NPC's own lines and replies. The order of the lines is INFERRED from them: «Sí, lo tienes delante» (36701) -> his relic (30438); «Aceptar el desafío» (36700) starts the quest and he asks how the character will prove it (30439, 36699, 30440, 36698); the step line (30441) sends the character to the Famished Sunflower and promises to wait in the inn; back in the inn «Enseñarle el trofeo conseguido tras vencer al Girasol Hambriento» (36703) hands in (30443 -> 30444). Dofus pour les noobs, «Le tour du monde». The next two quests he gives in the inn, 2006 «Volvamos a nuestros jalatines» and 153 «El amo de las llaves», were missing: with a tree written, only a startsQuest reply hands a quest over, so nobody could take them. Their part is INFERRED from his lines and replies the same way, the step lines named by the catalogue (2006: 30445, 153: 30463) being where each is handed over. After 2005 «¡Muy bien! Estoy deseando ver tu reacción cuando te anuncie quién será tu próximo enemigo» (30444) and «Exigir que Mega Jug'Onh deje de andarse por las ramas» (36706) starts 2006: «¡Siempre tan directo! [...] vas a tener que enfrentarte al Jalató Real» (30445), answered with «Sugerirle preparar la barbacoa, porque habrá jalató para comer» (36704 -> 30446, Dofus pour les noobs, «Revenons à nos bouftons») or «Emitir tus reservas» (36705 -> «Ya sabes lo que espero de ti. Vuelve a verme cuando estés listo», 30447). Whoever left before, or was below level 20 then, comes back to «¿Acaso existe un verdadero guerrero en algún lugar?» (30437) with «Anunciar que estás fresco y disponible para la siguiente prueba» (36707 -> 30444). Back from the Royal Gobbly, «Afirmar que el Jalató Real no era tan impresionante como dicen» (36709) hands 2006 in (-> 30448, «Toma una silla y celebremos tu victoria»), where «Saborear el momento» (36708) ends and «Exijo una nueva prueba» (36731) starts 153 from level 30, on its step line «Oh, no tan rápido [...] ve a ver al amo de las llaves» (30463: «Ir a ver al amo de las llaves» 36729, «No tomar una decisión directamente» 36730); the same reply opens it from 30437 for whoever comes back once level 30. The relic and the end of the series (30464, 30465, 36733 to 36737), 30670 (37026, 37027) and «Seguiré tu consejo» (36702) are left out: they belong to later quests or to no state this tree can place yet."
     },
   {
       "npc": 465,
