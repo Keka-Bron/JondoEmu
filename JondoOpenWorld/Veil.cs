@@ -393,14 +393,19 @@ namespace JondoOpenWorld
             if (_screenBig != null) { RenderTexture.ReleaseTemporary(_screenBig); _screenBig = null; }
         }
 
-        private static readonly Dictionary<(long, int, int), bool> Holes = new Dictionary<(long, int, int), bool>();
-
         /// <summary>Whether no outdoor map of the centre's world map stands at the square <paramref name="c"/> squares
         /// from it (x east, y north): an island's sea, not a map still to load.</summary>
-        private static bool WorldHole(long centre, (int x, int y) c)
+        private static bool WorldHole(long centre, (int x, int y) c) => MapsAtSquare(centre, c).Length == 0;
+
+        private static readonly Dictionary<(long, int, int), long[]> SquareMaps = new Dictionary<(long, int, int), long[]>();
+
+        /// <summary>The outdoor maps of the centre's world map at the square <paramref name="c"/> squares from it (x east,
+        /// y north), from the game's data, once per square: asked for every square round the drawn maps at each cull.</summary>
+        private static long[] MapsAtSquare(long centre, (int x, int y) c)
         {
-            if (Holes.TryGetValue((centre, c.x, c.y), out bool hole)) return hole;
-            hole = false;
+            if (SquareMaps.TryGetValue((centre, c.x, c.y), out var ids)) return ids;
+            var found = new List<long>();
+            bool failed = false;
             try
             {
                 var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
@@ -408,46 +413,35 @@ namespace JondoOpenWorld
                 if (at != null)
                 {
                     var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(at.posX + c.x, at.posY - c.y);
-                    hole = true;
                     if (coords?.mapIds != null)
                         foreach (long id in coords.mapIds)
                         {
                             var info = infos.GetMapInformationById(id);
-                            if (info != null && info.worldMap == at.worldMap && IsOutdoor(id) && !IsInstanceMap(id)) { hole = false; break; }
+                            if (info != null && info.worldMap == at.worldMap && IsOutdoor(id) && !IsInstanceMap(id)) found.Add(id);
                         }
                 }
+                else failed = true;
             }
-            catch { hole = false; }
-            if (Holes.Count > 2000) Holes.Clear();
-            Holes[(centre, c.x, c.y)] = hole;
-            return hole;
+            catch { failed = true; }
+            // A square the data could not answer for counts as a map there (no veil), as before.
+            ids = failed ? new long[] { 0 } : found.ToArray();
+            if (SquareMaps.Count > 2000) SquareMaps.Clear();
+            SquareMaps[(centre, c.x, c.y)] = ids;
+            return ids;
         }
 
         /// <summary>
-        /// Whether the maps of the centre's world map at the square <paramref name="c"/> all stand drawn at other squares:
-        /// maps that loop (the Sanctuary's monochrome works) are drawn once, on the side nearer the player
-        /// (World.cs, Discover), and the other side would show black with straight edges instead of a veil.
+        /// Whether the maps at the square <paramref name="c"/> all stand drawn at other squares: maps that loop (the
+        /// Sanctuary's monochrome works) are drawn once, on the side nearer the player (World.cs, Discover), and the
+        /// other side would show black with straight edges instead of a veil.
         /// </summary>
         private static bool DrawnElsewhere(long centre, (int x, int y) c, Vector3 mainOrigin)
         {
-            try
-            {
-                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
-                var at = infos.GetMapInformationById(centre);
-                if (at == null) return false;
-                var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(at.posX + c.x, at.posY - c.y);
-                if (coords?.mapIds == null) return false;
-                bool any = false;
-                foreach (long id in coords.mapIds)
-                {
-                    var info = infos.GetMapInformationById(id);
-                    if (info == null || info.worldMap != at.worldMap || !IsOutdoor(id) || IsInstanceMap(id)) continue;
-                    if (id == centre || !Wanted.TryGetValue(id, out var o) || CellOf(o - mainOrigin) == c) return false;
-                    any = true;
-                }
-                return any;
-            }
-            catch { return false; }
+            var ids = MapsAtSquare(centre, c);
+            if (ids.Length == 0) return false;
+            foreach (long id in ids)
+                if (id == 0 || id == centre || !Wanted.TryGetValue(id, out var o) || CellOf(o - mainOrigin) == c) return false;
+            return true;
         }
 
         /// <summary>A copy of the map's ground material drawing plain vertex colour, outside the clip.</summary>
