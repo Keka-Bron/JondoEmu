@@ -66,9 +66,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int MaxPeoplePerTeam = Parties.MaxMembers;
 
-        /// <summary>The most people a side of this fight takes: its own cap, never above the usual.</summary>
+        /// <summary>The most people a side of this fight takes, including larger encounters with marked placement.</summary>
         internal static int CapOf(FightInstance fight)
-            => fight.PeopleCap > 0 ? Math.Min(fight.PeopleCap, MaxPeoplePerTeam) : MaxPeoplePerTeam;
+            => fight.PeopleCap > 0 ? fight.PeopleCap : MaxPeoplePerTeam;
 
         /// <summary>
         /// How far a spell reaches before its own modifiers: the level's maximum, the characteristic

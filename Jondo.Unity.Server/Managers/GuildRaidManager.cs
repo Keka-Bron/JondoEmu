@@ -546,6 +546,22 @@ namespace Jondo.Unity.Server.Managers
         public static GuildRaidCatalogue.Goal OpenerOf(int raidId, int floor)
             => GuildRaidCatalogue.GoalsOf(raidId).FirstOrDefault(g => g.UnlocksFloor == floor);
 
+        internal const int AbyssBossPeopleCap = 12;
+
+        /// <summary>The prepared raid arenas for the existing bosses, by roleplay map and boss template.</summary>
+        internal static long AbyssBossArenaOf(long mapId, MobSpawnManager.MobGroup group)
+        {
+            var (boss, arena) = mapId switch
+            {
+                239081223 => (8333, 239077639L),
+                239081990 => (GuildRaidExecrabe.Boss, 239077382L),
+                239080463 => (8252, 239077391L),
+                _ => (0, 0L),
+            };
+            return arena != 0 && group.Members.Any(member => member.Monster.Id == boss)
+                && MapManager.GetMapInfo(arena) != null ? arena : 0;
+        }
+
         /// <summary>
         /// Whether a raid member may not go to this map: one of his raid's floors that is still
         /// closed -- "Eliminar a todos los monstruos de la planta -1 para acceder a la planta -2",

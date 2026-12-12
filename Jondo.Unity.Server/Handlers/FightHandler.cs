@@ -95,6 +95,8 @@ namespace Jondo.Unity.Server.Handlers
             long fightId = System.Threading.Interlocked.Increment(ref _nextFightId);
             // A board the fight is sent to on purpose -- a quest's arena -- rather than the map's own.
             bool namedArena = arenaMapId > 0;
+            long abyssBossArena = Managers.GuildRaidManager.AbyssBossArenaOf(mapId, mobGroup);
+            if (arenaMapId <= 0) arenaMapId = abyssBossArena;
             if (arenaMapId <= 0) arenaMapId = Managers.GuildRaidGuardians.ArenaOf(mobGroup, mapId);
             if (arenaMapId <= 0) arenaMapId = MapManager.ResolveArenaMapId(mapId);
             var fight = new FightInstance(fightId, mapId, arenaMapId) { OpenerId = GameState.CharacterId };
@@ -152,6 +154,8 @@ namespace Jondo.Unity.Server.Handlers
                 && marked.Red.Count > 0 && marked.Blue.Count >= mobGroup.Members.Count)
             {
                 fight.SetPlacementCells(marked.Red, marked.Blue);
+                if (arenaMapId == abyssBossArena || fight.Reglas == FightRules.GigalodonEscape)
+                    fight.PeopleCap = Math.Min(marked.Red.Count, Managers.GuildRaidManager.AbyssBossPeopleCap);
             }
             // And a quest's arena that flags its own placement is placed as its map marks it, when
             // both sides fit (MapPlacements): the Laberinto de las almas puts the soulless mummy on
