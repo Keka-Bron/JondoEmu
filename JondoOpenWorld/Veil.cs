@@ -458,7 +458,11 @@ namespace JondoOpenWorld
                 // No picture: the camera's own clear colour, as the client set it. The last map's colour stays until
                 // this one has a picture only while that map is still drawn (a step along the shore); after a jump
                 // elsewhere it was another island's sea.
-                if (_veilColour.a > 0f && ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) return true;
+                // The map walked off after a teleport is drawn by its ghost until its copy comes (no map of the list):
+                // it counts as drawn. Without it the veils went for that second, and the empty squares round the map
+                // showed the camera's black with straight edges (Cania's walkways, 14418181 -> 14419205).
+                if (_veilColour.a > 0f && ((ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) || (_ghost != null && _ghostId == _veilColourFor)))
+                    return true;
                 c = _mainBackground; plain = true;
                 // A black clear colour (Sidimote's dead lands) never shows on the client's one-map screen: the hole
                 // takes what the drawn maps show along it, read back from the screen once.

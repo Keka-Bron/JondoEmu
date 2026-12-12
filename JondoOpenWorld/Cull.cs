@@ -279,10 +279,14 @@ namespace JondoOpenWorld
             foreach (var o in standing) foreach (var b in o.Groups.Values) x.Add(o.Map, b);
             return x;
         }
+        // One ground index, emptied and filled again: a new one at each cull put every ground piece of every drawn map
+        // (tens of thousands) into new lists, garbage and time in the frame after each step (2-6 ms).
+        private static readonly BoxIndex SharedGroundIndex = new BoxIndex();
         private static BoxIndex GroundIndex(List<LayerPieces> layers)
         {
             long t = Clock();
-            var x = new BoxIndex();
+            var x = SharedGroundIndex;
+            x.Reset();
             foreach (var o in layers) if (o.Background) foreach (var b in o.Groups.Values) x.Add(o.Map, b);
             Spend("ovl.groundidx", t);
             return x;

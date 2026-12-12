@@ -45,7 +45,16 @@ namespace JondoOpenWorld
         internal static bool _fadeKeep = true;     // console "fadekeep 0": the ground fade's copies made again at each cull
         public static int FadeKeptN;
         private static GameObject _overlayRoot;
-        public static int OverlaysMade, OverlaysFeathered;
+        public static int OverlaysMade, OverlaysFeathered, OverlaysKept;
+
+        // A copy's key holds where its map's rectangle lies in the layer's space. A neighbour's decor is baked (its
+        // vertices moved by its map's offset, see Bake), so that place moved with every step although nothing
+        // changed: each feathered piece and ground fade was clipped and written again in the cull after a step
+        // (6 ms of it), while ShiftOverlays had already moved the copy with its layer. Measured from the offset the
+        // vertices were moved by, the key holds while the copy does. Quarter units: the rectangle's lower edge
+        // lies on a half unit, where a plain rounding flipped with the float noise.
+        private static Vector3 BakedOffset(Mesh mesh) => mesh != null && Baked.TryGetValue(mesh.Pointer, out var b) ? b.off : default(Vector3);
+        private static long Quarter(float v) => (long)Math.Round(v * 4f);
 
         private struct OvVertex { public Vector3 P; public Vector2 Uv; public Color C; }
 
@@ -104,9 +113,10 @@ namespace JondoOpenWorld
                 var lo = t.InverseTransformPoint(new Vector3(own.xMin, own.yMin, t.position.z));
                 var hi = t.InverseTransformPoint(new Vector3(own.xMax, own.yMax, t.position.z));
                 float x0 = lo.x, y0 = lo.y, x1 = hi.x, y1 = hi.y;
-                long shape = unchecked(((((long)Math.Round(x0) * 31 + (long)Math.Round(y0)) * 31 + (left ? 1 : 0) + (right ? 2 : 0) + (low ? 4 : 0) + (high ? 8 : 0)) * 31 + (long)band) * 31 + piece);
+                var bo = BakedOffset(l.Mesh);
+                long shape = unchecked(((((long)Quarter(x0 - bo.x) * 31 + Quarter(y0 - bo.y)) * 31 + (left ? 1 : 0) + (right ? 2 : 0) + (low ? 4 : 0) + (high ? 8 : 0)) * 31 + (long)band) * 31 + piece);
                 var copy = OverlayCopies.Find(o => o.MeshPtr == l.Mesh.Pointer && o.Piece == piece);
-                if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; return true; }
+                if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; OverlaysKept++; return true; }
 
                 // The cut lines: each shared edge, and the inner side of its band.
                 var lines = new List<(int axis, float at)>();
@@ -345,7 +355,9 @@ namespace JondoOpenWorld
                 float x0 = lo.x, y0 = lo.y, x1 = hi.x, y1 = hi.y;
                 long shape = 17;
                 void Mix(float f) => shape = unchecked(shape * 31 + (long)Math.Round(f));
-                Mix(x0); Mix(y0); Mix(x1); Mix(y1); Mix(wl); Mix(wr); Mix(wlo); Mix(whi); Mix(taken.Count);
+                void MixAt(float f, float off) => shape = unchecked(shape * 31 + Quarter(f - off));
+                var bo = BakedOffset(l.Mesh);
+                MixAt(x0, bo.x); MixAt(y0, bo.y); MixAt(x1, bo.x); MixAt(y1, bo.y); Mix(wl); Mix(wr); Mix(wlo); Mix(whi); Mix(taken.Count);
                 shape = unchecked(shape * 31 + sum);
 
                 // The same pieces, band and place as when the copies were made: they stand, and the clipping below is
@@ -451,7 +463,7 @@ namespace JondoOpenWorld
                     if (acc.I.Count == 0) continue;
                     int id = (bothWays ? -2000 : -1000) - sub;
                     var copy = OverlayCopies.Find(o => o.MeshPtr == l.Mesh.Pointer && o.Piece == id);
-                    if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; made++; continue; }
+                    if (copy != null && copy.Shape == shape && Alive(copy.Go)) { copy.Stamp = _cullStamp; made++; OverlaysKept++; continue; }
                     if (PutOverlayCopy(l, acc.start, id, shape, layer, t, copy, acc.P, acc.U, acc.C, acc.I)) { made++; GroundFades++; }
                 }
                 GroundFadeNotes[who] += $", band left {wl:0} right {wr:0} low {wlo:0} high {whi:0}, {made} copies";
@@ -542,6 +554,6 @@ namespace JondoOpenWorld
         }
 
         internal static string OverlayStats() =>
-            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid} opaque {_groundFadeOpaque}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}; {_overlayNote}";
+            $"ground fade {_groundFade} band {_groundFadeBand} solid {_groundFadeSolid} opaque {_groundFadeOpaque}: {GroundFades} made, last {GroundFadeNote}; {string.Join(" | ", GroundFadeNotes.Select(kv => kv.Key + ": " + kv.Value))}; overlays feathered {_featherOverlays} band {_overlayBand} max {_overlayFeatherMax} size {_overlayFeatherSize}: copies {OverlayCopies.Count}, made {OverlaysMade}, written {OverlaysFeathered}, kept {OverlaysKept}; {_overlayNote}";
     }
 }

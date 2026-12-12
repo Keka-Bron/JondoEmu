@@ -297,7 +297,7 @@ namespace JondoOpenWorld
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); ElementTick(); Spend("late.order", t1);
             if (_watchedName != null) WatchObjTick("late");
-            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1); t1 = Clock(); ViewHoleTick(); Spend("late.holes", t1);
             AnimWatchTick();
             WhiteWatchTick();
             SpritesTick();
@@ -2105,6 +2105,10 @@ namespace JondoOpenWorld
                     break;
                 case "particles":
                     ParticleReport(sb);
+                    break;
+                case "holes":
+                    // holes [0]: squares of the world in view with a map not drawn yet (ViewHoles.cs); 0 starts again
+                    ViewHolesCommand(a, sb);
                     break;
                 case "veil":
                     // veil [0|1] [band] [order] [trace] [screen 0|1] [flip 0|1] [wander]: the veils over the empty squares around the drawn maps (Veil.cs)
