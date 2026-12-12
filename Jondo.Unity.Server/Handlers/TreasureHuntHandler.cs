@@ -122,7 +122,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 int level = state.CharacterLevel;
                 hunt = TreasureHunts.Begin(TreasureHunts.World, state.CharacterId, TreasureHunts.Classic, 0,
-                                           DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), _dice,
+                                           now.ToUnixTimeMilliseconds(), _dice,
                                            stages: _dice.Next(TreasureQuests.FewestStages, TreasureQuests.MostStages + 1),
                                            stepsPerStage: TreasureQuests.StepsPerStage, quest: kind.Quest,
                                            startsOn: map => TreasureQuests.StartsFor(
@@ -301,7 +301,7 @@ namespace Jondo.Unity.Server.Handlers
             switch (result)
             {
                 case TreasureHunts.DigLost:
-                    TreasureHunts.End(state.CharacterId, type);
+                    await EndFailedHuntAsync(session, hunt);
                     Console.WriteLine($"[Hunts] {state.CharacterName} has lost the hunt.");
                     await SendFinishedAsync(session, type);
                     return;
@@ -422,13 +422,26 @@ namespace Jondo.Unity.Server.Handlers
             hunt.Retries--;
             if (hunt.Retries <= 0)
             {
-                TreasureHunts.End(who, TreasureHunts.Classic);
+                await EndFailedHuntAsync(SessionContext.Current, hunt);
                 Console.WriteLine($"[Hunts] {SessionContext.State.CharacterName} has lost to the Treasure: the hunt is lost.");
                 await SendFinishedAsync(SessionContext.Current, TreasureHunts.Classic);
                 return;
             }
             TreasureHunts.Save(hunt);
             await SessionContext.Current.SendAsync(TreasureHuntProtocol.Hunt(hunt));
+        }
+
+        private static async Task EndFailedHuntAsync(GameSession session, TreasureHunts.Hunt hunt)
+        {
+            TreasureHunts.End(session.CharacterId, hunt.Type);
+            if (hunt.Type != TreasureHunts.Classic || hunt.Quest != TreasureQuests.Daily ||
+                session.State.Quests?.Active(hunt.Quest) != true) return;
+
+            var started = DateTimeOffset.FromUnixTimeMilliseconds(hunt.StartedMs);
+            TreasureQuests.ReleaseDay(session.CharacterId, hunt.Quest, TreasureQuests.DayOf(started));
+            using var context = SessionContext.Push(session);
+            Quests.Forget(hunt.Quest);
+            await Quests.SendJournalAsync(session, box: true);
         }
 
         /// <summary>
