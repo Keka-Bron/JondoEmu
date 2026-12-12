@@ -236,6 +236,26 @@
         417
       ],
       "why": "Central anvil on cell 299, identified visually in the native client; recipe 29110 uses skill 417."
+    },
+    {
+      "map": 227279878,
+      "element": 529578,
+      "gfx": 300190,
+      "type": 402,
+      "skills": [
+        412
+      ],
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit. Native map element529578/cell271/gfx300190 is the pictured anvil; native interactive402=Enclume des Marteaux-Aigris; native skill412 and recipe27714. No invented craft output."
+    },
+    {
+      "map": 224790533,
+      "element": 529540,
+      "gfx": 71180,
+      "type": -1,
+      "skills": [
+        413
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Recipe27746 consumes10x27748 and native objective18825 requires crafting then closing. Skill association inferred from camp tools position; graphic71180 is a white interaction mask, not a recognisable tool sprite. Needs native client confirmation."
     }
   ]
 }

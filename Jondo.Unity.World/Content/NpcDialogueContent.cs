@@ -553,6 +553,13 @@ namespace Jondo.Unity.World.Content
         public IReadOnlyList<int> AlsoLeaves { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// NPC templates whose now-hidden placements leave immediately, before the next sentence
+        /// (hidesNpcs). Their own visibility criteria must already be false. Unlike alsoLeaves,
+        /// this does not wait for the conversation to close and removes every matching placement.
+        /// </summary>
+        public IReadOnlyList<int> HidesNpcs { get; init; } = Array.Empty<int>();
+
+        /// <summary>
         /// More objectives of <see cref="Quest"/> this reply does, beside <see cref="Completes"/>:
         /// Vey Gana's «Darle los ingredientes.» hands over the four slobbers, four objectives.
         /// </summary>
@@ -1376,6 +1383,7 @@ namespace Jondo.Unity.World.Content
                             ShowsNpc = (int)Number(choice, "showsNpc"),
                             AlsoShows = Numbers(choice, "alsoShows").Select(o => (int)o).ToArray(),
                             AlsoLeaves = Numbers(choice, "alsoLeaves").Select(o => (int)o).ToArray(),
+                            HidesNpcs = Numbers(choice, "hidesNpcs").Select(o => (int)o).ToArray(),
                             CompletesAll = Numbers(choice, "completesAll").Select(o => (int)o).ToArray(),
                             Gives = (int)Number(choice, "gives"),
                             MinLevel = (int)Number(choice, "minLevel"),
@@ -1645,6 +1653,12 @@ namespace Jondo.Unity.World.Content
                                 foreach (int npc in choice.AlsoLeaves) writer.WriteNumberValue(npc);
                                 writer.WriteEndArray();
                             }
+                            if (choice.HidesNpcs.Count > 0)
+                            {
+                                writer.WriteStartArray("hidesNpcs");
+                                foreach (int npc in choice.HidesNpcs) writer.WriteNumberValue(npc);
+                                writer.WriteEndArray();
+                            }
                             if (choice.CompletesAll.Count > 0)
                             {
                                 writer.WriteStartArray("completesAll");
@@ -1798,7 +1812,7 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",

@@ -983,6 +983,49 @@ namespace Jondo.Unity.Server.Managers
         /// that is only reduced is sent again with its new quantity. Getting that backwards leaves
         /// a phantom in the bag until the next relog.
         /// </remarks>
+        /// <summary>
+        /// A single ordinary item template deposited by an explicit useMarks binding.
+        /// Inventory and mark commit together. A notification failure cannot erase that
+        /// committed state: a new session reloads both before offering the follow-up reply.
+        /// </summary>
+        internal static async Task<bool> TakeAndRememberUseAsync(GameSession session, int template, int count, int mark)
+        {
+            using var context = SessionContext.Push(session);
+            if (template <= 0 || count <= 0 || mark >= 0 || QuestFollowers.IsFollower(template) ||
+                CarriedFollowers.IsCarried(template) || session.State.ElementsUsed.Contains(mark) ||
+                HowMany(template) < count)
+                return false;
+
+            var taking = new List<(long Uid, int Quantity)>();
+            int left = count;
+            foreach (var item in Items.Values.Where(i => i.Template == template && i.Quantity > 0).ToList())
+            {
+                int amount = Math.Min(left, item.Quantity);
+                taking.Add((item.Uid, amount));
+                left -= amount;
+                if (left == 0) break;
+            }
+            if (left != 0 || !DatabaseManager.SpendItemAndRememberUse(session.CharacterId, template, count, mark, taking))
+                return false;
+
+            // All memory changes precede the first await/packet, matching the committed DB.
+            foreach (var item in taking) Remove(item.Uid, item.Quantity);
+            session.State.ElementsUsed.Add(mark);
+            foreach (var item in taking)
+            {
+                if (!Items.ContainsKey(item.Uid))
+                    await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
+                else
+                {
+                    var rest = HavenBagStore.FromInventory(session.CharacterId, item.Uid);
+                    if (rest != null)
+                        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                            InventoryMessages.FromCatalogue.StoredItem(rest)));
+                }
+            }
+            return true;
+        }
+
         public static Task<bool> TakeAsync(NetworkStream stream, int template, int count)
             => TakeAsync(SessionContext.Current, template, count);
 

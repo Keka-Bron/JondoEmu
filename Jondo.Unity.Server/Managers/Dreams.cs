@@ -911,17 +911,14 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Whether a map is one of the dream's: the entrance, a fight room or a fountain.</summary>
         public static bool IsDreamMap(long mapId)
-        {
-            if (_mapasDelSueno != null) return _mapasDelSueno.Contains(mapId);
-            var todos = new HashSet<long>(TodosLosMapasDeSala());
-            // Kept only once the interactives are read -- the fountain and end rooms are known by
-            // their elements. Asked before (a test of another collection, a call at start-up), the
-            // set was the entrance and little else, and it stayed so for good.
-            if (MapasDeFuente().Count > 0 && MapasDeFinal().Count > 0) _mapasDelSueno = todos;
-            return todos.Contains(mapId);
-        }
-
-        private static HashSet<long>? _mapasDelSueno;
+            // Each category retains only a successfully loaded list. Do not retain another
+            // union here: loading can finish between enumerating that union and checking
+            // readiness, permanently caching a set that missed one or more room categories.
+            => mapId == MapaDeEntrada
+                || MapasDeSala().Contains(mapId)
+                || MapasDeFuente().Contains(mapId)
+                || MapasDeFinal().Contains(mapId)
+                || MapasDeFavor().Contains(mapId);
 
         /// <summary>
         /// Takes the dream's groups off their maps, and keeps the dream: leaving a dream does not
@@ -2048,6 +2045,9 @@ namespace Jondo.Unity.Server.Managers
         private static HashSet<long> MapasDeLaSubarea()
         {
             var deLaSubarea = new HashSet<long>();
+            // Interactives publishes a complete table atomically. Do not start a scan
+            // against its initial empty table and cache a partial category mid-load.
+            if (!Interactives.MapIds.Any()) return deLaSubarea;
             try
             {
                 using var conexion = new Microsoft.Data.Sqlite.SqliteConnection(

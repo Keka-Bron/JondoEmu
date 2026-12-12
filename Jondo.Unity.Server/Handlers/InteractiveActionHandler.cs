@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -48,6 +50,9 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
                 return;
             }
+
+            // A configured encounter harvest owns its click before any quest/scenery credit.
+            if (await ScriptedElementHarvests.TryUseAsync(session, mapId, elementId)) return;
 
             // Optional linked cooperative controls own only their explicitly configured
             // native levers. They acknowledge/release every pull and never tick a quest.
@@ -106,9 +111,27 @@ namespace Jondo.Unity.Server.Handlers
             // tick only once the right explosive goes off.
             if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
 
+            // An explicit guard owns its original use before the quest sees it. A failed
+            // start must not turn a guarded pile into a free objective completion.
+            // Other scripted fights retain their existing dispatch order below.
+            if (NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains)
+                is { BeforeQuest: true } questGuard)
+            {
+                await ScriptedFightHandler.StartAsync(session, questGuard, mapId);
+                return;
+            }
+
+            // Only an objective pending BEFORE this use can opt into its follow-up fight.
+            // The completion callback also covers OnlyGives, so it is not proof of a tick.
+            var pendingAfterClick = new HashSet<int>();
+            foreach (var fight in NpcFights.OnMap(mapId))
+                if (fight.ElementId == elementId && fight.AfterClickObjective > 0
+                    && session.State.Quests?.ObjectivePending(fight.AfterClickObjective) == true)
+                    pendingAfterClick.Add(fight.AfterClickObjective);
+            QuestBinding? inspectedBinding = null;
             bool stayOnMap = false, inspectionCompleted = false;
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
-                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; },
+                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; inspectedBinding = binding; },
                 binding => stayOnMap = binding.StayOnMap))
             {
                 // An inspection can also reveal a native scene opening. Play only that
@@ -120,6 +143,18 @@ namespace Jondo.Unity.Server.Handlers
                         InteractiveMessages.Pull(session.CharacterId, mapId, said));
                 // A statue prayed at no longer offers «Rezar».
                 if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(session, mapId);
+                // A content opt-in owns only the objective this very click closed. Re-check
+                // the real journal after CloseAsync and the normal fight criterion after the tick.
+                // No opt-in changes ordinary inspections; retries keep the existing path below.
+                if (inspectedBinding is { OnlyGives: false }
+                    && pendingAfterClick.Contains(inspectedBinding.ObjectiveId)
+                    && session.State.Quests?.ObjectiveDone(inspectedBinding.ObjectiveId) == true
+                    && NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) is { } afterClick
+                    && afterClick.AfterClickObjective == inspectedBinding.ObjectiveId)
+                {
+                    await ScriptedFightHandler.StartAsync(session, afterClick, mapId);
+                    return;
+                }
                 // A way the quest asked to take still takes the character: the mine's cart ticks
                 // «get in the cart» and then rides down, as any other use of it does.
                 // So does a named way: the statue's «Hacia el territorio de los dioses» (48) is what

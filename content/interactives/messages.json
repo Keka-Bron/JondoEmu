@@ -1699,6 +1699,16 @@
       "why": "Restoration from native 3.6.10.11 catalogue and https://www.dofuspourlesnoobs.com/flovoraison.html; dialogue links and NPC cells inferred until live replay."
     },
     {"map": 173670915, "element": 509515, "message": 0, "skill": 114, "type": -1, "opens": 509514, "opensCell": 172, "opensState": 1, "criterion": "Qf=1817|(Qa=1817&Qo>11923)", "what": "Quest1817: native small rock54303 opens native boulder3787 in AnimState1, exposing mine mouth54917. Both graphics were extracted and visually checked. Requires the reviewed quest-inspection opening handler fix so the first successful inspection also plays this state, without transporting."},
-    {"map": 175114242, "element": 509654, "message": 0, "skill": 114, "type": -1, "gives": [{"item": 18547, "count": 1}], "criterion": "Qa=1832&Qo>12099&Qo<12101&PO!18547", "what": "Quest1832: native quest2472/reward5615, NPC texts, items and map assets; route checked at https://www.dofuspourlesnoobs.com/momies-en-folie.html. Dialogue edges and absent NPC cells are reconstructed and require native replay. Key18546 and spice18548 are native monster drops; book18547 opens document480 and natively validates12100. No QA quest-item grant. The two-map four-character cooperative gate circuit is a separate pending engine restoration. Native table journal gfx55683/cell347. Picking up the journal does not validate reading12100; only the real inventory book use does."}
+    {"map": 175114242, "element": 509654, "message": 0, "skill": 114, "type": -1, "gives": [{"item": 18547, "count": 1}], "criterion": "Qa=1832&Qo>12099&Qo<12101&PO!18547", "what": "Quest1832: native quest2472/reward5615, NPC texts, items and map assets; route checked at https://www.dofuspourlesnoobs.com/momies-en-folie.html. Dialogue edges and absent NPC cells are reconstructed and require native replay. Key18546 and spice18548 are native monster drops; book18547 opens document480 and natively validates12100. No QA quest-item grant. The two-map four-character cooperative gate circuit is a separate pending engine restoration. Native table journal gfx55683/cell347. Picking up the journal does not validate reading12100; only the real inventory book use does."},
+    {
+      "map": 223480587,
+      "element": 529081,
+      "message": 0,
+      "skill": 84,
+      "type": 300,
+      "toMap": 225969667,
+      "toCell": 453,
+      "why": "Native-validated normal archive entry: existing non-ownable House84 at223480587/529081 leads to225969667. Landing453 remains a reconstructed walkable cell. A separate184 alternative coexisted on the test server; it is not credited or included in this selected publication. No quest flags, items or rewards are granted by this route."
+    }
   ]
 }

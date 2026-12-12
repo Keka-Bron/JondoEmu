@@ -3111,7 +3111,7 @@
     { "npc": 3135, "map": 161220622, "reply": 27828, "solo": true,
       "monsters": [ { "monster": 4361, "grade": 0 } ],
       "why": "«La chance aux chanceux» (1706): «Atacar a la discípula» (27828) against the Disciple of Nekineko (4361), fought alone (Dofus pour les noobs: «1 x combat (seul)»; Mot Curatif and Mot Interdit)." },
-    {"map": 225972993, "element": 529098, "solo": false, "criterion": "Qa=2463&Qo>18621&Qo<18622", "monsters": [{"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}], "why": "'Barre el suelo del aserradero': the top-left sawdust pile attacks with three montones de serrin (7256); it may be done in a group (Dofus pour les noobs, Dis scierie ?)."},
+    {"map": 225972993, "element": 529098, "solo": false, "criterion": "Qa=2463&Qo>18621&Qo<18622&POE27645,1", "monsters": [{"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}, {"monster": 7256, "grade": 0}], "why": "'Barre el suelo del aserradero': the top-left sawdust pile attacks with three montones de serrin (7256); it may be done in a group (Dofus pour les noobs, Dis scierie ?). Native QA 2026-12-10: this encounter owns the click before objective18620; a persisted real victory releases the original pile use and Bryra report.", "beforeQuest": true, "winElement": 529098, "marks": -2463001},
     { "npc": 105, "map": 0, "reply": 41048, "solo": true,
       "monsters": [ { "monster": 5693, "grade": 0 } ],
       "why": "«La crisis de fe» (2056): Djonz's challenge (41048, «Aceptar el desafío»); Dofus pour les noobs («La crise de foi»): «Un combat se lance, il s'effectue seul»." },
@@ -3684,6 +3684,1402 @@
     {"npc": 3684, "map": 175641857, "reply": 31948, "solo": false, "monsters": [{"monster": 4753, "grade": 0}], "criterion": "Qa=1832&Qo>12105&Qo<12107", "why": "Quest1832: native quest2472/reward5615, NPC texts, items and map assets; route checked at https://www.dofuspourlesnoobs.com/momies-en-folie.html. Dialogue edges and absent NPC cells are reconstructed and require native replay. Key18546 and spice18548 are native monster drops; book18547 opens document480 and natively validates12100. No QA quest-item grant. The two-map four-character cooperative gate circuit is a separate pending engine restoration."},
     {"npc": 3684, "map": 175641857, "reply": 31953, "solo": false, "monsters": [{"monster": 4753, "grade": 0}], "criterion": "Qa=1832&Qo>12105&Qo<12107", "why": "Quest1832: native quest2472/reward5615, NPC texts, items and map assets; route checked at https://www.dofuspourlesnoobs.com/momies-en-folie.html. Dialogue edges and absent NPC cells are reconstructed and require native replay. Key18546 and spice18548 are native monster drops; book18547 opens document480 and natively validates12100. No QA quest-item grant. The two-map four-character cooperative gate circuit is a separate pending engine restoration."},
     {"map": 175115268, "element": 509650, "type": -1, "solo": false, "monsters": [{"monster": 4754, "grade": 1}], "criterion": "Qa=1833&Qo>12123&Qo<12125&PO=18549", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim. Native portal energy4754 (all grades identical), group allowed. The seal is spent by the winning objective so a lost attempt remains recoverable."},
-    {"npc": 4954, "map": 173278211, "reply": 46917, "solo": true, "monsters": [{"monster": 5821, "grade": 1}], "criterion": "(PL>189&OA=6172&OA=1535&OA=6199&OA=1542&OA=6221&OA=1561&OA=6248&OA=1568&OA=1661&Qa!2084&Qf!2084)|(Qa=2084&Qo<15035)", "why": "Quest2084: native quest2084/step2740/objective15035/reward6786, NPC4954 question35490/replies46917 and46918, solo monster5821 at173278211. Single reply starts the quest before the scripted fight, as NpcHandler already supports. Guide: https://www.dofuspourlesnoobs.com/l-ombre-du-duel.html. No changed prerequisites, monster stats, reward or played claim; native replay required."}
+    {"npc": 4954, "map": 173278211, "reply": 46917, "solo": true, "monsters": [{"monster": 5821, "grade": 1}], "criterion": "(PL>189&OA=6172&OA=1535&OA=6199&OA=1542&OA=6221&OA=1561&OA=6248&OA=1568&OA=1661&Qa!2084&Qf!2084)|(Qa=2084&Qo<15035)", "why": "Quest2084: native quest2084/step2740/objective15035/reward6786, NPC4954 question35490/replies46917 and46918, solo monster5821 at173278211. Single reply starts the quest before the scripted fight, as NpcHandler already supports. Guide: https://www.dofuspourlesnoobs.com/l-ombre-du-duel.html. No changed prerequisites, monster stats, reward or played claim; native replay required."},
+    {"npc": 6871, "map": 223478536, "reply": 69091, "criterion": "Qa=2464&Qo>18626&Qo<18627&PO=27653", "monsters": [{"monster": 7246, "grade": 0}, {"monster": 7246, "grade": 0}, {"monster": 7246, "grade": 0}, {"monster": 7246, "grade": 0}], "allies": [{"monster": 7260, "grade": 0}, {"monster": 7261, "grade": 0}], "marks": -2464001, "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim. Standard victory as 'chase away' is an inferred restoration: no native flee threshold was found; do not claim a native nonlethal mechanic."},
+    {"npc": 6872, "map": 223346954, "reply": 69093, "criterion": "Qa=2464&Qo>18626&Qo<18627&PO=27653", "monsters": [{"monster": 7247, "grade": 0}, {"monster": 7247, "grade": 0}, {"monster": 7247, "grade": 0}], "allies": [{"monster": 7260, "grade": 0}, {"monster": 7261, "grade": 0}], "marks": -2464002, "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim. Standard victory as 'chase away' is an inferred restoration: no native flee threshold was found; do not claim a native nonlethal mechanic."},
+    {"npc": 6832, "map": 224919554, "reply": 68920, "criterion": "Qa=2465&Qo>18638&Qo<18639", "monsters": [{"monster": 7251, "grade": 0}, {"monster": 7252, "grade": 0}, {"monster": 7253, "grade": 0}, {"monster": 7254, "grade": 0}], "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim. The guide placement image9x18 shows one of each of these four animal types. No extra passives or scaling are invented."},
+    {
+      "npc": 6814,
+      "map": 224921600,
+      "reply": 68978,
+      "type": 4,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7257,
+          "grade": 5
+        },
+        {
+          "monster": 7258,
+          "grade": 5
+        },
+        {
+          "monster": 7259,
+          "grade": 5
+        }
+      ],
+      "allies": [
+        {
+          "monster": 7262,
+          "grade": 5
+        }
+      ],
+      "marks": -2468001,
+      "criterion": "Qa=2468&Qo>18668&Qo<18670&PO=27698",
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Three named POMS and Bentlaitue are native templates. Grade5 preserves native level50; grade selection is reconstructed, not captured. Ally startingSpellLevel63048/Testudo24782 preserved; no invulnerability/stat override and no dialogue victory."
+    },
+    {
+      "npc": 6845,
+      "map": 225968899,
+      "reply": 69124,
+      "type": 4,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7228,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2471&Qo>18698&Qo<18699",
+      "defeatFree": true,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Optional native hostile Viggö branch; outcome never completes the interview."
+    },
+    {
+      "npc": 6845,
+      "map": 225968899,
+      "reply": 69130,
+      "type": 4,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7228,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2471&Qo>18698&Qo<18699",
+      "defeatFree": true,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Optional native hostile Viggö branch; outcome never completes the interview."
+    },
+    {
+      "npc": 6843,
+      "map": 225968645,
+      "reply": 69144,
+      "type": 4,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7229,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2471&Qo>18703&Qo<18704",
+      "defeatFree": true,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Native10000HP/start level62436 preserved. No winState override, no stripped immunity, no arbitrary lose mark. Defeat only progresses after native proof gate."
+    },
+    {
+      "map": 225968899,
+      "element": 529206,
+      "type": 4,
+      "solo": true,
+      "beforeQuest": true,
+      "monsters": [
+        {
+          "monster": 7282,
+          "grade": 1
+        },
+        {
+          "monster": 7282,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2471&Qo>18697&Qo<18698&PT=350",
+      "defeatFree": true,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Two native Flamme crépitante7282 are visible in guide screenshot10a24. Winning or losing is accepted by18698; active Flamiche350 remains mandatory.",
+      "activeSpell": 350
+    },
+    {
+      "npc": 6849,
+      "map": 223085059,
+      "reply": 69173,
+      "type": 4,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7230,
+          "grade": 1
+        },
+        {
+          "monster": 7230,
+          "grade": 1
+        },
+        {
+          "monster": 7232,
+          "grade": 1
+        },
+        {
+          "monster": 7232,
+          "grade": 1
+        },
+        {
+          "monster": 7232,
+          "grade": 1
+        },
+        {
+          "monster": 7233,
+          "grade": 1
+        },
+        {
+          "monster": 7233,
+          "grade": 1
+        },
+        {
+          "monster": 7233,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2472&Qo>18712&Qo<18713",
+      "marks": -2472001,
+      "winMap": 227279872,
+      "winCell": 315,
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed. Eight-member composition matched to guide image10b12 and native looks. Forest awakening follows an actual victory, never a dialogue-only completion."
+    },
+    {
+      "map": 227280644,
+      "enter": true,
+      "type": 4,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7242,
+          "grade": 1
+        },
+        {
+          "monster": 7243,
+          "grade": 1
+        },
+        {
+          "monster": 7243,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2472&Qo>18713&Qo<18715&Ue!-2472002",
+      "marks": -2472002,
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed. One Barbrule and two Zombrules observed in guide images10b18/10b25; native level190 versions, no altered resistances or drop grants."
+    },
+    {
+      "map": 227280132,
+      "enter": true,
+      "type": 4,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7242,
+          "grade": 1
+        },
+        {
+          "monster": 7243,
+          "grade": 1
+        },
+        {
+          "monster": 7243,
+          "grade": 1
+        }
+      ],
+      "criterion": "Qa=2472&Qo>18713&Qo<18715&Ue=-2472002&Ue!-2472003",
+      "marks": -2472003,
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed. One Barbrule and two Zombrules observed in guide images10b18/10b25; native level190 versions, no altered resistances or drop grants."
+    },
+    {
+      "map": 227278850,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7250,
+          "grade": 1
+        }
+      ],
+      "marks": -2473001,
+      "criterion": "Qa=2473&Qo>18729&Qo<18730&Ue!-2473001",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6858,
+      "reply": 69558,
+      "solo": true,
+      "evidence": "DPLN10c29/30,10c33/34/35 and native look6948=7250,6947=7249,6949=7248. Solo people cap with existing companion admission; replay required."
+    },
+    {
+      "map": 227278850,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7248,
+          "grade": 1
+        },
+        {
+          "monster": 7249,
+          "grade": 1
+        }
+      ],
+      "marks": -2473002,
+      "criterion": "Qa=2473&Qo>18729&Qo<18730&Ue!-2473002",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6857,
+      "reply": 69328,
+      "solo": true,
+      "evidence": "DPLN10c29/30,10c33/34/35 and native look6948=7250,6947=7249,6949=7248. Solo people cap with existing companion admission; replay required."
+    },
+    {
+      "map": 223217173,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7271,
+          "grade": 1
+        },
+        {
+          "monster": 7271,
+          "grade": 1
+        },
+        {
+          "monster": 7272,
+          "grade": 1
+        },
+        {
+          "monster": 7272,
+          "grade": 1
+        },
+        {
+          "monster": 7273,
+          "grade": 1
+        },
+        {
+          "monster": 7273,
+          "grade": 1
+        },
+        {
+          "monster": 7274,
+          "grade": 1
+        },
+        {
+          "monster": 7274,
+          "grade": 1
+        }
+      ],
+      "marks": -2473003,
+      "criterion": "Qa=2473&Qo>18734&Qo<18735",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6852,
+      "reply": 69339,
+      "solo": false,
+      "arena": 223217177,
+      "evidence": "DPLN10c48 shows2of each native mushroom; all8 must be beaten in the actual encounter."
+    },
+    {
+      "map": 223217173,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7271,
+          "grade": 1
+        },
+        {
+          "monster": 7271,
+          "grade": 1
+        },
+        {
+          "monster": 7272,
+          "grade": 1
+        },
+        {
+          "monster": 7272,
+          "grade": 1
+        },
+        {
+          "monster": 7273,
+          "grade": 1
+        },
+        {
+          "monster": 7273,
+          "grade": 1
+        },
+        {
+          "monster": 7274,
+          "grade": 1
+        },
+        {
+          "monster": 7274,
+          "grade": 1
+        }
+      ],
+      "marks": -2473003,
+      "criterion": "Qa=2473&Qo>18734&Qo<18735",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6852,
+      "reply": 69559,
+      "solo": false,
+      "arena": 223217177,
+      "evidence": "DPLN10c48 shows2of each native mushroom; all8 must be beaten in the actual encounter."
+    },
+    {
+      "map": 223216149,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7244,
+          "grade": 1
+        },
+        {
+          "monster": 7245,
+          "grade": 1
+        }
+      ],
+      "marks": -2473004,
+      "criterion": "Qa=2473&Qo>18754&Qo<18738",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "element": 529287,
+      "beforeQuest": true,
+      "solo": true,
+      "winMap": 227279874,
+      "winCell": 481,
+      "evidence": "Native actual Decharnoye7244/Bastonoye7245;7312/7313 are distinct attracted variants. DPLN10c64/65 shows2 enemies at original waterfall passage."
+    },
+    {
+      "map": 227279874,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7240,
+          "grade": 1
+        },
+        {
+          "monster": 7241,
+          "grade": 1
+        }
+      ],
+      "marks": -2473005,
+      "criterion": "Qa=2473&Qo>18739&Qo<18831",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6850,
+      "reply": 69347,
+      "solo": false,
+      "waves": [
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        },
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        },
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        }
+      ],
+      "winMap": 227279874,
+      "winCell": 417,
+      "evidence": "DPLN10c71..75: four waves, each four species,3rounds apart. Native stats unchanged. Prison landing417 lies in native isolated walkable component389/403/417 adjacent to grille431; visual replay still required."
+    },
+    {
+      "map": 227279874,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7240,
+          "grade": 1
+        },
+        {
+          "monster": 7241,
+          "grade": 1
+        }
+      ],
+      "marks": -2473005,
+      "criterion": "Qa=2473&Qo>18739&Qo<18831",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6850,
+      "reply": 69637,
+      "solo": false,
+      "waves": [
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        },
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        },
+        {
+          "turns": 3,
+          "monsters": [
+            {
+              "monster": 7238,
+              "grade": 1
+            },
+            {
+              "monster": 7239,
+              "grade": 1
+            },
+            {
+              "monster": 7240,
+              "grade": 1
+            },
+            {
+              "monster": 7241,
+              "grade": 1
+            }
+          ]
+        }
+      ],
+      "winMap": 227279874,
+      "winCell": 417,
+      "evidence": "DPLN10c71..75: four waves, each four species,3rounds apart. Native stats unchanged. Prison landing417 lies in native isolated walkable component389/403/417 adjacent to grille431; visual replay still required."
+    },
+    {
+      "map": 225185794,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7237,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7240,
+          "grade": 1
+        },
+        {
+          "monster": 7241,
+          "grade": 1
+        }
+      ],
+      "marks": -2474001,
+      "criterion": "Qa=2474&Qo>18744&Qo<18746",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6849,
+      "reply": 69439,
+      "solo": false,
+      "allies": [
+        {
+          "monster": 7231,
+          "grade": 1
+        },
+        {
+          "monster": 7234,
+          "grade": 1
+        },
+        {
+          "monster": 7235,
+          "grade": 1
+        }
+      ],
+      "alliesMustLive": false,
+      "evidence": "DPLN10d45 initiative:3Boufronde+2Blindur+Serpyn+Sanglirok+Malva;10d46/47 identify alliedSanglirok/Serpyn, plus nativeVitkour. Protection semantics require replay; guide does not establish forced loss on ally death."
+    },
+    {
+      "map": 225185794,
+      "type": 4,
+      "monsters": [
+        {
+          "monster": 7237,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7238,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7239,
+          "grade": 1
+        },
+        {
+          "monster": 7240,
+          "grade": 1
+        },
+        {
+          "monster": 7241,
+          "grade": 1
+        }
+      ],
+      "marks": -2474001,
+      "criterion": "Qa=2474&Qo>18744&Qo<18746",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "npc": 6850,
+      "reply": 69829,
+      "solo": false,
+      "allies": [
+        {
+          "monster": 7231,
+          "grade": 1
+        },
+        {
+          "monster": 7234,
+          "grade": 1
+        },
+        {
+          "monster": 7235,
+          "grade": 1
+        }
+      ],
+      "alliesMustLive": false,
+      "evidence": "DPLN10d45 initiative:3Boufronde+2Blindur+Serpyn+Sanglirok+Malva;10d46/47 identify alliedSanglirok/Serpyn, plus nativeVitkour. Protection semantics require replay; guide does not establish forced loss on ally death."
+    },
+    {
+      "npc": 6934,
+      "map": 224923648,
+      "reply": 70135,
+      "solo": false,
+      "criterion": "Qa=2475&Qo>18856&Qo<18857",
+      "monsters": [
+        {
+          "monster": 7326,
+          "grade": 0
+        },
+        {
+          "monster": 7326,
+          "grade": 0
+        },
+        {
+          "monster": 7327,
+          "grade": 0
+        },
+        {
+          "monster": 7327,
+          "grade": 0
+        },
+        {
+          "monster": 7328,
+          "grade": 0
+        },
+        {
+          "monster": 7328,
+          "grade": 0
+        }
+      ],
+      "marks": -2475001,
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "arena": 224923907
+    },
+    {
+      "npc": 6932,
+      "map": 224658177,
+      "reply": 70142,
+      "solo": false,
+      "criterion": "Qa=2475&Qo>18857&Qo<18858&PO=27823",
+      "monsters": [
+        {
+          "monster": 7333,
+          "grade": 0
+        },
+        {
+          "monster": 7334,
+          "grade": 0
+        },
+        {
+          "monster": 7335,
+          "grade": 0
+        },
+        {
+          "monster": 7336,
+          "grade": 0
+        }
+      ],
+      "marks": -2475003,
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "arena": 224658177,
+      "allies": [
+        {
+          "monster": 7338,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 6987,
+      "map": 224920584,
+      "reply": 70171,
+      "solo": false,
+      "criterion": "Qa=2475&Qo>18863&Qo<18864",
+      "monsters": [
+        {
+          "monster": 7337,
+          "grade": 0
+        },
+        {
+          "monster": 7337,
+          "grade": 0
+        },
+        {
+          "monster": 7337,
+          "grade": 0
+        },
+        {
+          "monster": 7337,
+          "grade": 0
+        }
+      ],
+      "marks": -2475011,
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "arena": 224919564
+    },
+    {
+      "npc": 7000,
+      "map": 224921608,
+      "reply": 70232,
+      "solo": false,
+      "criterion": "Qa=2475&Qo>18868&Qo<18869",
+      "monsters": [
+        {
+          "monster": 7329,
+          "grade": 0
+        },
+        {
+          "monster": 7330,
+          "grade": 0
+        },
+        {
+          "monster": 7331,
+          "grade": 0
+        },
+        {
+          "monster": 7332,
+          "grade": 0
+        }
+      ],
+      "marks": -2475012,
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "arena": 224921612
+    },
+    {
+      "npc": 6993,
+      "map": 224922632,
+      "reply": 70238,
+      "solo": false,
+      "criterion": "Qa=2475&Qo>18871&Qo<18872",
+      "monsters": [
+        {
+          "monster": 7323,
+          "grade": 0
+        },
+        {
+          "monster": 7323,
+          "grade": 0
+        },
+        {
+          "monster": 7324,
+          "grade": 0
+        },
+        {
+          "monster": 7324,
+          "grade": 0
+        },
+        {
+          "monster": 7325,
+          "grade": 0
+        },
+        {
+          "monster": 7325,
+          "grade": 0
+        }
+      ],
+      "marks": -2475013,
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "arena": 224920588
+    },
+    {
+      "npc": 6950,
+      "map": 224789506,
+      "reply": 69821,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2482&Qo>18817&Qo<18820",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Eight Bourdards visible in guide screenshot10h55. Combat win alone validates18820."
+    },
+    {
+      "npc": 6955,
+      "map": 224789506,
+      "reply": 69812,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        },
+        {
+          "monster": 7299,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2482&Qo>18817&Qo<18820",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Native Bourdard NPC/reply supports retry after defeat without resetting objectives."
+    },
+    {
+      "map": 224790532,
+      "element": 529508,
+      "type": -1,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7300,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2482&Qo>18827&Qo<18825",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Native thorn image verified. Seven7301 plus one7300 from guide. Native item27748 drop only; the guide's50% click bonus and roughly300s respawn are NOT implemented by this candidate."
+    },
+    {
+      "map": 224790532,
+      "element": 529509,
+      "type": -1,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7300,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2482&Qo>18827&Qo<18825",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Native thorn image verified. Seven7301 plus one7300 from guide. Native item27748 drop only; the guide's50% click bonus and roughly300s respawn are NOT implemented by this candidate."
+    },
+    {
+      "map": 224790021,
+      "element": 529506,
+      "type": -1,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7300,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        },
+        {
+          "monster": 7301,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2482&Qo>18827&Qo<18825",
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Native thorn image verified. Seven7301 plus one7300 from guide. Native item27748 drop only; the guide's50% click bonus and roughly300s respawn are NOT implemented by this candidate."
+    },
+    {
+      "npc": 4443,
+      "map": 227278848,
+      "reply": 69687,
+      "criterion": "Qa=2478&Qo>18793&Qo<18794&Pm=227278848&(Qo>13942&(Qa!1991|Qo<14068))&Ue=-2478092&Ue!-2478094",
+      "monsters": [
+        {
+          "monster": 7312,
+          "grade": 0
+        },
+        {
+          "monster": 7313,
+          "grade": 0
+        },
+        {
+          "monster": 7314,
+          "grade": 0
+        },
+        {
+          "monster": 7315,
+          "grade": 0
+        }
+      ],
+      "solo": false,
+      "marks": -2478094,
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. Four native level200 grade1 templates, one each, as the reviewed 10f82 roster. No allied Rathrosk is added and no monster statistic is changed. Serialization correction: JSON grade0 is index0, selecting native grade1; grade1 would select index1."
+    },
+    {
+      "map": 224658185,
+      "element": 529448,
+      "afterClickObjective": 18787,
+      "arena": 224658185,
+      "monsters": [
+        {
+          "monster": 7302,
+          "grade": 0
+        },
+        {
+          "monster": 7303,
+          "grade": 0
+        },
+        {
+          "monster": 7304,
+          "grade": 0
+        },
+        {
+          "monster": 7305,
+          "grade": 0
+        }
+      ],
+      "marks": -2478031,
+      "criterion": "Qa=2478&Qo>18787&Qo<18788",
+      "solo": false,
+      "_source": "Native bibliophile variants7302-7305, native grade1 represented by zero-based grade0. Guide10f53 geometry matches native224658185 six pillars. Trigger and map routing reconstructed; not played."
+    },
+    {
+      "npc": 7008,
+      "map": 224921604,
+      "reply": 70025,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7320,
+          "grade": 0
+        },
+        {
+          "monster": 7321,
+          "grade": 0
+        },
+        {
+          "monster": 7321,
+          "grade": 0
+        },
+        {
+          "monster": 7322,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2479&Qo>18879&Qo<18880",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Four native templates reconstructed from encounter description. FrozenV11 actual-start probe confirms one player plus an equipped native companion; a second player is rejected. No engine patch required."
+    },
+    {
+      "npc": 7009,
+      "map": 224922626,
+      "reply": 70063,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7264,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2479&Qo>18892&Qo<18893",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough."
+    },
+    {
+      "npc": 6976,
+      "map": 224920580,
+      "reply": 69902,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7270,
+          "grade": 0
+        },
+        {
+          "monster": 7269,
+          "grade": 0
+        },
+        {
+          "monster": 7267,
+          "grade": 0
+        }
+      ],
+      "waves": [
+        {
+          "turns": 2,
+          "monsters": [
+            {
+              "monster": 7270,
+              "grade": 0
+            },
+            {
+              "monster": 7268,
+              "grade": 0
+            },
+            {
+              "monster": 7267,
+              "grade": 0
+            }
+          ]
+        },
+        {
+          "turns": 2,
+          "monsters": [
+            {
+              "monster": 7268,
+              "grade": 0
+            },
+            {
+              "monster": 7269,
+              "grade": 0
+            },
+            {
+              "monster": 7267,
+              "grade": 0
+            }
+          ]
+        }
+      ],
+      "allies": [
+        {
+          "monster": 7265,
+          "grade": 0
+        }
+      ],
+      "alliesMustLive": true,
+      "winMap": 224921606,
+      "winCell": 315,
+      "criterion": "Qa=2479&Qo>18897&Qo<18898",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Three waves of three native ritualists, two-round intervals. Ally control/death rules and map variant return are reconstructed and require runtime/native review."
+    },
+    {
+      "npc": 6844,
+      "map": 224921606,
+      "reply": 69907,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7266,
+          "grade": 0
+        }
+      ],
+      "allies": [
+        {
+          "monster": 7265,
+          "grade": 0
+        }
+      ],
+      "alliesMustLive": true,
+      "criterion": "Qa=2479&Qo>18898&Qo<18899",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough. Ally control/death rule remains inferred; native spell/stat profiles unchanged."
+    },
+    {
+      "map": 224788995,
+      "element": 529452,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7310,
+          "grade": 0
+        },
+        {
+          "monster": 7306,
+          "grade": 0
+        },
+        {
+          "monster": 7306,
+          "grade": 0
+        },
+        {
+          "monster": 7307,
+          "grade": 0
+        },
+        {
+          "monster": 7307,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2479&PO!27793&Qo>18901&Qo<18902",
+      "why": "Quest2479 resource encounter. Native catalogue defines each unchanged monster, grade1 and item drop criterion. Five-member placement roster corroborated by historical game screenshot guide-10m214.jpg and identity cards; historical values are not copied. No winItems, gives, resource injection, modified drops, summons preplaced or click completion."
+    },
+    {
+      "map": 224788993,
+      "element": 529451,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7311,
+          "grade": 0
+        },
+        {
+          "monster": 7308,
+          "grade": 0
+        },
+        {
+          "monster": 7308,
+          "grade": 0
+        },
+        {
+          "monster": 7309,
+          "grade": 0
+        },
+        {
+          "monster": 7309,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2479&PO!27794&Qo>18901&Qo<18903",
+      "why": "Quest2479 resource encounter. Native catalogue defines each unchanged monster, grade1 and item drop criterion. Five-member placement roster corroborated by historical game screenshot guide-10m220.jpg and identity cards; historical values are not copied. No winItems, gives, resource injection, modified drops, summons preplaced or click completion."
+    },
+    {
+      "map": 223086337,
+      "element": 529585,
+      "solo": false,
+      "monsters": [
+        {
+          "monster": 7317,
+          "grade": 0
+        },
+        {
+          "monster": 7318,
+          "grade": 0
+        },
+        {
+          "monster": 7318,
+          "grade": 0
+        },
+        {
+          "monster": 7319,
+          "grade": 0
+        },
+        {
+          "monster": 7319,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2479&PO!27795&Qo>18901&Qo<18904",
+      "why": "Quest2479 resource encounter. Native catalogue defines each unchanged monster, grade1 and item drop criterion. Five-member placement roster corroborated by historical game screenshot guide-10m227.jpg and identity cards; historical values are not copied. No winItems, gives, resource injection, modified drops, summons preplaced or click completion."
+    },
+    {
+      "npc": 2933,
+      "map": 184685313,
+      "reply": 70103,
+      "solo": true,
+      "incarnates": {
+        "monster": 7277,
+        "grade": 1
+      },
+      "monsters": [
+        {
+          "monster": 7278,
+          "grade": 0
+        },
+        {
+          "monster": 7279,
+          "grade": 0
+        },
+        {
+          "monster": 7280,
+          "grade": 0
+        }
+      ],
+      "criterion": "Qa=2480&Qo>18844&Qo<18845",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Group1+1+1 corroborated by guide screenshots10n85/87/88/89 and native grade1 HP6000/4900/5500. Native incarnation16000HP12AP6MP and three spells; no invulnerability or stat override. Group grades use zero-based indexes:0 means native grade1. Incarnation grade remains1-based."
+    },
+    {
+      "npc": 7005,
+      "map": 224923650,
+      "reply": 70149,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7296,
+          "grade": 0
+        }
+      ],
+      "loseMap": 224922624,
+      "loseCell": 313,
+      "criterion": "Qa=2480&Qo>18849&Qo<18850",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Scripted loss uses native7296 and its actual lethal spell24944. Variant return is inferred from ordered native objectives; no fabricated win, no defeatFree/invulnerability override. Group grades use zero-based indexes:0 means native grade1. Incarnation grade remains1-based."
+    },
+    {
+      "npc": 7005,
+      "map": 224922624,
+      "reply": 70167,
+      "solo": true,
+      "monsters": [
+        {
+          "monster": 7288,
+          "grade": 0
+        }
+      ],
+      "allies": [
+        {
+          "monster": 7289,
+          "grade": 0
+        },
+        {
+          "monster": 7290,
+          "grade": 0
+        },
+        {
+          "monster": 7291,
+          "grade": 0
+        },
+        {
+          "monster": 7292,
+          "grade": 0
+        },
+        {
+          "monster": 7293,
+          "grade": 0
+        },
+        {
+          "monster": 7294,
+          "grade": 0
+        },
+        {
+          "monster": 7295,
+          "grade": 0
+        }
+      ],
+      "grants": [
+        24673,
+        24675,
+        24676,
+        24678,
+        24679,
+        24680,
+        24681
+      ],
+      "criterion": "Qa=2480&Qo>18850&Qo<18851",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Seven native allied lances, native passives/state3697 protection, seven spells lent to the player. No ally stats, damage, cooldown, invulnerability or forced victory overrides. Group grades use zero-based indexes:0 means native grade1. Incarnation grade remains1-based."
+    }
   ]
 }

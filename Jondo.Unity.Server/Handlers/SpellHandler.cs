@@ -92,6 +92,8 @@ namespace Jondo.Unity.Server.Handlers
 
             await session.SendAsync(new SpellVariantActivationEvent(wanted, Effective: true));
 
+            await MapInteractiveMessages.RefreshAfterVariantAsync(session, leaving, wanted);
+
             await FightHandler.RefreshPlayerSpellBarAsync(stream);
 
             Console.WriteLine($"[Spells] Pair {pair.Id}: {leaving} -> {wanted} (grade {grade}), " +

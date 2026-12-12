@@ -844,6 +844,18 @@
         {"skill": 315, "document": 444}
       ],
       "why": "Galilea's telescope over the lake, [-1,1] (graphic 32525, cell 369; objective 9826 of «Bird's-eye» asks to use it). Skills of the client's SkillsDataRoot, element action 16: 310 «Look Towards Sidimote», 313 «Frigost», 315 «Ohwymi»; pictures of its DocumentsDataRoot: 439 «Sidimote», 440 «Frigost Island», 444 «Ohwymi». Which sights this one offers: Gamosaurus, «Solution de la quête : Vu du ciel» (Galilea: Saharach, Frigost, Sidimote). INFERRED: the order of the skills, and that the answer is the reading's iwn + kkt (no capture uses a telescope)."
+    },
+    {
+      "map": 225970691,
+      "element": 529536,
+      "document": 663,
+      "why": "Quest2478: native client interaction element 529536 opened document 663; the visible document was then closed. Item effect620 identifies the document. Dialogue edges, scene cells and route landings remain reconstructed; see docs/valonia-2478-native-validation.md."
+    },
+    {
+      "map": 225970691,
+      "element": 529534,
+      "document": 662,
+      "why": "Quest2478: native client interaction element 529534 opened document 662; the visible document was then closed. Item effect620 identifies the document. The observed gfx39403 is a closed-book pile on the floor. Dialogue edges, scene cells and route landings remain reconstructed; see docs/valonia-2478-native-validation.md."
     }
   ]
 }

@@ -16278,16 +16278,7 @@
    "afterObjectives": [18619],
    "why": "'Agarra la escoba' (970713): the rudimentary broom (27645) against the three logs in the middle of the sawmill (element 529099, cell 372, gfx 344); the guide says to equip it in place of the weapon. INFERRED: element by position (middle of the workshop). Dofus pour les noobs (Dis, scierie ?)."
   },
-  {
-   "objective": 18620,
-   "quest": 2463,
-   "kind": "click",
-   "times": 3,
-   "worn": [{"item": 27645, "count": 1}],
-   "afterObjectives": [18621],
-   "elements": [{"map": 225972993, "element": 529096}, {"map": 225972993, "element": 529097}, {"map": 225972993, "element": 529098}],
-   "why": "'Barre el suelo del aserradero' (970712): the three sawdust piles (529096 bottom-left, 529097 top-right, 529098 the one that attacks), clicked with the broom worn as weapon. Dofus pour les noobs (Dis, scierie ?)."
-  },
+  {"objective": 18620, "quest": 2463, "kind": "click", "worn": [{"item": 27645, "count": 1}], "afterObjectives": [18621], "elements": [{"map": 225972993, "element": 529096}, {"map": 225972993, "element": 529097}, {"map": 225972993, "element": 529098}], "why": "'Barre el suelo del aserradero' (970712): the three sawdust piles (529096 bottom-left, 529097 top-right, 529098 the one that attacks), clicked with the broom worn as weapon. Dofus pour les noobs (Dis, scierie ?). Native QA 2026-12-10: three distinct piles, with the guarded third use credited only after its real fight victory.", "allElements": true},
   {
    "objective": 18623,
    "quest": 2463,
@@ -17658,6 +17649,3160 @@
     {"quest": 1833, "objective": 12124, "kind": "enter", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim.", "map": 175115268, "afterObjectives": [12123]},
     {"quest": 1833, "objective": 12125, "kind": "beat", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim.", "map": 175115268, "monsters": [4754], "requires": [{"item": 18549, "count": 1}], "spends": true, "showsNpc": 3596, "afterObjectives": [12124]},
     {"quest": 1833, "objective": 12126, "kind": "reply", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim.", "npc": 3596, "map": 175115268, "replies": [32015], "afterObjectives": [12125]},
-    {"quest": 1833, "objective": 12127, "kind": "reply", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim.", "npc": 3678, "map": 174854152, "replies": [31984], "afterObjectives": [12126]}
+    {"quest": 1833, "objective": 12127, "kind": "reply", "why": "Quest1833: native quest1833/step2473/reward5616, NPC messages/replies, item effects, maps and dungeon103 from the project catalogue; route checked against https://www.dofuspourlesnoobs.com/le-secret-de-la-pyramide.html. Dialogue edges and supplemental NPC/landing cells are reconstructed, not official captures. Native replay required; no played claim.", "npc": 3678, "map": 174854152, "replies": [31984], "afterObjectives": [12126]},
+    {"quest": 2464, "objective": 18627, "kind": "beat", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "monsters": [7246, 7247], "times": 2, "afterObjectives": [18626]},
+    {"quest": 2464, "objective": 18628, "kind": "reply", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "npc": 6805, "map": 223480072, "replies": [68831], "afterObjectives": [18627]},
+    {"quest": 2464, "objective": 18629, "kind": "reply", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "npc": 6802, "map": 223346946, "replies": [68841], "afterObjectives": [18628]},
+    {"quest": 2464, "objective": 18631, "kind": "reply", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "npc": 6808, "map": 223347972, "replies": [68873, 68864], "afterObjectives": [18630]},
+    {"quest": 2464, "objective": 18633, "kind": "reply", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "npc": 6825, "map": 225970947, "replies": [68884], "afterObjectives": [18632]},
+    {"quest": 2464, "objective": 18634, "kind": "reply", "why": "Quest 2464: native quest/step/objectives/reward, NPC message and reply IDs, and monster templates from the 3.6.10.10 client catalogue. Dialogue edges and NPC cells are reconstructed. The two bird locations are a guide-coordinate/native MapPositions cross-match, not captured placements. Internal win marks are reconstructed persistence, not native element IDs. Requires native play; no coverage claim.", "npc": 6802, "map": 225970947, "replies": [68953, 68888], "afterObjectives": [18633]},
+    {"quest": 2465, "objective": 18635, "kind": "click", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "allElements": true, "elements": [{"map": 223347974, "element": 529101, "cell": 453}, {"map": 223349000, "element": 529102, "cell": 339}]},
+    {"quest": 2465, "objective": 18636, "kind": "click", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "afterObjectives": [18635], "stayOnMap": true, "elements": [{"map": 223347977, "element": 529103, "cell": 327}]},
+    {"quest": 2465, "objective": 18637, "kind": "click", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "afterObjectives": [18636], "skill": 114, "elements": [{"map": 223348490, "element": 529067, "cell": 217}]},
+    {"quest": 2465, "objective": 18638, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6807, "map": 224919554, "replies": [68919, 68918], "afterObjectives": [18637]},
+    {"quest": 2465, "objective": 18639, "kind": "beat", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "map": 224919554, "monsters": [7251, 7252, 7253, 7254], "allMonsters": true, "afterObjectives": [18638]},
+    {"quest": 2465, "objective": 18640, "kind": "click", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "afterObjectives": [18639], "gives": [{"item": 27508, "count": 1}], "stayOnMap": true, "elements": [{"map": 224919554, "element": 529095, "cell": 454}]},
+    {"quest": 2465, "objective": 18641, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6803, "map": 223346946, "replies": [68922], "afterObjectives": [18640]},
+    {"quest": 2465, "objective": 18676, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6802, "map": 223346946, "replies": [68925], "afterObjectives": [18641], "requires": [{"item": 27508, "count": 1}]},
+    {"quest": 2465, "objective": 18642, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6814, "map": 223346946, "replies": [68929], "afterObjectives": [18676]},
+    {"quest": 2465, "objective": 18643, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6802, "map": 223346946, "replies": [68931], "afterObjectives": [18642]},
+    {"quest": 2465, "objective": 18644, "kind": "reply", "why": "Quest2465: native quest, objective, reward, item and NPC text IDs from the local client catalogue. Dialogue edges, action-to-element links and supplemental NPC cells are reconstructed. WorldGraph-2.73 already links trapdoor529067 to224919554. Quest-related map coordinates and the four-animal encounter were cross-checked against the Dofus pour les noobs guide. No played claim.", "npc": 6814, "map": 223346946, "replies": [68932], "afterObjectives": [18643]},
+    {"quest": 2466, "objective": 18646, "kind": "reply", "npc": 6804, "map": 223346948, "replies": [68936], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18647, "kind": "order", "map": 223479562, "afterObjectives": [18646], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18648, "kind": "reply", "npc": 6804, "map": 223479562, "replies": [68937], "afterObjectives": [18647], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18649, "kind": "reply", "npc": 6816, "map": 223479562, "replies": [68938], "afterObjectives": [18648], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18650, "kind": "reply", "npc": 6815, "map": 223479562, "replies": [68940], "afterObjectives": [18649], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18651, "kind": "click", "map": 223479562, "elements": [{"map": 223479562, "element": 529104}], "stayOnMap": true, "afterObjectives": [18650], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18652, "kind": "reply", "npc": 6816, "map": 223479562, "replies": [68943], "afterObjectives": [18651], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18653, "kind": "reply", "npc": 6805, "map": 223480072, "replies": [68944], "afterObjectives": [18652], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18654, "kind": "click", "map": 223479562, "elements": [{"map": 223479562, "element": 529104}], "stayOnMap": true, "requires": [{"item": 27506, "count": 1}], "spends": true, "afterObjectives": [18653], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18655, "kind": "reply", "npc": 6804, "map": 223479562, "replies": [69395], "afterObjectives": [18654], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18656, "kind": "reply", "npc": 6802, "map": 223346946, "replies": [68947], "afterObjectives": [18655], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18657, "kind": "order", "map": 224137216, "afterObjectives": [18656], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18658, "kind": "reply", "npc": 6807, "map": 224137218, "replies": [68963], "afterObjectives": [18657], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18659, "kind": "reply", "npc": 6813, "map": 224137218, "replies": [68968], "requires": [{"item": 27505, "count": 1}], "spends": true, "afterObjectives": [18658], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18660, "kind": "reply", "npc": 6807, "map": 224137218, "replies": [68971], "afterObjectives": [18659], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18661, "kind": "reply", "npc": 6899, "map": 224137218, "replies": [69387], "afterObjectives": [18660], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {"quest": 2466, "objective": 18662, "kind": "reply", "npc": 6807, "map": 224137218, "replies": [68976], "afterObjectives": [18661], "why": "Quest2466: native quest2466/step3124/reward6994, NPC text/reply IDs, item27505/27506/follower27698, dungeon142/boss7197 and map elements. Dialogue edges and supplemental actor cells reconstructed from native texts and https://www.dofuspourlesnoobs.com/association-de-fureteurs.html; native replay required. No changed catalogue, statistics, drops or rewards."},
+    {
+      "quest": 2468,
+      "objective": 18663,
+      "kind": "order",
+      "map": 223346956,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18664,
+      "kind": "click",
+      "map": 223346956,
+      "afterObjectives": [
+        18663
+      ],
+      "elements": [
+        {
+          "map": 223346956,
+          "element": 529105
+        }
+      ],
+      "stayOnMap": true,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18665,
+      "kind": "walk",
+      "map": 223346956,
+      "afterObjectives": [
+        18664
+      ],
+      "cells": [
+        362
+      ],
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18666,
+      "kind": "reply",
+      "map": 223346956,
+      "afterObjectives": [
+        18665
+      ],
+      "npc": 6816,
+      "replies": [
+        68977
+      ],
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18667,
+      "kind": "enter",
+      "map": 224921600,
+      "afterObjectives": [
+        18666
+      ],
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required. Native objective names the outside rock223346956; successful entry is inside224921600. Explicit overridesMap retains this real doorway distinction.",
+      "overridesMap": true
+    },
+    {
+      "quest": 2468,
+      "objective": 18668,
+      "kind": "reply",
+      "map": 224921600,
+      "afterObjectives": [
+        18667
+      ],
+      "npc": 6814,
+      "replies": [
+        68979
+      ],
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18670,
+      "kind": "reply",
+      "map": 224921600,
+      "afterObjectives": [
+        18668
+      ],
+      "npc": 6814,
+      "replies": [
+        69481,
+        69478
+      ],
+      "afterElement": -2468001,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18671,
+      "kind": "reply",
+      "map": 224921600,
+      "afterObjectives": [
+        18670
+      ],
+      "npc": 6899,
+      "replies": [
+        69483,
+        69484
+      ],
+      "afterElement": -2468001,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18672,
+      "kind": "reply",
+      "map": 224921600,
+      "afterObjectives": [
+        18671
+      ],
+      "npc": 6814,
+      "replies": [
+        69485,
+        69486
+      ],
+      "afterElement": -2468001,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2468,
+      "objective": 18673,
+      "kind": "reply",
+      "map": 223346946,
+      "afterObjectives": [
+        18672
+      ],
+      "npc": 6802,
+      "replies": [
+        69501
+      ],
+      "afterElement": -2468015,
+      "requires": [
+        {
+          "item": 27691,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "why": "Quest2468 native catalogue, NPC messages/replies, models/items and WorldGraph passage. Dialogue edges, victory/epilogue marks, supplemental cells and explicit follower recovery are reconstructed; native replay required."
+    },
+    {
+      "quest": 2471,
+      "objective": 18694,
+      "kind": "reply",
+      "map": 225968897,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "npc": 6842,
+      "replies": [
+        69512
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18695,
+      "kind": "order",
+      "map": 225968899,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18694
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18696,
+      "kind": "reply",
+      "map": 225968899,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18695
+      ],
+      "npc": 6845,
+      "replies": [
+        69120
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18697,
+      "kind": "reply",
+      "map": 225968899,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18696
+      ],
+      "npc": 6846,
+      "replies": [
+        69116
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18698,
+      "kind": "beat",
+      "map": 225968899,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18697
+      ],
+      "monster": 7282,
+      "orDefeat": true
+    },
+    {
+      "quest": 2471,
+      "objective": 18699,
+      "kind": "reply",
+      "map": 225968899,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18698
+      ],
+      "npc": 6845,
+      "replies": [
+        69125
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18700,
+      "kind": "reply",
+      "map": 225968897,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18699
+      ],
+      "npc": 6842,
+      "replies": [
+        69108
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18701,
+      "kind": "reply",
+      "map": 226492929,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18700
+      ],
+      "npc": 6843,
+      "replies": [
+        69134
+      ],
+      "requires": [
+        {
+          "item": 27622,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2471,
+      "objective": 18702,
+      "kind": "reply",
+      "map": 226492929,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18701
+      ],
+      "npc": 6843,
+      "replies": [
+        69138
+      ],
+      "criterion": "PO=27629&DM>1,27629"
+    },
+    {
+      "quest": 2471,
+      "objective": 18703,
+      "kind": "enter",
+      "map": 225968645,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18702
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18704,
+      "kind": "beat",
+      "map": 225968645,
+      "monster": 7229,
+      "alone": true,
+      "lost": true,
+      "afterObjectives": [
+        18703
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18705,
+      "kind": "reply",
+      "map": 225968645,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18704
+      ],
+      "npc": 6843,
+      "replies": [
+        69146
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18706,
+      "kind": "reply",
+      "map": 223348994,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18705
+      ],
+      "npc": 6803,
+      "replies": [
+        69113
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18707,
+      "kind": "reply",
+      "map": 226493185,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim. Preserve native BringItems objective18707: exactly one Ardonite12728 is required and consumed on reply69150.",
+      "afterObjectives": [
+        18706
+      ],
+      "npc": 6843,
+      "replies": [
+        69150
+      ],
+      "requires": [
+        {
+          "item": 12728,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2471,
+      "objective": 18708,
+      "kind": "order",
+      "map": 226496003,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18707
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18710,
+      "kind": "reply",
+      "map": 226496003,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18708
+      ],
+      "npc": 6843,
+      "replies": [
+        69350
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18756,
+      "kind": "click",
+      "map": 226496003,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18710
+      ],
+      "elements": [
+        {
+          "map": 226496003,
+          "element": 529185
+        },
+        {
+          "map": 226496003,
+          "element": 529186
+        },
+        {
+          "map": 226496003,
+          "element": 529187
+        }
+      ],
+      "allElements": true,
+      "stayOnMap": true
+    },
+    {
+      "quest": 2471,
+      "objective": 18757,
+      "kind": "reply",
+      "map": 226496003,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18756
+      ],
+      "npc": 6843,
+      "replies": [
+        69352
+      ]
+    },
+    {
+      "quest": 2471,
+      "objective": 18711,
+      "kind": "reply",
+      "map": 223346688,
+      "why": "Quest2471 native quest/objective/reward and NPC message/reply IDs. Edges, native-item timer assignment and NPC cells are reconstructed from native semantics; no played claim.",
+      "afterObjectives": [
+        18757
+      ],
+      "npc": 6883,
+      "replies": [
+        69359
+      ],
+      "requires": [
+        {
+          "item": 27618,
+          "count": 1
+        }
+      ],
+      "thenStarts": 2472
+    },
+    {
+      "quest": 2472,
+      "objective": 18712,
+      "kind": "reply",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "map": 223085059,
+      "npc": 6849,
+      "replies": [
+        69174
+      ]
+    },
+    {
+      "quest": 2472,
+      "objective": 18713,
+      "kind": "beat",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "map": 223085059,
+      "afterObjectives": [
+        18712
+      ],
+      "monsters": [
+        7230,
+        7232,
+        7233
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2472,
+      "objective": 18715,
+      "kind": "objectives",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "afterObjectives": [
+        18713
+      ],
+      "criterion": "Ue=-2472002&Ue=-2472003&PO=27727"
+    },
+    {
+      "quest": 2472,
+      "objective": 18716,
+      "kind": "enter",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "map": 223085059,
+      "afterObjectives": [
+        18715
+      ]
+    },
+    {
+      "quest": 2472,
+      "objective": 18717,
+      "kind": "objectives",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "afterObjectives": [
+        18716
+      ],
+      "criterion": "PB=1027&(POE27639,1|POE27640,1|POE27641,1|POE27642,1)"
+    },
+    {
+      "quest": 2472,
+      "objective": 18718,
+      "kind": "objectives",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "afterObjectives": [
+        18717
+      ],
+      "criterion": "Pm=223217169&(POE27639,1|POE27640,1|POE27641,1|POE27642,1)"
+    },
+    {
+      "quest": 2472,
+      "objective": 18719,
+      "kind": "objectives",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "afterObjectives": [
+        18718
+      ],
+      "criterion": "Pm=225313792&(POE27639,1|POE27640,1|POE27641,1|POE27642,1)"
+    },
+    {
+      "quest": 2472,
+      "objective": 18721,
+      "kind": "objectives",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "afterObjectives": [
+        18719
+      ],
+      "criterion": "Pm=225181696&(POE27639,1|POE27640,1|POE27641,1|POE27642,1)"
+    },
+    {
+      "quest": 2472,
+      "objective": 18722,
+      "kind": "order",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "map": 225185792,
+      "afterObjectives": [
+        18721
+      ]
+    },
+    {
+      "quest": 2472,
+      "objective": 18723,
+      "kind": "reply",
+      "why": "Quest2472 native quest/objective/reward and NPC text IDs. Dialogue edges, encounter triggers, objective bindings and supplemental cells are reconstructed; no official transition capture or native play claimed.",
+      "map": 225185794,
+      "afterObjectives": [
+        18722
+      ],
+      "npc": 6847,
+      "replies": [
+        69186
+      ],
+      "requires": [
+        {
+          "item": 27727,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2473,
+      "objective": 18724,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216143
+    },
+    {
+      "quest": 2473,
+      "objective": 18725,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216143,
+      "afterObjectives": [
+        18724
+      ],
+      "npc": 6878,
+      "replies": [
+        69270
+      ],
+      "requires": [
+        {
+          "item": 27643,
+          "count": 10
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2473,
+      "objective": 18726,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279876,
+      "afterObjectives": [
+        18725
+      ],
+      "npc": 6850,
+      "replies": [
+        69312
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18727,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227278850,
+      "afterObjectives": [
+        18726
+      ],
+      "worn": [
+        {
+          "item": 27624,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18728,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227278850,
+      "afterObjectives": [
+        18727
+      ],
+      "npc": 6851,
+      "replies": [
+        69321
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18729,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227278850,
+      "afterObjectives": [
+        18728
+      ],
+      "npc": 6850,
+      "replies": [
+        69324
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18730,
+      "kind": "objectives",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "afterObjectives": [
+        18729
+      ],
+      "criterion": "Ue=-2473001&Ue=-2473002"
+    },
+    {
+      "quest": 2473,
+      "objective": 18731,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227278850,
+      "afterObjectives": [
+        18730
+      ],
+      "npc": 6851,
+      "replies": [
+        69330
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18732,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223217173,
+      "afterObjectives": [
+        18731
+      ],
+      "worn": [
+        {
+          "item": 27624,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18734,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223217173,
+      "afterObjectives": [
+        18732
+      ],
+      "npc": 6852,
+      "replies": [
+        69336
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18735,
+      "kind": "beat",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223217173,
+      "afterObjectives": [
+        18734
+      ],
+      "npc": 6852,
+      "monsters": [
+        7271,
+        7272,
+        7273,
+        7274
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2473,
+      "objective": 18736,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223217173,
+      "afterObjectives": [
+        18735
+      ],
+      "npc": 6852,
+      "replies": [
+        69340
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18752,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223217173,
+      "afterObjectives": [
+        18736
+      ],
+      "npc": 6850,
+      "replies": [
+        69342
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18737,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216149,
+      "afterObjectives": [
+        18752
+      ],
+      "worn": [
+        {
+          "item": 27624,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18753,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216149,
+      "afterObjectives": [
+        18737
+      ],
+      "npc": 6850,
+      "replies": [
+        69345
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18754,
+      "kind": "click",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216149,
+      "afterObjectives": [
+        18753
+      ],
+      "elements": [
+        {
+          "map": 223216149,
+          "element": 529153
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2473,
+      "objective": 18738,
+      "kind": "beat",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216149,
+      "afterObjectives": [
+        18754
+      ],
+      "monsters": [
+        7244,
+        7245
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2473,
+      "objective": 18739,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "afterObjectives": [
+        18738
+      ],
+      "npc": 6850,
+      "replies": [
+        69348
+      ]
+    },
+    {
+      "quest": 2473,
+      "objective": 18831,
+      "kind": "beat",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "afterObjectives": [
+        18739
+      ],
+      "npc": 6850,
+      "monsters": [
+        7238,
+        7239,
+        7240,
+        7241
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18761,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "npc": 6849,
+      "replies": [
+        69416
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18741,
+      "kind": "click",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "afterObjectives": [
+        18761
+      ],
+      "elements": [
+        {
+          "map": 227279874,
+          "element": 529190
+        }
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18760,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "afterObjectives": [
+        18741
+      ],
+      "npc": 6849,
+      "replies": [
+        69432
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18758,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 227279874,
+      "afterObjectives": [
+        18760
+      ],
+      "npc": 6849,
+      "replies": [
+        69437
+      ],
+      "requires": [
+        {
+          "item": 27619,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18758,
+      "kind": "click",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216143,
+      "afterObjectives": [
+        18760
+      ],
+      "elements": [
+        {
+          "map": 223216143,
+          "element": 529184
+        }
+      ],
+      "onlyGives": true,
+      "gives": [
+        {
+          "item": 27619,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18759,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223216149,
+      "afterObjectives": [
+        18758
+      ],
+      "worn": [
+        {
+          "item": 27626,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18742,
+      "kind": "enter",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225185794,
+      "afterObjectives": [
+        18759
+      ],
+      "worn": [
+        {
+          "item": 27626,
+          "count": 1
+        }
+      ],
+      "requires": [
+        {
+          "item": 27626,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18743,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225185794,
+      "afterObjectives": [
+        18742
+      ],
+      "npc": 6850,
+      "replies": [
+        69444
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18744,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225185794,
+      "afterObjectives": [
+        18743
+      ],
+      "npc": 6849,
+      "replies": [
+        69440
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18746,
+      "kind": "beat",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225185794,
+      "afterObjectives": [
+        18744
+      ],
+      "npc": 6850,
+      "monsters": [
+        7237,
+        7238,
+        7239,
+        7240,
+        7241
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18747,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225185794,
+      "afterObjectives": [
+        18746
+      ],
+      "npc": 6847,
+      "replies": [
+        69405
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18749,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 223348994,
+      "afterObjectives": [
+        18747
+      ],
+      "npc": 6803,
+      "replies": [
+        69390
+      ],
+      "requires": [
+        {
+          "item": 27620,
+          "count": 20
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2474,
+      "objective": 18749,
+      "kind": "click",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "afterObjectives": [
+        18747
+      ],
+      "elements": [
+        {
+          "map": 223217171,
+          "element": 529369
+        },
+        {
+          "map": 223086101,
+          "element": 529370
+        },
+        {
+          "map": 223085071,
+          "element": 529371
+        },
+        {
+          "map": 223216136,
+          "element": 529372
+        },
+        {
+          "map": 223085064,
+          "element": 529373
+        },
+        {
+          "map": 223087112,
+          "element": 529374
+        }
+      ],
+      "onlyGives": true,
+      "allElements": true,
+      "givesEach": true,
+      "eachCount": 2,
+      "gives": [
+        {
+          "item": 27620,
+          "count": 20
+        }
+      ],
+      "stayOnMap": true,
+      "requiresEnginePatch": "bounded-persistent-onlyGives-harvest"
+    },
+    {
+      "quest": 2474,
+      "objective": 18750,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 225968897,
+      "afterObjectives": [
+        18749
+      ],
+      "npc": 6842,
+      "replies": [
+        69391
+      ]
+    },
+    {
+      "quest": 2474,
+      "objective": 18762,
+      "kind": "reply",
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions.",
+      "map": 226492929,
+      "afterObjectives": [
+        18750
+      ],
+      "npc": 6843,
+      "replies": [
+        69396
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18855,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 223348736,
+      "npc": 6884,
+      "replies": [
+        69639,
+        69562,
+        69565
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18856,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224657410,
+      "afterObjectives": [
+        18855
+      ],
+      "npc": 6933,
+      "replies": [
+        70123
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18857,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224923648,
+      "afterObjectives": [
+        18856
+      ],
+      "npc": 6932,
+      "replies": [
+        70139
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18858,
+      "kind": "beat",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658177,
+      "afterObjectives": [
+        18857
+      ],
+      "monsters": [
+        7333,
+        7334,
+        7335,
+        7336
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18859,
+      "kind": "order",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 223875072,
+      "afterObjectives": [
+        18858
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18860,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 223875074,
+      "afterObjectives": [
+        18859
+      ],
+      "npc": 6946,
+      "replies": [
+        70151
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18861,
+      "kind": "click",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18860
+      ],
+      "elements": [
+        {
+          "map": 224658185,
+          "element": 529447
+        },
+        {
+          "map": 224658185,
+          "element": 529449
+        },
+        {
+          "map": 224658185,
+          "element": 529450
+        }
+      ],
+      "allElements": true,
+      "requires": [
+        {
+          "item": 27785,
+          "count": 1
+        },
+        {
+          "item": 27786,
+          "count": 1
+        },
+        {
+          "item": 27787,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "stayOnMap": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18862,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18861
+      ],
+      "npc": 6935,
+      "replies": [
+        70214
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18863,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224919560,
+      "afterObjectives": [
+        18862
+      ],
+      "npc": 6985,
+      "replies": [
+        70162
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18864,
+      "kind": "beat",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224920584,
+      "afterObjectives": [
+        18863
+      ],
+      "monsters": [
+        7337
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18865,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18864
+      ],
+      "npc": 6989,
+      "replies": [
+        70205
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18866,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18865
+      ],
+      "npc": 6936,
+      "replies": [
+        70213
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18867,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224921608,
+      "afterObjectives": [
+        18866
+      ],
+      "npc": 7003,
+      "replies": [
+        70215
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18868,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224921608,
+      "afterObjectives": [
+        18867
+      ],
+      "npc": 6990,
+      "replies": [
+        70228
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18869,
+      "kind": "beat",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224921608,
+      "afterObjectives": [
+        18868
+      ],
+      "monsters": [
+        7329,
+        7330,
+        7331,
+        7332
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18870,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18869
+      ],
+      "npc": 7001,
+      "replies": [
+        71406
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18871,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18870
+      ],
+      "npc": 6937,
+      "replies": [
+        70212
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18872,
+      "kind": "beat",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224922632,
+      "afterObjectives": [
+        18871
+      ],
+      "monsters": [
+        7323,
+        7324,
+        7325
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18873,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224922632,
+      "afterObjectives": [
+        18872
+      ],
+      "npc": 7003,
+      "replies": [
+        70247
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18874,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18873
+      ],
+      "npc": 6932,
+      "replies": [
+        70254
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18875,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658185,
+      "afterObjectives": [
+        18874
+      ],
+      "npc": 6989,
+      "replies": [
+        70208
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18876,
+      "kind": "reply",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 225968897,
+      "afterObjectives": [
+        18875
+      ],
+      "npc": 6842,
+      "replies": [
+        70257
+      ]
+    },
+    {
+      "quest": 2475,
+      "objective": 18861,
+      "kind": "click",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224658183,
+      "afterObjectives": [
+        18860
+      ],
+      "elements": [
+        {
+          "map": 224658183,
+          "element": 529588
+        }
+      ],
+      "onlyGives": true,
+      "gives": [
+        {
+          "item": 27785,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18861,
+      "kind": "click",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224789255,
+      "afterObjectives": [
+        18860
+      ],
+      "elements": [
+        {
+          "map": 224789255,
+          "element": 529592
+        }
+      ],
+      "onlyGives": true,
+      "gives": [
+        {
+          "item": 27786,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2475,
+      "objective": 18861,
+      "kind": "click",
+      "why": "Quest2475 native 3.6.10.11 quest/objective/reward, NPC text/reply, item, monster and asset IDs. Dialogue edges, state marks, landings and supplemental actor placement reconstructed. QA candidate only; native replay required; zero coverage credit.",
+      "map": 224659205,
+      "afterObjectives": [
+        18860
+      ],
+      "elements": [
+        {
+          "map": 224659205,
+          "element": 529590
+        }
+      ],
+      "onlyGives": true,
+      "gives": [
+        {
+          "item": 27787,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2477,
+      "objective": 18763,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 225185794,
+      "npc": 6847,
+      "replies": [
+        69593
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18764,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 225185794,
+      "afterObjectives": [
+        18763
+      ],
+      "npc": 6919,
+      "replies": [
+        69601
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18765,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227278852,
+      "afterObjectives": [
+        18764
+      ],
+      "npc": 6920,
+      "replies": [
+        69607
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18779,
+      "kind": "read",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "afterObjectives": [
+        18765
+      ],
+      "item": 27716
+    },
+    {
+      "quest": 2477,
+      "objective": 18767,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27403,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18768,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27397,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18769,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27401,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18770,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27400,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18771,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27399,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18772,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27398,
+          "count": 1
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18773,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 16387,
+          "count": 7
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18774,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18779
+      ],
+      "npc": 6918,
+      "replies": [
+        69611
+      ],
+      "requires": [
+        {
+          "item": 27621,
+          "count": 7
+        }
+      ],
+      "spends": false
+    },
+    {
+      "quest": 2477,
+      "objective": 18775,
+      "kind": "order",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18767,
+        18768,
+        18769,
+        18770,
+        18771,
+        18772,
+        18773,
+        18774
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18776,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227279878,
+      "afterObjectives": [
+        18775
+      ],
+      "npc": 6918,
+      "replies": [
+        69614
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18777,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227281156,
+      "afterObjectives": [
+        18776
+      ],
+      "npc": 6921,
+      "replies": [
+        69618
+      ]
+    },
+    {
+      "quest": 2477,
+      "objective": 18778,
+      "kind": "reply",
+      "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit.",
+      "map": 227281156,
+      "afterObjectives": [
+        18777
+      ],
+      "npc": 6917,
+      "replies": [
+        69943
+      ]
+    },
+    {
+      "quest": 2482,
+      "objective": 18816,
+      "kind": "reply",
+      "anyOrder": true,
+      "npc": 6951,
+      "map": 224658181,
+      "replies": [
+        69814
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18819,
+      "kind": "reply",
+      "anyOrder": true,
+      "npc": 6951,
+      "map": 224658181,
+      "replies": [
+        69818
+      ],
+      "afterObjectives": [
+        18816
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit.",
+      "requires": [
+        {
+          "item": 27745,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 2482,
+      "objective": 18818,
+      "kind": "enter",
+      "anyOrder": true,
+      "map": 224790533,
+      "requires": [
+        {
+          "item": 27751,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "afterObjectives": [
+        18819
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18817,
+      "kind": "reply",
+      "anyOrder": true,
+      "npc": 6950,
+      "map": 224789506,
+      "replies": [
+        69822
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18820,
+      "kind": "beat",
+      "anyOrder": true,
+      "map": 224789506,
+      "npc": 6950,
+      "monster": 7299,
+      "afterObjectives": [
+        18817
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18823,
+      "kind": "click",
+      "anyOrder": true,
+      "map": 224788995,
+      "elements": [
+        {
+          "map": 224788995,
+          "element": 529510
+        }
+      ],
+      "stayOnMap": true,
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18827,
+      "kind": "reply",
+      "anyOrder": true,
+      "map": 224790533,
+      "npc": 6954,
+      "replies": [
+        69804
+      ],
+      "afterObjectives": [
+        18823
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18825,
+      "kind": "order",
+      "anyOrder": true,
+      "map": 224790533,
+      "afterObjectives": [
+        18827
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18826,
+      "kind": "click",
+      "anyOrder": true,
+      "map": 224788995,
+      "elements": [
+        {
+          "map": 224788995,
+          "element": 529510
+        }
+      ],
+      "stayOnMap": true,
+      "requires": [
+        {
+          "item": 27746,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "showsNpc": 6953,
+      "afterObjectives": [
+        18825
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18828,
+      "kind": "reply",
+      "anyOrder": true,
+      "map": 224788995,
+      "npc": 6953,
+      "replies": [
+        69824
+      ],
+      "afterObjectives": [
+        18826
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18829,
+      "kind": "enter",
+      "anyOrder": true,
+      "map": 224790533,
+      "requires": [
+        {
+          "item": 27750,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "afterObjectives": [
+        18828
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2482,
+      "objective": 18830,
+      "kind": "reply",
+      "anyOrder": false,
+      "map": 224790533,
+      "npc": 6954,
+      "replies": [
+        69808,
+        69809
+      ],
+      "afterObjectives": [
+        18816,
+        18819,
+        18818,
+        18817,
+        18820,
+        18823,
+        18827,
+        18825,
+        18826,
+        18828,
+        18829
+      ],
+      "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit."
+    },
+    {
+      "quest": 2478,
+      "objective": 18784,
+      "kind": "read",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "elements": [
+        {
+          "map": 225970691,
+          "element": 529536
+        },
+        {
+          "map": 225970691,
+          "element": 529534
+        }
+      ],
+      "map": 225970691,
+      "afterObjectives": [
+        18783
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18785,
+      "kind": "reply",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "npc": 6909,
+      "replies": [
+        69667
+      ],
+      "map": 225969667,
+      "afterObjectives": [
+        18784
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18786,
+      "kind": "reply",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "npc": 6843,
+      "replies": [
+        69672
+      ],
+      "requires": [
+        {
+          "item": 27766,
+          "count": 1
+        }
+      ],
+      "map": 226494977,
+      "afterObjectives": [
+        18785
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18798,
+      "kind": "reply",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "npc": 6843,
+      "replies": [
+        69712
+      ],
+      "map": 226494977,
+      "afterObjectives": [
+        18797
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18787,
+      "kind": "click",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "elements": [
+        {
+          "map": 224658185,
+          "element": 529448
+        }
+      ],
+      "requires": [
+        {
+          "item": 27766,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true,
+      "map": 224658185,
+      "afterObjectives": [
+        18786
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18789,
+      "kind": "click",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "elements": [
+        {
+          "map": 224658185,
+          "element": 529448
+        }
+      ],
+      "requires": [
+        {
+          "item": 27766,
+          "count": 1
+        }
+      ],
+      "spends": true,
+      "onlyGives": true,
+      "useMarks": -2478010,
+      "showsNpc": 6938,
+      "stayOnMap": true,
+      "map": 224658185,
+      "afterObjectives": [
+        18788
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18790,
+      "kind": "reply",
+      "why": "Quest2478 native quest3135/objectives/reward7005 and native NPC, item, monster, document and asset IDs. Message edges, phase marks, actor cells and route landings are reconstructed server behavior. QA candidate only: no native gameplay validation or coverage credit.",
+      "npc": 6941,
+      "replies": [
+        69647
+      ],
+      "overridesMap": true,
+      "map": 224923656,
+      "afterObjectives": [
+        18789
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18791,
+      "kind": "reply",
+      "map": 192414726,
+      "afterObjectives": [
+        18790
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. This binding has no general criterion guard. Its explicit afterObjectives, map and event are enforced; the corresponding authored reply/fight carries the state guards that the server actually evaluates.",
+      "npc": 4443,
+      "replies": [
+        69683
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18792,
+      "kind": "objectives",
+      "map": 227278848,
+      "afterObjectives": [
+        18791
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. Corrected engine contract: kind=objectives evaluates this exact criterion through QuestBinding.Met in AfterObjectivesAsync, which is called on real map entry. The map is required explicitly by Pm, not merely by the ignored MapId on this kind. This is a guarded location objective, not an automatic quest completion or reward.",
+      "criterion": "Pm=227278848&(Qo>13942&(Qa!1991|Qo<14068))&Ue=-2478092"
+    },
+    {
+      "quest": 2478,
+      "objective": 18793,
+      "kind": "reply",
+      "map": 227278848,
+      "afterObjectives": [
+        18792
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. This binding has no general criterion guard. Its explicit afterObjectives, map and event are enforced; the corresponding authored reply/fight carries the state guards that the server actually evaluates.",
+      "npc": 4443,
+      "replies": [
+        69688
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18794,
+      "kind": "beat",
+      "map": 227278848,
+      "afterObjectives": [
+        18793
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. This binding has no general criterion guard. Its explicit afterObjectives, map and event are enforced; the corresponding authored reply/fight carries the state guards that the server actually evaluates.",
+      "monsters": [
+        7312,
+        7313,
+        7314,
+        7315
+      ],
+      "allMonsters": true
+    },
+    {
+      "quest": 2478,
+      "objective": 18795,
+      "kind": "reply",
+      "map": 227278848,
+      "afterObjectives": [
+        18794
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. This binding has no general criterion guard. Its explicit afterObjectives, map and event are enforced; the corresponding authored reply/fight carries the state guards that the server actually evaluates.",
+      "npc": 4443,
+      "replies": [
+        69690
+      ]
+    },
+    {
+      "quest": 2478,
+      "objective": 18796,
+      "kind": "objectives",
+      "map": 207094272,
+      "afterObjectives": [
+        18795
+      ],
+      "why": "Quest2478: native quest/objective/message/reply/monster IDs. Dialogue edges, action assignment, teleport semantics, NPC cell and internal marks are reconstructed. No native-play or coverage claim. Historical Rathrosk1960/1991 and Karon2198 branches are retained. Corrected engine contract: kind=objectives evaluates this exact criterion through QuestBinding.Met in AfterObjectivesAsync, which is called on real map entry. The map is required explicitly by Pm, not merely by the ignored MapId on this kind. This is a guarded location objective, not an automatic quest completion or reward.",
+      "criterion": "Pm=207094272&Qf=2198&HA=88"
+    },
+    {
+      "quest": 2478,
+      "objective": 18788,
+      "kind": "beat",
+      "monsters": [
+        7302,
+        7303,
+        7304,
+        7305
+      ],
+      "allMonsters": true,
+      "map": 224658185,
+      "afterObjectives": [
+        18787
+      ],
+      "winMarks": -2478031,
+      "_source": "Native objective18788/map224658185; scripted four-bibliophile victory. Runtime routing reconstructed."
+    },
+    {
+      "quest": 2479,
+      "objective": 18877,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6842,
+      "map": 225968897
+    },
+    {
+      "quest": 2479,
+      "objective": 18878,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough."
+    },
+    {
+      "quest": 2479,
+      "objective": 18879,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6802,
+      "map": 224921604
+    },
+    {
+      "quest": 2479,
+      "objective": 18880,
+      "kind": "beat",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "map": 224921604,
+      "npc": 7008,
+      "monsters": [
+        7320,
+        7321,
+        7322
+      ],
+      "allMonsters": true,
+      "afterObjectives": [
+        18879
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18881,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6842,
+      "map": 224921604
+    },
+    {
+      "quest": 2479,
+      "objective": 18882,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6842,
+      "map": 225968897
+    },
+    {
+      "quest": 2479,
+      "objective": 18883,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6839,
+      "map": 224920576
+    },
+    {
+      "quest": 2479,
+      "objective": 18884,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 4325,
+      "map": 192414726
+    },
+    {
+      "quest": 2479,
+      "objective": 18885,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough."
+    },
+    {
+      "quest": 2479,
+      "objective": 18886,
+      "kind": "use",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "item": 27797,
+      "afterObjectives": [
+        18885
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18887,
+      "kind": "click",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "map": 190582276,
+      "elements": [
+        {
+          "map": 190582276,
+          "element": 529527
+        }
+      ],
+      "afterObjectives": [
+        18886
+      ],
+      "stayOnMap": true,
+      "showsNpc": 4325
+    },
+    {
+      "quest": 2479,
+      "objective": 18888,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 4325,
+      "map": 190582276
+    },
+    {
+      "quest": 2479,
+      "objective": 18889,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6980,
+      "map": 224921602
+    },
+    {
+      "quest": 2479,
+      "objective": 18890,
+      "kind": "click",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "map": 224920576,
+      "elements": [
+        {
+          "map": 224920576,
+          "element": 529582
+        }
+      ],
+      "afterObjectives": [
+        18889
+      ],
+      "gives": [
+        {
+          "item": 27798,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true
+    },
+    {
+      "quest": 2479,
+      "objective": 18891,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 4325,
+      "map": 192414726
+    },
+    {
+      "quest": 2479,
+      "objective": 18892,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 2014,
+      "map": 224921602
+    },
+    {
+      "quest": 2479,
+      "objective": 18893,
+      "kind": "order",
+      "why": "The native Godefon victory counts after the preceding prison objective.",
+      "map": 224922626,
+      "afterObjectives": [
+        18892
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18894,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 7009,
+      "map": 224922626
+    },
+    {
+      "quest": 2479,
+      "objective": 18895,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6309,
+      "map": 217318404
+    },
+    {
+      "quest": 2479,
+      "objective": 18896,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6975,
+      "map": 212731910
+    },
+    {
+      "quest": 2479,
+      "objective": 18897,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6841,
+      "map": 224920580
+    },
+    {
+      "quest": 2479,
+      "objective": 18898,
+      "kind": "beat",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "map": 224920580,
+      "npc": 6976,
+      "monsters": [
+        7267,
+        7268,
+        7269,
+        7270
+      ],
+      "allMonsters": true,
+      "afterObjectives": [
+        18897
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18899,
+      "kind": "order",
+      "why": "The native weakened sentinel victory counts after the preceding ritual objective.",
+      "map": 224921606,
+      "afterObjectives": [
+        18898
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18900,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6841,
+      "map": 224919558
+    },
+    {
+      "quest": 2479,
+      "objective": 18901,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18902,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "anyOrder": true,
+      "afterObjectives": [
+        18901
+      ],
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18903,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "anyOrder": true,
+      "afterObjectives": [
+        18901
+      ],
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18904,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "anyOrder": true,
+      "afterObjectives": [
+        18901
+      ],
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18905,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "anyOrder": true,
+      "afterObjectives": [
+        18901
+      ],
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18906,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "anyOrder": true,
+      "afterObjectives": [
+        18901
+      ],
+      "npc": 6974,
+      "map": 217057284
+    },
+    {
+      "quest": 2479,
+      "objective": 18907,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6309,
+      "map": 217318404,
+      "afterObjectives": [
+        18902,
+        18903,
+        18904,
+        18905,
+        18906
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18908,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6841,
+      "map": 224919558,
+      "afterObjectives": [
+        18907
+      ]
+    },
+    {
+      "quest": 2479,
+      "objective": 18909,
+      "kind": "order",
+      "why": "Quest 2479. Dialogue edges and placements are reconstructed. See docs/valonia-2479-native-validation.md for the native walkthrough.",
+      "npc": 6922,
+      "map": 226494979,
+      "afterObjectives": [
+        18877,
+        18878,
+        18879,
+        18880,
+        18881,
+        18882,
+        18883,
+        18884,
+        18885,
+        18886,
+        18887,
+        18888,
+        18889,
+        18890,
+        18891,
+        18892,
+        18893,
+        18894,
+        18895,
+        18896,
+        18897,
+        18898,
+        18899,
+        18900,
+        18901,
+        18902,
+        18903,
+        18904,
+        18905,
+        18906,
+        18907,
+        18908
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18832,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 209192196
+    },
+    {
+      "quest": 2480,
+      "objective": 18833,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652
+    },
+    {
+      "quest": 2480,
+      "objective": 18834,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18835,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18836,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18837,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18838,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18839,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "anyOrder": true,
+      "afterObjectives": [
+        18833
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18840,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6982,
+      "map": 224923652,
+      "afterObjectives": [
+        18834,
+        18835,
+        18836,
+        18837,
+        18838,
+        18839
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18910,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 7010,
+      "map": 224923652,
+      "afterObjectives": [
+        18840
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18841,
+      "kind": "beat",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "map": 184686337,
+      "monster": 4967,
+      "afterObjectives": [
+        18910
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18842,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 4057,
+      "map": 184685313
+    },
+    {
+      "quest": 2480,
+      "objective": 18843,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 2933,
+      "map": 219152384
+    },
+    {
+      "quest": 2480,
+      "objective": 18844,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 4057,
+      "map": 184685313
+    },
+    {
+      "quest": 2480,
+      "objective": 18845,
+      "kind": "beat",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "map": 184685313,
+      "npc": 2933,
+      "monsters": [
+        7278,
+        7279,
+        7280
+      ],
+      "allMonsters": true,
+      "afterObjectives": [
+        18844
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18846,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 4057,
+      "map": 184685313
+    },
+    {
+      "quest": 2480,
+      "objective": 18847,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6922,
+      "map": 226494979
+    },
+    {
+      "quest": 2480,
+      "objective": 18848,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6922,
+      "map": 226494979
+    },
+    {
+      "quest": 2480,
+      "objective": 18849,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 7004,
+      "map": 226494979
+    },
+    {
+      "quest": 2480,
+      "objective": 18850,
+      "kind": "beat",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "map": 224923650,
+      "npc": 7005,
+      "monster": 7296,
+      "lost": true,
+      "afterObjectives": [
+        18849
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18851,
+      "kind": "beat",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "map": 224922624,
+      "npc": 7005,
+      "monster": 7288,
+      "afterObjectives": [
+        18850
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18852,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 7006,
+      "map": 224922624
+    },
+    {
+      "quest": 2480,
+      "objective": 18853,
+      "kind": "order",
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit.",
+      "npc": 6922,
+      "map": 226494979,
+      "afterObjectives": [
+        18832,
+        18833,
+        18834,
+        18835,
+        18836,
+        18837,
+        18838,
+        18839,
+        18840,
+        18910,
+        18841,
+        18842,
+        18843,
+        18844,
+        18845,
+        18846,
+        18847,
+        18848,
+        18849,
+        18850,
+        18851,
+        18852
+      ]
+    },
+    {
+      "quest": 2480,
+      "objective": 18836,
+      "kind": "click",
+      "map": 210633218,
+      "elements": [
+        {
+          "map": 210633218,
+          "element": 520854
+        }
+      ],
+      "afterObjectives": [
+        18833
+      ],
+      "anyOrder": true,
+      "onlyGives": true,
+      "givesEach": true,
+      "gives": [
+        {
+          "item": 27767,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true,
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Native well prop; the nearby incense described by52245 has no identified inventory object. No invented incense debit."
+    },
+    {
+      "quest": 2480,
+      "objective": 18839,
+      "kind": "click",
+      "map": 210765058,
+      "elements": [
+        {
+          "map": 210765058,
+          "element": 520853
+        }
+      ],
+      "afterObjectives": [
+        18833
+      ],
+      "anyOrder": true,
+      "onlyGives": true,
+      "givesEach": true,
+      "gives": [
+        {
+          "item": 27768,
+          "count": 1
+        }
+      ],
+      "stayOnMap": true,
+      "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Native well prop; the nearby incense described by52245 has no identified inventory object. No invented incense debit."
+    },
+    {
+      "quest": 2481,
+      "objective": 18799,
+      "kind": "reply",
+      "map": 226492929,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6843,
+      "replies": [
+        69752
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18800,
+      "kind": "reply",
+      "map": 223217171,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6843,
+      "replies": [
+        69765
+      ],
+      "afterObjectives": [
+        18799
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18802,
+      "kind": "reply",
+      "map": 223217171,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6843,
+      "replies": [
+        69766
+      ],
+      "afterObjectives": [
+        18800
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18803,
+      "kind": "reply",
+      "map": 223217171,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6948,
+      "replies": [
+        69767
+      ],
+      "afterObjectives": [
+        18802
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18804,
+      "kind": "reply",
+      "map": 223217171,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 5824,
+      "replies": [
+        69770
+      ],
+      "afterObjectives": [
+        18803
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18805,
+      "kind": "order",
+      "map": 227280130,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "afterObjectives": [
+        18804
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18806,
+      "kind": "beat",
+      "map": 227280130,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "monsters": [
+        7222
+      ],
+      "afterObjectives": [
+        18805
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18807,
+      "kind": "reply",
+      "map": 227281156,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 5824,
+      "replies": [
+        69776
+      ],
+      "afterObjectives": [
+        18806
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18809,
+      "kind": "click",
+      "map": 223217171,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "elements": [
+        {
+          "map": 223217171,
+          "element": 529369
+        }
+      ],
+      "afterObjectives": [
+        18807
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18810,
+      "kind": "order",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "afterObjectives": [
+        18809
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18811,
+      "kind": "reply",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6843,
+      "replies": [
+        69778
+      ],
+      "afterObjectives": [
+        18810
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18812,
+      "kind": "click",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "elements": [
+        {
+          "map": 227280898,
+          "element": 529477
+        }
+      ],
+      "stayOnMap": true,
+      "afterObjectives": [
+        18811
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18813,
+      "kind": "reply",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 5824,
+      "replies": [
+        69786
+      ],
+      "afterObjectives": [
+        18812
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18814,
+      "kind": "reply",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 5824,
+      "replies": [
+        69782
+      ],
+      "afterObjectives": [
+        18813
+      ]
+    },
+    {
+      "quest": 2481,
+      "objective": 18815,
+      "kind": "reply",
+      "map": 227280898,
+      "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played.",
+      "npc": 6843,
+      "replies": [
+        69787
+      ],
+      "afterObjectives": [
+        18814
+      ]
+    }
   ]
 }

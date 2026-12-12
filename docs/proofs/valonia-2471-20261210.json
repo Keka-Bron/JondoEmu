@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "publicBase": "2a21818ae3f1f14c42a22bfb734adcb7e01635f7",
+  "date": "2026-12-10",
+  "ready": true,
+  "coverageIncrement": 1,
+  "quests": [
+    {
+      "quest": 2471,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 19,
+      "objectives": [
+        18694,
+        18695,
+        18696,
+        18697,
+        18698,
+        18699,
+        18700,
+        18701,
+        18702,
+        18703,
+        18704,
+        18705,
+        18706,
+        18707,
+        18708,
+        18710,
+        18756,
+        18757,
+        18711
+      ],
+      "acceptedAt": "2026-12-10T19:49:32.989226+01:00",
+      "completedAt": "2026-12-10T20:59:54.565394+01:00",
+      "repeatAt": "2026-12-10T21:03:56.666648+01:00",
+      "nativeEventCount": 95,
+      "sessions": 1,
+      "contentRevision": {
+        "count": 1,
+        "resumedAfterCorrection": true,
+        "correctionAfterAcceptance": true,
+        "correctedBeforeFirstObjective": true,
+        "removedRedundantSpawns": 3,
+        "preservedOriginalNativeEvents": 8,
+        "nativeReloadAndMapReentryObserved": true,
+        "sameSession": true,
+        "questOrInventoryReset": false,
+        "beforeSpawnSha256": "e075ec450ec2492d43542cdddda4bbb7f193299006a6db4d12b126b693d5392a",
+        "finalSpawnSha256": "e614f7a6d866dd3d33f93a26dea49d27b4a7c62e7f652ef90229bc0a7c4799dd"
+      },
+      "transportRevision": {
+        "count": 1,
+        "kind": "TEMPLE_ENTRANCE",
+        "appliedDuringQuest": true,
+        "preservedNativePrefixEvents": 45,
+        "preservedOriginalNativeEvents": true,
+        "nativeContentReloadObserved": true,
+        "nativeMapRefreshObserved": true,
+        "nativeDoorUseObserved": true,
+        "sameSession": true,
+        "journalOrInventoryReset": false,
+        "sourceMap": 223481613,
+        "element": 529079,
+        "skill": 184,
+        "destinationMap": 226492929,
+        "arrivalCell": 436,
+        "arrivalCellOrigin": "RECONSTRUCTED_NATIVE_WALKABLE",
+        "genericTypeOrigin": "GENERIC_DEFAULT",
+        "nativeWorldGraphDestinationConfirmed": true,
+        "beforeSourceTeleportSha256": "b1e999c876deea70855479d47cf5a1e83b3184b790af53b0cc4340a0ade87614",
+        "finalSourceTeleportSha256": "7cdcff43139638e1a11e53445e5ef88dac2d02e152526792e7205fef56c92f43",
+        "beforeLiveTeleportSha256": "4cca1212001bbd1de0466d20525fa8a89f69b912e428a136a218f052c35d8521",
+        "finalLiveTeleportSha256": "eb2835f4f4bb5c74acc47c54dfc1948e20dca64708c994f7e560852a56d3d828",
+        "appendOnly": true,
+        "globalSaveRoundTripClaimed": false
+      },
+      "spell": {
+        "spell": 350,
+        "requestOpcode": "hmt",
+        "acknowledgementOpcode": "hng",
+        "selectedNatively": true,
+        "existingAdminCommonSpells": true,
+        "scrollLearningTested": false
+      },
+      "inactiveVariantProbe": "INCONCLUSIVE_NO_NATIVE_REQUEST",
+      "reading": {
+        "letterConsumed": true,
+        "timerConsumed": true,
+        "actualNativeIntervalSeconds": 123.268,
+        "prematureRead": "ATTRIBUTED_PREMATURE_REQUEST_LEFT_PENDING"
+      },
+      "stove": {
+        "sourceMap": 225968899,
+        "fightMap": 223350546,
+        "monsters": [
+          7282,
+          7282
+        ],
+        "mainOutcome": 2,
+        "actualNativeDeaths": true,
+        "mapRefresh": {
+          "mode": "NATIVE_EXIT_AND_REENTRY",
+          "stalePriorDeclarationHadNoSkill": true,
+          "visibleClickAttemptsRecorded": true,
+          "nativeStoveUseBeforeReentry": false,
+          "nativeStoveUseAfterReentry": true,
+          "freshMapDeclaredSkill": 114,
+          "questInventoryStatsAndSpellUnchangedDuringRefresh": true,
+          "hotRefreshFixDeployedForThisStoveAttempt": false,
+          "inactiveVariantServerRejectionTested": false
+        }
+      },
+      "nascherite": {
+        "sourceMap": 225968645,
+        "fightMap": 225968648,
+        "originalMonster": 7229,
+        "state": 3661,
+        "spell": 24483,
+        "grade": 2,
+        "mani": 7263,
+        "sameOriginalSummoner": true,
+        "realPlayerDeath": true,
+        "mainOutcome": 0,
+        "attempts": 1,
+        "objective": 18704
+      },
+      "ardonite": {
+        "item": 12728,
+        "consumed": 1,
+        "initialQuantity": 0,
+        "fixtureQuantity": 1,
+        "fixtureCommandObserved": true,
+        "nativeObjectAddObserved": true,
+        "nativeObjectDeleteObserved": true,
+        "originalFixtureUidConsumed": true,
+        "naturalAcquisitionTested": false
+      },
+      "forge": {
+        "elements": [
+          529185,
+          529186,
+          529187
+        ],
+        "allThreeUsedNatively": true
+      },
+      "amulet": {
+        "item": 27618,
+        "quantity": 1,
+        "originalUidAndEffectsRetained": true
+      },
+      "reward": {
+        "item": 27433,
+        "delta": [
+          2526971,
+          39880,
+          3
+        ],
+        "returnTravelDelta": [
+          0,
+          0,
+          0
+        ],
+        "returnTravelPositiveReward": false,
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "native phase NPC absent"
+      },
+      "boatLanding": {
+        "destination": 227278848,
+        "nativeArrivalObserved": true,
+        "nativeArrival": {
+          "offset": 30403478,
+          "endOffset": 30405211,
+          "time": "20:59:54.735"
+        },
+        "asynchronousArrivalAfterCheckpoint": true,
+        "returnInputBoundary": {
+          "opcode": "jrw",
+          "offset": 30427436,
+          "endOffset": 30427736,
+          "time": "21:03:40.710"
+        },
+        "nativeArrivalLatencySeconds": 0.399
+      },
+      "nextQuest": {
+        "quest": 2472,
+        "step": 3130,
+        "startedNatively": true,
+        "progressionNotTested": true
+      },
+      "evidenceSha256": {
+        "checkpoint": "5b67001f70af22dcd0ce8ca0319a193fe0e290ffc37bb7b8c164c529bacc8f10",
+        "native-driver": "ff6472971b52afa65746328bb6608e3b1c2b80040595b49edf813bf42c2a0fff",
+        "arena-resolution": "ae0aa539fa64ad6c3f99ee6b0309885006eb3994c30229ceed26e0049c904385",
+        "runtime-certificate": "31c920b641e37dd95fbac478243f9698a05cf439bcf37481f3da37d5a2849581",
+        "runtime-executable": "dbf24995f14d760a8b6a5bfbfbd02b9c2443c5e407a6a6b6f908cd7a7638c494",
+        "native-quest-catalogue": "7bc91af8456230df2c0e7b75a2c14e44d7a47336643db0a7470be47db4322ba8",
+        "native-protocol-schema": "eef892ced98f39fdb4c6e604a403e38a575af6afdbab78e96a252f96a508d9e9",
+        "independent-auditor": "8747dd8b8d65d57d3f3962a4c6652e938fbf69fb26764f2b7b66a80dea0877d1",
+        "binding-1": "3342eb107efa071cf4c3d0c1fc918a32819b40ce7d003f4cae05ed25c86aa83b",
+        "native-report-1": "8e7e80b9c8f989719e868183c8e6479164f8fb991dcdff2cd0eba32546425521",
+        "traffic-session-1": "079f284a3bdfb3608f2915b60f7fa9ce4ff48e45029ae413074bcc54361eb2cd",
+        "spawn-revision-checkpoint.after-native-reload.proposed": "d19560f108b1bdf8d2f3ed96f94ff08eec7921cfe78ba26c423eca898314d7b6",
+        "spawn-revision-qa_2471_spawn_revision_adapter": "77d6cbaca692b462cb11914f0f5445c8f097e50ddaa60c4b7c803b023ac914ea",
+        "spawn-revision-manifest": "58f81bc0ab0d5613da337c6ee926a16109d32504385826b3d70545d03fc52a6c",
+        "spawn-revision-source-live-applied-receipt": "ae729604e185b8c5ad0bfa25ddb86336e51f18923ce99c100fcd4f6921cb092d",
+        "spawn-revision-native-reload-receipt": "68e62007a62c9579f67e27aa5ec2e746183b2601979ac0be4b67e4bd7cfe78d8",
+        "spawn-revision-original-checkpoint": "3bc050794950faadf360bbc1cea16fd81857ecbc7b590d0ae682013619e60fcf",
+        "spawn-revision-loader": "a56073111f78ff7cd1d5502bb10a4df0d3ce9ac2148fe467992270d528b46f98",
+        "stove-map-refresh-pending-archive": "e60307f96b053e0e990b2c03185f26cef4d30050c242fc9bdf1450a87c03bc6c",
+        "temple-route-manifest": "bb61b4039c2fc313c5513468c9bb56096a9b19078dfb158bd1466ac4695a6aee",
+        "temple-route-native-temple-worldgraph-proof": "9ae2fc174abaabae587ceb405c3efd664725883cb1bedbe8dd4596f7b201dad2",
+        "temple-route-source-live-temple-applied-receipt": "027b63a2ebefdf66c721c54430cab25cf5005bc19da3c874fa676979ee2a6099",
+        "temple-route-native-temple-reload-intent": "8a0d3f69bf66e5eefd82c5062a6bd412d5a960e5166e2fc62ac29c79ecbe1b97",
+        "temple-route-native-temple-reload-receipt": "20d2e152f8de526b663f16b16d9cd12c21093b6005340b27884acc2a65c56efd",
+        "temple-route-original-checkpoint": "c8e54dd239d314a53d833fcc7db96947d7bfab6555864e6e53d52868264dd840",
+        "temple-route-loader": "a90bcd7b56788938e8dd5b445522732a66e0720e1ee98e240503f7c58a3344d8",
+        "ardonite-fixture-native-event": "3d0e36aeb9e9d71318d68110c7af28b1f6813860496c1850a6296856323745ac"
+      }
+    }
+  ],
+  "tests": {
+    "total": 104,
+    "passed": 104,
+    "failed": 0,
+    "skipped": 0,
+    "nascheriteAndSpellGuards": 23,
+    "layeredSpawnRegression": 1,
+    "templeEntryRegression": 2,
+    "existingTeleportLoaderChecks": 13,
+    "compiledFromPublicBase": true,
+    "privateDatabaseCopies": true,
+    "unchangedInputs": true,
+    "projectionManifestSha256": "7358a951093b92c9d9823e2f57497bbb5c7609791927922142bb59e72bcd4659",
+    "validationReportSha256": "936c4c5cdc5a0232568fc3efed6ea84b4a44391a500c2a510ecb4863cde51245",
+    "trxSha256": "ee49b8cde8c5c649560e66263aa0bd803ebabba296a4144b580b4b3db657167d",
+    "classes": [
+      "Valonia2471TempleEntryTests",
+      "TeleportContentTests",
+      "ValoniaNascheriteGuardTests",
+      "Valonia2471SpawnTests",
+      "Valonia2466ContentTests",
+      "Valonia2468ContentTests",
+      "ExperienceLimitTests",
+      "NativeKillPrerequisiteTests",
+      "QuestBindingTests",
+      "AuthoredDialoguesTests",
+      "PlayedQuestContentTests"
+    ]
+  },
+  "excludedQuestContent": [
+    2472,
+    2473,
+    2474
+  ],
+  "nativeFollowupStartOnly": 2472
+}

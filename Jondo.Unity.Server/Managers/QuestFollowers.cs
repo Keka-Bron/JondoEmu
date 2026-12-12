@@ -48,6 +48,7 @@ namespace Jondo.Unity.Server.Managers
                     if (SlotLooks.ChangesTheLook(placed.Effects)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
                     await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
                     await ItemUseHandler.WeighAsync(stream);
+                    await RefreshFollowerActorsAsync(template);
                     return true;
                 }
                 Console.WriteLine($"[QuestFollowers] Item {template}: its slot is {(free ? "refused" : "taken")}, to the bag.");
@@ -55,7 +56,21 @@ namespace Jondo.Unity.Server.Managers
             bool given = await Equipment.GiveAsync(stream, template, count);
             // A quest item that walks behind whoever carries it (CarriedFollowers): drawn with him now.
             if (given && CarriedFollowers.IsCarried(template)) await SlotLookHandler.RedrawAsync(SessionContext.Current);
+            if (given) await RefreshFollowerActorsAsync(template);
             return given;
+        }
+
+        // Quest completion may show a recovery NPC while the follower is not owned yet.
+        // Its PO! criterion becomes false only after the actual item delivery. Rejudge
+        // just actors naming this follower, without map-entry hooks or quest progress.
+        private static Task RefreshFollowerActorsAsync(int template)
+        {
+            var session = SessionContext.Actual;
+            bool walking = Forgemagic.TemplateOf(template)?.Type == BonusSlots.FollowerType
+                || CarriedFollowers.IsCarried(template);
+            return walking && session != null && session.IsInWorld && SessionRegistry.StandsOnTheMap(session)
+                ? CriterionActors.RefreshAsync(session, new[] { template })
+                : Task.CompletedTask;
         }
 
         /// <summary>The item taken back: a follower out of his slot and the character drawn without him.</summary>

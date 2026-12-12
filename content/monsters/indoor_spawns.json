@@ -5,7 +5,7 @@
     "MapMobs is generated from subarea rosters, so a seeded group alone is not evidence.",
     "Dungeon rooms use their own rules. This list only overrides the indoor filter."
   ],
-  "peacefulMaps": [145228295, 145228299, 145229319, 145229323],
+  "peacefulMaps": [145228295, 145228299, 145229319, 145229323, 227281156],
   "zones": [
     {
       "name": "Incarnam Mine",

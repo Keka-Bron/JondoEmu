@@ -1,0 +1,886 @@
+{
+  "schema": 1,
+  "ready": true,
+  "coverageIncrement": 1,
+  "publicBase": "35e91405148607e60c1f0cccf703bb5e582bdd59",
+  "quests": [
+    {
+      "quest": 2477,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 16,
+      "objectives": [
+        18763,
+        18764,
+        18765,
+        18779,
+        18767,
+        18768,
+        18769,
+        18770,
+        18771,
+        18772,
+        18773,
+        18774,
+        18775,
+        18776,
+        18777,
+        18778
+      ],
+      "nativeEventCount": 52,
+      "completedAt": "2026-12-11T05:17:10.118187+01:00",
+      "repeatAt": "2026-12-11T05:17:33.162774+01:00",
+      "reward": {
+        "combinedDelta": [
+          1312499,
+          21990
+        ],
+        "combatDelta": [
+          0,
+          0
+        ],
+        "questDelta": [
+          1312499,
+          21990
+        ],
+        "questAndCombatSeparated": true,
+        "nativeQuestGainNoticesVerified": true,
+        "nativeQuestGainNotices": {
+          "experience": {
+            "offset": 54021886,
+            "endOffset": 54022127,
+            "time": "05:17:06.819",
+            "amount": 1312499
+          },
+          "kamas": {
+            "offset": 54017229,
+            "endOffset": 54017485,
+            "time": "05:17:06.819",
+            "amount": 21990
+          }
+        },
+        "repeatDelta": [
+          0,
+          0
+        ],
+        "repeatObservation": "FRESH_BLESSED_CRAQUEBOULE_DIALOGUE_HANDOVER_UNAVAILABLE",
+        "serverDuplicateSubmissionTested": false
+      },
+      "documentRead": {
+        "item": 27716,
+        "document": 661,
+        "originalUidRetained": true,
+        "request": {
+          "offset": 53569447,
+          "endOffset": 53569732,
+          "time": "05:00:36.522"
+        },
+        "documentPacket": {
+          "offset": 53569861,
+          "endOffset": 53570099,
+          "time": "05:00:36.557"
+        },
+        "objective": 18779,
+        "objectivePacket": {
+          "offset": 53570539,
+          "endOffset": 53570789,
+          "time": "05:00:36.560"
+        },
+        "readWithoutConsumption": true
+      },
+      "craft": {
+        "resultItem": 27714,
+        "resultQuantity": 1,
+        "skill": 412,
+        "ingredientDelta": {
+          "27403": -1,
+          "27397": -1,
+          "27401": -1,
+          "27400": -1,
+          "27399": -1,
+          "27398": -1,
+          "27621": -7,
+          "16387": -7
+        },
+        "resourcesPresentedWithoutConsumption": true,
+        "objective18775AfterNativeBenchClose": true,
+        "request": {
+          "offset": 53806954,
+          "endOffset": 53807233,
+          "time": "05:13:19.879"
+        },
+        "recipeRequest": {
+          "offset": 53803190,
+          "endOffset": 53803469,
+          "time": "05:13:15.750"
+        },
+        "nativeResult": {
+          "offset": 53813551,
+          "endOffset": 53813834,
+          "time": "05:13:19.920"
+        },
+        "closeRequest": {
+          "offset": 53814301,
+          "endOffset": 53814562,
+          "time": "05:13:24.463"
+        },
+        "closeAcknowledgement": {
+          "offset": 53814675,
+          "endOffset": 53814910,
+          "time": "05:13:24.464"
+        },
+        "objectivePacket": {
+          "offset": 53872995,
+          "endOffset": 53873245,
+          "time": "05:13:24.468"
+        },
+        "producedItemUidVerified": true
+      },
+      "flowerPaymentAndBlessing": {
+        "flowerDelta": -1,
+        "alteration": 102,
+        "remainingVictories": 1,
+        "wireDurationKind": 4,
+        "nativeApplication": {
+          "offset": 54022527,
+          "endOffset": 54022840,
+          "time": "05:17:06.830"
+        },
+        "originalAmuletRetained": true,
+        "originalFlowerUidConsumed": true,
+        "caveEntryClaimed": false,
+        "durationOutsideCaveValidated": false
+      },
+      "itemFlows": [
+        {
+          "item": 27716,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53565158,
+              "endOffset": 53565489,
+              "time": "04:48:30.565",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27716,
+          "beforeQuantity": 1,
+          "afterQuantity": 1,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27403,
+          "beforeQuantity": 7,
+          "afterQuantity": 7,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27397,
+          "beforeQuantity": 8,
+          "afterQuantity": 8,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27401,
+          "beforeQuantity": 11,
+          "afterQuantity": 11,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27400,
+          "beforeQuantity": 5,
+          "afterQuantity": 5,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27399,
+          "beforeQuantity": 5,
+          "afterQuantity": 5,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27398,
+          "beforeQuantity": 7,
+          "afterQuantity": 7,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27621,
+          "beforeQuantity": 7,
+          "afterQuantity": 7,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 16387,
+          "beforeQuantity": 7,
+          "afterQuantity": 7,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27403,
+          "beforeQuantity": 7,
+          "afterQuantity": 6,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53807352,
+              "endOffset": 53807629,
+              "time": "05:13:19.893",
+              "kind": "ivj",
+              "quantity": 6
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27397,
+          "beforeQuantity": 8,
+          "afterQuantity": 7,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53808088,
+              "endOffset": 53808365,
+              "time": "05:13:19.896",
+              "kind": "ivj",
+              "quantity": 7
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27401,
+          "beforeQuantity": 11,
+          "afterQuantity": 10,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53808824,
+              "endOffset": 53809101,
+              "time": "05:13:19.898",
+              "kind": "ivj",
+              "quantity": 10
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27400,
+          "beforeQuantity": 5,
+          "afterQuantity": 4,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53809562,
+              "endOffset": 53809839,
+              "time": "05:13:19.901",
+              "kind": "ivj",
+              "quantity": 4
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27399,
+          "beforeQuantity": 5,
+          "afterQuantity": 4,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53810298,
+              "endOffset": 53810575,
+              "time": "05:13:19.904",
+              "kind": "ivj",
+              "quantity": 4
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27398,
+          "beforeQuantity": 7,
+          "afterQuantity": 6,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53811034,
+              "endOffset": 53811311,
+              "time": "05:13:19.906",
+              "kind": "ivj",
+              "quantity": 6
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27621,
+          "beforeQuantity": 7,
+          "afterQuantity": 0,
+          "delta": -7,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53811770,
+              "endOffset": 53812017,
+              "time": "05:13:19.908",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 16387,
+          "beforeQuantity": 7,
+          "afterQuantity": 0,
+          "delta": -7,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53812460,
+              "endOffset": 53812707,
+              "time": "05:13:19.911",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27714,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 53813150,
+              "endOffset": 53813433,
+              "time": "05:13:19.917",
+              "kind": "itf",
+              "quantity": 1,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true
+        },
+        {
+          "item": 27714,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 54015497,
+              "endOffset": 54015744,
+              "time": "05:17:06.816",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        }
+      ],
+      "materialsPreparation": {
+        "cendrepierre": {
+          "item": 27621,
+          "quantity": 7,
+          "administrativeOrdinaryItemFixture": true,
+          "nativeCommandObserved": true,
+          "questStateUnchanged": true,
+          "professionsUnchanged": true,
+          "directDatabaseWrite": false,
+          "gathering180Coverage": false,
+          "inventoryFlow": {
+            "item": 27621,
+            "beforeQuantity": 0,
+            "afterQuantity": 7,
+            "delta": 7,
+            "nativeInventoryOperations": [
+              {
+                "offset": 49597753,
+                "endOffset": 49598036,
+                "time": "04:13:02.590",
+                "kind": "iua",
+                "quantity": 7,
+                "position": 63
+              }
+            ],
+            "exactUidFlowVerified": true,
+            "wornSlot": null
+          },
+          "receiptSha256": "33866ad635ebcd9f3b220453194696532b58f753c5e09af7b9497b649aea0fa3"
+        },
+        "belladone": {
+          "item": 16387,
+          "status": "TWO_NATIVE_BELLADONE_HARVESTS_VERIFIED",
+          "quantityAtAcceptance": 7,
+          "quantityDelta": 7,
+          "harvestCount": 2,
+          "harvests": [
+            {
+              "map": 224790533,
+              "element": 529260,
+              "cell": 170,
+              "skill": 304,
+              "quantityDelta": 3,
+              "nativeRequest": {
+                "offset": 41972174,
+                "endOffset": 41972465,
+                "time": "03:44:56.841"
+              },
+              "nativeStart": {
+                "offset": 41973362,
+                "endOffset": 41973633,
+                "time": "03:44:56.847"
+              },
+              "nativeEnd": {
+                "offset": 41973743,
+                "endOffset": 41973984,
+                "time": "03:44:59.856"
+              },
+              "nativeObtained": {
+                "offset": 41974823,
+                "endOffset": 41975070,
+                "time": "03:44:59.870"
+              },
+              "busy": {
+                "offset": 41972593,
+                "endOffset": 41972855,
+                "time": "03:44:56.846"
+              },
+              "depleted": {
+                "offset": 41975555,
+                "endOffset": 41975817,
+                "time": "03:44:59.871"
+              },
+              "inventoryFlow": {
+                "item": 16387,
+                "beforeQuantity": 0,
+                "afterQuantity": 3,
+                "delta": 3,
+                "nativeInventoryOperations": [
+                  {
+                    "offset": 41974076,
+                    "endOffset": 41974359,
+                    "time": "03:44:59.869",
+                    "kind": "iua",
+                    "quantity": 3,
+                    "position": 63
+                  }
+                ],
+                "exactUidFlowVerified": true,
+                "wornSlot": null
+              },
+              "onlyOrdinaryInteractionMarkerAdded": true,
+              "questRowsUnchanged": true
+            },
+            {
+              "map": 224790532,
+              "element": 529259,
+              "cell": 356,
+              "skill": 304,
+              "quantityDelta": 4,
+              "nativeRequest": {
+                "offset": 42923784,
+                "endOffset": 42924075,
+                "time": "03:51:34.134"
+              },
+              "nativeStart": {
+                "offset": 42924972,
+                "endOffset": 42925243,
+                "time": "03:51:34.138"
+              },
+              "nativeEnd": {
+                "offset": 42925353,
+                "endOffset": 42925594,
+                "time": "03:51:37.149"
+              },
+              "nativeObtained": {
+                "offset": 42926398,
+                "endOffset": 42926645,
+                "time": "03:51:37.159"
+              },
+              "busy": {
+                "offset": 42924203,
+                "endOffset": 42924465,
+                "time": "03:51:34.138"
+              },
+              "depleted": {
+                "offset": 42927130,
+                "endOffset": 42927392,
+                "time": "03:51:37.159"
+              },
+              "inventoryFlow": {
+                "item": 16387,
+                "beforeQuantity": 3,
+                "afterQuantity": 7,
+                "delta": 4,
+                "nativeInventoryOperations": [
+                  {
+                    "offset": 42925686,
+                    "endOffset": 42925945,
+                    "time": "03:51:37.159",
+                    "kind": "ivj",
+                    "quantity": 7
+                  }
+                ],
+                "exactUidFlowVerified": true,
+                "wornSlot": null
+              },
+              "onlyOrdinaryInteractionMarkerAdded": true,
+              "questRowsUnchanged": true
+            }
+          ],
+          "nativeHarvestValidated": true,
+          "administrativeGrant": false,
+          "allQuestRowsUnchanged": true,
+          "allNonInteractionPhaseFlagsUnchanged": true,
+          "ordinaryInteractionMarkersAdded": [
+            529260,
+            529259
+          ],
+          "firstFailedComparisonPreserved": true,
+          "firstGainObservedWithoutResending": true,
+          "firstGainCountedOnce": true,
+          "failedEarlierTarget529258NotCredited": true,
+          "thirdHarvestClaimed": false,
+          "coverageIncrement": 0,
+          "receiptSha256s": [
+            "1976718844fc91d04237f9abac1fe96d9cc6ee6fcb20e004ac23d9f8452ac939",
+            "27de4ce3e7ea53baa1a11404e2cc9f9dd16760c55ec611743e7c8ff1ccc70736"
+          ]
+        },
+        "otherIngredients": {
+          "items": [
+            27403,
+            27397,
+            27401,
+            27400,
+            27399,
+            27398
+          ],
+          "ordinaryInventoryAtAcceptance": true,
+          "acquisitionRoutesNotNewlyClaimed": true
+        },
+        "preparationCoverageIncrement": 0
+      },
+      "originalAmulet": {
+        "item": 27618,
+        "quantity": 1,
+        "originalUidRetained": true,
+        "uidSha256": "a9740be2d45dd04b909fe02ff328ae7583b1f03cd12fc454c2bb5d21c5d9b441"
+      },
+      "runtimeVersion": "V11",
+      "normalFullGateTests": 8492,
+      "fullGateRerunForThisContent": false,
+      "concurrentSourceChange": {
+        "sourceChangeNotDeployed": true,
+        "sourceChangeFunctionallyValidated": false,
+        "separateSourceHashRecorded": true,
+        "runtimeVersion": "V11"
+      },
+      "nextQuestAccepted": false,
+      "mandatoryCombats": 0,
+      "logCapture": {
+        "inheritedVerified2474Capture": true,
+        "sameClientAndServerAndSessionAs2475": true,
+        "retainedLogIdentityVerified": true,
+        "observedAfterOffset": 33063391,
+        "auditedFromImmutableBoundCopy": true,
+        "originalCaptureIdentityAndFullHistoricalChainVerifiedBeforeRebinding": true,
+        "finalSnapshotPredatesNextNativeRun": true,
+        "originalFullHistoricalCaptureChainVerifiedBeforeImmutableCopy": true,
+        "finalAllChecksRerunOnExactImmutableBytes": true,
+        "ordinaryTextExceptionIsExactAndNotGeneric": true
+      },
+      "nativeReportPrefixes": [
+        {
+          "bytes": 252556,
+          "sha256": "649b3673dceddebcf92d3fa789a7711a17ca9a2d32ad9d688e1ec1ae9d235dec",
+          "boundedAtLastQuestEvent": true
+        }
+      ],
+      "evidenceSha256": {
+        "checkpoint": "e46e30eb60433f3b75a71db8750ab5a03f4e192ebc40c11638a4f804f292fa16",
+        "historical-auditor": "0816cf4f06f950ca7307ed0e44b6401478f8d576fd29b01d75c82c5a5c71b553",
+        "native-driver": "a940ac31a6f8bb3e7a9e0553931475aa20824fe5ec1591a17e7a39da49f8f4db",
+        "native-support": "6f6be07a237966d13fa4d4dd941cd698dc1ae38e87f952d8988a8185f4a42ee6",
+        "native-actions-auditor": "7d3d6566e87fc5159458b2b72d1e583888920d4fbb689adc84a9418b04ab2879",
+        "final-preparation-pins": "cab82b3ec05e2e6a335f6ed28f0fe821c99a01b99905a16310ec8402b84dda27",
+        "prior-capture-checkpoint": "780c9e5eeb6aee6a29c25b9b15bf65ac47c2531e84d581882d782c4080e1a11f",
+        "prior-capture-return-door-revision": "69d3a2e723544c01d170378c3c31faa9d0024ba930dc30e2ee21f0f53c08ed2a",
+        "prior-capture-return-door-checkpoint-before-repair": "6a6e11d5c1cd0eb5eddef33ace1daf94b51d03a485c3d04ebd77586f84fbd724",
+        "prior-capture-return-door-checkpoint-before-composition": "327e833b2a117f1baeae027dd42964a933079e3bca3c2755979abc91a302c337",
+        "prior-capture-return-door-original-contract": "5a9292ac7a18e687bce8120d5cafd8e287794147360b3981d22a3aac48ef31ab",
+        "prior-capture-return-door-new-contract": "4f5923758f8a30c62f045948fe92540265160611a30141c80be4a86d15cf442f",
+        "prior-capture-captive-placement-capture-origin": "7ed64043ae2e4b8fcae6a232effe4c4274fe3d3eac791193e74c8f9007265022",
+        "prior-capture-rotation-manifest": "cc8e62bdf863f64a174425889dcba9553b41f24258c3ed55e5ec45b7b06f9346",
+        "prior-capture-rotation-checkpoint-before": "d0cd5319ba18055f3a4e2831f4833d6b0611c1d0247e0ea6fed03af5d97e970e",
+        "prior-capture-rotation-checkpoint-proposal": "833718af89e547f04e3db2145d8e9bde2eb94c4f7d59a9cb543a545821acab21",
+        "prior-capture-rotation-root-application": "ef092a8f6339da5743ce089eb81d3443648b02e07f0afb34561241563c28977e",
+        "prior-capture-rotation-binding": "492df73f9698737dcf73ccf4d4c1dc5a2183da0a8a9e2cb52ad4337bd4ea0cb0",
+        "prior-capture-binding-1": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "prior-capture-rotation-completed-predecessor": "f674cd2c5a2fe1b90aabbad7a7f61fc19893ca95a95f841c62ce448c79cdbc83",
+        "prior-capture-rotation-previous-generation": "d50dbee222361b714d68ae0ef0afdaad74dbfae7e2dc09c3a1f0eb13a4fbe95e",
+        "prior-capture-rotation-capture-bounded-prefix": "ed107ee27bdd8b0e2b14db1dac9d5766e0cd778f17447874995f7ef67633c4bd",
+        "prior-capture-rotation-sync-bounded-prefix": "845b859fea596acf84eb40198f8679d39684dc6d64b4ac5aaebe41bb49be3219",
+        "native-report-prefix": "649b3673dceddebcf92d3fa789a7711a17ca9a2d32ad9d688e1ec1ae9d235dec",
+        "traffic-session-1": "550b1edfe1342daff93e33fb76bc6b7658d9a51797bd144127abeaf0d58046bb",
+        "external-content-contract": "4461c32e163f49bd16a696e4e9ed5671954b24752671f1a52b07bb37f9496ef0",
+        "runtime-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "explicit-source-divergence": "0e16a6e0100482dcf30c98a261bac6c6a8c24aee02d6ddaca48c92994d0ede02",
+        "native-catalogue-producers": "110bb786f79d9e783d7f6e74271707f4ca4db16acfcd73801c79be725b04a642",
+        "final-content-review": "f7996db636fb900e4a50aa1eed81e778c1ab154958ef59e483b2693c5c2adc1f",
+        "selma-candidate": "7d5c0f97ddd6298373f22152c4386dbf34bc0bf4f9c0a934d455ec33f4e31dce",
+        "selma-v11-isolated-gate": "b21f4fed5c724b73f109a7741957c18872014c8a27c35fa6190b0ede7f4a51b7",
+        "selma-original-prefix-phase": "5484dfae1e1b30579ba3a396230c324f1346596718b88b746677d398916bb202",
+        "selma-native-reload-phase": "2565db0b27393dcbc7384236df29ed1c8883c8e7956f488cb844b6877d972537",
+        "selma-application": "b6642c8a91f83539d24d6ca0b9619088ea2b149c8beee91dd858166c694e8797",
+        "selma-original-checkpoint": "92a3605c51f44cf20dfacbbd7ed55712a31354b3dfbfb01bd76ebdf16f00a303",
+        "selma-gate-candidateManifest": "7d5c0f97ddd6298373f22152c4386dbf34bc0bf4f9c0a934d455ec33f4e31dce",
+        "selma-gate-gateInputs": "4dd46b9f4fb8559f434c3f493b1e8a0adc178245c974d06055ca3ae4460ab466",
+        "selma-gate-before": "9ddbd837cdf5bc4537393e0eb878b1db348ba3d9fe5ae17454d700fcfc318252",
+        "selma-gate-after": "45e52fa010a6bdeadaace85d227d917fd98f40c059cce527525646020b11b2b6",
+        "application": "090e4b16d7c55ebed9d9643d95ffaa18aebe6d32be5daee94d20b70b3e588abe",
+        "runtime-deployment": "b70deb4f4e9b8934d78c0822b026609762c5c865e797edbf14b156cc49e2edc8",
+        "runtime-binding": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "previous-run-closure": "f9367fe9dc75ec26493c43619598e7d33b25903f8a6bc891b0a2e2b393e04f37",
+        "closed-prior-report": "7f7c3ca37f059bef8e98938c97cf9254eb16629de33b9fc5e236d0be9500b802",
+        "native-reload": "cc71172be0b38747c9b29f079af0e27f58552ba6b4c01bcccae4d90479eebe5d",
+        "final-preparationReview": "48527e3e5621c1eba4978d81ec1f1cc622f7bf5ef84493fa49a90fbdec12e2f1",
+        "final-handlerProbe": "b72af1a1c0fed979159ed74ad38cbfb8d00667d452779761d76bdcc958d715d6",
+        "final-playedLocksTests": "5d318f55b2f1d79da360806e70ca095f9e81d7b05f842db771f72037376208c5",
+        "prerequisite-proof": "b12f65dcfdc5637032917cfb64d901afaa7d49916eb70e2e93188554722ed642",
+        "prerequisite-checkpoint": "268f957a900a4d0b52a62ec7d0123bc44e51c8ae9c77ab37548f052c6c7d1e39",
+        "original-craft-method": "435a373b80e0c6da9be8d2b532ded39670bba872276eb9b6c9782dcd5655edb3",
+        "actual-root-recipe-selector-adapter": "19f37e5ea7573bd68a7a4c4681d48101a94bc3bb0ae38a5dc722d7a7dac76f3a",
+        "derived2477-ui-selector-auditor": "b964a8aa52ef8bad946c3cf01802d7bec7c58d125b8f5d4f4f387dfd56a9188b",
+        "independent-bound-copy-manifest": "fd0276b9e56a8bf8d50823f71f587280b23528fb2420b09ed31dbea3caa7c34b",
+        "derived-material-auditor": "c444810ceffdd4dafe1a424e953ad403340eb790813516405101da5f183d2091",
+        "existing-strict-two-harvest-auditor": "2f6d88781bd29901f8ecb15f7f2a958c128bda1d7b953d6236b25981e2972542",
+        "derived-material-reason": "1e6409e891b2626093c9d46d73be85c775116a9f440cf641a26f7aac3b34964d",
+        "bound-audit-runner": "29a18ab9f3a830a797e68479ca544d6f23cf155f2acf71140f55b18ab9aa273d",
+        "derived2477-final-auditor": "29abdff2b6966d8f2e0c26310423e8546f2da9496f4cb2d6c79b9a9366a80994",
+        "derived2477-selma-phase-auditor": "64a298c7d45526aeed745de37de6df61c2551474d9e4946a8cad757c603032e9",
+        "derived2477-reason-manifest": "87cfbdd167f86ead262d658aba8421aa4637daf26d345011d6a569540c0b733b",
+        "derived2477-ui-selector-reason": "197dd35b8469ee85e1ea5cc0c56dfada97b6cef576b8d99124490aa94354d49b",
+        "actual-native-stop-closure": "d3c2ec9ba6fa5f76c1b7945e845fbb8506e014e0da81d6fbb8969cd8b81f59de",
+        "original-immutable-final-context": "2d190a4a54137a593783b7d329a797b59bf101d83e50426d7a06b8b5f1a2274c",
+        "original-immutable-final-copy-manifest": "fd0276b9e56a8bf8d50823f71f587280b23528fb2420b09ed31dbea3caa7c34b",
+        "preserved-strict-chat-rejection": "6b2d49604af176743b600af3c42880970a34b0f18810749c648cff09edb992db",
+        "immutable-final-replay-runner": "fe82c4c6af4cb22b970eb1db4f2ab67860c9274b23bc4664ff622d649fec4781",
+        "ordinary-chat-producer-GameNodeProxy.cs": "1e408a3e202d1eba3876a5e676a459de1eb5133b25ef5099c7a4111feb041ed4",
+        "ordinary-chat-producer-CommandHandler.cs": "0eb2b5b718ede9daeb6cd871e33ec058ff23f48996efbe29ef67464ba342d53e",
+        "derived2477-exact-ordinary-chat-auditor": "a1089794fc5a00c52f5380e2ac6f1f82680dd377feb94bc424e9c112d6a34769",
+        "selma-phase-derived-auditor": "64a298c7d45526aeed745de37de6df61c2551474d9e4946a8cad757c603032e9",
+        "declared-ordinary-cendre-fixture": "33866ad635ebcd9f3b220453194696532b58f753c5e09af7b9497b649aea0fa3",
+        "fixture-prior-run-closure": "f9367fe9dc75ec26493c43619598e7d33b25903f8a6bc891b0a2e2b393e04f37",
+        "belladone-first-observation": "1976718844fc91d04237f9abac1fe96d9cc6ee6fcb20e004ac23d9f8452ac939",
+        "belladone-second-harvest": "27de4ce3e7ea53baa1a11404e2cc9f9dd16760c55ec611743e7c8ff1ccc70736",
+        "belladone-preserved-original-comparison": "4e19d516d48e9c19fa69a6bf5a79b98a7e2610280e4a7ac3f9cfcc1cbbcc59ad",
+        "belladone-preserved-earlier-target": "c8b5404c298f4e5f6d8668526c25700aa4c67b9e98f4763193775f891f9f1eba",
+        "belladone-helper-native_belladone_camp": "5fd22f8ec8f996017dccec041eea6dd9f2ebaf2b7053a52708bb74f5f653c3d1",
+        "belladone-helper-native_belladone_camp_resume": "e2981b93d456f208639e493f7b3095b5b4a1930666c2763865e3ed874c756d9f",
+        "belladone-helper-native_belladone_public_nodes": "7ee4159d6619481daed7448b21feee194ed96e885fb02245abe27dbd7a95724c",
+        "belladone-frozen-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "derived2477-selma-material-auditor": "29abdff2b6966d8f2e0c26310423e8546f2da9496f4cb2d6c79b9a9366a80994",
+        "exact-ordinary-chat-review": "f6c6556219545f7767a4b21a0688338d95ee6ca568ec1f5a9ccbb9b04d3e3e83",
+        "full-derived2477-auditor": "c79de8bee64121a16a238c1054397b250e415840d221dd0d21d861e50350c385"
+      },
+      "limitations": [
+        "Native route uses a boosted test character; normal-level balance, party sharing and reconnect are not proven.",
+        "Exact first-visit facing/cell rule is not claimed as official-equivalent.",
+        "No cave entry or alteration lifetime outside its native cave map is validated.",
+        "No unavailable duplicate reply is forged; repeat evidence is the real fresh dialogue and unchanged state."
+      ],
+      "transportRestoration": {
+        "npc": 6883,
+        "map": 223346688,
+        "destinationMap": 227278848,
+        "question": 51666,
+        "reply": 69359,
+        "originalQuestContractPreserved": true,
+        "originalCheckpointPrefixPreserved": true,
+        "contentDelta": "Completed-2472 availability only; existing ordinary landing and native dialogue identifiers",
+        "exactOneNativeReloadIndependentlyVerified": true,
+        "noProgressionOrInventoryChangeOnReload": true,
+        "nativeCrossingVerified": true,
+        "isolatedV11Cases": 9,
+        "negativeControlReproducedMissingNpc": true,
+        "candidateManifestSha256": "7d5c0f97ddd6298373f22152c4386dbf34bc0bf4f9c0a934d455ec33f4e31dce",
+        "nativeReloadPhaseSha256": "2565db0b27393dcbc7384236df29ed1c8883c8e7956f488cb844b6877d972537"
+      },
+      "nativeUiSelectorAdaptation": {
+        "observedNativeLabel": "Fleur de Cendrepierre [27714]",
+        "acceptedExactLabels": [
+          "Fleur de Cendrepierre",
+          "Fleur de Cendrepierre [27714]"
+        ],
+        "originalMethodSha256": "435a373b80e0c6da9be8d2b532ded39670bba872276eb9b6c9782dcd5655edb3",
+        "derivedMethodSha256": "19f37e5ea7573bd68a7a4c4681d48101a94bc3bb0ae38a5dc722d7a7dac76f3a",
+        "onlyChange": "Exact label predicate accepts the observed item-ID suffix",
+        "originalDriverPreserved": true,
+        "serverRecipeItem27714AndCraftAndInventoryAndCloseChecksUnchanged": true,
+        "actualSingleCraftSubmissionAndResultVerified": true
+      },
+      "ordinaryChatQualification": {
+        "text": "Aïe !",
+        "nativeRequest": {
+          "offset": 53419715,
+          "endOffset": 53420012,
+          "time": "04:39:14.453"
+        },
+        "nativeEcho": {
+          "offset": 53420139,
+          "endOffset": 53420572,
+          "time": "04:39:14.453"
+        },
+        "map": 223086092,
+        "classification": "ONE_EXACT_ORDINARY_CHAT_LINE_WITH_NATIVE_ECHO",
+        "administrativeCommand": false,
+        "exactOriginatingUiGestureEstablished": false,
+        "progressionInventoryExperienceKamasAndAlterationUnchangedAcrossBracket": true,
+        "noQuestCombatOrInventoryChangePacketsAcrossBracket": true,
+        "allOtherChatOrAdminRequestsRejected": true,
+        "qualification": "The client emitted this ordinary line during gallery traversal. Its originating UI gesture is not established. Frozen V11 rejects non-dot text before command dispatch; actual echo and unchanged retained state distinguish it from administration or quest advancement."
+      }
+    }
+  ],
+  "tests": {
+    "actualV11FourContentLoadersPassed": true,
+    "actualHandlerScenarios": 27,
+    "actualHandlerPassed": 27,
+    "actualHandlerFailed": 0,
+    "actualComponentReplyScenarios": 10,
+    "actualHandlerReceiptSha256": "b72af1a1c0fed979159ed74ad38cbfb8d00667d452779761d76bdcc958d715d6",
+    "actualHandlerResultSha256": "456fc2994f54aa1e631699ae55aaf1b7f48f503b4a13911faa6c8fa49d3e70db",
+    "actualHandlerProgramSha256": "d0e38c324dd8fa1130a7ffb69e32af0fd674b473e1fc86f65d2e2bbecbeec37a",
+    "actualHandlerAssemblySha256": "9420508a25b36be2fd4d5ddbba2e30be3c787800b75a90fb3ff026de30d8a2a5",
+    "actualWorldAssemblySha256": "74d2b7818b4089d3e6ef4616f9c15273c0cecd1f3ab22c1e03f60ab189359984",
+    "actualServerAssemblySha256": "1cd044435a4bda634a7669c5e4a5782af4bb6e3edb2561d608f603b6c842c8a1",
+    "actualHandlerScenarioLabels": [
+      "show-components-short-27403",
+      "show-components-short-27397",
+      "show-components-short-27401",
+      "show-components-short-27400",
+      "show-components-short-27399",
+      "show-components-short-27398",
+      "show-components-short-27621",
+      "show-components-short-16387",
+      "show-components-complete",
+      "show-components-before-reading",
+      "read-before-prerequisite",
+      "read-after-prerequisite",
+      "craft-missing-27403",
+      "craft-missing-27397",
+      "craft-missing-27401",
+      "craft-missing-27400",
+      "craft-missing-27399",
+      "craft-missing-27398",
+      "craft-missing-27621",
+      "craft-missing-16387",
+      "craft-complete-and-close",
+      "craft-before-components",
+      "handover-first",
+      "handover-missing-flower",
+      "handover-already-blessed",
+      "handover-inactive",
+      "handover-renewal"
+    ],
+    "postCompletionFilterChecks": 56,
+    "postCompletionGuardProofSha256": "98af7a26c8d8a6e7bd876321645b2e5c5505ee49362b9c3b19c4ec4d8eb8eea0",
+    "previousNumericAfterQuestBugReproduced": true,
+    "correctedPostCompletionChoices": 7,
+    "repositoryTargetedTests": {
+      "total": 4,
+      "passed": 4,
+      "failed": 0,
+      "skipped": 0,
+      "playedContentAndReachability": 3,
+      "nativeItemBindingPreservation": 1,
+      "selectorsAdded": 71,
+      "proofSha256": "5d318f55b2f1d79da360806e70ca095f9e81d7b05f842db771f72037376208c5",
+      "trxSha256": "343a2663001fb06c6749549f54af210963a9e69b1a908a1a7171bf13dd4a4255",
+      "testAssemblySha256": "c6d0d17a15326f37891fdfe6e8e0f10df520ad55067167857a1b2a81f269c886",
+      "testAssemblyRecompiled": false,
+      "rerunOnCurrentParent": false
+    },
+    "showItemsRequirementRepair": {
+      "nativeObjectives": [
+        18767,
+        18768,
+        18769,
+        18770,
+        18771,
+        18772,
+        18773,
+        18774
+      ],
+      "nativeQuantitiesPreserved": true,
+      "spendsFalse": true,
+      "mapOverrideAdded": false,
+      "testExceptionAdded": false,
+      "previousFailureProofSha256": "6d6c46567192f6e6ff9d80eda96924a1ceb30bc2b065092981c208c18e5824a9",
+      "candidateDeltaSha256": "8716d22d399c83955ea3de9d13025ce9d2b921f8e8548b3eff6824987e0e9768"
+    },
+    "fixtureHistoryPreserved": true,
+    "preparationReviewSha256": "48527e3e5621c1eba4978d81ec1f1cc622f7bf5ef84493fa49a90fbdec12e2f1",
+    "qualification": "The four public contents were loaded by actual V11 assemblies. Twenty-seven critical-handler scenarios use isolated QA databases and fictional sessions. Fifty-six existing filter checks and four repository binding/played-row/reachability tests are separate scopes. None substitutes for the independently audited real client route. The unchanged 27 handler cases were re-run on the exact four files projected onto the current public parent, preserving Selma. The separate 56 filters and four repository checks retain their original scope; their selected quest rows and 71 selectors are unchanged.",
+    "currentPublicProjection": {
+      "publicBase": "35e91405148607e60c1f0cccf703bb5e582bdd59",
+      "manifestSha256": "c5dcedde379375b808e30a125a1bd30acd1abc099b1f2c0ed30a874cd96fc251",
+      "handlerReceiptSha256": "65275b241f2ca52613f3e0b1481781aec6204f6be818474ff6cfd762e7c594c3",
+      "handlerResultSha256": "0d94f313ff596863efd63ef043965d2b42f3f7c4db2d2983cfd9b5e6e71b823a",
+      "actualHandlerScenarios": 27,
+      "passed": 27,
+      "failed": 0,
+      "allFourExactPublicFilesLoaded": true,
+      "frozenAssembliesUnchanged": true,
+      "assemblyRecompiled": false,
+      "selected2477DeltaUnchanged": true,
+      "sourceLiveDbWritten": false,
+      "clientInputsSent": 0
+    }
+  },
+  "auditorSha256": "c79de8bee64121a16a238c1054397b250e415840d221dd0d21d861e50350c385",
+  "nativeProofSha256": "851c19f7de3a4d88a12fd551a4b39d3f3c4e393b136b320130d05f9a6a9145a5",
+  "selectedContentManifestSha256": "c5dcedde379375b808e30a125a1bd30acd1abc099b1f2c0ed30a874cd96fc251",
+  "preparationReviewSha256": "48527e3e5621c1eba4978d81ec1f1cc622f7bf5ef84493fa49a90fbdec12e2f1",
+  "exactOrdinaryChatReviewSha256": "f6c6556219545f7767a4b21a0688338d95ee6ca568ec1f5a9ccbb9b04d3e3e83",
+  "uiSelectorDerivationSha256": "197dd35b8469ee85e1ea5cc0c56dfada97b6cef576b8d99124490aa94354d49b",
+  "immutableFinalCopyManifestSha256": "fd0276b9e56a8bf8d50823f71f587280b23528fb2420b09ed31dbea3caa7c34b"
+}

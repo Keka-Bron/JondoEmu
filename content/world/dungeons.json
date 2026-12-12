@@ -1244,5 +1244,23 @@
       ]
     },
     "why": "The rebel spirit's mini-dungeon of «Prefiere morir en el mar» (592): Dofus pour les noobs («Prefiere morir en el mar»): Guzmán turns the player into a pirate ghost; room 1 six Espirates, room 2 (boss) four cannonball spirits and the rebel spirit, 300 HP, rooted, 100% neutral resistance. Fought alone, all of them and nobody else."
+  },
+  "9015": {
+    "name": "Caverne de Cire Momore",
+    "minLevel": 0,
+    "optimalLevel": 200,
+    "entrance": 227281156,
+    "exit": 227281156,
+    "rooms": [
+      227280130
+    ],
+    "bosses": [
+      7222
+    ],
+    "bossAlone": 1,
+    "keyring": 0,
+    "required": [],
+    "autoGroup": 0,
+    "why": "Use the existing cavern room for the Cire Momore encounter and return to the exterior after victory. Verified in the native client with one player."
   }
 }

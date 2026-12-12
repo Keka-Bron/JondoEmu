@@ -1,0 +1,762 @@
+{
+  "schema": 1,
+  "ready": true,
+  "coverageIncrement": 1,
+  "quests": [
+    {
+      "quest": 2474,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 13,
+      "objectives": [
+        18761,
+        18741,
+        18760,
+        18758,
+        18759,
+        18742,
+        18743,
+        18744,
+        18746,
+        18747,
+        18749,
+        18750,
+        18762
+      ],
+      "nativeEventCount": 88,
+      "sessions": 1,
+      "completedAt": "2026-12-11T01:55:10.831473+01:00",
+      "repeatAt": "2026-12-11T01:55:21.222854+01:00",
+      "fights": [
+        {
+          "name": "audience",
+          "fightId": 1006,
+          "sourceMap": 225185794,
+          "arenaMap": 225185798,
+          "nativeVictory": true,
+          "originalEnemyCount": 8,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7237,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5000,
+                  "birth": {
+                    "offset": 35844283,
+                    "endOffset": 35845983,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35993219,
+                      "endOffset": 35993508,
+                      "time": "01:24:55.661"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-2",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 35846680,
+                    "endOffset": 35848371,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36352034,
+                      "endOffset": 36352323,
+                      "time": "01:25:47.353"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-3",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 35849065,
+                    "endOffset": 35850756,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35977482,
+                      "endOffset": 35977771,
+                      "time": "01:24:48.297"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-4",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 35851450,
+                    "endOffset": 35853141,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36043737,
+                      "endOffset": 36044026,
+                      "time": "01:25:16.833"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-5",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35853835,
+                    "endOffset": 35855526,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36331346,
+                      "endOffset": 36331635,
+                      "time": "01:25:42.558"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-6",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35856220,
+                    "endOffset": 35857911,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36375120,
+                      "endOffset": 36375409,
+                      "time": "01:25:54.742"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-7",
+                  "monster": 7240,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 35858605,
+                    "endOffset": 35860305,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36009653,
+                      "endOffset": 36009942,
+                      "time": "01:25:03.333"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-8",
+                  "monster": 7241,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35861002,
+                    "endOffset": 35862693,
+                    "time": "01:24:37.950"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 36026742,
+                      "endOffset": 36027031,
+                      "time": "01:25:10.267"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            }
+          ],
+          "combatReward": {
+            "experience": 11239767,
+            "kamas": 7680
+          },
+          "nativePlayerCastRequests": 8,
+          "result": {
+            "offset": 36379835,
+            "endOffset": 36381022,
+            "time": "01:25:56.483"
+          },
+          "allies": [
+            {
+              "monster": 7231,
+              "died": false,
+              "outcome": 2
+            },
+            {
+              "monster": 7234,
+              "died": false,
+              "outcome": 2
+            },
+            {
+              "monster": 7235,
+              "died": false,
+              "outcome": 2
+            }
+          ],
+          "mandatoryAllySurvivalClaimed": false
+        }
+      ],
+      "itemFlows": [
+        {
+          "item": 27619,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 35734636,
+              "endOffset": 35734883,
+              "time": "01:23:02.037",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27626,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 35739761,
+              "endOffset": 35740119,
+              "time": "01:23:05.103",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 27
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": 27
+        },
+        {
+          "item": 27626,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 35802324,
+              "endOffset": 35802571,
+              "time": "01:24:08.527",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 0,
+          "afterQuantity": 2,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36448467,
+              "endOffset": 36448750,
+              "time": "01:27:31.332",
+              "kind": "iua",
+              "quantity": 2,
+              "position": 63
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 2,
+          "afterQuantity": 4,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36487134,
+              "endOffset": 36487393,
+              "time": "01:27:57.455",
+              "kind": "ivj",
+              "quantity": 4
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 4,
+          "afterQuantity": 6,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36533422,
+              "endOffset": 36533681,
+              "time": "01:29:39.194",
+              "kind": "ivj",
+              "quantity": 6
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 6,
+          "afterQuantity": 8,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36582122,
+              "endOffset": 36582381,
+              "time": "01:30:07.075",
+              "kind": "ivj",
+              "quantity": 8
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 8,
+          "afterQuantity": 10,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36594884,
+              "endOffset": 36595143,
+              "time": "01:30:18.618",
+              "kind": "ivj",
+              "quantity": 10
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 10,
+          "afterQuantity": 12,
+          "delta": 2,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36617723,
+              "endOffset": 36617982,
+              "time": "01:30:34.215",
+              "kind": "ivj",
+              "quantity": 12
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 12,
+          "afterQuantity": 16,
+          "delta": 4,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36631139,
+              "endOffset": 36631398,
+              "time": "01:31:08.653",
+              "kind": "ivj",
+              "quantity": 16
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 16,
+          "afterQuantity": 20,
+          "delta": 4,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36679891,
+              "endOffset": 36680150,
+              "time": "01:31:52.974",
+              "kind": "ivj",
+              "quantity": 20
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27620,
+          "beforeQuantity": 20,
+          "afterQuantity": 0,
+          "delta": -20,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36846928,
+              "endOffset": 36847175,
+              "time": "01:50:50.119",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27434,
+          "beforeQuantity": 1,
+          "afterQuantity": 6,
+          "delta": 5,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36991028,
+              "endOffset": 36991287,
+              "time": "01:55:10.042",
+              "kind": "ivj",
+              "quantity": 6
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27435,
+          "beforeQuantity": 5,
+          "afterQuantity": 10,
+          "delta": 5,
+          "nativeInventoryOperations": [
+            {
+              "offset": 36991753,
+              "endOffset": 36992012,
+              "time": "01:55:10.045",
+              "kind": "ivj",
+              "quantity": 10
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        }
+      ],
+      "reward": {
+        "combinedDelta": [
+          2526971,
+          39880,
+          5,
+          5
+        ],
+        "combatDelta": [
+          0,
+          0
+        ],
+        "questDelta": [
+          2526971,
+          39880,
+          5,
+          5
+        ],
+        "questAndCombatSeparated": true,
+        "nativeQuestGainNoticesVerified": true,
+        "nativeQuestGainNotices": {
+          "experience": {
+            "offset": 36990686,
+            "endOffset": 36990930,
+            "time": "01:55:10.039",
+            "amount": 2526971
+          },
+          "kamas": {
+            "offset": 36986025,
+            "endOffset": 36986281,
+            "time": "01:55:10.039",
+            "amount": 39880
+          }
+        },
+        "repeatDelta": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "repeatObservation": "FRESH_NASCHERITE_DIALOGUE_COMPLETION_UNAVAILABLE",
+        "serverDuplicateSubmissionTested": false
+      },
+      "originalAmulet": {
+        "item": 27618,
+        "quantity": 1,
+        "originalUidRetained": true,
+        "uidSha256": "a9740be2d45dd04b909fe02ff328ae7583b1f03cd12fc454c2bb5d21c5d9b441"
+      },
+      "externalContentAfterFrozenRuntime": true,
+      "runtimeVersion": "V11",
+      "normalFullGateTests": 8492,
+      "nativeSessionRenewedAfter2472": true,
+      "fullPersistentStatePreservedAcrossRestart": true,
+      "nextQuestAccepted": false,
+      "replayPreparation": {
+        "questResetFixture": 2473,
+        "failedAttemptPreserved": true,
+        "failedAttemptCredited": false,
+        "resetBeforeNewQuestAcceptance": true,
+        "administrativeIedCountedAsCompletion": false,
+        "gmReturnMap": 225185794,
+        "originalInventoryAndOtherQuestStatePreserved": true,
+        "beerPurchasedInPriorFailedAttempt": 10,
+        "beerKamasPaid": 5000,
+        "originalBeerUidRetainedThroughReset": true,
+        "newAttemptStartsWithCarriedBeer": true,
+        "contentCorrectionChoices": 2
+      },
+      "logCapture": {
+        "sameNativeSession": true,
+        "offsetsPreservedExactly": true,
+        "preservedNativeEvents": 17,
+        "oldGenerationBytes": 33589925,
+        "checkpointChanges": [
+          "session.logPath",
+          "session.logIdentity",
+          "logCaptureRef"
+        ],
+        "exactConcatenationVerified": true,
+        "appendReceiptsVerified": 413,
+        "gameStateChangedByCapture": false
+      },
+      "monsterGradeSelection": {
+        "selectedIndex": 1,
+        "serializedGrade": 2,
+        "wireFieldType": "int32",
+        "nativeArrayIndexVerified": true,
+        "contentRowsVerified": 2,
+        "monsterTemplatesVerified": 8,
+        "levelAndHpRemainExact": true
+      },
+      "preAcceptancePlacementRevision": {
+        "count": 1,
+        "kind": "CAPTIVE_NPC_ACCESS",
+        "correctedBeforeAcceptance": true,
+        "oldPreflightPreserved": true,
+        "failedGrilleRequests": 10,
+        "npc": 6849,
+        "map": 227279874,
+        "oldCell": 403,
+        "newCell": 389,
+        "characterCell": 417,
+        "samePositionReentryObserved": true,
+        "nativeNpcOfferObserved": true,
+        "fullPersistentStateUnchanged": true,
+        "sameNativeSession": true,
+        "questOrInventoryReset": false,
+        "cellOrigin": "RECONSTRUCTED_NATIVE_WALKABLE",
+        "beforeSpawnSha256": "279164114bb6eb484bb3f68ff55a566e782f3de13c93e7ea56864bb08ac0acb6",
+        "finalSpawnSha256": "c7745f9999817ae91ce13e998e3b53a1acbecfc7e31676341d3ecf83c1663967",
+        "coverageIncrement": 0
+      },
+      "transportRevision": {
+        "count": 1,
+        "kind": "MISSING_RETURN_PASSAGE",
+        "appliedDuringQuest": true,
+        "sameAttempt": true,
+        "sameNativeSession": true,
+        "preservedOriginalNativeEvents": 69,
+        "questOrInventoryReset": false,
+        "fullStateUnchangedByReload": true,
+        "nativeReloadObserved": true,
+        "ordinaryNorthSouthMapReentryObserved": true,
+        "nativeDoorUseObserved": true,
+        "sourceMap": 223085059,
+        "element": 529222,
+        "skill": 184,
+        "skillOrigin": "AUTHORED_ROUTE_CONFIRMED_BY_ACTUAL_REGISTRY",
+        "destinationMap": 227279108,
+        "arrivalCell": 86,
+        "arrivalCellOrigin": "RECONSTRUCTED_NATIVE_AND_SERVER_WALKABLE",
+        "nativeArrivalExported": false,
+        "genericTypeOrigin": "TELEPORT_CONTENT_DEFAULT",
+        "addedUsedElements": [
+          529222
+        ],
+        "nonPositionPersistentStateUnchanged": false,
+        "allOtherPersistentStateUnchanged": true,
+        "incidentalChat": {
+          "count": 1,
+          "text": "Aïe !",
+          "nativeEchoVerified": true,
+          "confinedToPreservedFailedObservation": true
+        },
+        "beforeTeleportSha256": "a7642f0455fb3bd171f7eb132fb9ac678149009e68bee848b1863499f13e04bf",
+        "finalTeleportSha256": "18d3c5bb858165949c842d5f9de7ee55acc5608353e4a3927316164344707f13"
+      },
+      "nativeReportPrefixes": [
+        {
+          "bytes": 320086,
+          "sha256": "52fc9fe0cbdddf282245ea82df586443cde4094302f4a673a377f90d75941fdb",
+          "boundedAtLastQuestEvent": true
+        }
+      ],
+      "evidenceSha256": {
+        "checkpoint": "780c9e5eeb6aee6a29c25b9b15bf65ac47c2531e84d581882d782c4080e1a11f",
+        "return-door-revision": "69d3a2e723544c01d170378c3c31faa9d0024ba930dc30e2ee21f0f53c08ed2a",
+        "return-door-checkpoint-before-repair": "6a6e11d5c1cd0eb5eddef33ace1daf94b51d03a485c3d04ebd77586f84fbd724",
+        "return-door-checkpoint-before-composition": "327e833b2a117f1baeae027dd42964a933079e3bca3c2755979abc91a302c337",
+        "return-door-original-contract": "5a9292ac7a18e687bce8120d5cafd8e287794147360b3981d22a3aac48ef31ab",
+        "return-door-new-contract": "4f5923758f8a30c62f045948fe92540265160611a30141c80be4a86d15cf442f",
+        "captive-placement-capture-origin": "7ed64043ae2e4b8fcae6a232effe4c4274fe3d3eac791193e74c8f9007265022",
+        "rotation-manifest": "cc8e62bdf863f64a174425889dcba9553b41f24258c3ed55e5ec45b7b06f9346",
+        "rotation-checkpoint-before": "d0cd5319ba18055f3a4e2831f4833d6b0611c1d0247e0ea6fed03af5d97e970e",
+        "rotation-checkpoint-proposal": "833718af89e547f04e3db2145d8e9bde2eb94c4f7d59a9cb543a545821acab21",
+        "rotation-root-application": "ef092a8f6339da5743ce089eb81d3443648b02e07f0afb34561241563c28977e",
+        "rotation-binding": "492df73f9698737dcf73ccf4d4c1dc5a2183da0a8a9e2cb52ad4337bd4ea0cb0",
+        "binding-1": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "rotation-completed-predecessor": "f674cd2c5a2fe1b90aabbad7a7f61fc19893ca95a95f841c62ce448c79cdbc83",
+        "rotation-previous-generation": "d50dbee222361b714d68ae0ef0afdaad74dbfae7e2dc09c3a1f0eb13a4fbe95e",
+        "rotation-capture-bounded-prefix": "0c9ba9153f81d3a04e2598cd904e96bcbba4a651d846b9a1e9d963d5b52c925e",
+        "rotation-sync-bounded-prefix": "104c6a68db02bfd6b9dda2ca9eea8effad2102f843e4982988545c2f0014ae50",
+        "native-report-prefix-1": "52fc9fe0cbdddf282245ea82df586443cde4094302f4a673a377f90d75941fdb",
+        "traffic-session-1": "e643c3e07868c79b89a8b78e197813ce1a62c13f3d8a45f23c5cc2d8d72cd2bf",
+        "return-door-application": "151977168655ed24eed163de92d75b39dc76ce8ffecba29d6b74e50c66292a50",
+        "return-door-content-review": "ef893d0acb5d44718c891a81b56c52f61c6407e6c29e94d49545da52a444eb02",
+        "return-door-actual-loader": "1db0ab7a8444fecd7de2a3cb00f5b8b8a0e244741018fcdfd6d23dcee9a783f3",
+        "return-door-native-arrival-origin": "6a328220b54cc703900478e0c70f4fd071f0bf9a3505c7ab52187231c3176360",
+        "return-door-used-element-producer": "688b03be4d2bdd822ae68ad7af6fdda1e34e84c6ae5f8c218b7297bad6271cd8",
+        "return-door-reload": "c4b7ca41809e33e90ac9e652c3ef2c43b1d0b68d50e4d3be17783a3e4e8db26d",
+        "return-door-traversal": "d9b4e331063ec2ed4dba56ae4d92e90677137c6418aae03a5b83d2f81cec4a11",
+        "return-door-observed-before": "5562732b5490166f10fd6f40fcda4d9ae32a540ab9a494f3cf54ffec7d6908d6",
+        "return-door-observed-after": "b61c840d3633c159ab948e057521246adb7ff19fe3c7ebe31c0110b37ed008b5",
+        "captive-placement-new-contract": "5a9292ac7a18e687bce8120d5cafd8e287794147360b3981d22a3aac48ef31ab",
+        "captive-placement-revision": "cdbe9c5580b1a97f0f53d6ea164eedd51125be299d50998366fb8cbd09a45a79",
+        "captive-placement-original-contract": "1bad3a727ceb2429bfb3b997fbf1e1ea37c59c92ee9cfa6328612ad3472e2ac8",
+        "captive-placement-preserved-preflight": "7ed64043ae2e4b8fcae6a232effe4c4274fe3d3eac791193e74c8f9007265022",
+        "captive-placement-application": "7e1cf24d6ed265a83507ac6b39329ce87583c98071c523a386ef7639d5db9ed8",
+        "captive-placement-content-review": "941f090dce8b5eadf8feefa27d32e627a2e1b2ca5402fae2d17f6be447e3e51d",
+        "captive-placement-reload": "e89043aba7b35b74dd97d6ad8cfccd5eacdd0ae1c56d09de2db5ab2371b3e396",
+        "captive-placement-same-position-reentry": "973eef44db7504e3d556d6c18fb860ecdfb7a1dc8eef4924621fd0f5f23b9379",
+        "captive-placement-native-offer": "aeaac214c1ba71429773afd86155cdf33894c44363f0b742cfc7fc6e07381393",
+        "v11-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "native-audit-inputs": "a04b01fe18d2a66bf5f5fbc6adeb993d6abb6a9f934854bcc033d1a147a80b42",
+        "frozen-Jondo.Unity.Server/Network/FightProtocol.cs": "d153b49bf907966ed6f8b62e41c6240abd672db95231e07b01a16de409a5530e",
+        "frozen-Jondo.Unity.Server/Handlers/FightHandler.cs": "166f9c40f3b3e572337225a81a030a34ebbeaa1d119dc5175b3850823f7398f5",
+        "frozen-Jondo.Unity.Tests/Combat/WaveArrivalTests.cs": "ea0befe5bdac4184d08ebc9d43a9869c19b5208eb8cc238e2b9ca099d131e49a",
+        "frozen-Jondo.Unity.Server/Managers/CharacterRewards.cs": "e07f74b77075742655ce6ef8f37bf5436030777a89f1fa4464551b31753037d1",
+        "frozen-Jondo.Unity.Server/Managers/Quests.cs": "619a5018e0f3229b7f28ad5bfa576b9194c84f4a64dbb5a64277e088808a0488",
+        "frozen-Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto": "eef892ced98f39fdb4c6e604a403e38a575af6afdbab78e96a252f96a508d9e9",
+        "frozen-datos/quests_3.6.10.10.json": "7bc91af8456230df2c0e7b75a2c14e44d7a47336643db0a7470be47db4322ba8",
+        "monster-grade-producer-contract": "792480356bc5a31716703b4a3c34d038adb38058b16669577ef56c3fac250fed",
+        "monster-battle-auditor": "cb30e1e4c84f4433184b4f38320b0b52f5ca8deb5cdc0a1a338d5f4c2de9cd96",
+        "reviewed-content-manifest": "87adfd15671cf5618817fe6d59ebee918e13e4fada5f270c5af5f5724cd5af17",
+        "external-content-contract": "1bad3a727ceb2429bfb3b997fbf1e1ea37c59c92ee9cfa6328612ad3472e2ac8",
+        "content-application": "35eca72285557e49bbb6d908cce88fb23c27f50ede92db42c9e6a6a8c8ae1dae",
+        "v11-runtime-deployment": "b70deb4f4e9b8934d78c0822b026609762c5c865e797edbf14b156cc49e2edc8",
+        "v11-native-binding": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "v11-entry-context": "6339cfb9a767d5d3095065ebd80383de35837f5f8a27f3bfd81785f0727a575b",
+        "v10-normal-client-closure": "50986240704af60256bd55ab3dd7f80bc7d2e250a57ce9ea34866e2659538372",
+        "v10-predecessor-binding": "43f3e49824b84841e504c2fd4546337f8dd83893cd9b384ec542c4a58677575b",
+        "explicit-pre-replay-fixture": "a20c9d3dfc5a802142344c65b5ebfb584e6ce1a31ac1584f6eaaacd48739cd81",
+        "preserved-failed-checkpoint": "bf99b1973a4f976c4ec9c833d4f50654c51f8e7bd688b4a21144db2cf1d6f640",
+        "closed-failed-native-run": "b2b9bebc8e27ee30f8f41f067c8e8eddb9d6e6408f159e5b69fa0d59506fa012",
+        "initial-content-application": "8ed4436a550eb418ddf5e2f0325eb58513eeb79ae3848b31115b65ef58780bf9",
+        "two-choice-content-correction": "d69a1753dc7c1935fa80216d3d089ef7098a36673d60c11512680b3bcef106be",
+        "previous-native-run-closed": "d286b31bbd654dc315f97ce504fa1ef75ebaf8cd116035e169be41905ceedbcf",
+        "native-reload": "96d19b0e79be1d0a29c3ef31a4a558f0a56ebe465386fec61cc4dd809ea3cd7e",
+        "reload-report-prefix": "ad4797f516d4f5b8bb84f1309d5a023e7e9ed5616e2959e5d601b5bd29015d62",
+        "prerequisite-proof": "6d9050dc3b5ca510d6ac254ac9de43b4fc56e1dbe5282a4859025561999c56a5",
+        "prerequisite-checkpoint": "f674cd2c5a2fe1b90aabbad7a7f61fc19893ca95a95f841c62ce448c79cdbc83"
+      },
+      "limitations": [
+        "Prison grille movement and several actor/arrival cells are reconstructed and must be tested natively.",
+        "The audience fight requires the three declared allies to be present; official mandatory survival is not established.",
+        "Six distinct harvests grant two each, Armin and Minarm four each; the objective closes only at Honger's20-item hand-in.",
+        "No forged or unavailable duplicate reply was submitted; repeat protection is measured by native availability and unchanged state."
+      ]
+    }
+  ],
+  "tests": {
+    "total": 52,
+    "passed": 52,
+    "failed": 0,
+    "skipped": 0,
+    "actualNpcReplyCases": 12,
+    "compiledFromPublicBase": true,
+    "compiledBaseline": "133a36e7ee83c7704ae11768f96aec9e4ed42f72",
+    "publicationParent": "77e5664057c3d77cb7a291be0a3e487e5b561792",
+    "unchangedInputs": true,
+    "privateDatabaseCopies": true,
+    "validationReportSha256": "322dc36dd36a662c19ae3bb95ed44448ebf01697ce420f7094e9f83db4cfc964",
+    "trxSha256": "26f5399cea2903919e442fc9de0034019c0f44f5dde35b3bbd5a69904ddf31fb",
+    "stageManifests": {
+      "2473": "a872dc9ead97fb1ae016bc2e05f6e3990954f28a7609b74266a7c08bdce915e7",
+      "2474": "e66bd97fec733fd6db13ca0f788e1a40b1bdc7d8aa5d65cc6c8aba96bac6ea24"
+    },
+    "classes": [
+      "ValoniaReplyHandoverFlowTests",
+      "PlayedQuestContentTests",
+      "AuthoredDialoguesTests",
+      "QuestBindingTests"
+    ],
+    "validationScope": "BASELINE_52_THEN_CELL389_1_THEN_DOOR529222_1",
+    "finalContentFullyRetested": false,
+    "finalContentManifestSha256": "2a204c3ad07b126e1c8a3ee90f44724df7a1eba6e378c18846209d003941cb54",
+    "postPlacementValidation": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "reusedPublicTestAssembly": true,
+      "actualPublicLoaderPassed": true,
+      "loadedRows": 4854,
+      "onlyScalarCellChanged": true,
+      "validationProofSha256": "47896a802702130adf043ea276cfc176bc2c97b994a80c3957b7a3f5ee7e0693",
+      "loaderProofSha256": "4f8bc65e5c05af8d803a7b044c6984f7b77be89caba16a13c28d5300093167ae",
+      "trxSha256": "30af534f75dcfab55fee0f520318223e49df092ad2d8ef693644cef280c87f9a",
+      "initialQaRootFailurePreserved": true,
+      "historical52ChecksRerun": false
+    },
+    "postTransportValidation": {
+      "total": 1,
+      "passed": 1,
+      "failed": 0,
+      "skipped": 0,
+      "reusedPublicTestAssembly": true,
+      "actualPublicLoaderPassed": true,
+      "onlyOnePassageAppended": true,
+      "previousRowsAndOriginsPreserved": true,
+      "validationProofSha256": "7e7de6e5b622398159a68fe9ec375baeeb9ad8b5a3f5e3527fb5c999c8ca03ec",
+      "loaderProofSha256": "070d93ee68505280672ca1163036f952962d61fea1875d8870eb722285eaa0d3",
+      "trxSha256": "508bc0871a3f4e242f10730a80ac7e9df7cecc2ff1d13ae0223a7e2d40416886",
+      "historical52ChecksRerun": false,
+      "captiveTargetedCheckRerun": false
+    }
+  },
+  "auditorSha256": "0816cf4f06f950ca7307ed0e44b6401478f8d576fd29b01d75c82c5a5c71b553",
+  "validationDate": "2026-12-11",
+  "publicBase": "77e5664057c3d77cb7a291be0a3e487e5b561792",
+  "privateIdentityRemoved": true
+}
