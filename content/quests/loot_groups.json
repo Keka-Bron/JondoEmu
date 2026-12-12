@@ -1342,6 +1342,22 @@
           "maxQuantity": 1
         }
       ]
+    },
+    {
+      "id": 463,
+      "displayChances": false,
+      "items": [
+        { "itemId": 32387, "weight": -1.0, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 32398, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32399, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32400, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32401, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32402, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32404, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32408, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32434, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 }
+      ],
+      "why": "The daily treasure chest (32382) grants one Kamaton and one or two transformation consumables. Dofus pour les noobs lists the rewards without their probabilities. The fallback uses equal weights for the consumables."
     }
   ]
 }

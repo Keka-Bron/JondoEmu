@@ -113,6 +113,7 @@ namespace Jondo.Unity.Server.Handlers
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var objectiveEffects = itemEffects
                 .Where(e => e.EffectId == ReadingItemHandler.ObjectiveEffect && e.Value != 0).ToList();
+            var box = LootBoxes.BoxOf(item.Template);
 
             // One that also sets an alteration does both there, the alteration first: the flux switch
             // of Dofzzbz's laboratory (31559) opens the thermoprobe (HA=782) on every use, its
@@ -120,7 +121,7 @@ namespace Jondo.Unity.Server.Handlers
             if (objectiveEffects.Count > 0 && BonusItemHandler.GivesAlterations(itemEffects, item.Template)
                 && await BonusItemHandler.TryUseAsync(session, item)) return;
 
-            if (objectiveEffects.Count > 0)
+            if (objectiveEffects.Count > 0 && box == null)
             {
                 // Its own condition first: Nistracolamus' holy waters of «Eterno descanso» call
                 // their spirit out only on its map («Qo=14181&Pm=190842368»).
@@ -196,7 +197,6 @@ namespace Jondo.Unity.Server.Handlers
             // A purse of kamas (effect 194, ┬½+#1 kamas┬╗): the Bourses de 1000, 5000 and 10000 Kamas.
             // Nothing handled it, and using one did nothing at all. A box with kamas besides (the
             // chest of the bandits of Cania: their three scales and 1510 kamas) opens as a box below.
-            var box = LootBoxes.BoxOf(item.Template);
             var purse = itemEffects.FirstOrDefault(e => e.EffectId == KamasEffect);
             long KamasOf(DatabaseManager.ItemEffectData p) => p.DiceSide > p.DiceNum ? Random.Shared.Next(p.DiceNum, p.DiceSide + 1)
                                               : p.DiceNum > 0 ? p.DiceNum : p.Value;
@@ -222,6 +222,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             long character = SessionContext.State.CharacterId;
+            if (objectives.Count > 0 && !await CriterionHoldsAsync(session, item)) return;
             if (!await SpendOneAsync(session, uid)) return;
 
             var given = LootBoxes.Open(opened.Group, opened.Draws, Random.Shared);
