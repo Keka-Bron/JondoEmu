@@ -53,6 +53,7 @@ namespace Jondo.Unity.Tests.World
             const long bossMap = 239080463;
             var maps = DatabaseManager.MapsOfSubArea(Raids.Of(Raids.Gigalodon).Floors[^1]);
             if (!maps.Contains(bossMap) || MobSpawnManager.GetMonsterData(8252) == null) return;
+            if (MapManager.GetMapInfo(bossMap) == null) MapManager.Initialize();
             var guild = GuildStore.Create(7001, "Abyss", 165, 8, 16744448, 9476018);
             GuildStore.SpendGuildKamas(guild.Id, -1000);
             var board = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
