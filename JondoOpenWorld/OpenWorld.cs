@@ -109,6 +109,7 @@ namespace JondoOpenWorld
             LoadPreferences();
             PatchDisplayables(HarmonyInstance);
             PatchSortOrder(HarmonyInstance);
+            PatchNeighbourTicks(HarmonyInstance);
             PatchActorMessages(HarmonyInstance);
             PatchNeighbourStates(HarmonyInstance);
             PatchBorders(HarmonyInstance);
@@ -564,6 +565,13 @@ namespace JondoOpenWorld
                     if (a.Length > 2) UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds = ulong.Parse(a[2]) * 1000UL;
                     sb.AppendLine($"background loading {Application.backgroundLoadingPriority}; gc {UnityEngine.Scripting.GarbageCollector.GCMode} incremental {UnityEngine.Scripting.GarbageCollector.isIncremental} " +
                                   $"slice {UnityEngine.Scripting.GarbageCollector.incrementalTimeSliceNanoseconds / 1000} us; heap {GC.GetTotalMemory(false) / 1048576} MB managed (mod)");
+                    break;
+                case "nupdate":
+                    if (a.Length > 1) _skipNeighbourUpdate = a[1] == "1";
+                    sb.AppendLine(NeighbourTicksNote());
+                    break;
+                case "allocprobe":
+                    AllocProbeCommand(a, sb);
                     break;
                 case "alloc":
                     // The report covers what was tracked so far; "alloc 1" then starts afresh, "alloc 0" stops.
