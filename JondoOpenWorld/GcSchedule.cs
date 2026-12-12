@@ -115,7 +115,7 @@ namespace JondoOpenWorld
             long grown = IL2CPP.il2cpp_gc_get_used_size() - _gcBase;
             int n = GcIdle + GcCapped;
             sb.AppendLine($"gc schedule {_gcSchedule} (collector {(IL2CPP.il2cpp_gc_is_disabled() ? "left to the mod" : "the game's")}): cap {_gcCapMb} MB, idle {_gcIdleMinMb} MB after {_gcIdleSeconds} s; " +
-                          $"rest collected {_gcRestCollected} at {_gcRestPos} now {_gcLastPos} still {_gcStill:0.0} s; still frames skipped while the world loads {GcBusySkips}; collected {GcIdle} standing ({GcLongIdle} after {_gcLongIdleSeconds:0} s past {_gcLongIdleMinMb} MB), {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB");
+                          $"rest collected {_gcRestCollected} at {_gcRestPos} now {_gcLastPos} still {_gcStill:0.0} s; still frames skipped while the world loads {GcBusySkips}; collected {GcIdle} standing ({GcLongIdle} after {_gcLongIdleSeconds:0} s past {_gcLongIdleMinMb} MB), {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB; live after the last collection {_gcBase / 1048576} MB");
         }
     }
 }

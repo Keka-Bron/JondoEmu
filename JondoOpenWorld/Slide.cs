@@ -15,6 +15,12 @@ namespace JondoOpenWorld
     {
         internal static bool _slideArrival = true;
         internal static float _slideSeconds = 0.16f;
+        // Right after a stand-in that walked on, the client leaves the new character standing for a frame or two
+        // (30-50 ms) before the walk goes on: the slide keeps the stand-in's walk going over it meanwhile.
+        private static float _slideCoastUntil = -1f;
+        internal static float _slideCoastMost = 0.25f;
+        public static int SlideCoastFrames;
+        internal static float _slideRate = 120f;       // most units/s the slide adds to the walk (220 still ran at 1.7 times the pace)
         internal static bool _slideCutOnWalk;          // console "fasthop ... cut": the client's first move ends the slide
         private static Transform _slideT;
         private static Vector2 _slidePrev, _slideOffset;
@@ -23,6 +29,10 @@ namespace JondoOpenWorld
         private static bool _slidePrevOk;
         public static int Slides, SlidesCut, SlideCalls, SlideErrors, SlideFollows;
         public static string SlideLastJump = "-", SlideError = "-";
+
+        /// <summary>How long the ease of an offset lasts: half a second at most.</summary>
+        private static float SlideLengthFor(Vector2 offset)
+            => Math.Min(0.6f, Math.Max(_slideSeconds, (float)Math.Sqrt(Vec.Sq(offset)) * (float)(Math.PI / 2) / _slideRate));
 
         /// <summary>Every frame before the camera reads the player: notes a one-cell pop after a map change and eases it.</summary>
         private static void SlideTick(Transform pl)
@@ -37,9 +47,31 @@ namespace JondoOpenWorld
             {
                 // The client moved it since the last write (a walk step, written from the path's cells each frame):
                 // the eased offset rides on the client's own place.
-                if ((cur - _slideWritten).sqrMagnitude > 0.01f)
+                bool clientMoved = (cur - _slideWritten).sqrMagnitude > 0.01f;
+                // Before its walk goes on the client writes the character's own cell every frame: only a change of
+                // that place is a step (with the write alone the wait below ended on its first frame, every time).
+                bool clientStepped = clientMoved && (cur - _slideBase).sqrMagnitude > 0.01f;
+                // After a stand-in that walked on, until the client's first step (a quarter of a second at most):
+                // the drawn character goes on at the stand-in's pace and the ease waits. Waiting with the character
+                // standing showed as one slow frame (9 units in a 44 ms frame) or, ahead of it, a step back.
+                if (_slideCoastUntil > 0f)
                 {
-                    if (_slideCutOnWalk) { _slideStart = -1f; SlidesCut++; _slidePrev = Vec.Xy(cur); return; }
+                    if (clientStepped || Time.unscaledTime >= _slideCoastUntil)
+                    {
+                        _slideCoastUntil = -1f;
+                        _slideLength = SlideLengthFor(_slideOffset);
+                    }
+                    else
+                    {
+                        float dt = Time.unscaledDeltaTime;
+                        _slideOffset = Vec.Add(_slideOffset, Vec.Mul(_standVel, dt));
+                        _slideStart = Time.unscaledTime; SlideCoastFrames++;
+                    }
+                }
+                if (clientMoved)
+                {
+                    if (clientStepped) NoteWalkRestart();
+                    if (_slideCutOnWalk && clientStepped) { _slideStart = -1f; SlidesCut++; _slidePrev = Vec.Xy(cur); return; }
                     _slideBase = cur; SlideFollows++;
                 }
                 float t = (Time.unscaledTime - _slideStart) / _slideLength;
@@ -65,8 +97,16 @@ namespace JondoOpenWorld
                 float most = _frame - _standLastHeld <= 2 ? 520f : 140f;
                 if (d2 > least * least && d2 < most * most)
                 {
+                    // Right after a stand-in the slide starts where the stand-in's next step would have put it: from
+                    // its last place the character stood still for a frame.
+                    if (_frame - _standLastHeld <= 2) { jump = Vec.Add(jump, _standLastStep); _standLastStep = default(Vector2); }
                     _slideT = pl; _slideOffset = jump; _slideBase = cur; _slideStart = Time.unscaledTime; Slides++;
-                    _slideLength = Math.Min(0.6f, Math.Max(_slideSeconds, (float)Math.Sqrt(d2) / 600f));
+                    _slideCoastUntil = _frame - _standLastHeld <= 2 && _standGoesOn && Vec.Sq(_standVel) > 1f
+                        ? Time.unscaledTime + _slideCoastMost : -1f;
+                    // The eased offset comes on top of the walk: it is spread so that it adds at most _slideRate
+                    // units/s (the ease's start is its fastest, pi/2 times the mean). At 0.16 s a 49-unit gap made
+                    // the character run at three times its pace for four frames.
+                    _slideLength = SlideLengthFor(jump);
                     var at = cur + new Vector3(jump.x, jump.y, 0f);
                     pl.position = at; _slideWritten = at; _slidePrev = jump + now;
                     if (_trace) TraceMain($"arrival slide of {System.Math.Sqrt(d2):0} units");
@@ -77,7 +117,17 @@ namespace JondoOpenWorld
             {
                 var step = Vec.Sub(now, _slidePrev);
                 float s2 = Vec.Sq(step), dt = Time.unscaledDeltaTime;
-                if (s2 > 0.09f && s2 < 15f * 15f && dt > 0.0005f) { _walkVel = Vec.Mul(step, 1f / dt); _walkVelFrame = _frame; }
+                if (s2 < 15f * 15f && dt > 0.0005f)
+                {
+                    bool moved = s2 > 0.09f;
+                    if (moved && _frame - _walkVelFrame > 40) _stepCount = 0;      // a new walk: the old frames do not count
+                    if (moved || _frame - _walkVelFrame <= 3)
+                    {
+                        StepDist[_stepNext] = (float)Math.Sqrt(s2); StepDt[_stepNext] = dt;
+                        _stepNext = (_stepNext + 1) % StepDist.Length; _stepCount++;
+                    }
+                    if (moved) { _walkVel = Vec.Mul(step, 1f / dt); _walkVelFrame = _frame; NoteWalkRestart(); }
+                }
             }
             _slidePrev = now; _slidePrevOk = true;
         }
@@ -106,6 +156,43 @@ namespace JondoOpenWorld
         private static int _walkVelFrame = -1000;
         private static float _standGlideLeft, _standSince;
         private static float _standMissing = 0.22f;        // how long the client leaves the character out, averaged
+        // The stand-in's slowest pace, a share of the walk's: at 0.45 it fell 12-49 units behind the arrival cell, at
+        // 0.7 the slide then ran 1.4 times the pace for half a second to make up the gap.
+        internal static float _standSlowest = 1f;
+        // From the stand-in's going to the new character's first step (the walk asked again, the client's path):
+        // the stand-in's walk is timed to end then, not when the new character is shown.
+        private static float _walkRestart = 0.08f, _standGoneAt = -1f;
+        internal static bool _standOvershoot = true;     // console "standpace ... 0" walks one cell only
+        private static bool _standGoesOn;
+        // The last frames of the walk, still ones included: the client does not move the character in every
+        // frame, and the moving frames alone (twice the step) gave 740 units/s for a walk of ~470.
+        private static readonly float[] StepDist = new float[16], StepDt = new float[16];
+        private static int _stepCount, _stepNext;
+        private static Vector2 _standLastStep;
+        private static void NoteWalkRestart()
+        {
+            if (_standGoneAt < 0f) return;
+            float gap = Time.unscaledTime - _standGoneAt;
+            _standGoneAt = -1f;
+            if (gap > 0f && gap < 0.5f) _walkRestart = Mathf.Lerp(_walkRestart, gap, 0.3f);
+        }
+
+        private static float WalkPace()
+        {
+            // The still frames at the end are the client waiting on the border cell before it asks the change
+            // (4-5 frames northward): counted, they took the stand-in from 371 down to 290 units/s.
+            int n = Math.Min(_stepCount, StepDist.Length), used = 0;
+            float d = 0f, t = 0f;
+            bool trailing = true;
+            for (int k = 1; k <= n; k++)
+            {
+                int i = (_stepNext - k + StepDist.Length) % StepDist.Length;
+                if (trailing && StepDist[i] <= 0.3f) continue;
+                trailing = false;
+                d += StepDist[i]; t += StepDt[i]; used++;
+            }
+            return used >= 4 && t > 0.01f ? d / t : (float)Math.Sqrt(Vec.Sq(_walkVel));
+        }
         private static GameObject _standGo;
         private static IntPtr _standOld;                   // the character the copy was taken from
         private static readonly System.Collections.Generic.List<UnityEngine.Object> StandOwned = new System.Collections.Generic.List<UnityEngine.Object>();
@@ -224,7 +311,10 @@ namespace JondoOpenWorld
                 _standFor = _frame; _standSince = Time.unscaledTime; _standShown = false; StandIns++;
                 // The server puts the character one cell into the next map: the stand-in walks there, toward that
                 // map, at the walk's pace of the last frames (the client stops it on the border cell at the request).
-                float speed = _frame - _walkVelFrame < 40 ? (float)Math.Sqrt(Vec.Sq(_walkVel)) : 0f;
+                // The pace is the walk's over its last frames: the step before the request is cut short (the client
+                // stops the character on the border cell within that frame), and taken alone it gave 250-300 units/s
+                // instead of ~470: the stand-in crawled and the new character then rushed to catch up.
+                float speed = _frame - _walkVelFrame < 40 ? WalkPace() : 0f;
                 speed = speed < 100f ? 400f : Math.Min(speed, 700f);
                 var dir = new Vector2(toward.x, toward.y);
                 float len = (float)Math.Sqrt(Vec.Sq(dir));
@@ -237,9 +327,28 @@ namespace JondoOpenWorld
                     // stand-in does not stand still on the arrival cell: a vertical cell (43 units) took 0.13 s and
                     // the character came back 0.12 s later. Never slower than about half the walk's pace.
                     float cell = Math.Abs(dir.x) >= Math.Abs(dir.y) ? 86f : 43f;
-                    float lasts = _standGlideSeconds > 0f ? _standGlideSeconds : Mathf.Clamp(_standMissing, cell / speed, cell / (0.45f * speed));
-                    _standGlideLeft = Math.Max(cell / speed, lasts);
-                    _standVel = Vec.Mul(dir, cell / _standGlideLeft);
+                    float want = _standMissing + _walkRestart;
+                    // A walk that goes on past the arrival cell (a click into the neighbour): the stand-in keeps
+                    // walking as long as the character is missing, past that cell if it must, never slower than
+                    // _standSlowest of the pace; the new character then eases back into its own place without
+                    // stepping back (SlideTick holds the ease until the client moves it). A vertical cell is only
+                    // 43 units: walked at the pace the stand-in stood on it for 3-4 frames (93-155 ms).
+                    _standGoesOn = _standOvershoot && _goal.HasValue && !_aim && _standGlideSeconds <= 0f;
+                    if (_standGoesOn)
+                    {
+                        // Walking on until it goes (a cell and a half past the arrival cell at most) put it so far
+                        // ahead that the new character then crawled at half the pace for 0.6 s.
+                        float pace = Math.Max(_standSlowest * speed, cell / Math.Max(want, 0.05f));
+                        float far = Math.Min(pace * want, cell + 86f);
+                        _standGlideLeft = Math.Max(0.05f, far / pace);
+                        _standVel = Vec.Mul(dir, pace);
+                    }
+                    else
+                    {
+                        float lasts = _standGlideSeconds > 0f ? _standGlideSeconds : Mathf.Clamp(want, cell / speed, cell / (_standSlowest * speed));
+                        _standGlideLeft = Math.Max(cell / speed, lasts);
+                        _standVel = Vec.Mul(dir, cell / _standGlideLeft);
+                    }
                 }
                 else { _standVel = default(Vector2); _standGlideLeft = 0f; }
                 if (_standInEarly)
@@ -307,6 +416,7 @@ namespace JondoOpenWorld
                     if (tooLong && !whole) StandInsGivenUp++;
                     float gone = Time.unscaledTime - _standSince;
                     if (gone > 0.05f && gone < 0.6f) _standMissing = Mathf.Lerp(_standMissing, gone, 0.3f);
+                    _standGoneAt = Time.unscaledTime;
                     if (_trace) TraceMain($"character stand-in goes, {_frame - _standFor} frames after the request, {_frame - _standNewAt} after the new character came ({parts} parts, {verts} vertices)");
                     StandInClear(); return false;
                 }
@@ -316,7 +426,9 @@ namespace JondoOpenWorld
                 float dt = Math.Min(Time.unscaledDeltaTime, _standGlideLeft);
                 _standGlideLeft -= dt;
                 _standGo.transform.position += new Vector3(_standVel.x * dt, _standVel.y * dt, 0f);
+                _standLastStep = Vec.Mul(_standVel, dt);
             }
+            else _standLastStep = default(Vector2);
             // The new character slides from where the stand-in is.
             _slidePrev = Vec.Xy(_standGo.transform.position); _slidePrevOk = true;
             _standLastHeld = _frame;

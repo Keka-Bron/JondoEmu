@@ -182,7 +182,10 @@ namespace JondoOpenWorld
                 {
                     var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
                     var cp = cam != null ? PositionOf(cam.transform) : default(Vector3);
-                    BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}");
+                    BurstLog.AppendLine($"{_frame} cam {cp.x:0},{cp.y:0} want {_camAt.x:0},{_camAt.y:0} centre {_centerId} recentred {_recentredFrame} dt {Time.unscaledDeltaTime * 1000f:0} player {_lastPlayer.x:0},{_lastPlayer.y:0} unseen {_frame - _playerSeen}" +
+                        $" real {(Alive(_player) ? $"{PositionOf(_player).x:0},{PositionOf(_player).y:0}" : "-")}" +
+                        $" stand {(_standGo != null && _standHolding ? $"{PositionOf(_standGo.transform).x:0},{PositionOf(_standGo.transform).y:0}" : "-")}" +
+                        $" slide {(_slideStart >= 0f ? $"{(Time.unscaledTime - _slideStart) / _slideLength:0.00}" : "-")} walkon {_frame - _walkOnFrame} pace {WalkPace():0} step {Math.Sqrt(Vec.Sq(_walkVel)):0}");
                 }
                 catch { }
                 if (--_burstLeft == 0)
@@ -2101,6 +2104,14 @@ namespace JondoOpenWorld
                     // prepcut [0|1|2]: the shadow cut as the current map off, in the client's first load step, or in the frame after it
                     if (a.Length > 1) { _shadowCentreCut = a[1] != "0"; _prepareCutLater = a[1] == "2"; }
                     sb.AppendLine($"shadow cut as the current map {_shadowCentreCut}, in the frame after the first load step {_prepareCutLater}");
+                    break;
+                case "standpace":
+                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s]
+                    if (a.Length > 1) _standSlowest = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 2) _slideRate = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 3) _standOvershoot = a[3] != "0";
+                    if (a.Length > 4) _slideCoastMost = float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"stand-in at least {_standSlowest:0.00} of the walk's pace (now {WalkPace():0} units/s), slide adds at most {_slideRate:0} units/s; stand-in missing {_standMissing:0.00} s, walk restarts {_walkRestart:0.00} s after; walks past the arrival cell {_standOvershoot} (last {_standGoesOn}), slide coasted {SlideCoastFrames} frames (at most {_slideCoastMost:0.00} s)");
                     break;
                 case "fasthop":
                     // fasthop [0|1] [arrival wait in frames]: the client's map change fades skipped on a walk into a drawn neighbour
