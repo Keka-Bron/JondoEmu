@@ -4708,6 +4708,9 @@ namespace Jondo.Unity.Server
         /// <summary>«#1 a #2 de robo del mejor elemento»: Tijeras del destino's hit.</summary>
         private const int BestElementSteal = 2828;
 
+        internal static bool IsWeaponDamageEffect(int effect)
+            => effect is >= 91 and <= 100 or BestElementDamage or WorstElementDamage or BestElementSteal;
+
         /// <summary>
         /// The equipped weapon, expressed as if it were a spell, so that a weapon hit goes down
         /// the same path as a regular cast.
@@ -4808,9 +4811,7 @@ namespace Jondo.Unity.Server
             {
                 // 91 to 100, and the best and worst element's damage, which Cocobur, Garra de
                 // Gargandias and Fervor de Amayiro hit with: left out, they had no damage at all.
-                bool deDano = (efecto.Effect >= 91 && efecto.Effect <= 100)
-                              || efecto.Effect == BestElementDamage || efecto.Effect == WorstElementDamage
-                              || efecto.Effect == BestElementSteal;
+                bool deDano = IsWeaponDamageEffect(efecto.Effect);
 
                 // The rest of what the weapon does on a hit -- the catalogue's weapon category: its
                 // AP or MP taken (101, 127), its MP stolen (77), its push or pull (5, 6), its heal
