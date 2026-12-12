@@ -970,6 +970,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The people of a side, summons and monsters left out.</summary>
         public int PeopleIn(int team) => Bando(team).Count(f => !f.IsMonster && !f.EsInvocado);
 
+        /// <summary>Combat places taken by players and their equipped companions.</summary>
+        public int CombatSlotsIn(int team) => Bando(team).Count(f => !f.EsInvocado && (!f.IsMonster || f.IsCompanion));
+
         /// <summary>
         /// Whether one more person fits in <paramref name="team"/>. The cap is the caller's: it is
         /// not a property of the fight but of the game (eight, see FightJoin).
@@ -982,7 +985,7 @@ namespace Jondo.Unity.World.Fights
             if (DefendingAllianceId == 0 && Bando(team).Exists(f => f.IsMonster && !f.EsInvocado && !f.IsCompanion))
                 return JoinRefusal.MonsterTeam;
             if (OptionOn(team, OptionClosed)) return JoinRefusal.Closed;
-            if (PeopleIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
+            if (CombatSlotsIn(team) >= maxPeoplePerTeam) return JoinRefusal.TeamFull;
             if (FreePlacementCell(team) < 0) return JoinRefusal.TeamFull;
             return JoinRefusal.None;
         }

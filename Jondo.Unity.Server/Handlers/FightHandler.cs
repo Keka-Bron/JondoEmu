@@ -224,8 +224,8 @@ namespace Jondo.Unity.Server.Handlers
             fight.LoseMarks = loseMarks;
             fight.WinItems = mobGroup.WinItems ?? Array.Empty<int>();
 
-            // All of an ordinary group; of a dungeon room's, the first clamp(players, 4, 8).
-            int players = fight.Azul.Count(f => !f.IsMonster);
+            // A companion occupies a player place when determining the size of a modular group.
+            int players = fight.CombatSlotsIn(FightInstance.Azules);
             var inFront = new List<Fighter>();
             foreach (var member in MobSpawnManager.MembersFor(mobGroup, players))
             {
@@ -12741,7 +12741,7 @@ namespace Jondo.Unity.Server.Handlers
             var dungeon = Managers.DungeonManager.OfRoom(fight.RoleplayMapId);
             if (dungeon == null) return;
 
-            int size = MobSpawnManager.MembersFor(where.Group, fight.PeopleIn(FightInstance.Azules)).Count;
+            int size = MobSpawnManager.MembersFor(where.Group, fight.CombatSlotsIn(FightInstance.Azules)).Count;
             int follows = Managers.DimensionDungeons.RulesOf(dungeon);
             var once = dungeon.Bosses.Concat(Managers.DimensionDungeons.BesideTheBoss(follows)).ToList();
             var waves = Managers.DimensionDungeons.Plan(where.Group.Members, once, size, fight.FightId, follows);
