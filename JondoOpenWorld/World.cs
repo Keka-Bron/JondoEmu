@@ -417,6 +417,25 @@ namespace JondoOpenWorld
                 // The sides do not always agree (one names no map, or one that cannot be drawn): any side's map
                 // that can be drawn is taken. While another side's map is still loading the cell stays open.
                 long id = named.FirstOrDefault(i => i != main.dfkf && !Failed.Contains(i) && !Wanted.ContainsKey(i) && IsOutdoor(i) && !IsInstanceMap(i));
+                // Maps that loop (the Sanctuary's monochrome works 238292992-238294016-238295040: each one's right is
+                // the next one's left, the last's right the first): the map this cell names stands already, further
+                // off. It comes here, nearer: that side of the map was a black hole, and walking into it moved the
+                // world by three maps instead of one.
+                if (id <= 0 && _moveNearer)
+                {
+                    // A map still loading only has its place changed (it is put where Wanted says once drawn).
+                    long far = named.FirstOrDefault(i => i != main.dfkf && i != _handoffId
+                        && Wanted.TryGetValue(i, out var o) && Ring(CellOf(o)) > Ring(c));
+                    if (far > 0)
+                    {
+                        var was = CellOf(Wanted[far]);
+                        MoveMap(far, new Vector3(c.x * MapW, c.y * MapH));
+                        if (cells.TryGetValue(was, out var mr) && ByMap.TryGetValue(far, out var fr) && ReferenceEquals(mr, fr))
+                        { cells.Remove(was); cells[c] = fr; }
+                        taken.Remove(was); taken.Add(c);
+                        continue;
+                    }
+                }
                 // No passage leads there (a town wall, a cliff): the map that stands at those world coordinates
                 // still shows through, or the view has a black hole where the game world goes on.
                 if (id <= 0 && !waiting) id = MapAtCell(main.dfkf, c);
@@ -428,6 +447,46 @@ namespace JondoOpenWorld
             }
         }
 
+
+        internal static bool _moveNearer = true;      // console "movenearer 0" turns it off
+        public static int MapsMoved;
+
+        private static int Ring((int x, int y) c) => Math.Max(Math.Abs(c.x), Math.Abs(c.y));
+
+        /// <summary>
+        /// A map drawn at one cell is put at another (Discover: a nearer cell names it). What the mod keeps of it in
+        /// world places goes with it: its stencil quads and its submeshes' boxes in the gate, as at a recentre; the
+        /// rest (cuts, orders, veils) is worked out again as for a map just placed.
+        /// </summary>
+        private static void MoveMap(long id, Vector3 off)
+        {
+            var delta = off - Wanted[id];
+            Wanted[id] = off;
+            if (ByMap.TryGetValue(id, out var r) && r != null && Placed.Contains(r.Pointer))
+            {
+                Place(r, off);
+                if (StencilWriters.TryGetValue(id, out var w))
+                    foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.SeamGo })
+                        if (Alive(go)) go.transform.position += delta;
+                foreach (var g in Gates.Values)
+                {
+                    if (g.Map != id) continue;
+                    for (int k = 0; k + 3 < g.Box.Length; k += 4)
+                    {
+                        if (g.Box[k] > g.Box[k + 2]) continue;
+                        g.Box[k] += delta.x; g.Box[k + 1] += delta.y; g.Box[k + 2] += delta.x; g.Box[k + 3] += delta.y;
+                    }
+                    g.AtX = float.NaN;
+                }
+                SceneryOf(id, r);
+            }
+            _ringVersion++;
+            _culledSignature = 0;
+            AlignRoots();
+            MapsMoved++;
+            var cell = CellOf(off);
+            NoteLoad($"moved {id} to cell {cell.x},{cell.y}, nearer");
+        }
 
         /// <summary>
         /// The player's character among the character entities with a positive id (monsters, NPCs and the

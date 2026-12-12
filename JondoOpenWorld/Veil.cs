@@ -55,7 +55,7 @@ namespace JondoOpenWorld
                 for (int gx = hx0; gx <= hx1; gx++)
                     for (int gy = hy0; gy <= hy1; gy++)
                     {
-                        if (drawn.Contains((gx, gy)) || !WorldHole(main.r.dfkf, (gx, gy))) continue;
+                        if (drawn.Contains((gx, gy)) || !(WorldHole(main.r.dfkf, (gx, gy)) || DrawnElsewhere(main.r.dfkf, (gx, gy), main.origin))) continue;
                         anyHole = true;
                         float cx0 = home.xMin + gx * W, cy0 = home.yMin + gy * H, cx1 = cx0 + W, cy1 = cy0 + H;
                         if (drawn.Contains((gx - 1, gy))) strips.Add(new Box(cx0 - ScreenStripFar, cy0, cx0 - ScreenStripNear, cy1));
@@ -239,6 +239,11 @@ namespace JondoOpenWorld
         private static bool _veilColourPlain;           // the colour is as shown on screen: the plain material draws it
         private static Material _veilPlainMat;
         private static readonly Dictionary<long, Color> ScreenColours = new Dictionary<long, Color>();
+        // What the whole view showed, read while no strip along a hole was in view (right after a jump): the veils take
+        // it until the strips come into view and are read. Before, the hole of a map reached by a jump had no veil at
+        // all until then, and showed black for the frames the read took (the Sanctuary's looped maps, walking east).
+        private static readonly Dictionary<long, Color> ProvisionalColours = new Dictionary<long, Color>();
+        private static bool _screenProvisional, _veilColourProvisional;
         private static List<(MapRenderer r, Vector3 origin, bool centre)> _veilMaps;
         private static long _screenFor; private static int _screenStage, _screenFrame;
         private static RenderTexture _screenBig, _screenSmall;
@@ -265,18 +270,28 @@ namespace JondoOpenWorld
             if (_handoffId != 0 || HeldLayers.Count > 0 || _frame - _recentredFrame < 30 || _frame < _screenRetryAt) { _screenWanted = true; return; }
             var cp = cam.transform.position;
             float hw = cam.orthographicSize * cam.aspect, hh = cam.orthographicSize;
+            bool provisional = false;
             if (!strips.Any(st => st.xMax > cp.x - hw && st.xMin < cp.x + hw && st.yMax > cp.y - hh && st.yMin < cp.y + hh))
-            { _screenWanted = true; _screenRetryAt = _frame + 30; return; }
+            {
+                _screenWanted = true; _screenRetryAt = _frame + 30;
+                if (ProvisionalColours.ContainsKey(main.dfkf)) return;
+                strips = new List<Box> { new Box(cp.x - hw, cp.y - hh, cp.x + hw, cp.y + hh) };
+                provisional = true;
+            }
             _screenWanted = false;
             try
             {
-                _screenBig = RenderTexture.GetTemporary(Screen.width, Screen.height, 0, RenderTextureFormat.ARGB32);
-                ScreenCapture.CaptureScreenshotIntoRenderTexture(_screenBig);
+                // The world camera alone, drawn into a texture: a capture of the screen held the interface too, and
+                // where a strip ran under a panel (the followed quests, top right) the veil took the panel's navy.
+                _screenBig = RenderTexture.GetTemporary(Screen.width, Screen.height, 24, RenderTextureFormat.ARGB32);
+                var was = cam.targetTexture;
+                cam.targetTexture = _screenBig;
+                try { cam.Render(); } finally { cam.targetTexture = was; }
             }
             catch (Exception ex) { ScreenNote = "capture: " + ex.Message; if (_screenBig != null) RenderTexture.ReleaseTemporary(_screenBig); _screenBig = null; return; }
             var p = cam.transform.position;
             _screenCam = new Vector2(p.x, p.y); _screenHalfH = cam.orthographicSize; _screenHalfW = cam.orthographicSize * cam.aspect;
-            _screenFor = main.dfkf; _screenStrips = strips; _screenStage = 1; _screenFrame = _frame;
+            _screenFor = main.dfkf; _screenStrips = strips; _screenStage = 1; _screenFrame = _frame; _screenProvisional = provisional;
             VeilStep($"screen asked for {main.dfkf}, {strips.Count} strips");
         }
 
@@ -348,7 +363,11 @@ namespace JondoOpenWorld
             }
             catch (Exception ex) { ScreenNote = "read: " + ex.Message; }
             VeilStep("screen " + ScreenNote);
-            if (found.HasValue) { if (ScreenColours.Count > 200) ScreenColours.Clear(); ScreenColours[_screenFor] = found.Value; ScreenTries.Remove(_screenFor); }
+            if (_screenProvisional)
+            {
+                if (found.HasValue) { if (ProvisionalColours.Count > 200) ProvisionalColours.Clear(); ProvisionalColours[_screenFor] = found.Value; }
+            }
+            else if (found.HasValue) { if (ScreenColours.Count > 200) ScreenColours.Clear(); ScreenColours[_screenFor] = found.Value; ScreenTries.Remove(_screenFor); }
             else
             {
                 ScreenTries.TryGetValue(_screenFor, out int tries);
@@ -404,6 +423,33 @@ namespace JondoOpenWorld
             return hole;
         }
 
+        /// <summary>
+        /// Whether the maps of the centre's world map at the square <paramref name="c"/> all stand drawn at other squares:
+        /// maps that loop (the Sanctuary's monochrome works) are drawn once, on the side nearer the player
+        /// (World.cs, Discover), and the other side would show black with straight edges instead of a veil.
+        /// </summary>
+        private static bool DrawnElsewhere(long centre, (int x, int y) c, Vector3 mainOrigin)
+        {
+            try
+            {
+                var infos = Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot;
+                var at = infos.GetMapInformationById(centre);
+                if (at == null) return false;
+                var coords = Il2CppCore.DataCenter.DataCenterModule.mapsCoordinatesDataRoot?.GetMapsCoordinateByCoords(at.posX + c.x, at.posY - c.y);
+                if (coords?.mapIds == null) return false;
+                bool any = false;
+                foreach (long id in coords.mapIds)
+                {
+                    var info = infos.GetMapInformationById(id);
+                    if (info == null || info.worldMap != at.worldMap || !IsOutdoor(id) || IsInstanceMap(id)) continue;
+                    if (id == centre || !Wanted.TryGetValue(id, out var o) || CellOf(o - mainOrigin) == c) return false;
+                    any = true;
+                }
+                return any;
+            }
+            catch { return false; }
+        }
+
         /// <summary>A copy of the map's ground material drawing plain vertex colour, outside the clip.</summary>
         private static bool VeilMaterial(MapRenderer main)
         {
@@ -436,7 +482,8 @@ namespace JondoOpenWorld
         /// a picture the clear colour the map set, or, when that is black, what the drawn maps show along the hole.</summary>
         private static bool VeilColour(MapRenderer main, List<Box> strips)
         {
-            if (_veilColourFor == main.dfkf && _veilColour.a > 0f && _veilColourTex == (_voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer)) return true;
+            if (_veilColourFor == main.dfkf && _veilColour.a > 0f && !_veilColourProvisional && _veilColourTex == (_voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer)) return true;
+            bool provisional = false;
             Color? c = null;
             bool plain = false;
             if (_voidCandidateMap == main.dfkf && Alive(_voidTexture))
@@ -461,7 +508,7 @@ namespace JondoOpenWorld
                 // The map walked off after a teleport is drawn by its ghost until its copy comes (no map of the list):
                 // it counts as drawn. Without it the veils went for that second, and the empty squares round the map
                 // showed the camera's black with straight edges (Cania's walkways, 14418181 -> 14419205).
-                if (_veilColour.a > 0f && ((ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) || (_ghost != null && _ghostId == _veilColourFor)))
+                if (_veilColour.a > 0f && (_veilColourFor != main.dfkf || !_veilColourProvisional) && ((ByMap.TryGetValue(_veilColourFor, out var last) && Alive(last)) || (_ghost != null && _ghostId == _veilColourFor)))
                     return true;
                 c = _mainBackground; plain = true;
                 // A black clear colour (Sidimote's dead lands) never shows on the client's one-map screen: the hole
@@ -472,12 +519,16 @@ namespace JondoOpenWorld
                     if (_veilScreen)
                     {
                         if (ScreenColours.TryGetValue(main.dfkf, out var seen)) { if (seen.a > 0f) c = seen; }
-                        else AskScreenColour(main, strips);
+                        else
+                        {
+                            AskScreenColour(main, strips);
+                            if (ProvisionalColours.TryGetValue(main.dfkf, out var guess)) { c = guess; provisional = true; }
+                        }
                     }
                 }
                 if (!c.HasValue) return false;
             }
-            _veilColour = c.Value; _veilColour.a = 1f; _veilColourPlain = plain;
+            _veilColour = c.Value; _veilColour.a = 1f; _veilColourPlain = plain; _veilColourProvisional = provisional;
             _veilColourFor = main.dfkf; _veilColourTex = _voidTexture == null ? IntPtr.Zero : _voidTexture.Pointer;
             return true;
         }

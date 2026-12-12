@@ -2132,6 +2132,11 @@ namespace JondoOpenWorld
                 case "particles":
                     ParticleReport(sb);
                     break;
+                case "movenearer":
+                    // Console "movenearer [0|1]": a map drawn far off that a nearer cell names comes there (maps that loop).
+                    if (a.Length > 1) _moveNearer = a[1] == "1";
+                    sb.AppendLine($"move nearer {_moveNearer}: {MapsMoved} maps moved");
+                    break;
                 case "holes":
                     // holes [0]: squares of the world in view with a map not drawn yet (ViewHoles.cs); 0 starts again
                     ViewHolesCommand(a, sb);
