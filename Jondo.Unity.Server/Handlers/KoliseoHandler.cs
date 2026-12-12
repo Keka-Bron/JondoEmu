@@ -168,7 +168,12 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var grupo = Parties.Of(yo);
-            var quienes = grupo != null ? Parties.MembersOf(grupo) : new List<long> { yo };
+            // Only a player with a game connection can accept an offer. Attached Heroes share
+            // their controller's connection, so they cannot fill a separate Koliseo place.
+            var quienes = grupo != null
+                ? Parties.MembersOf(grupo).Where(id => id == yo ||
+                    SessionRegistry.FindByCharacter(id) is { IsInWorld: true }).ToList()
+                : new List<long> { yo };
 
             // The JondoBot card: each of them against a JondoBot of his own, now.
             if (indice == JondoBotMode)
@@ -294,6 +299,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 var sesion = SessionRegistry.FindByCharacter(quien);
 
+                bool searching = false;
                 if (castigados.Contains(quien))
                 {
                     KoliseoOffers.Ban(quien, hasta);
@@ -303,15 +309,16 @@ namespace Jondo.Unity.Server.Handlers
                             BuildSanction(new DateTimeOffset(hasta).ToUnixTimeSeconds())));
                     }
                 }
-                else if (oferta.Mode != JondoBotMode)
+                else if (oferta.Mode != JondoBotMode && sesion is { IsInWorld: true })
                 {
                     // Whoever did say yes does not lose his place because of somebody else.
-                    KoliseoQueue.Enrol(quien, oferta.Mode);
+                    searching = KoliseoQueue.Enrol(quien, oferta.Mode);
                 }
 
                 if (sesion == null) continue;
                 await Escribir(sesion, ConnectionProtocol.Push(Op.Ltk));
-                await Escribir(sesion, ConnectionProtocol.Push(Op.Lsx, BuildLeftQueue(oferta.Mode)));
+                await Escribir(sesion, ConnectionProtocol.Push(Op.Lsx,
+                    searching ? BuildQueueState(oferta.Mode, true) : BuildLeftQueue(oferta.Mode)));
             }
 
             Console.WriteLine($"[Koliseo] Match undone: {castigados.Count} penalised for " +
