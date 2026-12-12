@@ -47,6 +47,42 @@ namespace Jondo.Unity.Tests.World
             return raid;
         }
 
+        [Fact]
+        public async Task Each_intermediate_boss_has_one_group_without_random_duplicates()
+        {
+            var abyss = Raids.Of(Raids.Gigalodon);
+            var floors = new[] { abyss.Floors[1], abyss.Floors[3] };
+            var maps = floors.SelectMany(DatabaseManager.MapsOfSubArea).ToArray();
+            if (!maps.Contains(239081223L) || !maps.Contains(239081990L)) return;
+            if (MapManager.GetMapInfo(239081223) == null) MapManager.Initialize();
+            if (MobSpawnManager.GetMonsterData(8333) == null) MobSpawnManager.InitializeAndSpawnAll();
+            if (MobSpawnManager.GetMonsterData(8333) == null) return;
+            var guild = GuildStore.Create(7001, "Abyss", 165, 8, 16744448, 9476018);
+            GuildStore.SpendGuildKamas(guild.Id, -1000);
+            var board = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
+            try
+            {
+                await GuildRaidManager.LaunchAsync(board);
+                var bosses = new (long Map, int Boss, int[] Group)[]
+                {
+                    (239081223, 8333, [8333, 8324, 8365, 8325]),
+                    (239081990, 8332, [8332, 8326, 8326, 8365, 8327, 8325]),
+                };
+                foreach (var boss in bosses)
+                {
+                    var group = Assert.Single(maps.SelectMany(map => MobSpawnManager.GetMobsForMap(map)
+                        .Where(group => group.Members.Any(member => member.Monster.Id == boss.Boss))
+                        .Select(group => (Map: map, Group: group))));
+                    Assert.Equal(boss.Map, group.Map);
+                    Assert.Equal(boss.Group, group.Group.Members.Select(member => member.Monster.Id));
+                }
+            }
+            finally
+            {
+                foreach (long map in maps) MobSpawnManager.RestoreMap(map);
+            }
+        }
+
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
         [Fact]
         public void A_press_switches_the_fish_and_its_neighbours()

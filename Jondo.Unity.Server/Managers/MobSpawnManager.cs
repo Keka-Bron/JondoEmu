@@ -1702,12 +1702,20 @@ namespace Jondo.Unity.Server.Managers
         /// standing again and the ones that came in their place gone: what a guild raid's floors
         /// are when a raid starts, since inside a raid nothing comes back.
         /// </summary>
-        public static int RestoreMap(long mapId)
+        public static int RestoreMap(long mapId) => RestoreMap(mapId, omittedMonster: 0);
+
+        internal static int RestoreMap(long mapId, int omittedMonster)
         {
             lock (_candado)
             {
                 WantedPosters.ReleasedFrom(mapId, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 var groups = _asLoaded.TryGetValue(mapId, out var loaded) ? loaded.Select(CloneOf).ToList() : new List<MobGroup>();
+                if (omittedMonster > 0)
+                {
+                    foreach (var group in groups)
+                        group.Members.RemoveAll(member => member.Monster.Id == omittedMonster);
+                    groups.RemoveAll(group => group.Members.Count == 0);
+                }
                 _mapMobs[mapId] = groups;
                 _emptiedByHand.Remove(mapId);
                 return groups.Count;
