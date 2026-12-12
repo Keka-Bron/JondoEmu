@@ -47,6 +47,18 @@ namespace Jondo.Unity.Tests.World
             return raid;
         }
 
+        /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
+        [Fact]
+        public void A_press_switches_the_fish_and_its_neighbours()
+        {
+            var lit = new bool[16];
+            GuildRaidLuminarium.Press(lit, 5);                        // row 1, column 1
+            Assert.Equal(new[] { 1, 4, 5, 6, 9 }, Enumerable.Range(0, 16).Where(i => lit[i]));
+            GuildRaidLuminarium.Press(lit, 0);                        // a corner switches itself and two neighbours
+            Assert.Equal(new[] { 0, 5, 6, 9 }, Enumerable.Range(0, 16).Where(i => lit[i]));
+            Assert.False(GuildRaidLuminarium.Shuffled(new Random(3)).All(l => l));
+        }
+
         [Fact]
         public async Task The_Execrabe_statue_room_requires_a_win_on_the_boss_map()
         {
@@ -58,18 +70,6 @@ namespace Jondo.Unity.Tests.World
             Assert.NotNull(GuildRaidManager.ClosedFloorNotice(7001, 239083016, "fr"));
             await GuildRaidManager.AdvanceByFightAsync(raid, 4, defeated, mapId: 239081990);
             Assert.Null(GuildRaidManager.ClosedFloorNotice(7001, 239083016, "fr"));
-        }
-
-        /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
-        [Fact]
-        public void A_press_switches_the_fish_and_its_neighbours()
-        {
-            var lit = new bool[16];
-            GuildRaidLuminarium.Press(lit, 5);                        // row 1, column 1
-            Assert.Equal(new[] { 1, 4, 5, 6, 9 }, Enumerable.Range(0, 16).Where(i => lit[i]));
-            GuildRaidLuminarium.Press(lit, 0);                        // a corner switches itself and two neighbours
-            Assert.Equal(new[] { 0, 5, 6, 9 }, Enumerable.Range(0, 16).Where(i => lit[i]));
-            Assert.False(GuildRaidLuminarium.Shuffled(new Random(3)).All(l => l));
         }
 
         /// <summary>
