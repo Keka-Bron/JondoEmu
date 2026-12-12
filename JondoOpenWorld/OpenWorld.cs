@@ -992,6 +992,10 @@ namespace JondoOpenWorld
                     break;
                 case "matshare": SharedMaterials(sb); break;
                 case "ghostcheck": GhostCheck(sb); break;
+                case "ghostruntime":
+                    if (a.Length > 1) { _ghostRuntime = a[1] != "0"; if (_ghost == null) FreeGhostCache(); }
+                    sb.AppendLine($"ghost copies of textures made at run time: {_ghostRuntime}");
+                    break;
                 case "backdrops": BackdropList(sb); break;
                 case "sortorder": sb.AppendLine($"sort order: threw {SortOrderFailures}, skipped {SortOrderSkips}, known dead {DeadSorters.Count}"); break;
                 case "frames":

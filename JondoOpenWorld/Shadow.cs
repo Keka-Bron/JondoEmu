@@ -412,6 +412,8 @@ namespace JondoOpenWorld
         public static int GhostTexturesCopied;
 
         public static int GhostStaleQueues, GhostStaleTextures;
+        internal static bool _ghostRuntime = true;     // console "ghostruntime": the textures made at run time copied too
+        private static bool GhostSkips(Texture t) => t == null || (!_ghostRuntime && t.GetInstanceID() < 0);
         private static readonly HashSet<IntPtr> GhostFresh = new HashSet<IntPtr>();      // copies made or refreshed for this ghost
 
         /// <param name="now">For a ghost made now: a copy made beforehand is brought up to date. The client gives
@@ -433,7 +435,7 @@ namespace JondoOpenWorld
                         foreach (int prop in m.GetTexturePropertyNameIDs())
                         {
                             var t = m.GetTexture(prop);
-                            var want = t == null || t.GetInstanceID() < 0 ? t : GhostTextureOf(t) ?? t;
+                            var want = GhostSkips(t) ? t : GhostTextureOf(t) ?? t;
                             var has = done.GetTexture(prop);
                             if ((want == null) != (has == null) || (want != null && has != null && want.Pointer != has.Pointer)) { stale = true; GhostStaleTextures++; }
                         }
@@ -445,7 +447,7 @@ namespace JondoOpenWorld
                             foreach (int prop in m.GetTexturePropertyNameIDs())
                             {
                                 var t = m.GetTexture(prop);
-                                if (t == null || t.GetInstanceID() < 0) continue;
+                                if (GhostSkips(t)) continue;
                                 var copy = GhostTextureOf(t);
                                 if (copy != null) done.SetTexture(prop, copy);
                             }
@@ -463,7 +465,11 @@ namespace JondoOpenWorld
             foreach (int prop in m.GetTexturePropertyNameIDs())
             {
                 var t = m.GetTexture(prop);
-                if (t == null || t.GetInstanceID() < 0) continue;      // made at run time: the shield keeps it
+                // A texture made at run time is copied too. The client does not always destroy the merged ground
+                // of a map it lets go (which the shield refuses): loading that map again as a neighbour while the
+                // ghost stood, it painted it over, and the ghost went black with only its lights left over some
+                // forty frames, until it was dropped (Moon 156500482, walking north).
+                if (GhostSkips(t)) continue;
                 var copy = GhostTextureOf(t);
                 if (copy != null) free.SetTexture(prop, copy);
             }
