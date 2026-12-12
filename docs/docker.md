@@ -21,8 +21,7 @@ docker compose ps             # STATUS shows (healthy)
 The first start unpacks `datos/world.zip` into the `bases` volume (about 240 MB) and creates
 `auth.db` with the test account. Later starts reuse it.
 
-> ⚠️ The test account `keka` / `test` is an administrator and its password is public. Change it or
-> delete it before players other than you can reach the server.
+> Review existing account roles and rotate demo credentials before exposing a database from an older release.
 
 Stop with `docker compose stop` (SIGTERM: players are told, the world is saved, exit 0). `docker
 compose down` also removes the container but **keeps the volumes**; `down -v` deletes them, with

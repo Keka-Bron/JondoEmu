@@ -253,39 +253,17 @@ namespace Jondo.Unity.Server
                     Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
                                       $"they are given a year.");
 
-                // The test account, keka / test, administrator, on every installation: whoever
-                // downloads the emulator signs in with it, finds keka's characters -- the ones
-                // datos/world.zip carries, at their level and with their items -- and has the
-                // administration commands to try it out. It is created through the same path as
-                // any account -- the password hashed, the subscription written --, under the id
-                // those characters belong to, and only when there is no keka yet, so an existing
-                // one keeps its own password.
-                //
-                // DECIDED ON PURPOSE, 04/10/2026, and written down here because a review flags it
-                // every time. It was taken out on 28/08/2026 because the password is published in
-                // this repository: on a server reachable from outside, anybody can sign in as
-                // administrator with it. Santiago brought it back: it is a test account, and
-                // without it nobody who downloads the emulator can try the administration
-                // commands. Whoever opens a server to the outside (JONDO_PUBLIC_BIND=1) has to
-                // change that password or delete the account first; the README says so.
-                if (!AccountExists(TestAccountLogin))
+                // The bundled demo characters belong to this local test account.
+                // Register it with the normal player role and never seed a public deployment.
+                if (!Network.ServerBinding.Public && Environment.GetEnvironmentVariable("JONDO_TRUSTED_GATEWAY") != "1" &&
+                    !AccountExists(TestAccountLogin))
                 {
-                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string porQue,
+                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
                                            id: TestAccountId))
-                        Console.WriteLine($"[DatabaseManager] Test account created: {TestAccountLogin} / {TestAccountPassword}.");
+                        Console.WriteLine("[DatabaseManager] Local demo account created.");
                     else
-                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {porQue}");
+                        Console.WriteLine($"[DatabaseManager] Could not create the local demo account: {reason}");
                 }
-
-                // And the two who run the server are administrators: keka, and dragonlord once he
-                // has signed up. In ANY installation, whoever holds one of those two logins is an
-                // administrator at the next start -- the same caveat as the test account's.
-                var duenos = authConnection.CreateCommand();
-                duenos.CommandText = "UPDATE Accounts SET Role = $admin " +
-                                     "WHERE Login IN ('keka', 'dragonlord') AND Role < $admin;";
-                duenos.Parameters.AddWithValue("$admin", Roles.Administrador);
-                int promovidos = duenos.ExecuteNonQuery();
-                if (promovidos > 0) Console.WriteLine($"[DatabaseManager] {promovidos} account(s) made administrator.");
             }
 
             using (var worldConnection = new SqliteConnection(WorldConnectionString))
