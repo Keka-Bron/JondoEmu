@@ -104,6 +104,21 @@ namespace Jondo.Unity.Tests.World
             Assert.Null(TravelItemHandler.TravelOf(new List<DatabaseManager.ItemEffectData> { Effect(110, 50) }));
         }
 
+        [Fact]
+        public void A_direct_travel_item_can_return_one_copy_of_itself()
+        {
+            const int hand = 24101;
+            var travel = Effect(826, 395);
+            var single = new DatabaseManager.ItemEffectData { EffectId = 209, Value = hand, DiceSide = 1 };
+            var multiple = new DatabaseManager.ItemEffectData { EffectId = 209, Value = hand, DiceSide = 2 };
+
+            Assert.Same(travel, TravelItemHandler.TravelOf([travel, single], hand));
+            Assert.Null(TravelItemHandler.TravelOf([travel, single], hand + 1));
+            Assert.Null(TravelItemHandler.TravelOf([travel, multiple], hand));
+            Assert.Null(TravelItemHandler.TravelOf([travel, single, Effect(110, 50)], hand));
+            Assert.Null(TravelItemHandler.TravelOf([Effect(600, 1), single], hand));
+        }
+
         // ─── Their criteria ─────────────────────────────────────────────────────
 
         /// <summary>

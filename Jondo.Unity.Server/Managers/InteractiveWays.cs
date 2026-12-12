@@ -38,6 +38,10 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Who is offered it, in the quests' criterion language; empty for anybody.</summary>
             public string Criterion { get; init; } = "";
+
+            /// <summary>An optional alteration awarded on use, with its own eligibility criterion.</summary>
+            public int GivesAlteration { get; init; }
+            public string AlterationCriterion { get; init; } = "";
         }
 
         public sealed class WayElement
@@ -145,6 +149,9 @@ namespace Jondo.Unity.Server.Managers
                                 ToCell = (int)Number(way, "toCell"),
                                 Criterion = way.TryGetProperty("criterion", out var c) && c.ValueKind == JsonValueKind.String
                                     ? c.GetString() ?? "" : "",
+                                GivesAlteration = (int)Number(way, "givesAlteration"),
+                                AlterationCriterion = way.TryGetProperty("alterationCriterion", out var granted)
+                                    && granted.ValueKind == JsonValueKind.String ? granted.GetString() ?? "" : "",
                             });
                         }
                     }

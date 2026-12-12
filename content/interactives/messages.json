@@ -1709,6 +1709,11 @@
       "toMap": 225969667,
       "toCell": 453,
       "why": "Native-validated normal archive entry: existing non-ownable House84 at223480587/529081 leads to225969667. Landing453 remains a reconstructed walkable cell. A separate184 alternative coexisted on the test server; it is not credited or included in this selected publication. No quest flags, items or rewards are granted by this route."
-    }
+    },
+    {"map": 206176774, "element": 520861, "message": 0, "skill": 114, "criterion": "Qa=2199&Qo>17089&Qo<17090&PO!24117", "gives": [{"item": 24117, "count": 1}], "what": "The broken paper crate leads to Fougo for Pandako's delivery."},
+    {"map": 204997632, "element": 520696, "message": 0, "skill": 114, "kamasCost": 2000, "criterion": "Qa=2162&Qo>16848&Qo<16852&PO!23608&PO!23609", "gives": [{"item": 23608, "count": 1}]},
+    {"map": 209455112, "element": 520375, "message": 0, "skill": 114, "criterion": "Qa=2162&Qo>16849&Qo<16850&(PO=23608|PO=23609)"},
+    {"map": 207094274, "element": 520371, "message": 0, "skill": 114, "criterion": "Qa=2162&Qo>16857&Qo<16858"},
+    {"map": 209456130, "element": 520863, "message": 0, "skill": 114, "criterion": "Qa=2203&Qo<17079&Qf=2165&Ue!-220358379", "showsNpc": 6121, "revealMark": -220352086}
   ]
 }

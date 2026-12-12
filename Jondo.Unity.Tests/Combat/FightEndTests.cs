@@ -20,6 +20,51 @@ namespace Jondo.Unity.Tests.Combat
     {
         private const long Player = 8_950_000_101;
 
+        [Fact]
+        public void A_survival_fight_waits_for_the_protected_ally_at_the_required_round()
+        {
+            var fight = new FightInstance(8_950_102, 1, 1)
+            {
+                ProtectedAlly = 6308,
+                SurviveUntilRound = 10,
+            };
+            var player = new Fighter { Id = Player, MaxHP = 1000, CurrentHP = 1000, Initiative = 30 };
+            var protectedAlly = new Fighter
+            {
+                Id = -1, MonsterId = 6308, IsMonster = true, MaxHP = 500, CurrentHP = 500, Initiative = 20,
+            };
+            var opponent = new Fighter
+            {
+                Id = -2, MonsterId = 6503, IsMonster = true, MaxHP = 500, CurrentHP = 500, Initiative = 10,
+            };
+            fight.AddPlayer(player);
+            fight.AddPlayer(protectedAlly);
+            fight.AddOpponent(opponent);
+            fight.StartFight();
+
+            for (int turn = 0; turn < 30 && fight.RoundNumber < 10; turn++)
+            {
+                Assert.False(fight.ProtectedAllyReachedSurvivalTurn());
+                fight.NextTurn();
+            }
+
+            Assert.Equal(10, fight.RoundNumber);
+            Assert.Same(player, fight.CurrentFighter);
+            Assert.False(fight.ProtectedAllyReachedSurvivalTurn());
+            fight.NextTurn();
+            if (ReferenceEquals(opponent, fight.CurrentFighter))
+            {
+                Assert.False(fight.ProtectedAllyReachedSurvivalTurn());
+                fight.NextTurn();
+            }
+            Assert.Equal(10, fight.RoundNumber);
+            Assert.Same(protectedAlly, fight.CurrentFighter);
+            Assert.True(fight.ProtectedAllyReachedSurvivalTurn());
+
+            protectedAlly.CurrentHP = 0;
+            Assert.False(fight.ProtectedAllyReachedSurvivalTurn());
+        }
+
         /// <summary>A player against a JondoBot, in the JondoBot's turn.</summary>
         private static FightInstance AgainstABot(out Fighter human, out Fighter bot)
         {

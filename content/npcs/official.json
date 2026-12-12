@@ -10523,31 +10523,7 @@
    ],
    "spawns": []
   },
-  {
-   "map": 147850754,
-   "pos": [
-    -11,
-    -13
-   ],
-   "spawns": [
-    {
-     "npc": 2853,
-     "cell": 300,
-     "orientation": 1,
-     "criterion": "Qf=2445&Qf=1621&PL>159&Qa!2486&Qf!2486",
-     "name": "Krá",
-     "kept": "authored in Jondo, not shown to the capturing character"
-    },
-    {
-     "npc": 2854,
-     "cell": 285,
-     "orientation": 3,
-     "criterion": "(Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444",
-     "name": "Silvosse",
-     "kept": "authored in Jondo, not shown to the capturing character"
-    }
-   ]
-  },
+  {"map": 147850754, "pos": [-11, -13], "spawns": [{"npc": 2853, "cell": 300, "orientation": 1, "criterion": "Qf=2445&Qf=1621&PL>159&Qa!2486&Qf!2486", "name": "Krá", "kept": "authored in Jondo, not shown to the capturing character"}, {"npc": 2854, "cell": 285, "orientation": 3, "criterion": "((Qa=1620&Qo>9570)|Qf=1620|(Qa=2444&Qo>18484)|Qf=2444)|(Qa=2408&Qo>18059&Qo<18060&Qf=1621&PO=25148&Ue!-2408532)", "name": "Silvosse", "kept": "authored in Jondo, not shown to the capturing character"}]},
   {
    "map": 147850755,
    "pos": [
@@ -17904,14 +17880,7 @@
     }
    ]
   },
-  {
-   "map": 189268737,
-   "pos": [
-    16,
-    -26
-   ],
-   "spawns": []
-  },
+  {"map": 189268737, "pos": [16, -26], "spawns": [{"npc": 5737, "cell": 315, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue!-21573301"}, {"npc": 5756, "cell": 315, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573301&Ue!-21573302"}, {"npc": 5757, "cell": 315, "orientation": 3, "criterion": "Qa=2157&Qo>16630&PO=23317&Qo<16633&CS>499&Ue=-21573302"}]},
   {
    "map": 189530112,
    "pos": [
@@ -22467,27 +22436,7 @@
    ],
    "spawns": []
   },
-  {
-   "map": 205259778,
-   "pos": [
-    24,
-    -24
-   ],
-   "spawns": [
-    {
-     "npc": 5615,
-     "cell": 358,
-     "orientation": 3,
-     "name": "Tanuha Ping"
-    },
-    {
-     "npc": 6073,
-     "cell": 425,
-     "orientation": 1,
-     "name": "Vaso Antigo"
-    }
-   ]
-  },
+  {"map": 205259778, "pos": [24, -24], "spawns": [{"npc": 5615, "cell": 358, "orientation": 3, "name": "Tanuha Ping"}, {"npc": 6073, "cell": 425, "orientation": 1, "criterion": "Qa!2201|Qo<17025|Qo>17029", "name": "Vaso Antigo"}]},
   {
    "map": 205259779,
    "pos": [

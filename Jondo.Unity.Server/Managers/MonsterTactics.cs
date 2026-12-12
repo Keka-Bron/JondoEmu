@@ -540,7 +540,15 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>The enemies the monster sees: alive, of the other side, not invisible.</summary>
         internal static List<Fighter> Foes(Board board, Fighter monster)
-            => board.Fighters.Where(f => f.IsAlive && f.TeamId != monster.TeamId && !board.Hidden(f)).ToList();
+        {
+            var visible = board.Fighters.Where(f => f.IsAlive && f.TeamId != monster.TeamId && !board.Hidden(f)).ToList();
+            // The first phase of the palace ambush targets the devoted samurai. Each fallen
+            // samurai clears one of the three states that prevent the Ninja Execution.
+            if (monster.MonsterId == 6560 && monster.Buffs.TieneEstado(2161)
+                && visible.Exists(f => f.MonsterId == 6562))
+                visible.RemoveAll(f => f.MonsterId != 6562);
+            return visible;
+        }
 
         /// <summary>Whether a removal has points to take from him on his next turn: his full points, or more if buffed.</summary>
         internal static bool HoldsPoints(Fighter who)
@@ -849,7 +857,8 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>
         /// Where to stand once the casting is done: the path there, or just the monster's own cell.
         /// </summary>
-        public static List<int> Reposition(Board board, Fighter monster, IReadOnlyList<Spell> spells)
+        public static List<int> Reposition(Board board, Fighter monster, IReadOnlyList<Spell> spells,
+                                           bool retreat = false)
         {
             var enemies = Foes(board, monster);
             // Where it can get to once the tackles of its way are paid: a monster held in melee
@@ -887,7 +896,7 @@ namespace Jondo.Unity.Server.Managers
             IEnumerable<KeyValuePair<int, List<int>>> cells = reach;
             KeyValuePair<int, List<int>> chosen;
 
-            if (dying)
+            if (retreat || dying)
             {
                 // Away from all of them, as far as its legs go, and out of their sight.
                 chosen = cells.OrderBy(kv => Seen(kv.Key) ? 1 : 0)

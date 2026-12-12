@@ -62,6 +62,13 @@ namespace Jondo.Unity.Server.Handlers
             var said = InteractiveMessages.Of(mapId, elementId);
             session.State.CloseDocument();
 
+            if (lectura is { Criterion.Length: > 0 } && !ItemCriteria.Holds(lectura.Criterion))
+            {
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,
+                    ItemCriteria.RefusalOf(lectura.Criterion), []));
+                return;
+            }
+
             // A document guarded by a written fight: the first click on Gisgul's book sets the Bwork
             // bibliophile on the reader (1914), and only after the win does the book read.
             if (lectura != null && NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) is { } guard)
@@ -200,6 +207,12 @@ namespace Jondo.Unity.Server.Handlers
             // it is one of their objectives; as the official server does it: in use, then the message.
             if (said != null)
             {
+                if (said.ShowsNpc > 0 && said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))
+                {
+                    await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError,
+                        ItemCriteria.RefusalOf(said.Criterion), []));
+                    return;
+                }
                 await session.SendAsync(InteractiveUseMessages.Started(session, elementId, said.Skill));
                 // The lever of a plate gate (gates.json "lever"): it opens the door only while the others
                 // stand on the slabs in the room's shape, and says so when they do not.
@@ -227,6 +240,16 @@ namespace Jondo.Unity.Server.Handlers
                 // A lever of an ordered row opens and sends only when the row is complete.
                 bool complete = InteractiveMessages.Pull(SessionContext.State.CharacterId, mapId, said);
                 await OpenAsync(session, mapId, said, complete);
+                if (complete && said.ShowsNpc > 0 && said.RevealMark < 0)
+                {
+                    if (session.State.ElementsUsed.Add(said.RevealMark))
+                    {
+                        DatabaseManager.RememberElement(session.CharacterId, said.RevealMark);
+                        await NpcHandler.ComesInAsync(session, said.ShowsNpc);
+                    }
+                    await InteractiveUseMessages.ReleaseAsync(session, elementId, said.Skill,
+                        Interactives.ByElementId(mapId, elementId).Cell, said.Type);
+                }
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} says {said.Message}.");
                 if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
@@ -394,6 +417,11 @@ namespace Jondo.Unity.Server.Handlers
             }
             var gifts = InteractiveMessages.HandOut(said, Equipment.HowMany);
             if (gifts.Length == 0) return;
+            if (session.State.Kamas < said.KamasCost)
+            {
+                await session.SendAsync(new TextInformationEvent(TextInformationType.TextInformationError, InfoMessages.NotEnoughKamas, []));
+                return;
+            }
 
             // A handcrafted quest recipe is a genuine trade: no ingredient is spent unless
             // the resulting item can be given, and every ingredient is available at once.
@@ -410,6 +438,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var (ingredient, quantity) in said.Takes)
                 if (!await Equipment.TakeAsync(session, ingredient, quantity)) return;
 
+            bool handedOut = false;
             foreach (var (item, count) in gifts)
             {
                 // a roleplay buff goes on as the official server put it on (Sufokia's 538581: iqx «Desarranjo
@@ -417,6 +446,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (!await QuestFollowers.GiveAsync(session.Stream, item, count)) continue;
                 await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemGained, count, item));
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} gives {count}x{item}.");
+                handedOut = true;
+            }
+            if (handedOut && said.KamasCost > 0)
+            {
+                session.State.Kamas -= said.KamasCost;
+                CharacterRewards.Save();
+                await session.SendAsync(new KamasUpdateEvent(session.State.Kamas));
             }
         }
 

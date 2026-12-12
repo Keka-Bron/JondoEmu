@@ -65,7 +65,8 @@ namespace Jondo.Unity.Server.Handlers
                                                                bool defeatFree = false, bool? solo = false,
                                                                long loseMapId = 0, int loseCellId = 0,
                                                                Managers.NpcFights.StartCells? startCells = null,
-                                                               int loseMarks = 0)
+                                                               int loseMarks = 0, int protectedAlly = 0,
+                                                               int surviveUntilRound = 0)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -215,6 +216,11 @@ namespace Jondo.Unity.Server.Handlers
                 fight.AddPlayer(beside);
             }
             fight.AlliesMustLive = alliesMustLive && allies is { Count: > 0 };
+            if (protectedAlly > 0 && besideHim.Any(ally => ally.MonsterId == protectedAlly))
+            {
+                fight.ProtectedAlly = protectedAlly;
+                fight.SurviveUntilRound = surviveUntilRound;
+            }
             fight.DefeatFree = defeatFree;
             fight.WinMapId = winMapId;
             fight.WinCellId = winCellId;
@@ -9005,7 +9011,7 @@ namespace Jondo.Unity.Server.Handlers
                         c.DamageElement, c.Sobre, damageRoll, c.DamageDistance,
                         c.CriticalDamage, c.DamageSpellBonus,
                         fromTurnTrigger: disparador != Managers.EffectEngine.AlLanzar,
-                        turnTrigger: disparador, unshieldedSelfHit: c.UnshieldedSelfHit);
+                        turnTrigger: disparador, ignoreReappliedShield: c.IgnoreReappliedShield);
                     if (c.Sobre.IsAlive && c.Sobre.CurrentHP != lifeBefore)
                         await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     continue;
@@ -10747,8 +10753,9 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter target, int sacadoDelDado, int lejosDelCentro,
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
-                                               string turnTrigger = null, bool unshieldedSelfHit = false)
+                                               string turnTrigger = null, bool ignoreReappliedShield = false)
         {
+            Fighter selectedTarget = target;
             // A copy goes at the first point of damage and takes none; a poison, which arrives
             // on a turn trigger, does not count. And the original's copies all go when HE is
             // hit -- and he takes the damage as anybody.
@@ -10851,7 +10858,12 @@ namespace Jondo.Unity.Server.Handlers
             bool deSuVida = (deUnModo && !porPuntos) || Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
             if (deUnModo)
             {
-                baseDamage = Managers.EffectEngine.BaseDelModo(efecto, sacadoDelDado, caster, target, fight);
+                // Death hooks run before the killing blow is written to the summon's HP.
+                // Its scripted debit reads the life lost at death, including that final blow.
+                baseDamage = ignoreReappliedShield && ReferenceEquals(selectedTarget, target)
+                    && Managers.EffectEngine.IsSummonDeathDebit(efecto, caster, target)
+                    ? (int)((long)caster.MaxHP * sacadoDelDado / 100)
+                    : Managers.EffectEngine.BaseDelModo(efecto, sacadoDelDado, caster, target, fight);
                 Program.LogDebug($"[Fight] Effect {efecto.EffectId} ({Managers.EffectEngine.ModoDe(efecto.EffectId)}) " +
                                  $"hits {baseDamage} with the dice at {sacadoDelDado}.");
             }
@@ -11060,10 +11072,10 @@ namespace Jondo.Unity.Server.Handlers
 
             // INVULNERABLE, now that the blow is worked out (see the state's note above): the
             // damage it would have done is what its "initial damage" triggers read.
-            // The authored self-debit between a state removal and its reapplication must
+            // The authored life debit between a state removal and its reapplication must
             // retain the state at its own row, not the state after the entire nested spell.
             // Never bypass another fighter's immunity, including a redirected blow.
-            if (!fulmina && !(unshieldedSelfHit && ReferenceEquals(caster, target))
+            if (!fulmina && !(ignoreReappliedShield && ReferenceEquals(selectedTarget, target))
                 && Managers.SpellStates.ShieldsFromBlow(target, lejos))
             {
                 await ChallengeWatcher.CountMaxiluboHitAsync(stream, fight, caster, target);
@@ -11760,8 +11772,9 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // An ally the players were there to protect has fallen: the fight is lost.
-            if (fight.AlliesMustLive && muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
-                && muerto.TeamId == FightInstance.Azules && fight.WonByEffect < 0)
+            if (muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
+                && muerto.TeamId == FightInstance.Azules && fight.WonByEffect < 0
+                && (fight.AlliesMustLive || fight.IsProtectedAlly(muerto)))
             {
                 fight.WonByEffect = FightInstance.Rojos;
                 Program.LogDebug($"[Fight] Fight #{fight.FightId}: ally {muerto.Id} fell, and it had to live; the fight is lost.");
@@ -11818,6 +11831,25 @@ namespace Jondo.Unity.Server.Handlers
         {
             var spells = TacticsOf(monster);
             var board = BoardOf(fight);
+            if (fight.SurviveUntilRound > 0 && fight.IsProtectedAlly(monster))
+            {
+                var escape = Managers.MonsterTactics.Reposition(board, monster, spells, retreat: true);
+                if (escape.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, escape)) return;
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
+            // Wukirigi uses Ninja Execution on the defender once the palace samurai have
+            // fallen. The spell's own effects bring Wulan in and remove the first-phase buffs.
+            if (monster.MonsterId == 6560 && fight.RoleplayMapId == 207624194
+                && monster.Buffs.TieneEstado(2161) && !monster.Buffs.TieneEstado(2162)
+                && !fight.Azul.Any(f => f.IsAlive && f.MonsterId == 6562)
+                && fight.Azul.FirstOrDefault(f => f.IsAlive && !f.IsMonster && !f.EsInvocado) is { } defender)
+            {
+                await CastAtAsync(stream, fight, monster, 18679, 1, defender.CellId);
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
 
             // A JondoBot plans its whole turn (MonsterTactics.PlanTurn) and follows the plan, each
             // step checked against the fight as it really stands; a monster takes the best thing at
@@ -13071,7 +13103,9 @@ namespace Jondo.Unity.Server.Handlers
         {
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
-            bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos) && !fight.EnemiesAllHoldTheWinState();
+            bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos)
+                                && !fight.EnemiesAllHoldTheWinState()
+                                && !fight.MatchingFightersShareAWinState();
 
             // The Fin du rêve does not end with a wave: the next one comes in.
             if (alliesAlive && !enemiesAlive && await NextDreamWaveAsync(stream, fight)) return false;
@@ -14025,6 +14059,13 @@ namespace Jondo.Unity.Server.Handlers
                 // A wave whose round has come: Dark Vlad's chafers, three rounds after the first.
                 if (fight.TimedWaves.Count > 0 && fight.RoundNumber >= fight.NextWaveRound)
                     await NextTimedWaveAsync(stream, fight);
+            }
+
+            if (fight.ProtectedAllyReachedSurvivalTurn())
+            {
+                Program.LogDebug($"[Fight] Fight #{fight.FightId}: ally {fight.ProtectedAlly} survived to its turn in round {fight.RoundNumber}.");
+                await SideFallsAsync(stream, fight, players: false);
+                return;
             }
 
             await AskToConfirmAsync(stream, fight);

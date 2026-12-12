@@ -54,6 +54,9 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>Whether the fight is lost when one of the allies falls («alliesMustLive»).</summary>
             public bool AlliesMustLive { get; init; }
 
+            public int ProtectedAlly { get; init; }
+            public int SurviveUntilRound { get; init; }
+
             /// <summary>Where a win leaves the character, if not where it fought («winMap», «winCell»).</summary>
             public long WinMapId { get; init; }
 
@@ -340,6 +343,8 @@ namespace Jondo.Unity.Server.Managers
                 AllyCells = StartAllyCells(row),
                 MonsterCells = MemberCells(row, "monsters"),
                 AlliesMustLive = row.TryGetProperty("alliesMustLive", out var must) && must.ValueKind == JsonValueKind.True,
+                ProtectedAlly = Math.Max(0, (int)Long(row, "protectedAlly")),
+                SurviveUntilRound = Math.Max(0, (int)Long(row, "surviveUntilRound")),
                 WinMapId = Long(row, "winMap"),
                 WinCellId = (int)Long(row, "winCell"),
                 LoseMapId = Long(row, "loseMap"),
@@ -479,8 +484,34 @@ namespace Jondo.Unity.Server.Managers
                 WinMessage = (int)Long(row, "winMessage"),
                 AllyProof = allyProof,
                 Antidotes = antidotes,
+                UniformWin = ReadUniformWin(row),
             };
             return rules.IsEmpty ? Jondo.Unity.World.Fights.FightInstance.QuestRules.None : rules;
+        }
+
+        private static Jondo.Unity.World.Fights.FightInstance.UniformStateWin? ReadUniformWin(JsonElement row)
+        {
+            if (!row.TryGetProperty("uniformWin", out var rule) || rule.ValueKind != JsonValueKind.Object
+                || !rule.TryGetProperty("minimum", out var minimumValue)
+                || minimumValue.ValueKind != JsonValueKind.Number
+                || !minimumValue.TryGetInt32(out int minimum) || minimum < 2)
+                return null;
+
+            var monsters = PositiveIds(rule, "monsters");
+            var states = PositiveIds(rule, "states");
+            return monsters.Length > 0 && states.Length > 0 ? new(monsters, states, minimum) : null;
+        }
+
+        private static int[] PositiveIds(JsonElement row, string property)
+        {
+            if (!row.TryGetProperty(property, out var ids) || ids.ValueKind != JsonValueKind.Array)
+                return Array.Empty<int>();
+
+            var result = new List<int>();
+            foreach (var id in ids.EnumerateArray())
+                if (id.ValueKind == JsonValueKind.Number && id.TryGetInt32(out int value) && value > 0)
+                    result.Add(value);
+            return result.Distinct().ToArray();
         }
 
         private static List<(int, int)> Pairs(JsonElement row, string name, string what)

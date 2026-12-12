@@ -512,33 +512,7 @@
    ],
    "why": "the statue of the class-10 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4886&PG=10), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»)."
   },
-  {
-   "map": 183769094,
-   "element": 528958,
-   "cell": 311,
-   "gfx": 61505,
-   "type": 128,
-   "skill": 184,
-   "ways": [
-    {
-     "name": 104,
-     "criterion": "Qa=2194&Qo>16294&Qo<16295"
-    },
-    {
-     "name": 47,
-     "toMap": 192416776,
-     "toCell": 483,
-     "criterion": "Qo>4874&PG=12"
-    },
-    {
-     "name": 48,
-     "toMap": 188219392,
-     "toCell": 450,
-     "criterion": "Qa=1938|Qf=1938"
-    }
-   ],
-   "why": "the statue of the class-12 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4874&PG=12), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»)."
-  },
+  {"map": 183769094, "element": 528958, "cell": 311, "gfx": 61505, "type": 128, "skill": 184, "ways": [{"name": 104, "criterion": "(Qa=2194&Qo>16294&Qo<16295)|(Qa=2202&Qo>17061&Qo<17062)|(Qa=2202&Qo>17063&Qo<17064&HA!91)", "givesAlteration": 91, "alterationCriterion": "Qa=2202&Qo>17063&Qo<17064&HA!91"}, {"name": 47, "toMap": 192416776, "toCell": 483, "criterion": "Qo>4874&PG=12"}, {"name": 48, "toMap": 188219392, "toCell": 450, "criterion": "Qa=1938|Qf=1938"}], "why": "the statue of the class-12 temple; the 2.73 graph's transitions from it: to Astrub (Qo>4874&PG=12), to the gods' territory (Qa=1938|Qf=1938). «Rezar» (SkillNamesDataRoot 104) once the evil dopeul is beaten in «Protección divina», for the Twelve's blessing (16295; Dofus pour les noobs, «Protection divine»: «rendez-vous devant la statue de votre temple, cliquez dessus pour « Prier »»)."},
   {
    "map": 226493953,
    "element": 529200,

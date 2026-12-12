@@ -1161,6 +1161,19 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool AlliesMustLive { get; set; }
 
+        /// <summary>The template of the required ally, and the round when its turn ends the fight.</summary>
+        public int ProtectedAlly { get; set; }
+        public int SurviveUntilRound { get; set; }
+
+        public bool IsProtectedAlly(Fighter fighter)
+            => ProtectedAlly != 0 && fighter is { TeamId: Azules, IsMonster: true, EsInvocado: false }
+                && fighter.MonsterId == ProtectedAlly;
+
+        public bool ProtectedAllyReachedSurvivalTurn()
+            => SurviveUntilRound > 0 && RoundNumber >= SurviveUntilRound
+                && CurrentFighter is { IsAlive: true } current && IsProtectedAlly(current)
+                && SigueVivo(Azules);
+
         /// <summary>
         /// Losing costs nothing -- no energy, no life missing, no way back to the save point -- and
         /// leaves the players on the map they fought from: an NPC fight's «defeatFree».
@@ -1237,8 +1250,10 @@ namespace Jondo.Unity.World.Fights
             public IReadOnlyList<(int Item, IReadOnlyList<int> Spells)> Antidotes { get; init; }
                 = Array.Empty<(int, IReadOnlyList<int>)>();
 
+            public UniformStateWin? UniformWin { get; init; }
+
             /// <summary>Whether there is nothing to apply.</summary>
-            public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0
+            public bool IsEmpty => Grants.Count == 0 && Passives.Count == 0 && States.Count == 0 && WinState == 0 && UniformWin == null
                                    && SacrificeAlly == 0 && WinMessage == 0 && AllyProof.Count == 0 && Antidotes.Count == 0;
         }
 
@@ -1258,6 +1273,20 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>The state every enemy must hold at once to win (<see cref="QuestRules.WinState"/>), or zero.</summary>
         public int WinState { get; set; }
+
+        /// <summary>Fighters matching a template must share one of the named states to win.</summary>
+        public sealed record UniformStateWin(IReadOnlyList<int> Monsters, IReadOnlyList<int> States,
+                                             int MinimumFighters);
+
+        public UniformStateWin? UniformWin { get; set; }
+
+        public bool MatchingFightersShareAWinState()
+        {
+            if (UniformWin is not { } rule) return false;
+            var fighters = Azul.Concat(Rojo).Where(f => f.IsAlive && rule.Monsters.Contains(f.MonsterId)).ToArray();
+            return fighters.Length >= rule.MinimumFighters
+                   && rule.States.Any(state => fighters.All(f => f.Buffs.TieneEstado(state)));
+        }
 
         /// <summary>
         /// Whether the enemies have lost by <see cref="WinState"/>: every living one, summons apart,

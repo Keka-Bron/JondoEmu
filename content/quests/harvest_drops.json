@@ -117,6 +117,7 @@
       "item": 13291,
       "criterion": "Qo=5737&PO<13291,10&Po=0",
       "why": "Same as the row above for the gelatin peninsula (Amakna area)."
-    }
+    },
+    {"resource": 311, "item": 23333, "criterion": "Qa=2157&Qo>16630&Qo=16632&PO=23317&Pm=206308354&PO!23333&Ue!-21573201"}
   ]
 }

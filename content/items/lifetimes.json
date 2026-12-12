@@ -68,6 +68,8 @@
     {"item": 22305, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 4 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
     {"item": 22310, "minutes": 10, "why": "Respawn marker of Rustblight Flower 1 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
     {"item": 22311, "minutes": 10, "why": "Respawn marker of Rustblight Flower 2 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
-    {"item": 22312, "minutes": 10, "why": "Respawn marker of Rustblight Flower 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."}
+    {"item": 22312, "minutes": 10, "why": "Respawn marker of Rustblight Flower 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 24085, "minutes": 5, "why": "Sandanwa 2189: the five-minute timer starts when Torte Hou throws the pebble. Its location token remains after expiration until the player retrieves the stone."},
+    {"item": 24129, "minutes": 120, "renewal": {"criterion": "Qa=2203&Qo<17077&PO!24119&PO!24120&PO!24121&PO!24122&PO!24123&PO!24124&PO!24125&PO!24126&PO!24129", "givesOneOf": [24119, 24120, 24121, 24122, 24123, 24124, 24125]}}
   ]
 }
