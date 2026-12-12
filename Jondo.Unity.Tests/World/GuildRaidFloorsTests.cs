@@ -83,5 +83,52 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(0.10, GuildRaidManager.FirstFragmentChance(7_000));
             Assert.Equal(0.20, GuildRaidManager.FirstFragmentChance(10_001));
         }
+
+        [Fact]
+        public async Task Only_the_eighteen_underwater_groups_count_for_the_first_lift()
+        {
+            long[] underwater = [239080206, 239080717, 239080718, 239081229, 239081230];
+            var abyss = Raids.Of(Raids.Gigalodon);
+            var firstFloor = DatabaseManager.MapsOfSubArea(abyss.Floors[0]);
+            if (!underwater.All(firstFloor.Contains)) return;
+            if (MapManager.GetMapInfo(underwater[0]) == null) MapManager.Initialize();
+            if (MobSpawnManager.GetMonsterData(8324) == null) MobSpawnManager.InitializeAndSpawnAll();
+            if (MobSpawnManager.GetMonsterData(8324) == null) return;
+            var guild = GuildStore.Create(7001, "Abyss", 165, 8, 16744448, 9476018);
+            GuildStore.SpendGuildKamas(guild.Id, -1000);
+            var board = GuildRaidBoard.Purchase(7001, Raids.Gigalodon).Raid;
+            try
+            {
+                var raid = await GuildRaidManager.LaunchAsync(board);
+                var groups = underwater.SelectMany(map =>
+                {
+                    var local = MobSpawnManager.GetMobsForMap(map);
+                    Assert.InRange(local.Count, 3, 4);
+                    return local.Select(group => (Map: map, Group: group));
+                }).ToArray();
+                Assert.Equal(18, groups.Length);
+                Assert.All(groups, row =>
+                {
+                    Assert.InRange(row.Group.Members.Count, 1, 6);
+                    Assert.All(row.Group.Members, member => Assert.Contains(member.Monster.Id, new[] { 8324, 8365 }));
+                });
+                Assert.All(firstFloor.Except(underwater), map => Assert.Empty(MobSpawnManager.GetMobsForMap(map)));
+
+                var beaten = new Dictionary<int, int> { [8324] = 1 };
+                Task Win(int i) => GuildRaidManager.AdvanceByFightAsync(raid, 1, beaten, groups[i].Group.MobId, groups[i].Map);
+                for (int i = 0; i < 16; i++) await Win(i);
+                await Win(0);
+                await GuildRaidManager.AdvanceByFightAsync(raid, 1, beaten, -1234, 239080724);
+                Assert.False(raid.IsOpen(2));
+                await Task.WhenAll(Task.Run(() => Win(16)), Task.Run(() => Win(17)));
+                Assert.True(raid.IsOpen(2));
+                Assert.Equal(1, raid.GoalAt(GuildRaidManager.ClearFirstFloorGoal));
+            }
+            finally
+            {
+                foreach (long map in abyss.Floors.SelectMany(DatabaseManager.MapsOfSubArea))
+                    MobSpawnManager.RestoreMap(map);
+            }
+        }
     }
 }
