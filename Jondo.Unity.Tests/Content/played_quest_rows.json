@@ -21517,7 +21517,6 @@
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18803,"kind":"reply"},
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18804,"kind":"reply"},
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18805,"kind":"order"},
-  {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18806,"kind":"beat"},
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18807,"kind":"reply"},
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18809,"kind":"click"},
   {"file":"quests/objectives.json","_list":"bindings","quest":2481,"objective":18810,"kind":"order"},
