@@ -28,25 +28,6 @@ namespace Jondo.Unity.Tests.World
             GuildRaidManager.Forget();
         }
 
-        public void Dispose()
-        {
-            GuildRaidManager.Forget();
-            GuildRaidBoard.Forget();
-            GuildStore.ConnectionStringOverride = null;
-            TestDatabases.ReleasePool(_file);
-            try { File.Delete(_file); } catch (IOException) { }
-        }
-
-        /// <summary>A raid of the Abyss with 7001 and 7002 inside, set up by hand.</summary>
-        private static RaidInstance Inside()
-        {
-            var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
-            raid.Add(7001);
-            raid.Add(7002);
-            GuildRaidManager.Remember(raid);
-            return raid;
-        }
-
         [Fact]
         public async Task The_last_floor_contains_one_group_with_one_Willorque()
         {
@@ -68,6 +49,25 @@ namespace Jondo.Unity.Tests.World
             {
                 foreach (long map in maps) MobSpawnManager.RestoreMap(map);
             }
+        }
+
+        public void Dispose()
+        {
+            GuildRaidManager.Forget();
+            GuildRaidBoard.Forget();
+            GuildStore.ConnectionStringOverride = null;
+            TestDatabases.ReleasePool(_file);
+            try { File.Delete(_file); } catch (IOException) { }
+        }
+
+        /// <summary>A raid of the Abyss with 7001 and 7002 inside, set up by hand.</summary>
+        private static RaidInstance Inside()
+        {
+            var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
+            raid.Add(7001);
+            raid.Add(7002);
+            GuildRaidManager.Remember(raid);
+            return raid;
         }
 
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>

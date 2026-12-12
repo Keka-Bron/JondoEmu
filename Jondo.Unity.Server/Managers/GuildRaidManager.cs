@@ -92,8 +92,12 @@ namespace Jondo.Unity.Server.Managers
             foreach (int subArea in floors)
             foreach (long map in DatabaseManager.MapsOfSubArea(subArea))
             {
-                if (IsArena(map) || (raid.RaidId == Raids.Gigalodon && subArea == floors[^1]))
+                if (raid.RaidId == Raids.Gigalodon && subArea == floors[^1])
+                {
                     MobSpawnManager.ClearMap(map);
+                    continue;
+                }
+                if (IsArena(map)) MobSpawnManager.ClearMap(map);
                 else MobSpawnManager.RestoreMap(map);
             }
             if (raid.RaidId == Raids.Gigalodon && MapManager.GetMapInfo(WillorqueMap) != null)
