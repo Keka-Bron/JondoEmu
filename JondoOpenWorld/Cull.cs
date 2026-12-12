@@ -861,6 +861,11 @@ namespace JondoOpenWorld
                 }
             }
             Spend("cull.read", t0);
+            // Every mesh still drawn has been through KnownLayers just now, which takes the stale ones out of the set:
+            // what is left belongs to maps dropped before their next cull. Left there, it kept every later cull from
+            // going on with the last one's read (each read every drawn map again): after a walk through a few zones
+            // the cull took twice as long, and made twice the garbage, for the rest of the session.
+            if (StaleMeshes.Count > 0) StaleMeshes.Clear();
             t0 = Clock();
             // A tall piece rises into the map above only when that map draws the same thing: one of its sketches of
             // the row below with the same box (where the maps were painted to match, the sketch is the very sprite).
@@ -1382,7 +1387,7 @@ namespace JondoOpenWorld
                 keep.Standing ??= standingIdx; keep.Ground ??= groundIdx;
                 _lastRead = keep;
             }
-            if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layers changed since read {StaleLayers} ({RedrawnLeftOut} animated left out); layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
+            if (sb != null) { sb.AppendLine($"culls cut short {CullsCut}, layers put off {LayersPutOff}; alpha reads asked {AlphaReadsAsked}, failed {AlphaReadsFailed}, waiting {AlphaPending.Count}; layers changed since read {StaleLayers} ({RedrawnLeftOut} animated left out), {StaleMeshes.Count} waiting to be read again; reads reused {ReadsReused}; layer lists made {LayerListsMade}; meshes read {PiecesRead} in {ReadMs:0} ms, slowest {SlowestRead.ms:0.0} ms ({SlowestRead.subs} submeshes, {SlowestRead.verts} vertices, {SlowestRead.idx} indices)"); sb.AppendLine(GateReport()); sb.AppendLine($"ground trimmed {TrimsDone}"); foreach (var n in TrimNotes) sb.AppendLine(n); }
         }
 
         internal static void Uncull()
