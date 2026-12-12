@@ -103,6 +103,8 @@ namespace Jondo.Unity.Server.Managers
             }
 
             state.LastEmoteUtc = now;
+            state.LastCacaoEmote = state.MapId == FleasterCacao.MarmotMap
+                ? (emoteId, state.CellId, state.Orientation) : null;
             byte[] frame = ConnectionProtocol.Push(Op.Khh, EmoteProtocol.BuildPlayed(
                 state.CharacterId, emoteId, SessionContext.Current.AccountId, emote!.Anim));
 

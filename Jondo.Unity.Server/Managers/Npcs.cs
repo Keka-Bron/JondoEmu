@@ -64,6 +64,7 @@ namespace Jondo.Unity.Server.Managers
         public static bool VisibleNow(Spawn spawn)
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
             if (KeepsItsDoor(spawn)) return true;
             var log = Managers.Quests.Log;
@@ -241,6 +242,7 @@ namespace Jondo.Unity.Server.Managers
             // they would be left without a look, because what is read from NpcTemplates is only what is
             // needed for the ones already placed.
             SembrarLosDelMundo();
+            FleasterHideAndSeek.RefreshHideouts();
             SembrarLasLuminomaquinas();
             NpcDialogues.Load();
 
