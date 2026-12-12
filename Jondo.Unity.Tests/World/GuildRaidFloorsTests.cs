@@ -37,16 +37,6 @@ namespace Jondo.Unity.Tests.World
             try { File.Delete(_file); } catch (IOException) { }
         }
 
-        /// <summary>A raid of the Abyss with 7001 and 7002 inside, set up by hand.</summary>
-        private static RaidInstance Inside()
-        {
-            var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
-            raid.Add(7001);
-            raid.Add(7002);
-            GuildRaidManager.Remember(raid);
-            return raid;
-        }
-
         [Fact]
         public async Task Each_intermediate_boss_has_one_group_without_random_duplicates()
         {
@@ -81,6 +71,16 @@ namespace Jondo.Unity.Tests.World
             {
                 foreach (long map in maps) MobSpawnManager.RestoreMap(map);
             }
+        }
+
+        /// <summary>A raid of the Abyss with 7001 and 7002 inside, set up by hand.</summary>
+        private static RaidInstance Inside()
+        {
+            var raid = new RaidInstance(77, Raids.Gigalodon, 1, 7001, DateTimeOffset.UtcNow, TimeSpan.FromHours(1));
+            raid.Add(7001);
+            raid.Add(7002);
+            GuildRaidManager.Remember(raid);
+            return raid;
         }
 
         /// <summary>A press switches the fish and its neighbours; a shuffled board is never solved already.</summary>
