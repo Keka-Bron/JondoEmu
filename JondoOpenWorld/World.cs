@@ -237,8 +237,44 @@ namespace JondoOpenWorld
             catch { return true; }
         }
 
+        // Console "trace 1": each copy of the map stepped onto, layer by layer, as drawn in the frame the handoff waits.
+        private static string LayersNote(MapRenderer r)
+        {
+            if (r == null) return "none";
+            var sb = new System.Text.StringBuilder();
+            foreach (var g in new[] { r.dfkh, r.dfkn })
+            {
+                if (!Alive(g)) { sb.Append("gone; "); continue; }
+                sb.Append(g.name).Append('#').Append(g.GetInstanceID()).Append(g.activeInHierarchy ? " on:" : " off:");
+                foreach (var c in ChildrenOf(g.transform))
+                {
+                    string name;
+                    try { name = NameCached(c); } catch { continue; }
+                    if (!IsDecor(name)) continue;
+                    var rend = c.GetComponent<MeshRenderer>();
+                    var mf = c.GetComponent<MeshFilter>();
+                    var mesh = mf != null ? mf.sharedMesh : null;
+                    sb.Append(' ').Append(name).Append(rend == null ? "/no-rend" : rend.enabled ? "/on" : "/off");
+                    if (!c.gameObject.activeInHierarchy) sb.Append("/inactive");
+                    sb.Append(" mesh ").Append(mesh == null ? "-" : mesh.GetInstanceID() + ":" + mesh.vertexCount + (Touched.ContainsKey(mesh.Pointer) ? " cut" : ""));
+                    if (rend != null)
+                    {
+                        var b = rend.bounds;
+                        sb.Append($" x {b.min.x:0}..{b.max.x:0} y {b.min.y:0}..{b.max.y:0} order {rend.sortingOrder} queues ")
+                          .Append(string.Join(",", rend.sharedMaterials.Where(m => m != null).Select(m => m.renderQueue).Distinct()));
+                    }
+                }
+                sb.Append("; ");
+            }
+            return sb.ToString();
+        }
+
         private static void FinishHandoff(MapRenderer main)
         {
+            if (_trace && HeldLayers.Count > 0 && _frame == _heldFrame + 1)
+                TraceMain("as drawn while held: client's " + LayersNote(main) + "| stand-in " +
+                          (ByMap.TryGetValue(_handoffId, out var sIn) ? LayersNote(sIn) : "none") +
+                          "| others " + string.Join(" | ", ByMap.Where(kv => kv.Key != _handoffId && Alive(kv.Value)).Select(kv => kv.Key + " " + LayersNote(kv.Value))));
             // Never kept out of sight for long, whatever became of the handoff.
             if (HeldLayers.Count > 0 && (_frame > _heldFrame + OrderWaitMost || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
             if (_handoffId == 0 || main.dfkf != _handoffId || !main.currentMapRendered) return;

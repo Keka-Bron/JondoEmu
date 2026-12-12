@@ -76,9 +76,16 @@ namespace JondoOpenWorld
             ClearVeils();
             _veilSignature = sig;
             int x0 = drawn.Min(c => c.Item1) - 1, x1 = drawn.Max(c => c.Item1) + 1, y0 = drawn.Min(c => c.Item2) - 1, y1 = drawn.Max(c => c.Item2) + 1;
-            // Anchors: the drawn maps' objects, nearest first; the veils follow the first one alive (a hop destroys the
-            // client's own map, never every neighbour).
-            var anchors = maps.Where(m => Alive(m.r) && Alive(m.r.gameObject)).Select(m => (t: m.r.gameObject.transform, at: PositionOf(m.r.gameObject.transform))).ToList();
+            // Anchors: the neighbours' objects, nearest first, and the client's own map renderer last; the veils follow
+            // the first one alive (a hop destroys the client's own map, never every neighbour). The client draws the
+            // map stepped onto in that same renderer, which stays where it is while the world moves by one map: a veil
+            // that followed it stayed put until the next whole cull made the veils anew, and the hole south of the map
+            // left became the map south of the new one, its ground under a sheet of sky colour for the frame the
+            // handoff waits (Cania's walkways, 14418181 -> 14419205). The neighbours move with the world.
+            var client = Main();
+            var clientRoot = client != null && Alive(client) && Alive(client.gameObject) ? client.gameObject.transform : null;
+            var anchors = maps.Where(m => Alive(m.r) && Alive(m.r.gameObject) && (client == null || m.r.Pointer != client.Pointer))
+                              .Select(m => (t: m.r.gameObject.transform, at: PositionOf(m.r.gameObject.transform))).ToList();
             int made = 0;
             var worldOff = WorldOffset(main.r.dfkf, main.origin);
             for (int gx = x0; gx <= x1; gx++)
@@ -158,6 +165,7 @@ namespace JondoOpenWorld
                     go.transform.position = new Vector3(centre.x, centre.y, 0f);
                     var near = anchors.OrderBy(a => Vec.Sq(Vec.Xy(a.at), Vec.Xy(centre))).Take(3)
                                       .Select(a => (a.t, centre - a.at)).ToList();
+                    if (clientRoot != null) near.Add((clientRoot, centre - PositionOf(clientRoot)));
                     Veils.Add(new Veil { Go = go, T = go.transform, Mesh = mesh, Anchors = near });
                     made++;
                 }
