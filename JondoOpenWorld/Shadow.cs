@@ -931,7 +931,9 @@ namespace JondoOpenWorld
                 return made.transform;
             }
             // A change with no request from the player: the copies of the map's sprites are taken here.
+            long ta = Clock();
             if (!ThingsLeftWaiting(old)) ThingsLeftSnapshot(old, mine);
+            Spend("adopt.snapshot", ta); ta = Clock();
             var adopted = new List<Transform>();
             foreach (var t in SceneRoots())
             {
@@ -951,9 +953,14 @@ namespace JondoOpenWorld
                     }
                 }
             }
+            Spend("adopt.move", ta); ta = Clock();
             NoteElementsLeft(old, adopted);
+            Spend("adopt.elements", ta); ta = Clock();
             KeepInteractivesLeft(old, adopted, Home("InteractiveRoot"));
+            Spend("adopt.interactives", ta); ta = Clock();
             NoteAdopted(old, adopted);
+            NoteStatedThings(old, adopted);
+            Spend("adopt.note", ta); ta = Clock();
             foreach (var root in mine)
                 for (int i = 0; i < root.childCount; i++)
                 {

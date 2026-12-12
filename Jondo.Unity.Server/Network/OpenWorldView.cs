@@ -8,8 +8,12 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>
 /// The actors of the maps around a character, for a client that draws those maps too (an open-world client mod).
 /// Such a client asks for a neighbouring map with the request it sends for its own (MapInformationRequest with
-/// another map's id). The answer is that map's actors under alias ids that carry the map, and from then on what
-/// its own audience is told about them: shown, moved, turned, removed. A request for minus a map's id ends that
+/// another map's id). The answer is the state of that map's usable things (a field cut, a door open) and its actors
+/// under alias ids that carry the map, and from then on what its own audience is told about them: shown, moved,
+/// turned, removed, a thing's new state. The states go as a StatedMapUpdateEvent, which the server sends for nothing
+/// else: the mod takes every one for the maps around and the client's own handler never sees it. Its first element
+/// names the map (<see cref="MapHeader"/>): maps made from one model share their elements' ids (Incarnam's fields
+/// side by side carry the same wheat). A request for minus a map's id ends that
 /// map's view, zero ends them all; the actors shown are removed. A client that never asks is told nothing more
 /// than before, and the view ends by itself when the character changes map: the client forgets every actor then.
 /// </summary>
@@ -116,6 +120,8 @@ internal static class OpenWorldView
             actors = ActorsOf(session, asked);
             foreach (var actor in actors) view.Shown[actor.ActorId] = asked;
         }
+        // Before the actors: the map's things are drawn as soon as it is, and a field already cut stood whole until then.
+        if (StatesOf(session, asked) is { } states) await SendQuietlyAsync(session, states);
         await ShowInBatchesAsync(session, view, asked, actors);
         return true;
     }
@@ -216,7 +222,8 @@ internal static class OpenWorldView
     internal static Task ForwardAsync(long map, GameEvent message, long? fightId = null)
     {
         if (Views.IsEmpty || map <= 0 || (fightId ?? 0) != 0) return Task.CompletedTask;
-        if (message is not (GameRolePlayShowActorsEvent or GameMapMovementEvent or MapChangeOrientationEvent or ContextRemoveElementEvent))
+        if (message is not (GameRolePlayShowActorsEvent or GameMapMovementEvent or MapChangeOrientationEvent or ContextRemoveElementEvent
+            or StatedElementUpdatedEvent { StatedElement: not null }))
             return Task.CompletedTask;
         var sends = new List<Task>();
         foreach (var session in SessionRegistry.All())
@@ -264,6 +271,8 @@ internal static class OpenWorldView
                 return Held(view, map, turned.ActorId, out long facing) ? turned with { ActorId = facing } : null;
             case ContextRemoveElementEvent removed:
                 return Held(view, map, removed.ElementId, out long gone) && view.Shown.Remove(gone) ? new ContextRemoveElementEvent(gone) : null;
+            case StatedElementUpdatedEvent { StatedElement: { } element }:
+                return map > int.MaxValue ? null : new StatedMapUpdateEvent([MapHeader(map), element with { OnCurrentMap = false }]);
             default:
                 return null;
         }
@@ -284,6 +293,25 @@ internal static class OpenWorldView
         }
         if (map == 0) Views.TryRemove(session.Id, out _);
         await RemoveInBatchesAsync(session, gone);
+    }
+
+    /// <summary>The first element of a neighbour's states: no element (-1), the map's id where the cell goes.</summary>
+    internal static StatedElement MapHeader(long map) => new(-1, (int)map, -1, false);
+
+    /// <summary>The state of a map's usable things, as its viewer would be told on entering it; null when it has none.</summary>
+    internal static StatedMapUpdateEvent? StatesOf(GameSession session, long map)
+    {
+        try
+        {
+            var states = MapInteractiveMessages.Snapshot(map, session.AccountId).States;
+            return states.Length == 0 || map > int.MaxValue ? null
+                : new StatedMapUpdateEvent([MapHeader(map), .. states.Select(state => state with { OnCurrentMap = false })]);
+        }
+        catch (Exception ex)
+        {
+            Program.LogDebug($"[OpenWorld] States of {map} not read: {ex.Message}");
+            return null;
+        }
     }
 
     private static async Task SendQuietlyAsync(GameSession session, GameEvent message)

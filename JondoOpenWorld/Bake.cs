@@ -209,9 +209,34 @@ namespace JondoOpenWorld
             if (r != null && r.dfkh != null)
                 foreach (var mf in r.dfkh.GetComponentsInChildren<MeshFilter>(true))
                     if (mf.sharedMesh != null) Baked.Remove(mf.sharedMesh.Pointer);
-            // The dead ones by the pointer the engine clears (asking "== null" went through the bridge for every
-            // baked mesh, up to 3 ms at each map dropped).
-            foreach (var k in Baked.Where(kv => !Alive(kv.Value.mesh)).Select(kv => kv.Key).ToList()) Baked.Remove(k);
+            // The dead ones (meshes the client destroyed) go later, a slice a frame away from the crossings
+            // (SweepBakedSlice): the sweep over every baked mesh cost up to 4 ms at each map dropped, three or four
+            // times in the frame of a crossing. Until then an entry holds its mesh's wrapper, and with it the
+            // object, so no new mesh is given that address.
+            _bakedSweep = true;
+        }
+
+        private static bool _bakedSweep;
+        private static readonly List<IntPtr> BakedSweepKeys = new List<IntPtr>();
+        private static int _bakedSweepAt;
+        public static int BakedSwept;
+
+        /// <summary>A slice of the dead baked meshes' sweep, a second after the last crossing.</summary>
+        private static void SweepBakedSlice()
+        {
+            if (BakedSweepKeys.Count == 0)
+            {
+                if (!_bakedSweep || _frame - _recentredFrame < 60) return;
+                _bakedSweep = false; _bakedSweepAt = 0;
+                BakedSweepKeys.AddRange(Baked.Keys);
+            }
+            int end = Math.Min(BakedSweepKeys.Count, _bakedSweepAt + 1500);
+            for (; _bakedSweepAt < end; _bakedSweepAt++)
+            {
+                var k = BakedSweepKeys[_bakedSweepAt];
+                if (Baked.TryGetValue(k, out var b) && !Alive(b.mesh)) { Baked.Remove(k); BakedSwept++; }
+            }
+            if (_bakedSweepAt >= BakedSweepKeys.Count) BakedSweepKeys.Clear();
         }
 
         /// <summary>

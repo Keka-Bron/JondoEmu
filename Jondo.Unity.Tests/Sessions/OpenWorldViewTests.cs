@@ -112,6 +112,49 @@ public class OpenWorldViewTests : System.IDisposable
     }
 
     [Fact]
+    public async Task A_watched_maps_things_are_told_with_their_state_and_each_change_of_it()
+    {
+        if (!World()) return;   // no world data
+        // An outdoor map with things that have a state (a field, a tree) and an outdoor map beside it to watch it from.
+        var (viewer, told) = Viewer(9_300_107, Centre);
+        long field = 0, from = 0;
+        StatedMapUpdateEvent? expected = null;
+        foreach (var info in MapManager.Maps.Values.Where(m => m.Outdoor).OrderBy(m => m.MapId).Take(4000))
+        {
+            var beside = MapManager.Maps.Values.FirstOrDefault(m => m.Outdoor && m.PosX == info.PosX + 1 && m.PosY == info.PosY && m.MapId != info.MapId);
+            if (beside == null || OpenWorldView.StatesOf(viewer, info.MapId) is not { } states) continue;
+            (field, from, expected) = (info.MapId, beside.MapId, states);
+            break;
+        }
+        Assert.NotNull(expected);
+        viewer.State.MapId = from;
+        try
+        {
+            // Asked: the map's things as one entering it would be told, before its actors.
+            Assert.True(await OpenWorldView.RequestAsync(viewer, (int)field));
+            var first = Assert.IsType<StatedMapUpdateEvent>(told[0]);
+            Assert.Single(told.OfType<StatedMapUpdateEvent>());
+            Assert.Equal(expected.StatedElements.Select(e => e.ElementId), first.StatedElements.Select(e => e.ElementId));
+            Assert.Equal(OpenWorldView.MapHeader(field), first.StatedElements[0]);     // whose things: ids repeat between maps
+            Assert.Equal((int)field, first.StatedElements[0].CellId);
+            Assert.All(first.StatedElements.Skip(1), e => { Assert.True(e.ElementId > 0); Assert.False(e.OnCurrentMap); });
+
+            // A change on the watched map: told the same way, never as the current map's own message.
+            told.Clear();
+            await OpenWorldView.ForwardAsync(field, new StatedElementUpdatedEvent(new(514620, 300, 1, true)));
+            var change = Assert.IsType<StatedMapUpdateEvent>(Assert.Single(told)).StatedElements;
+            Assert.Equal([OpenWorldView.MapHeader(field), new StatedElement(514620, 300, 1, false)], change);
+
+            // Another map's, or the message with nothing in it: nothing.
+            told.Clear();
+            await OpenWorldView.ForwardAsync(field + 1, new StatedElementUpdatedEvent(new(514620, 300, 1, true)));
+            await OpenWorldView.ForwardAsync(field, new StatedElementUpdatedEvent(null));
+            Assert.Empty(told);
+        }
+        finally { SessionRegistry.Unregister(viewer); OpenWorldView.Forget(viewer); }
+    }
+
+    [Fact]
     public async Task A_viewer_in_a_fight_or_on_another_map_is_told_nothing()
     {
         if (!World()) return;   // no world data

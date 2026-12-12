@@ -173,6 +173,19 @@ public sealed class MapActorContractTests
         => Assert.Single(Assert.IsType<GameRolePlayShowActorsEvent>(_codec.Decode(CodecTests.Frame(1, "jsn", Msg(1, actor))).Content).Actors);
     private static RolePlayActor Roleplay(ActorPositionInformation actor)
         => Assert.IsType<ActorInformationCaseRolePlayActor>(actor.ActorInformation!.ActorCase).Value;
+    /// <summary>The open world's channel for the things of the maps around (OpenWorldView): the client's own message for it.</summary>
+    [Fact]
+    public void The_state_of_a_neighbours_things_goes_as_a_stated_map_update()
+    {
+        var envelope = _codec.ReadEnvelope(_codec.Encode(new(new StatedMapUpdateEvent([new StatedElement(514620, 300, 1, false)]))));
+
+        Assert.Equal("iwj", envelope.Alias);
+        Assert.Equal(GameMessageKind.Event, envelope.Kind);
+        string body = _codec.DecodeRawPayload("iwj", envelope.Content.Value.Span).ToString();
+        Assert.Contains("514620", body);
+        Assert.Contains("300", body);
+    }
+
     private void AssertEncoded(string alias, byte[] expected, GameEvent message)
     {
         var envelope = _codec.ReadEnvelope(_codec.Encode(new(message)));

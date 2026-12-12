@@ -110,6 +110,7 @@ namespace JondoOpenWorld
             PatchDisplayables(HarmonyInstance);
             PatchSortOrder(HarmonyInstance);
             PatchActorMessages(HarmonyInstance);
+            PatchNeighbourStates(HarmonyInstance);
             PatchBorders(HarmonyInstance);
             PatchCursor(HarmonyInstance);
             PatchLoads(HarmonyInstance);
@@ -1025,7 +1026,41 @@ namespace JondoOpenWorld
                     // Console "members [methods]": what the client's map renderer holds (names and types), to look for data.
                     var mt = typeof(MapRenderer);
                     var flags = System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.DeclaredOnly;
-                    if (a.Length > 2 && a[1] == "type")
+                    if (a.Length > 2 && a[1] == "takes")
+                    {
+                        // "members takes Name": every method of the client with a parameter of that type (who handles a message).
+                        string wanted = a[2];
+                        var asm = typeof(Il2Cpp.ehl).Assembly;
+                        Type[] types;
+                        try { types = asm.GetTypes(); }
+                        catch (System.Reflection.ReflectionTypeLoadException rex) { types = rex.Types; }
+                        catch (Exception ex) { sb.AppendLine("types: " + ex.Message); types = new Type[0]; }
+                        int looked = 0, found = 0;
+                        foreach (var t in types)
+                        {
+                            try
+                            {
+                                if (t == null || t.Name == wanted) continue;
+                                looked++;
+                                foreach (var m in t.GetMethods(flags))
+                                {
+                                    try
+                                    {
+                                        var ps = m.GetParameters();
+                                        bool takes = false;
+                                        foreach (var p in ps) if (p.ParameterType.Name == wanted) takes = true;
+                                        if (!takes) continue;
+                                        found++;
+                                        sb.AppendLine($"  {t.FullName}.{m.Name}({string.Join(", ", ps.Select(p => p.ParameterType.Name))}) -> {m.ReturnType.Name}");
+                                    }
+                                    catch { }
+                                }
+                            }
+                            catch { }
+                        }
+                        sb.AppendLine($"{asm.GetName().Name}: {looked} types looked at, {found} methods take {wanted}");
+                    }
+                    else if (a.Length > 2 && a[1] == "type")
                     {
                         // "members type Name [Name...]": the same for any type of the client, found by its short or full name.
                         foreach (string wantedName in a.Skip(2))

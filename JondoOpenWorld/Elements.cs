@@ -99,7 +99,7 @@ namespace JondoOpenWorld
                             var mf = o.GetComponent<MeshFilter>();
                             var mesh = mf != null ? mf.sharedMesh : null;
                             if (mesh == null || mesh.vertexCount == 0 || rend.sharedMaterial == null) { ElementsAsked[o.Pointer] = next; pending++; continue; }
-                            StateAsFull(o, name);
+                            StateAsTold(mapId, o, name);
                             rend.enabled = true;
                             ElementsAsked[o.Pointer] = ElementTries;
                             ElementsShown++;

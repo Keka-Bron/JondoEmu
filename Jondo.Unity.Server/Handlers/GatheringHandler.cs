@@ -170,8 +170,10 @@ namespace Jondo.Unity.Server.Handlers
 
         private static async Task TellAsync(IReadOnlyList<GameSession> viewers, Resources.Resource r, int instance)
         {
-            if (viewers.Count == 0) return;
             var state = Resources.StateOf(r.MapId, r.ElementId);
+            // And those who see the map from one next to it (the open world).
+            await OpenWorldView.ForwardAsync(r.MapId, new Game.StatedElementUpdatedEvent(new(r.ElementId, r.Cell, (int)state, false)));
+            if (viewers.Count == 0) return;
             await SessionRegistry.SendToAsync(viewers, async viewer =>
             {
                 using var scope = SessionContext.Push(viewer);

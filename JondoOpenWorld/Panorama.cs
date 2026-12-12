@@ -246,6 +246,7 @@ namespace JondoOpenWorld
             if (_probeFrames.Length > 1 && _frame == _probeFrames[_probeFrames.Length - 1]) _probeScreen = null;
         }
 
+        private static readonly HashSet<string> TickFailuresSeen = new HashSet<string>();
         internal static void PanoramaTick()
         {
             try
@@ -376,10 +377,16 @@ namespace JondoOpenWorld
                 // until the next pass (Pandala's islands), so they are looked for every few frames after a step.
                 else if (_recentredFrame > 0 && _frame - _recentredFrame < 40 && (_frame - _recentredFrame < 8 || _frame % 3 == 0)) AlignRoots();
                 if (_frame % 600 == 0) ForgetMoved();
+                SweepBakedSlice();
                 WheelZoom();
                 Spend("upkeep", t9);
             }
-            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] " + ex.Message); }
+            catch (Exception ex)
+            {
+                // Where it broke, the first time each kind of failure is met (the message alone named no place).
+                string where = TickFailuresSeen.Add(ex.GetType().Name + ex.Message) ? " at " + ex.StackTrace : "";
+                MelonLogger.Warning("[OpenWorld] " + ex.Message + where);
+            }
         }
 
         // A loaded map is drawn once the solidity of its pictures is read. The rules tell a light or a shade (faint:
