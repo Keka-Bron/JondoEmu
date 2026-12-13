@@ -1167,6 +1167,12 @@ namespace Jondo.Unity.World.Fights
         public bool AlliesMustLive { get; set; }
 
         /// <summary>
+        /// Monster templates whose falling to half their life ends the fight in the players' favour
+        /// (content/monsters/half_life_ends.json): Rathrosk's trial in «En las fauces del dragón».
+        /// </summary>
+        public HashSet<int> EndsAtHalfLife { get; } = new HashSet<int>();
+
+        /// <summary>
         /// Losing costs nothing -- no energy, no life missing, no way back to the save point -- and
         /// leaves the players on the map they fought from: an NPC fight's «defeatFree».
         /// </summary>
@@ -1270,10 +1276,20 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool EnemiesAllHoldTheWinState()
         {
+            if (FoeAtHalfLife()) return true;
             if (WinState == 0) return false;
             var standing = Rojo.Where(f => f.IsAlive && !f.EsInvocado).ToList();
             return standing.Count > 0 && standing.All(f => f.Buffs.TieneEstado(WinState));
         }
+
+        /// <summary>
+        /// Whether a monster of <see cref="EndsAtHalfLife"/> stands at half its life or less, which
+        /// wins the fight for the players without a kill.
+        /// </summary>
+        public bool FoeAtHalfLife() =>
+            EndsAtHalfLife.Count > 0
+            && Rojo.Exists(f => f.IsMonster && f.IsAlive && EndsAtHalfLife.Contains(f.MonsterId)
+                                && f.MaxHP > 0 && f.CurrentHP * 2 <= f.MaxHP);
 
         /// <summary>The wave last brought in: zero for the monsters the fight started with.</summary>
         public int WaveNumber { get; set; }
