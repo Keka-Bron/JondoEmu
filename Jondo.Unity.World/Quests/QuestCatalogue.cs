@@ -717,7 +717,8 @@ namespace Jondo.Unity.World.Quests
                     Dungeon = Long(row, "dungeon") != 0,
                     Party = Long(row, "party") != 0,
                     Event = Long(row, "event") != 0,
-                    Repeatable = Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0,
+                    Repeatable = Long(row, "repeatLimit") > 1 || Long(row, "repeatType") > 0
+                                 || AlmanaxActivities.RepeatsDuringEvent(id),
                     RepeatType = (int)Long(row, "repeatType"),
                     Criterion = criterion,
                     Givers = givers,

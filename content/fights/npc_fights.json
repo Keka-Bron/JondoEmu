@@ -5088,6 +5088,460 @@
       ],
       "criterion": "Qa=2480&Qo>18850&Qo<18851",
       "why": "Quest2480 QA reconstruction: native client3.6.10.10 quest, ordered objectives, rewards, message/reply IDs, monster/item/spell IDs unchanged. Dialogue edges, personal scene marks, new placements and variant transitions are authored inference. No native play or coverage credit. Seven native allied lances, native passives/state3697 protection, seven spells lent to the player. No ally stats, damage, cooldown, invulnerability or forced victory overrides. Group grades use zero-based indexes:0 means native grade1. Incarnation grade remains1-based."
+    },
+    {
+      "npc": 1757,
+      "map": 88083733,
+      "reply": 13970,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1063&Qo<6211",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "monsterPool": [
+        {
+          "monster": 3322,
+          "grade": 0
+        },
+        {
+          "monster": 3323,
+          "grade": 0
+        },
+        {
+          "monster": 3324,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1759,
+      "map": 88084749,
+      "reply": 14054,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1063&Qo<6212",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "monsterPool": [
+        {
+          "monster": 3322,
+          "grade": 0
+        },
+        {
+          "monster": 3323,
+          "grade": 0
+        },
+        {
+          "monster": 3324,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1758,
+      "map": 88081677,
+      "reply": 14046,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1063&Qo<6213",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "monsterPool": [
+        {
+          "monster": 3322,
+          "grade": 0
+        },
+        {
+          "monster": 3323,
+          "grade": 0
+        },
+        {
+          "monster": 3324,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1760,
+      "map": 88081168,
+      "reply": 14057,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1063&Qo<6214",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "monsterPool": [
+        {
+          "monster": 3322,
+          "grade": 0
+        },
+        {
+          "monster": 3323,
+          "grade": 0
+        },
+        {
+          "monster": 3324,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1765,
+      "map": 172229633,
+      "reply": 14250,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1064&Qo<6217",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-controles-anti-baston/",
+      "monsterPool": [
+        {
+          "monster": 3325,
+          "grade": 0
+        },
+        {
+          "monster": 3326,
+          "grade": 0
+        },
+        {
+          "monster": 3327,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1767,
+      "map": 172360199,
+      "reply": 14256,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1064&Qo<6219",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-controles-anti-baston/",
+      "monsterPool": [
+        {
+          "monster": 3325,
+          "grade": 0
+        },
+        {
+          "monster": 3326,
+          "grade": 0
+        },
+        {
+          "monster": 3327,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1764,
+      "map": 172234753,
+      "reply": 14247,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1064&Qo<6221",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-controles-anti-baston/",
+      "monsterPool": [
+        {
+          "monster": 3325,
+          "grade": 0
+        },
+        {
+          "monster": 3326,
+          "grade": 0
+        },
+        {
+          "monster": 3327,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1766,
+      "map": 172235784,
+      "reply": 14253,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1064&Qo<6223",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-controles-anti-baston/",
+      "monsterPool": [
+        {
+          "monster": 3325,
+          "grade": 0
+        },
+        {
+          "monster": 3326,
+          "grade": 0
+        },
+        {
+          "monster": 3327,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 1988,
+      "map": 190578693,
+      "reply": 16545,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1266&Qo<7028",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html",
+      "monsters": [
+        {
+          "monster": 3376,
+          "grade": 0
+        },
+        {
+          "monster": 3374,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 1986,
+      "map": 190580741,
+      "reply": 16552,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1266&Qo<7030",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html",
+      "monsters": [
+        {
+          "monster": 3375,
+          "grade": 0
+        },
+        {
+          "monster": 3375,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 1989,
+      "map": 68551172,
+      "reply": 16559,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1266&Qo<7032",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html",
+      "monsters": [
+        {
+          "monster": 3376,
+          "grade": 0
+        },
+        {
+          "monster": 3374,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 1987,
+      "map": 88081689,
+      "reply": 16566,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1266&Qo<7034",
+      "why": "Two native Almanax monsters; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html",
+      "monsters": [
+        {
+          "monster": 3375,
+          "grade": 0
+        },
+        {
+          "monster": 3375,
+          "grade": 0
+        }
+      ]
+    },
+    {
+      "npc": 2135,
+      "map": 142085640,
+      "reply": 18102,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1419&Qo<7832",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-bon-comme-du-bon-pain/",
+      "monsterPool": [
+        {
+          "monster": 3448,
+          "grade": 0
+        },
+        {
+          "monster": 3449,
+          "grade": 0
+        },
+        {
+          "monster": 3450,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 2136,
+      "map": 142088205,
+      "reply": 18105,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1419&Qo<7834",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-bon-comme-du-bon-pain/",
+      "monsterPool": [
+        {
+          "monster": 3448,
+          "grade": 0
+        },
+        {
+          "monster": 3449,
+          "grade": 0
+        },
+        {
+          "monster": 3450,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 2137,
+      "map": 142088714,
+      "reply": 18108,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1419&Qo<7836",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-bon-comme-du-bon-pain/",
+      "monsterPool": [
+        {
+          "monster": 3448,
+          "grade": 0
+        },
+        {
+          "monster": 3449,
+          "grade": 0
+        },
+        {
+          "monster": 3450,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 2138,
+      "map": 142090247,
+      "reply": 18111,
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1419&Qo<7838",
+      "why": "Two native Almanax monsters; https://papycha.fr/quete-bon-comme-du-bon-pain/",
+      "monsterPool": [
+        {
+          "monster": 3448,
+          "grade": 0
+        },
+        {
+          "monster": 3449,
+          "grade": 0
+        },
+        {
+          "monster": 3450,
+          "grade": 0
+        }
+      ],
+      "monsterCount": 2
+    },
+    {
+      "npc": 2159,
+      "map": 212601349,
+      "reply": 18987,
+      "monsters": [
+        {
+          "monster": 3491,
+          "grade": 0
+        }
+      ],
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1421&Qo<7893",
+      "why": "Almanax 1421: the corresponding native monster, scaled by character level, solo."
+    },
+    {
+      "npc": 2160,
+      "map": 212599296,
+      "reply": 18989,
+      "monsters": [
+        {
+          "monster": 3490,
+          "grade": 0
+        }
+      ],
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1421&Qo<7894",
+      "why": "Almanax 1421: the corresponding native monster, scaled by character level, solo."
+    },
+    {
+      "npc": 2161,
+      "map": 212598789,
+      "reply": 18991,
+      "monsters": [
+        {
+          "monster": 3489,
+          "grade": 0
+        }
+      ],
+      "byLevel": true,
+      "solo": true,
+      "criterion": "Qa=1421&Qo<7895",
+      "why": "Almanax 1421: the corresponding native monster, scaled by character level, solo."
+    },
+    {
+      "npc": 2162,
+      "map": 212864005,
+      "reply": 19003,
+      "criterion": "Qa=1422&Qo<7897",
+      "solo": true,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 3494,
+          "grade": 0
+        }
+      ],
+      "why": "Native quest enemy; real solo fight, native level scaling; https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
+    },
+    {
+      "npc": 2163,
+      "map": 212860931,
+      "reply": 19005,
+      "criterion": "Qa=1422&Qo<7898",
+      "solo": true,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 3493,
+          "grade": 0
+        }
+      ],
+      "why": "Native quest enemy; real solo fight, native level scaling; https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
+    },
+    {
+      "npc": 2164,
+      "map": 212861697,
+      "reply": 19007,
+      "criterion": "Qa=1422&Qo<7899",
+      "solo": true,
+      "byLevel": true,
+      "monsters": [
+        {
+          "monster": 3492,
+          "grade": 0
+        }
+      ],
+      "why": "Native quest enemy; real solo fight, native level scaling; https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
     }
   ]
 }

@@ -4960,6 +4960,7 @@ namespace Jondo.Unity.Server
                     double pct = 0;
                     if (e.TryGetProperty(percentKey, out var p)) pct = p.GetDouble();
                     else if (e.TryGetProperty("percentDropForGrade1", out var p1)) pct = p1.GetDouble();
+                    if (criterion.Length > 0 && AlmanaxActivityLoot.IsGuaranteed(monsterId, oid.GetInt32())) pct = 100;
                     if (pct <= 0) continue;
 
                     bool noProspecting = e.TryGetProperty("disableDropModificator", out var off)

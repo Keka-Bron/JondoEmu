@@ -21,6 +21,82 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+  {
+    "quest": 953,
+    "objective": 5765,
+    "kind": "enter",
+    "maps": [
+      101452289,
+      101452291,
+      101452293,
+      101452295
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the spring room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101452289
+  },
+  {
+    "quest": 953,
+    "objective": 5766,
+    "kind": "enter",
+    "maps": [
+      101453313,
+      101453315,
+      101453317,
+      101453319
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the summer room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101453313
+  },
+  {
+    "quest": 953,
+    "objective": 5767,
+    "kind": "enter",
+    "maps": [
+      101450241,
+      101450243,
+      101450245,
+      101450247
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the autumn room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101450241
+  },
+  {
+    "quest": 953,
+    "objective": 5768,
+    "kind": "enter",
+    "maps": [
+      101451265,
+      101451267,
+      101451269,
+      101451271
+    ],
+    "afterObjectives": [
+      5762,
+      5763,
+      5764
+    ],
+    "anyOrder": true,
+    "why": "Discover the winter room: all three lit variants and the sleeping room are the same season, as AlmanaxTemple routes its door. Visit the three temple NPCs first; the four seasons may then be visited in any order.",
+    "map": 101451265
+  },
     {"objective": 14854, "quest": 2060, "kind": "enter", "map": 196608258, "worn": [{"item": 15990, "count": 1}], "afterObjectives": [14853]},
     {"objective": 14856, "quest": 2060, "kind": "use", "item": 20842, "afterObjectives": [14855]},
     {"objective": 14849, "quest": 2060, "kind": "click", "afterObjectives": [14848], "elements": [{"map": 196608000, "element": 517101}], "gives": [{"item": 20827, "count": 1}]},
@@ -20799,6 +20875,1461 @@
       "afterObjectives": [
         18814
       ]
+    },
+    {
+      "quest": 1063,
+      "objective": 6207,
+      "kind": "order",
+      "npc": 1757,
+      "map": 88083733,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6211,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88083733,
+      "afterObjectives": [
+        6207
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6208,
+      "kind": "order",
+      "npc": 1759,
+      "map": 88084749,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6212,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88084749,
+      "afterObjectives": [
+        6208
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6209,
+      "kind": "order",
+      "npc": 1758,
+      "map": 88081677,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6213,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88081677,
+      "afterObjectives": [
+        6209
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6210,
+      "kind": "order",
+      "npc": 1760,
+      "map": 88081168,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1063,
+      "objective": 6214,
+      "kind": "beat",
+      "monsters": [
+        3322,
+        3323,
+        3324
+      ],
+      "map": 88081168,
+      "afterObjectives": [
+        6210
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1063,
+      "objective": 6215,
+      "kind": "reply",
+      "npc": 1756,
+      "map": 88080663,
+      "replies": [
+        14101
+      ],
+      "afterObjectives": [
+        6207,
+        6211,
+        6208,
+        6212,
+        6209,
+        6213,
+        6210,
+        6214
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1064,
+      "objective": 6216,
+      "kind": "order",
+      "npc": 1765,
+      "map": 172229633,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6217,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172229633,
+      "afterObjectives": [
+        6216
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6218,
+      "kind": "order",
+      "npc": 1767,
+      "map": 172360199,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6219,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172360199,
+      "afterObjectives": [
+        6218
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6220,
+      "kind": "order",
+      "npc": 1764,
+      "map": 172234753,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6221,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172234753,
+      "afterObjectives": [
+        6220
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6222,
+      "kind": "order",
+      "npc": 1766,
+      "map": 172235784,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1064,
+      "objective": 6223,
+      "kind": "beat",
+      "monsters": [
+        3325,
+        3326,
+        3327
+      ],
+      "map": 172235784,
+      "afterObjectives": [
+        6222
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1064,
+      "objective": 6224,
+      "kind": "reply",
+      "npc": 1763,
+      "map": 172232193,
+      "replies": [
+        14240
+      ],
+      "afterObjectives": [
+        6216,
+        6217,
+        6218,
+        6219,
+        6220,
+        6221,
+        6222,
+        6223
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1266,
+      "objective": 7027,
+      "kind": "order",
+      "npc": 1988,
+      "map": 190578693,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7028,
+      "kind": "beat",
+      "monsters": [
+        3374,
+        3376
+      ],
+      "map": 190578693,
+      "afterObjectives": [
+        7027
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7029,
+      "kind": "order",
+      "npc": 1986,
+      "map": 190580741,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7030,
+      "kind": "beat",
+      "monsters": [
+        3375
+      ],
+      "map": 190580741,
+      "afterObjectives": [
+        7029
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7031,
+      "kind": "order",
+      "npc": 1989,
+      "map": 68551172,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7032,
+      "kind": "beat",
+      "monsters": [
+        3374,
+        3376
+      ],
+      "map": 68551172,
+      "afterObjectives": [
+        7031
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7033,
+      "kind": "order",
+      "npc": 1987,
+      "map": 88081689,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1266,
+      "objective": 7034,
+      "kind": "beat",
+      "monsters": [
+        3375
+      ],
+      "map": 88081689,
+      "afterObjectives": [
+        7033
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1266,
+      "objective": 7035,
+      "kind": "reply",
+      "npc": 1990,
+      "map": 68552193,
+      "replies": [
+        16541
+      ],
+      "afterObjectives": [
+        7027,
+        7028,
+        7029,
+        7030,
+        7031,
+        7032,
+        7033,
+        7034
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1419,
+      "objective": 7831,
+      "kind": "order",
+      "npc": 2135,
+      "map": 142085640,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7832,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142085640,
+      "afterObjectives": [
+        7831
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7833,
+      "kind": "order",
+      "npc": 2136,
+      "map": 142088205,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7834,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142088205,
+      "afterObjectives": [
+        7833
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7835,
+      "kind": "order",
+      "npc": 2137,
+      "map": 142088714,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7836,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142088714,
+      "afterObjectives": [
+        7835
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7837,
+      "kind": "order",
+      "npc": 2138,
+      "map": 142090247,
+      "anyOrder": true,
+      "why": "Each rescue site can be visited in any order."
+    },
+    {
+      "quest": 1419,
+      "objective": 7838,
+      "kind": "beat",
+      "monsters": [
+        3448,
+        3449,
+        3450
+      ],
+      "map": 142090247,
+      "afterObjectives": [
+        7837
+      ],
+      "anyOrder": true,
+      "alone": true,
+      "why": "Win the solo fight here; native monster drops award one recovered item per enemy. No progress from a defeat or another site."
+    },
+    {
+      "quest": 1419,
+      "objective": 7839,
+      "kind": "reply",
+      "npc": 2139,
+      "map": 142086659,
+      "replies": [
+        18117
+      ],
+      "afterObjectives": [
+        7831,
+        7832,
+        7833,
+        7834,
+        7835,
+        7836,
+        7837,
+        7838
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1421,
+      "objective": 7893,
+      "kind": "order",
+      "monster": 3491,
+      "map": 212601349,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7894,
+      "kind": "order",
+      "monster": 3490,
+      "map": 212599296,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7895,
+      "kind": "order",
+      "monster": 3489,
+      "map": 212598789,
+      "anyOrder": true,
+      "alone": true,
+      "why": "The three native type6 targets may be fought in any order, on their own maps."
+    },
+    {
+      "quest": 1421,
+      "objective": 7896,
+      "kind": "reply",
+      "npc": 2157,
+      "map": 217318404,
+      "replies": [
+        18983
+      ],
+      "afterObjectives": [
+        7893,
+        7894,
+        7895
+      ],
+      "why": "Only the native return reply after every encounter completes this quest; the reply consumes the recovered goods."
+    },
+    {
+      "quest": 1062,
+      "objective": 6199,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188744194,
+          "element": 515521
+        },
+        {
+          "map": 188744194,
+          "element": 515572
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6200,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188744710,
+          "element": 515563
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6201,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 191105024,
+          "element": 516209
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6202,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 191106052,
+          "element": 515565
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6203,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746758,
+          "element": 515566
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6204,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746756,
+          "element": 515571
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6205,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 188746753,
+          "element": 515568
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3321,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13426,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1062,
+      "objective": 6206,
+      "kind": "reply",
+      "npc": 1755,
+      "map": 188745735,
+      "replies": [
+        13756
+      ],
+      "afterObjectives": [
+        6199,
+        6200,
+        6201,
+        6202,
+        6203,
+        6204,
+        6205
+      ],
+      "requires": [
+        {
+          "item": 13426,
+          "count": 7
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1195,
+      "objective": 6725,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081176,
+          "element": 476552
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13515,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6726,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081177,
+          "element": 476639
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13515,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6727,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88080666,
+          "element": 476640
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13517,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6728,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88213272,
+          "element": 476553
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13517,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6729,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081686,
+          "element": 476554
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6730,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88083731,
+          "element": 476641
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6731,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084755,
+          "element": 476642
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3353,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/farine-assassine.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13516,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6732,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14781
+      ],
+      "afterObjectives": [
+        6725,
+        6726,
+        6727,
+        6728,
+        6729,
+        6730,
+        6731
+      ],
+      "requires": [
+        {
+          "item": 13515,
+          "count": 2
+        },
+        {
+          "item": 13517,
+          "count": 2
+        },
+        {
+          "item": 13516,
+          "count": 3
+        }
+      ],
+      "spends": true,
+      "why": "Reply binding owns the hand-in and its consumption; do not add choice.completes, which would tick it before this binding spends the samples."
+    },
+    {
+      "quest": 1195,
+      "objective": 6733,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14784,
+        14785
+      ],
+      "afterObjectives": [
+        6732
+      ]
+    },
+    {
+      "quest": 1195,
+      "objective": 6734,
+      "kind": "reply",
+      "npc": 1897,
+      "map": 88081687,
+      "replies": [
+        14782,
+        14788,
+        14804,
+        14806
+      ],
+      "afterObjectives": [
+        6733
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6735,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185863169,
+          "element": 516109
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6736,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 4456450,
+          "element": 476563
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6737,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185862657,
+          "element": 511504
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6738,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185862148,
+          "element": 516108
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6739,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185861122,
+          "element": 511465
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6740,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 185860096,
+          "element": 511478
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6741,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 190972422,
+          "element": 515419
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3354,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "gives": [
+        {
+          "item": 13520,
+          "count": 1
+        }
+      ]
+    },
+    {
+      "quest": 1196,
+      "objective": 6742,
+      "kind": "reply",
+      "npc": 1900,
+      "map": 70778880,
+      "replies": [
+        14822
+      ],
+      "afterObjectives": [
+        6735,
+        6736,
+        6737,
+        6738,
+        6739,
+        6740,
+        6741
+      ],
+      "requires": [
+        {
+          "item": 13520,
+          "count": 7
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7036,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88085770,
+          "element": 480527
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7037,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88083723,
+          "element": 480528
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7038,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081674,
+          "element": 480529
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7039,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88081670,
+          "element": 480530
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7040,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88082691,
+          "element": 480531
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7041,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084741,
+          "element": 480532
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7042,
+      "kind": "click",
+      "elements": [
+        {
+          "map": 88084738,
+          "element": 480533
+        }
+      ],
+      "anyOrder": true,
+      "spawns": {
+        "monster": 3377,
+        "count": 1,
+        "attacks": true,
+        "alone": true,
+        "chance": 20
+      },
+      "why": "Native interactive and objective; random ambush documented at https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html. Chance 20% is a restoration assumption, not a measured official probability.",
+      "requires": [
+        {
+          "item": 13856,
+          "count": 1
+        }
+      ],
+      "spends": true
+    },
+    {
+      "quest": 1267,
+      "objective": 7043,
+      "kind": "reply",
+      "npc": 1991,
+      "map": 88083719,
+      "replies": [
+        16580
+      ],
+      "afterObjectives": [
+        7036,
+        7037,
+        7038,
+        7039,
+        7040,
+        7041,
+        7042
+      ]
+    },
+    {
+      "quest": 1422,
+      "objective": 7897,
+      "kind": "order",
+      "map": 212864005,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7898,
+      "kind": "order",
+      "map": 212860931,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7899,
+      "kind": "order",
+      "map": 212861697,
+      "anyOrder": true,
+      "why": "Objective type6 closes through the real fight watcher, never the challenge dialogue."
+    },
+    {
+      "quest": 1422,
+      "objective": 7900,
+      "kind": "reply",
+      "npc": 2158,
+      "map": 216530944,
+      "replies": [
+        18999
+      ],
+      "afterObjectives": [
+        7897,
+        7898,
+        7899
+      ],
+      "overridesMap": true
     }
   ]
 }

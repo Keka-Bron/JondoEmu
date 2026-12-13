@@ -2002,6 +2002,14 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Food explicitly offered in the Almanax rescue dialogues. It changes no quest,
+            // costs nothing, and is only applied after the current reply has been validated.
+            if (elegidaAhora is { RestoresLife: true } && !SessionContext.State.IsInFight && !sinPagar)
+            {
+                Managers.RestingLife.Clear(session.CharacterId);
+                await CharacteristicsMessages.Live.SendAsync(session);
+            }
+
             // An emote taught by the reply («teachesEmote»): Shaca's juggling, backstage at Dramak's
             // Theatre, learnt as the character follows her instructions. Learning one he already has
             // does nothing.

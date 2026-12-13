@@ -16362,6 +16362,158 @@
       "orientation": 1,
       "criterion": "Qa=2481&Qo>18812&Qo<18814",
       "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "map": 99093007,
+      "npc": 1756,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=18)|Qa=1063",
+      "kept": "Quest 1063 catalogue lists this shooting-ground map; cell303 is walkable."
+    },
+    {
+      "map": 88084749,
+      "npc": 1759,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1063",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 88081677,
+      "npc": 1758,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1063",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172232193,
+      "npc": 1763,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=90)|Qa=1064",
+      "kept": "Quest 1064 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
+    },
+    {
+      "map": 172229633,
+      "npc": 1765,
+      "cell": 230,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172360199,
+      "npc": 1767,
+      "cell": 284,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 172234753,
+      "npc": 1764,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1064",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 88081689,
+      "npc": 1987,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1266",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142086659,
+      "npc": 2139,
+      "cell": 271,
+      "orientation": 1,
+      "criterion": "(PL>19&Ad=352)|Qa=1419",
+      "kept": "Quest 1419 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
+    },
+    {
+      "map": 142085640,
+      "npc": 2135,
+      "cell": 329,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142088205,
+      "npc": 2136,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142088714,
+      "npc": 2137,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "map": 142090247,
+      "npc": 2138,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1419",
+      "kept": "Native quest giver/target map; existing derived cell retained."
+    },
+    {
+      "npc": 1898,
+      "map": 88081687,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195002",
+      "why": "Walkable native cell285 beside Fanny272; exact placement is inferred, branches mutually exclusive."
+    },
+    {
+      "npc": 1899,
+      "map": 88081687,
+      "cell": 285,
+      "orientation": 3,
+      "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195001",
+      "why": "Walkable native cell285 beside Fanny272; exact placement is inferred, branches mutually exclusive."
+    },
+    {
+      "npc": 2162,
+      "map": 212864005,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7897",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2163,
+      "map": 212860931,
+      "cell": 274,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7898",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2164,
+      "map": 212861697,
+      "cell": 302,
+      "orientation": 3,
+      "criterion": "Qa=1422&Qo<7899",
+      "why": "Native quest monster and modern objective map; chosen walkable placement from datos/map_walkable_cells.json, exact cell inferred."
+    },
+    {
+      "npc": 2158,
+      "map": 216530944,
+      "cell": 331,
+      "orientation": 3,
+      "criterion": "(PL>19&Ad=123&Ps=2)|Qa=1422|Qf=1422",
+      "why": "Native giver map is modern Brakmar militia216530944; walkable cell331 inferred. Old objective return map13631488 is superseded by explicit binding."
     }
   ]
 }

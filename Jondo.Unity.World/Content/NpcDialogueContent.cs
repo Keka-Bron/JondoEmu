@@ -368,6 +368,9 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public bool Dies { get; init; }
 
+        /// <summary>The NPC's offered food restores life outside combat ("restoresLife").</summary>
+        public bool RestoresLife { get; init; }
+
         /// <summary>
         /// With <see cref="CompletesAll"/>: the reply hands over whatever of its objectives' items is
         /// carried, and is offered as soon as one of them is -- Kaponor's «Toma, esto es lo que he
@@ -1398,6 +1401,7 @@ namespace Jondo.Unity.World.Content
                                            && ends.ValueKind == JsonValueKind.True,
                             PhantomPhoenix = Number(choice, "phantom"),
                             Dies = choice.TryGetProperty("dies", out var dies) && dies.ValueKind == JsonValueKind.True,
+                            RestoresLife = choice.TryGetProperty("restoresLife", out var restoresLife) && restoresLife.ValueKind == JsonValueKind.True,
                             Partial = choice.TryGetProperty("partial", out var partial)
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
@@ -1682,6 +1686,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.EndsMutation) writer.WriteBoolean("endsMutation", true);
                             if (choice.PhantomPhoenix != 0) writer.WriteNumber("phantom", choice.PhantomPhoenix);
                             if (choice.Dies) writer.WriteBoolean("dies", true);
+                            if (choice.RestoresLife) writer.WriteBoolean("restoresLife", true);
                             if (choice.Partial) writer.WriteBoolean("partial", true);
                             if (choice.Forfeits != 0) writer.WriteNumber("forfeits", choice.Forfeits);
                             if (choice.AlsoGives.Count > 0)
@@ -1814,7 +1819,7 @@ namespace Jondo.Unity.World.Content
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
             "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"
