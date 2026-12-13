@@ -11001,7 +11001,7 @@
       "map": 207624192,
       "cell": 257,
       "orientation": 3,
-      "criterion": "(Qa=2150&Qo>16383&Qo<16512)|(Qa=2197&Qo>16573&Qo<16574)",
+      "criterion": "(Qa=2150&Qo>16383&Qo<16512)|(Qa=2197&Qo>16573&Qo<16574)|(Qa=2048&Qo>14624&Qo<14625)",
       "why": "Pandawelo manifested in the Pandassembly hall once the Daimia has called him (2150's 16383, her «Seguir las instrucciones de la Daimia», 53430, brings him in) until the drink (16512): «Placez-vous sur le tapis devant l'estrade pour voir Le Grandapan faire son apparition» (Dofus pour les noobs, «À la croisée des mondes»). INFERRED cell: the estrade's walkable edge behind the mat (270). And in «Sudando tinta» (2197) once the Daimia has heard of the ink dofus (16573) until the drink (16574): «Placez-vous sur le tapis devant l'estrade afin de faire apparaitre le Grandapan»."
     },
     {
@@ -16544,6 +16544,173 @@
       "cell": 186,
       "orientation": 3,
       "why": "Capitaine Belithe, who runs the Ouginak ship between Amakna and Saharach (26685; Almanax: «le bateau du capitaine Belithe» seen from the Goblins' cliffs). The client has her (NPC 3717) and her boarding replies, no capture places her: INFERRED, on the walkable cell nearest the ship's element (538607 on 88086292, 538606 on 176556034) that is not its landing cell."
+    },
+    {
+      "map": 195299336,
+      "npc": 2019,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2019,
+      "cell": 233,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 195299336,
+      "npc": 2018,
+      "cell": 219,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2018,
+      "cell": 219,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 195299336,
+      "npc": 2020,
+      "cell": 247,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14628&Qo<14637",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the Nordes' sanctuary before the fire (circle room with the six unlit eggs). INFERRED cell, to be checked in the client."
+    },
+    {
+      "map": 195300360,
+      "npc": 2020,
+      "cell": 247,
+      "orientation": 3,
+      "criterion": "Qa=2048&Qo>14637&Qo<14639",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
+    },
+    {
+      "map": 195298312,
+      "npc": 4639,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2048&Qo>14637&Qo<14642",
+      "why": "Rathrosk in the twelve-world map the fire's rescue leaves the character on (14639-14641). INFERRED cell."
+    },
+    {
+      "map": 160433152,
+      "npc": 4054,
+      "cell": 328,
+      "orientation": 1,
+      "criterion": "Qa=2048&Qo>14628&Qo<14636",
+      "why": "Dardondakal (14635), Dofus pour les noobs «Dans la gueule du dragon» (2048): «allez devant le donjon du Chaloeil, entrez dans la dernière salle». INFERRED cell, moved off 356 where another NPC (3102) already stands."
+    },
+    {
+      "map": 161218564,
+      "npc": 3095,
+      "cell": 315,
+      "orientation": 1,
+      "why": "Fisico, the goblin technomage of the Zurcalia outpost [-1,-6] (objective 10407 of quest 1691 names this map): the client's quest data places him here but no placement existed. Cell INFERRED: the next one in the column Leon (273), Bastos (287) and Groschinder (301) stand in."
+    },
+    {
+      "map": 161350660,
+      "npc": 3121,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa!1707&Qf!1707)|(Qa=1707&Qo>10630&Qo<10633)",
+      "why": "The Gobbowl fan at the Zurcalia outpost' stones [-2,-6] (quest 1707 launch position) before the quest, and again when he is brought back (10631/10632). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161220614,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10457&Qo<10620",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10457/10620, line 22957). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161222914,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10621&Qo<10622",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10621/10622, line 22958). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161355012,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10623&Qo<10624",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10623/10624, line 22959). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161356038,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10625&Qo<10626",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10625/10626, line 22961). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161484040,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10627&Qo<10628",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10627/10628, line 22962). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10629&Qo<10630",
+      "why": "Quest 1707: the fan stands at the site he is being guided to (objectives 10629/10630, line 22963). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160958465,
+      "npc": 3121,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1707&Qo>10633&Qo<10639",
+      "why": "Quest 1707: the fan at the extra site [4,1] (10633-10638). Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160956417,
+      "npc": 3114,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10585",
+      "why": "Quest 1694: Michodico («Chadik» in the guide) at [0,1]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED (the guide's screenshots were not read)."
+    },
+    {
+      "map": 160957952,
+      "npc": 3112,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10416",
+      "why": "Quest 1694: Miaunimal («Chabruti» in the guide) at [3,0]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3113,
+      "cell": 301,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo<10584",
+      "why": "Quest 1694: Michalamalek («Chalamalek» in the guide) at [3,3]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 160956931,
+      "npc": 3102,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1694&Qo>10586&Qo<10587",
+      "why": "Quest 1694: Chesir, south of the Hairy Heath [1,3], in front of the character until he is caressed and vanishes (guide: «Tentez de carresser Chester [...] celui-ci disparait soudainement»). Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
     }
   ]
 }

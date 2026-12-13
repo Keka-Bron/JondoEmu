@@ -1035,6 +1035,33 @@
     {"map": 128975876, "group": -2497002, "cell": 327, "orientation": 3, "members": [{"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}, {"monster": 3684, "grade": 0}], "criterion": "Qa=1497&Qo<8421", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
     {"map": 128976898, "group": -2497003, "cell": 327, "orientation": 3, "members": [{"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}, {"monster": 3685, "grade": 0}], "criterion": "Qa=1497&Qo<8422", "why": "Quest 1497: the three poacher parties at [0,-4], [1,-3], [2,-4] from Dofus pour les noobs, La meilleure defense, c'est l'attaque. Counts and monsters from quest objectives; placement and grade inferred. Only active unfinished quest objectives see these groups."},
     {"map": 175641857, "group": -1027471, "remove": true, "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."},
-    {"map": 175641857, "group": -2183300, "cell": 312, "orientation": 1, "modular": true, "members": [{"monster": 4763, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}, {"monster": 4739, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}], "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."}
+    {"map": 175641857, "group": -2183300, "cell": 312, "orientation": 1, "modular": true, "members": [{"monster": 4763, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}, {"monster": 4739, "grade": 0}, {"monster": 4741, "grade": 0}, {"monster": 4742, "grade": 0}, {"monster": 4740, "grade": 0}], "why": "Restoration from native Tabasma4763, native map geometry and the guide contract: defeat Tabasma at14,-75 to open the third-part door11,-74 until he respawns. The authored modular roster, grade0, cell312, respawn interval and landing cells are reconstructed and require native verification. One Tabasma plus ordinary pyramid monsters, no special win item, quest mark or synthetic reward. The generated DB group replaced here contained three Tabasma and was not a reliable encounter definition."},
+    {
+      "map": 69995522,
+      "group": -1693001,
+      "cell": 268,
+      "orientation": 1,
+      "members": [{"monster": 4324, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10569&Qo<10570&PO!17555",
+      "why": "Quest 1693: the Frenzied Roaring Mouse (Raraton zascandil, 4324) on the boat of Madrestam harbour [13,0] (Dofus pour les noobs: «Entrez dans le bateau et combattez la souris»). Cell INFERRED; seen only while the mouse is wanted."
+    },
+    {
+      "map": 161222914,
+      "group": -1693002,
+      "cell": 273,
+      "orientation": 1,
+      "members": [{"monster": 4325, "grade": 0}, {"monster": 4327, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10577&Qo<10579",
+      "why": "Quest 1693: the fleas (Hungry and Watchful Zurcapulga, 4325/4327: poisonous dejection, infestation, ectoparasite) at the rock of [3,-9] (guide: «on clique sur le rocher. Un combat se lance»). The rock is not an interactive of the map data: the group stands beside it. Members and cell INFERRED."
+    },
+    {
+      "map": 161220614,
+      "group": -1693003,
+      "cell": 271,
+      "orientation": 1,
+      "members": [{"monster": 4326, "grade": 0}],
+      "criterion": "Qa=1693&Qo>10579&Qo<10581&PO=1324",
+      "why": "Quest 1693: the Frenzied Adventurer (4326) at [1,-5]; the guide says the fight starts only with a cat-nip herb (1324) in the bag. Cell INFERRED."
+    }
   ]
 }
