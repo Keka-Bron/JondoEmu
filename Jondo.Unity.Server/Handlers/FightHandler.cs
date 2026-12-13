@@ -6722,6 +6722,7 @@ namespace Jondo.Unity.Server.Handlers
             return lista.Where(f => enganche.Filas.Contains(ClaveDeFila(f))
                                  && f.RespondeA(disparador))
                         .Select(f => enganche.CaducaEnRonda >= 0 ? WithoutCasterStates(f) : f)
+                        .Select(f => enganche.CaducaEnRonda >= 0 ? WithoutStatesTheSpellSets(f, lista) : f)
                         .Select(f => turnTrigger ? WithoutTheAttacker(f) : f)
                         .ToList();
         }
@@ -6740,6 +6741,33 @@ namespace Jondo.Unity.Server.Handlers
             var copy = row.Copia();
             copy.TargetMask = string.Join(",", kept);
             return copy;
+        }
+
+        /// <summary>
+        /// A row of a hook for some rounds, without the bearer's state conditions on states the same
+        /// spell level puts on: they held when the cast picked its targets, and that is what they
+        /// ask. Gay Mober's Golosfulgor (2545) puts Fonso Cacnoob (93) and Pacette Foinoube (94) on a
+        /// player, and arms 2551 "under TE" on «L,e94» -- somebody who does not carry 94 yet. Read
+        /// again at the end of his turn, with 94 already there, the mask held nothing, 2551 never
+        /// went off and nothing could take Golosorak's invulnerability away.
+        /// </summary>
+        private static Managers.SpellEffect WithoutStatesTheSpellSets(Managers.SpellEffect row,
+                                                                      IReadOnlyList<Managers.SpellEffect> level)
+        {
+            var sets = new HashSet<int>();
+            foreach (var other in level)
+                if (other.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState && other.Value > 0)
+                    sets.Add(other.Value);
+            if (sets.Count == 0) return row;
+            var parts = (row.TargetMask ?? "").Split(',');
+            var kept = parts.Where(p => !IsSetHere(p.Trim(), sets)).ToArray();
+            if (kept.Length == parts.Length) return row;
+            var copy = row.Copia();
+            copy.TargetMask = string.Join(",", kept);
+            return copy;
+
+            static bool IsSetHere(string part, HashSet<int> sets)
+                => part.Length > 1 && part[0] is 'E' or 'e' && int.TryParse(part.AsSpan(1), out int state) && sets.Contains(state);
         }
 
         /// <summary>
