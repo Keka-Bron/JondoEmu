@@ -17314,7 +17314,7 @@
      "orientation": 1,
      "criterion": "Qa=1971",
      "name": "Ladra de Tomate",
-     "kept": "quest [1971] sends the player to it on this map; one of the two thieves («deux Voleuses de tomates», Millenium), beside the tomato crates of the stall (the crates stand on 359): this one at their upper left, facing 1, as screenshots of the official game show her"
+     "kept": "quest [1971] sends the player to it on this map; one of the two thieves («deux Voleuses de tomates», Millenium), beside the tomato crates of the stall (the crates stand on 359): this one at their upper left, facing 1, as a video of the official game shows her (https://youtu.be/UTBvYmjoP0w)"
     },
     {
      "npc": 7630,
@@ -17322,7 +17322,7 @@
      "orientation": 7,
      "criterion": "Qa=1971",
      "name": "Ladra de Tomate",
-     "kept": "quest [1971] sends the player to it on this map; the second thief, the blond Cra one of the client's templates (7630, «Ladrona de tomates», look {1|91,5238|...}), in front of the tomato crates with her back to the camera, as a screenshot of the official game shows her. Only her template's line, «*titubea tras recibir un buen golpe en la cabeza*» (57262): the quest is 4471's (14167)"
+     "kept": "quest [1971] sends the player to it on this map; the second thief, the blond Cra one of the client's templates (7630, «Ladrona de tomates», look {1|91,5238|...}), in front of the tomato crates with her back to the camera, as the same video shows her (https://youtu.be/UTBvYmjoP0w). Only her template's line, «*titubea tras recibir un buen golpe en la cabeza*» (57262): the quest is 4471's (14167)"
     },
     {
      "npc": 4351,
