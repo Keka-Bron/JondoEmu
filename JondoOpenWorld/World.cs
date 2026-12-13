@@ -219,7 +219,10 @@ namespace JondoOpenWorld
         }
 
         private const int OrderWaitMost = 4;        // frames the client's layers wait for its order, at most
-        public static int HandoffOrderWaits;
+        public static int HandoffOrderWaits, HandoffCutWaits;
+        internal static bool _handoffWaitsCut = true;
+        internal static int _handoffCutWaitMost = 8; // frames the client's layers wait for the cut of the current map, at most
+        private static int HeldMost() => _handoffWaitsCut ? Math.Max(OrderWaitMost, _handoffCutWaitMost) : OrderWaitMost;
 
         /// <summary>Whether the client has given its current map's decor its queues (it starts them at 3011).</summary>
         private static bool ClientOrdered(MapRenderer main)
@@ -276,7 +279,7 @@ namespace JondoOpenWorld
                           (ByMap.TryGetValue(_handoffId, out var sIn) ? LayersNote(sIn) : "none") +
                           "| others " + string.Join(" | ", ByMap.Where(kv => kv.Key != _handoffId && Alive(kv.Value)).Select(kv => kv.Key + " " + LayersNote(kv.Value))));
             // Never kept out of sight for long, whatever became of the handoff.
-            if (HeldLayers.Count > 0 && (_frame > _heldFrame + OrderWaitMost || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
+            if (HeldLayers.Count > 0 && (_frame > _heldFrame + HeldMost() || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
             if (_handoffId == 0 || main.dfkf != _handoffId || !main.currentMapRendered) return;
             if (_handoffLater && _recentredFrame == _frame && _mode != 0 && ByMap.ContainsKey(_handoffId))
             {
@@ -293,6 +296,16 @@ namespace JondoOpenWorld
             {
                 HandoffOrderWaits++;
                 if (_trace) TraceMain("handoff waits for the client's order of its map");
+                return;
+            }
+            // The current map's layers the budgeted cull has not ruled yet: the handoff waits for them (a few frames
+            // at most), the stand-in drawing the map meanwhile. Shown at once, they were ruled whole in the handoff's
+            // frame (cull 8-12 ms on top of the client's own work there, 32-38 ms frames).
+            if (_handoffWaitsCut && HeldLayers.Count > 0 && _frame <= _heldFrame + HeldMost() && _cullAgain
+                && _centreLeftFrame > _heldFrame && _centreLeft > 0)
+            {
+                HandoffCutWaits++;
+                if (_trace) TraceMain($"handoff waits for the cut of {_centreLeft} layers of the current map");
                 return;
             }
             ShowOwnLayers();

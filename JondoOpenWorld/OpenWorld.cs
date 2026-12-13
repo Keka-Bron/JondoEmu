@@ -917,6 +917,11 @@ namespace JondoOpenWorld
                     sb.AppendLine($"near-maps changes ({_nearWhy}): came {NearWhy[0]}, went {NearWhy[1]}, moved {NearWhy[2]}, ground flipped {NearWhy[3]}, of them the main map {NearWhy[4]}, nothing seen {NearWhy[5]}");
                     foreach (var kv in NearWhyMaps.OrderByDescending(k => k.Value).Take(a.Length > 2 ? int.Parse(a[2]) : 12)) sb.AppendLine($"  {kv.Value} {kv.Key}");
                     break;
+                case "handoffcut":
+                    if (a.Length > 1) _handoffWaitsCut = a[1] == "1";
+                    if (a.Length > 2) _handoffCutWaitMost = int.Parse(a[2]);
+                    sb.AppendLine($"handoff waits for the current map's cut {_handoffWaitsCut} (at most {_handoffCutWaitMost} frames): {HandoffCutWaits} frames waited, {HandoffOrderWaits} for the order, {HandoffsHeld} handoffs; last cull left {_centreLeft} current layers (frame {_centreLeftFrame})");
+                    break;
                 case "centrewaits":
                     if (a.Length > 1) _centreWaits = a[1] == "1";
                     sb.AppendLine($"the client's held new map is culled within the budget {_centreWaits} ({CentreCullsSpread} culls so far)");

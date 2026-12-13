@@ -734,6 +734,9 @@ namespace JondoOpenWorld
         // A neighbour's cut goes on over several frames; at 6 ms a frame (plus the fixed part of each pass) its
         // frames came to 15-20 ms, at 3 ms they stay near 12 ms while the neighbour is cut in a frame or two more.
         private static float _cullBudgetMs = 3f;
+        // How many of the current map's layers the last cull put off (its layers wait for the budget only while the
+        // client's new map is held out of sight), and in which frame.
+        private static int _centreLeft, _centreLeftFrame = -1;
         // The frame the client was asked to preload a neighbour: its own work then (bundles, 5-7 ms) and a cut
         // added up to 17-21 ms. The cut waits a frame.
         private static int _clientHeavyFrame = -1;
@@ -828,7 +831,7 @@ namespace JondoOpenWorld
         {
             _cullStamp++;
             _cullStart = Clock();
-            int putOff = 0;
+            int putOff = 0, centrePutOff = 0;
             bool staleHere = false;
             if (StaleMeshes.Count > 500) StaleMeshes.Clear();     // of maps dropped before their next cull
             if (RedrawnMeshes.Count > 4000) RedrawnMeshes.Clear();
@@ -883,7 +886,7 @@ namespace JondoOpenWorld
                 {
                     var mf = known.Mf; var mesh = known.Mesh;
                     // A mesh not read yet waits for the next frame when this one has had its share.
-                    if (known.P == null && (i > 0 || _centreMayWait) && CullOverBudget(sb)) { putOff++; continue; }
+                    if (known.P == null && (i > 0 || _centreMayWait) && CullOverBudget(sb)) { putOff++; if (i == 0) centrePutOff++; continue; }
                     long tpo = Clock();
                     if (known.P == null)
                     {
@@ -1075,6 +1078,7 @@ namespace JondoOpenWorld
                     StampOverlays(key);
                     if (StampBackdrops(key)) featherDone[i] = true;
                     putOff++;
+                    if (centre) centrePutOff++;
                     continue;
                 }
                 // A mesh the client filled again since it was read has other vertices than its pieces: ruled so, an
@@ -1477,6 +1481,7 @@ namespace JondoOpenWorld
             Spend("cull.veils", t0);
             if (sb != null) sb.AppendLine("stencil: " + _stencilNote);
             if (putOff > 0) { _cullAgain = true; CullsCut++; LayersPutOff += putOff; }
+            if (sb == null) { _centreLeft = centrePutOff; _centreLeftFrame = _frame; }
             if (staleHere) _cullAgain = true;
             if (sb == null && CullHist.Count < 4000)
                 CullHist.Add($"{_frame} {_cullReason} maps {maps.Count} layers {meshes} kept {skipped} putoff {putOff} ruled {meshes - skipped - putOff}{(staleHere ? " stale" : "")}");
