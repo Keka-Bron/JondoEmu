@@ -7362,7 +7362,7 @@ namespace Jondo.Unity.Server.Managers
             if (Math.Abs(suma - 100.0) < 0.5 || alAzar.Count > 1)
             {
                 // One draw over the whole level, weighted by each row's share.
-                double tirada = SiguienteAzar() * suma;
+                double tirada = DadoDelSorteo() * suma;
                 double acumulado = 0;
                 SpellEffect elegido = alAzar[alAzar.Count - 1];
                 foreach (var e in alAzar)
@@ -7379,9 +7379,27 @@ namespace Jondo.Unity.Server.Managers
             }
 
             // A single random row that is not the whole draw: its own roll.
-            if (SiguienteAzar() * 100.0 > alAzar[0].Probabilidad) fuera.Add(alAzar[0]);
+            if (DadoDelSorteo() * 100.0 > alAzar[0].Probabilidad) fuera.Add(alAzar[0]);
             return fuera;
         }
+
+        /// <summary>
+        /// The die behind <see cref="Sortear"/>, one draw in [0, 1) per level drawn. Tests set it to pick
+        /// the row they check within their own execution flow, as <see cref="DadoDeRetirada"/> does
+        /// for removals: the Kwapa's bombombre turns on 16814's 95% row and stays as it is on its
+        /// 5% one, so a test left to the engine's dice failed one run in twenty. Without an
+        /// override the fight uses the engine's own random source.
+        /// </summary>
+        private static readonly AsyncLocal<Func<double>?> _drawDie = new();
+
+        internal static Func<double> DadoDelSorteo
+        {
+            get => _drawDie.Value ?? SiguienteAzar;
+            set => _drawDie.Value = value;
+        }
+
+        /// <summary>The fight's own draw again, for a test that borrowed it.</summary>
+        internal static void DadoDelSorteoPorDefecto() => _drawDie.Value = null;
 
         private static readonly Random _azar = new Random();
 
