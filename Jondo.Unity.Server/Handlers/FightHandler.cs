@@ -4719,6 +4719,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!quien.Buffs.TieneEstado(estado))
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(estado));
+            quitados.AddRange(quien.Buffs.QuitarEstadosSinFinDelHechizo(aura.Hechizo));
             }
             foreach (var vuelve in EstadosQueVuelven(quien, quitados))
                 await DispararAsync(stream, fight, quien, vuelve);
@@ -11874,6 +11875,13 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else action = Managers.MonsterTactics.Next(board, monster, usable, spells.FindAll(s => !refused.Contains(s.Id) && !Allowed(s)));
                 if (action == null) break;
+            // A monster a guide keeps still (the small Llamas of 2048) passes its turn at once.
+            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
+            {
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
 
                 if (action.Path.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, new List<int>(action.Path)))
                     return;
@@ -11923,7 +11931,12 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            var place = Managers.MonsterTactics.Reposition(board, monster, spells);
+            // A monster with no spell at all that cannot be moved (the large llamas of «En las fauces
+            // del dragón», Indesplazable e Invulnerable) has nothing to close in for or keep away
+            // from: it stays on its cell, so it never stands on the glyphs the player needs.
+            var place = spells.Count == 0 && Managers.EffectEngine.NoSeDejaLlevar(monster)
+                ? new List<int> { monster.CellId }
+                : Managers.MonsterTactics.Reposition(board, monster, spells);
             if (place.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, place)) return;
 
             await EndMonsterTurnAsync(stream, fight);
@@ -13934,7 +13947,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fighter.EsInvocado)
                 return harness && !fighter.PlaysOnItsOwn && Dueno(fight, fighter) != null
                     ? HarnessTurnDeciseconds
-                    : Network.FightProtocol.SummonTurnDeciseconds;
+                    : ControlledTurnDeciseconds(fighter) ?? Network.FightProtocol.SummonTurnDeciseconds;
             // A monster a character plays by hand (alliesPlayed fights) waits for its driver like a
             // summon does: it fell to the 29 s of a monster nobody plays, and the harness, which
             // plays far slower than that, saw the turn passed on its own from the second round.
@@ -13953,6 +13966,17 @@ namespace Jondo.Unity.Server.Handlers
         ///   jxh   and on to the next one
         /// </summary>
         public static async Task PassTurnAsync(NetworkStream stream)
+        /// <summary>
+        /// The turn length a live 2883 row gives a controlled entity (its dice are seconds), in tenths;
+        /// null when it carries none. Bethel's freed Dagon plays 30 seconds a turn.
+        /// </summary>
+        internal static int? ControlledTurnDeciseconds(Fighter fighter)
+        {
+            var row = fighter?.Buffs.Puestos.FirstOrDefault(b => b.EffectId == Jondo.Unity.World.Combat.EffectSupport.EntityTurnDuration
+                                                                 && !b.Pendiente && b.Dado > 0);
+            return row == null ? null : row.Dado * 10;
+        }
+
         {
             var fight = GetCurrentFight();
             if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;

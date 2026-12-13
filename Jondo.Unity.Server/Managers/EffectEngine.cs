@@ -2057,6 +2057,53 @@ namespace Jondo.Unity.Server.Managers
             return cell >= 0 && (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null;
         }
 
+        /// <summary>
+        /// Where a summon's line teleport takes it when the direction comes from the board's direction
+        /// glyphs: the way from the middle of the glyph group to the glyph cell whose state its owner
+        /// carries, as many cells as the zone is long, stopping at the first cell that is taken or not
+        /// ground. -1 when no glyph names a direction.
+        /// </summary>
+        /// <remarks>
+        /// The large llamas of the 2048 fight («Quemadura celestial», 11661) carry one of the states
+        /// 886-889 while the player stands on one of four white glyphs (11662, grades 1-4); each
+        /// Llamita's grade 3/4 teleport (11681-11683, 11689) is a line zone aimed at itself, so the
+        /// data holds no direction. The guide has the white glyph's cell say it: the glyph up moves the
+        /// balls up, and so on. Nothing here names a spell: a glyph is a direction glyph when its rows
+        /// put a state the owner carries, and its direction is read off the cells.
+        /// </remarks>
+        internal static int DestinoPorGlifoDeDireccion(FightInstance combat, Fighter caster, SpellEffect efecto)
+        {
+            if (!caster.EsInvocado || efecto.Tamano <= 0) return -1;
+            var owner = combat.Buscar(caster.Invocador);
+            if (owner == null) return -1;
+            foreach (var mark in combat.Glifos)
+            {
+                if (mark.Casillas.Count == 0) continue;
+                bool names = SpellEffects.De(mark.Hechizo, mark.Grado).Any(row =>
+                    row.EffectId == PonerEstado && row.Value > 0 && owner.Buffs.TieneEstado(row.Value));
+                if (!names) continue;
+                // The glyph group: every cell of every mark of the same spell.
+                var group = combat.Glifos.Where(g => g.Hechizo == mark.Hechizo).SelectMany(g => g.Casillas)
+                    .Distinct().Select(Jondo.Unity.World.Maps.MapGeometry.CellToPoint).ToList();
+                if (group.Count < 2) continue;
+                double cx = group.Average(p => p.X), cy = group.Average(p => p.Y);
+                var own = mark.Casillas.Select(Jondo.Unity.World.Maps.MapGeometry.CellToPoint).ToList();
+                int dx = Math.Sign(own.Average(p => p.X) - cx), dy = Math.Sign(own.Average(p => p.Y) - cy);
+                if (dx == 0 && dy == 0) continue;
+                var (x, y) = Jondo.Unity.World.Maps.MapGeometry.CellToPoint(caster.CellId);
+                int last = -1;
+                for (int step = 0; step < efecto.Tamano; step++)
+                {
+                    x += dx; y += dy;
+                    int next = Jondo.Unity.World.Maps.MapGeometry.PointToCell(x, y);
+                    if (next < 0 || !LibreYPisable(combat, next)) break;
+                    last = next;
+                }
+                return last;
+            }
+            return -1;
+        }
+
         /// <summary>Whether a fighter stays where he is whatever moves him: Indesplazable, or a flagged state.</summary>
         internal static bool NoSeDejaMover(Fighter quien)
         {
@@ -3552,6 +3599,11 @@ namespace Jondo.Unity.Server.Managers
                             : BehindInItsMelee(caster.CellId, aimedCell, efecto.Tamano);
                         int libre = linea
                             .FirstOrDefault(cell => (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null, -1);
+                        // The assigned diagonal is full to its end (the large llamas of 11661 start side by
+                        // side, and each raises its Llamita): the first free cell of the other diagonals.
+                        for (int otra = 1; libre < 0 && aimedCell == caster.CellId && otra < 4; otra++)
+                            libre = AlongItsDiagonal(aimedCell, diagonalesTomadas + otra, efecto.Tamano)
+                                .FirstOrDefault(cell => (walkable == null || walkable.Contains(cell)) && EnLaCasilla(combat, cell) == null, -1);
                         if (libre < 0) continue;
                         dondeVan = new List<int> { libre };
                     }
@@ -3617,7 +3669,12 @@ namespace Jondo.Unity.Server.Managers
                     // segment to that opponent can cross only unwalkable gaps (e.g. 165 -> 233
                     // in the actual arena), leaving her on the lethal island while enabling
                     // her melee spells. Use the same ring ordering as the other boss scripts.
-                    if (spell == 23793 && grade == 2 && caster.MonsterId == 7210
+                    // A line teleport aimed at its own caster has no direction of its own; a board of
+                    // direction glyphs gives it one (the Llamitas of «Quemadura celestial»).
+                    int porGlifo = efecto.Forma == Jondo.Unity.World.Maps.Zone.Linea && aDonde == caster.CellId
+                        ? DestinoPorGlifoDeDireccion(combat, caster, efecto) : -1;
+                    if (porGlifo >= 0) aDonde = porGlifo;
+                    else if (spell == 23793 && grade == 2 && caster.MonsterId == 7210
                         && EnLaCasilla(combat, aDonde) is { } opponent && opponent != caster)
                     {
                         aDonde = Handlers.FightHandler.PrimeraDelAnillo(
@@ -6760,7 +6817,7 @@ namespace Jondo.Unity.Server.Managers
                 EmpiezaEnRonda = Empieza(efecto, ronda),
                 Apila = SeApila(efecto),
                 // A monster's behaviour (2188) is read back by the AI from the row's own numbers.
-                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.DiceNum : 0,
+                Dado = efecto.EffectId == EffectSupport.MonsterBehaviour || efecto.EffectId == EffectSupport.EntityTurnDuration ? efecto.DiceNum : 0,
                 Valor = efecto.EffectId == EffectSupport.MonsterBehaviour ? efecto.Value : 0,
             }, combate.SiguienteEmbrujo);
 

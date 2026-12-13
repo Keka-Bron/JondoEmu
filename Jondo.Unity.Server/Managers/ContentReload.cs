@@ -56,6 +56,7 @@ namespace Jondo.Unity.Server.Managers
             Managers.MonsterSummonCaps.Reload();
             Managers.MonsterHalfLife.Reload();
             Managers.MonsterStandoffs.Reload();
+            Managers.MonsterStillness.Reload();
             Managers.MonsterSpellGates.Reload();
             Managers.MonsterLentSpells.Reload();
             Managers.ItemLentSpells.Reload();
