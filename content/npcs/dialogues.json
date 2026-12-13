@@ -66400,50 +66400,290 @@
         {
           "message": 134,
           "choices": [
-            { "reply": 1003, "next": 1345 },
-            { "reply": 121, "next": 144 },
-            { "reply": 116, "next": 135 }
+            {
+              "reply": 1003,
+              "next": 1345
+            },
+            {
+              "reply": 121,
+              "next": 144
+            },
+            {
+              "reply": 116,
+              "next": 135
+            }
           ]
         },
         {
           "message": 135,
           "choices": [
-            { "reply": 118 },
-            { "reply": 140, "next": 134 }
+            {
+              "reply": 118
+            },
+            {
+              "reply": 140,
+              "next": 134
+            }
           ]
         },
         {
           "message": 144,
           "choices": [
-            { "reply": 130 },
-            { "reply": 122 },
-            { "reply": 141, "next": 134 }
+            {
+              "reply": 130
+            },
+            {
+              "reply": 122
+            },
+            {
+              "reply": 141,
+              "next": 134
+            }
           ]
         },
         {
           "message": 1345,
           "choices": [
-            { "reply": 1005 },
-            { "reply": 1004, "next": 1346, "buyPrice": 10 }
+            {
+              "reply": 1005,
+              "next": 1347
+            },
+            {
+              "reply": 1004,
+              "next": 1346,
+              "buyPrice": 10,
+              "refused": 1359
+            }
           ]
+        },
+        {
+          "message": 1347,
+          "choices": [
+            {
+              "reply": 1004,
+              "next": 1346,
+              "buyPrice": 10,
+              "refused": 1359
+            }
+          ]
+        },
+        {
+          "message": 1359,
+          "choices": []
         },
         {
           "message": 1346,
           "choices": [
-            { "reply": 1006, "next": 1348 },
-            { "reply": 1007 },
-            { "reply": 1008 }
+            {
+              "reply": 1006,
+              "next": 1348,
+              "chance": 50,
+              "otherwise": 1355
+            },
+            {
+              "reply": 1007,
+              "next": 1349,
+              "chance": 50,
+              "otherwise": 1356
+            },
+            {
+              "reply": 1008,
+              "next": 1350,
+              "chance": 50,
+              "otherwise": 1357
+            }
+          ]
+        },
+        {
+          "message": 1351,
+          "choices": [
+            {
+              "reply": 1016,
+              "next": 1352,
+              "chance": 50,
+              "otherwise": 1355
+            },
+            {
+              "reply": 1017,
+              "next": 1353,
+              "chance": 50,
+              "otherwise": 1356
+            },
+            {
+              "reply": 1018,
+              "next": 1354,
+              "chance": 50,
+              "otherwise": 1357
+            }
+          ]
+        },
+        {
+          "message": 1358,
+          "choices": [
+            {
+              "reply": 1025,
+              "next": 1360,
+              "chance": 50,
+              "otherwise": 1355
+            },
+            {
+              "reply": 1026,
+              "next": 1362,
+              "chance": 50,
+              "otherwise": 1356
+            },
+            {
+              "reply": 1027,
+              "next": 1361,
+              "chance": 50,
+              "otherwise": 1357
+            }
           ]
         },
         {
           "message": 1348,
           "choices": [
-            { "reply": 1010 },
-            { "reply": 1011 }
+            {
+              "reply": 1010,
+              "next": 1351,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1011
+            }
           ]
+        },
+        {
+          "message": 1349,
+          "choices": [
+            {
+              "reply": 1012,
+              "next": 1351,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1013
+            }
+          ]
+        },
+        {
+          "message": 1350,
+          "choices": [
+            {
+              "reply": 1014,
+              "next": 1351,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1015
+            }
+          ]
+        },
+        {
+          "message": 1352,
+          "choices": [
+            {
+              "reply": 1019,
+              "next": 1358,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1020
+            }
+          ]
+        },
+        {
+          "message": 1353,
+          "choices": [
+            {
+              "reply": 1021,
+              "next": 1358,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1023
+            }
+          ]
+        },
+        {
+          "message": 1354,
+          "choices": [
+            {
+              "reply": 1022,
+              "next": 1358,
+              "buyPrice": 10,
+              "refused": 1359
+            },
+            {
+              "reply": 1024
+            }
+          ]
+        },
+        {
+          "message": 1360,
+          "choices": [
+            {
+              "reply": 1028,
+              "next": 1366,
+              "teachesEmote": 11,
+              "teachesEmotes": [
+                12,
+                13
+              ]
+            }
+          ]
+        },
+        {
+          "message": 1361,
+          "choices": [
+            {
+              "reply": 1029,
+              "next": 1366,
+              "teachesEmote": 11,
+              "teachesEmotes": [
+                12,
+                13
+              ]
+            }
+          ]
+        },
+        {
+          "message": 1362,
+          "choices": [
+            {
+              "reply": 1030,
+              "next": 1366,
+              "teachesEmote": 11,
+              "teachesEmotes": [
+                12,
+                13
+              ]
+            }
+          ]
+        },
+        {
+          "message": 1366,
+          "choices": []
+        },
+        {
+          "message": 1355,
+          "choices": []
+        },
+        {
+          "message": 1356,
+          "choices": []
+        },
+        {
+          "message": 1357,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "Grizmine's Roshambo (issue 349). The captured path stays: Play (134 -> 1345), Hand over 10 kamas (1004, and again on each Continue into round 2 or 3: «10 kamas a round», 1345; short of it the client's 1359 line, «refused»), the three rounds. Each hand is a 50 % draw (the client has no draw lines): won, the line showing the hand it loses to (1348-1350, 1352-1354, 1360-1362), lost, the line showing the hand that beats it (1355-1357); Continue/Stop after rounds 1 and 2 (1010-1015, 1019-1024); winning round 3 teaches Roshambo (1366) = the three Rock/Paper/Scissors emotes 11-13 (client emote data, names «Rock», «Paper», «Scissors»), given on the 1028-1030 replies. 1005 asks what there is to win (1347).",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {

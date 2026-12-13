@@ -2015,6 +2015,9 @@ namespace Jondo.Unity.Server.Handlers
             // does nothing.
             if (elegidaAhora is { TeachesEmote: > 0 })
                 await Managers.Emotes.LearnAsync(session, elegidaAhora.TeachesEmote);
+            if (elegidaAhora != null)
+                foreach (int more in elegidaAhora.TeachesEmotes)
+                    await Managers.Emotes.LearnAsync(session, more);
 
             // A reply that gets the character killed («dies»): Karon's answer to whoever insists on
             // haggling. The conversation ends and the death is a lost fight's.
