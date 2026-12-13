@@ -12686,6 +12686,7 @@
         {
           "message": 2967,
           "choices": [
+            { "reply": 13543, "next": 12039, "beforeQuest": 953 },
             { "reply": 8798, "quest": 716, "completes": 4642, "params": [[30, 4642]], "next": 8771 },
             { "reply": 37658, "quest": 1989, "completes": 14000, "params": [[30, 14000]], "next": 31186 },
             { "reply": 37668, "next": 31190, "quest": 1989, "afterObjectives": [14001, 14002], "completesAll": [14003], "params": [[30, 14003]], "takesAll": [19684, 19685] },
@@ -12698,6 +12699,25 @@
             { "reply": 17018, "next": 14548, "quest": 1317, "afterObjective": 7188, "beforeObjective": 7190 },
             { "reply": 50447, "next": 38740, "criterion": "Qa=2098&Qo=15208" },
             {"reply": 46936, "next": 35504, "quest": 2085, "beforeObjective": 15077, "afterObjective": 15076}
+          ]
+        },
+        {
+          "message": 12039,
+          "choices": [{ "reply": 13546, "next": 12040 }]
+        },
+        {
+          "message": 12040,
+          "choices": [{ "reply": 13545, "next": 12041 }]
+        },
+        {
+          "message": 12041,
+          "choices": [{ "reply": 13544, "next": 12042 }]
+        },
+        {
+          "message": 12042,
+          "choices": [
+            { "reply": 13547, "startsQuest": 953, "beforeQuest": 953, "params": [[34, 953]] },
+            { "reply": 13548 }
           ]
         },
         {
@@ -153497,6 +153517,2436 @@
         }
       ],
       "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played."
+    },
+    {
+      "npc": 1756,
+      "opening": 12387,
+      "openings": [
+        {
+          "after": 1063,
+          "canStart": 1063,
+          "message": 12398
+        }
+      ],
+      "lines": [
+        {
+          "message": 12387,
+          "choices": [
+            {
+              "reply": 14101,
+              "quest": 1063,
+              "afterObjectives": [
+                6207,
+                6211,
+                6208,
+                6212,
+                6209,
+                6213,
+                6210,
+                6214
+              ],
+              "completes": 6215,
+              "next": 12394,
+              "takesAll": [
+                13427,
+                13428,
+                13429,
+                13430
+              ],
+              "takesCount": 2
+            },
+            {
+              "reply": 14092,
+              "next": 12388,
+              "beforeQuest": 1063
+            },
+            {
+              "reply": 14364,
+              "teleport": 88080663
+            }
+          ]
+        },
+        {
+          "message": 12388,
+          "choices": [
+            {
+              "reply": 14091,
+              "next": 12389,
+              "beforeQuest": 1063
+            }
+          ]
+        },
+        {
+          "message": 12389,
+          "choices": [
+            {
+              "reply": 14089,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14090
+            }
+          ]
+        },
+        {
+          "message": 12390,
+          "choices": [
+            {
+              "reply": 14088
+            }
+          ]
+        },
+        {
+          "message": 12394,
+          "choices": [
+            {
+              "reply": 14099,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14100
+            }
+          ]
+        },
+        {
+          "message": 12398,
+          "choices": [
+            {
+              "reply": 14108,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14109
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits.",
+      "map": 99093007
+    },
+    {
+      "npc": 1756,
+      "opening": 12387,
+      "openings": [
+        {
+          "after": 1063,
+          "canStart": 1063,
+          "message": 12398
+        }
+      ],
+      "lines": [
+        {
+          "message": 12387,
+          "choices": [
+            {
+              "reply": 14101,
+              "quest": 1063,
+              "afterObjectives": [
+                6207,
+                6211,
+                6208,
+                6212,
+                6209,
+                6213,
+                6210,
+                6214
+              ],
+              "completes": 6215,
+              "next": 12394,
+              "takesAll": [
+                13427,
+                13428,
+                13429,
+                13430
+              ],
+              "takesCount": 2
+            },
+            {
+              "reply": 14092,
+              "next": 12388,
+              "beforeQuest": 1063
+            },
+            {
+              "reply": 14246,
+              "criterion": "Ad=18",
+              "teleport": 99093007
+            }
+          ]
+        },
+        {
+          "message": 12388,
+          "choices": [
+            {
+              "reply": 14091,
+              "next": 12389,
+              "beforeQuest": 1063
+            }
+          ]
+        },
+        {
+          "message": 12389,
+          "choices": [
+            {
+              "reply": 14089,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14090
+            }
+          ]
+        },
+        {
+          "message": 12390,
+          "choices": [
+            {
+              "reply": 14088
+            }
+          ]
+        },
+        {
+          "message": 12394,
+          "choices": [
+            {
+              "reply": 14099,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14100
+            }
+          ]
+        },
+        {
+          "message": 12398,
+          "choices": [
+            {
+              "reply": 14108,
+              "startsQuest": 1063,
+              "next": 12390
+            },
+            {
+              "reply": 14109
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits.",
+      "map": 88080663
+    },
+    {
+      "npc": 1757,
+      "map": 88083733,
+      "opening": 12285,
+      "openings": [
+        {
+          "quest": 1063,
+          "objective": 6211,
+          "message": 12615
+        }
+      ],
+      "lines": [
+        {
+          "message": 12285,
+          "choices": [
+            {
+              "reply": 13970,
+              "quest": 1063,
+              "beforeObjective": 6211
+            },
+            {
+              "reply": 14044,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14045
+            }
+          ]
+        },
+        {
+          "message": 12615,
+          "choices": [
+            {
+              "reply": 14044,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14045
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html"
+    },
+    {
+      "npc": 1759,
+      "map": 88084749,
+      "opening": 12361,
+      "openings": [
+        {
+          "quest": 1063,
+          "objective": 6212,
+          "message": 12617
+        }
+      ],
+      "lines": [
+        {
+          "message": 12361,
+          "choices": [
+            {
+              "reply": 14054,
+              "quest": 1063,
+              "beforeObjective": 6212
+            },
+            {
+              "reply": 14055,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14056
+            }
+          ]
+        },
+        {
+          "message": 12617,
+          "choices": [
+            {
+              "reply": 14055,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14056
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html"
+    },
+    {
+      "npc": 1758,
+      "map": 88081677,
+      "opening": 12355,
+      "openings": [
+        {
+          "quest": 1063,
+          "objective": 6213,
+          "message": 12616
+        }
+      ],
+      "lines": [
+        {
+          "message": 12355,
+          "choices": [
+            {
+              "reply": 14046,
+              "quest": 1063,
+              "beforeObjective": 6213
+            },
+            {
+              "reply": 14047,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14048
+            }
+          ]
+        },
+        {
+          "message": 12616,
+          "choices": [
+            {
+              "reply": 14047,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14048
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html"
+    },
+    {
+      "npc": 1760,
+      "map": 88081168,
+      "opening": 12362,
+      "openings": [
+        {
+          "quest": 1063,
+          "objective": 6214,
+          "message": 12618
+        }
+      ],
+      "lines": [
+        {
+          "message": 12362,
+          "choices": [
+            {
+              "reply": 14057,
+              "quest": 1063,
+              "beforeObjective": 6214
+            },
+            {
+              "reply": 14058,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14059
+            }
+          ]
+        },
+        {
+          "message": 12618,
+          "choices": [
+            {
+              "reply": 14058,
+              "quest": 1063,
+              "restoresLife": true
+            },
+            {
+              "reply": 14059
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/la-fete-aux-tire-fesses.html"
+    },
+    {
+      "npc": 1763,
+      "opening": 12517,
+      "openings": [
+        {
+          "after": 1064,
+          "canStart": 1064,
+          "message": 12522
+        }
+      ],
+      "lines": [
+        {
+          "message": 12517,
+          "choices": [
+            {
+              "reply": 14240,
+              "quest": 1064,
+              "afterObjectives": [
+                6216,
+                6217,
+                6218,
+                6219,
+                6220,
+                6221,
+                6222,
+                6223
+              ],
+              "completes": 6224,
+              "next": 12521,
+              "takesAll": [
+                13431,
+                13432,
+                13434,
+                13433
+              ],
+              "takesCount": 2
+            },
+            {
+              "reply": 14238,
+              "next": 12518,
+              "beforeQuest": 1064
+            }
+          ]
+        },
+        {
+          "message": 12518,
+          "choices": [
+            {
+              "reply": 14237,
+              "next": 12519,
+              "beforeQuest": 1064
+            }
+          ]
+        },
+        {
+          "message": 12519,
+          "choices": [
+            {
+              "reply": 14235,
+              "startsQuest": 1064,
+              "next": 12520
+            },
+            {
+              "reply": 14236
+            }
+          ]
+        },
+        {
+          "message": 12520,
+          "choices": [
+            {
+              "reply": 14239
+            }
+          ]
+        },
+        {
+          "message": 12521,
+          "choices": [
+            {
+              "reply": 14241,
+              "startsQuest": 1064,
+              "next": 12520
+            },
+            {
+              "reply": 14242
+            }
+          ]
+        },
+        {
+          "message": 12522,
+          "choices": [
+            {
+              "reply": 14243,
+              "startsQuest": 1064,
+              "next": 12520
+            },
+            {
+              "reply": 14244
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/controles-anti-baston.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits."
+    },
+    {
+      "npc": 1765,
+      "map": 172229633,
+      "opening": 12524,
+      "openings": [
+        {
+          "quest": 1064,
+          "objective": 6217,
+          "message": 12619
+        }
+      ],
+      "lines": [
+        {
+          "message": 12524,
+          "choices": [
+            {
+              "reply": 14250,
+              "quest": 1064,
+              "beforeObjective": 6217
+            },
+            {
+              "reply": 14251,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14252
+            }
+          ]
+        },
+        {
+          "message": 12619,
+          "choices": [
+            {
+              "reply": 14251,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14252
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/controles-anti-baston.html"
+    },
+    {
+      "npc": 1767,
+      "map": 172360199,
+      "opening": 12526,
+      "openings": [
+        {
+          "quest": 1064,
+          "objective": 6219,
+          "message": 12622
+        }
+      ],
+      "lines": [
+        {
+          "message": 12526,
+          "choices": [
+            {
+              "reply": 14256,
+              "quest": 1064,
+              "beforeObjective": 6219
+            },
+            {
+              "reply": 14257,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14258
+            }
+          ]
+        },
+        {
+          "message": 12622,
+          "choices": [
+            {
+              "reply": 14257,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14258
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/controles-anti-baston.html"
+    },
+    {
+      "npc": 1764,
+      "map": 172234753,
+      "opening": 12523,
+      "openings": [
+        {
+          "quest": 1064,
+          "objective": 6221,
+          "message": 12620
+        }
+      ],
+      "lines": [
+        {
+          "message": 12523,
+          "choices": [
+            {
+              "reply": 14247,
+              "quest": 1064,
+              "beforeObjective": 6221
+            },
+            {
+              "reply": 14248,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14249
+            }
+          ]
+        },
+        {
+          "message": 12620,
+          "choices": [
+            {
+              "reply": 14248,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14249
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/controles-anti-baston.html"
+    },
+    {
+      "npc": 1766,
+      "map": 172235784,
+      "opening": 12525,
+      "openings": [
+        {
+          "quest": 1064,
+          "objective": 6223,
+          "message": 12621
+        }
+      ],
+      "lines": [
+        {
+          "message": 12525,
+          "choices": [
+            {
+              "reply": 14253,
+              "quest": 1064,
+              "beforeObjective": 6223
+            },
+            {
+              "reply": 14254,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14255
+            }
+          ]
+        },
+        {
+          "message": 12621,
+          "choices": [
+            {
+              "reply": 14254,
+              "quest": 1064,
+              "restoresLife": true
+            },
+            {
+              "reply": 14255
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/controles-anti-baston.html"
+    },
+    {
+      "npc": 1990,
+      "opening": 14219,
+      "openings": [
+        {
+          "after": 1266,
+          "canStart": 1266,
+          "message": 14225
+        }
+      ],
+      "lines": [
+        {
+          "message": 14219,
+          "choices": [
+            {
+              "reply": 16541,
+              "quest": 1266,
+              "afterObjectives": [
+                7027,
+                7028,
+                7029,
+                7030,
+                7031,
+                7032,
+                7033,
+                7034
+              ],
+              "completes": 7035,
+              "next": 14224,
+              "takesAll": [
+                13852,
+                13853,
+                13854,
+                13855
+              ],
+              "takesCount": 2
+            },
+            {
+              "reply": 16538,
+              "next": 14220,
+              "beforeQuest": 1266
+            }
+          ]
+        },
+        {
+          "message": 14220,
+          "choices": [
+            {
+              "reply": 16537,
+              "next": 14221,
+              "beforeQuest": 1266
+            }
+          ]
+        },
+        {
+          "message": 14221,
+          "choices": [
+            {
+              "reply": 16536,
+              "next": 14222,
+              "beforeQuest": 1266
+            }
+          ]
+        },
+        {
+          "message": 14222,
+          "choices": [
+            {
+              "reply": 16534,
+              "startsQuest": 1266,
+              "next": 14223
+            },
+            {
+              "reply": 16535
+            }
+          ]
+        },
+        {
+          "message": 14223,
+          "choices": [
+            {
+              "reply": 16533
+            }
+          ]
+        },
+        {
+          "message": 14224,
+          "choices": [
+            {
+              "reply": 16539,
+              "startsQuest": 1266,
+              "next": 14223
+            },
+            {
+              "reply": 16540
+            }
+          ]
+        },
+        {
+          "message": 14225,
+          "choices": [
+            {
+              "reply": 16542,
+              "startsQuest": 1266,
+              "next": 14223
+            },
+            {
+              "reply": 16543
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits."
+    },
+    {
+      "npc": 1988,
+      "map": 190578693,
+      "opening": 14226,
+      "openings": [
+        {
+          "quest": 1266,
+          "objective": 7028,
+          "message": 14229
+        }
+      ],
+      "lines": [
+        {
+          "message": 14226,
+          "choices": [
+            {
+              "reply": 16545,
+              "quest": 1266,
+              "beforeObjective": 7028
+            },
+            {
+              "reply": 16550,
+              "quest": 1266,
+              "next": 14227
+            },
+            {
+              "reply": 16551
+            }
+          ]
+        },
+        {
+          "message": 14229,
+          "choices": [
+            {
+              "reply": 16550,
+              "quest": 1266,
+              "next": 14227
+            },
+            {
+              "reply": 16551
+            }
+          ]
+        },
+        {
+          "message": 14227,
+          "choices": [
+            {
+              "reply": 16546,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16549,
+              "quest": 1266,
+              "next": 14228
+            },
+            {
+              "reply": 16548
+            }
+          ]
+        },
+        {
+          "message": 14228,
+          "choices": [
+            {
+              "reply": 16547,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16548
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html"
+    },
+    {
+      "npc": 1986,
+      "map": 190580741,
+      "opening": 14230,
+      "openings": [
+        {
+          "quest": 1266,
+          "objective": 7030,
+          "message": 14233
+        }
+      ],
+      "lines": [
+        {
+          "message": 14230,
+          "choices": [
+            {
+              "reply": 16552,
+              "quest": 1266,
+              "beforeObjective": 7030
+            },
+            {
+              "reply": 16557,
+              "quest": 1266,
+              "next": 14231
+            },
+            {
+              "reply": 16558
+            }
+          ]
+        },
+        {
+          "message": 14233,
+          "choices": [
+            {
+              "reply": 16557,
+              "quest": 1266,
+              "next": 14231
+            },
+            {
+              "reply": 16558
+            }
+          ]
+        },
+        {
+          "message": 14231,
+          "choices": [
+            {
+              "reply": 16553,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16556,
+              "quest": 1266,
+              "next": 14232
+            },
+            {
+              "reply": 16555
+            }
+          ]
+        },
+        {
+          "message": 14232,
+          "choices": [
+            {
+              "reply": 16554,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16555
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html"
+    },
+    {
+      "npc": 1989,
+      "map": 68551172,
+      "opening": 14234,
+      "openings": [
+        {
+          "quest": 1266,
+          "objective": 7032,
+          "message": 14237
+        }
+      ],
+      "lines": [
+        {
+          "message": 14234,
+          "choices": [
+            {
+              "reply": 16559,
+              "quest": 1266,
+              "beforeObjective": 7032
+            },
+            {
+              "reply": 16564,
+              "quest": 1266,
+              "next": 14235
+            },
+            {
+              "reply": 16565
+            }
+          ]
+        },
+        {
+          "message": 14237,
+          "choices": [
+            {
+              "reply": 16564,
+              "quest": 1266,
+              "next": 14235
+            },
+            {
+              "reply": 16565
+            }
+          ]
+        },
+        {
+          "message": 14235,
+          "choices": [
+            {
+              "reply": 16560,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16563,
+              "quest": 1266,
+              "next": 14236
+            },
+            {
+              "reply": 16562
+            }
+          ]
+        },
+        {
+          "message": 14236,
+          "choices": [
+            {
+              "reply": 16561,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16562
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html"
+    },
+    {
+      "npc": 1987,
+      "map": 88081689,
+      "opening": 14238,
+      "openings": [
+        {
+          "quest": 1266,
+          "objective": 7034,
+          "message": 14241
+        }
+      ],
+      "lines": [
+        {
+          "message": 14238,
+          "choices": [
+            {
+              "reply": 16566,
+              "quest": 1266,
+              "beforeObjective": 7034
+            },
+            {
+              "reply": 16571,
+              "quest": 1266,
+              "next": 14239
+            },
+            {
+              "reply": 16572
+            }
+          ]
+        },
+        {
+          "message": 14241,
+          "choices": [
+            {
+              "reply": 16571,
+              "quest": 1266,
+              "next": 14239
+            },
+            {
+              "reply": 16572
+            }
+          ]
+        },
+        {
+          "message": 14239,
+          "choices": [
+            {
+              "reply": 16567,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16570,
+              "quest": 1266,
+              "next": 14240
+            },
+            {
+              "reply": 16569
+            }
+          ]
+        },
+        {
+          "message": 14240,
+          "choices": [
+            {
+              "reply": 16568,
+              "quest": 1266,
+              "restoresLife": true
+            },
+            {
+              "reply": 16569
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/le-fabuleux-festin-d-amelie-poelon.html"
+    },
+    {
+      "npc": 2139,
+      "opening": 15409,
+      "openings": [
+        {
+          "after": 1419,
+          "canStart": 1419,
+          "message": 15414
+        }
+      ],
+      "lines": [
+        {
+          "message": 15409,
+          "choices": [
+            {
+              "reply": 18117,
+              "quest": 1419,
+              "afterObjectives": [
+                7831,
+                7832,
+                7833,
+                7834,
+                7835,
+                7836,
+                7837,
+                7838
+              ],
+              "completes": 7839,
+              "next": 15413,
+              "takesAll": [
+                14294,
+                14295,
+                14296,
+                14297
+              ],
+              "takesCount": 2
+            },
+            {
+              "reply": 18116,
+              "next": 15410,
+              "beforeQuest": 1419
+            }
+          ]
+        },
+        {
+          "message": 15410,
+          "choices": [
+            {
+              "reply": 18115,
+              "startsQuest": 1419,
+              "next": 15411
+            },
+            {
+              "reply": 18119,
+              "startsQuest": 1419,
+              "next": 15412
+            }
+          ]
+        },
+        {
+          "message": 15411,
+          "choices": [
+            {
+              "reply": 18114
+            }
+          ]
+        },
+        {
+          "message": 15412,
+          "choices": [
+            {
+              "reply": 18118
+            }
+          ]
+        },
+        {
+          "message": 15413,
+          "choices": [
+            {
+              "reply": 18120,
+              "startsQuest": 1419,
+              "next": 15411
+            },
+            {
+              "reply": 18121
+            }
+          ]
+        },
+        {
+          "message": 15414,
+          "choices": [
+            {
+              "reply": 18122,
+              "startsQuest": 1419,
+              "next": 15411
+            },
+            {
+              "reply": 18123
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/bon-comme-du-bon-pain.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits."
+    },
+    {
+      "npc": 2135,
+      "map": 142085640,
+      "opening": 15401,
+      "openings": [
+        {
+          "quest": 1419,
+          "objective": 7832,
+          "message": 15402
+        }
+      ],
+      "lines": [
+        {
+          "message": 15401,
+          "choices": [
+            {
+              "reply": 18102,
+              "quest": 1419,
+              "beforeObjective": 7832
+            },
+            {
+              "reply": 18103,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18104
+            }
+          ]
+        },
+        {
+          "message": 15402,
+          "choices": [
+            {
+              "reply": 18103,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18104
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/bon-comme-du-bon-pain.html"
+    },
+    {
+      "npc": 2136,
+      "map": 142088205,
+      "opening": 15403,
+      "openings": [
+        {
+          "quest": 1419,
+          "objective": 7834,
+          "message": 15404
+        }
+      ],
+      "lines": [
+        {
+          "message": 15403,
+          "choices": [
+            {
+              "reply": 18105,
+              "quest": 1419,
+              "beforeObjective": 7834
+            },
+            {
+              "reply": 18106,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18107
+            }
+          ]
+        },
+        {
+          "message": 15404,
+          "choices": [
+            {
+              "reply": 18106,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18107
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/bon-comme-du-bon-pain.html"
+    },
+    {
+      "npc": 2137,
+      "map": 142088714,
+      "opening": 15405,
+      "openings": [
+        {
+          "quest": 1419,
+          "objective": 7836,
+          "message": 15406
+        }
+      ],
+      "lines": [
+        {
+          "message": 15405,
+          "choices": [
+            {
+              "reply": 18108,
+              "quest": 1419,
+              "beforeObjective": 7836
+            },
+            {
+              "reply": 18109,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18110
+            }
+          ]
+        },
+        {
+          "message": 15406,
+          "choices": [
+            {
+              "reply": 18109,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18110
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/bon-comme-du-bon-pain.html"
+    },
+    {
+      "npc": 2138,
+      "map": 142090247,
+      "opening": 15407,
+      "openings": [
+        {
+          "quest": 1419,
+          "objective": 7838,
+          "message": 15408
+        }
+      ],
+      "lines": [
+        {
+          "message": 15407,
+          "choices": [
+            {
+              "reply": 18111,
+              "quest": 1419,
+              "beforeObjective": 7838
+            },
+            {
+              "reply": 18112,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18113
+            }
+          ]
+        },
+        {
+          "message": 15408,
+          "choices": [
+            {
+              "reply": 18112,
+              "quest": 1419,
+              "restoresLife": true
+            },
+            {
+              "reply": 18113
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/bon-comme-du-bon-pain.html"
+    },
+    {
+      "npc": 2157,
+      "opening": 16046,
+      "openings": [
+        {
+          "criterion": "Ps!1",
+          "message": 16045
+        },
+        {
+          "after": 1421,
+          "canStart": 1421,
+          "message": 16050
+        }
+      ],
+      "lines": [
+        {
+          "message": 16046,
+          "choices": [
+            {
+              "reply": 18983,
+              "quest": 1421,
+              "afterObjectives": [
+                7893,
+                7894,
+                7895
+              ],
+              "completes": 7896,
+              "next": 16049
+            },
+            {
+              "reply": 18980,
+              "next": 16047,
+              "beforeQuest": 1421
+            }
+          ]
+        },
+        {
+          "message": 16047,
+          "choices": [
+            {
+              "reply": 18978,
+              "startsQuest": 1421,
+              "next": 16048
+            },
+            {
+              "reply": 18979
+            }
+          ]
+        },
+        {
+          "message": 16048,
+          "choices": [
+            {
+              "reply": 18977
+            }
+          ]
+        },
+        {
+          "message": 16049,
+          "choices": [
+            {
+              "reply": 18981,
+              "startsQuest": 1421,
+              "next": 16048
+            },
+            {
+              "reply": 18982
+            }
+          ]
+        },
+        {
+          "message": 16050,
+          "choices": [
+            {
+              "reply": 18984,
+              "startsQuest": 1421,
+              "next": 16048
+            },
+            {
+              "reply": 18985
+            }
+          ]
+        },
+        {
+          "message": 16045,
+          "choices": [
+            {
+              "reply": 18976
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/troubles-a-bonta.html",
+      "why": "Almanax activity: accept explicitly, win every native encounter, hand back the recovered goods, then offer a fresh run only while its date criterion permits."
+    },
+    {
+      "npc": 2159,
+      "map": 212601349,
+      "opening": 16051,
+      "lines": [
+        {
+          "message": 16051,
+          "choices": [
+            {
+              "reply": 18987,
+              "quest": 1421,
+              "beforeObjective": 7893
+            },
+            {
+              "reply": 18988
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/troubles-a-bonta.html"
+    },
+    {
+      "npc": 2160,
+      "map": 212599296,
+      "opening": 16052,
+      "lines": [
+        {
+          "message": 16052,
+          "choices": [
+            {
+              "reply": 18989,
+              "quest": 1421,
+              "beforeObjective": 7894
+            },
+            {
+              "reply": 18990
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/troubles-a-bonta.html"
+    },
+    {
+      "npc": 2161,
+      "map": 212598789,
+      "opening": 16053,
+      "lines": [
+        {
+          "message": 16053,
+          "choices": [
+            {
+              "reply": 18991,
+              "quest": 1421,
+              "beforeObjective": 7895
+            },
+            {
+              "reply": 18992
+            }
+          ]
+        }
+      ],
+      "_byHand": true,
+      "_source": "Dofus 3.6.10.10 client NPC lines; https://www.dofuspourlesnoobs.com/troubles-a-bonta.html"
+    },
+    {
+      "npc": 1755,
+      "map": 188745735,
+      "opening": 12120,
+      "lines": [
+        {
+          "message": 12120,
+          "choices": [
+            {
+              "reply": 13753,
+              "next": 12121,
+              "criterion": "Qa!1062"
+            },
+            {
+              "reply": 13756,
+              "next": 12125,
+              "quest": 1062,
+              "completes": 6206,
+              "afterObjectives": [
+                6199,
+                6200,
+                6201,
+                6202,
+                6203,
+                6204,
+                6205
+              ]
+            }
+          ]
+        },
+        {
+          "message": 12121,
+          "choices": [
+            {
+              "reply": 13752,
+              "next": 12122
+            }
+          ]
+        },
+        {
+          "message": 12122,
+          "choices": [
+            {
+              "reply": 13751,
+              "next": 12123
+            }
+          ]
+        },
+        {
+          "message": 12123,
+          "choices": [
+            {
+              "reply": 13750,
+              "next": 12124,
+              "startsQuest": 1062,
+              "criterion": "PL>19&Ad=62&Qa!1062"
+            },
+            {
+              "reply": 13755
+            }
+          ]
+        },
+        {
+          "message": 12124,
+          "choices": [
+            {
+              "reply": 13754
+            }
+          ]
+        },
+        {
+          "message": 12125,
+          "choices": [
+            {
+              "reply": 13757,
+              "next": 12124,
+              "startsQuest": 1062,
+              "criterion": "PL>19&Ad=62&Qa!1062"
+            },
+            {
+              "reply": 13758
+            }
+          ]
+        },
+        {
+          "message": 12126,
+          "choices": [
+            {
+              "reply": 13759,
+              "next": 12124,
+              "startsQuest": 1062,
+              "criterion": "PL>19&Ad=62&Qa!1062"
+            },
+            {
+              "reply": 13760
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 12126,
+          "criterion": "Qf=1062&Qa!1062"
+        }
+      ],
+      "why": "Almanax 1062: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/vols-a-la-charrette.html."
+    },
+    {
+      "npc": 1897,
+      "map": 88081687,
+      "opening": 12840,
+      "lines": [
+        {
+          "message": 12840,
+          "choices": [
+            {
+              "reply": 14768,
+              "next": 12841,
+              "criterion": "Qa!1195"
+            },
+            {
+              "reply": 14781,
+              "next": 12849,
+              "quest": 1195,
+              "afterObjectives": [
+                6725,
+                6726,
+                6727,
+                6728,
+                6729,
+                6730,
+                6731
+              ],
+              "beforeObjective": 6732,
+              "criterion": "PO>13515,1&PO>13517,1&PO>13516,2"
+            }
+          ]
+        },
+        {
+          "message": 12841,
+          "choices": [
+            {
+              "reply": 14774,
+              "next": 12842
+            }
+          ]
+        },
+        {
+          "message": 12842,
+          "choices": [
+            {
+              "reply": 14773,
+              "next": 12843
+            }
+          ]
+        },
+        {
+          "message": 12843,
+          "choices": [
+            {
+              "reply": 14772,
+              "next": 12844
+            }
+          ]
+        },
+        {
+          "message": 12844,
+          "choices": [
+            {
+              "reply": 14771,
+              "next": 12845
+            }
+          ]
+        },
+        {
+          "message": 12845,
+          "choices": [
+            {
+              "reply": 14770,
+              "next": 12846,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14775,
+              "next": 12847,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14778,
+              "next": 12848,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14779
+            }
+          ]
+        },
+        {
+          "message": 12846,
+          "choices": [
+            {
+              "reply": 14769
+            }
+          ]
+        },
+        {
+          "message": 12847,
+          "choices": [
+            {
+              "reply": 14776
+            }
+          ]
+        },
+        {
+          "message": 12848,
+          "choices": [
+            {
+              "reply": 14777
+            }
+          ]
+        },
+        {
+          "message": 12849,
+          "choices": [
+            {
+              "reply": 14780,
+              "next": 12850,
+              "quest": 1195,
+              "afterObjective": 6732,
+              "beforeObjective": 6733
+            }
+          ]
+        },
+        {
+          "message": 12850,
+          "choices": [
+            {
+              "reply": 14784,
+              "next": 12851,
+              "quest": 1195,
+              "afterObjective": 6732,
+              "beforeObjective": 6733,
+              "completes": 6733,
+              "random": 1,
+              "marks": -1195001,
+              "showsNpc": 1899
+            },
+            {
+              "reply": 14785,
+              "next": 12854,
+              "quest": 1195,
+              "afterObjective": 6732,
+              "beforeObjective": 6733,
+              "completes": 6733,
+              "random": 1,
+              "marks": -1195002,
+              "showsNpc": 1898
+            }
+          ]
+        },
+        {
+          "message": 12851,
+          "choices": [
+            {
+              "reply": 14782,
+              "next": 12853,
+              "quest": 1195,
+              "afterObjective": 6733,
+              "completes": 6734,
+              "hidesNpcs": [
+                1898,
+                1899
+              ]
+            }
+          ]
+        },
+        {
+          "message": 12853,
+          "choices": [
+            {
+              "reply": 14786,
+              "next": 12848,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14787
+            }
+          ]
+        },
+        {
+          "message": 12854,
+          "choices": [
+            {
+              "reply": 14788,
+              "next": 12855,
+              "quest": 1195,
+              "afterObjective": 6733,
+              "completes": 6734,
+              "hidesNpcs": [
+                1898,
+                1899
+              ]
+            }
+          ]
+        },
+        {
+          "message": 12855,
+          "choices": [
+            {
+              "reply": 14789,
+              "next": 12848,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14790
+            }
+          ]
+        },
+        {
+          "message": 12862,
+          "choices": [
+            {
+              "reply": 14800,
+              "next": 12848,
+              "startsQuest": 1195,
+              "criterion": "PL>19&Ad=137&Qa!1195"
+            },
+            {
+              "reply": 14801
+            }
+          ]
+        },
+        {
+          "message": 12863,
+          "choices": [
+            {
+              "reply": 14804,
+              "next": 12853,
+              "quest": 1195,
+              "afterObjective": 6733,
+              "completes": 6734,
+              "hidesNpcs": [
+                1898,
+                1899
+              ]
+            }
+          ]
+        },
+        {
+          "message": 12864,
+          "choices": [
+            {
+              "reply": 14806,
+              "next": 12855,
+              "quest": 1195,
+              "afterObjective": 6733,
+              "completes": 6734,
+              "hidesNpcs": [
+                1898,
+                1899
+              ]
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 12863,
+          "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195001"
+        },
+        {
+          "message": 12864,
+          "criterion": "Qa=1195&Qo>6733&Qo<6734&Ue=-1195002"
+        },
+        {
+          "message": 12849,
+          "criterion": "Qa=1195&Qo>6732&Qo<6733"
+        },
+        {
+          "message": 12862,
+          "criterion": "Qf=1195&Qa!1195"
+        }
+      ],
+      "why": "Almanax 1195: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/farine-assassine.html."
+    },
+    {
+      "npc": 1898,
+      "map": 88081687,
+      "opening": 12838,
+      "lines": [
+        {
+          "message": 12838,
+          "choices": [
+            {
+              "reply": 14766
+            }
+          ]
+        }
+      ],
+      "why": "Native Isidowe blue appearance and text; visible only after the tasting branch."
+    },
+    {
+      "npc": 1899,
+      "map": 88081687,
+      "opening": 12839,
+      "lines": [
+        {
+          "message": 12839,
+          "choices": [
+            {
+              "reply": 14767
+            }
+          ]
+        }
+      ],
+      "why": "Native Isidowe red appearance and text; visible only after the tasting branch."
+    },
+    {
+      "npc": 1900,
+      "map": 70778880,
+      "opening": 12866,
+      "lines": [
+        {
+          "message": 12866,
+          "choices": [
+            {
+              "reply": 14811,
+              "next": 12867,
+              "criterion": "Qa!1196"
+            },
+            {
+              "reply": 14822,
+              "next": 12872,
+              "quest": 1196,
+              "completes": 6742,
+              "afterObjectives": [
+                6735,
+                6736,
+                6737,
+                6738,
+                6739,
+                6740,
+                6741
+              ]
+            }
+          ]
+        },
+        {
+          "message": 12867,
+          "choices": [
+            {
+              "reply": 14809,
+              "next": 12868
+            },
+            {
+              "reply": 14810
+            }
+          ]
+        },
+        {
+          "message": 12868,
+          "choices": [
+            {
+              "reply": 14815,
+              "next": 12869
+            }
+          ]
+        },
+        {
+          "message": 12869,
+          "choices": [
+            {
+              "reply": 14814,
+              "next": 12870
+            }
+          ]
+        },
+        {
+          "message": 12870,
+          "choices": [
+            {
+              "reply": 14812,
+              "next": 12871,
+              "startsQuest": 1196,
+              "criterion": "PL>19&Ad=224&Qa!1196"
+            },
+            {
+              "reply": 14813
+            }
+          ]
+        },
+        {
+          "message": 12871,
+          "choices": [
+            {
+              "reply": 14816
+            }
+          ]
+        },
+        {
+          "message": 12872,
+          "choices": [
+            {
+              "reply": 14820,
+              "next": 12873
+            },
+            {
+              "reply": 14821,
+              "next": 12874
+            }
+          ]
+        },
+        {
+          "message": 12873,
+          "choices": [
+            {
+              "reply": 14819,
+              "next": 12875
+            }
+          ]
+        },
+        {
+          "message": 12874,
+          "choices": [
+            {
+              "reply": 14817,
+              "next": 12871,
+              "startsQuest": 1196,
+              "criterion": "PL>19&Ad=224&Qa!1196"
+            },
+            {
+              "reply": 14818
+            }
+          ]
+        },
+        {
+          "message": 12875,
+          "choices": [
+            {
+              "reply": 14823,
+              "next": 12871,
+              "startsQuest": 1196,
+              "criterion": "PL>19&Ad=224&Qa!1196"
+            },
+            {
+              "reply": 14824
+            }
+          ]
+        },
+        {
+          "message": 12876,
+          "choices": [
+            {
+              "reply": 14825,
+              "next": 12871,
+              "startsQuest": 1196,
+              "criterion": "PL>19&Ad=224&Qa!1196"
+            },
+            {
+              "reply": 14826
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 12876,
+          "criterion": "Qf=1196&Qa!1196"
+        }
+      ],
+      "why": "Almanax 1196: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/qui-vole-un-oeuf-cherche-l-embrouille.html."
+    },
+    {
+      "npc": 1991,
+      "map": 88083719,
+      "opening": 14242,
+      "lines": [
+        {
+          "message": 14242,
+          "choices": [
+            {
+              "reply": 16576,
+              "next": 14243,
+              "criterion": "Qa!1267"
+            },
+            {
+              "reply": 16580,
+              "next": 14246,
+              "quest": 1267,
+              "completes": 7043,
+              "afterObjectives": [
+                7036,
+                7037,
+                7038,
+                7039,
+                7040,
+                7041,
+                7042
+              ]
+            }
+          ]
+        },
+        {
+          "message": 14243,
+          "choices": [
+            {
+              "reply": 16575,
+              "next": 14244
+            }
+          ]
+        },
+        {
+          "message": 14244,
+          "choices": [
+            {
+              "reply": 16574,
+              "next": 14245,
+              "startsQuest": 1267,
+              "criterion": "PL>19&Ad=288&Qa!1267",
+              "gives": 13856,
+              "givesCount": 7
+            },
+            {
+              "reply": 16577
+            }
+          ]
+        },
+        {
+          "message": 14245,
+          "choices": [
+            {
+              "reply": 16573
+            }
+          ]
+        },
+        {
+          "message": 14246,
+          "choices": [
+            {
+              "reply": 16578,
+              "next": 14245,
+              "startsQuest": 1267,
+              "criterion": "PL>19&Ad=288&Qa!1267",
+              "gives": 13856,
+              "givesCount": 7
+            },
+            {
+              "reply": 16579
+            }
+          ]
+        },
+        {
+          "message": 14247,
+          "choices": [
+            {
+              "reply": 16581,
+              "next": 14245,
+              "startsQuest": 1267,
+              "criterion": "PL>19&Ad=288&Qa!1267",
+              "gives": 13856,
+              "givesCount": 7
+            },
+            {
+              "reply": 16582
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 14247,
+          "criterion": "Qf=1267&Qa!1267"
+        }
+      ],
+      "why": "Almanax 1267: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/que-le-gwan-kwic-me-cwoque.html."
+    },
+    {
+      "npc": 2162,
+      "map": 212864005,
+      "opening": 16054,
+      "lines": [
+        {
+          "message": 16054,
+          "choices": [
+            {
+              "reply": 19003,
+              "quest": 1422,
+              "beforeObjective": 7897
+            },
+            {
+              "reply": 19004
+            }
+          ]
+        }
+      ],
+      "why": "Almanax 1422: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
+    },
+    {
+      "npc": 2163,
+      "map": 212860931,
+      "opening": 16055,
+      "lines": [
+        {
+          "message": 16055,
+          "choices": [
+            {
+              "reply": 19005,
+              "quest": 1422,
+              "beforeObjective": 7898
+            },
+            {
+              "reply": 19006
+            }
+          ]
+        }
+      ],
+      "why": "Almanax 1422: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
+    },
+    {
+      "npc": 2164,
+      "map": 212861697,
+      "opening": 16056,
+      "lines": [
+        {
+          "message": 16056,
+          "choices": [
+            {
+              "reply": 19007,
+              "quest": 1422,
+              "beforeObjective": 7899
+            },
+            {
+              "reply": 19008
+            }
+          ]
+        }
+      ],
+      "why": "Almanax 1422: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
+    },
+    {
+      "npc": 2158,
+      "map": 216530944,
+      "opening": 16057,
+      "lines": [
+        {
+          "message": 16057,
+          "choices": [
+            {
+              "reply": 62718
+            }
+          ]
+        },
+        {
+          "message": 16058,
+          "choices": [
+            {
+              "reply": 18996,
+              "next": 16059,
+              "criterion": "Qa!1422&Ps=2"
+            },
+            {
+              "reply": 18999,
+              "next": 16061,
+              "quest": 1422,
+              "completes": 7900,
+              "afterObjectives": [
+                7897,
+                7898,
+                7899
+              ]
+            }
+          ]
+        },
+        {
+          "message": 16059,
+          "choices": [
+            {
+              "reply": 18994,
+              "next": 16060,
+              "startsQuest": 1422,
+              "criterion": "PL>19&Ad=123&Ps=2&Qa!1422"
+            },
+            {
+              "reply": 18995
+            }
+          ]
+        },
+        {
+          "message": 16060,
+          "choices": [
+            {
+              "reply": 18993
+            }
+          ]
+        },
+        {
+          "message": 16061,
+          "choices": [
+            {
+              "reply": 18997,
+              "next": 16060,
+              "startsQuest": 1422,
+              "criterion": "PL>19&Ad=123&Ps=2&Qa!1422"
+            },
+            {
+              "reply": 18998
+            }
+          ]
+        },
+        {
+          "message": 16062,
+          "choices": [
+            {
+              "reply": 19000,
+              "next": 16060,
+              "startsQuest": 1422,
+              "criterion": "PL>19&Ad=123&Ps=2&Qa!1422"
+            },
+            {
+              "reply": 19001
+            }
+          ]
+        }
+      ],
+      "openings": [
+        {
+          "message": 16062,
+          "criterion": "Ps=2&Qf=1422&Qa!1422"
+        },
+        {
+          "message": 16058,
+          "criterion": "Ps=2"
+        }
+      ],
+      "why": "Almanax 1422: native FR messages/replies and quest objectives; flow https://www.dofuspourlesnoobs.com/troubles-a-brakmar.html."
     },
     {
       "npc": 3717,

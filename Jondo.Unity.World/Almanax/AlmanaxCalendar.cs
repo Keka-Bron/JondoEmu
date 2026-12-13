@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.World.Almanax
 {
@@ -175,6 +176,9 @@ namespace Jondo.Unity.World.Almanax
         /// <summary>The calendar entry of a date: see the remarks on the class for which one wins.</summary>
         public AlmanaxDay? DayOf(DateTime date)
         {
+            // Almanax changes at Paris midnight, regardless of the host's timezone.
+            // Unspecified values already describe a Paris calendar date (including test dates).
+            date = QuestCriterion.OnParisClock(date);
             AlmanaxDay? best = null;
             int bestPrecision = 0;
 

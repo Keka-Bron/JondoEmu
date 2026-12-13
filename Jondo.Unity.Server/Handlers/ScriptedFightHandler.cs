@@ -36,7 +36,7 @@ namespace Jondo.Unity.Server.Handlers
                 ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
                 : members;
             // His allies too: the bodyguard of «La bande des Toxines» has a grade every 20 levels.
-            var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.Monsters));
+            var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.DrawMonsters()));
             if (group == null) return false;
             group.WinItems = fight.WinItems;
             long characterId = GameState.CharacterId;

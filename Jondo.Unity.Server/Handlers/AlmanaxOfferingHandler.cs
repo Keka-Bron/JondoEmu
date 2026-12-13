@@ -48,7 +48,8 @@ namespace Jondo.Unity.Server.Handlers
         public const long Welcome = 12047, TooYoung = 12048, WhichSaint = 12049, OfferingMade = 12055,
                           Rewarded = 12056, Listening = 12057, AboutSaintsLine = 12058,
                           AboutAlmanichasLine = 12059, AboutAlmanaxLine = 12060, HimselfLine = 12050,
-                          TooMany = 54732, Proud = 16040, DolmanaxGiven = 16041;
+                          TooMany = 54732, Proud = 16040, DolmanaxGiven = 16041,
+                          CylinderProposal = 12832, CylinderRewarded = 12833;
 
         // ─── And his replies ──────────────────────────────────────────────────────────────────
 
@@ -56,7 +57,9 @@ namespace Jondo.Unity.Server.Handlers
                           SpokeWithTheSpirit = 13564, AskQuestions = 13569, ShowThePages = 18971,
                           GoAndPray = 13562, AboutSaints = 13568, AboutAlmanichas = 13572,
                           AboutAlmanax = 13577, Introduce = 13556, Accept = 14636, MissionOver = 18970,
-                          Goodbye = 13565, NoThanks = 14901;
+                          Goodbye = 13565, NoThanks = 14901, ShowCylinder = 14635, Refuse = 14637;
+
+        internal const int CompensationQuest = 1066, PlertiCylinder = 13481;
 
         /// <summary>The objective types of an offering beside the item and the prayer: see the saint, come back.</summary>
         private const int SeeSomebody = 1, GoBackTo = 9;
@@ -147,6 +150,7 @@ namespace Jondo.Unity.Server.Handlers
             var run = today == null ? null : RunOf(today.Quest);
 
             if (DragonReady()) replies.Add(ShowThePages);
+            if (CanRedeemCylinder()) replies.Add(ShowCylinder);
 
             if (run != null)
             {
@@ -159,7 +163,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 replies.Add(ReadyToCelebrate);
             }
-            else if (today != null && QuestEngine.Log?.Run(today.Quest) == null && TooYoungFor(today.Quest, state.CharacterLevel))
+            else if (today != null && QuestEngine.Log?.Run(today.Quest) == null && TooYoungFor(today.Quest, state.CharacterLevel)
+                     && replies.Count == 0)
             {
                 return (TooYoung, new[] { Goodbye }, Array.Empty<string>());
             }
@@ -223,8 +228,31 @@ namespace Jondo.Unity.Server.Handlers
                 return (Rewarded, new[] { Goodbye }, Array.Empty<string>());
             }
 
+            if (reply == ShowCylinder && CanRedeemCylinder())
+                return (CylinderProposal, new[] { Accept, Refuse }, Array.Empty<string>());
+
+            // The same reply id means accepting the cylinder exchange or handing over the
+            // 365 pages. Only the question actually on screen decides which is accepted.
+            if (reply == Accept && SessionContext.State.OpenDialogueMessage == CylinderProposal)
+            {
+                if (!CanRedeemCylinder()) return Close;
+                var objective = QuestEngine.Book?.Of(CompensationQuest)?.Steps.SelectMany(s => s.Objectives)
+                                           .FirstOrDefault(o => o.ConsumesItems && o.ItemId == PlertiCylinder);
+                if (objective == null) return Close;
+
+                // His closing line 12833 invites further cylinders. The catalogue marks the
+                // compensation as one-shot, so reopen it only when another exchange is
+                // accepted, keeping the completed run when the player merely talks or refuses.
+                if (QuestEngine.Log?.Finished(CompensationQuest) == true) QuestEngine.Forget(CompensationQuest);
+                if (RunOf(CompensationQuest) == null
+                    && !await QuestEngine.StartAsync(SessionContext.Current, CompensationQuest)) return Close;
+                if (!await Equipment.TakeAsync(stream, PlertiCylinder, Math.Max(1, objective.ItemCount))) return Close;
+                await QuestEngine.TickAsync(SessionContext.Current, CompensationQuest, objective.Id);
+                return (CylinderRewarded, new[] { Goodbye }, Array.Empty<string>());
+            }
+
             if (reply == ShowThePages && DragonReady()) return (Proud, new[] { Accept }, new[] { Me });
-            if (reply == Accept && DragonReady())
+            if (reply == Accept && SessionContext.State.OpenDialogueMessage == Proud && DragonReady())
             {
                 var dragon = Almanax.Dragon;
                 var objective = QuestEngine.Book?.Of(dragon.Quest)?.Steps.SelectMany(s => s.Objectives)
@@ -252,6 +280,15 @@ namespace Jondo.Unity.Server.Handlers
             // And what the saint wants, in his words, if a line of his says it.
             var saint = SaintLinesOf(Almanax.Today()?.Saint ?? 0);
             return saint == null ? Close : (saint.Offering, new[] { Goodbye }, Array.Empty<string>());
+        }
+
+        /// <summary>A Plerti cylinder can be exchanged again immediately, one accepted exchange at a time.</summary>
+        internal static bool CanRedeemCylinder()
+        {
+            var log = QuestEngine.Log;
+            return log != null && QuestEngine.Book?.Of(CompensationQuest) != null
+                   && Equipment.HowMany(PlertiCylinder) > 0
+                   && (log.Active(CompensationQuest) || log.Finished(CompensationQuest) || QuestEngine.MayTake(CompensationQuest));
         }
 
         /// <summary>«El año del dragón» in hand and its 365 pages carried.</summary>

@@ -2447,7 +2447,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheira",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -2571,9 +2571,9 @@
      "npc": 1990,
      "cell": 230,
      "orientation": 1,
-     "criterion": "(PL>19&Ad=263)|Qa=1266|Qf=1266",
+     "criterion": "(PL>19&Ad=263)|Qa=1266",
      "name": "Gabriela Kravikanella",
-     "kept": "gives quest [1266] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "Quest 1266 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },
@@ -3675,6 +3675,13 @@
      "cell": 354,
      "orientation": 1,
      "name": "Don Ruan"
+    },
+    {
+     "npc": 1756,
+     "cell": 303,
+     "orientation": 1,
+     "criterion": "(PL>19&Ad=18)|Qa=1063",
+     "kept": "Quest 1063 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },
@@ -3754,7 +3761,7 @@
      "orientation": 1,
      "criterion": "Qa=1063",
      "name": "Colhedora de maçãs",
-     "kept": "quest [1063] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -4870,7 +4877,7 @@
      "orientation": 1,
      "criterion": "Qa=1063",
      "name": "Colhedor de maçãs",
-     "kept": "quest [1063] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -8664,7 +8671,7 @@
      "npc": 1628,
      "cell": 313,
      "orientation": 1,
-     "criterion": "Qa=1770|Qa=2120",
+     "criterion": "Qa=953|Qf=953|Qa=1770|Qa=2120",
      "name": "Xanamla",
      "kept": "authored in Jondo, not shown to the capturing character; its conversation only serves these quests: shown while one is under way"
     }
@@ -12546,7 +12553,7 @@
      "orientation": 1,
      "criterion": "Qa=1064",
      "name": "Brakmaratonista",
-     "kept": "quest [1064] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -19499,7 +19506,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheira",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     },
     {
      "npc": 749,
@@ -19749,7 +19756,7 @@
      "orientation": 1,
      "criterion": "Qa=1266",
      "name": "Aprendiz de cozinheiro",
-     "kept": "quest [1266] sends the player to it on this map"
+     "kept": "Native quest giver/target map; existing derived cell retained."
     }
    ]
   },
@@ -24197,6 +24204,13 @@
      "cell": 231,
      "orientation": 3,
      "name": "[!] PNJ décors- Soldat bontarien 3"
+    },
+    {
+     "npc": 2161,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7895",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -24249,6 +24263,13 @@
      "cell": 430,
      "orientation": 1,
      "name": "Vicky Facheyon"
+    },
+    {
+     "npc": 2160,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7894",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -24825,6 +24846,13 @@
      "cell": 235,
      "orientation": 3,
      "name": null
+    },
+    {
+     "npc": 2159,
+     "cell": 302,
+     "orientation": 1,
+     "criterion": "Qa=1421&Qo<7893",
+     "kept": "Native quest map and enemy identity; cell302 checked in map_walkable_cells.json, exact official position not known."
     }
    ]
   },
@@ -29358,9 +29386,9 @@
      "npc": 2157,
      "cell": 342,
      "orientation": 1,
-     "criterion": "(PL>19&Ad=123&Ps=1)|Qa=1421|Qf=1421",
+     "criterion": "(PL>19&Ad=123&Ps=1)|Qa=1421",
      "name": "Sargento Peira",
-     "kept": "gives quest [1421] here; shown once it can be started (its start criterion), under way or done"
+     "kept": "Quest 1421 giver; native derived cell retained, or walkable cell for Jean Koche who lacked a placement."
     }
    ]
   },
