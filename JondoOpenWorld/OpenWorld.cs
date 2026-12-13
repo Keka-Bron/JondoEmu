@@ -2161,12 +2161,15 @@ namespace JondoOpenWorld
                     sb.AppendLine($"shadow cut as the current map {_shadowCentreCut}, in the frame after the first load step {_prepareCutLater}");
                     break;
                 case "standpace":
-                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s] [walks its poses 0/1]
+                    // standpace [slowest share of the walk's pace] [most units/s the arrival slide adds] [walks past 0/1] [coast s] [walks its poses 0/1] [walk-on share when late] [longest slide s]
                     if (a.Length > 1) _standSlowest = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _slideRate = float.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 3) _standOvershoot = a[3] != "0";
                     if (a.Length > 4) _slideCoastMost = float.Parse(a[4], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 5) _standWalks = a[5] != "0";
+                    if (a.Length > 6) _standTail = float.Parse(a[6], System.Globalization.CultureInfo.InvariantCulture);
+                    if (a.Length > 7) _slideMost = float.Parse(a[7], System.Globalization.CultureInfo.InvariantCulture);
+                    sb.AppendLine($"walks on at {_standTail:0.00} of the pace when the character is late ({StandTailFrames} frames so far), slides last {_slideMost:0.0} s at most");
                     sb.AppendLine($"stand-in at least {_standSlowest:0.00} of the walk's pace (now {WalkPace():0} units/s), slide adds at most {_slideRate:0} units/s; stand-in missing {_standMissing:0.00} s, walk restarts {_walkRestart:0.00} s after; walks past the arrival cell {_standOvershoot} (last {_standGoesOn}), slide coasted {SlideCoastFrames} frames (at most {_slideCoastMost:0.00} s); stand-in walks its poses {_standWalks}: {StandInsWalked} walked, {StandPosesShown} poses shown, {PosesKept} kept");
                     break;
                 case "fasthop":
