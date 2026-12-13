@@ -116,7 +116,7 @@ namespace JondoOpenWorld
         }
 
         /// <summary>At the start of a frame: the frame before, if it was slow, with what the mod did in it.</summary>
-        private static int _gcManaged, _gcGame;
+        private static int _gcManaged, _gcGen1, _gcGen2, _gcGame;
         private static int GameCollections()
         {
             try { return Il2CppSystem.GC.CollectionCount(0); } catch { return -1; }
@@ -258,6 +258,7 @@ namespace JondoOpenWorld
         {
             long now = Clock();
             int managed = System.GC.CollectionCount(0), game = GameCollections();
+            int gen1 = System.GC.CollectionCount(1), gen2 = System.GC.CollectionCount(2);
             int ents = -1;
             try { if (!ReferenceEquals(_entitiesRoot, null)) ents = ChildCountOf(_entitiesRoot); } catch { }
             long heap = Il2CppInterop.Runtime.IL2CPP.il2cpp_gc_get_used_size();
@@ -280,12 +281,12 @@ namespace JondoOpenWorld
                 if (ms > _slowMs && SlowFrames.Count < 400)
                     SlowFrames.Add($"frame {_frame} {ms:0} ms: " + string.Join(" ", Spent.Where(kv => kv.Value >= 1)
                         .OrderByDescending(kv => kv.Value).Select(kv => $"{kv.Key} {kv.Value:0}")) +
-                        (managed != _gcManaged ? " [mod GC]" : "") + (game != _gcGame ? " [game GC]" : "") +
+                        (managed != _gcManaged ? (gen2 != _gcGen2 ? " [mod GC2]" : gen1 != _gcGen1 ? " [mod GC1]" : " [mod GC]") : "") + (game != _gcGame ? " [game GC]" : "") +
                         $" [entities {ents} ({ents - _entsLast:+0;-0;0})" +
                         (NewActorsByMap.Count > 0 ? " new " + string.Join(",", NewActorsByMap.Select(kv => $"{kv.Key % 1000}x{kv.Value}")) : "") +
                         $", heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB{DrawCounts()}]");
             }
-            _gcManaged = managed; _gcGame = game; _entsLast = ents; _heapPerf = heap; _texPerf = tex;
+            _gcManaged = managed; _gcGen1 = gen1; _gcGen2 = gen2; _gcGame = game; _entsLast = ents; _heapPerf = heap; _texPerf = tex;
             NewActorsByMap.Clear();
             Spent.Clear();
             _perfLast = now;

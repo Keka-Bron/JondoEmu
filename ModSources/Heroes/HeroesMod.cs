@@ -2624,39 +2624,91 @@ namespace Heroes
         /// </remarks>
         private static void PutMenuButton()
         {
-            var documents = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
-            var grids = new List<VisualElement>();
-            for (int i = 0; i < documents.Length; i++)
+            // The documents fetched again every few seconds, or once one of them is gone: looking
+            // them all up is the dearest part of a scan that finds nothing to do.
+            float clock = UnityEngine.Time.unscaledTime;
+            if (_menuDocuments == null || clock >= _menuDocumentsUntil || _menuDocuments.Any(d => d == null))
+            {
+                _menuDocuments = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+                _menuDocumentsUntil = clock + 5f;
+            }
+            var documents = _menuDocuments;
+
+            // The window's grid looked up first by name, inside the game (a managed wrapper for the
+            // one element found, not for every element of every document): the whole walk below
+            // took 5 ms and 0.7 MB every second, menus shut, a stutter while walking about.
+            VisualElement named = _menuNamed != null && _menuNamed.panel != null ? _menuNamed : null;
+            for (int i = 0; i < documents.Length && named == null; i++)
             {
                 var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
-                if (root != null) GridsUnder(root, grids);
+                if (root != null) named = UQueryExtensions.Q(root, "gd_btnUis", (string)null);
             }
-            grids = grids.Where(g => g.panel != null && g.resolvedStyle.display != DisplayStyle.None
-                                     && g.resolvedStyle.visibility == Visibility.Visible && g.worldBound.width > 4f).ToList();
-            var main = grids.FirstOrDefault(g => g.name == "gd_btnUis");
-            if (main == null) return;
-
-            // The menu's own grids: its grid of buttons first, then whatever holds the buttons it
-            // has no room for -- the «+»'s, the list it pops up --, as the game puts its own there.
-            var candidates = new List<VisualElement> { main };
-            candidates.AddRange(grids.Where(g => g != main && OfTheMenu(g)));
-            string key = string.Join(" | ", grids.Select(g => $"{g.name}{(candidates.Contains(g) ? "*" : "")}"));
-            if (key != _toldGrids)
-            {
-                _toldGrids = key;
-                MelonLogger.Msg($"[Heroes] Slot grids shown: {key}");
-            }
+            _menuNamed = named;
+            if (named == null || named.panel == null || named.resolvedStyle.display == DisplayStyle.None
+                || named.resolvedStyle.visibility != Visibility.Visible || named.worldBound.width <= 4f) return;
 
             VisualElement host = null, model = null, other = null;
             (float, float, UnityEngine.Vector2) place = default;
-            foreach (var grid in candidates)
+
+            // Room left in the window's own grid -- the usual case --: the button goes there, and
+            // the walk for the grids holding what the «+» folds away is not needed.
+            var direct = FreePlace(named, out var directModel, out var directOther);
+            if (direct != null)
             {
-                var found = FreePlace(grid, out var m, out var o);
-                if (found == null) continue;
-                host = grid; model = m; other = o; place = found.Value;
-                break;
+                host = named; model = directModel; other = directOther; place = direct.Value;
+            }
+            else
+            {
+                // The whole walk only when the layers changed since the last one -- a window or
+                // the "+" button's list opened --: with the grid full and nothing new, its answer stands.
+                int layers = LayersSignature(documents);
+                if (layers == _layersWalked && _menuGrids != null && _menuGrids.All(g => g.panel != null))
+                {
+                    foreach (var grid in _menuGrids)
+                    {
+                        if (grid.Pointer == named.Pointer) continue;
+                        var found = FreePlace(grid, out var m, out var o);
+                        if (found == null) continue;
+                        host = grid; model = m; other = o; place = found.Value;
+                        break;
+                    }
+                    goto placed;
+                }
+                _layersWalked = layers;
+                _menuGrids = null;
+                var grids = new List<VisualElement>();
+                for (int i = 0; i < documents.Length; i++)
+                {
+                    var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
+                    if (root != null) GridsUnder(root, grids);
+                }
+                grids = grids.Where(g => g.panel != null && g.resolvedStyle.display != DisplayStyle.None
+                                         && g.resolvedStyle.visibility == Visibility.Visible && g.worldBound.width > 4f).ToList();
+                var main = grids.FirstOrDefault(g => g.name == "gd_btnUis");
+                if (main == null) return;
+
+                // The menu's own grids: its grid of buttons first, then whatever holds the buttons it
+                // has no room for -- the «+»'s, the list it pops up --, as the game puts its own there.
+                var candidates = new List<VisualElement> { main };
+                candidates.AddRange(grids.Where(g => g != main && OfTheMenu(g)));
+                _menuGrids = candidates;
+                string key = string.Join(" | ", grids.Select(g => $"{g.name}{(candidates.Contains(g) ? "*" : "")}"));
+                if (key != _toldGrids)
+                {
+                    _toldGrids = key;
+                    MelonLogger.Msg($"[Heroes] Slot grids shown: {key}");
+                }
+
+                foreach (var grid in candidates)
+                {
+                    var found = FreePlace(grid, out var m, out var o);
+                    if (found == null) continue;
+                    host = grid; model = m; other = o; place = found.Value;
+                    break;
+                }
             }
 
+            placed:
             // No free slot in sight: hidden, as the game's own buttons folded behind its «+» are.
             if (host == null)
             {
@@ -2685,6 +2737,33 @@ namespace Heroes
 
         private static VisualElement _menuButton;
         private static string _toldGrids;
+
+        /// <summary>The menu's grids the last walk found, and the layers it was made over.</summary>
+        private static List<VisualElement> _menuGrids;
+        private static VisualElement _menuNamed;
+        private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.Object> _menuDocuments;
+        private static float _menuDocumentsUntil;
+        private static int _layersWalked = int.MinValue;
+
+        /// <summary>
+        /// A cheap mark of the documents' layers -- how many children each root and each of its
+        /// layers holds, and whether the "+" button's grid is up --: it changes as a window or a list opens.
+        /// </summary>
+        private static int LayersSignature(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.Object> documents)
+        {
+            int mark = documents.Length;
+            for (int i = 0; i < documents.Length; i++)
+            {
+                var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
+                if (root == null) continue;
+                int kids = Kids(root);
+                mark = mark * 31 + kids;
+                for (int j = 0; j < kids; j++) mark = mark * 31 + Kids(Kid(root, j));
+                var more = UQueryExtensions.Q(root, "gd_additionalBtns", (string)null);
+                mark = mark * 31 + (more == null ? 0 : more.resolvedStyle.display == DisplayStyle.None ? 1 : 2);
+            }
+            return mark;
+        }
 
         /// <summary>Every slot grid of the client's under an element.</summary>
         private static void GridsUnder(VisualElement element, List<VisualElement> into)

@@ -67,6 +67,7 @@ namespace JondoOpenWorld
             public long[] SigParts;             // the signature's running hash after its head, near maps, faint pieces, stretches below
             public long WhySig;
             public long[] PartsNow;
+            public List<(long id, long code)> NearNow, NearPrev;   // console "nearwhy": the near maps at the last ruling
             public bool RuleDone;
             // The boxes' extent, kept while the boxes stand where they were read (same offset, same count).
             public bool ExtentSet;
@@ -516,6 +517,12 @@ namespace JondoOpenWorld
         // RuleSignature runs for every layer at each cull: its lists are kept, and nothing in it is a lambda (a lambda
         // over its locals put them, and the hash, on the heap at each call: 400 MB of garbage in 40 s of walking).
         private static readonly List<long> SigNear = new List<long>(), SigBelow = new List<long>();
+        private static readonly List<(long id, long code)> SigNearIds = new List<(long, long)>();
+        internal static bool _nearWhy;
+        // Console "nearwhy": a near-maps change, by kind: a map came, a map went, a map stands elsewhere, its whole
+        // ground flipped, the main map's own entry (any kind), nothing seen (the list was equal).
+        internal static readonly int[] NearWhy = new int[6];
+        internal static readonly Dictionary<string, int> NearWhyMaps = new Dictionary<string, int>();
         private static readonly List<(int c, float at)> SigCuts = new List<(int, float)>();
         private static readonly Comparison<(int c, float at)> ByPiece = (a, b) => a.c.CompareTo(b.c);
         private static readonly List<int> FirstPiece = new List<int>(1);
@@ -558,11 +565,13 @@ namespace JondoOpenWorld
                                             Math.Max(x1, rects[i].xMax) + 16f, Math.Max(y1, rects[i].yMax) + 16f);
                 var near = SigNear;
                 near.Clear();
+                SigNearIds.Clear();
                 for (int j = 0; j < rects.Count; j++)
                 {
                     if (j == i || !rects[j].Overlaps(reach)) continue;
                     float dx = rects[j].x - rects[i].x, dy = rects[j].y - rects[i].y;
                     near.Add((((long)Math.Round(dx / 4f) << 20) ^ (long)Math.Round(dy / 4f)) * 2 + (fullGround[j] ? 1 : 0));
+                    if (_nearWhy) SigNearIds.Add((maps[j].r.dfkf, near[near.Count - 1]));
                 }
                 // The map just left, drawn by its ghost, counts as the drawn map it was: the layers round it keep
                 // their answer while it is away and when its copy comes.
@@ -570,6 +579,7 @@ namespace JondoOpenWorld
                 {
                     float dx = _phantomRect.x - rects[i].x, dy = _phantomRect.y - rects[i].y;
                     near.Add((((long)Math.Round(dx / 4f) << 20) ^ (long)Math.Round(dy / 4f)) * 2 + (_phantomFull ? 1 : 0));
+                    if (_nearWhy) SigNearIds.Add((-1, near[near.Count - 1]));
                 }
                 near.Sort();
                 foreach (var n in near) Add(n);
@@ -740,6 +750,31 @@ namespace JondoOpenWorld
         private static bool _centreMayWait;
         public static int CentreCullsSpread;
         internal static readonly long[] SigParts = new long[4];
+
+        private static void NoteNearWhy(List<(long id, long code)> before, List<(long id, long code)> now, long main, long own)
+        {
+            bool any = false;
+            void Note(int kind, long id, string what)
+            {
+                any = true;
+                NearWhy[kind]++;
+                if (id == main && id != 0) NearWhy[4]++;
+                string key = $"{what} {(id == main ? "main" : id == -1 ? "phantom" : id.ToString())}";
+                NearWhyMaps[key] = NearWhyMaps.TryGetValue(key, out int n) ? n + 1 : 1;
+            }
+            foreach (var a in now)
+            {
+                int k = before.FindIndex(b => b.id == a.id);
+                if (k < 0) { Note(0, a.id, "came"); continue; }
+                var b = before[k];
+                if (b.code == a.code) continue;
+                if ((b.code >> 1) != (a.code >> 1)) Note(2, a.id, "moved");
+                else Note(3, a.id, (a.code & 1) == 1 ? "ground whole" : "ground part");
+            }
+            foreach (var b in before)
+                if (!now.Exists(a => a.id == b.id)) Note(1, b.id, "went");
+            if (!any) NearWhy[5]++;
+        }
         internal static readonly int[] SigWhy = new int[6];     // head, near maps, faint pieces, below, cuts, never ruled
 
         // Console "cullhist": each cull's frame, why it ran (ring: the drawn maps changed; sig: the centre or the
@@ -1010,6 +1045,7 @@ namespace JondoOpenWorld
                 long sig = RuleSignature(l, i, maps, rects, below, centre, fullGround);
                 p.PartsNow ??= new long[4];
                 Array.Copy(SigParts, p.PartsNow, 4);
+                if (_nearWhy) { p.NearNow ??= new List<(long, long)>(); p.NearNow.Clear(); p.NearNow.AddRange(SigNearIds); }
                 Spend("sig.calc", tSig);
                 // The old map's shadow cut as the current map: the maps round it were cut against the same rectangle
                 // (the client's own map stood there) and keep that cut; only the shadow's own layers are cut anew.
@@ -1020,6 +1056,7 @@ namespace JondoOpenWorld
                     int part = 0;
                     while (part < 4 && p.SigParts[part] == SigParts[part]) part++;
                     SigWhy[part]++;
+                    if (part == 1 && _nearWhy && p.NearPrev != null && p.NearNow != null) NoteNearWhy(p.NearPrev, p.NearNow, maps[0].r.dfkf, maps[i].r.dfkf);
                 }
                 else if (!p.RuleDone && p.WhySig != sig) { p.WhySig = sig; SigWhy[5]++; }
                 if ((p.RuleDone && p.RuleSig == sig) || (_cullCentreOnly && i != 0))
@@ -1055,6 +1092,7 @@ namespace JondoOpenWorld
                 long tPieces = Clock();
                 p.RuleSig = sig; p.RuleDone = true;
                 if (p.PartsNow != null) { p.SigParts ??= new long[4]; Array.Copy(p.PartsNow, p.SigParts, 4); }
+                if (_nearWhy && p.NearNow != null) { p.NearPrev ??= new List<(long, long)>(); p.NearPrev.Clear(); p.NearPrev.AddRange(p.NearNow); }
                 var hide = new HashSet<int>();
                 // Console "why x y": which rule hides each piece that covers that point.
                 Dictionary<int, string> why = _whyOn ? new Dictionary<int, string>() : null;
@@ -1381,8 +1419,8 @@ namespace JondoOpenWorld
                 // A hidden piece becomes one point. The shader moves each vertex by its texture coordinate too
                 // (wind, swing), which would open the point into a flickering sliver: its vertices are made
                 // the same in every respect.
-                var verts = (Vector3[])from.Clone();
-                var uvs = fromUv != null ? (Vector2[])fromUv.Clone() : null;
+                var verts = LentCopy(ScratchV3, from);
+                var uvs = LentCopy(ScratchV2, fromUv);
                 // The point is the middle of the map's own rectangle, not the piece's own corner: a hidden piece
                 // beyond the map would stretch the mesh's bounds over the next maps, and Unity would draw the
                 // whole layer whenever any of that was on screen.
@@ -1405,6 +1443,7 @@ namespace JondoOpenWorld
                 // Unity does not recompute the bounds for new vertices; stale ones keep the layer drawn off screen.
                 try { mesh.RecalculateBounds(); } catch { }
                 if (uvs != null) SetUv(mesh, uvs);
+                GiveBack(ScratchV3, verts); GiveBack(ScratchV2, uvs);
                 p.Hidden = hide;
                 Spend("cull.write", t2);
             }

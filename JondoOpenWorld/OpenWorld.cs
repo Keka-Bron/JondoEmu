@@ -304,7 +304,7 @@ namespace JondoOpenWorld
             long ti = Clock(); IconTick(); VolumeTick(); Spend("late.icons", ti); VoidTick();
             long t1 = Clock(); OrderTick(); ElementTick(); Spend("late.order", t1);
             if (_watchedName != null) WatchObjTick("late");
-            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); OverlayTick(); VeilTick(); ScreenColourTick(); Spend("late.backdrops", t1); t1 = Clock(); ViewHoleTick(); Spend("late.holes", t1);
+            t1 = Clock(); CropTick(); Spend("late.crops", t1); t1 = Clock(); BackdropTick(); Spend("late.backdrops", t1); t1 = Clock(); OverlayTick(); Spend("late.overlays", t1); t1 = Clock(); VeilTick(); Spend("late.veils", t1); t1 = Clock(); ScreenColourTick(); Spend("late.screen", t1); t1 = Clock(); ViewHoleTick(); Spend("late.holes", t1);
             AnimWatchTick();
             WhiteWatchTick();
             SpritesTick();
@@ -575,6 +575,9 @@ namespace JondoOpenWorld
                 case "nupdate":
                     if (a.Length > 1) _skipNeighbourUpdate = a[1] == "1";
                     sb.AppendLine(NeighbourTicksNote());
+                    break;
+                case "modcost":
+                    ModCostCommand(a, sb);
                     break;
                 case "allocprobe":
                     AllocProbeCommand(a, sb);
@@ -900,6 +903,12 @@ namespace JondoOpenWorld
                 case "sigwhy":
                     if (a.Length > 1 && a[1] == "clear") { Array.Clear(SigWhy, 0, SigWhy.Length); sb.AppendLine("cleared"); break; }
                     sb.AppendLine($"layers whose signature changed, by the first part that did: head {SigWhy[0]}, near maps {SigWhy[1]}, faint pieces {SigWhy[2]}, stretches below {SigWhy[3]}, tall cuts {SigWhy[4]}; never ruled {SigWhy[5]}");
+                    break;
+                case "nearwhy":
+                    if (a.Length > 1 && a[1] == "clear") { Array.Clear(NearWhy, 0, NearWhy.Length); NearWhyMaps.Clear(); sb.AppendLine("cleared"); break; }
+                    if (a.Length > 1) _nearWhy = a[1] == "1";
+                    sb.AppendLine($"near-maps changes ({_nearWhy}): came {NearWhy[0]}, went {NearWhy[1]}, moved {NearWhy[2]}, ground flipped {NearWhy[3]}, of them the main map {NearWhy[4]}, nothing seen {NearWhy[5]}");
+                    foreach (var kv in NearWhyMaps.OrderByDescending(k => k.Value).Take(a.Length > 2 ? int.Parse(a[2]) : 12)) sb.AppendLine($"  {kv.Value} {kv.Key}");
                     break;
                 case "centrewaits":
                     if (a.Length > 1) _centreWaits = a[1] == "1";
