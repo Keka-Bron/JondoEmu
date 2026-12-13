@@ -338,7 +338,7 @@ namespace JondoOpenWorld
             // A neighbour placed this frame is cut, and shown, in the next one.
             if (_placedFrame == _frame && !handoff) return;
             if (_cutWaitsForPreload && _clientHeavyFrame == _frame && !handoff) { CutsAfterPreload++; return; }
-            if (_heavyMs > 0 && (_frameEarlyMs > _heavyMs || _walkOnFrame == _frame) && !handoff && _cullUrgentFrame != _frame && _cullWaited < 2) { _cullWaited++; CullsWaitedHeavy++; return; }
+            if (_heavyMs > 0 && (_frameEarlyMs > _heavyMs || _walkOnFrame == _frame) && !handoff && _cullUrgentFrame != _frame && _cullWaited < _cullWaitMost) { _cullWaited++; CullsWaitedHeavy++; return; }
             _cullWaited = 0;
             _culledSignature = sig;
             long t0 = Clock();
@@ -702,6 +702,8 @@ namespace JondoOpenWorld
         // 20-30 ms and the mod's 5-13 came together in the two frames after each step (32 and 43 ms).
         internal static float _frameEarlyMs, _heavyMs = 12f;
         private static int _cullWaited, _cullUrgentFrame = -1, _walkOnFrame = -1;
+        // How many frames in a row a cut may wait for a lighter frame (console "cullbudget" fifth value).
+        internal static int _cullWaitMost = 2;
         public static int CullsWaitedHeavy, WalksWaitedHeavy;
         internal static bool _cutWaitsForPreload = true;
         private static long _cullStart;

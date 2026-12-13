@@ -111,6 +111,8 @@ namespace JondoOpenWorld
             PatchSortOrder(HarmonyInstance);
             PatchNeighbourTicks(HarmonyInstance);
             PatchActorMessages(HarmonyInstance);
+            PatchMoveTimer(HarmonyInstance);
+            PatchGameErrors(HarmonyInstance);
             PatchNeighbourStates(HarmonyInstance);
             PatchBorders(HarmonyInstance);
             PatchCursor(HarmonyInstance);
@@ -168,7 +170,7 @@ namespace JondoOpenWorld
 
         private void UpdateBody()
         {
-            if (_lateEnd > 0) Spend("game.render", _lateEnd);
+            if (_lateEnd > 0) { SplitRender(_lateEnd); Spend("game.render", _lateEnd); }
             _frameEarlyMs = _lateEnd > 0 ? (float)((Clock() - _lateEnd) * 1000.0 / System.Diagnostics.Stopwatch.Frequency) : 0f;
             if (_watchedName != null) WatchObjTick("update");
             PerfFrame();
@@ -893,13 +895,32 @@ namespace JondoOpenWorld
                     if (a.Length > 1) _holdForMain = a[1] == "1";
                     sb.AppendLine($"neighbours held while the client loads its own map: {_holdForMain}");
                     break;
+                case "movecost": MoveCostCommand(a, sb); break;
+                case "gameerrors": GameErrorsCommand(a, sb); break;
+                case "aliaslooks":
+                    if (a.Length > 1) _aliasLooks = a[1] == "1";
+                    sb.AppendLine($"aliases keep their looks at the client's own load {_aliasLooks}: emptying skipped {LooksKept} times, {AliasLooksKept} looks not built again");
+                    break;
+                case "methods":
+                {
+                    // Console "methods TYPE.METHOD" (METHOD "*" for all, with the properties): every overload's parameters and return type (TYPE without Il2Cpp).
+                    int dot = a[1].LastIndexOf('.');
+                    string tn = a[1].Substring(0, dot), mn = a[1].Substring(dot + 1);
+                    var type = AppDomain.CurrentDomain.GetAssemblies().Select(x => { try { return x.GetType("Il2Cpp" + tn) ?? x.GetType("Il2Cpp." + tn); } catch { return null; } }).FirstOrDefault(t => t != null);
+                    if (type == null) { sb.AppendLine("no type " + tn); break; }
+                    foreach (var m in type.GetMethods(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.DeclaredOnly).Where(x => x.Name == mn || mn == "*"))
+                        sb.AppendLine($"  {m.ReturnType.Name} {m.Name}({string.Join(", ", m.GetParameters().Select(p => p.ParameterType.FullName))})");
+                    foreach (var f in type.GetProperties().Where(x => mn == "*").Take(60)) sb.AppendLine($"  prop {f.PropertyType.Name} {f.Name}");
+                    break;
+                }
                 case "cullbudget":
                     if (a.Length > 1) _cullBudgetMs = float.Parse(a[1], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 2) _cutWaitsForPreload = a[2] == "1";
                     if (a.Length > 3) _heavyMs = float.Parse(a[3], System.Globalization.CultureInfo.InvariantCulture);
                     if (a.Length > 4) _handoffLater = a[4] != "0";
+                    if (a.Length > 5) _cullWaitMost = int.Parse(a[5]);
                     sb.AppendLine($"handoff a frame after the recentre {_handoffLater}: {HandoffsLater} times, {LayersHeld} layers kept out of sight for a frame, {HandoffOrderWaits} frames more for the client's order; last {HandoffNote}");
-                    sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
+                    sb.AppendLine($"long frames: over {_heavyMs} ms before the mod's turn a cut waits, {_cullWaitMost} frames at most (so far {CullsWaitedHeavy}) and the walk after a map change too ({WalksWaitedHeavy})");
                     sb.AppendLine($"cull budget {_cullBudgetMs} ms (waits for a preload {_cutWaitsForPreload}); culls cut {CullsCut}, layers put off {LayersPutOff}, cuts put off for a preload {CutsAfterPreload}");
                     break;
                 case "keepaliases":

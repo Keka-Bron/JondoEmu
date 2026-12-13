@@ -16,6 +16,60 @@ namespace JondoOpenWorld
         private static int _gcAtPerf, _modGcAtPerf;
         private static long Clock() => Stopwatch.GetTimestamp();
 
+        // The end of each frame's drawing (a WaitForEndOfFrame routine): it splits "game.render" (the end of the mod's
+        // LateUpdate to its next Update) into "render.draw" (the cameras' drawing on the main thread) and
+        // "render.after" (the present, the wait for the card, and the game's own work before the next Update).
+        private static long _endOfFrame;
+        private static bool _endOfFrameRunning;
+        private static Unity.Profiling.ProfilerRecorder _setPassRec, _batchesRec;
+        private static bool _recordersTried;
+
+        private static System.Collections.IEnumerator EndOfFrameRoutine()
+        {
+            var wait = new UnityEngine.WaitForEndOfFrame();
+            while (true)
+            {
+                yield return wait;
+                _endOfFrame = Clock();
+            }
+        }
+
+        private static void SpendBetween(string what, long from, long to)
+        {
+            double ms = (to - from) * 1000.0 / Stopwatch.Frequency;
+            if (ms > 0) Spent[what] = Spent.TryGetValue(what, out var x) ? x + ms : ms;
+        }
+
+        /// <summary>Splits the time since the mod's last LateUpdate at the end of the frame's drawing.</summary>
+        private static void SplitRender(long lateEnd)
+        {
+            if (!_endOfFrameRunning) { _endOfFrameRunning = true; MelonLoader.MelonCoroutines.Start(EndOfFrameRoutine()); }
+            if (!_recordersTried)
+            {
+                _recordersTried = true;
+                try
+                {
+                    _setPassRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "SetPass Calls Count");
+                    _batchesRec = Unity.Profiling.ProfilerRecorder.StartNew(Unity.Profiling.ProfilerCategory.Render, "Batches Count");
+                }
+                catch (Exception ex) { Patched.Add("recorders: " + ex.Message); }
+            }
+            long now = Clock();
+            if (_endOfFrame <= lateEnd || _endOfFrame > now) return;
+            SpendBetween("render.draw", lateEnd, _endOfFrame);
+            SpendBetween("render.after", _endOfFrame, now);
+        }
+
+        private static string DrawCounts()
+        {
+            try
+            {
+                if (!_setPassRec.Valid) return "";
+                return $", setpass {_setPassRec.LastValue}, batches {(_batchesRec.Valid ? _batchesRec.LastValue : -1)}";
+            }
+            catch { return ""; }
+        }
+
         /// <summary>The last part of the frame timed: where a failure of the world tick came after.</summary>
         private static string _lastSpent;
 
@@ -92,6 +146,92 @@ namespace JondoOpenWorld
 
         // Probe: the frames the client took a message of actors to show in (jsn), and by which method.
         internal static readonly List<string> ActorMessages = new List<string>();
+        // Console "movecost": what the client's handling of each confirmed movement (jsj, eon.baio) costs, by actor.
+        private static readonly List<(int frame, long id, int cells, float ms)> MoveCalls = new List<(int, long, int, float)>();
+        private static long _moveT0;
+        internal static void PatchMoveTimer(HarmonyLib.Harmony h)
+        {
+            try
+            {
+                var m = typeof(Il2Cpp.eon).GetMethods().FirstOrDefault(x => x.Name == "baio" && x.GetParameters().Any(p => p.ParameterType == typeof(Il2Cpp.jsj)));
+                if (m == null) { Patched.Add("movetimer: not found"); return; }
+                h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(MoveTimerPrefix))),
+                        postfix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(MoveTimerPostfix))));
+                Patched.Add("movetimer");
+            }
+            catch (Exception ex) { Patched.Add("movetimer: " + ex.Message); }
+        }
+        public static void MoveTimerPrefix() => _moveT0 = Clock();
+        public static void MoveTimerPostfix(Il2Cpp.jsj __0)
+        {
+            double ms = (Clock() - _moveT0) * 1000.0 / Stopwatch.Frequency;
+            Spent["client.move"] = (Spent.TryGetValue("client.move", out var x) ? x : 0) + ms;
+            long id = 0; int cells = -1;
+            try { id = __0.fuxd; cells = __0.fuwy.Count; } catch { }
+            if (MoveCalls.Count < 20000) MoveCalls.Add((_frame, id, cells, (float)ms));
+        }
+        internal static void MoveCostCommand(string[] a, System.Text.StringBuilder sb)
+        {
+            if (a.Length > 1 && a[1] == "clear") { MoveCalls.Clear(); sb.AppendLine("cleared"); return; }
+            string Kind(long id) => id <= -AliasBase ? "alias" : id < 0 ? "real monster/npc" : "real character";
+            foreach (var g in MoveCalls.GroupBy(c => Kind(c.id)))
+                sb.AppendLine($"{g.Key}: {g.Count()} moves, {g.Sum(c => c.ms):0.0} ms, mean {g.Average(c => c.ms):0.00}, worst {g.Max(c => c.ms):0.0}");
+            foreach (var c in MoveCalls.OrderByDescending(c => c.ms).Take(12))
+                sb.AppendLine($"  t{c.frame} {Kind(c.id)} {c.id} cells {c.cells}: {c.ms:0.0} ms");
+        }
+
+        // Console "gameerrors": the game's own Log.Error calls (each goes through Sentry's log handler), by text.
+        private static readonly Dictionary<string, int> GameErrors = new Dictionary<string, int>();
+        private static readonly List<int> GameErrorFrames = new List<int>();
+        private static readonly Dictionary<string, List<int>> GameErrorAt = new Dictionary<string, List<int>>();
+        internal static void PatchGameErrors(HarmonyLib.Harmony h)
+        {
+            try
+            {
+                var type = AppDomain.CurrentDomain.GetAssemblies().Select(x => { try { return x.GetType("Il2CppAnkama.Logging.Log"); } catch { return null; } }).FirstOrDefault(t => t != null);
+                if (type == null) { Patched.Add("gameerrors: no Log type"); return; }
+                int n = 0;
+                foreach (var m in type.GetMethods().Where(x => x.Name == "Error" && x.GetParameters().Length > 0 && x.GetParameters()[0].ParameterType == typeof(string)))
+                { h.Patch(m, prefix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(GameErrorPrefix))),
+                          postfix: new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(GameErrorPostfix)))); n++; }
+                Patched.Add($"gameerrors: {n} methods");
+            }
+            catch (Exception ex) { Patched.Add("gameerrors: " + ex.Message); }
+        }
+        private static long _gameErrorT0;
+        private static double _gameErrorMs;
+        private static string _gameErrorKey;
+        private static readonly Dictionary<string, double> GameErrorMs = new Dictionary<string, double>();
+        public static void GameErrorPostfix()
+        {
+            double ms = (Clock() - _gameErrorT0) * 1000.0 / Stopwatch.Frequency;
+            _gameErrorMs += ms;
+            Spent["client.errors"] = (Spent.TryGetValue("client.errors", out var x) ? x : 0) + ms;
+            if (_gameErrorKey != null) GameErrorMs[_gameErrorKey] = (GameErrorMs.TryGetValue(_gameErrorKey, out var y) ? y : 0) + ms;
+        }
+        public static void GameErrorPrefix(string __0)
+        {
+            _gameErrorT0 = Clock();
+            string key = __0 == null ? "(null)" : (__0.Length > 120 ? __0.Substring(0, 120) : __0);
+            key = System.Text.RegularExpressions.Regex.Replace(key, "[0-9]{3,}", "N");
+            if (GameErrors.Count < 200 || GameErrors.ContainsKey(key)) GameErrors[key] = GameErrors.TryGetValue(key, out int c) ? c + 1 : 1;
+            if (GameErrorFrames.Count < 5000) GameErrorFrames.Add(_frame);
+            if (!GameErrorAt.TryGetValue(key, out var at)) GameErrorAt[key] = at = new List<int>();
+            if (at.Count < 60) at.Add(_frame);
+            _gameErrorKey = key;
+            _gameErrorT0 = Clock();
+        }
+        internal static void GameErrorsCommand(string[] a, System.Text.StringBuilder sb)
+        {
+            if (a.Length > 1 && a[1] == "clear") { GameErrors.Clear(); GameErrorFrames.Clear(); GameErrorMs.Clear(); GameErrorAt.Clear(); _gameErrorMs = 0; sb.AppendLine("cleared"); return; }
+            sb.AppendLine($"{GameErrorFrames.Count} errors logged by the game, in {GameErrorFrames.Distinct().Count()} frames, {_gameErrorMs:0.0} ms in all");
+            foreach (var (k, v) in GameErrors.OrderByDescending(kv => kv.Value).Take(15))
+            {
+                sb.AppendLine($"  {v,5} {(GameErrorMs.TryGetValue(k, out var ms) ? ms : 0),7:0.0} ms  {k}");
+                if (a.Length > 1 && a[1] == "frames" && GameErrorAt.TryGetValue(k, out var at)) sb.AppendLine("        frames " + string.Join(" ", at));
+            }
+        }
+
         internal static void PatchActorMessages(HarmonyLib.Harmony h)
         {
             foreach (var (type, name) in new[] { (typeof(Il2Cpp.ehl), "xxk"), (typeof(Il2Cpp.ejv), "epi"), (typeof(Il2Cpp.ejv), "kdq"),
@@ -143,7 +283,7 @@ namespace JondoOpenWorld
                         (managed != _gcManaged ? " [mod GC]" : "") + (game != _gcGame ? " [game GC]" : "") +
                         $" [entities {ents} ({ents - _entsLast:+0;-0;0})" +
                         (NewActorsByMap.Count > 0 ? " new " + string.Join(",", NewActorsByMap.Select(kv => $"{kv.Key % 1000}x{kv.Value}")) : "") +
-                        $", heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB]");
+                        $", heap {(heap - _heapPerf) / 1048576.0:+0.0;-0.0} MB, textures {(tex - _texPerf) / 1048576.0:+0.0;-0.0} MB{DrawCounts()}]");
             }
             _gcManaged = managed; _gcGame = game; _entsLast = ents; _heapPerf = heap; _texPerf = tex;
             NewActorsByMap.Clear();
