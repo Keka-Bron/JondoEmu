@@ -1615,6 +1615,34 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
+        /// An emote has been played: an objective bound as «emote» on this map closes once every
+        /// emote it names was played there and the items it names are worn.
+        /// </summary>
+        public static async Task OnEmoteAsync(GameSession session, long mapId, int emoteId)
+        {
+            using var context = SessionContext.Push(session);
+            var state = SessionContext.State;
+            if (state.MapEmotesMap != mapId) { state.MapEmotes.Clear(); state.MapEmotesMap = mapId; }
+            state.MapEmotes.Add(emoteId);
+            var log = Log;
+            if (log == null || _book == null) return;
+            foreach (var run in new List<QuestRun>(log.Doing()))
+            {
+                var step = _book.Step(run.StepId);
+                if (step == null) continue;
+                foreach (var objective in step.Objectives)
+                {
+                    var binding = Bindings.Of(objective.Id);
+                    if (binding == null || binding.Kind != QuestBindingKind.Emote || binding.MapId != mapId) continue;
+                    if (run.Done.Contains(objective.Id) || !Revealed(step, objective, run)) continue;
+                    if (!binding.Emotes.All(state.MapEmotes.Contains)) continue;
+                    if (!binding.Wears.All(item => Equipment.All.Any(i => i.Template == item && Equipment.IsWorn(i.Position)))) continue;
+                    await CloseAsync(session, binding);
+                }
+            }
+        }
+
+        /// <summary>
         /// Whether an «enter» or «walk» row is waiting for this map: its own map, or one of the maps
         /// it picks from that this character's draw made live («pick» with «maps»).
         /// </summary>

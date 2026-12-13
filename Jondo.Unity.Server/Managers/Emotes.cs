@@ -111,6 +111,7 @@ namespace Jondo.Unity.Server.Managers
             // To the whole map, the player included: the captures send the khh back to whoever
             // asked, and that is what makes their own character move.
             await SessionRegistry.BroadcastToMapAsync(state.MapId, frame, fightId: 0);
+            await Quests.OnEmoteAsync(SessionContext.Current, state.MapId, emoteId);
         }
 
         /// <summary>
