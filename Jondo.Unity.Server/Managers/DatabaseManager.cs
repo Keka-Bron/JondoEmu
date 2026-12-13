@@ -1639,6 +1639,10 @@ namespace Jondo.Unity.Server
         /// happened once with GetAccountIdByToken and took down the whole continuous integration.
         /// </remarks>
         public static string GetSubscriptionEnd(long accountId)
+            => Managers.ShopStore.Live.SubscriptionEnd(accountId, GetRawSubscriptionEnd(accountId));
+
+        // The shop extends the entitlement atomically in world.db and never edits auth.db.
+        internal static string GetRawSubscriptionEnd(long accountId)
         {
             if (accountId <= 0) return "";
             try

@@ -99,13 +99,14 @@ namespace Jondo.Unity.Server.Managers
         // ─── The rooms ──────────────────────────────────────────────────────────
 
         /// <summary>
-        /// This character's rooms, 0 to <see cref="Merkasako.Rooms"/> - 1, each with its theme. The
+        /// This account's unlocked rooms, each character keeping its own theme and decoration. The
         /// missing ones are made on reading: room 0 in the theme the bag had before it had rooms,
         /// the others in the usual one.
         /// </summary>
         public static List<(int Room, int Theme)> RoomsOf(long characterId)
         {
             var rooms = new SortedDictionary<int, int>();
+            int roomCount = HavenBagAccess.RoomsFor(characterId);
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -119,7 +120,7 @@ namespace Jondo.Unity.Server.Managers
                     while (reader.Read()) rooms[reader.GetInt32(0)] = reader.GetInt32(1);
                 }
 
-                for (int room = 0; room < Merkasako.Rooms; room++)
+                for (int room = 0; room < roomCount; room++)
                 {
                     if (rooms.ContainsKey(room)) continue;
                     rooms[room] = room == 0 ? ThemeOf(characterId) : Merkasako.DefaultTheme;
@@ -138,7 +139,7 @@ namespace Jondo.Unity.Server.Managers
 
             var list = new List<(int, int)>();
             foreach (var pair in rooms)
-                if (pair.Key < Merkasako.Rooms) list.Add((pair.Key, pair.Value));
+                if (pair.Key >= 0 && pair.Key < roomCount) list.Add((pair.Key, pair.Value));
             return list;
         }
 
@@ -160,6 +161,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The room this character was in last, which the bag opens on.</summary>
         public static int CurrentRoom(long characterId)
         {
+            int roomCount = HavenBagAccess.RoomsFor(characterId);
             try
             {
                 using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -167,7 +169,7 @@ namespace Jondo.Unity.Server.Managers
                 var command = connection.CreateCommand();
                 command.CommandText = "SELECT RoomId FROM HavenBag WHERE CharacterId = $id;";
                 command.Parameters.AddWithValue("$id", characterId);
-                if (command.ExecuteScalar() is long room && room >= 0 && room < Merkasako.Rooms) return (int)room;
+                if (command.ExecuteScalar() is long room && room >= 0 && room < roomCount) return (int)room;
             }
             catch (Exception ex)
             {

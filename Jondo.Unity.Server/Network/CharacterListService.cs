@@ -17,7 +17,7 @@ internal sealed class CharacterListService(CharacterListMessages messages, GiftS
             await session.SendAsync(new QueueStatusEvent(1, 0));
             await session.SendAsync(new QueueStatusEvent(0, 0));
         }
-        await session.SendAsync(messages.Snapshot(characters));
+        await session.SendAsync(messages.SelectionSnapshot(characters));
         // A resumable fight gets only its list here; the entry service sends force-selection next.
         if (withInitialization) await gifts.SendAsync(session);
     }

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -178,6 +178,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // A name or sex change potion: the change waits for the next connection.
             if (await RemodelHandler.TryUseAsync(session, item)) return;
+
+            // A native haven-bag pack: the item and its account theme unlock commit together.
+            if (await HavenBagThemeItemHandler.TryUseAsync(session, item)) return;
 
             // A face, a body or a pose for the appearance window: unlocked for the account.
             if (await AppearanceUnlockItemHandler.TryUseAsync(session, item)) return;

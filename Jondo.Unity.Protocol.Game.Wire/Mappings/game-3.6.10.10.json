@@ -3423,6 +3423,30 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "kvj": {
+      "name": "CharacterSelectionWithRemodelRequest",
+      "fields": {
+        "fzjq": "Character",
+        "fzjr": "CharacterId"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "request"
+    },
+    "kvq": {
+      "name": "CharacterListWithRemodelingEvent",
+      "fields": {
+        "fzkt": "Characters",
+        "fzku": "CharactersToRemodel"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "kvl": {
       "name": "CharacterFirstSelectionRequest",
       "fields": {
