@@ -16362,6 +16362,20 @@
       "orientation": 1,
       "criterion": "Qa=2481&Qo>18812&Qo<18814",
       "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played. Cell is a native walkable reconstruction, not captured official placement."
+    },
+    {
+      "map": 88086292,
+      "npc": 3717,
+      "cell": 385,
+      "orientation": 3,
+      "why": "Capitaine Belithe, who runs the Ouginak ship between Amakna and Saharach (26685; Almanax: «le bateau du capitaine Belithe» seen from the Goblins' cliffs). The client has her (NPC 3717) and her boarding replies, no capture places her: INFERRED, on the walkable cell nearest the ship's element (538607 on 88086292, 538606 on 176556034) that is not its landing cell."
+    },
+    {
+      "map": 176556034,
+      "npc": 3717,
+      "cell": 186,
+      "orientation": 3,
+      "why": "Capitaine Belithe, who runs the Ouginak ship between Amakna and Saharach (26685; Almanax: «le bateau du capitaine Belithe» seen from the Goblins' cliffs). The client has her (NPC 3717) and her boarding replies, no capture places her: INFERRED, on the walkable cell nearest the ship's element (538607 on 88086292, 538606 on 176556034) that is not its landing cell."
     }
   ]
 }
