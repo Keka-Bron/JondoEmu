@@ -17314,7 +17314,7 @@
      "orientation": 1,
      "criterion": "Qa=1971",
      "name": "Ladra de Tomate",
-     "kept": "quest [1971] sends the player to it on this map; one of the two thieves («deux Voleuses de tomates», Millenium), beside the tomato crates of the stall (the crates stand on 359): this one at their upper left, facing 1, as a video of the official game shows her (https://youtu.be/UTBvYmjoP0w)"
+     "kept": "quest [1971] sends the player to it on this map; one of the two thieves («deux Voleuses de tomates», Millenium), beside the tomato crates of the stall (the crates stand on 359): this one at their upper left, facing 1, as a video of the official game shows her (https://youtu.be/UTBvYmjoP0w?t=266)"
     },
     {
      "npc": 7630,
@@ -17322,7 +17322,7 @@
      "orientation": 7,
      "criterion": "Qa=1971",
      "name": "Ladra de Tomate",
-     "kept": "quest [1971] sends the player to it on this map; the second thief, the blond Cra one of the client's templates (7630, «Ladrona de tomates», look {1|91,5238|...}), in front of the tomato crates with her back to the camera, as the same video shows her (https://youtu.be/UTBvYmjoP0w). Only her template's line, «*titubea tras recibir un buen golpe en la cabeza*» (57262): the quest is 4471's (14167)"
+     "kept": "quest [1971] sends the player to it on this map; the second thief, the blond Cra one of the client's templates (7630, «Ladrona de tomates», look {1|91,5238|...}), in front of the tomato crates with her back to the camera, as the same video shows her (https://youtu.be/UTBvYmjoP0w?t=266). Only her template's line, «*titubea tras recibir un buen golpe en la cabeza*» (57262): the quest is 4471's (14167)"
     },
     {
      "npc": 4351,
@@ -17330,7 +17330,7 @@
      "orientation": 1,
      "criterion": "Qa=1971&Qo>14167",
      "name": "Mercenário de Astrub",
-     "kept": "quest [1971] sends the player to it on this map (objective 14168 names it), called by the thief's «Llamar a un mercenario para que las conduzca a la celda.»: there once 14167 is done. No capture places him: INFERRED, on the open grass by the thieves, facing them; the derived cell (342) hid him behind the tree"
+     "kept": "quest [1971] sends the player to it on this map (objective 14168 names it), called by the thief's «Llamar a un mercenario para que las conduzca a la celda.»: there once 14167 is done, as a video of the official game shows him come only after the talk with the thief (https://youtu.be/UTBvYmjoP0w?t=266). His cell is INFERRED, no capture places him: on the open grass by the thieves, facing them; the derived cell (342) hid him behind the tree"
     }
    ]
   },
