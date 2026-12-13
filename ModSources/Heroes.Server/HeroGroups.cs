@@ -3,7 +3,7 @@ using Jondo.Unity.ServerMods;
 namespace Heroes.Server;
 
 internal sealed partial class HeroGroups(ICompanionWorld companions, IPartyWorld parties, IMovementWorld movement,
-    IQuestWorld questWorld, HeroesSettings settings, Action<string> log)
+    IQuestWorld questWorld, HeroesSettings settings, Action<string> log, string? aiPreferencesPath = null)
     : ICompanionSessionPolicy, IPartyMembershipPolicy, ITradeRoutingPolicy, ICompanionMovement, IQuestSharingPolicy, IDungeonPartyPolicy
 {
     internal sealed class Member(ICharacterSession master, ICharacterSession session) : ICompanion
