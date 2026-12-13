@@ -309,6 +309,7 @@ namespace JondoOpenWorld
             WhiteWatchTick();
             SpritesTick();
             ElementsLeftTick();
+            try { ModGcTick(); } catch { }
             try { GcTick(); } catch (Exception ex) { if (_gcErrors++ < 3) MelonLogger.Warning("[OpenWorld] gc schedule: " + ex.Message); _gcSchedule = false; }
             t1 = Clock(); CameraTick(); CurtainTick(); AtWatchTick(); Spend("late.camera", t1); t1 = Clock(); GateTick(); Spend("late.gate", t1);
             WatchTick();
@@ -427,6 +428,12 @@ namespace JondoOpenWorld
                     break;
                 case "sampler":
                     SamplerCommand(a, sb);
+                    break;
+                case "modgchold":
+                    if (a.Length > 1) _modGcHold = a[1] == "1";
+                    if (a.Length > 2) _modGcHoldMb = long.Parse(a[2]);
+                    if (a.Length > 3) _modGcHoldAfter = int.Parse(a[3]);
+                    sb.AppendLine($"mod gc hold {_modGcHold} {_modGcHoldMb} MB, {_modGcHoldAfter} frames after the recentre: {ModGcHolds} held, {ModGcHoldsFailed} failed, {ModGcHoldsRanOut} ran out; collections {GC.CollectionCount(0)}/{GC.CollectionCount(1)}/{GC.CollectionCount(2)}");
                     break;
                 case "gcsched":
                     GcCommand(a, sb);

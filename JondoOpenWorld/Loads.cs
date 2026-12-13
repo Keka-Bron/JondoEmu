@@ -152,6 +152,7 @@ namespace JondoOpenWorld
                 ParkBeforeLoad(_mainTarget);
                 CurtainArm(_mainTarget);
                 PrepareHop(_mainTarget);
+                HoldModGc();
                 Spend("prepare", tp);
             }
             if (own && _trace) { TraceLayers(true); WatchTick(); TraceMain("load step in, state " + Marshal.ReadInt32(sm, 0)); }
