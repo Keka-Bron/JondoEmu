@@ -432,8 +432,7 @@ namespace Jondo.Unity.Server.Handlers
             // The measured one: what the real server sends when charging for a zaap trip, the WHOLE
             // figure. (A "bvr" went before it, from an earlier protocol: the 3.6 client has no such
             // message.)
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Ivf, ConnectionProtocol.BuildKamas(GameState.Kamas)));
+            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.KamasUpdateEvent(GameState.Kamas));
 
             long difference = GameState.Kamas - before;
             await NotifyAsync(stream, T("kamas.result", GameState.Kamas,
@@ -626,8 +625,7 @@ namespace Jondo.Unity.Server.Handlers
             // command did something.
             if (newLevel != oldLevel)
             {
-                await NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Kua, ConnectionProtocol.BuildLevelUp(newLevel)));
+                await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.CharacterLevelUpEvent(newLevel));
             }
 
             // Experience is only touched if there is a table to put it where it belongs: without it
@@ -653,9 +651,7 @@ namespace Jondo.Unity.Server.Handlers
             // And the real sheet: the kub carries the level, the life the level gives, the experience
             // with its floor and ceiling, and the points left. It is the same pair of messages
             // CharacteristicsHandler sends when spending points.
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Iun,
-                    ConnectionProtocol.BuildPods(ConnectionProtocol.Carried(Jondo.Unity.Server.Network.SessionContext.State), ConnectionProtocol.Capacity(Jondo.Unity.Server.Network.SessionContext.State))));
+            await InventoryMessages.WeighAsync(SessionContext.Current);
             await CharacteristicsMessages.Live.SendAsync(SessionContext.Current);
 
             string spellNote = await RefreshSpellsAsync(stream, before);
@@ -1428,8 +1424,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static async Task NotifyAsync(NetworkStream stream, string text, int channel, long accountId)
         {
-            await NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildNotice(text)));
+            await SessionContext.Current.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [text ?? ""]));
         }
 
         /// <summary>The first word in lower case, or null if the line does not start with a dot.</summary>

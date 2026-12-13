@@ -23,7 +23,8 @@ internal sealed class GameEntryInitialMessages(
     Func<AlmanachCalendarDateEvent?> calendar,
     Func<TextInformationEvent?> previousConnection,
     AfterSelectionMessages afterSelection,
-    InitialPresentationMessages presentation)
+    InitialPresentationMessages presentation,
+    Func<CharacterLineagesEvent?>? lineages = null)
 {
     internal async Task<int> SendAsync(GameSession session)
     {
@@ -41,6 +42,11 @@ internal sealed class GameEntryInitialMessages(
         await SendAsync(new CharacterExperienceGainEvent(0));
         await SendAsync(new NotificationsEvent([]));
         await SendAsync(selection());
+#if JONDO_PROTOCOL_DECEMBER
+        // The native spell window builds its lineage tab from the player service's
+        // catalogue. Supply it after selection and before loading-complete.
+        if (lineages?.Invoke() is { } lineageState) await SendAsync(lineageState);
+#endif
         // The captured standings were someone else's. Keep this position after
         // selection, using the character's own leagues and penalty. The captured
         // emote additions are reference-only; actual ownership travels at map entry.

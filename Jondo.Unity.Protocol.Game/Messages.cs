@@ -166,7 +166,7 @@ public sealed record CharacterUpdatedNameEvent(string Name) : GameResponse;
 
 public sealed record CharacterNameSuggestionRequest() : GameRequest;
 
-public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId);
+public sealed record CharacterRemodelingInformation(string Name, int Head, IReadOnlyList<int> Colors, CharacterToRemodelInformation? CharacterToRemodelInformation, int BodyId, Gender Gender, int BreedId, int? LineageId = null);
 
 public sealed record CharacterSelectionError();
 
@@ -1958,3 +1958,17 @@ public sealed record TaxCollectorLootInformation(int Pods, long ItemsKamasValue)
 public sealed record TaxCollectorOrderedSpell(int SpellLevelId, int SlotId);
 
 public enum TaxCollectorState { StateCollecting, StateWaitingForHelp, StateFighting }
+
+// Reviewed against the native 3.6.10.11 and 3.8.2.5 consumers. Unresolved
+// result codes and secondary bulletin data stay available in the raw payload.
+public sealed record EquipmentViewContentEvent(IReadOnlyList<ObjectItemInventory> Objects, long Kamas) : GameEvent;
+public sealed record InventoryObjectsModifiedEvent(IReadOnlyList<ObjectItemInventory> Objects) : GameEvent;
+public sealed record ContactRemovedEvent(bool Success, AccountTag? Contact) : GameEvent;
+public sealed record GuildBulletinEvent(SocialNoticeInformation? BulletinInfo) : GameEvent;
+public sealed record GuildHouseUpdateEvent(House House) : GameEvent;
+public sealed record GuildContributionResultEvent(long Kamas, int ContributionLeft) : GameEvent;
+public sealed record GuildBulletinSetRequest(string Content) : GameRequest;
+
+public sealed record CharacterLineage(long Experience, int? ExperienceBonusPercent, int Level);
+public sealed record CharacterLineagesEvent(IReadOnlyDictionary<int, CharacterLineage> Lineages, int CurrentLineageId) : GameEvent;
+public sealed record CharacterLineageSetRequest(int LineageId) : GameRequest;

@@ -703,6 +703,7 @@ namespace Jondo.Unity.Server
 
                 // The guilds and their members. The base of everything about the guild; see GuildStore.
                 Managers.GuildStore.EnsureTables(worldConnection);
+                BreedLineages.EnsureTable(worldConnection);
 
                 // The keyring for everybody who already had a character. New ones receive it with the
                 // adventurer's set -- see CharacterCreationHandler --, but those already there would be
@@ -1994,7 +1995,8 @@ namespace Jondo.Unity.Server
                     ServerId = reader.GetInt32(5),
                     LastConnection = reader.GetString(6),
                     HeadId = reader.GetInt32(7),
-                    Colors = CharacterColorStorage.Read(reader, 8)
+                    Colors = CharacterColorStorage.Read(reader, 8),
+                    LineageId = reader.GetInt32(2) == 21 ? BreedLineages.Read(connection, reader.GetInt64(0)) : 0
                 });
             }
 
@@ -2037,7 +2039,8 @@ namespace Jondo.Unity.Server
                 ServerId = reader.GetInt32(6),
                 LastConnection = reader.GetString(7),
                 HeadId = reader.GetInt32(8),
-                Colors = CharacterColorStorage.Read(reader, 9)
+                Colors = CharacterColorStorage.Read(reader, 9),
+                LineageId = reader.GetInt32(3) == 21 ? BreedLineages.Read(connection, characterId) : 0
             };
         }
 
@@ -3082,14 +3085,14 @@ namespace Jondo.Unity.Server
                                            int sex, int headId, IReadOnlyList<long> colors,
                                            long mapId, int level, long kamas, int stat,
                                            IReadOnlyList<(int Gid, int Slot)> starterSet,
-                                           int cellId = -1)
+                                           int cellId = -1, int lineageId = 0)
         {
             lock (CharacterIdGate)
             {
                 for (int attempt = 0; attempt < 5; attempt++)
                 {
                     long id = InsertCharacter(accountId, serverId, name, breed, sex, headId, colors,
-                                              mapId, level, kamas, stat, starterSet, cellId, out bool idTaken);
+                                              mapId, level, kamas, stat, starterSet, cellId, lineageId, out bool idTaken);
                     if (id != 0 || !idTaken) return id;
                 }
                 return 0;
@@ -3101,7 +3104,7 @@ namespace Jondo.Unity.Server
         private static long InsertCharacter(long accountId, int serverId, string name, int breed,
                                             int sex, int headId, IReadOnlyList<long> colors,
                                             long mapId, int level, long kamas, int stat,
-                                            IReadOnlyList<(int Gid, int Slot)> starterSet, int cellId,
+                                            IReadOnlyList<(int Gid, int Slot)> starterSet, int cellId, int lineageId,
                                             out bool idTaken)
         {
             idTaken = false;
@@ -3125,6 +3128,7 @@ namespace Jondo.Unity.Server
                 var starterUids = new List<long>();
                 foreach (var _ in starterSet) starterUids.Add(NextItemUid());
 
+                if (lineageId > 0) BreedLineages.EnsureTable(connection);
                 using var transaction = connection.BeginTransaction();
 
                 // The scrolls go in THEIR columns and the base starts at zero: the base is the points
@@ -3164,6 +3168,7 @@ namespace Jondo.Unity.Server
                 insertar.ExecuteNonQuery();
 
                 SetServerAndHead(connection, id, serverId, headId);
+                if (lineageId > 0) BreedLineages.Save(connection, id, lineageId);
 
                 int uidIndex = 0;
                 foreach (var (gid, slot) in starterSet)

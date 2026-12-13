@@ -711,7 +711,8 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SslStream constructors: {ex.Message}");
                 }
 
-                // Dynamically patch SpinProtocol.CheckAuthentication
+#if !JONDO_MODERN_PROTOCOL
+                // Legacy SpinProtocol was replaced by SpinTransportLayer in 3.8.
                 try
                 {
                     LoggerInstance.Msg("[JondoFix] Dynamically patching SpinProtocol.CheckAuthentication...");
@@ -735,6 +736,7 @@ namespace JondoFix
                 {
                     LoggerInstance.Error($"[JondoFix] Failed to dynamically patch SpinProtocol.CheckAuthentication: {ex.Message}");
                 }
+#endif
 
             }
             catch (Exception ex)
@@ -1312,6 +1314,7 @@ namespace JondoFix
         }
     }
 
+#if !JONDO_MODERN_PROTOCOL
     public class SpinProtocolCheckAuthenticationPatch
     {
         public static bool Prefix(out Il2CppAnkama.SpinConnection.SpinProtocol.ConnectionErrors optConnError, ref bool __result)
@@ -1324,6 +1327,7 @@ namespace JondoFix
     }
 
 
+#endif
     [HarmonyPatch(typeof(Il2CppSystem.Net.Security.SslStream), "SetAndVerifyValidationCallback")]
     public class SslStreamSetAndVerifyValidationCallbackPatch
     { 

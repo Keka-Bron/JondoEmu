@@ -71,6 +71,39 @@ def normalized(value):
     return value
 
 
+def breed_spell_catalog(breed, variants, spells, levels, lineages):
+    """Keep the breed's choices, lineage ranks and recursively referenced spells.
+
+    DiceNum is a spell ID for these cast/remove/counter actions, not for damage,
+    states, channels or script IDs. Never interpret arbitrary effect numbers as spells.
+    Inputs and results use the normalized staging field names.
+    """
+    selected = {spell for row in variants.values() if row['breed_id'] == breed for spell in row['spell_ids']}
+    for lineage in lineages.values():
+        if lineage['breed_id'] != breed:
+            continue
+        for rank in lineage['lineage_spells']:
+            selected.add(levels[str(rank['spell_level_id'])]['spell_id'])
+    references = {792, 793, 1017, 1018, 1019, 1160, 2160, 2792, 2793, 2794, 2795, 2960,
+                  406, 1406, 4071, 4072, 4073}
+    ranks = {}
+    for row in levels.values():
+        ranks.setdefault(row['spell_id'], []).append(row)
+    pending = list(selected)
+    while pending:
+        spell = pending.pop()
+        if str(spell) not in spells or not ranks.get(spell):
+            raise ValueError(f'Missing breed spell or ranks: {spell}')
+        for rank in ranks[spell]:
+            for effect in rank['effects'] + rank['critical_effect']:
+                child = effect['dice_num']
+                if effect['action_id'] in references and child > 0 and child not in selected:
+                    selected.add(child)
+                    pending.append(child)
+    return ({k: row for k, row in spells.items() if int(k) in selected},
+            {k: row for k, row in levels.items() if row['spell_id'] in selected})
+
+
 def extract(content, breed):
     import UnityPy
     # November's bundles omit the editor version. This is the version recorded
@@ -78,13 +111,13 @@ def extract(content, breed):
     UnityPy.config.FALLBACK_UNITY_VERSION = '6000.3.16f1'
     data = content / 'Data'
     assets = {'schema_version': 1}
-    for key, table in [('breeds', 'breeds'), ('heads', 'heads'), ('bodies', 'bodies'),
+    for key, table in [('breeds', 'breeds'), ('breed_lineages', 'breedlineages'), ('heads', 'heads'), ('bodies', 'bodies'),
                        ('map_info', 'mapsinformation'), ('scrolls', 'mapscrollactions')]:
         assets[key] = normalized(read_table(data, table))
     variants = {k: v for k, v in read_table(data, 'spellvariants').items() if v['breedId'] == breed}
-    spells = {s for row in variants.values() for s in row['spellIds']}
     assets['spell_variants'] = normalized(variants)
-    assets['spells'] = normalized({k: v for k, v in read_table(data, 'spells').items() if int(k) in spells})
-    assets['spell_levels'] = normalized({k: v for k, v in read_table(data, 'spelllevels').items() if v['spellId'] in spells})
+    assets['spells'], assets['spell_levels'] = breed_spell_catalog(
+        breed, assets['spell_variants'], normalized(read_table(data, 'spells')),
+        normalized(read_table(data, 'spelllevels')), assets['breed_lineages'])
     assets['maps'] = read_maps(content / 'Map/Data', assets['map_info'].keys())
     return assets

@@ -65,6 +65,7 @@ def appearances(data, assets):
             if not bands or any(len(b) != 2 or b[1] <= 0 for b in bands) or bands[0][0] != 0:
                 raise ValueError(f'Invalid characteristic bands for {breed}/{stat}')
     write_json(data / 'breed_looks.json', looks)
+    write_json(data / 'breed_lineages.json', assets['breed_lineages'])
     write_json(data / 'breed_stats.json', stats)
 
     def rows(table):
@@ -193,20 +194,13 @@ def spell_template(value):
     return value
 
 
-def add_breed_spells(data, db, assets):
-    # Keep August ranks and scripts for existing classes/monsters. Import the new
-    # breed's complete base/variant pairs and their exact November spell-level IDs.
-    pairs = sorted((row for row in assets['spell_variants'].values() if row['breed_id'] == NEW_BREED),
-                   key=lambda row: row['id'])
-    if not pairs or any(len(row['spell_ids']) != 2 for row in pairs):
-        raise ValueError('Missing complete breed 21 spell pairs')
-    spell_ids = list(dict.fromkeys(spell for row in pairs for spell in row['spell_ids']))
+def insert_spell_catalog(db, assets, only_missing=False):
     ranks = defaultdict(list)
     for level in assets['spell_levels'].values():
         ranks[level['spell_id']].append(level)
-    if not any(level['min_player_level'] <= 1 for spell in spell_ids for level in ranks[spell]):
-        raise ValueError('No level-one spells for breed 21')
-    for spell in spell_ids:
+    for spell in sorted(map(int, assets['spells'])):
+        if only_missing and db.execute('SELECT 1 FROM Spells WHERE Id=?', (spell,)).fetchone():
+            continue
         row = assets['spells'][str(spell)]
         if not ranks[spell]:
             raise ValueError(f'No ranks for breed 21 spell {spell}')
@@ -227,6 +221,27 @@ def add_breed_spells(data, db, assets):
                  *(int(bool(flags & bit)) for bit in (2, 4, 8, 16, 128)), level['critical_hit_probability'],
                  level['initial_cooldown'], level['global_cooldown'], level['min_cast_interval'], level['max_stack'],
                  level['spell_breed'], level['states_criterion'], compact([spell_effect(r) for r in level['critical_effect']])))
+
+
+def add_breed_spells(data, db, assets):
+    # Keep August ranks and scripts for existing classes/monsters. Import the new
+    # breed's complete base/variant pairs and their exact November spell-level IDs.
+    pairs = sorted((row for row in assets['spell_variants'].values() if row['breed_id'] == NEW_BREED),
+                   key=lambda row: row['id'])
+    if not pairs or any(len(row['spell_ids']) != 2 for row in pairs):
+        raise ValueError('Missing complete breed 21 spell pairs')
+    spell_ids = list(dict.fromkeys(spell for row in pairs for spell in row['spell_ids']))
+    ranks = defaultdict(list)
+    for level in assets['spell_levels'].values():
+        ranks[level['spell_id']].append(level)
+    if not any(level['min_player_level'] <= 1 for spell in spell_ids for level in ranks[spell]):
+        raise ValueError('No level-one spells for breed 21')
+    # The catalog also contains lineage spells and the child spells invoked by
+    # class effects. Only the base/variant choices belong in SpellVariants.
+    catalog_ids = sorted(map(int, assets['spells']))
+    if not set(spell_ids) <= set(catalog_ids):
+        raise ValueError('Breed choices are missing from the spell catalogue')
+    insert_spell_catalog(db, assets)
     db.execute('INSERT INTO SpellVariants VALUES (?,?)', (NEW_BREED, compact(spell_ids)))
     path = data / 'spell_variants.json'
     variant_table = read_json(path)
@@ -234,7 +249,8 @@ def add_breed_spells(data, db, assets):
     current.extend({'data': dict(id=row['id'], breedId=NEW_BREED, spellIds={'Array': row['spell_ids']})}
                    for row in pairs)
     write_json(path, variant_table)
-    return dict(breed_21_spells=len(spell_ids), breed_21_pairs=len(pairs))
+    return dict(breed_21_spells=len(spell_ids), breed_21_pairs=len(pairs),
+                breed_21_catalog_spells=len(catalog_ids))
 
 
 def stage(client, output, profile=VERSION):
@@ -279,7 +295,6 @@ def stage(client, output, profile=VERSION):
         write_json(target / f'{prefix}-assets.json', dict(target=profile, version=profile,
                    build_date=version['BuildDate'], baseline_world_sha256=digest(seed), counts=counts))
         # Reserve the name before moving the staged input. Never replace a beta save.
-        output.mkdir()
         target.rename(output)
         print(f'Staged {output}: {compact(counts)}')
 

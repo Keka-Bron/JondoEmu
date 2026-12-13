@@ -14,4 +14,6 @@ public class DbCharacter
     public string LastConnection { get; set; } = "";
     /// <summary>Head chosen at creation. Its skin is part of the look.</summary>
     public int HeadId { get; set; }
+    /// <summary>Draconic lineage selected at creation; zero for characters predating its storage.</summary>
+    public int LineageId { get; set; }
 }

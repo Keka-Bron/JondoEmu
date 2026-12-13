@@ -13,6 +13,13 @@ using Il2CppCore.UILogic.Components;
 using Il2CppCore.UILogic.Components.Tooltips.Builder;
 using MelonLoader;
 using UnityEngine.UIElements;
+#if JONDO_PROTOCOL_DECEMBER
+using MonsterGroupInfo = Il2Cpp.eyc;
+using MonsterInfo = Il2Cpp.fh;
+#else
+using MonsterGroupInfo = Il2Cpp.ein;
+using MonsterInfo = Il2Cpp.fl;
+#endif
 
 namespace JondoFix
 {
@@ -220,16 +227,25 @@ namespace JondoFix
         }
 
         /// <summary>The group's leader and underlings, as (template, grade).</summary>
-        private static List<(int Monster, int Grade)> GroupOf(Il2Cpp.ein info)
+        private static List<(int Monster, int Grade)> GroupOf(MonsterGroupInfo info)
         {
             var group = new List<(int, int)>();
             if (info == null) return group;
-            void Add(Il2Cpp.fl monster)
+            void Add(MonsterInfo monster)
             {
+#if JONDO_PROTOCOL_DECEMBER
+                if (monster != null && monster.ddvr > 0) group.Add((monster.ddvr, monster.ddvs));
+#else
                 if (monster != null && monster.dbjj > 0) group.Add((monster.dbjj, monster.dbjk));
+#endif
             }
+#if JONDO_PROTOCOL_DECEMBER
+            Add(info.dsuq);
+            var others = info.dsur;
+#else
             Add(info.dnmt);
             var others = info.dnmu;
+#endif
             if (others != null)
                 for (int i = 0; i < others.Count; i++) Add(others[i]);
             return group;

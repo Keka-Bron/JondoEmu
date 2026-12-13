@@ -393,7 +393,7 @@ namespace Jondo.Unity.Server.Handlers
             if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.MessageOfTheDay) is { } motd)
                 await session.SendAsync(ConnectionProtocol.Push(Op.Jhk, GuildProtocol.BuildMessageOfTheDay(motd)));
             if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
-                await session.SendAsync(ConnectionProtocol.Push(Op.Jjf, GuildProtocol.BuildBulletin(bulletin)));
+                await session.SendAsync(BulletinMessage(bulletin));
         }
 
         /// <summary>Entry repeats ranks before silent membership, never the joined popup.</summary>
@@ -408,6 +408,8 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(GuildStateService.Live.Membership(guild, rank, characterId));
             await session.SendAsync(GuildStateService.Live.Header(guild, members.Count));
             await session.SendAsync(GuildRosterMessages.Live.Snapshot(members));
+            if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
+                await session.SendAsync(BulletinMessage(bulletin));
             Console.WriteLine($"[World] Guild sent for {session.State.CharacterName}: {guild.Name} ({members.Count} members).");
         }
 
@@ -433,17 +435,33 @@ namespace Jondo.Unity.Server.Handlers
         {
             byte[] jik = ConnectionProtocol.ReadPayload(frame, Op.Jik);
             await SetNoticeAsync(jik, GuildStore.NoticeKind.Bulletin, BulletinRight,
-                                 notice => ConnectionProtocol.Push(Op.Jjf, GuildProtocol.BuildBulletin(notice)));
+                                 notice => SessionContext.Current.Encode(BulletinMessage(notice)));
+        }
+
+        internal static Jondo.Unity.Protocol.Game.GuildBulletinEvent BulletinMessage(GuildStore.Notice notice)
+            => new(new(notice.Text, notice.WhenMs / 1000, notice.AuthorName, notice.AuthorId));
+
+        public static async Task SetBulletinAsync(GameSession session, Jondo.Unity.Protocol.Game.GuildBulletinSetRequest request)
+        {
+            using var actor = SessionContext.Push(session);
+            await SetNoticeTextAsync(request.Content, GuildStore.NoticeKind.Bulletin, BulletinRight,
+                notice => session.Encode(BulletinMessage(notice)));
         }
 
         private static async Task SetNoticeAsync(byte[] request, GuildStore.NoticeKind kind, int right, Func<GuildStore.Notice, byte[]> frameOf)
         {
-            long who = SessionContext.State.CharacterId;
-            var guild = request == null || who == 0 ? null : GuildStore.GuildOf(who);
-            if (guild == null) return;
-            if (GuildStore.RankOf(who) != GuildStore.RankLeader && !GuildStore.HasRight(who, right)) return;
+            if (request == null) return;
             var text = ProtoMessage.Parse(request).Fields.Find(f => f.FieldNumber == 1 && f.WireType == 2);
             string written = text == null ? "" : System.Text.Encoding.UTF8.GetString(text.BytesValue);
+            await SetNoticeTextAsync(written, kind, right, frameOf);
+        }
+
+        private static async Task SetNoticeTextAsync(string written, GuildStore.NoticeKind kind, int right, Func<GuildStore.Notice, byte[]> frameOf)
+        {
+            long who = SessionContext.State.CharacterId;
+            var guild = who == 0 ? null : GuildStore.GuildOf(who);
+            if (guild == null) return;
+            if (GuildStore.RankOf(who) != GuildStore.RankLeader && !GuildStore.HasRight(who, right)) return;
             var notice = GuildStore.SetNotice(guild.Id, kind, written, who, SessionContext.State.CharacterName);
             await TellEveryoneAsync(guild, frameOf(notice));
             Console.WriteLine($"[Guild] «{guild.Name}»'s {(kind == GuildStore.NoticeKind.Bulletin ? "bulletin" : "message of the day")} written by {notice.AuthorName}.");
@@ -605,6 +623,28 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The f2 of the jiy that asks for the directory sheet.</summary>
         public const int ProfileTab = 4;
+
+        /// <summary>Version-independent guild tabs; modern profiles never enter the legacy alias router.</summary>
+        public static async Task InformationAsync(GameSession session, Jondo.Unity.Protocol.Game.GuildInformationRequest request)
+        {
+            var guild = GuildStore.GuildOf(session.CharacterId);
+            if (guild == null) return;
+            switch (request.InformationType)
+            {
+                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoGeneral:
+                    await GuildStateService.Live.SendHeaderAsync(session, guild);
+                    await session.SendAsync(new Jondo.Unity.Protocol.Game.GuildContributionLeftEvent(GuildStore.ContributionsLeft(session.CharacterId)));
+                    if (GuildStore.NoticeOf(guild.Id, GuildStore.NoticeKind.Bulletin) is { } bulletin)
+                        await session.SendAsync(BulletinMessage(bulletin));
+                    break;
+                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoMembers:
+                    await session.SendAsync(GuildRosterMessages.Live.Snapshot(GuildStore.Members(guild.Id)));
+                    break;
+                case Jondo.Unity.Protocol.Game.GuildInformationType.InfoHouses:
+                    await HouseHandler.SendGuildHousesAsync(session);
+                    break;
+            }
+        }
 
         /// <summary>
         /// A tab of the window (jiy). With f2 = 4 the directory sheet (jci) is answered, which is the

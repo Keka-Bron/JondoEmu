@@ -121,6 +121,10 @@ public static class CharacterLookBuilder
             && owner > 0 && Wardrobe.IdleOf(owner) is var idle && idle > 0)
             body = body with { LookType = idle };
 
+        if (purpose is CharacterLookPurpose.Normal or CharacterLookPurpose.Map
+            or CharacterLookPurpose.AppearancePreview or CharacterLookPurpose.SavedOutfit)
+            body = BreedLineages.Attach(body, character.Breed, character.LineageId);
+
         EntityLook? mount = null;
         if (policy.Mount && !overrides.OnFoot)
         {

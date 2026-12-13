@@ -390,6 +390,35 @@ namespace Jondo.Unity.Server.Handlers
             await SendStateAsync(stream, frame);
         }
 
+        internal static async Task RefreshLookAsync(GameSession owner)
+        {
+            using var actor = SessionContext.Push(owner);
+            var character = DatabaseManager.GetCharacterById(owner.CharacterId);
+            if (character != null) await owner.SendAsync(WardrobeMessages.LookChanged(character));
+        }
+
+        internal static async Task EquipAsync(GameSession owner, Jondo.Unity.Protocol.Game.OutfitEquipRequest request, int uid)
+        {
+            using var actor = SessionContext.Push(owner);
+            var character = DatabaseManager.GetCharacterById(owner.CharacterId);
+            if (character == null) return;
+            string uuid = request.OutfitUuid;
+            if (uuid.Length > 0 && uuid != Outfits.EquippedOf(character.Id))
+            {
+                if (!Outfits.Equip(character, uuid, Owns))
+                {
+                    await owner.SendAsync(new Jondo.Unity.Protocol.Game.OutfitEquipResponse(false, null), uid);
+                    return;
+                }
+                owner.State.IsWardrobeDraftLoaded = false;
+                await WardrobeHandler.AnnounceAsync(owner);
+                await SlotLookHandler.RedrawAsync(owner);
+            }
+            await owner.SendAsync(WardrobeMessages.LookChanged(character));
+            var state = WardrobeMessages.Live.Outfit(character, Outfits.Of(character.Id)[0] with { Kept = null }, DraftIdOf(character.Id));
+            await owner.SendAsync(new Jondo.Unity.Protocol.Game.OutfitEquipResponse(true, state), uid);
+        }
+
         /// <summary>
         /// A new outfit from the one being drafted (lwk { f1: its number, f2: icon, f4: name,
         /// f6 lvd { f2: colours } }), kept and not put on. The answer is lxb { f1: 1, f2: uuid,

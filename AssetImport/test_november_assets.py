@@ -3,12 +3,30 @@ import runpy
 import unittest
 from pathlib import Path
 
-from november_assets import map_geometry, normalized, table_rows
+from november_assets import breed_spell_catalog, map_geometry, normalized, table_rows
 
 importer = runpy.run_path(str(Path(__file__).with_name('import-beta.py')))
 
 
 class NovemberAssetsTests(unittest.TestCase):
+    def test_lineages_and_recursive_children_are_included_without_treating_damage_as_spell_ids(self):
+        def rank(spell, effects=()):
+            return dict(spell_id=spell, effects=list(effects), critical_effect=[])
+        def effect(action, value):
+            return dict(action_id=action, dice_num=value)
+        spells = {str(n): {'id': n} for n in (10, 11, 12, 13, 14, 99)}
+        levels = {'1': rank(10, [effect(1160, 13), effect(97, 99)]), '2': rank(11),
+                  '3': rank(12, [effect(792, 14)]), '4': rank(13, [effect(406, 10)]),
+                  '5': rank(14), '6': rank(99)}
+        selected, ranks = breed_spell_catalog(21, {'1': dict(breed_id=21, spell_ids=[10, 11])},
+            spells, levels, {'4': dict(breed_id=21, lineage_spells=[dict(spell_level_id=3)])})
+        self.assertEqual(set(selected), {'10', '11', '12', '13', '14'})
+        self.assertEqual(set(ranks), {'1', '2', '3', '4', '5'})
+        levels['5']['effects'] = [effect(792, 500)]
+        with self.assertRaisesRegex(ValueError, 'Missing breed spell or ranks: 500'):
+            breed_spell_catalog(21, {'1': dict(breed_id=21, spell_ids=[10, 11])}, spells,
+                levels, {'4': dict(breed_id=21, lineage_spells=[dict(spell_level_id=3)])})
+
     def test_table_joins_by_reference_id_not_position(self):
         root = {'objectsById': {'m_keys': [21, 2], 'm_values': [{'rid': 8}, {'rid': 6}]},
                 'references': {'RefIds': [{'rid': 6, 'data': 'second'}, {'rid': 8, 'data': 'first'}]}}

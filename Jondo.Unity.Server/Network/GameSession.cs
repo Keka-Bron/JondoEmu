@@ -131,6 +131,7 @@ namespace Jondo.Unity.Server.Network
             => SendAsync(_codec.Encode(new GameFrame(message ?? throw new ArgumentNullException(nameof(message)), uid)));
 
         internal GameFrame Decode(ReadOnlySpan<byte> payload) => _codec.Decode(payload);
+        internal byte[] Encode(GameEvent message) => _codec.Encode(new GameFrame(message));
 
         /// <summary>
         /// Sends a packet to this client. If the session has no socket —the fallback one— it does

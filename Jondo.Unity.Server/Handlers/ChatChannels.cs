@@ -59,7 +59,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 case General:
                     // The map's, not the server's.
-                    return await SessionRegistry.BroadcastToMapAsync(speaker.State.MapId, line, speaker.Id);
+                    return await SessionRegistry.BroadcastToMapAsync(speaker.State.MapId, line, speaker.Id,
+                        speaker.State.FightId, speaker.AccountId);
                 case Guild:
                     return await GuildHandler.SayAsync(me, line);
                 case Alliance:

@@ -9,6 +9,21 @@ namespace Jondo.Unity.Server.Tests;
 
 public sealed class GameEntryInitialMessagesTests
 {
+#if JONDO_PROTOCOL_DECEMBER
+    [Fact]
+    public async Task Lineage_catalogue_follows_character_selection_and_precedes_loading_complete()
+    {
+        var (packets, _, _) = await CaptureAsync(EmptyState(lineages: () => new(
+            new Dictionary<int, CharacterLineage> { [6] = new(0, null, 1) }, 6)));
+        var names = packets.Select(MessageName).ToList();
+        int index = names.IndexOf(nameof(CharacterLineagesEvent));
+        Assert.Equal(nameof(CharacterSelectionEvent), names[index - 1]);
+        Assert.True(index < names.IndexOf(nameof(CharacterLoadingCompleteEvent)));
+        var snapshot = Assert.IsType<CharacterLineagesEvent>(Wire.Decode(packets[index]).Content);
+        Assert.Equal(6, snapshot.CurrentLineageId);
+        Assert.Equal(new CharacterLineage(0, null, 1), snapshot.Lineages[6]);
+    }
+#endif
     private static readonly GameCodec Wire = new();
     private static readonly string[] DirectNames = [nameof(QueueStatusEvent), nameof(HavenBagRoomUpdateEvent),
         nameof(JobCrafterDirectorySettingsEvent), nameof(AlignmentRankUpdateEvent),
@@ -332,9 +347,9 @@ public sealed class GameEntryInitialMessagesTests
         => CharacterSelectionMessages.Success(new() { Id = id, Name = "Selected", Level = 1, LastConnection = "" },
             new EntityLook([], 3, 1, [], [], []));
 
-    private static GameEntryInitialMessages EmptyState(DatabaseManager.LastVisit? previous = null) => new([], [], new SessionState(), new([], _ => []), 0, 0,
+    private static GameEntryInitialMessages EmptyState(DatabaseManager.LastVisit? previous = null, Func<CharacterLineagesEvent?>? lineages = null) => new([], [], new SessionState(), new([], _ => []), 0, 0,
         () => new([]), EmptyArena, () => new([]), () => Selection(), () => new(0, []), () => new([]), () => new(81_001),
-        () => EntryInformationMessages.PreviousConnection(previous), AfterSelectionMessagesTests.Empty, InitialPresentationMessagesTests.Empty);
+        () => EntryInformationMessages.PreviousConnection(previous), AfterSelectionMessagesTests.Empty, InitialPresentationMessagesTests.Empty, lineages);
 
     private static ChatChannelsEnabledEvent DefaultChannels() => new(
         [ChatChannel.General, ChatChannel.Team, ChatChannel.Guild, ChatChannel.Alliance, ChatChannel.Group,

@@ -4,6 +4,58 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "jjc": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "fxop": "Content"
+      }
+    },
+    "iuw": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "fvjy": "Objects",
+        "fvjz": "Kamas"
+      }
+    },
+    "iwt": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "fvrl": "Objects"
+      }
+    },
+    "krx": {
+      "name": "ContactRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "gcwa": "Success",
+        "gcvz": "Contact"
+      }
+    },
+    "jkl": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "fxut": "BulletinInfo"
+      }
+    },
+    "jky": {
+      "name": "GuildHouseUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "fxwp": "House"
+      }
+    },
+    "jmr": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "fyda": "Kamas",
+        "fydc": "ContributionLeft"
+      }
+    },
     "kkv": {
       "name": "ExitRequest",
       "kind": "request",
@@ -5220,7 +5272,8 @@
         "gfoo": "CharacterToRemodelInformation",
         "gfoy": "BodyId",
         "gfox": "Gender",
-        "gfoz": "BreedId"
+        "gfoz": "BreedId",
+        "gfop": "LineageId"
       },
       "oneofs": {},
       "ignoredStableMembers": [],
@@ -11222,6 +11275,29 @@
       "name": "OutfitSaveRequest",
       "kind": "request",
       "fields": {}
+    },
+    "kwe": {
+      "name": "CharacterLineagesEvent",
+      "kind": "event",
+      "fields": {
+        "gdmq": "Lineages",
+        "gdmr": "CurrentLineageId"
+      }
+    },
+    "kwc": {
+      "name": "CharacterLineage",
+      "fields": {
+        "gdmj": "Experience",
+        "gdmk": "ExperienceBonusPercent",
+        "gdmm": "Level"
+      }
+    },
+    "lzi": {
+      "name": "CharacterLineageSetRequest",
+      "kind": "request",
+      "fields": {
+        "ghyn": "LineageId"
+      }
     }
   },
   "enums": {

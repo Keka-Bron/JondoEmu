@@ -1251,6 +1251,21 @@ namespace Jondo.Unity.Server.Network
                     or Game.MapInformationRequest or Game.FightPingsRequest or Game.PingRequest
                     or Game.ChatChannelSubscriptionRequest or Game.ReloginRequest:
                     return await entryService.HandleAsync(frame);
+                case Game.ChatChannelMessageRequest chat:
+                    if (GameEntryDispatch.IsAllowed(session, chat)) await ChatHandler.HandleChannelAsync(session, chat);
+                    break;
+                case Game.GuildBulletinSetRequest bulletin:
+                    if (GameEntryDispatch.IsAllowed(session, bulletin)) await GuildHandler.SetBulletinAsync(session, bulletin);
+                    break;
+                case Game.CharacterLineageSetRequest lineage:
+                    if (GameEntryDispatch.IsAllowed(session, lineage)) await BreedLineageHandler.SelectAsync(session, lineage);
+                    break;
+                case Game.OutfitRefreshLookRequest refresh:
+                    if (GameEntryDispatch.IsAllowed(session, refresh)) await AppearanceHandler.RefreshLookAsync(session);
+                    break;
+                case Game.OutfitEquipRequest outfit:
+                    if (GameEntryDispatch.IsAllowed(session, outfit)) await AppearanceHandler.EquipAsync(session, outfit, frame.Uid.Value);
+                    break;
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
                     break;
@@ -1430,6 +1445,17 @@ namespace Jondo.Unity.Server.Network
                     break;
                 case Game.ResetCharacterCharacteristicsRequest:
                     await (characteristics ?? CharacteristicsHandler.Live).ResetAsync(session);
+                    break;
+                case Game.GuildInformationRequest guildInformation:
+                    if (GameEntryDispatch.IsAllowed(session, guildInformation))
+                        await GuildHandler.InformationAsync(session, guildInformation);
+                    break;
+                case Game.GuildMemberWarnOnConnectionStartRequest or Game.GuildMemberWarnOnConnectionStopRequest:
+                    if (GameEntryDispatch.IsAllowed(session, gameRequest))
+                    {
+                        using var actor = SessionContext.Push(session);
+                        await GuildHandler.WarnConnectionsAsync(gameRequest is Game.GuildMemberWarnOnConnectionStartRequest);
+                    }
                     break;
                 case Game.GuildWeeklyResetDateRequest request:
                     if (GameEntryDispatch.IsAllowed(session, request))

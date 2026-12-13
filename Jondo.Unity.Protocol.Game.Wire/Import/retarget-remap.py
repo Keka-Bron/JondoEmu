@@ -25,6 +25,31 @@ OMIT_ENUM_VALUES = {('ObjectError', 'CannotDropNoPlace')}
 UNMAPPED_MEMBERS = {'SubEntityInformation': 'BindingPointCategory', 'CharacterSummary': 'Breed'}
 
 
+def reviewed_candidates():
+    review = read_json(Path(__file__).with_name('reviewed-candidate-bindings.json'))
+    if (review['sourceProfile'], review['targetProfile']) != ('3.6.10.10', '3.8.2.5'):
+        raise ValueError('Native-reviewed candidates belong to a different profile pair')
+    return review['messages']
+
+
+def apply_reviewed_candidates(output, schema, canonical, bridges):
+    """Overlay native-reviewed additions absent from the upstream Remap report."""
+    for bridge in bridges:
+        source = canonical['messages'][bridge['oldAlias']]
+        if source['name'] != bridge['name'] or set(source.get('fields', {})) != set(bridge['fields']):
+            raise ValueError(f'Review the canonical candidate binding: {bridge["name"]}')
+        alias = bridge['newAlias']
+        fields = {f['name'] for f in schema.messages[schema.resolve(alias, schema.messages)]}
+        if not set(bridge['fields'].values()) <= fields:
+            raise ValueError(f'Review the target candidate fields: {bridge["name"]}')
+        if alias in output['messages']:
+            raise ValueError(f'Target candidate alias is already bound: {alias}')
+        binding = copy.deepcopy(source)
+        binding['fields'] = {bridge['fields'][field]: member for field, member in source['fields'].items()}
+        output['messages'][alias] = binding
+    return output
+
+
 def read_json(path):
     return json.loads(path.read_bytes(), object_pairs_hook=game.unique)
 
@@ -46,12 +71,17 @@ def invert(fields):
 def retarget(local, donor, target, schema, build=REMAP_BUILD):
     output = copy.deepcopy(local)
     is_game = 'gameEnvelope' in local
+    candidate_names = {entry['name'] for entry in reviewed_candidates()} if is_game else set()
     for section, excluded in [('messages', OMIT_MESSAGES), ('enums', OMIT_ENUMS)]:
         old = index(donor[section], lambda alias, _: game.wire_name(alias))
         new = index(target[section], lambda _, entry: entry['name'])
         output[section] = {}
         for alias, original in local[section].items():
             name = original['name']
+            # These additions were verified in the Windows clients after the
+            # published export. They have no reviewed November donor identity.
+            if name in candidate_names:
+                continue
             _, before = old[alias]
             if build == REMAP_BUILD and name in excluded:
                 if before['name'] in new:
@@ -177,6 +207,25 @@ def import_target(remap, root, build=REMAP_BUILD):
         bindings = retarget(local, donor,
                             json.loads(published(out / 'reports' / f'{report}.json', report),
                                         object_pairs_hook=game.unique), schema, build)
+        if scope == 'game' and build == DECEMBER:
+            canonical = read_json(project / 'Mappings' / 'game-3.6.10.10.json')
+            bindings = apply_reviewed_candidates(bindings, schema, canonical, reviewed_candidates())
+            # Native CharacterCreation -> dgb/dgg -> ers.hlt/gtw -> llk.ctlw:
+            # the selected draconic lineage is optional tag 2 (gfop), not raw tag 3.
+            modeling = next(value for value in bindings['messages'].values()
+                            if value['name'] == 'CharacterRemodelingInformation')
+            modeling['ignoredStableMembers'] = [member for member in modeling.get('ignoredStableMembers', [])
+                                                if member != 'LineageId']
+            modeling['fields']['gfop'] = 'LineageId'
+            # Native eud.zsa/lxp, gl.ncy and PlayerSpellUi -> ggx.bksn (December).
+            bindings['messages'].update({
+                'kwe': dict(name='CharacterLineagesEvent', kind='event',
+                            fields=dict(gdmq='Lineages', gdmr='CurrentLineageId')),
+                'kwc': dict(name='CharacterLineage',
+                            fields=dict(gdmj='Experience', gdmk='ExperienceBonusPercent', gdmm='Level')),
+                'lzi': dict(name='CharacterLineageSetRequest', kind='request', fields=dict(ghyn='LineageId')),
+            })
+            bindings = game.normalize_mapping(schema, bindings)
         files[dest / f'{scope}.proto'] = schema.normalized(f'Jondo.Unity.Protocol.{cap}.Wire.Messages')
         files[dest / f'{scope}.json'] = json.dumps(bindings, indent=2) + '\n'
 

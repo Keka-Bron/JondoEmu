@@ -55,6 +55,9 @@ tools/
 !Jondo.Unity.Protocol.Game.Wire/Import/import-game.py
 !Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py
 !Jondo.Unity.Protocol.Game.Wire/Import/test_import.py
+!Jondo.Unity.Protocol.Game.Wire/Import/compare-profiles.py
+!Jondo.Unity.Protocol.Game.Wire/Import/test_compare_profiles.py
+!Jondo.Unity.Protocol.Game.Wire/Import/review-candidates.py
 __pycache__/
 
 # ─── Logs and captures ──────────────────────────────────────────────────────

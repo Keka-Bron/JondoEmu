@@ -5213,7 +5213,9 @@
         "gebq": "BreedId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "LineageId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },

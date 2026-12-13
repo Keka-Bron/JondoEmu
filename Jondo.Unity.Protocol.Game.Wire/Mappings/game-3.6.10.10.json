@@ -4,6 +4,58 @@
   "className": "GameBindings",
   "conversionException": "GameConversionException",
   "messages": {
+    "jik": {
+      "name": "GuildBulletinSetRequest",
+      "kind": "request",
+      "fields": {
+        "ftnd": "Content"
+      }
+    },
+    "iuf": {
+      "name": "EquipmentViewContentEvent",
+      "kind": "event",
+      "fields": {
+        "friz": "Objects",
+        "frja": "Kamas"
+      }
+    },
+    "iuy": {
+      "name": "InventoryObjectsModifiedEvent",
+      "kind": "event",
+      "fields": {
+        "frmb": "Objects"
+      }
+    },
+    "kpi": {
+      "name": "ContactRemovedEvent",
+      "kind": "event",
+      "fields": {
+        "fynd": "Success",
+        "fyne": "Contact"
+      }
+    },
+    "jjf": {
+      "name": "GuildBulletinEvent",
+      "kind": "event",
+      "fields": {
+        "ftqj": "BulletinInfo"
+      }
+    },
+    "jjp": {
+      "name": "GuildHouseUpdateEvent",
+      "kind": "event",
+      "fields": {
+        "ftrz": "House"
+      }
+    },
+    "jle": {
+      "name": "GuildContributionResultEvent",
+      "kind": "event",
+      "fields": {
+        "ftwr": "Kamas",
+        "ftws": "ContributionLeft"
+      }
+    },
     "kjw": {
       "name": "ExitRequest",
       "kind": "request"
@@ -5228,7 +5280,9 @@
         "gcma": "BreedId"
       },
       "oneofs": {},
-      "ignoredStableMembers": [],
+      "ignoredStableMembers": [
+        "LineageId"
+      ],
       "defaultOnAbsence": [],
       "defaultOneofs": {}
     },

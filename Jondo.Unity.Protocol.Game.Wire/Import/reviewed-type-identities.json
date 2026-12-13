@@ -1,0 +1,17 @@
+{
+  "oldClient": "3.6.10.11",
+  "newClient": "3.8.2.5",
+  "game": {
+    "ExchangeObjectModifyPricedRequest": {
+      "alias": "keb",
+      "kind": "request",
+      "expectedFieldCount": 2,
+      "evidence": [
+        "docs/protocol-targets.md: December marketplace repricing (keb) is raw-only",
+        "Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py: DECEMBER ExchangeObjectModifyPricedRequest omission"
+      ],
+      "note": "Type identity only. Price, quantity and listing ID are unresolved; do not generate a stable request or dispatch a price change."
+    }
+  },
+  "connection": {}
+}

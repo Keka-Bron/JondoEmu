@@ -16,6 +16,42 @@ namespace Jondo.Unity.Server.Handlers
     /// </summary>
     public static class ChatHandler
     {
+        /// <summary>Semantic channel input, shared by every supported wire profile.</summary>
+        internal static async Task HandleChannelAsync(GameSession session, Jondo.Unity.Protocol.Game.ChatChannelMessageRequest request)
+        {
+            using var actor = SessionContext.Push(session);
+            string text = request.Content;
+            int channel = (int)request.Channel;
+            if (string.IsNullOrWhiteSpace(text) || !Enum.IsDefined(request.Channel)) return;
+            if (await CommandHandler.TryHandleAsync(session.Stream!, text, channel, session.AccountId)) return;
+            long character = session.CharacterId;
+            bool gagged = Managers.Sanctions.IsMuted(character);
+            if (gagged || !Managers.Jail.MaySpeakOn(character, channel))
+            {
+                string notice = CommandTexts.Get(gagged ? "sanction.muted_now" : "jail.channel",
+                    gagged ? new object[] { Managers.Sanctions.MinutesLeft(character) } : Array.Empty<object>());
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                    Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage, Managers.InfoMessages.FreeText, [notice]));
+                return;
+            }
+            int role = ChatChannels.IsRestricted(channel) ? DatabaseManager.GetAccountRole(session.AccountId) : 0;
+            int wait = ChatChannels.WaitLeft(character, channel, role, DateTime.UtcNow);
+            if (wait > 0)
+            {
+                await session.SendAsync(new Jondo.Unity.Protocol.Game.TextInformationEvent(
+                    Jondo.Unity.Protocol.Game.TextInformationType.TextInformationMessage,
+                    Managers.InfoMessages.ChannelRestricted, [wait.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
+                return;
+            }
+            var message = new Jondo.Unity.Protocol.Game.ChatChannelMessageEvent(null, "",
+                DateTimeOffset.Now.ToString("yyyy-MM-ddTHH:mm:sszzz", System.Globalization.CultureInfo.InvariantCulture),
+                session.State.CharacterName ?? "", character, session.AccountId, text, request.Channel, false);
+            byte[] packet = session.Encode(message);
+            await session.SendAsync(packet);
+            await ChatChannels.SayAsync(session, channel, packet);
+            Console.WriteLine($"[Chat] channel {channel}: {text}");
+        }
+
         public static async Task HandleChatMessage(NetworkStream stream, byte[] payload,
                                                    long accountId = 0)
         {
