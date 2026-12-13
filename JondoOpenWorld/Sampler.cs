@@ -31,6 +31,7 @@ namespace JondoOpenWorld
         private static volatile int _sampInMod;
         // "sampler step": samples only while the client's own load or metadata step runs (Loads.cs sets the flag).
         private static volatile bool _samplerStepOnly;
+        private static volatile bool _samplerWindow;
         internal static volatile int _inMainStep;
 
         [DllImport("kernel32")] private static extern IntPtr GetCurrentThread();
@@ -89,6 +90,13 @@ namespace JondoOpenWorld
                 Thread.Sleep(1);
                 if (_samples >= MostSamples) continue;
                 if (_samplerStepOnly) { if (_inMainStep == 0) continue; }
+                else if (_samplerWindow)
+                {
+                    // "sampler window": every 1 ms outside the mod, in the frames from a recentre to ten after it.
+                    if (_sampInMod != 0) continue;
+                    int since = _frame - _recentredFrame;
+                    if (_recentredFrame < 0 || since < 0 || since > 10) continue;
+                }
                 else
                 {
                     if (_sampInMod != 0) continue;
@@ -260,9 +268,10 @@ namespace JondoOpenWorld
             string what = a.Length > 1 ? a[1] : "report";
             switch (what)
             {
-                case "step": _samplerStepOnly = true; SamplerStart(sb); break;
+                case "step": _samplerStepOnly = true; _samplerWindow = false; SamplerStart(sb); break;
+                case "window": _samplerWindow = true; _samplerStepOnly = false; SamplerStart(sb); break;
                 case "1":
-                    _samplerStepOnly = false;
+                    _samplerStepOnly = false; _samplerWindow = false;
                     if (a.Length > 2) _samplerThresholdMs = int.Parse(a[2]);
                     SamplerStart(sb);
                     break;

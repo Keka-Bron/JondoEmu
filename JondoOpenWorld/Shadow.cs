@@ -113,7 +113,7 @@ namespace JondoOpenWorld
         /// <summary>A map that goes away: what the cull holds of its meshes is forgotten, its cut copies go.</summary>
         private static void ForgetCulled(MapRenderer r)
         {
-            FaintPieces.Remove(r.Pointer);
+            // FaintPieces stay: they are the map's own (by map id), and the map may be drawn again.
             var gone = LayerMeshes(r);
             foreach (var p in gone) { Touched.Remove(p); Original.Remove(p); OriginalUv.Remove(p); PieceCache.Remove(p); }
             for (int i = Crops.Count - 1; i >= 0; i--)

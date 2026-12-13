@@ -897,6 +897,14 @@ namespace JondoOpenWorld
                     break;
                 case "movecost": MoveCostCommand(a, sb); break;
                 case "gameerrors": GameErrorsCommand(a, sb); break;
+                case "sigwhy":
+                    if (a.Length > 1 && a[1] == "clear") { Array.Clear(SigWhy, 0, SigWhy.Length); sb.AppendLine("cleared"); break; }
+                    sb.AppendLine($"layers whose signature changed, by the first part that did: head {SigWhy[0]}, near maps {SigWhy[1]}, faint pieces {SigWhy[2]}, stretches below {SigWhy[3]}, tall cuts {SigWhy[4]}; never ruled {SigWhy[5]}");
+                    break;
+                case "cullhist":
+                    if (a.Length > 1 && a[1] == "clear") { CullHist.Clear(); sb.AppendLine("cleared"); break; }
+                    foreach (var line in CullHist.Skip(Math.Max(0, CullHist.Count - (a.Length > 1 ? int.Parse(a[1]) : 400)))) sb.AppendLine(line);
+                    break;
                 case "aliaslooks":
                     if (a.Length > 1) _aliasLooks = a[1] == "1";
                     sb.AppendLine($"aliases keep their looks at the client's own load {_aliasLooks}: emptying skipped {LooksKept} times, {AliasLooksKept} looks not built again");
