@@ -190,6 +190,57 @@ public sealed class FightReconnectionTests
     }
 
     [Fact]
+    public async Task Reconnect_tells_the_marks_on_the_ground_that_its_side_can_see()
+    {
+        // A client back in its fight had none of the marks laid before: told later to take one
+        // off, it stopped on «Trying to remove an unknown mark» and acknowledged nothing more.
+        using var returning = new Client(PlayerId, reconnecting: true);
+        var fight = new FightInstance(FightId, Roleplay, Arena);
+        var player = Person(PlayerId, 200);
+        var enemy = new Fighter { Id = -1, IsMonster = true, MonsterId = 494, CellId = 300, CurrentHP = 50, MaxHP = 50 };
+        fight.AddPlayer(player);
+        fight.AddMonster(enemy);
+        fight.StartFight();
+
+        Glifo Lay(long owner, int cell, int effect, int spell, bool ownSideOnly = false)
+        {
+            var mark = fight.Poner(new Glifo(owner, [cell], spell + 1, 2, 0x00FF00, -1, "", Disparo.AlPisarYAlEmpezar));
+            mark.Centro = cell;
+            mark.Tipo = effect;
+            mark.HechizoQueLoPuso = spell;
+            mark.GradoQueLoPuso = 3;
+            mark.SoloParaSuBando = ownSideOnly;
+            return mark;
+        }
+        var enemyGlyph = Lay(enemy.Id, 301, 401, 10234);
+        var hiddenTrap = Lay(enemy.Id, 302, 400, 10236, ownSideOnly: true);
+        var ownTrap = Lay(player.Id, 303, 400, 65, ownSideOnly: true);
+        var spent = Lay(enemy.Id, 304, 400, 10236);
+        spent.Gastado = true;
+
+        Assert.True(Active.TryAdd(FightId, fight));
+        try
+        {
+            await returning.Request(new ContextReadyRequest(Arena));
+            var board = returning.Frames.Select(frame => frame.Content).ToList();
+            int map = board.FindIndex(message => message is FightMapInformation);
+            Assert.Equal(new SequenceStartEvent(SequenceType.Triggered), board[map + 1]);
+            var marks = board.Skip(map + 2).TakeWhile(message => message is GameActionFightEvent)
+                .Cast<GameActionFightEvent>().ToList();
+            Assert.Equal(new[] { enemyGlyph.Id, ownTrap.Id }, marks.Select(mark =>
+                Assert.IsType<FightActionCaseMarkCells>(mark.Payload).Value.Mark.MarkId));
+            Assert.Equal(new[] { 401, 400 }, marks.Select(mark => mark.ActionType));
+            var glyph = Assert.IsType<FightActionCaseMarkCells>(marks[0].Payload).Value.Mark;
+            Assert.Equal((10234, 3, 301, enemy.Id), (glyph.SpellId, glyph.SpellLevel, glyph.MarkImpactCell, glyph.AuthorId));
+            Assert.Equal(PlayerId, Assert.IsType<SequenceEndEvent>(board[map + 2 + marks.Count]).AuthorId);
+            Assert.DoesNotContain(board.OfType<GameActionFightEvent>(), message =>
+                message.Payload is FightActionCaseMarkCells cells && cells.Value.Mark.MarkId is var id
+                && (id == hiddenTrap.Id || id == spent.Id));
+        }
+        finally { Active.TryRemove(FightId, out _); }
+    }
+
+    [Fact]
     public async Task Reconnect_waiting_for_the_first_turn_sends_surrender_state_then_the_prompt()
     {
         using var returning = new Client(PlayerId, reconnecting: true);
