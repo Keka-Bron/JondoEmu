@@ -1,28 +1,30 @@
 # Almanax — preuves natives du snapshot
 
-Snapshot du **2026-12-13T16:16:21.817120+01:00** (heure de Paris).
+Snapshot du **2026-12-13T18:32:50.377112+01:00** (heure de Paris).
 
-**274 / 390 quêtes validées** dans l’union des preuves contrôlées et des 4 validations héritées, soit **+270** pour ce lot.
+**390 / 390 quêtes validées en client natif**, soit **+386** nouvelles validations pour ce lot.
 
-Le journal contient 270 événements de fin et 270 ID de quête distincts. 270 ID passent le contrôle des gains et du journal. Les répétitions ne font jamais augmenter le compteur de quêtes distinctes.
+Le journal contient 391 événements de fin et 390 ID de quête distincts. 390 ID passent le contrôle des gains et du journal. Les répétitions ne font jamais augmenter le compteur de quêtes distinctes.
 
-Les validations héritées sont 956, 957, 958 et 959 ([commit de référence](https://github.com/MaelHan/JondoEmu/commit/1e91f085ce6e91a161bf1500e04e5f9f15ede661)). Elles sont conservées même si elles ne sont pas encore rejouées dans ce snapshot. Il reste 116 quêtes sans validation dans cette union.
+Les validations héritées sont 956, 957, 958 et 959 ([commit de référence](https://github.com/MaelHan/JondoEmu/commit/1e91f085ce6e91a161bf1500e04e5f9f15ede661)). Ces quatre quêtes ont aussi été rejouées et validées dans ce snapshot ; elles ne sont comptées qu’une fois. Il reste 0 quêtes sans validation dans cette union.
 
-Ce snapshot ne prétend pas valider les 390 quêtes. Les tests C#, les plans de parcours et les quêtes seulement restaurées dans le code ne créent aucune validation native. Le delta global du README doit être ajouté à son état courant, en traitant séparément toute réconciliation préalable des totaux.
+Les 390 quêtes disposent d’une fin native, d’un journal terminé et de récompenses contrôlées sans divergence. Les quatre quêtes héritées ont également été rejouées. Cette couverture s’entend avec les préparations QA, la substitution privée de Bryss et les limites de reconstruction déclarées ci-dessous.
+
+Les tests C#, les plans de parcours et les quêtes seulement restaurées dans le code ne créent aucune validation native. Le delta global du README doit être ajouté à son état courant, en traitant séparément toute réconciliation préalable des totaux.
 
 ## Ce que couvre le parcours
 
 Les actions de quête passent par les dialogues, l’autel, les interactions et l’inventaire du client natif isolé. Le journal terminé et les variations d’XP, de kamas et d’inventaire sont ensuite lus. Les identifiants de PNJ, les réponses et les passages conservés dans le manifeste permettent de retrouver les étapes enregistrées.
 
-Les quantités de ressources ordinaires nécessaires aux offrandes sont préparées avant le snapshot de récompense (272 événements de préparation, dont 271 ajustements d’inventaire). Le calendrier de test est isolé et avancé à la date de chaque quête. Ces fixtures évitent d’attendre les dates réelles ou de récolter les ressources ; elles ne valident pas d’objectif.
+Les quantités de ressources ordinaires nécessaires aux offrandes sont préparées avant le snapshot de récompense (374 événements de préparation, dont 373 ajustements d’inventaire). Le calendrier de test est isolé et avancé à la date de chaque quête. Ces fixtures évitent d’attendre les dates réelles ou de récolter les ressources ; elles ne valident pas d’objectif.
 
-Autres préparations déclarées présentes : 0 lot(s) de cylindres servant d’entrée à l’échange 1066, 0 préparation(s) de caractéristiques par le chat administrateur natif sans modifier la sagesse, 0 sélection(s) d’alignement pour les conditions de Bonta/Brâkmar. Ces événements restent séparés des récompenses.
+Autres préparations déclarées présentes : 1 lot(s) de cylindres servant d’entrée à l’échange 1066, 1 préparation(s) de caractéristiques par le chat administrateur natif sans modifier la sagesse, 4 sélection(s) d’alignement pour les conditions de Bonta/Brâkmar. Ces événements restent séparés des récompenses.
 
-Les premières portes des salles sont jouées dans le client (46 passages enregistrés). Les trajets ultérieurs peuvent employer un déplacement QA déclaré (512 trajets), avec assertion que les objectifs restent inchangés. Le snapshot contient 0 trajet dont l’arrivée native préalable n’a pas été retrouvée dans le journal exporté.
+Les premières portes des salles sont jouées dans le client (50 passages enregistrés). Les trajets ultérieurs peuvent employer un déplacement QA déclaré (839 trajets), avec assertion que les objectifs restent inchangés. Le snapshot contient 123 trajet dont l’arrivée native préalable n’a pas été retrouvée dans le journal exporté.
 
 Le conducteur n’injecte ni tick de quête, ni victoire de combat, ni gain de quête. Pour les chasses, la preuve doit montrer la victoire naturelle, le coffre attribué, puis son ouverture dans l’inventaire ; les gains du combat sont séparés du snapshot d’ouverture. Les chances des objets supplémentaires des coffres restent une reconstruction explicite, distincte des quantités garanties documentées.
 
-Bryss, s’il apparaît dans les lignes ci-dessous, est joué avec une substitution privée explicite et réversible. Sa date de scénario n’est pas présentée comme une date officielle récurrente. Le calendrier du dépôt n’est pas modifié.
+Bryss, s’il apparaît dans les lignes ci-dessous, est joué avec une substitution privée explicite et réversible : 1 préparation(s), 1 restauration(s) enregistrée(s). Sa date de scénario n’est pas présentée comme une date officielle récurrente. Les empreintes du calendrier privé avant et pendant cette substitution sont conservées dans le manifeste. Le calendrier du dépôt n’est pas modifié.
 
 ## Contrôle des récompenses
 
@@ -30,7 +32,7 @@ Profil de calcul : niveau 200, bonus de personnage 5 %, bonus serveur 0 %, limit
 
 Les offrandes sont recalculées indépendamment depuis le catalogue : retrait exact de l’offrande, Almatons 13330, page 13345 lorsque 954 est active, XP et kamas. Les autres quêtes comparent réellement les gains à l’objet `expected` enregistré ; leur XP et leurs kamas sont en plus recalculés depuis leur étape de catalogue. Les échanges 953/954/1066 et les contenus garantis des quatre coffres ont également une règle d’inventaire indépendante. Un booléen `exactRewardAudit` seul ne suffit pas.
 
-L’année du dragon 954 consomme 365 pages. Le Dolmanax appartient à la récompense du succès 568 et doit être observé dans un événement distinct ; il n’est pas ajouté artificiellement aux gains de la quête.
+L’année du dragon 954 consomme 365 pages. Elle ne compte comme entièrement validée qu’après une réception native séparée du succès 568 : un Dolmanax, les gains d’XP et de kamas recalculés, et le passage du succès de non réclamé à réclamé. Le Dolmanax n’est pas ajouté artificiellement aux gains de la quête. Le titre 116 est contrôlé lorsqu’une observation des titres est fournie.
 
 ## Quêtes terminées enregistrées
 
@@ -38,16 +40,121 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 
 | Quête | Date du scénario | XP | Kamas | Objets (ID : delta) | Actions / trajets | Contrôle |
 |---|---|---:|---:|---|---|---|
+| 953 | 2026-12-13 | 9083 | 218 | aucun | 0 actions, 0 trajets | OK |
+| 954 | 2026-12-13 | 6299999 | 0 | 13345 : -365 | 3 actions, 0 trajets | OK |
+| 955 | 2026-10-01 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 19409 : -2 | 10 actions, 2 trajets | OK |
+| 956 | 2026-10-02 | 2624999 | 2462 | 13330 : +17; 13345 : +1; 27375 : -40 | 10 actions, 2 trajets | OK |
+| 957 | 2026-10-03 | 2624999 | 769 | 1350 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 958 | 2026-10-04 | 2624999 | 1517 | 13330 : +17; 13345 : +1; 27362 : -2 | 10 actions, 2 trajets | OK |
+| 959 | 2026-10-05 | 2624999 | 2462 | 600 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 960 | 2026-10-06 | 2624999 | 10445 | 8778 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 961 | 2026-10-07 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 26036 : -1 | 10 actions, 2 trajets | OK |
+| 962 | 2026-10-08 | 2624999 | 8400 | 13330 : +17; 13345 : +1; 17144 : -5 | 10 actions, 2 trajets | OK |
+| 963 | 2026-10-09 | 2624999 | 10599 | 7294 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 964 | 2026-10-14 | 2624999 | 20142 | 13330 : +17; 13345 : +1; 14923 : -2 | 10 actions, 2 trajets | OK |
 | 965 | 2026-09-26 | 2624999 | 10995 | 11110 : -30; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 966 | 2026-09-22 | 2624999 | 3980 | 13330 : +17; 13345 : +1; 18366 : -2 | 10 actions, 4 trajets | OK |
+| 967 | 2026-10-10 | 2624999 | 2836 | 2179 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 968 | 2026-09-18 | 2624999 | 989 | 310 : -9; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 969 | 2026-09-20 | 2624999 | 21594 | 13330 : +17; 13345 : +1; 17197 : -4 | 10 actions, 2 trajets | OK |
 | 970 | 2026-09-21 | 2624999 | 769 | 62 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 971 | 2026-09-23 | 2624999 | 5981 | 8753 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 972 | 2026-11-28 | 2624999 | 13721 | 11325 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 973 | 2026-12-03 | 2624999 | 10599 | 11225 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 974 | 2026-12-04 | 2624999 | 2462 | 2357 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 975 | 2026-10-23 | 2624999 | 20142 | 13330 : +17; 13345 : +1; 14927 : -1 | 10 actions, 2 trajets | OK |
+| 976 | 2026-11-01 | 2624999 | 7762 | 2562 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 977 | 2026-11-05 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 19974 : -2 | 10 actions, 2 trajets | OK |
+| 978 | 2026-11-06 | 2624999 | 197 | 473 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 979 | 2026-11-19 | 2624999 | 3562 | 12745 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 980 | 2026-11-22 | 2624999 | 13391 | 13330 : +17; 13345 : +1; 15045 : -3 | 10 actions, 2 trajets | OK |
+| 981 | 2026-11-02 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 25179 : -2 | 10 actions, 2 trajets | OK |
+| 982 | 2026-10-24 | 2624999 | 197 | 312 : -30; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 983 | 2026-12-09 | 2624999 | 6662 | 8570 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 984 | 2026-10-18 | 2624999 | 13721 | 7405 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 985 | 2026-11-24 | 2624999 | 593 | 533 : -50; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 986 | 2026-11-30 | 2624999 | 15436 | 11339 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 987 | 2026-11-29 | 2624999 | 1187 | 443 : -30; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 988 | 2026-11-17 | 2624999 | 7146 | 13330 : +17; 13345 : +1; 17142 : -5 | 10 actions, 2 trajets | OK |
+| 989 | 2026-12-07 | 2624999 | 3474 | 8002 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 990 | 2026-10-19 | 2624999 | 4200 | 1801 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 991 | 2026-10-20 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 23957 : -1 | 10 actions, 2 trajets | OK |
+| 992 | 2026-10-21 | 2624999 | 8993 | 13330 : +17; 13345 : +1; 17185 : -4 | 10 actions, 4 trajets | OK |
+| 993 | 2026-10-22 | 2624999 | 2990 | 7032 : -30; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 994 | 2026-12-05 | 2624999 | 593 | 6845 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 995 | 2026-12-06 | 2624999 | 2594 | 447 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 996 | 2026-12-08 | 2624999 | 10995 | 11102 : -10; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 997 | 2026-12-12 | 2624999 | 5981 | 6964 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 998 | 2026-12-13 | 2624999 | 8993 | 7033 : -30; 13330 : +17; 13345 : +1 | 6 actions, 4 trajets | OK |
+| 999 | 2026-12-15 | 2624999 | 1517 | 2275 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1000 | 2026-12-16 | 2624999 | 1737 | 12898 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1001 | 2026-12-17 | 2624999 | 2990 | 13330 : +17; 13345 : +1; 16461 : -40 | 10 actions, 2 trajets | OK |
+| 1002 | 2026-12-18 | 2624999 | 769 | 1496 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1003 | 2026-12-14 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 18540 : -1 | 10 actions, 2 trajets | OK |
+| 1004 | 2026-12-25 | 2624999 | 5981 | 13330 : +17; 13345 : +1; 27734 : -4 | 10 actions, 2 trajets | OK |
+| 1005 | 2026-12-11 | 2624999 | 769 | 12757 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1006 | 2026-12-24 | 2624999 | 1737 | 13330 : +17; 13345 : +1; 29386 : -1 | 10 actions, 2 trajets | OK |
 | 1007 | 2026-09-19 | 2624999 | 4551 | 2620 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1008 | 2026-10-13 | 2624999 | 9191 | 2287 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1009 | 2026-11-13 | 2624999 | 2836 | 2150 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1010 | 2026-12-19 | 2624999 | 1737 | 12845 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1011 | 2026-09-24 | 2624999 | 1495 | 13330 : +17; 13345 : +1; 14635 : -3 | 10 actions, 2 trajets | OK |
 | 1012 | 2026-09-25 | 2624999 | 945 | 13330 : +17; 13345 : +1; 29378 : -3 | 10 actions, 2 trajets | OK |
+| 1013 | 2026-09-27 | 2624999 | 10599 | 8786 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1014 | 2026-09-28 | 2624999 | 769 | 267 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1015 | 2026-09-29 | 2624999 | 12116 | 11315 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1016 | 2026-09-30 | 2624999 | 2836 | 2252 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1017 | 2026-10-11 | 2624999 | 2836 | 2500 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1018 | 2027-10-12 | 2624999 | 6662 | 7290 : -5; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1019 | 2026-10-15 | 2624999 | 5585 | 425 : -50; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1020 | 2026-10-16 | 2624999 | 5563 | 7906 : -5; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1021 | 2026-10-17 | 2624999 | 4859 | 13330 : +17; 13345 : +1; 16488 : -40 | 10 actions, 2 trajets | OK |
+| 1022 | 2026-10-25 | 2624999 | 10599 | 11241 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1023 | 2026-10-26 | 2624999 | 1451 | 305 : -9; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1024 | 2026-10-27 | 2624999 | 769 | 183 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1025 | 2026-10-28 | 2624999 | 5585 | 13330 : +17; 13345 : +1; 16389 : -40 | 10 actions, 2 trajets | OK |
+| 1026 | 2026-10-29 | 2624999 | 15436 | 11880 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1027 | 2026-10-30 | 2624999 | 9191 | 8344 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1028 | 2026-10-31 | 2624999 | 1517 | 409 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1029 | 2026-10-12 | 2624999 | 4705 | 13330 : +17; 13345 : +1; 17179 : -4 | 10 actions, 2 trajets | OK |
+| 1030 | 2026-11-03 | 2624999 | 769 | 775 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1031 | 2026-11-04 | 2624999 | 2836 | 424 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1032 | 2026-11-07 | 2624999 | 593 | 407 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1033 | 2026-11-08 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 17985 : -2 | 10 actions, 2 trajets | OK |
+| 1034 | 2026-11-09 | 2624999 | 2594 | 8760 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1035 | 2026-11-10 | 2624999 | 197 | 1782 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1036 | 2026-11-11 | 2624999 | 1517 | 1663 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1037 | 2026-11-12 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 17975 : -2 | 10 actions, 2 trajets | OK |
+| 1038 | 2026-11-14 | 2624999 | 769 | 1523 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1039 | 2026-11-15 | 2624999 | 769 | 340 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1040 | 2026-11-16 | 2624999 | 2111 | 8483 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1041 | 2026-11-18 | 2624999 | 13545 | 13330 : +17; 13341 : -1; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1042 | 2026-11-20 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 22248 : -2 | 10 actions, 2 trajets | OK |
+| 1043 | 2026-11-21 | 2624999 | 395 | 307 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1044 | 2026-11-23 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 19235 : -2 | 10 actions, 2 trajets | OK |
+| 1045 | 2026-11-25 | 2624999 | 7872 | 11136 : -5; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1046 | 2027-11-26 | 2624999 | 989 | 13330 : +17; 13345 : +1; 16001 : -9 | 10 actions, 2 trajets | OK |
+| 1047 | 2026-12-10 | 2624999 | 2836 | 2598 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1048 | 2026-12-20 | 2624999 | 1187 | 746 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1049 | 2026-12-21 | 2624999 | 989 | 2279 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1050 | 2026-12-22 | 2624999 | 879 | 1750 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1051 | 2026-12-23 | 2624999 | 1737 | 13330 : +17; 13345 : +1; 17130 : -6 | 10 actions, 2 trajets | OK |
+| 1052 | 2026-12-27 | 2624999 | 19153 | 13330 : +17; 13345 : +1; 27437 : -2 | 10 actions, 2 trajets | OK |
+| 1053 | 2026-12-28 | 2624999 | 15436 | 7381 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1054 | 2026-12-29 | 2624999 | 2990 | 7018 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1055 | 2026-12-30 | 2624999 | 1561 | 2483 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1056 | 2026-12-31 | 2624999 | 2396 | 13330 : +17; 13345 : +1; 17132 : -6 | 10 actions, 2 trajets | OK |
+| 1057 | 2026-11-27 | 2624999 | 6289 | 461 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1058 | 2026-11-26 | 2624999 | 2836 | 8065 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1059 | 2026-12-01 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 19071 : -2 | 10 actions, 2 trajets | OK |
+| 1060 | 2026-12-02 | 2624999 | 769 | 13330 : +17; 13345 : +1; 18714 : -1 | 10 actions, 2 trajets | OK |
+| 1061 | 2026-12-26 | 2624999 | 10599 | 11229 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1062 | 2026-11-15 | 918749 | 0 | 13426 : -7 | 14 actions, 9 trajets | OK |
+| 1063 | 2026-10-03 | 1837499 | 0 | 13427 : -2; 13428 : -2; 13429 : -2; 13430 : -2 | 4 actions, 2 trajets | OK |
+| 1064 | 2026-12-12 | 1837499 | 0 | 13431 : -2; 13432 : -2; 13433 : -2; 13434 : -2 | 18 actions, 5 trajets | OK |
+| 1065 | 2026-01-02 | 2624999 | 989 | 2565 : -2; 13330 : +17; 13345 : +1 | 8 actions, 2 trajets | OK |
+| 1066 | 2026-12-13 | 2887499 | 0 | 13330 : +17; 13481 : -1 | 0 actions, 0 trajets | OK |
+| 1066 | 2026-12-13 | 2887499 | 0 | 13330 : +17; 13481 : -1 | 0 actions, 0 trajets | OK |
 | 1072 | 2026-01-01 | 2624999 | 8400 | 13330 : +17; 13345 : +1; 29379 : -1 | 2 actions, 2 trajets | OK |
 | 1073 | 2026-01-02 | 2624999 | 395 | 521 : -4; 13330 : +17; 13345 : +1 | 2 actions, 0 trajets | OK |
 | 1074 | 2026-01-03 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 22217 : -1 | 10 actions, 4 trajets | OK |
@@ -66,7 +173,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1087 | 2026-01-16 | 2624999 | 1517 | 13330 : +17; 13345 : +1; 13491 : -6 | 10 actions, 2 trajets | OK |
 | 1088 | 2026-01-17 | 2624999 | 4551 | 13330 : +17; 13345 : +1; 16215 : -2 | 10 actions, 2 trajets | OK |
 | 1089 | 2026-01-18 | 2624999 | 593 | 603 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
-| 1090 | 2026-01-19 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 21211 : -2 | 0 actions, 0 trajets; reprise après overlay | OK |
+| 1090 | 2026-01-19 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 21211 : -2 | 0 actions, 0 trajets; reprise après overlay; 5 étapes corroborées par paquets | OK |
 | 1091 | 2026-01-20 | 2624999 | 6662 | 8571 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1092 | 2026-01-21 | 2624999 | 11984 | 9968 : -1; 13330 : +17; 13345 : +1 | 10 actions, 4 trajets | OK |
 | 1093 | 2026-01-22 | 2624999 | 197 | 421 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
@@ -95,6 +202,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1116 | 2026-02-14 | 2624999 | 593 | 9472 : -9; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1117 | 2026-02-15 | 2624999 | 11984 | 13330 : +17; 13345 : +1; 17060 : -1 | 10 actions, 2 trajets | OK |
 | 1118 | 2026-02-16 | 2624999 | 593 | 13330 : +17; 13345 : +1; 17169 : -6 | 10 actions, 2 trajets | OK |
+| 1119 | 2027-02-17 | 2624999 | 17240 | 9263 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1120 | 2026-02-18 | 2624999 | 4551 | 13330 : +17; 13345 : +1; 16154 : -6 | 10 actions, 2 trajets | OK |
 | 1121 | 2026-02-19 | 2624999 | 1187 | 1794 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1122 | 2026-02-20 | 2624999 | 13062 | 8788 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
@@ -106,6 +214,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1128 | 2026-02-26 | 2624999 | 19153 | 13330 : +17; 13345 : +1; 27434 : -2 | 10 actions, 2 trajets | OK |
 | 1129 | 2026-02-27 | 2624999 | 14601 | 13330 : +17; 13345 : +1; 17191 : -4 | 10 actions, 2 trajets | OK |
 | 1130 | 2026-02-28 | 2624999 | 5563 | 2602 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1131 | 2032-02-29 | 2624999 | 395 | 13330 : +17; 13345 : +1; 13494 : -6 | 10 actions, 2 trajets | OK |
 | 1132 | 2026-02-17 | 2624999 | 769 | 13330 : +17; 13345 : +1; 15100 : -1 | 10 actions, 2 trajets | OK |
 | 1133 | 2026-03-01 | 2624999 | 769 | 1490 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1134 | 2026-03-02 | 2624999 | 7630 | 13330 : +17; 13345 : +1; 13495 : -5 | 10 actions, 2 trajets | OK |
@@ -143,6 +252,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1166 | 2026-04-02 | 2624999 | 505 | 13330 : +17; 13345 : +1; 33319 : -5 | 10 actions, 2 trajets | OK |
 | 1167 | 2026-04-03 | 2624999 | 15436 | 7410 : -3; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1168 | 2026-04-04 | 2624999 | 769 | 734 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1169 | 2027-04-05 | 2624999 | 1407 | 594 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1170 | 2026-04-06 | 2624999 | 5563 | 439 : -5; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1171 | 2026-04-07 | 2624999 | 197 | 400 : -50; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1172 | 2026-04-08 | 2624999 | 1517 | 2609 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
@@ -168,6 +278,8 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1192 | 2026-04-28 | 2624999 | 2374 | 465 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1193 | 2026-04-29 | 2624999 | 989 | 301 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1194 | 2026-04-30 | 2624999 | 4200 | 7059 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1195 | 2026-01-06 | 918749 | 0 | aucun | 4 actions, 0 trajets | OK |
+| 1196 | 2026-04-05 | 918749 | 0 | 13520 : -7 | 9 actions, 8 trajets | OK |
 | 1203 | 2026-05-01 | 2624999 | 1517 | 2330 : -2; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1204 | 2026-05-02 | 2624999 | 17240 | 9269 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1205 | 2026-05-03 | 2624999 | 8510 | 13330 : +17; 13345 : +1; 15069 : -4 | 10 actions, 2 trajets | OK |
@@ -181,6 +293,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1213 | 2026-05-11 | 2624999 | 5981 | 1463 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1214 | 2026-05-12 | 2624999 | 4200 | 405 : -50; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1215 | 2026-05-13 | 2624999 | 8400 | 13330 : +17; 13345 : +1; 13702 : -1 | 10 actions, 2 trajets | OK |
+| 1216 | 2027-05-14 | 2624999 | 4529 | 13330 : +17; 13345 : +1; 18665 : -1 | 10 actions, 2 trajets | OK |
 | 1217 | 2026-05-15 | 2624999 | 769 | 13330 : +17; 13345 : +1; 17487 : -2 | 10 actions, 2 trajets | OK |
 | 1218 | 2026-05-16 | 2624999 | 7190 | 13330 : +17; 13345 : +1; 16387 : -40 | 10 actions, 2 trajets | OK |
 | 1219 | 2026-05-17 | 2624999 | 21154 | 8808 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
@@ -191,6 +304,7 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1224 | 2026-05-22 | 5249998 | 2352 | 1699 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1225 | 2026-05-23 | 2624999 | 2001 | 1847 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1226 | 2026-05-24 | 2624999 | 2990 | 532 : -40; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1227 | 2027-05-25 | 2624999 | 13391 | 8756 : -5; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1228 | 2026-05-26 | 2624999 | 8927 | 13330 : +17; 13345 : +1; 13504 : -4 | 10 actions, 2 trajets | OK |
 | 1229 | 2026-05-27 | 2624999 | 17987 | 13330 : +17; 13345 : +1; 16483 : -2 | 10 actions, 2 trajets | OK |
 | 1230 | 2026-05-28 | 2624999 | 3980 | 13330 : +17; 13345 : +1; 17136 : -6 | 10 actions, 2 trajets | OK |
@@ -229,6 +343,8 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1263 | 2026-06-28 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 18539 : -2 | 10 actions, 2 trajets | OK |
 | 1264 | 2026-06-29 | 2624999 | 19944 | 13330 : +17; 13345 : +1; 17158 : -2 | 10 actions, 2 trajets | OK |
 | 1265 | 2026-06-30 | 2624999 | 989 | 2674 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1266 | 2026-05-08 | 1837499 | 0 | 13852 : -2; 13853 : -2; 13854 : -2; 13855 : -2 | 19 actions, 6 trajets | OK |
+| 1267 | 2026-05-25 | 918749 | 0 | aucun | 9 actions, 8 trajets | OK |
 | 1340 | 2026-09-01 | 2624999 | 21990 | 13330 : +17; 13345 : +1; 27399 : -2 | 10 actions, 2 trajets | OK |
 | 1341 | 2026-09-02 | 2624999 | 395 | 1183 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1342 | 2026-09-05 | 2624999 | 8927 | 8309 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
@@ -308,10 +424,41 @@ Les quantités d’objets sont des deltas d’inventaire : un signe négatif sig
 | 1416 | 2026-08-29 | 2624999 | 2111 | 9382 : -6; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1417 | 2026-08-30 | 2624999 | 5981 | 8391 : -1; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
 | 1418 | 2026-08-31 | 2624999 | 769 | 7454 : -4; 13330 : +17; 13345 : +1 | 10 actions, 2 trajets | OK |
+| 1419 | 2026-08-03 | 1837499 | 0 | 14294 : -2; 14295 : -2; 14296 : -2; 14297 : -2 | 17 actions, 6 trajets | OK |
+| 1421 | 2026-09-12 | 1837499 | 0 | aucun | 11 actions, 5 trajets | OK |
+| 1422 | 2026-09-12 | 1837499 | 0 | aucun | 11 actions, 5 trajets | OK |
+| 2540 | 2026-02-15 | 1574999 | 0 | 29634 : +3; 32383 : -1; 32387 : +1; 32406 : +1 | 17 actions, 16 trajets | OK |
+| 2541 | 2026-04-21 | 1574999 | 0 | 29635 : +1; 32385 : -1; 32387 : +1; 32475 : +1 | 19 actions, 16 trajets | OK |
+| 2542 | 2026-09-28 | 1574999 | 0 | 29636 : +2; 32386 : -1; 32387 : +1; 32478 : +1 | 24 actions, 21 trajets | OK |
+| 2543 | 2026-12-24 | 1574999 | 0 | 29637 : +2; 32384 : -1; 32387 : +1; 32484 : +1 | 19 actions, 16 trajets | OK |
+
+## Provenance du runtime QA
+
+Les parcours couvrent plusieurs activations du runtime privé. La dernière observation vérifiée, du 2026-12-13T17:05:14.555305+00:00, concerne le candidat 20261213T165032Z-paired-native-intent. Les empreintes de ses 16 fichiers de gameplay Almanax et des 67 fichiers de contenu correspondent aux sources proposées ; 15 fichiers QA protégés concordent avec le build privé.
+
+Les binaires QA ne sont pas présentés comme identiques à un build de production. Les adaptations privées de pilotage restent hors de la PR. Le clic de fin de tour passe par le ClickEvent du client, puis un vrai paquet natif jxy ; l’accusé local est unique et lié au nonce, compte, personnage, combat, tour et position, avec une validité de 2,5 secondes. Le gate exige cet accusé pour une requête marquée AFK ; les requêtes natives non-AFK restent admises normalement. Aucune API ne force la fin du tour, une victoire ou une récompense.
+
+La première capture observe 2 requêtes natives non-AFK et 2 fins de tour correspondantes. Une seconde preuve observe 10 fins de tour, dont 9 requêtes AFK avec intention appariée acceptées ; 9 requêtes AFK automatiques sans intention ne font pas avancer le tour. Les 14 assertions du contrat QA partagé ont passé dans un exécutable de contrôle séparé, sans connexion au jeu. Elles ne s’ajoutent pas aux 169 tests de gameplay.
+
+SHA-256 du serveur QA : 8a842704d6ca03762eece88f19d9afa6b98c6280c099920271bdf1a5e74e5dec. SHA-256 du mod client QA : 66db5b9c141feb6001f7b04d6a1799a9ec7cf9b7142d717f53a65528aca1468e. Les empreintes du patch, du contrat et de la preuve native sont conservées dans le manifeste. Ces derniers binaires ne sont pas attribués rétroactivement aux captures des anciennes activations.
+
+
+## Corroboration de la reprise 1090
+
+La reprise de la quête 1090 est entièrement corroborée par les paquets historiques : acceptation, consommation de l’offrande, autel, saint puis retour et fin. Chaque requête dispose de sa confirmation serveur ; les gains correspondent au journal initial. L’annexe conserve les offsets et empreintes des preuves, sans modifier l’ancien enregistrement.
+
+Cette vérification rétrospective porte sur une même session et un même tuple de connexion privé, recoupés avec le checkpoint et le binding initial. Elle ne prétend pas renouveler une observation OS de cette heure passée. Aucun clic, trajet natif ou achèvement supplémentaire n’est ajouté.
+
+
+## Réception native du Dolmanax
+
+| Succès | XP | Kamas | Objets (ID : delta) | Titre 116 observé | Contrôle |
+|---|---:|---:|---|---|---|
+| 568 | 7874999 | 131940 | 13344 : +1 | oui | OK |
 
 ## Limites du snapshot
 
-Empreinte SHA-256 du préfixe complet lu : `5b98875da0f9a0129ff4cae388da160b8c4644e062d23de7a11985df29e90f20`. 0 octets de fin incomplets ont été différés, et 0 doublons stricts de journal ont été ignorés.
+Empreinte SHA-256 du préfixe complet lu : `97aa4b06a25080ae7781143c1f32d880f1143c432470822398ece7096005465d`. 0 octets de fin incomplets ont été différés, et 0 doublons stricts de journal ont été ignorés.
 
 1 événement(s) ont été repris après une interruption d’overlay. Le manifeste conserve les actions disponibles et indique ces reprises ; il ne reconstitue pas de clic absent du journal.
 
