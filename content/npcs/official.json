@@ -19732,7 +19732,7 @@
      "orientation": 1,
      "criterion": "Qa=1971&Qo<14171",
      "name": "Ladrão de Maçã",
-     "kept": "authored in Jondo, not shown to the capturing character; one of the three apple thieves around their cart (element 516185 on 423), as a screenshot of the official game shows them: this one on the grass left of the cart, facing it (1). The client has a single «Ladrón de manzanas» template (4472), so the three are that one"
+     "kept": "authored in Jondo, not shown to the capturing character; one of the three apple thieves around their cart (element 516185 on 423), as a video of the official game shows them (https://youtu.be/UTBvYmjoP0w?t=420): this one on the grass left of the cart, facing it (1). The client has a single «Ladrón de manzanas» template (4472), so the three are that one"
     },
     {
      "npc": 4472,
@@ -19740,7 +19740,7 @@
      "orientation": 3,
      "criterion": "Qa=1971&Qo<14171",
      "name": "Ladrão de Maçã",
-     "kept": "authored in Jondo, not shown to the capturing character; the second apple thief, right of the cart against its crate, facing the cart (3), as the same screenshot shows him. The cell is not walkable (the crate): he stands there anyway, as on the official server"
+     "kept": "authored in Jondo, not shown to the capturing character; the second apple thief, right of the cart against its crate, facing the cart (3), as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The cell is not walkable (the crate): he stands there anyway, as on the official server"
     },
     {
      "npc": 4472,
@@ -19748,7 +19748,7 @@
      "orientation": 7,
      "criterion": "Qa=1971&Qo<14171",
      "name": "Ladrão de Maçã",
-     "kept": "authored in Jondo, not shown to the capturing character; the third apple thief, in front of the cart with his back to the camera (7), as the same screenshot shows him. The derived cell (287) put a single thief behind the trees in the middle of the meadow"
+     "kept": "authored in Jondo, not shown to the capturing character; the third apple thief, in front of the cart with his back to the camera (7), as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The derived cell (287) put a single thief behind the trees in the middle of the meadow"
     }
    ]
   },

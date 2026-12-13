@@ -907,7 +907,7 @@
       "cell": 421,
       "orientation": 1,
       "criterion": "Qa=1971&Qo<14171",
-      "why": "The apple thieves, at the meadow only while «C'est pour ta pomme» has them still to beat (14171). Three of them around their cart (element 516185 on 423), as a screenshot of the official game shows them, all the client's one «Ladrón de manzanas» template: this one on the grass left of the cart, facing it."
+      "why": "The apple thieves, at the meadow only while «C'est pour ta pomme» has them still to beat (14171). Three of them around their cart (element 516185 on 423), as a video of the official game shows them (https://youtu.be/UTBvYmjoP0w?t=420), all the client's one «Ladrón de manzanas» template: this one on the grass left of the cart, facing it."
     },
     {
       "map": 190580740,
@@ -915,7 +915,7 @@
       "cell": 437,
       "orientation": 3,
       "criterion": "Qa=1971&Qo<14171",
-      "why": "The second apple thief, right of the cart against its crate, facing the cart. The cell (the crate) is not walkable: he stands there anyway, as on the official server."
+      "why": "The second apple thief, right of the cart against its crate, facing the cart, as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420). The cell (the crate) is not walkable: he stands there anyway, as on the official server."
     },
     {
       "map": 190580740,
@@ -923,7 +923,7 @@
       "cell": 478,
       "orientation": 7,
       "criterion": "Qa=1971&Qo<14171",
-      "why": "The third apple thief, in front of the cart with his back to the camera."
+      "why": "The third apple thief, in front of the cart with his back to the camera, as the same video shows him (https://youtu.be/UTBvYmjoP0w?t=420)."
     },
     {
       "map": 192414726,

@@ -16,18 +16,22 @@ namespace Jondo.Unity.Tests.Combat
 
         /// <summary>
         /// «C'est pour ta pomme» (1971): the apple thieves are fought by their cart at [7,-10] on
-        /// 190710788, the board the video shows, not on 190710784, which the hash took.
+        /// 190710788, the board the video shows (https://youtu.be/UTBvYmjoP0w?t=420), not on
+        /// 190710784, which the hash took.
         /// </summary>
         [Fact]
         public void The_apple_thieves_are_fought_on_the_arena_the_video_shows()
         {
             MeasuredArenas.Forget();
-
             Assert.Equal(ApplesArena, MeasuredArenas.Of(ApplesMeadow));
-            Assert.Equal(ApplesArena, MapManager.ResolveArenaMapId(ApplesMeadow));
-            Assert.NotEqual(HashedArena, MapManager.ResolveArenaMapId(ApplesMeadow));
             // Seen, not measured: the captures' count is unchanged.
             Assert.Equal(8, MeasuredArenas.Count);
+
+            if (MapManager.GetMapInfo(ApplesArena) == null) MapManager.Initialize();
+            if (MapManager.GetMapInfo(ApplesArena) == null) return;   // no world data
+
+            Assert.Equal(ApplesArena, MapManager.ResolveArenaMapId(ApplesMeadow));
+            Assert.NotEqual(HashedArena, MapManager.ResolveArenaMapId(ApplesMeadow));
         }
     }
 }
