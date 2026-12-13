@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -47,8 +48,11 @@ public sealed class HeroesControlTests
         await using var pipe = await ClientPipe.OpenAsync(Account, 0, Map, enterWorld: false);
         using var session = SessionContext.Push(pipe.Session);
         Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".HEROES 8", accountId: Account));
-        Assert.Equal(ConnectionProtocol.BuildNotice(CommandTexts.Get(pipe.Session.State.Language, "command.denied", ".heroes")),
-            await pipe.Next(Op.Lqn));
+        var denied = await pipe.NextEvent<TextInformationEvent>();
+        Assert.Equal(TextInformationType.TextInformationMessage, denied.MessageType);
+        Assert.Equal(0, denied.MessageId);
+        Assert.Equal(CommandTexts.Get(pipe.Session.State.Language, "command.denied", ".heroes"),
+            Assert.Single(denied.Parameters));
 
         enabled.Dispose();
         Assert.DoesNotContain(".heroes", CommandHandler.Names);
