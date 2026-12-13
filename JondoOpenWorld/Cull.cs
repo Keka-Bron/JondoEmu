@@ -354,7 +354,12 @@ namespace JondoOpenWorld
             if (handoff) _cullBudgetMs = 2f;
             if (centre != main) { ShadowCentreCuts++; if (_trace) TraceMain("cut the shadow as the current map"); }
             _cullCentreOnly = centre != main;
-            try { Cull(centre, null); } finally { _cullBudgetMs = budget; _cullCentreOnly = false; }
+            // While the client's new map is kept out of sight (the stand-in draws it until the client has ordered
+            // its decor, two or three frames), its layers take the budget like the others': ruled whole in the frame
+            // after the step, they made it 25-48 ms. The handoff's cull rules whatever is left, whole, as before.
+            _centreMayWait = _centreWaits && !handoff && HeldLayers.Count > 0 && centre == main;
+            if (_centreMayWait) CentreCullsSpread++;
+            try { Cull(centre, null); } finally { _cullBudgetMs = budget; _cullCentreOnly = false; _centreMayWait = false; }
             // A map placed comes into sight with its rules, when the cull that takes it in has ruled every layer.
             // Shown before the cull, a cull cut short by its budget left the map drawn whole for the frames it
             // took to finish: its lights and shades over the houses, its margins over the maps round it.
@@ -731,6 +736,9 @@ namespace JondoOpenWorld
         private static int _cullWaited, _cullUrgentFrame = -1, _walkOnFrame = -1;
         // How many frames in a row a cut may wait for a lighter frame (console "cullbudget" fifth value).
         internal static int _cullWaitMost = 2;
+        internal static bool _centreWaits = true;
+        private static bool _centreMayWait;
+        public static int CentreCullsSpread;
         internal static readonly long[] SigParts = new long[4];
         internal static readonly int[] SigWhy = new int[6];     // head, near maps, faint pieces, below, cuts, never ruled
 
@@ -840,7 +848,7 @@ namespace JondoOpenWorld
                 {
                     var mf = known.Mf; var mesh = known.Mesh;
                     // A mesh not read yet waits for the next frame when this one has had its share.
-                    if (known.P == null && i > 0 && CullOverBudget(sb)) { putOff++; continue; }
+                    if (known.P == null && (i > 0 || _centreMayWait) && CullOverBudget(sb)) { putOff++; continue; }
                     long tpo = Clock();
                     if (known.P == null)
                     {
@@ -1024,7 +1032,7 @@ namespace JondoOpenWorld
                     continue;
                 }
                 Spend("cull.sig", tSig);
-                if (!centre && CullOverBudget(sb))
+                if ((!centre || _centreMayWait) && CullOverBudget(sb))
                 {
                     foreach (var kept in Crops) if (kept.MeshPtr == key) kept.Stamp = _cullStamp;
                     StampOverlays(key);
