@@ -13959,14 +13959,6 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The player passes the turn (jxy, empty), or his time runs out.
-        ///
-        ///   jyt   the turn is over
-        ///   jto / jxc / jwi   the closing block
-        ///   jxh   and on to the next one
-        /// </summary>
-        public static async Task PassTurnAsync(NetworkStream stream)
-        /// <summary>
         /// The turn length a live 2883 row gives a controlled entity (its dice are seconds), in tenths;
         /// null when it carries none. Bethel's freed Dagon plays 30 seconds a turn.
         /// </summary>
@@ -13977,6 +13969,14 @@ namespace Jondo.Unity.Server.Handlers
             return row == null ? null : row.Dado * 10;
         }
 
+        /// <summary>
+        /// The player passes the turn (jxy, empty), or his time runs out.
+        ///
+        ///   jyt   the turn is over
+        ///   jto / jxc / jwi   the closing block
+        ///   jxh   and on to the next one
+        /// </summary>
+        public static async Task PassTurnAsync(NetworkStream stream)
         {
             var fight = GetCurrentFight();
             if (fight == null || fight.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
