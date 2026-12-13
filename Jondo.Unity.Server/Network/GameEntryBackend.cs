@@ -42,7 +42,7 @@ internal sealed class GameEntryBackend : IGameEntryBackend
 
     public async Task AbandonFightAsync(long characterId)
     {
-        var fight = FightHandler.FightToRejoin(characterId);
+        var fight = FightHandler.FightToRejoin(characterId, includeControlled: true);
         if (fight != null) await FightHandler.AbandonFromOutsideAsync(fight, characterId);
     }
 

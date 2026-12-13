@@ -29,6 +29,12 @@ namespace JondoOpenWorld
             string who = _stepExtra != IntPtr.Zero ? "extra" : _suppress ? "suppressed" : "main";
             bool refuse = _keepMainGlobals && _mode != 0 && _stepExtra != IntPtr.Zero;
             if (BackgroundLog.Count < 60) BackgroundLog.Add($"t{_frame} {__0} by {who}{(refuse ? " refused" : "")}");
+            // What a neighbour asked for is kept for the rectangle under its own ground (Stencil.cs).
+            if (_stepExtra != IntPtr.Zero)
+            {
+                if (BackgroundOf.Count > 512) BackgroundOf.Clear();
+                BackgroundOf[_stepExtra] = __0;
+            }
             if (refuse) BackgroundsKept++;
             else NoteMainBackground(__0);
             if (!refuse && HoldVoidColour(__0)) return false;

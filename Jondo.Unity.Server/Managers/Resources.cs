@@ -360,6 +360,27 @@ namespace Jondo.Unity.Server.Managers
             return ResourceState.Depleted;
         }
 
+        /// <summary>When a depleted resource comes back; null when it is not depleted.</summary>
+        internal static DateTime? RegrowsAt(long mapId, int elementId)
+        {
+            lock (HarvestGate) return _spent.TryGetValue((mapId, elementId), out var when) ? when : null;
+        }
+
+        /// <summary>
+        /// Whether the depletion that ends at <paramref name="at"/> is over: the resource is whole again. False when
+        /// it was forgotten meanwhile (the resources reloaded) or someone already found it back.
+        /// </summary>
+        internal static bool Regrown(long mapId, int elementId, DateTime at)
+        {
+            lock (HarvestGate)
+            {
+                var key = (mapId, elementId);
+                if (!_spent.TryGetValue(key, out var when) || when != at || DateTime.UtcNow < when) return false;
+                _spent.Remove(key);
+                return true;
+            }
+        }
+
         /// <summary>Takes the resource to harvest it. Returns null if another got there first.</summary>
         internal static Harvest? TryHold(Resource resource, long characterId)
         {

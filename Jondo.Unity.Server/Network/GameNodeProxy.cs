@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -164,7 +164,7 @@ namespace Jondo.Unity.Server.Network
                 // waiting for the next packet, never held across it.
                 using var packetTurn = await session.EnterTurnAsync();
 
-                GameServerProxy.LogTraffic("GAME_C->S", payload, payload.Length);
+                GameServerProxy.LogTraffic("GAME_C->S", payload, payload.Length, stream);
 
                 if (await DispatchPacketAsync(session, payload, entryService, DispatchLegacyAsync) == GameEntryResult.Close)
                     return;

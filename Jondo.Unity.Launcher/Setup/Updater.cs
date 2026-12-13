@@ -86,7 +86,8 @@ namespace Jondo.Unity.Launcher.Setup
         /// </summary>
         public static async Task<UpdateCheck?> CheckAsync(InstallLayout layout, InstallState state, CancellationToken cancel)
         {
-            var feed = new ReleaseFeed(state.Repository.Length > 0 ? state.Repository : ReleaseFeed.DefaultRepository);
+            var feed = new ReleaseFeed(state.Repository.Length > 0 ? state.Repository : ReleaseFeed.DefaultRepository,
+                state.Provider);
             var release = await feed.LatestAsync(cancel);
             if (!ReleaseFeed.IsNewer(release.Tag, state.Version)) return null;
             string platform = state.Platform.Length > 0 ? state.Platform : Installer.Platform;
@@ -103,7 +104,8 @@ namespace Jondo.Unity.Launcher.Setup
             var state = _layout.Load();
             var plan = _check.Plan;
             var release = _check.Release;
-            var feed = new ReleaseFeed(state.Repository.Length > 0 ? state.Repository : ReleaseFeed.DefaultRepository);
+            var feed = new ReleaseFeed(state.Repository.Length > 0 ? state.Repository : ReleaseFeed.DefaultRepository,
+                state.Provider);
             string staging = Path.Combine(_layout.DownloadsDirectory, release.Tag);
             Directory.CreateDirectory(staging);
             Console.WriteLine($"[Update] {state.Version} -> {release.Tag}: {plan.Fetch.Count} file(s) to fetch, " +

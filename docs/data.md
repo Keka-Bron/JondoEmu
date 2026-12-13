@@ -31,6 +31,7 @@ nothing — they are working references, and `.gitignore` keeps them local.
 |---|---:|---|---|---|
 | `world.zip` | 25,319,824 | One entry: `world.db`, 251,518,976 bytes deflated ~10:1 | `DatabaseManager.Initialize` via `Paths.WorldZip` | zipped by hand from `bases/world.db` |
 | `map_fight_cells.json` | 20,682,578 | 17,222 maps. `f` = cells you can stand on in a fight (`mov=1`, `nonWalkableDuringFight=0`), `b` = cells that break line of sight (`los=0`) | `MapManager` via `Paths.FightCellsJson` | `extract_fight_cells.py` |
+| `map_edge_cells.json` | 7,051,965 | 15,830 maps → the border cells a character can stand on outside fights (`mov=1`, `nonWalkableDuringRP=0`, not a farm cell) that `map_walkable_cells.json` trims; where a crossing lands when the mirrored cell is a wall | `MapManager` via `Paths.EdgeCellsJson` | `tools/extract_edge_cells.py` |
 | `map_walkable_cells.json` | 15,123,423 | 17,211 maps → walkable cells, map borders trimmed on purpose so monsters spawn inland | `MapManager` via `Paths.WalkableCellsJson` | `extract_all_map_walkable.py` (not in `tools/`) |
 | `map_neighbours.json` | 2,729,541 | 17,353 maps → the map on each side plus the cells you can leave from on that side | nothing (it is written into `world.db`) | `extract_map_neighbours.py` |
 | `interactive_elements.json` | 1,519,398 | 9,840 maps → what can be clicked, as `{e: element id, c: cell, g: graphic}` | `Interactives` via `Paths.InteractiveElementsJson` | `extract_interactivos.py` |

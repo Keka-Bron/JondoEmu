@@ -1,8 +1,10 @@
 using System;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -48,6 +50,13 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Interactives] Unresolved selection: map {mapId}, element {elementId}, instance {skillInstanceId}.");
                 return;
             }
+
+            // A configured encounter harvest owns its click before any quest/scenery credit.
+            if (await ScriptedElementHarvests.TryUseAsync(session, mapId, elementId)) return;
+
+            // Optional linked cooperative controls own only their explicitly configured
+            // native levers. They acknowledge/release every pull and never tick a quest.
+            if (await LinkedPlateCircuits.TryUseAsync(session, mapId, elementId)) return;
 
             var lectura = Readables.Of(mapId, elementId);
             var said = InteractiveMessages.Of(mapId, elementId);
@@ -102,12 +111,50 @@ namespace Jondo.Unity.Server.Handlers
             // tick only once the right explosive goes off.
             if (await TimeExplosivesHandler.TryAsync(session, mapId, elementId, skillInstanceId)) return;
 
-            bool stayOnMap = false;
+            // An explicit guard owns its original use before the quest sees it. A failed
+            // start must not turn a guarded pile into a free objective completion.
+            // Other scripted fights retain their existing dispatch order below.
+            if (NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains)
+                is { BeforeQuest: true } questGuard)
+            {
+                await ScriptedFightHandler.StartAsync(session, questGuard, mapId);
+                return;
+            }
+
+            // Only an objective pending BEFORE this use can opt into its follow-up fight.
+            // The completion callback also covers OnlyGives, so it is not proof of a tick.
+            var pendingAfterClick = new HashSet<int>();
+            foreach (var fight in NpcFights.OnMap(mapId))
+                if (fight.ElementId == elementId && fight.AfterClickObjective > 0
+                    && session.State.Quests?.ObjectivePending(fight.AfterClickObjective) == true)
+                    pendingAfterClick.Add(fight.AfterClickObjective);
+            QuestBinding? inspectedBinding = null;
+            bool stayOnMap = false, inspectionCompleted = false;
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
+                binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; inspectedBinding = binding; },
                 binding => stayOnMap = binding.StayOnMap))
             {
+                // An inspection can also reveal a native scene opening. Play only that
+                // physical consequence after its objective has validated, including when
+                // StayOnMap suppresses travel; do not replay hand-outs or other effects.
+                if (inspectionCompleted && said is { Opens: > 0 } &&
+                    (said.Criterion.Length == 0 || ItemCriteria.Holds(said.Criterion)))
+                    await OpenAsync(session, mapId, said,
+                        InteractiveMessages.Pull(session.CharacterId, mapId, said));
                 // A statue prayed at no longer offers «Rezar».
                 if (InteractiveWays.Has(mapId, elementId)) await InteractiveWaysHandler.RefreshAsync(session, mapId);
+                // A content opt-in owns only the objective this very click closed. Re-check
+                // the real journal after CloseAsync and the normal fight criterion after the tick.
+                // No opt-in changes ordinary inspections; retries keep the existing path below.
+                if (inspectedBinding is { OnlyGives: false }
+                    && pendingAfterClick.Contains(inspectedBinding.ObjectiveId)
+                    && session.State.Quests?.ObjectiveDone(inspectedBinding.ObjectiveId) == true
+                    && NpcFights.ForElement(mapId, elementId, session.State.ElementsUsed.Contains) is { } afterClick
+                    && afterClick.AfterClickObjective == inspectedBinding.ObjectiveId)
+                {
+                    await ScriptedFightHandler.StartAsync(session, afterClick, mapId);
+                    return;
+                }
                 // A way the quest asked to take still takes the character: the mine's cart ticks
                 // «get in the cart» and then rides down, as any other use of it does.
                 // So does a named way: the statue's «Hacia el territorio de los dioses» (48) is what
@@ -137,6 +184,14 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(InteractiveUseMessages.Started(session, elementId, Jondo.Unity.World.Quests.QuestBinding.DefaultSkill));
                 await InteractiveUseMessages.ReleaseAsync(session, elementId, Jondo.Unity.World.Quests.QuestBinding.DefaultSkill,
                     AlmanaxTemple.AltarCell, Jondo.Unity.World.Quests.QuestBinding.DefaultType);
+                return;
+            }
+
+            if (resolved && action.Kind == InteractiveActionKind.MapTrigger)
+            {
+                await session.SendAsync(InteractiveUseMessages.Started(session, elementId, action.SkillId));
+                await InteractiveTriggers.ActivateAsync(mapId, elementId);
+                await session.SendAsync(InteractiveUseMessages.Ended(elementId));
                 return;
             }
 
@@ -171,13 +226,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (said.Gives.Length > 0) await HandOutAsync(session, mapId, elementId, said);
                 // A lever of an ordered row opens and sends only when the row is complete.
                 bool complete = InteractiveMessages.Pull(SessionContext.State.CharacterId, mapId, said);
-                if (said.Opens != 0 && complete)
-                {
-                    await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, said.OpensState, false)));
-                    if (said.Frees.Length + said.Blocks.Length > 0)
-                        await session.SendAsync(Obstacles(said.Frees, said.Blocks));
-                    if (said.ClosesAfter > 0) _ = ShutLaterAsync(session, mapId, said);
-                }
+                await OpenAsync(session, mapId, said, complete);
                 if (said.Emote != 0) await Emotes.LearnAsync(session, said.Emote);
                 Console.WriteLine($"[InteractiveMessages] Element {elementId} on {mapId} says {said.Message}.");
                 if (said.ToMap != 0 && complete) await TeleportHandler.ToMapAsync(session, said.ToMap, said.ToCell);
@@ -285,6 +334,9 @@ namespace Jondo.Unity.Server.Handlers
                 case InteractiveActionKind.RaidStatue:
                     await GuildRaidExecrabe.PressAsync(session, interactive.Element.Id, action.SkillId);
                     break;
+                case InteractiveActionKind.RaidMureineHole:
+                    await GuildRaidManager.StartMureineFromHoleAsync(session, interactive.Element.Id);
+                    break;
                 case InteractiveActionKind.RaidManuscript:
                     await GuildRaidSanctuary.TearAsync(session, interactive.Element.Id);
                     break;
@@ -371,6 +423,17 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
+        /// <summary>The scene opening shared by an ordinary use and a successful quest inspection.</summary>
+        private static async Task OpenAsync(GameSession session, long mapId, InteractiveMessages.Said said, bool complete)
+        {
+            if (said.Opens == 0 || !complete ||
+                (said.Criterion.Length > 0 && !ItemCriteria.Holds(said.Criterion))) return;
+            await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, said.OpensState, true)));
+            if (said.Frees.Length + said.Blocks.Length > 0)
+                await session.SendAsync(Obstacles(said.Frees, said.Blocks));
+            if (said.ClosesAfter > 0) _ = ShutLaterAsync(session, mapId, said);
+        }
+
         /// <summary>jrg { f1: state, f2: cell } per cell, walkable being zero and left out (PlateGates).</summary>
         private static MapObstacleUpdateEvent Obstacles(int[] walkable, int[] blocked) => new([
             ..walkable.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)),
@@ -392,7 +455,7 @@ namespace Jondo.Unity.Server.Handlers
                 using var turn = await session.EnterTurnAsync();
                 if (session.MapId != mapId || session.State.TimedDoors.GetValueOrDefault(said.Opens) != opening) return;
                 session.State.TimedDoors.Remove(said.Opens);
-                await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, 0, false)));
+                await session.SendAsync(new StatedElementUpdatedEvent(new(said.Opens, said.OpensCell, 0, true)));
                 await session.SendAsync(Obstacles(said.Blocks, said.Frees));
             }
             catch (Exception ex)

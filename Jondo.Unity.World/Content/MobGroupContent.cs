@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.Encodings.Web;
@@ -56,6 +56,9 @@ namespace Jondo.Unity.World.Content
         /// in his first turns.
         /// </remarks>
         public int PlayerTurn { get; init; }
+
+        /// <summary>Use the existing dungeon-size scaling for this authored world encounter.</summary>
+        public bool Modular { get; init; }
 
         public IReadOnlyList<MobMemberSpec> Members { get; init; } = Array.Empty<MobMemberSpec>();
 
@@ -201,6 +204,7 @@ namespace Jondo.Unity.World.Content
                             ? Math.Clamp(facing.GetInt32(), 0, 7) : 1,
                         PlayerTurn = (int)Math.Clamp(Number(entry, "playerTurn"), 0, int.MaxValue),
                         Members = members,
+                        Modular = entry.TryGetProperty("modular", out var modular) && modular.ValueKind == JsonValueKind.True,
                         Criterion = Text(entry, "criterion"),
                         WinItems = Numbers(entry, "winItems"),
                         Why = Text(entry, "why"),
@@ -270,6 +274,7 @@ namespace Jondo.Unity.World.Content
                     // Saved as read: a save from the Studio used to drop them.
                     if (group.Orientation != 1) writer.WriteNumber("orientation", group.Orientation);
                     if (group.PlayerTurn > 0) writer.WriteNumber("playerTurn", group.PlayerTurn);
+                    if (group.Modular) writer.WriteBoolean("modular", true);
                     if (group.Criterion.Length > 0) writer.WriteString("criterion", group.Criterion);
                     if (group.WinItems.Count > 0)
                     {

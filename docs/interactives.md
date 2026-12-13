@@ -13,6 +13,38 @@ an element definition, an action attached to it, and one dispatcher for use requ
 not copy Giny's protocol classes or database model because Jondo targets Dofus 3.6.10.10 and uses
 the protobuf messages measured for that client.
 
+## Shared interactive triggers
+
+`content/interactives/interactive_triggers.json` declares levers that change elements on their own or
+other maps. Each trigger has a `map`, `element`, and `targets` array; it is offered with lever skill
+179. A target's `targetMap` defaults to the trigger map; `element` is the affected element, and
+`state` is the visual state to apply. Targets start in closed state 0.
+
+A positive `timeoutSeconds` closes the target after that many seconds. Missing, null, or zero
+leaves it in its applied state until another action changes it or content is reloaded. Applying
+an already active state does not restart its timer. Target states are shared across players and
+are sent when entering the map; they are not saved across server restarts.
+
+`content/interactives/interactive_gates.json` defines each controlled gate once, by `map` and
+`element`, with its `cells`. Trigger targets refer to the same map and element. State 0 blocks
+those cells and state 1 releases them: movement, floor passages, map exits and clicks on teleports
+whose **source** cell is blocked are refused. Releasing a gate cell preserves its original
+walkability. The client receives obstacle updates only for gate cells known to be roleplay-walkable;
+the server enforces the restriction for all gate cells.
+Clicking a blocked sun returns an interactive-use error without adding a visual state to this
+normally stateless element. When its gate opens, its declaration is sent again to players on the map.
+
+The Minotoror cells come from the supplied passage list, except for three gate associations inferred
+by proximity and marked as such in the content. Four passage pairs without an identified gate are
+unchanged. These are passage source cells, not necessarily every cell covered by the gate artwork.
+
+For compatibility, targets can still declare `obstacles` inline: these retain their existing
+behaviour of explicitly freeing cells in state 1, even if they were not originally walkable.
+Repeated references to a target must agree on any supplied obstacle list. A cell cannot belong to
+multiple targets on the same map, and targets with cells or obstacles use only states 0 and 1.
+The trigger element may itself be a target for its lever animation. Existing plate gates in
+`content/maps/gates.json` are unchanged.
+
 ---
 
 ## 1. What an interactive element is

@@ -76,6 +76,9 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The Cangrancio's statues, levers of its enigma (GuildRaidExecrabe).</summary>
         RaidStatue,
 
+        /// <summary>Entrance to the existing Mureine encounter.</summary>
+        RaidMureineHole,
+
         /// <summary>The Santuario's manuscript, whose pages are torn one per zone (GuildRaidSanctuary).</summary>
         RaidManuscript,
 
@@ -135,6 +138,9 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>A lever of the abyssal base: a battery for its door's light (AbyssalBase).</summary>
         AbyssLever,
+
+        /// <summary>An authored interactive that changes shared map elements.</summary>
+        MapTrigger,
 
         /// <summary>A place a time explosive is set off at with its detonator (TimeExplosivesHandler).</summary>
         TimeDetonator,
@@ -645,6 +651,12 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
 
+            var mureineHole = Interactives.ElementsOf(GuildRaidManager.MureineMap)
+                                        .FirstOrDefault(element => element.Id == GuildRaidManager.MureineHole);
+            if (mureineHole.Id != 0 && !_byElement.ContainsKey((GuildRaidManager.MureineMap, mureineHole.Id)))
+                Register(GuildRaidManager.MureineMap, mureineHole, TeleportManager.GenericTeleportType,
+                         InteractiveActionKind.RaidMureineHole, TeleportManager.UseSkill);
+
             // The abyssal base's levers, each lighting its door's light for a battery.
             foreach (var lever in AbyssalBase.Levers)
             {
@@ -728,6 +740,21 @@ namespace Jondo.Unity.Server.Managers
                 if (_byElement.TryGetValue((map, elementId), out var existing) && existing.Actions.Count > 0) continue;
                 var registered = Declared(map, element, -1);
                 foreach (int name in names) registered.AddNamed(kind, 184, name);
+            }
+
+            foreach (long mapId in Interactives.MapIds)
+            {
+                foreach (var trigger in InteractiveTriggers.TriggersOn(mapId))
+                {
+                    var element = Interactives.ByElementId(mapId, trigger.Element);
+                    if (element.Id == 0)
+                    {
+                        Console.WriteLine($"[InteractiveTriggers] Lever {trigger.Element} not found on map {mapId}.");
+                        continue;
+                    }
+                    Register(mapId, element, Jondo.Unity.World.Quests.QuestBinding.DefaultType,
+                        InteractiveActionKind.MapTrigger, InteractiveTriggers.LeverSkill);
+                }
             }
 
             foreach (long mapId in Interactives.MapIds)

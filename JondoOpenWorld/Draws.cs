@@ -121,7 +121,7 @@ namespace JondoOpenWorld
                     Bounds fresh = default;
                     if (mf != null && mf.sharedMesh != null)
                     {
-                        var vs = (Vector3[])mf.sharedMesh.vertices;
+                        var vs = Managed(mf.sharedMesh.vertices);
                         float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
                         foreach (var q in vs) { if (q.x < x0) x0 = q.x; if (q.x > x1) x1 = q.x; if (q.y < y0) y0 = q.y; if (q.y > y1) y1 = q.y; }
                         fresh = new Bounds(new Vector3((x0 + x1) / 2, (y0 + y1) / 2, 0), new Vector3(x1 - x0, y1 - y0, 0));

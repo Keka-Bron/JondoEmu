@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
@@ -72,7 +73,13 @@ namespace Jondo.Unity.Server.Handlers
             if (session.State.IsInFight) return;
             using var context = SessionContext.Push(session);
             var map = session.Map;
-            var cells = Remember(session, request);
+            var cells = Remember(session, request, out bool blocked);
+            if (blocked)
+            {
+                var (x, y) = MapGeometry.CellToPoint(session.State.CellId);
+                await session.SendAsync(new MapMovementRefusedEvent(x, y));
+                return;
+            }
             if (cells.Count == 0) return;
 
             await map.SendAsync(new GameMapMovementEvent(cells, session.CharacterId, request.Cautious));
@@ -96,8 +103,9 @@ namespace Jondo.Unity.Server.Handlers
         /// until this was recorded the character was still officially standing wherever it logged
         /// in.
         /// </summary>
-        private static List<int> Remember(GameSession session, MapMovementRequest request)
+        private static List<int> Remember(GameSession session, MapMovementRequest request, out bool blocked)
         {
+            blocked = false;
             var state = session.State;
             var steps = request.KeyCells;
             if (steps.Count == 0) return new();
@@ -114,14 +122,24 @@ namespace Jondo.Unity.Server.Handlers
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
 
+            if (cells.Skip(cells[0] == state.CellId ? 1 : 0)
+                .Any(cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
+            {
+                blocked = true;
+                Console.WriteLine($"[Move] {state.CharacterName} attempted to cross a closed interactive obstacle on {state.MapId}.");
+                return new();
+            }
+
             long last = steps[steps.Count - 1];
             int cell = (int)(last & 0xFFF);
             int facing = (int)(last >> 12);
 
-            state.CellId = cell;
-            if (facing >= 0 && facing <= 7) state.Orientation = facing;
             state.PendingMovementMapId = state.MapId;
             state.PendingMovementCellId = cell;
+            // Publish the in-flight marker before the destination. A cooperative control
+            // on another session must never count a destination before the actual jqi.
+            state.CellId = cell;
+            if (facing >= 0 && facing <= 7) state.Orientation = facing;
             DatabaseManager.SaveCurrentCharacter();
 
             return cells;
@@ -170,7 +188,9 @@ namespace Jondo.Unity.Server.Handlers
             using var context = SessionContext.Push(session);
             int cell = request.CellId;
             var state = session.State;
-            if (cell < 0 || !MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))
+            if (cell < 0 || InteractiveTriggers.IsBlocked(state.MapId, cell) ||
+                (!InteractiveTriggers.IsOpened(state.MapId, cell) &&
+                 (!MapManager.WalkableCells.TryGetValue(state.MapId, out var walkable) || !walkable.Contains(cell))))
                 return;
             state.CellId = cell;
             state.PendingMovementMapId = 0;
@@ -203,6 +223,11 @@ namespace Jondo.Unity.Server.Handlers
             // goes on exactly to the usual jqk.
             if (!TryTakeCompletedMovement(session.State, out long mapId, out int cellId) || stream == null)
                 return;
+            if (InteractiveTriggers.IsBlocked(mapId, cellId))
+            {
+                Console.WriteLine($"[Move] Passage on {mapId}:{cellId} is blocked by a closed interactive.");
+                return;
+            }
             // A quest that only asked to take a few steps here (the tutorial's first objective).
             await Managers.Quests.OnWalkedAsync(session, mapId, cellId);
             // A plate of a gate that wants characters on all its plates at once.
@@ -221,9 +246,18 @@ namespace Jondo.Unity.Server.Handlers
                 route = route.Otherwise;
             if (route == null)
                 return;
+            // A client retaining an old open drawing cannot walk through a closed
+            // linked-circuit face. The existing local-gate behaviour is unchanged.
+            if (!Managers.LinkedPlateCircuits.MayPass(mapId, route.ElementId)
+                || !Managers.VictoryRespawnGates.MayPass(mapId, route.ElementId)) return;
             // Nor through an abyssal base door that is shut.
             if (!Managers.AbyssalBase.MayPass(mapId, route.ElementId))
                 return;
+            if (InteractiveTriggers.IsBlocked(mapId, route.SourceCellId))
+            {
+                Console.WriteLine($"[Teleport] Element {route.ElementId} on {mapId}: its interactive gate is shut.");
+                return;
+            }
 
             var (toMap, toCell) = TeleportHandler.ResolveDestination(route, Managers.ItemCriteria.Holds);
             int landed = await TeleportHandler.ToMapAsync(session, toMap, toCell);
@@ -269,6 +303,11 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Move] The client asked again for map {asked}, where it already is; it stays.");
                 return;
             }
+            if (InteractiveTriggers.IsBlocked(session.State.MapId, session.State.CellId))
+            {
+                Console.WriteLine($"[Move] Map exit on {session.State.MapId}:{session.State.CellId} is blocked by a closed interactive.");
+                return;
+            }
             if (session.Stream == null) throw new InvalidOperationException("Map travel requires a connected game session.");
             if (Managers.Jail.HoldNotice(session) is { } jailNotice)
             {
@@ -310,6 +349,19 @@ namespace Jondo.Unity.Server.Handlers
             if (MapManager.GetMapInfo(target) == null)
             {
                 Console.WriteLine($"[Move] Map {target} is not in the world data. Not moving.");
+                return;
+            }
+
+            // A legacy MapScrolls or border-graph link can name the same destination as
+            // a linked door. Check the resolved target, not the client's arithmetic guess,
+            // so that a closed face cannot be bypassed with an ordinary map-change packet.
+            // Unrelated borders and every pre-existing local plate gate keep their behaviour.
+            if (Managers.TeleportManager.On(here).Any(route =>
+                    (route.DestinationMapId == target || route.InsteadMapId == target) &&
+                    (!Managers.LinkedPlateCircuits.MayPass(here, route.ElementId)
+                        || !Managers.VictoryRespawnGates.MayPass(here, route.ElementId))))
+            {
+                Console.WriteLine($"[Move] Linked gate from {here} to {target} is shut; it stays.");
                 return;
             }
 
@@ -627,50 +679,75 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The cell an arrival keeps. Fight walkability decides first: the roleplay set trims
-        /// every border on purpose (no border cell of any map is in it, the band is 3 to 6 cells
-        /// deep) and the border is precisely where somebody arriving from the next map lands.
-        /// A fight-walkable arrival is kept while a fight-walkable path leads from it into the
-        /// roleplay set; only one cut off from it -- the southern edge of 90706177, about a
-        /// thousand border cells over all the maps -- strands the character, and that one goes
-        /// to the nearest roleplay cell. Without roleplay data, the old fight-cell behaviour.
+        /// The cell an arrival keeps. The standable set decides: every cell the client lets a
+        /// character stand on outside fights, borders included (the roleplay set alone trims every
+        /// border on purpose, 3 to 6 cells deep, and the border is precisely where somebody arriving
+        /// from the next map lands). An arrival is kept while a walk over standable cells leads from
+        /// it into the roleplay set. One that is a wall, or cut off from the interior -- the southern
+        /// edge of 90706177 --, goes to the standable cell nearest to it on screen that does lead
+        /// there: the next cell along the border, not a column or five rows inland, which the open
+        /// world showed as a long slide on arrival. Without roleplay data the arrival is kept when
+        /// standable; with nothing that leads inland, the nearest roleplay cell.
         /// </summary>
         internal static int ChooseLandingCell(
-            int arrival, IReadOnlyCollection<int>? fightWalkable,
+            int arrival, IReadOnlyCollection<int>? standable,
             IReadOnlyCollection<int>? roleplayWalkable, Func<int, int> nearestRoleplay,
             Func<int, IEnumerable<int>>? neighbours = null)
         {
-            if (fightWalkable == null) return arrival;
-            if (!fightWalkable.Contains(arrival)) return nearestRoleplay(arrival);
-            if (roleplayWalkable == null || roleplayWalkable.Count == 0) return arrival;
-            return ReachesTheInterior(arrival, fightWalkable, roleplayWalkable,
-                                      neighbours ?? Jondo.Unity.World.Maps.MapGeometry.GetNeighbors)
-                ? arrival : nearestRoleplay(arrival);
+            if (standable == null) return arrival;
+            if (roleplayWalkable == null || roleplayWalkable.Count == 0)
+                return standable.Contains(arrival) ? arrival : nearestRoleplay(arrival);
+
+            var reach = LeadingInland(standable, roleplayWalkable,
+                                      neighbours ?? Jondo.Unity.World.Maps.MapGeometry.GetNeighbors);
+            if (reach.Contains(arrival)) return arrival;
+
+            int best = -1;
+            int bestDistance = int.MaxValue;
+            foreach (int cell in reach)
+            {
+                int distance = ScreenDistance(arrival, cell);
+                if (distance < bestDistance || (distance == bestDistance && cell < best))
+                {
+                    best = cell;
+                    bestDistance = distance;
+                }
+            }
+            return best >= 0 ? best : nearestRoleplay(arrival);
         }
 
-        /// <summary>Whether a walk over fight-walkable cells leads from the cell into the roleplay set.</summary>
-        private static bool ReachesTheInterior(int start, IReadOnlyCollection<int> fightWalkable,
-                                               IReadOnlyCollection<int> roleplayWalkable,
-                                               Func<int, IEnumerable<int>> neighbours)
+        /// <summary>The roleplay cells and every standable cell a walk over standable cells joins to them.</summary>
+        private static HashSet<int> LeadingInland(IReadOnlyCollection<int> standable,
+                                                  IReadOnlyCollection<int> roleplayWalkable,
+                                                  Func<int, IEnumerable<int>> neighbours)
         {
-            var seen = new HashSet<int> { start };
-            var queue = new Queue<int>();
-            queue.Enqueue(start);
+            var reach = new HashSet<int>(roleplayWalkable);
+            var queue = new Queue<int>(roleplayWalkable);
             while (queue.Count > 0)
             {
                 int cell = queue.Dequeue();
-                if (roleplayWalkable.Contains(cell)) return true;
                 foreach (int next in neighbours(cell))
-                    if (fightWalkable.Contains(next) && seen.Add(next)) queue.Enqueue(next);
+                    if (standable.Contains(next) && reach.Add(next)) queue.Enqueue(next);
             }
-            return false;
+            return reach;
+        }
+
+        /// <summary>
+        /// Squared distance between two cells as drawn, in quarter-cell units: a row is half a cell
+        /// high and odd rows sit half a cell to the right.
+        /// </summary>
+        private static int ScreenDistance(int a, int b)
+        {
+            int ra = a / 14, rb = b / 14;
+            int dx = (2 * (a % 14) + (ra & 1)) - (2 * (b % 14) + (rb & 1));
+            int dy = ra - rb;
+            return 4 * dx * dx + dy * dy;
         }
 
         /// <summary>
         /// The cell on the other side, checked against the map.
         ///
-        /// Fight walkability decides first, because the border is where somebody arriving from
-        /// the next map lands; see <see cref="ChooseLandingCell"/> for the stranded borders.
+        /// See <see cref="ChooseLandingCell"/> for a mirrored cell that is a wall or cut off.
         /// </summary>
         private static int Landing(long map, int cell, Way way)
         {
@@ -688,11 +765,12 @@ namespace Jondo.Unity.Server.Handlers
 
         internal static int SafeBorderLanding(long map, int arrival)
         {
-            var fightWalkable = MapManager.GetFightWalkable(map);
-            if (fightWalkable == null) return arrival;
+            // Maps whose borders were never extracted fall back to the fight cells, which keep them.
+            var standable = (IReadOnlyCollection<int>?)MapManager.GetStandable(map) ?? MapManager.GetFightWalkable(map);
+            if (standable == null) return arrival;
 
             MapManager.WalkableCells.TryGetValue(map, out var roleplayWalkable);
-            int landing = ChooseLandingCell(arrival, fightWalkable, roleplayWalkable,
+            int landing = ChooseLandingCell(arrival, standable, roleplayWalkable,
                                             cell => MapManager.GetNearestWalkableCell(map, cell));
             if (landing != arrival)
                 Console.WriteLine($"[Move] Cell {arrival} of map {map} cannot be stood on; {landing} instead.");

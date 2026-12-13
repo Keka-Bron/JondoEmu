@@ -595,7 +595,11 @@ namespace Jondo.Unity.Server.Handlers
 
                 // The Gigalodón comes out for whoever takes the chest (the guides); the raid ends
                 // with its fight. Only where there is no Gigalodón to fight does taking it end the raid.
-                if (await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa)) return;
+                if (cual == Raids.Gigalodon)
+                {
+                    await Managers.GuildRaidManager.StartGigalodonAsync(stream, who, mapa);
+                    return;
+                }
 
                 long guild = raid?.GuildId ?? 0;
                 long puntos = await Managers.RaidChests.TakeAsync(who);
@@ -983,13 +987,30 @@ namespace Jondo.Unity.Server.Handlers
             foreach (int npc in choice.AlsoShows) await ComesInAsync(session, npc);
         }
 
+        /// <summary>
+        /// Remove every explicitly named placement whose criterion now hides it, for this
+        /// character only. A continuing conversation must show its changed scene immediately.
+        /// </summary>
+        private static async Task HideNpcsAsync(GameSession session, DialogueChoice choice)
+        {
+            using var context = SessionContext.Push(session);
+            long map = session.State.OpenDialogueMapId;
+            if (choice.HidesNpcs.Count == 0 || map == 0 || map != session.MapId || session.State.IsInFight)
+                return;
+            var ids = choice.HidesNpcs.ToHashSet();
+            var gone = Npcs.Of(map).Where(s => ids.Contains(s.NpcId) && !Npcs.VisibleNow(s))
+                .Select(s => s.ContextualId).Distinct().ToArray();
+            foreach (long actor in gone)
+                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(session.Stream, ConnectionProtocol.BuildActorRemoved(actor));
+        }
+
         /// <summary>An NPC of this map comes in, for this character (jsn), without a word.</summary>
-        public static async Task ComesInAsync(GameSession session, int npcId)
+        public static async Task ComesInAsync(GameSession session, int npcId, bool includeQuestActors = false)
         {
             using var context = SessionContext.Push(session);
             long mapId = session.MapId;
             var spawn = Npcs.OnMap(mapId).FirstOrDefault(s => s.NpcId == npcId);
-            if (spawn == null || CriterionActors.FollowsQuestState(spawn)) return;
+            if (spawn == null || (!includeQuestActors && CriterionActors.FollowsQuestState(spawn))) return;
             await session.SendAsync(MapActorMessages.NpcShown(spawn, mapId));
         }
 
@@ -1027,7 +1048,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <see cref="LasQueTocan"/> for a single choice, so that a reply a line offers twice --
         /// once for a quest, once for everybody -- is read as the one that was on screen.
         /// </summary>
-        private static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
+        internal static bool SeLeOfrece(Jondo.Unity.World.Content.DialogueChoice choice)
         {
             if (!HasTradeCurrency(choice)) return false;
             var diario = SessionContext.State.Quests;
@@ -1269,7 +1290,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (drawn != 0 && !cursedAlready) items.Add((drawn, 1));
             }
             // And the kamas it pays: the mulou's 10,000 for a goblin.
-            if (choice.GivesKamas > 0) await Managers.CharacterRewards.GiveKamasAsync(stream, choice.GivesKamas);
+            if (choice.GivesKamas > 0)
+            {
+                await Managers.CharacterRewards.GiveKamasAsync(stream, choice.GivesKamas);
+                // A continuing reply returns before any later character save. Its one-time
+                // mark is already durable, so persist the purse before sending the next question.
+                DatabaseManager.SaveCurrentCharacter();
+            }
             foreach (var (item, count) in items)
             {
                 if (!await Managers.QuestFollowers.GiveAsync(stream, item, count))
@@ -1705,6 +1732,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            if (elegidaAhora != null && SessionContext.State.LastNpcReplies.Contains(reply))
+                await FleasterHideAndSeek.OnReplyAsync(session, SessionContext.State.OpenDialogueNpcId, talkedOn, reply);
+
             // Does the answer buy something? Before the quest, takesAll consumption and marks, because
             // a purchase that fails must not leave marks, take items or start the quest.
             bool sinPagar = false;
@@ -1743,6 +1773,11 @@ namespace Jondo.Unity.Server.Handlers
             // The mark the reply leaves («marks»): the heap of filings that has given its handful.
             if (elegidaAhora != null && elegidaAhora.Marks != 0 && SessionContext.State.ElementsUsed.Add(elegidaAhora.Marks))
                 DatabaseManager.RememberElement(GameState.CharacterId, elegidaAhora.Marks);
+
+            // Explicit opt-in for scenes changed by a persisted mark. This precedes Next,
+            // so the actors leave while the original conversation remains open.
+            if (elegidaAhora != null && elegidaAhora.HidesNpcs.Count > 0)
+                await HideNpcsAsync(session, elegidaAhora);
 
             // Does the answer touch the dream points? It is the fountain's shop, which has no protocol
             // of its own: it is this same dialogue, and what it buys is written in the answer.

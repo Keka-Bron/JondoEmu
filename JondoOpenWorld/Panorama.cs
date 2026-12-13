@@ -32,7 +32,23 @@ namespace JondoOpenWorld
         private static MapRenderer _loading;
         private static long _loadingId;
         private static int _loadStep, _loadFrame, _settledFrame;
+        private static long _loadStarted;
+        private const double LoadTimeoutMs = 15000;
+        internal static readonly List<string> FailNotes = new List<string>();
+        private static readonly Dictionary<long, int> FailedAt = new Dictionary<long, int>();
+        private static readonly Dictionary<long, int> FailCount = new Dictionary<long, int>();
+
+        /// <summary>A map that failed to load is asked for again after a while (about 30 s), three times at most.</summary>
+        private static void RetryFailed()
+        {
+            if (Failed.Count == 0) return;
+            foreach (var id in Failed.ToList())
+                if (FailedAt.TryGetValue(id, out int at) && _frame - at > 4500 && FailCount.TryGetValue(id, out int n) && n < 3)
+                { Failed.Remove(id); FailedAt.Remove(id); }
+        }
         private static long _settledId;
+        private static bool _settledOnce;
+        private static int _ownSeenFrame = -1;   // the first frame the current map registered a thing of its own
 
         // What the player chose last, kept between runs (UserData/MelonPreferences.cfg, [JondoOpenWorld]):
         // Mode 0 is the game as it is, 1 and 2 the open world at two zooms; LiveActors asks the server for the
@@ -88,7 +104,9 @@ namespace JondoOpenWorld
             MelonLogger.Msg($"[OpenWorld] mode {_mode}");
             if (_mode == 0)
             {
+                ShowCentreParticles();
                 ClearExtras();
+                DropParked("mode off");
                 ShowMasks();
                 foreach (var cam in Camera.allCameras.Where(c => c.orthographic)) cam.orthographicSize = ClientZoom;
             }
@@ -207,6 +225,7 @@ namespace JondoOpenWorld
         // after the next centre change, logged.
         internal static Vector2? _probeScreen;
         private static int[] _probeFrames = new int[0];
+        internal static bool _probeAtRequest;     // console "probechange sx sy req": a few frames after the request too
         private static void ProbeTick()
         {
             if (!_probeScreen.HasValue || Array.IndexOf(_probeFrames, _frame) < 0) return;
@@ -214,11 +233,20 @@ namespace JondoOpenWorld
             if (cam == null) return;
             var w = cam.ScreenToWorldPoint(new Vector3(_probeScreen.Value.x, _probeScreen.Value.y, 0));
             var sb = new System.Text.StringBuilder();
-            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "200" }, sb);
+            PiecesAt(new[] { "at", w.x.ToString(System.Globalization.CultureInfo.InvariantCulture), w.y.ToString(System.Globalization.CultureInfo.InvariantCulture), "40" }, sb);
+            // Where every drawn map stands, and whether it has its place.
+            foreach (var (pid, pr) in ByMap)
+            {
+                if (pr == null) { sb.AppendLine($"  {pid}: no renderer"); continue; }
+                var root = pr.dfkh;
+                Wanted.TryGetValue(pid, out var woff);
+                sb.AppendLine($"  {pid}: placed {Placed.Contains(pr.Pointer)} wanted at {woff.x:0},{woff.y:0} root {(root == null ? "none" : root.name + " at " + root.transform.position.x.ToString("0") + "," + root.transform.position.y.ToString("0") + (root.activeSelf ? "" : " (off)"))}");
+            }
             MelonLogger.Msg($"[OpenWorld] probe t{_frame} at ({w.x:0},{w.y:0}) centre {_centerId} ghost {(_ghost != null)}:" + Environment.NewLine + sb);
             if (_probeFrames.Length > 1 && _frame == _probeFrames[_probeFrames.Length - 1]) _probeScreen = null;
         }
 
+        private static readonly HashSet<string> TickFailuresSeen = new HashSet<string>();
         internal static void PanoramaTick()
         {
             try
@@ -233,6 +261,7 @@ namespace JondoOpenWorld
                 var main = Main();
                 if (main == null) return;
                 long id = main.dfkf;
+                if (WorldHeld(main, id)) return;
                 FightTick();
                 if (id != _indoorId && !_fightNow)
                 {
@@ -271,11 +300,23 @@ namespace JondoOpenWorld
                 {
                     if (_trace) TraceMain("centre changes to " + id);
                     if (_probeScreen.HasValue) _probeFrames = new[] { _frame, _frame + 2, _frame + 20 };
+                    long ta = Clock();
+                    SettleStart(id);
+                    _ownSeenFrame = -1;
                     AbortLoad();      // the client's own load must reset its services
+                    Spend("centre.abort", ta);
                     ExtraIds.Remove(id); CsrSeen.Remove(id);
                     if (_centerId != 0 && Wanted.TryGetValue(id, out var shift) && IsOutdoor(id)) Recentre(id, shift);
-                    else { ClearExtras(); GiveCameraBack(); }
+                    else
+                    {
+                        // Every neighbour is dropped and the world is built again: seen as a jump. Logged with why.
+                        if (_centerId != 0)
+                            MelonLogger.Msg($"[OpenWorld] centre drop {_centerId} -> {id}: " +
+                                            $"{(Wanted.ContainsKey(id) ? "wanted" : "not among the " + Wanted.Count + " maps wanted")}, {(IsOutdoor(id) ? "outdoor" : "indoor")}");
+                        ClearExtras(); GiveCameraBack();
+                    }
                     _centerId = id;
+                    ParkedArrive(id);
                 }
                 Spend("centre", t8);
                 if (!main.currentMapRendered) return;
@@ -287,14 +328,24 @@ namespace JondoOpenWorld
                 ClickTick(main);
                 Spend("click", t9);
                 if (_indoor) return;
-                // The current map registers its own interactives and animated elements for a moment after it
-                // renders; a neighbour's load starting then would have them taken for the neighbour's.
-                if (_settledId != id) { _settledId = id; _settledFrame = _frame; }
-                bool settled = _frame > _settledFrame + 45;
+                // The current map registers its own interactives when the server's word on it is handled, a frame
+                // or two after it renders, and its actors right after; a neighbour's load starting before that would
+                // have them taken for the neighbour's. Settled three frames after the first of them is seen (console
+                // "settle"), and in any case 45 frames after the render: counting frames alone made the world
+                // wait 0.3 s at 165 fps and 1.5 s at 30 before the first neighbour was even asked for.
+                if (_settledId != id) { _settledId = id; _settledFrame = _frame; _settledOnce = false; SettleSaw("rendered"); }
+                bool settled = _frame > _settledFrame + 45
+                               || (_ownSeenFrame >= _settledFrame && _frame >= _settledFrame + 3 && _frame >= _ownSeenFrame + 3);
+                bool justSettled = settled && !_settledOnce;
+                if (settled) _settledOnce = true;
                 long t1 = Clock();
-                if (settled && _frame % 15 == 0 && _handoffId == 0) Discover(main);
+                long td = Clock();
+                if (settled && (justSettled || _frame % 15 == 0) && _handoffId == 0) { RetryFailed(); Discover(main); }
+                Spend("loads.discover", td); td = Clock();
                 if (settled && _frame % 30 == 7) PruneByView();
-                if (settled || _loading != null) PumpLoads(main);
+                Spend("loads.prune", td);
+                bool held = OwnLoadPending();
+                if ((settled || _loading != null) && !held) PumpLoads(main);
                 if (settled) LoadOwnShadow(id);
                 PreGhostTick(main, settled);
                 Spend("loads", t1);
@@ -305,8 +356,9 @@ namespace JondoOpenWorld
                 HideUnplaced();
                 Spend("unplaced", t9);
                 foreach (var (mapId, r) in ByMap.ToList())
-                    if (Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered)
+                    if (!held && Alive(r) && !Placed.Contains(r.Pointer) && r.currentMapRendered && SolidityAsked(r))
                     {
+                        PlaceAsked.Remove(r.Pointer);
                         PlaceNow(main, mapId, r);
                         if (mapId == id) { MakeShadow(id); OwnShadowsMade++; }    // the copy of the current map waits for the player to leave
                     }
@@ -318,25 +370,72 @@ namespace JondoOpenWorld
                 AlphaTick();
                 Spend("alpha", t9);
                 CullIfChanged(main);
-                if (_sceneryPending) { long ts = Clock(); Scenery(main); Spend("scenery.later", ts); }
+                if (_sceneryPending) { long ts = Clock(); Scenery(main); OverlayOrders(); Spend("scenery.later", ts); }
                 t9 = Clock();
                 if (_frame % 30 == 0) { HideMasks(); AlignRoots(); ExpireCsr(); }
                 // The new map's particles come a few frames after its load: its far clouds drew over the ground
                 // until the next pass (Pandala's islands), so they are looked for every few frames after a step.
                 else if (_recentredFrame > 0 && _frame - _recentredFrame < 40 && (_frame - _recentredFrame < 8 || _frame % 3 == 0)) AlignRoots();
                 if (_frame % 600 == 0) ForgetMoved();
+                SweepBakedSlice();
                 WheelZoom();
                 Spend("upkeep", t9);
             }
-            catch (Exception ex) { MelonLogger.Warning("[OpenWorld] " + ex.Message); }
+            catch (Exception ex)
+            {
+                // Where it broke, the first time each kind of failure is met (the message alone named no place).
+                string where = TickFailuresSeen.Add(ex.GetType().Name + ex.Message) ? " after " + _lastSpent + " at " + ex.StackTrace : "";
+                MelonLogger.Warning("[OpenWorld] " + ex.Message + where);
+            }
+        }
+
+        // A loaded map is drawn once the solidity of its pictures is read. The rules tell a light or a shade (faint:
+        // hidden, or faded out before the next map) from a house by it, and the read comes back from the graphics
+        // card some frames later: placed at once, a map showed its lights and shades whole meanwhile, a pale veil
+        // and a dark box with straight edges over the houses for three frames. Its pictures are asked for when it
+        // has rendered, and it waits (hidden, as while it loads) until they are in: a dozen frames at most.
+        private static readonly Dictionary<IntPtr, int> PlaceAsked = new Dictionary<IntPtr, int>();
+        public static int PlacesHeld;
+
+        private static bool SolidityAsked(MapRenderer r)
+        {
+            if (PlaceAsked.TryGetValue(r.Pointer, out int at))
+            {
+                if (AlphaPending.Count == 0 || _frame - at > 12) return true;
+                PlacesHeld++;
+                return false;
+            }
+            PlaceAsked[r.Pointer] = _frame;
+            if (PlaceAsked.Count > 64) PlaceAsked.Clear();
+            try
+            {
+                foreach (var g in new[] { r.dfkh, r.dfkn })
+                {
+                    if (g == null) continue;
+                    foreach (var mr in g.GetComponentsInChildren<MeshRenderer>(true))
+                        foreach (var m in mr.sharedMaterials)
+                        {
+                            if (m == null || !m.HasProperty("_MainTex")) continue;
+                            var tex = m.mainTexture;
+                            if (tex != null) AlphaMap(tex);       // asked for when it is not known yet
+                        }
+                }
+            }
+            catch { }
+            if (AlphaPending.Count == 0) return true;
+            PlacesHeld++;
+            return false;
         }
 
         private static void PlaceNow(MapRenderer main, long mapId, MapRenderer r)
         {
             long t2 = Clock();
+            SplitByCell(mapId, r);
+            Spend("place.split", t2); t2 = Clock();
             Place(r, Wanted[mapId]);
             Placed.Add(r.Pointer);
             _ringVersion++;
+            { var cell = CellOf(Wanted[mapId]); NoteLoad($"drawn {mapId} cell {cell.x},{cell.y}"); }
             long t3 = Clock();
             AlignRoots();
             Spend("place.roots", t3);
@@ -344,8 +443,34 @@ namespace JondoOpenWorld
             SceneryOf(mapId, r);          // the maps placed before keep theirs: nothing of them moved
             if (main != null && main.dfkh != null) SetDepth(main, 0, _depthByRow);
             Spend("place.scenery", t3);
-            ShowPlaced(mapId);
+            // Placed and cut in one frame, a neighbour took 20-27 ms: it stays out of sight this frame and comes
+            // in with its cut in the next one (the picture holds as it was meanwhile).
+            if (_placeThenCut) { ShowLater.Add(mapId); _placedFrame = _frame; }
+            else ShowPlaced(mapId);
             Spend("place", t2);
+        }
+
+        internal static bool _placeThenCut = true;
+        private static int _placedFrame = -1;
+        private static readonly List<long> ShowLater = new List<long>();
+        /// <summary>The maps placed in an earlier frame come into sight, as the cut that takes them in runs.</summary>
+        private static void ShowPlacedLater()
+        {
+            if (ShowLater.Count == 0) return;
+            foreach (var m in ShowLater)
+            {
+                ShowPlaced(m);
+                // The copy of the map left comes in as its ghost goes, in one frame: drawn together for three
+                // frames, every light and shade of the map was drawn twice (a pale veil over some houses, a dark
+                // box with straight edges over others, a second after each map change).
+                if (m == _ghostId && _ghost != null)
+                {
+                    GhostSwaps++;
+                    if (_trace) TraceMain($"ghost of {m} goes as the map's copy comes into sight");
+                    DropGhost();
+                }
+            }
+            ShowLater.Clear();
         }
 
         private static readonly Dictionary<long, List<Renderer>> HiddenUnplaced = new Dictionary<long, List<Renderer>>();
@@ -449,13 +574,21 @@ namespace JondoOpenWorld
             catch { return false; }
         }
 
-        /// <summary>Frame N: the renderer is made; N+2 (its Start has run): preload and load; then wait for it.</summary>
+        /// <summary>
+        /// Frame N: the renderer is made; N+1 (Unity runs a new script's Start before the next frame's updates):
+        /// preload and load; then wait for it, and make the next one in the frame it is drawn. A map took 10
+        /// frames of which two were waits (N+2, and the next renderer a frame after the last was drawn): 8 now.
+        /// One map at a time all the same: a load's steps cost 3-11 ms each, two at once would stack them.
+        /// </summary>
         private static void PumpLoads(MapRenderer main)
         {
+            if (_loading != null && _loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
             if (_loading == null)
             {
                 if (Pending.Count == 0) return;
+                long tm = Clock();
                 _loadingId = Pending.Dequeue();
+                NoteLoad($"load of {_loadingId} begins");
                 var go = new GameObject($"OpenWorld Map Renderer {_loadingId}");
                 _loading = go.AddComponent<MapRenderer>();
                 Frozen.Remove(_loading.Pointer);      // an address can come back after a dropped map is collected
@@ -467,23 +600,34 @@ namespace JondoOpenWorld
                 ByMap[_loadingId] = _loading;
                 PatchResets(main, new System.Text.StringBuilder());
                 _loadStep = 0; _loadFrame = _frame;
+                Spend("loads.make", tm);
                 return;
             }
-            if (_loadStep == 0 && _frame >= _loadFrame + 2)
+            if (_loadStep == 0 && _frame >= _loadFrame + 1)
             {
+                long ts = Clock();
+                _clientHeavyFrame = _frame;     // the client's preload runs in this frame: the cut waits for the next
                 _loading.qdg(_loadingId);
+                Spend("loads.preload", ts); ts = Clock();
                 ExtraIds.Add(_loadingId);
                 // The shared services' resets run later in the load coroutine: skipped until the neighbour is drawn.
                 _suppress = true; _suppressUntil = int.MaxValue;
                 _loading.qdh(_loadingId);
-                _loadStep = 1; _loadFrame = _frame;
+                Spend("loads.start", ts);
+                _loadStep = 1; _loadFrame = _frame; _loadStarted = Clock();
                 return;
             }
-            if (_loadStep == 1 && _loading.currentMapRendered) { _loading = null; _suppress = false; }
-            else if (_loadStep == 1 && _frame > _loadFrame + 600)
+            // Given up after a time, not a count of frames: 600 frames were 4 s at 150 fps, and a map dropped
+            // then was never asked for again (a hole in the world for the rest of the session). It is asked
+            // again a while later (Failed holds it out for a time), and given up for good after a few tries.
+            if (_loadStep == 1 && _frame > _loadFrame + 600 && MsSince(_loadStarted) > LoadTimeoutMs)
             {
-                MelonLogger.Warning($"[OpenWorld] map {_loadingId} did not load in time: dropped ({StepsNote(_loading.Pointer)}; preloaded {_loading.currentMapRendered})");
+                string note = $"{_loadingId} after {MsSince(_loadStarted) / 1000:0.0} s, {_frame - _loadFrame} frames ({StepsNote(_loading.Pointer)})";
+                MelonLogger.Warning($"[OpenWorld] map {note}: dropped");
+                FailNotes.Add(note); if (FailNotes.Count > 8) FailNotes.RemoveAt(0);
                 Failed.Add(_loadingId);
+                FailedAt[_loadingId] = _frame;
+                FailCount[_loadingId] = FailCount.TryGetValue(_loadingId, out var fc) ? fc + 1 : 1;
                 AbortLoad();
             }
         }
@@ -573,7 +717,7 @@ namespace JondoOpenWorld
                     {
                         var c = t.GetChild(i);
                         if (!c.gameObject.activeSelf && TurnedOffKids.Remove(c.gameObject.Pointer)) c.gameObject.SetActive(true);
-                        if (c.name == "ParticlesParent") FarParticlesBehindGround(c);
+                        if (c.name == "ParticlesParent") { FarParticlesBehindGround(c); CentreParticlesInside(c); }
                     }
                     continue;
                 }
@@ -683,15 +827,19 @@ namespace JondoOpenWorld
             Uncull();
             RestoreScenery();
             _culledSignature = 0;
+            // The neighbours of a map left for a board or a room are put away, not dropped (Park.cs).
+            bool parked = ParkTake();
+            var parkedIds = parked ? new HashSet<long>(ParkedMaps.Select(p => p.Id)) : null;
             // The neighbours' other roots (animated elements, interactives) go with them; the centre map's stay.
             long centre = Main()?.dfkf ?? 0;
-            var gone = new HashSet<string>(ByMap.Keys.Where(id => id != centre).Select(id => "map_" + id));
+            var gone = new HashSet<string>(ByMap.Keys.Where(id => id != centre && (parkedIds == null || !parkedIds.Contains(id))).Select(id => "map_" + id));
             if (gone.Count > 0)
                 foreach (var t in SceneRoots())
                     if (gone.Contains(t.name)) Bury(t.gameObject);
             foreach (var r in Extra)
             {
                 if (r == null) continue;
+                if (parked) { if (ParkedPtrs.Contains(r.Pointer)) continue; ForgetBaked(r); }
                 Frozen.Add(r.Pointer);
                 BuryAssets(r);
                 foreach (var g in new[] { r.dfkh, r.dfkn })
@@ -699,12 +847,19 @@ namespace JondoOpenWorld
                 Bury(r.gameObject);
             }
             Extra.Clear(); ExtraIds.Clear(); CsrSeen.Clear(); ExtraPtrs.Clear(); ByMap.Clear(); Wanted.Clear(); Placed.Clear();
-            Baked.Clear(); Moved.Clear();
+            // The parked maps' pictures stay where they were put, and so does what says how far they were moved:
+            // forgotten at the board's own clear, they were moved by a whole map again on coming back.
+            if (parked || ParkedMaps.Count > 0) KeepParkedOnly(); else { Baked.Clear(); Moved.Clear(); }
             Pending.Clear(); _loading = null; _suppress = false;
-            foreach (var roots in OtherRoots.Values)
+            foreach (var (otherId, roots) in OtherRoots)
+            {
+                if (parked && parkedIds.Contains(otherId)) continue;
                 foreach (var t in roots)
                     if (t != null && t.name != "map_" + centre) Bury(t.gameObject);
-            OtherRoots.Clear(); Empty.Clear(); DropGhost(); _handoffId = 0; _ringVersion++; _goal = null; SkippedDisplayables.Clear();
+            }
+            OtherRoots.Clear(); Empty.Clear(); DropGhost(); _handoffId = 0; _ringVersion++; _goal = null;
+            if (parked) foreach (var k in SkippedDisplayables.Where(kv => !parkedIds.Contains(kv.Value)).Select(kv => kv.Key).ToList()) SkippedDisplayables.Remove(k);
+            else SkippedDisplayables.Clear();
             HiddenUnplaced.Clear();
             _ownShadowFor = 0;
         }
@@ -732,7 +887,7 @@ namespace JondoOpenWorld
                 foreach (var rend in box.GetComponentsInChildren<Renderer>(true))
                 {
                     var shape = rend.GetComponentInParent<Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape>();
-                    if (shape != null && SideOpen(shape))
+                    if (shape != null && SideShown(shape))
                     {
                         if (HiddenMasks.RemoveAll(h => h != null && h.Pointer == rend.Pointer) > 0) rend.enabled = true;
                         continue;
@@ -758,6 +913,7 @@ namespace JondoOpenWorld
             if (ReferenceEquals(__instance, null)) return __exception;
             bool extra = ExtraPtrs.Contains(__instance.Pointer);
             if (!extra) try { GiveQueuesBack(); } catch { }
+            if (!extra && __exception == null) try { CropsAfterOrder(__instance); } catch { }
             if (__exception == null) return null;
             string who = extra ? "neighbour" : "current";
             LateFailures[who] = LateFailures.TryGetValue(who, out var n) ? n + 1 : 1;

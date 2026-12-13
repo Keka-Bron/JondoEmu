@@ -78,6 +78,7 @@ namespace Jondo.Unity.Server.Managers
     {
         public const int UseSkill = 114;
         public const int ExitSkill = 339;
+        internal const int SunGraphic = 3507;
         /// <summary>Fallback type for routes whose source provides no measurement.</summary>
         public const int GenericTeleportType = 0;
         private static IReadOnlyDictionary<(long MapId, int ElementId), InteractiveTeleport> _byElement =

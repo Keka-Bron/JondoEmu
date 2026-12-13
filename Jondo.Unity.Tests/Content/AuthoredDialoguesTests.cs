@@ -229,6 +229,7 @@ namespace Jondo.Unity.Tests.Content
                     // game: 3.6 hands 1629 over on Ganymed's 60411 (the tutorial capture),
                     // and the step still names 20673, which is none of his lines.
                     if (declared != 0 && !lines.Contains(declared) && !Leads(tree, declared, lines)
+                        && !AcknowledgedAfterAcceptance(tree, questId, declared, lines)
                         && SaysLine(tree.NpcId, declared))
                     {
                         wrong.Add($"npc {tree.NpcId}: quest {questId} is handed over on " +
@@ -277,6 +278,84 @@ namespace Jondo.Unity.Tests.Content
                 }
             }
             return false;
+        }
+
+        /// <summary>
+        /// An old quest may name a line spoken after its acceptance and another
+        /// explicitly quest-gated acknowledgment. Jano's 1847 native sequence
+        /// accepts on 26949, says 26950, then reaches 26951 via reply 32374.
+        /// Follow only replies gated to the quest just accepted, not unrelated
+        /// branches, and keep the original test of the offer itself.
+        /// </summary>
+        private static bool AcknowledgedAfterAcceptance(Jondo.Unity.World.Content.NpcDialogue tree,
+            int quest, long declared, List<long> handing)
+        {
+            var queue = new Queue<long>(handing);
+            var seen = new HashSet<long>();
+            while (queue.Count > 0)
+            {
+                long message = queue.Dequeue();
+                if (!seen.Add(message)) continue;
+                if (message == declared) return true;
+                var line = tree.Line(message);
+                if (line == null) continue;
+                foreach (var choice in line.Choices)
+                    if (choice.Quest == quest && !choice.AfterQuest && choice.Next != 0
+                        && !choice.QuestsItStarts().Any())
+                        queue.Enqueue(choice.Next);
+            }
+            return false;
+        }
+
+        [Fact]
+        public void Acceptance_acknowledgment_can_continue_through_active_quest_lines()
+        {
+            var tree = new NpcDialogue
+            {
+                Lines = new[]
+                {
+                    new DialogueLine { Message = 10, Choices = new[]
+                        { new DialogueChoice { Reply = 1, Quest = 1847, Next = 20 } } },
+                    new DialogueLine { Message = 20, Choices = new[]
+                        { new DialogueChoice { Reply = 2, Quest = 1847, Next = 30 },
+                          new DialogueChoice { Reply = 3, Quest = 1847, Next = 10 } } },
+                    new DialogueLine { Message = 30 }
+                }
+            };
+            Assert.True(AcknowledgedAfterAcceptance(tree, 1847, 30, new List<long> { 10 }));
+            Assert.False(AcknowledgedAfterAcceptance(tree, 1847, 99, new List<long> { 10 }));
+        }
+
+        [Theory]
+        [InlineData(0, false, 0, false)]
+        [InlineData(1848, false, 0, false)]
+        [InlineData(1847, true, 0, false)]
+        [InlineData(1847, false, 1848, false)]
+        [InlineData(1847, false, 0, true)]
+        public void Unrelated_or_completed_quest_branches_cannot_acknowledge_acceptance(
+            int gate, bool after, int starts, bool drawsAnother)
+        {
+            var tree = new NpcDialogue
+            {
+                Lines = new[]
+                {
+                    new DialogueLine
+                    {
+                        Message = 10,
+                        Choices = new[]
+                        {
+                            new DialogueChoice
+                            {
+                                Reply = 1, Quest = gate, AfterQuest = after, Next = 20,
+                                StartsQuest = starts,
+                                StartsQuestOneOf = drawsAnother ? new[] { 1848 } : System.Array.Empty<int>()
+                            }
+                        }
+                    },
+                    new DialogueLine { Message = 20 }
+                }
+            };
+            Assert.False(AcknowledgedAfterAcceptance(tree, 1847, 20, new List<long> { 10 }));
         }
 
         /// <summary>Whether the NPC's own template, in world.db, declares this line.</summary>

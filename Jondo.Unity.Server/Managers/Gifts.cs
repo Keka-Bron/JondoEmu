@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -39,22 +40,60 @@ namespace Jondo.Unity.Server.Managers
             {
                 EnsureTable();
                 using var connection = Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "INSERT INTO AccountGifts (AccountId, Gid, Quantity, Title, Description, Created) " +
-                                      "VALUES ($a, $g, $q, $t, $d, $c); SELECT last_insert_rowid();";
-                command.Parameters.AddWithValue("$a", accountId);
-                command.Parameters.AddWithValue("$g", gid);
-                command.Parameters.AddWithValue("$q", quantity);
-                command.Parameters.AddWithValue("$t", title ?? "");
-                command.Parameters.AddWithValue("$d", description ?? "");
-                command.Parameters.AddWithValue("$c", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
-                return command.ExecuteScalar() is long id ? (int)id : 0;
+                return Insert(connection, null, accountId, gid, quantity, title, description);
             }
             catch (Exception ex)
             {
                 Console.WriteLine($"[Gifts] Could not give {gid} to account {accountId}: {ex.Message}");
                 return 0;
             }
+        }
+
+        /// <summary>Commit the daily draw and its gift together.</summary>
+        internal static int GrantHavenBagLottery(long accountId, int gid, DateOnly day)
+        {
+            if (accountId <= 0 || gid <= 0) return 0;
+            try
+            {
+                EnsureTable();
+                using var connection = Open();
+                using var transaction = connection.BeginTransaction();
+                using var reserve = connection.CreateCommand();
+                reserve.Transaction = transaction;
+                reserve.CommandText = """
+                    INSERT INTO AccountHavenBagLottery (AccountId, DrawDay) VALUES ($account, $day)
+                    ON CONFLICT(AccountId) DO UPDATE SET DrawDay = excluded.DrawDay
+                    WHERE AccountHavenBagLottery.DrawDay < excluded.DrawDay;
+                    """;
+                reserve.Parameters.AddWithValue("$account", accountId);
+                reserve.Parameters.AddWithValue("$day", day.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+                if (reserve.ExecuteNonQuery() != 1) return 0;
+                int id = Insert(connection, transaction, accountId, gid, 1, "Loterie du Havre-sac", "");
+                if (id <= 0) return 0;
+                transaction.Commit();
+                return id;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Gifts] Could not grant a lottery gift to account {accountId}: {ex.Message}");
+                return 0;
+            }
+        }
+
+        private static int Insert(SqliteConnection connection, SqliteTransaction? transaction, long accountId,
+                                  int gid, int quantity, string title, string description)
+        {
+            using var command = connection.CreateCommand();
+            command.Transaction = transaction;
+            command.CommandText = "INSERT INTO AccountGifts (AccountId, Gid, Quantity, Title, Description, Created) " +
+                                  "VALUES ($a, $g, $q, $t, $d, $c); SELECT last_insert_rowid();";
+            command.Parameters.AddWithValue("$a", accountId);
+            command.Parameters.AddWithValue("$g", gid);
+            command.Parameters.AddWithValue("$q", quantity);
+            command.Parameters.AddWithValue("$t", title ?? "");
+            command.Parameters.AddWithValue("$d", description ?? "");
+            command.Parameters.AddWithValue("$c", DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            return command.ExecuteScalar() is long id ? checked((int)id) : 0;
         }
 
         /// <summary>The account's gifts, oldest first.</summary>
@@ -126,7 +165,10 @@ namespace Jondo.Unity.Server.Managers
                         Quantity    INTEGER NOT NULL,
                         Title       TEXT NOT NULL,
                         Description TEXT NOT NULL,
-                        Created     INTEGER NOT NULL);";
+                        Created     INTEGER NOT NULL);
+                    CREATE TABLE IF NOT EXISTS AccountHavenBagLottery (
+                        AccountId   INTEGER PRIMARY KEY,
+                        DrawDay     TEXT NOT NULL);";
                 create.ExecuteNonQuery();
                 _tableReady = true;
             }

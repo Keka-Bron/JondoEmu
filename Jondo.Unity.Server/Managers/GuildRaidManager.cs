@@ -89,15 +89,25 @@ namespace Jondo.Unity.Server.Managers
             // maps: their maps without a position are fight arenas, which the base also fills with
             // groups nobody can walk to -- they would have kept floor -1 from ever being cleared.
             var floors = Raids.Of(raid.RaidId)?.Floors ?? Array.Empty<int>();
-            foreach (int subArea in floors)
+            bool isAbyss = raid.RaidId == Raids.Gigalodon;
+            if (isAbyss) GuildRaidFirstFloor.Populate(raid, floors[0]);
+            foreach (int subArea in isAbyss ? floors.Skip(1) : floors)
             foreach (long map in DatabaseManager.MapsOfSubArea(subArea))
             {
+                if (raid.RaidId == Raids.Gigalodon && subArea == floors[^1])
+                {
+                    MobSpawnManager.ClearMap(map);
+                    continue;
+                }
                 if (IsArena(map)) MobSpawnManager.ClearMap(map);
-                else MobSpawnManager.RestoreMap(map);
+                else MobSpawnManager.RestoreMap(map, raid.RaidId == Raids.Gigalodon ? GeneratedRaidBoss(subArea) : 0);
             }
+            if (raid.RaidId == Raids.Gigalodon && MapManager.GetMapInfo(WillorqueMap) != null)
+                MobSpawnManager.SpawnComposed(WillorqueMap, new[] { (WillorqueMonster, 0) });
 
             // The Gigalodón's Luminarium, shuffled for this raid.
             GuildRaidLuminarium.Shuffle(raid);
+            if (raid.RaidId == Raids.Gigalodon) PlaceAbyssEncounters();
 
             // The Santuario's health, full (the guides).
             if (Raids.Of(raid.RaidId)?.Health is int health and > 0) raid.SetHealth(health);
@@ -269,9 +279,23 @@ namespace Jondo.Unity.Server.Managers
             GuildRaidEfedra.Forget(fight.FightId);
             GuildRaidReina.Forget(fight.FightId);
             GuildRaidPrincesa.Forget(fight.FightId);
-            if (!fight.Reglas.ReparteBotin) return;
+            if (!fight.Reglas.ReparteBotin && fight.Reglas != Jondo.Unity.World.Fights.FightRules.GigalodonEscape) return;
             var raid = RaidOf(characterId);
-            if (raid == null) return;
+            if (raid == null || raid.RaidId == Raids.EternalGardens) return;
+            await RecordFightResultAsync(raid, fight, won);
+        }
+
+        /// <summary>Sanctuary results can send the whole raid home, once the fighters have returned to roleplay.</summary>
+        internal static async Task SanctuaryFightReturnedAsync(Jondo.Unity.World.Fights.FightInstance fight, bool won)
+        {
+            if (!fight.Reglas.ReparteBotin || Raids.BySubArea(SubAreaOf(fight.RoleplayMapId))?.Id != Raids.EternalGardens) return;
+            var raid = fight.Azul.Where(f => !f.IsMonster && !f.EsInvocado && !f.EsIlusion)
+                            .Select(f => RaidOf(f.Id)).FirstOrDefault(r => r?.RaidId == Raids.EternalGardens);
+            if (raid != null) await RecordFightResultAsync(raid, fight, won);
+        }
+
+        private static async Task RecordFightResultAsync(RaidInstance raid, Jondo.Unity.World.Fights.FightInstance fight, bool won)
+        {
             int floor = Raids.Of(raid.RaidId)?.FloorOf(SubAreaOf(fight.RoleplayMapId)) ?? 0;
             if (floor == 0 || !raid.CountFight(fight.FightId)) return;
 
@@ -279,7 +303,7 @@ namespace Jondo.Unity.Server.Managers
             if (fight.Reglas == Jondo.Unity.World.Fights.FightRules.GigalodonEscape)
             {
                 long damage = fight.Rojo.Where(m => m.IsMonster && !m.EsInvocado && m.MonsterId == GigalodonMonster)
-                                        .Sum(m => (long)Math.Max(0, m.MaxHP - m.CurrentHP));
+                                        .Sum(m => Math.Max(0L, (long)m.MaxHP + m.VidaErosionada - m.CurrentHP));
                 await DamageDealtAsync(raid, damage);
 
                 // Over once its people are back on the map: ending it now would send them home in the
@@ -329,6 +353,10 @@ namespace Jondo.Unity.Server.Managers
         /// No goal names it, so the id is the client's own.
         /// </summary>
         public const int KrakHaine = 8328;
+
+        /// <summary>Willorque is the sole group on the Abyss's last floor, at [11,16].</summary>
+        internal const long WillorqueMap = 239080463;
+        internal const int WillorqueMonster = 8252;
 
         /// <summary>How likely a beaten monster drops the first fragment, by the raid's score (the guides).</summary>
         public static double FirstFragmentChance(long score)
@@ -415,13 +443,32 @@ namespace Jondo.Unity.Server.Managers
             var raid = RaidOf(characterId);
             int monster = GigalodonMonster;
             if (raid == null || raid.RaidId != Raids.Gigalodon || monster <= 0 || stream == null) return false;
-            var group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
-            if (group == null) return false;
-            await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
-                                                              Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
-                                                              arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
-            return true;
+            if (!raid.TryStartFinalFight(DateTimeOffset.UtcNow)) return false;
+
+            MobSpawnManager.MobGroup? group = null;
+            try
+            {
+                group = MobSpawnManager.SpawnNamed(mapId, monster, 1);
+                if (group == null) return false;
+                await FightHandler.InitiateFightFromMobCollision(stream, group, mapId, 0,
+                    Jondo.Unity.World.Fights.FightRules.GigalodonEscape,
+                    arenaMapId: MapManager.GetMapInfo(GigalodonArena) != null ? GigalodonArena : 0);
+                return IsGigalodonFight(characterId);
+            }
+            finally
+            {
+                if (!IsGigalodonFight(characterId))
+                {
+                    if (group != null) MobSpawnManager.RemoveMobGroup(mapId, group.MobId);
+                    raid.CancelFinalFightStart();
+                    if (raid.Left(DateTimeOffset.UtcNow) == TimeSpan.Zero)
+                        await FinishAsync(raid, RaidInstance.Ending.TimeUp);
+                }
+            }
         }
+
+        private static bool IsGigalodonFight(long characterId)
+            => FightHandler.FightOf(characterId)?.Reglas == Jondo.Unity.World.Fights.FightRules.GigalodonEscape;
 
         /// <summary>
         /// The damage dealt to the Gigalodón meets the highest goal it reaches, and only that one
@@ -466,6 +513,12 @@ namespace Jondo.Unity.Server.Managers
                                                      long beatenGroup = 0, long mapId = 0)
         {
             var kind = Raids.Of(raid.RaidId);
+            if (raid.RaidId == Raids.Gigalodon && mapId == GuildRaidExecrabe.BossMap
+                && beaten.ContainsKey(GuildRaidExecrabe.Boss))
+            {
+                raid.Set(GuildRaidExecrabe.DefeatedVariable, 1);
+                await GuildRaidExecrabe.ShowWaterPassageAsync(raid);
+            }
             foreach (var (monster, goals) in KillGoals(raid.RaidId))
             {
                 if (!beaten.TryGetValue(monster, out int count)) continue;
@@ -483,11 +536,8 @@ namespace Jondo.Unity.Server.Managers
                 await GuildRaidEfedra.BeatenAsync(raid, beaten);
             }
 
-            if (raid.RaidId == Raids.Gigalodon && floor == 1 && kind != null)
-            {
-                var (loaded, left) = GroupsOn(kind.Floors[0], beatenGroup);
-                if (loaded > 0 && left == 0) await AdvanceGoalAsync(raid, ClearFirstFloorGoal, 1);
-            }
+            if (raid.RaidId == Raids.Gigalodon && floor == 1 && GuildRaidFirstFloor.WasLastEncounter(raid, beatenGroup))
+                await AdvanceGoalAsync(raid, ClearFirstFloorGoal, 1);
         }
 
         /// <summary>
@@ -507,6 +557,24 @@ namespace Jondo.Unity.Server.Managers
         }
 
         // ─── Losing, and the floors' monsters ─────────────────────────────────────
+
+        internal const long MureineMap = 239081223;
+        internal const int MureineMonster = 8333;
+        internal const int MureineHole = 539859;
+
+        internal static async Task StartMureineFromHoleAsync(GameSession session, int elementId)
+        {
+            if (session.MapId != MureineMap || elementId != MureineHole
+                || RaidOf(session.CharacterId) is not { RaidId: Raids.Gigalodon } raid
+                || !raid.IsOpen(2)) return;
+            var goal = OpenerOf(raid.RaidId, 3);
+            if (goal != null && raid.GoalAt(goal.Id) >= Math.Max(1, goal.Value)) return;
+
+            var group = MobSpawnManager.GetMobsForMap(MureineMap).FirstOrDefault(candidate =>
+                candidate.Members.Any(member => member.Monster.Id == MureineMonster));
+            if (group != null)
+                await FightHandler.AttackAsync(session, new Jondo.Unity.Protocol.Game.AttackMonsterRequest(group.MobId));
+        }
 
         /// <summary>Whether a map is one of a guild raid's floors.</summary>
         public static bool IsRaidMap(long mapId) => Raids.BySubArea(SubAreaOf(mapId)) != null;
@@ -546,6 +614,22 @@ namespace Jondo.Unity.Server.Managers
         public static GuildRaidCatalogue.Goal OpenerOf(int raidId, int floor)
             => GuildRaidCatalogue.GoalsOf(raidId).FirstOrDefault(g => g.UnlocksFloor == floor);
 
+        internal const int AbyssBossPeopleCap = 12;
+
+        /// <summary>The prepared raid arenas for the existing bosses, by roleplay map and boss template.</summary>
+        internal static long AbyssBossArenaOf(long mapId, MobSpawnManager.MobGroup group)
+        {
+            var (boss, arena) = mapId switch
+            {
+                239081223 => (8333, 239077639L),
+                239081990 => (GuildRaidExecrabe.Boss, 239077382L),
+                239080463 => (8252, 239077391L),
+                _ => (0, 0L),
+            };
+            return arena != 0 && group.Members.Any(member => member.Monster.Id == boss)
+                && MapManager.GetMapInfo(arena) != null ? arena : 0;
+        }
+
         /// <summary>
         /// Whether a raid member may not go to this map: one of his raid's floors that is still
         /// closed -- "Eliminar a todos los monstruos de la planta -1 para acceder a la planta -2",
@@ -569,6 +653,10 @@ namespace Jondo.Unity.Server.Managers
             if (GuildRaidSanctuary.ClosedBy(raid, targetMapId) is { } waited)
                 return CommandTexts.Get(language, "raid.way.closed", waited.Name);
 
+            if (raid.RaidId == Raids.Gigalodon && targetMapId == GuildRaidExecrabe.StatueRoom
+                && raid.Get(GuildRaidExecrabe.DefeatedVariable) == 0)
+                return CommandTexts.Get(language, "raid.way.closed", GuildRaidExecrabe.EnigmaGoal(raid.RaidId)?.Name ?? "Exécrabe");
+
             int floor = Raids.Of(raid.RaidId)?.FloorOf(SubAreaOf(targetMapId)) ?? 0;
             if (floor <= 1 || raid.IsOpen(floor)) return null;
             var opener = OpenerOf(raid.RaidId, floor);
@@ -580,6 +668,26 @@ namespace Jondo.Unity.Server.Managers
             => GuildRaidCatalogue.GoalsOf(raid.RaidId)
                                  .Where(g => raid.GoalAt(g.Id) >= Math.Max(1, g.Value))
                                  .Select(g => g.Id).ToList();
+
+        private static int GeneratedRaidBoss(int subArea) => subArea switch
+        {
+            1132 => 8333,
+            1134 => GuildRaidExecrabe.Boss,
+            _ => 0,
+        };
+
+        private static void PlaceAbyssEncounters()
+        {
+            // The generated subarea groups contain duplicates of these bosses. Place each boss with
+            // its own companions and leave the ambient monsters on their existing maps.
+            if (MapManager.GetMapInfo(239081223) != null)
+                MobSpawnManager.SpawnComposed(239081223, new[] { (8333, 0), (8324, 0), (8365, 0), (8325, 0) });
+            if (MapManager.GetMapInfo(239081990) != null)
+                MobSpawnManager.SpawnComposed(239081990, new[]
+                {
+                    (GuildRaidExecrabe.Boss, 0), (8326, 0), (8326, 0), (8365, 0), (8327, 0), (8325, 0),
+                });
+        }
 
         /// <summary>
         /// The raid's variables as its panel shows them, by the id the client's data gives each.
@@ -605,12 +713,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>Burns salt from the raid's pool: false, and nothing burnt, when it does not reach.</summary>
         public static bool SpendSalt(long characterId, int cost)
-        {
-            var raid = RaidOf(characterId);
-            if (raid == null || cost < 0 || raid.Get(RaidInstance.SaltVariable) < cost) return false;
-            raid.Add(RaidInstance.SaltVariable, -cost);
-            return true;
-        }
+            => RaidOf(characterId)?.TrySpend(RaidInstance.SaltVariable, cost) == true;
 
         /// <summary>Gives salt back to the pool, when what it paid for could not be done.</summary>
         public static void RefundSalt(long characterId, int amount) => RaidOf(characterId)?.Add(RaidInstance.SaltVariable, amount);
@@ -650,13 +753,13 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static async Task FinishAsync(RaidInstance raid, RaidInstance.Ending how)
         {
-            if (raid == null || !raid.Running) return;
+            if (raid == null) return;
             var now = DateTimeOffset.UtcNow;
+            if (!raid.Finish(how, now)) return;
 
             // Taking the chest out is the Gigalodón's goal of escaping with it in time.
             if (how == RaidInstance.Ending.Beaten && raid.RaidId == Raids.Gigalodon)
                 raid.SetGoal(RaidChest.EscapeGoal, 1);
-            raid.Finish(how, now);
 
             // And to the week's ranking, however it ended: a raid cut short by the clock with
             // twenty thousand points is worth those twenty thousand. What does not count is not
@@ -683,7 +786,8 @@ namespace Jondo.Unity.Server.Managers
             {
                 // The key's fragments were the raid's, and go with it.
                 await Handlers.AlterationHandler.LoseForAsync(member, FragmentAlterations.Values);
-                await SendHomeAsync(member);
+                await SendHomeAsync(member, afterSanctuaryFight: raid.RaidId == Raids.EternalGardens &&
+                    how is RaidInstance.Ending.Beaten or RaidInstance.Ending.OutOfHealth);
             }
 
             var board = GuildRaidBoard.Find(raid.Uuid);
@@ -772,8 +876,7 @@ namespace Jondo.Unity.Server.Managers
         internal static TimeSpan DurationOf(int raidId) => GuildRaidCatalogue.Of(raidId)?.Duration ?? TimeSpan.Zero;
 
         /// <summary>
-        /// The raid's clock: one hour for the Gigalodón's, two for the Santuario's. When it goes
-        /// off, the raid ends with whatever score it has.
+        /// The exploration clock. A Gigalodon final fight started in time may run past it.
         /// </summary>
         private static void StartClock(RaidInstance raid)
         {
@@ -858,13 +961,15 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>Sends him back to the map he left, if it is known which one and he is still connected.</summary>
-        private static async Task SendHomeAsync(long characterId)
+        private static async Task SendHomeAsync(long characterId, bool afterSanctuaryFight = false)
         {
             if (!_cameFrom.TryRemove(characterId, out var where)) return;
             var session = SessionRegistry.FindByCharacter(characterId);
             if (session == null) return;
             using (SessionContext.Push(session))
             {
+                if (afterSanctuaryFight && session.MapId != where.MapId)
+                    session.AllowSupersededMapAcknowledgements();
                 await TeleportHandler.ToMapAsync(session, where.MapId, where.CellId);
             }
         }

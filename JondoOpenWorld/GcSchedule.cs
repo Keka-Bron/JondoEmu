@@ -22,6 +22,21 @@ namespace JondoOpenWorld
         internal static long _gcCapMb = 768;            // collect anyway past this much new garbage (~40 s of walking)
         internal static long _gcIdleMinMb = 384;        // standing still: collect once there is this much
         internal static float _gcIdleSeconds = 0.5f;
+        // Standing longer: collect what there is. Past 22 s still in Bonta the heap was under the idle mark, it passed
+        // it with the click that started the next walk, and the collection (231 ms) fell on the first step. Kept under
+        // the idle mark for that; at 48 MB every rest after a crossing stopped the frame (7 stops in 6 crossings),
+        // at 256 MB, with the neighbours' garbage cut (NeighbourTicks.cs), one rest in two does (3 in 6).
+        internal static long _gcLongIdleMinMb = 256;
+        internal static float _gcLongIdleSeconds = 2f;
+        public static int GcLongIdle, GcBusySkips;
+        // Once per rest: the game makes ~2.4 MB of garbage a second standing still, and a collection each 48 MB was a
+        // stop every 20 s for a player who waits. A rest is new once the character moves again.
+        private static bool _gcRestCollected;
+        private static Vector3 _gcRestPos;
+        internal static int _gcSettleFrames = 120;
+        /// <summary>A map is being loaded (the client's own or a neighbour), or the centre changed a moment ago.</summary>
+        private static bool WorldBusy() =>
+            OwnLoadPending() || _loading != null || Pending.Count > 0 || _frame - _orderCentreFrame < _gcSettleFrames;
         private static bool _gcManual;
         private static int _gcErrors;
         private static long _gcBase;
@@ -59,9 +74,17 @@ namespace JondoOpenWorld
                 }
             }
             catch { }
-            _gcStill = moved ? 0f : _gcStill + Time.unscaledDeltaTime;
+            // Standing at the edge while the map changes is no rest: the client loads its map, the maps beside it
+            // follow, and a collection there (130-145 ms) stopped the crossing itself. Still counts from a settled world.
+            bool busy = WorldBusy();
+            if (busy && !moved) GcBusySkips++;
+            _gcStill = moved || busy ? 0f : _gcStill + Time.unscaledDeltaTime;
+            // An idle character sways a little: a new rest needs a step away (half a cell) from the last collection.
+            if (_gcRestCollected && Vec.Sq(_gcLastPos, _gcRestPos) > 40f * 40f) _gcRestCollected = false;
             if (grown > _gcCapMb * 1048576L) { GcCollect(); GcCapped++; }
             else if (_gcStill >= _gcIdleSeconds && grown > _gcIdleMinMb * 1048576L) { GcCollect(); GcIdle++; }
+            else if (!_gcRestCollected && _gcStill >= _gcLongIdleSeconds && grown > _gcLongIdleMinMb * 1048576L)
+            { GcCollect(); GcIdle++; GcLongIdle++; _gcRestCollected = true; _gcRestPos = _gcLastPos; }
         }
 
         private static void GcCollect()
@@ -76,7 +99,7 @@ namespace JondoOpenWorld
             _gcBase = IL2CPP.il2cpp_gc_get_used_size();
         }
 
-        /// <summary>Console "gcsched [0|1] [cap MB] [idle MB]".</summary>
+        /// <summary>Console "gcsched [0|1] [cap MB] [idle MB] [long idle MB]".</summary>
         [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern bool il2cpp_gc_is_incremental();
         [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern bool il2cpp_gc_has_strict_wbarriers();
         [System.Runtime.InteropServices.DllImport("GameAssembly")] private static extern long il2cpp_gc_get_max_time_slice_ns();
@@ -88,10 +111,11 @@ namespace JondoOpenWorld
             if (a.Length > 1) _gcSchedule = a[1] == "1";
             if (a.Length > 2) _gcCapMb = long.Parse(a[2]);
             if (a.Length > 3) _gcIdleMinMb = long.Parse(a[3]);
+            if (a.Length > 4) _gcLongIdleMinMb = long.Parse(a[4]);
             long grown = IL2CPP.il2cpp_gc_get_used_size() - _gcBase;
             int n = GcIdle + GcCapped;
             sb.AppendLine($"gc schedule {_gcSchedule} (collector {(IL2CPP.il2cpp_gc_is_disabled() ? "left to the mod" : "the game's")}): cap {_gcCapMb} MB, idle {_gcIdleMinMb} MB after {_gcIdleSeconds} s; " +
-                          $"collected {GcIdle} standing, {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB");
+                          $"rest collected {_gcRestCollected} at {_gcRestPos} now {_gcLastPos} still {_gcStill:0.0} s; still frames skipped while the world loads {GcBusySkips}; collected {GcIdle} standing ({GcLongIdle} after {_gcLongIdleSeconds:0} s past {_gcLongIdleMinMb} MB), {GcCapped} at the cap, {(n > 0 ? GcMsSum / n : 0):0} ms each, worst {GcMsWorst:0}; grown {grown / 1048576} MB, heap {IL2CPP.il2cpp_gc_get_heap_size() / 1048576} MB; live after the last collection {_gcBase / 1048576} MB");
         }
     }
 }

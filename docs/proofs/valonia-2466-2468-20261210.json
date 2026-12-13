@@ -1,0 +1,227 @@
+{
+  "schema": 1,
+  "publicBase": "d3d4439f16605fe073280bc5d98b8afb204cd52f",
+  "date": "2026-12-10",
+  "ready": true,
+  "coverageIncrement": 2,
+  "quests": [
+    {
+      "quest": 2466,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "acceptedAt": "2026-12-10T18:54:57.451129+01:00",
+      "completedAt": "2026-12-10T19:13:45.957972+01:00",
+      "repeatAt": "2026-12-10T19:13:48.777216+01:00",
+      "nativeEventCount": 60,
+      "sessions": 1,
+      "fights": [
+        {
+          "room": 1,
+          "sourceMap": 224133120,
+          "fightMap": 224133126,
+          "fightId": 1004,
+          "monsters": [
+            7192,
+            7193,
+            7195,
+            7196
+          ],
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "endedAt": "19:08:52.613"
+        },
+        {
+          "room": 2,
+          "sourceMap": 224134144,
+          "fightMap": 224134150,
+          "fightId": 1005,
+          "monsters": [
+            7192,
+            7193,
+            7195,
+            7196
+          ],
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "endedAt": "19:10:53.005"
+        },
+        {
+          "room": 3,
+          "sourceMap": 224135168,
+          "fightMap": 224135174,
+          "fightId": 1006,
+          "monsters": [
+            7192,
+            7194,
+            7195,
+            7196
+          ],
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "endedAt": "19:12:32.898"
+        },
+        {
+          "room": 4,
+          "sourceMap": 224136192,
+          "fightMap": 224136198,
+          "fightId": 1007,
+          "monsters": [
+            7192,
+            7193,
+            7194,
+            7195
+          ],
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "endedAt": "19:12:51.370"
+        },
+        {
+          "room": 5,
+          "sourceMap": 224137216,
+          "fightMap": 224137222,
+          "fightId": 1008,
+          "monsters": [
+            7192,
+            7193,
+            7195,
+            7197
+          ],
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "endedAt": "19:13:12.153"
+        }
+      ],
+      "reward": {
+        "item": 27367,
+        "delta": [
+          407531,
+          6960,
+          5
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "fresh native dialogue"
+      },
+      "fixture": {
+        "item": 27374,
+        "quantity": 1,
+        "naturalAcquisitionTested": false,
+        "ordinaryEntryConsumptionTested": true
+      },
+      "follower": {
+        "item": 27698,
+        "count": 1,
+        "slot": 27,
+        "retained": true
+      },
+      "evidenceSha256": {
+        "checkpoint": "e68d5be7f83cb5c936924315bf5b9961df8540ddbe3e73e3d6c42a6723184193",
+        "native-driver": "6ba9c2c37d0d579d8244ac342691e38d54cac631e6ee373582da20410b894ca6",
+        "binding-1": "462ccaf7b32813bf608e0c61af5aa09c3493557e4afd6eee1142f009e07e3d65",
+        "native-report-1": "eb3f1f1c3239b8d142a0750ef3cece84d9822157b9fbaa9b182d0d547582c29a",
+        "traffic-session-1": "e4d4c2055b98df977a0f5c70257df2102229e8018c54b2cbd1db4f9a677c2811",
+        "entry-key-fixture": "1f4bb9e241582675af5dc47beed5ae28a5852a01559745518027baa8bf07047e",
+        "native-dungeon-placements": "af63f65cf5e187bbf1ae70d413db2e59ab13b9730e702c527558ffce4495e690",
+        "frozen-dungeon-placements": "6f1bebd9f14dd206fbc7c29bfcd8fa923e0c3916f47a314dbcc7bde27752ca86"
+      }
+    },
+    {
+      "quest": 2468,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "acceptedAt": "2026-12-10T19:35:13.760592+01:00",
+      "completedAt": "2026-12-10T19:48:48.371137+01:00",
+      "repeatAt": "2026-12-10T19:49:05.921129+01:00",
+      "nativeEventCount": 49,
+      "sessions": 1,
+      "fights": [
+        {
+          "fightId": 1001,
+          "sourceMap": 224921600,
+          "fightMap": 224921614,
+          "monsters": [
+            7257,
+            7258,
+            7259
+          ],
+          "allies": [
+            7262
+          ],
+          "endedAt": "19:46:05.070",
+          "mainOutcome": 2,
+          "allEnemiesDefeated": true,
+          "allEscortsSurvived": true,
+          "sessionAlias": "session-1"
+        }
+      ],
+      "reward": {
+        "item": 27366,
+        "delta": [
+          203765,
+          3480,
+          4
+        ],
+        "repeatDelta": [
+          0,
+          0,
+          0
+        ],
+        "repeatMethod": "fresh native dialogue"
+      },
+      "followers": {
+        "fromItem": 27698,
+        "toItem": 27691,
+        "nativeCaptiveLooks": 4,
+        "finalNativeLooks": 0,
+        "consumedAtDelivery": true
+      },
+      "hidePath": [
+        389,
+        376,
+        362
+      ],
+      "rockPassages": [
+        529154,
+        529443
+      ],
+      "evidenceSha256": {
+        "checkpoint": "f3eba24ce6e85af0d3f7591fe7dd7abad483e2168cd59123bde9e80e6fe50b6c",
+        "native-driver": "1497d3e0e9fcab33eb50be9404124cd15f0fe96d71c12b3b07e5edf8dd823237",
+        "arena-resolution": "8de5644954ee66295d95240fd8bc2f5c9c6f5db679f2286dda4af9b0df5c1a07",
+        "binding-1": "3342eb107efa071cf4c3d0c1fc918a32819b40ce7d003f4cae05ed25c86aa83b",
+        "native-report-1": "60aadcd00faa514e5badd14ce45388b289ec71afbe3f379e80953dc4f4989b1b",
+        "traffic-session-1": "d976566a2a30353fc2910f765189b2440b1709385d0d5ddfeb7dbd893a6ba679"
+      }
+    }
+  ],
+  "tests": {
+    "passed": 65,
+    "total": 65,
+    "failed": 0,
+    "skipped": 0,
+    "compiledFromPublicBase": true,
+    "privateDatabaseCopies": true,
+    "unchangedInputs": true,
+    "trxSha256": "b469237b2a8ba7d0e6359b5aee0d76625e4b971543fea2e4fc7da3e5ff7aa7ea",
+    "projectionManifestSha256": "1f7c8af8254da8a0a0829c1a9516d77c310c4df8cb9555d570b549eb6fc314d6",
+    "validationReportSha256": "9eb345b5c2ecb655409925fbf23e46957cb309a780ad9436bc37366849f0062a",
+    "classes": [
+      "Valonia2466ContentTests",
+      "Valonia2468ContentTests",
+      "ExperienceLimitTests",
+      "NativeKillPrerequisiteTests",
+      "QuestBindingTests",
+      "AuthoredDialoguesTests",
+      "PlayedQuestContentTests"
+    ]
+  },
+  "excludedQuestContent": [
+    2471,
+    2472,
+    2473,
+    2474
+  ]
+}

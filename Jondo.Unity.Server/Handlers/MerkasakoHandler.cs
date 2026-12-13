@@ -128,16 +128,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            var previousMap = SessionContext.Current.Map;
-            if (!Merkasako.IsHavenBag(state.MapId))
-            {
-                state.HavenBagEntryMapId = state.MapId;
-                state.HavenBagEntryCell = state.CellId;
-                HavenBagStore.SetEntry(state.CharacterId, state.MapId, state.CellId);
-            }
-
-            state.HavenBagOwnerId = visiting ? owner : 0;
-            await GoToRoomAsync(stream, HavenBagStore.CurrentRoom(BagOwnerOf(state)), entering: true, previousMap);
+            long destinationOwner = visiting ? owner : state.CharacterId;
+            await GoToRoomAsync(stream, HavenBagStore.CurrentRoom(destinationOwner), entering: true, owner: destinationOwner);
         }
 
         // ─── Invitations and kicks ───────────────────────────────────────────────
@@ -325,6 +317,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine("[Merkasako] Where it came in from is not known: it is taken out to the starting point.");
             }
 
+            await GatheringHandler.CancelAsync(SessionContext.Current);
             state.MapId = salidaMapa;
             state.CellId = MapManager.GetNearestWalkableCell(salidaMapa, salidaCasilla);
             state.HavenBagEntryMapId = 0;
@@ -397,10 +390,11 @@ namespace Jondo.Unity.Server.Handlers
         /// Into a room of one's bag: its theme's map, by the zaap. Entering, the rooms' list (jbf)
         /// goes behind the map's own frames, as in «ir al merkasako y volver» (frame 11).
         /// </summary>
-        private static async Task GoToRoomAsync(NetworkStream stream, int room, bool entering, GameMapAudience? previousMap = null)
+        private static async Task GoToRoomAsync(NetworkStream stream, int room, bool entering, long? owner = null)
         {
-            previousMap ??= SessionContext.Current.Map;
-            long who = BagOwnerOf(SessionContext.State);
+            var state = SessionContext.State;
+            var previousMap = SessionContext.Current.Map;
+            long who = owner ?? BagOwnerOf(state);
             bool own = who == SessionContext.State.CharacterId;
             int theme = HavenBagStore.ThemeOfRoom(who, room);
             long target = Merkasako.MapOfTheme(theme);
@@ -414,6 +408,20 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Merkasako] Map {target} is not in the world data.");
                 return;
+            }
+
+            // Both the map and the bag owner setters discard the active harvest. Finish its
+            // client-side use first, after validating the destination, so H cannot leave it busy.
+            await GatheringHandler.CancelAsync(SessionContext.Current);
+            if (entering)
+            {
+                if (!Merkasako.IsHavenBag(state.MapId))
+                {
+                    state.HavenBagEntryMapId = state.MapId;
+                    state.HavenBagEntryCell = state.CellId;
+                    HavenBagStore.SetEntry(state.CharacterId, state.MapId, state.CellId);
+                }
+                state.HavenBagOwnerId = own ? 0 : who;
             }
 
             if (own) HavenBagStore.SaveTheme(who, Merkasako.ThemeOfMap(target));

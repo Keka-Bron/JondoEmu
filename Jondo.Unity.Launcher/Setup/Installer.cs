@@ -12,6 +12,7 @@ namespace Jondo.Unity.Launcher.Setup
     {
         public string Root { get; set; } = InstallLayout.DefaultRoot;
         public string Repository { get; set; } = ReleaseFeed.DefaultRepository;
+        public ReleaseProvider Provider { get; set; } = ReleaseProvider.GitHub;
 
         /// <summary>The client the player already has; empty to download it.</summary>
         public string ExistingClient { get; set; } = "";
@@ -118,7 +119,7 @@ namespace Jondo.Unity.Launcher.Setup
             var layout = Layout = new InstallLayout(_options.Root);
             string downloads = Path.Combine(Path.GetTempPath(), "JondoEmu-setup");
             Directory.CreateDirectory(downloads);
-            var feed = new ReleaseFeed(_options.Repository);
+            var feed = new ReleaseFeed(_options.Repository, _options.Provider);
             string platform = Platform;
 
             // 1. The release and its manifest.
@@ -178,6 +179,7 @@ namespace Jondo.Unity.Launcher.Setup
             }, cancel));
             state.Version = release.Tag;
             state.Repository = _options.Repository;
+            state.Provider = _options.Provider;
             state.Platform = platform;
             if (state.InstalledAt == default) state.InstalledAt = DateTime.Now;
             state.UpdatedAt = DateTime.Now;

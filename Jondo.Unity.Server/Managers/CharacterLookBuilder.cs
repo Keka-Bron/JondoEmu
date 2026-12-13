@@ -17,6 +17,9 @@ public static class CharacterLookBuilder
     private const int SlotCape = 7;
     private const int SlotShield = 15;
 
+    /// <summary>A skin added by hand with .skin, by character, to try one live. Gone on restart.</summary>
+    internal static readonly System.Collections.Concurrent.ConcurrentDictionary<long, int> TrialSkins = new();
+
     private sealed record LookPolicy(bool Equipment = true, bool Garments = true,
         bool Mount = false, bool Pets = false, bool MountedPets = false, bool Aura = false);
 
@@ -113,6 +116,10 @@ public static class CharacterLookBuilder
         var body = BuildBodyLook(breed, BodyTable.SkinFor(bodyId, character.Breed, character.Sex),
             HeadTable.SkinFor(overrides.HeadId ?? character.HeadId, character.Breed, character.Sex),
             colors, scales, equipment, garments);
+
+        // Apply custom skin with admin-only .skin command, if provided
+        if (owner > 0 && TrialSkins.TryGetValue(owner, out int trial) && !body.Skins.Contains(trial))
+            body = body with { Skins = [.. body.Skins, trial] };
 
         // The look's f2 ("LookType", 3 in every capture) is the idle the character plays: the client
         // copies it into its look (vd::bqd) and EntityAnimator looks it up in IdlesDataRoot, 3 being

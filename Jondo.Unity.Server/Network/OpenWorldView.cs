@@ -8,8 +8,12 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>
 /// The actors of the maps around a character, for a client that draws those maps too (an open-world client mod).
 /// Such a client asks for a neighbouring map with the request it sends for its own (MapInformationRequest with
-/// another map's id). The answer is that map's actors under alias ids that carry the map, and from then on what
-/// its own audience is told about them: shown, moved, turned, removed. A request for minus a map's id ends that
+/// another map's id). The answer is the state of that map's usable things (a field cut, a door open) and its actors
+/// under alias ids that carry the map, and from then on what its own audience is told about them: shown, moved,
+/// turned, removed, a thing's new state. The states go as a StatedMapUpdateEvent, which the server sends for nothing
+/// else: the mod takes every one for the maps around and the client's own handler never sees it. Its first element
+/// names the map (<see cref="MapHeader"/>): maps made from one model share their elements' ids (Incarnam's fields
+/// side by side carry the same wheat). A request for minus a map's id ends that
 /// map's view, zero ends them all; the actors shown are removed. A client that never asks is told nothing more
 /// than before, and the view ends by itself when the character changes map: the client forgets every actor then.
 /// </summary>
@@ -28,6 +32,17 @@ internal static class OpenWorldView
     }
 
     private static readonly ConcurrentDictionary<Guid, View> Views = new();
+
+    /// <summary>The sessions whose client draws the maps around its own: they asked for a neighbour once.</summary>
+    private static readonly ConcurrentDictionary<Guid, byte> Drawers = new();
+
+    /// <summary>
+    /// Whether this session's client draws the world around its map (the open world mod), so a map it walks into
+    /// is already on its screen and its actors can come a few at a time (MapInformationMessages).
+    /// </summary>
+    internal static bool DrawsNeighbours(GameSession session) => Drawers.ContainsKey(session.Id);
+
+    internal static void DrawsNeighboursNow(GameSession session) => Drawers[session.Id] = 0;
     private static readonly ConcurrentDictionary<(long Map, long Actor), long> Aliases = new();
     private static readonly ConcurrentDictionary<long, int> Counters = new();
 
@@ -61,19 +76,36 @@ internal static class OpenWorldView
         }
         if (next.Maps.Count == 0) Views.TryRemove(session.Id, out _);
         else Views[session.Id] = next;
-        if (gone.Count > 0) _ = RemoveInBatchesAsync(session, gone);
+        if (gone.Count > 0) Track(session, RemoveInBatchesAsync(session, gone));
     }
 
     private static async Task RemoveInBatchesAsync(GameSession session, IReadOnlyList<long> aliases)
     {
-        for (int i = 0; i < aliases.Count; i++)
+        try
         {
-            if (i > 0 && i % RemovalsPerBatch == 0) await Task.Delay(BatchGap);
-            await SendQuietlyAsync(session, new ContextRemoveElementEvent(aliases[i]));
+            for (int i = 0; i < aliases.Count; i++)
+            {
+                if (i > 0 && i % RemovalsPerBatch == 0) await Task.Delay(BatchGap);
+                // Asked for again meanwhile (the removals go in the background): it is shown again, not removed.
+                if (ShownAgain(session, aliases[i])) continue;
+                await SendQuietlyAsync(session, new ContextRemoveElementEvent(aliases[i]));
+            }
         }
+        catch (Exception ex) { Program.LogDebug($"[OpenWorld] Removals for {session.Id}: {ex.Message}"); }
     }
 
-    internal static void Forget(GameSession session) => Views.TryRemove(session.Id, out _);
+    private static bool ShownAgain(GameSession session, long alias)
+    {
+        if (!Views.TryGetValue(session.Id, out var view)) return false;
+        lock (view) return view.Shown.ContainsKey(alias);
+    }
+
+    internal static void Forget(GameSession session)
+    {
+        Views.TryRemove(session.Id, out _);
+        Showing.TryRemove(session.Id, out _);
+        Drawers.TryRemove(session.Id, out _);
+    }
 
     /// <summary>
     /// A request for a map that is not the character's own. True when it was taken as this view's (answered, or
@@ -84,6 +116,7 @@ internal static class OpenWorldView
         if (!session.IsInWorld || session.CharacterId <= 0) return false;
         // Open world off (it is experimental): a client that has the mod anyway draws the maps but gets no actors.
         if (!ServerSettings.Current.OpenWorld) return true;
+        DrawsNeighboursNow(session);
         if (asked <= 0)
         {
             await DropAsync(session, -(long)asked);
@@ -100,37 +133,140 @@ internal static class OpenWorldView
             actors = ActorsOf(session, asked);
             foreach (var actor in actors) view.Shown[actor.ActorId] = asked;
         }
-        await ShowInBatchesAsync(session, view, asked, actors);
+        // Before the actors: the map's things are drawn as soon as it is, and a field already cut stood whole until then.
+        if (StatesOf(session, asked) is { } states) await SendQuietlyAsync(session, states);
+        // The actors go in the background. Their batches are paced (BatchGap apart), and this session's next
+        // requests are read only once this one returns: the walk's end at an edge (jqi) and the map change it asks
+        // for (jqk) stood behind a neighbour's batches for up to 180 ms, the character standing on the border.
+        Track(session, ShowInBackgroundAsync(session, view, asked, actors));
         return true;
     }
 
-    // The client builds every actor of a message in one frame (a few milliseconds each): a neighbour's actors go
-    // a few at a time, so walking into a crowded area does not stall a frame. A batch whose view ended or moved
-    // on is not sent.
-    private const int ActorsPerBatch = 6, RemovalsPerBatch = 12;
-    private static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(35);
+    private static void Track(GameSession session, Task task)
+        => Showing.AddOrUpdate(session.Id, task, (_, old) => old.IsCompleted ? task : Task.WhenAll(old, task));
+
+    private static readonly ConcurrentDictionary<Guid, Task> Showing = new();
+
+    /// <summary>Done once the actors and removals this session asked for so far have all gone (or stopped).</summary>
+    internal static Task ShownAsync(GameSession session) => Showing.TryGetValue(session.Id, out var task) ? task : Task.CompletedTask;
+
+    private static async Task ShowInBackgroundAsync(GameSession session, View view, long map, ActorPositionInformation[] actors)
+    {
+        try { await ShowInBatchesAsync(session, view, map, actors); }
+        catch (Exception ex) { Program.LogDebug($"[OpenWorld] Actors of {map} for {session.Id}: {ex.Message}"); }
+    }
+
+    // The client builds every entity of a message in one frame (two milliseconds or so each): a neighbour's actors
+    // go a few entities at a time, so walking into a crowded area does not stall a frame. A monster group is an
+    // entity for each of its monsters: six actors had been up to 24 entities in one frame (50-80 ms). A batch whose
+    // view ended or moved on is not sent.
+    internal const int EntitiesPerBatch = 6;
+    private const int RemovalsPerBatch = 12;
+    internal static readonly TimeSpan BatchGap = TimeSpan.FromMilliseconds(35);
+
+    // One batch at a time for a client, whatever map it is of. The client asks for every new neighbour in the same
+    // frame after a step into the next map, and each map's batches went side by side: four maps were 24 actors
+    // built in one frame (45-58 ms) a second after the crossing. The batches of the map the character stands on
+    // (MapInformationMessages) go before any neighbour's.
+    private sealed class Pacer
+    {
+        public readonly SemaphoreSlim Gate = new(1, 1);
+        public int Own;
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, Pacer> Pacers = new();
+
+    private static Pacer PacerOf(GameSession session) => Pacers.GetValue(session, _ => new Pacer());
+
+    /// <summary>The batches of the character's own map begin: a neighbour's wait until <see cref="OwnActorsEnd"/>.</summary>
+    internal static void OwnActorsStart(GameSession session) => Interlocked.Increment(ref PacerOf(session).Own);
+
+    internal static void OwnActorsEnd(GameSession session) => Interlocked.Decrement(ref PacerOf(session).Own);
+
+    /// <summary>
+    /// Sends the batch <paramref name="next"/> makes, in this client's turn: read when the turn comes, so it is as
+    /// fresh as it can be. Go false stops the batches (false back); a null message has nothing to send this time.
+    /// </summary>
+    internal static async Task<bool> PacedAsync(GameSession session, bool own, Func<(bool Go, GameEvent? Message)> next)
+    {
+        var pacer = PacerOf(session);
+        while (!own && Volatile.Read(ref pacer.Own) > 0) await Task.Delay(BatchGap);
+        await pacer.Gate.WaitAsync();
+        try
+        {
+            var (go, message) = next();
+            if (!go) return false;
+            if (message == null) return true;
+            await SendQuietlyAsync(session, message);
+            await Task.Delay(BatchGap);
+            return true;
+        }
+        finally
+        {
+            pacer.Gate.Release();
+        }
+    }
+
+    /// <summary>How many entities the client builds for an actor: a monster group's every monster, or one.</summary>
+    internal static int EntitiesOf(ActorPositionInformation actor)
+        => actor.ActorInformation?.ActorCase is ActorInformationCaseRolePlayActor { Value.ActorCase: RolePlayActorCaseMonsterGroupActor group }
+            ? 1 + group.Value.Identification.Underlings.Count
+            : 1;
+
+    /// <summary>The first actors of a list that make a batch: <see cref="EntitiesPerBatch"/> entities at most, one actor at least.</summary>
+    internal static ActorPositionInformation[] Batch(IEnumerable<ActorPositionInformation> actors)
+    {
+        var batch = new List<ActorPositionInformation>();
+        int entities = 0;
+        foreach (var actor in actors)
+        {
+            int weight = EntitiesOf(actor);
+            if (batch.Count > 0 && entities + weight > EntitiesPerBatch) break;
+            batch.Add(actor);
+            entities += weight;
+        }
+        return batch.ToArray();
+    }
 
     private static async Task ShowInBatchesAsync(GameSession session, View view, long map, ActorPositionInformation[] actors)
     {
-        for (int at = 0; at < actors.Length; at += ActorsPerBatch)
+        var rest = new List<ActorPositionInformation>(actors);
+        while (rest.Count > 0)
         {
-            if (at > 0) await Task.Delay(BatchGap);
-            ActorPositionInformation[] batch;
-            lock (view)
+            ActorPositionInformation[] sent = [];
+            bool more = await PacedAsync(session, own: false, () =>
             {
-                if (!Views.TryGetValue(session.Id, out var current) || !ReferenceEquals(current, view)) return;
-                batch = actors.Skip(at).Take(ActorsPerBatch)
-                    .Where(actor => view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map).ToArray();
-            }
-            if (batch.Length > 0) await SendQuietlyAsync(session, new GameRolePlayShowActorsEvent(batch));
+                lock (view)
+                {
+                    if (!Views.TryGetValue(session.Id, out var current) || !ReferenceEquals(current, view)) return (false, null);
+                    rest.RemoveAll(actor => !(view.Shown.TryGetValue(actor.ActorId, out long shownOn) && shownOn == map));
+                    var batch = Batch(rest);
+                    rest.RemoveRange(0, batch.Length);
+                    sent = batch;
+                    return (true, batch.Length > 0 ? new GameRolePlayShowActorsEvent(batch) : null);
+                }
+            });
+            // The requests no longer wait for the batches, so the view can end or move on between a batch being
+            // read and sent: its removal went first, and an actor shown after it would stay. Removed again.
+            foreach (var actor in sent)
+                if (!StillShown(session, actor.ActorId, map))
+                    await SendQuietlyAsync(session, new ContextRemoveElementEvent(actor.ActorId));
+            if (!more) return;
         }
+    }
+
+    private static bool StillShown(GameSession session, long alias, long map)
+    {
+        if (!Views.TryGetValue(session.Id, out var view)) return false;
+        lock (view) return view.Shown.TryGetValue(alias, out long shownOn) && shownOn == map;
     }
 
     /// <summary>What a map's own audience was just told, for those who watch the map from a neighbour.</summary>
     internal static Task ForwardAsync(long map, GameEvent message, long? fightId = null)
     {
         if (Views.IsEmpty || map <= 0 || (fightId ?? 0) != 0) return Task.CompletedTask;
-        if (message is not (GameRolePlayShowActorsEvent or GameMapMovementEvent or MapChangeOrientationEvent or ContextRemoveElementEvent))
+        if (message is not (GameRolePlayShowActorsEvent or GameMapMovementEvent or MapChangeOrientationEvent or ContextRemoveElementEvent
+            or StatedElementUpdatedEvent { StatedElement: not null }))
             return Task.CompletedTask;
         var sends = new List<Task>();
         foreach (var session in SessionRegistry.All())
@@ -178,6 +314,8 @@ internal static class OpenWorldView
                 return Held(view, map, turned.ActorId, out long facing) ? turned with { ActorId = facing } : null;
             case ContextRemoveElementEvent removed:
                 return Held(view, map, removed.ElementId, out long gone) && view.Shown.Remove(gone) ? new ContextRemoveElementEvent(gone) : null;
+            case StatedElementUpdatedEvent { StatedElement: { } element }:
+                return map > int.MaxValue ? null : new StatedMapUpdateEvent([MapHeader(map), element with { OnCurrentMap = false }]);
             default:
                 return null;
         }
@@ -197,7 +335,27 @@ internal static class OpenWorldView
             if (map == 0) view.Maps.Clear(); else view.Maps.Remove(map);
         }
         if (map == 0) Views.TryRemove(session.Id, out _);
-        await RemoveInBatchesAsync(session, gone);
+        // In the background too: the removals are paced, and the walk on after a map change (jrw) came behind them.
+        Track(session, RemoveInBatchesAsync(session, gone));
+    }
+
+    /// <summary>The first element of a neighbour's states: no element (-1), the map's id where the cell goes.</summary>
+    internal static StatedElement MapHeader(long map) => new(-1, (int)map, -1, false);
+
+    /// <summary>The state of a map's usable things, as its viewer would be told on entering it; null when it has none.</summary>
+    internal static StatedMapUpdateEvent? StatesOf(GameSession session, long map)
+    {
+        try
+        {
+            var states = MapInteractiveMessages.Snapshot(map, session.AccountId).States;
+            return states.Length == 0 || map > int.MaxValue ? null
+                : new StatedMapUpdateEvent([MapHeader(map), .. states.Select(state => state with { OnCurrentMap = false })]);
+        }
+        catch (Exception ex)
+        {
+            Program.LogDebug($"[OpenWorld] States of {map} not read: {ex.Message}");
+            return null;
+        }
     }
 
     private static async Task SendQuietlyAsync(GameSession session, GameEvent message)

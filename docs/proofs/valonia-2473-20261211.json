@@ -1,0 +1,1061 @@
+{
+  "schema": 1,
+  "ready": true,
+  "coverageIncrement": 1,
+  "quests": [
+    {
+      "quest": 2473,
+      "status": "NATIVE_VALIDATED",
+      "coverageIncrement": 1,
+      "objectiveCount": 19,
+      "objectives": [
+        18724,
+        18725,
+        18726,
+        18727,
+        18728,
+        18729,
+        18730,
+        18731,
+        18732,
+        18734,
+        18735,
+        18736,
+        18752,
+        18737,
+        18753,
+        18754,
+        18738,
+        18739,
+        18831
+      ],
+      "nativeEventCount": 53,
+      "sessions": 1,
+      "completedAt": "2026-12-11T00:59:43.920151+01:00",
+      "repeatAt": "2026-12-11T00:59:47.054039+01:00",
+      "fights": [
+        {
+          "name": "tavern-one",
+          "fightId": 1001,
+          "sourceMap": 227278850,
+          "arenaMap": 227283972,
+          "nativeVictory": true,
+          "originalEnemyCount": 1,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7250,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5800,
+                  "birth": {
+                    "offset": 33621044,
+                    "endOffset": 33622735,
+                    "time": "00:48:57.473"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 33694308,
+                      "endOffset": 33694597,
+                      "time": "00:49:06.584"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            }
+          ],
+          "combatReward": {
+            "experience": 8029921,
+            "kamas": 1536
+          },
+          "nativePlayerCastRequests": 1,
+          "result": {
+            "offset": 33699638,
+            "endOffset": 33700207,
+            "time": "00:49:08.393"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false
+        },
+        {
+          "name": "tavern-two",
+          "fightId": 1002,
+          "sourceMap": 227278850,
+          "arenaMap": 227283972,
+          "nativeVictory": true,
+          "originalEnemyCount": 2,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7248,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5000,
+                  "birth": {
+                    "offset": 33724780,
+                    "endOffset": 33726480,
+                    "time": "00:49:30.808"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 33819982,
+                      "endOffset": 33820271,
+                      "time": "00:49:44.618"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-2",
+                  "monster": 7249,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7100,
+                  "birth": {
+                    "offset": 33727177,
+                    "endOffset": 33728868,
+                    "time": "00:49:30.808"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 33804912,
+                      "endOffset": 33805201,
+                      "time": "00:49:39.209"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            }
+          ],
+          "combatReward": {
+            "experience": 10217970,
+            "kamas": 3360
+          },
+          "nativePlayerCastRequests": 2,
+          "result": {
+            "offset": 33822456,
+            "endOffset": 33823085,
+            "time": "00:49:46.120"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false
+        },
+        {
+          "name": "fungi",
+          "fightId": 1003,
+          "sourceMap": 223217173,
+          "arenaMap": 223217177,
+          "nativeVictory": true,
+          "originalEnemyCount": 8,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7271,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 33940421,
+                    "endOffset": 33942052,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34049376,
+                      "endOffset": 34049665,
+                      "time": "00:54:11.087"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-2",
+                  "monster": 7271,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 33942691,
+                    "endOffset": 33944322,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34183229,
+                      "endOffset": 34183518,
+                      "time": "00:55:09.605"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-3",
+                  "monster": 7272,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 33944961,
+                    "endOffset": 33946592,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34065608,
+                      "endOffset": 34065897,
+                      "time": "00:54:16.016"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-4",
+                  "monster": 7272,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 33947231,
+                    "endOffset": 33948862,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34198023,
+                      "endOffset": 34198312,
+                      "time": "00:55:12.925"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-5",
+                  "monster": 7273,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5300,
+                  "birth": {
+                    "offset": 33949501,
+                    "endOffset": 33951132,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34242949,
+                      "endOffset": 34243238,
+                      "time": "00:55:25.242"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-6",
+                  "monster": 7273,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5300,
+                  "birth": {
+                    "offset": 33951771,
+                    "endOffset": 33953402,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34304819,
+                      "endOffset": 34305108,
+                      "time": "00:55:34.339"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-7",
+                  "monster": 7274,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5300,
+                  "birth": {
+                    "offset": 33954041,
+                    "endOffset": 33955672,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34211375,
+                      "endOffset": 34211664,
+                      "time": "00:55:16.132"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-8",
+                  "monster": 7274,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5300,
+                  "birth": {
+                    "offset": 33956311,
+                    "endOffset": 33957942,
+                    "time": "00:51:33.556"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34225462,
+                      "endOffset": 34225751,
+                      "time": "00:55:19.399"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            }
+          ],
+          "combatReward": {
+            "experience": 2919419,
+            "kamas": 7680
+          },
+          "nativePlayerCastRequests": 8,
+          "result": {
+            "offset": 34312368,
+            "endOffset": 34313366,
+            "time": "00:55:36.616"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false
+        },
+        {
+          "name": "waterfall",
+          "fightId": 1004,
+          "sourceMap": 223216149,
+          "arenaMap": 223219205,
+          "nativeVictory": true,
+          "originalEnemyCount": 2,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7244,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 9100,
+                  "birth": {
+                    "offset": 34394310,
+                    "endOffset": 34395917,
+                    "time": "00:56:27.305"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34492746,
+                      "endOffset": 34493035,
+                      "time": "00:56:43.506"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-2",
+                  "monster": 7245,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 10000,
+                  "birth": {
+                    "offset": 34396547,
+                    "endOffset": 34398154,
+                    "time": "00:56:27.306"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34474863,
+                      "endOffset": 34475152,
+                      "time": "00:56:38.264"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            }
+          ],
+          "combatReward": {
+            "experience": 8758260,
+            "kamas": 2880
+          },
+          "nativePlayerCastRequests": 2,
+          "result": {
+            "offset": 34498423,
+            "endOffset": 34499052,
+            "time": "00:56:44.878"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false
+        },
+        {
+          "name": "prison",
+          "fightId": 1005,
+          "sourceMap": 227279874,
+          "arenaMap": 227283972,
+          "nativeVictory": true,
+          "originalEnemyCount": 16,
+          "allOriginalEnemiesActuallyDied": true,
+          "waves": [
+            {
+              "wave": 0,
+              "members": [
+                {
+                  "identity": "enemy-1",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 34533103,
+                    "endOffset": 34534794,
+                    "time": "00:57:16.968"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34645950,
+                      "endOffset": 34646239,
+                      "time": "00:57:32.605"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-2",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 34535488,
+                    "endOffset": 34537179,
+                    "time": "00:57:16.968"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34627869,
+                      "endOffset": 34628158,
+                      "time": "00:57:26.858"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-3",
+                  "monster": 7240,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 34537873,
+                    "endOffset": 34539573,
+                    "time": "00:57:16.968"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34664657,
+                      "endOffset": 34664946,
+                      "time": "00:57:37.660"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-4",
+                  "monster": 7241,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 34540270,
+                    "endOffset": 34541961,
+                    "time": "00:57:16.968"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34681248,
+                      "endOffset": 34681537,
+                      "time": "00:57:43.872"
+                    }
+                  ]
+                }
+              ],
+              "arrival": null
+            },
+            {
+              "wave": 1,
+              "members": [
+                {
+                  "identity": "enemy-5",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 34685895,
+                    "endOffset": 34699617,
+                    "time": "00:57:43.877"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34992561,
+                      "endOffset": 34992850,
+                      "time": "00:58:21.299"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-6",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 34685895,
+                    "endOffset": 34699617,
+                    "time": "00:57:43.877"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34967366,
+                      "endOffset": 34967655,
+                      "time": "00:58:15.858"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-7",
+                  "monster": 7240,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 34685895,
+                    "endOffset": 34699617,
+                    "time": "00:57:43.877"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 34723471,
+                      "endOffset": 34723760,
+                      "time": "00:57:48.999"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-8",
+                  "monster": 7241,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 34685895,
+                    "endOffset": 34699617,
+                    "time": "00:57:43.877"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35010838,
+                      "endOffset": 35011127,
+                      "time": "00:58:25.040"
+                    }
+                  ]
+                }
+              ],
+              "arrival": {
+                "offset": 34685231,
+                "endOffset": 34685478,
+                "time": "00:57:43.876",
+                "wave": 1,
+                "round": 1,
+                "dueRound": 4,
+                "earlyAfterActualClear": true,
+                "turnsBeforeNext": 3
+              }
+            },
+            {
+              "wave": 2,
+              "members": [
+                {
+                  "identity": "enemy-9",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 35016591,
+                    "endOffset": 35036286,
+                    "time": "00:58:25.042"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35335399,
+                      "endOffset": 35335688,
+                      "time": "00:58:49.607"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-10",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35016591,
+                    "endOffset": 35036286,
+                    "time": "00:58:25.042"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35318784,
+                      "endOffset": 35319073,
+                      "time": "00:58:45.556"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-11",
+                  "monster": 7240,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 35016591,
+                    "endOffset": 35036286,
+                    "time": "00:58:25.042"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35061223,
+                      "endOffset": 35061512,
+                      "time": "00:58:30.541"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-12",
+                  "monster": 7241,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35016591,
+                    "endOffset": 35036286,
+                    "time": "00:58:25.042"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35354703,
+                      "endOffset": 35354992,
+                      "time": "00:58:53.603"
+                    }
+                  ]
+                }
+              ],
+              "arrival": {
+                "offset": 35015927,
+                "endOffset": 35016174,
+                "time": "00:58:25.041",
+                "wave": 2,
+                "round": 2,
+                "dueRound": 4,
+                "earlyAfterActualClear": true,
+                "turnsBeforeNext": 3
+              }
+            },
+            {
+              "wave": 3,
+              "members": [
+                {
+                  "identity": "enemy-13",
+                  "monster": 7238,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 6100,
+                  "birth": {
+                    "offset": 35360466,
+                    "endOffset": 35386134,
+                    "time": "00:58:53.606"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35431368,
+                      "endOffset": 35431657,
+                      "time": "00:59:07.517"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-14",
+                  "monster": 7239,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35360466,
+                    "endOffset": 35386134,
+                    "time": "00:58:53.606"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35617087,
+                      "endOffset": 35617376,
+                      "time": "00:59:19.982"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-15",
+                  "monster": 7240,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 5600,
+                  "birth": {
+                    "offset": 35360466,
+                    "endOffset": 35386134,
+                    "time": "00:58:53.606"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35415153,
+                      "endOffset": 35415442,
+                      "time": "00:59:03.025"
+                    }
+                  ]
+                },
+                {
+                  "identity": "enemy-16",
+                  "monster": 7241,
+                  "grade": 2,
+                  "level": 190,
+                  "initialHp": 7600,
+                  "birth": {
+                    "offset": 35360466,
+                    "endOffset": 35386134,
+                    "time": "00:58:53.606"
+                  },
+                  "deaths": [
+                    {
+                      "offset": 35634645,
+                      "endOffset": 35634934,
+                      "time": "00:59:24.194"
+                    }
+                  ]
+                }
+              ],
+              "arrival": {
+                "offset": 35359810,
+                "endOffset": 35360051,
+                "time": "00:58:53.605",
+                "wave": 3,
+                "round": 3,
+                "dueRound": 5,
+                "earlyAfterActualClear": true,
+                "turnsBeforeNext": 0
+              }
+            }
+          ],
+          "combatReward": {
+            "experience": 7006608,
+            "kamas": 24576
+          },
+          "nativePlayerCastRequests": 16,
+          "result": {
+            "offset": 35648250,
+            "endOffset": 35649026,
+            "time": "00:59:25.742"
+          },
+          "allies": [],
+          "mandatoryAllySurvivalClaimed": false
+        }
+      ],
+      "itemFlows": [
+        {
+          "item": 27643,
+          "beforeQuantity": 10,
+          "afterQuantity": 0,
+          "delta": -10,
+          "nativeInventoryOperations": [
+            {
+              "offset": 33518440,
+              "endOffset": 33518687,
+              "time": "00:37:15.937",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27624,
+          "beforeQuantity": 0,
+          "afterQuantity": 1,
+          "delta": 1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 33534589,
+              "endOffset": 33534947,
+              "time": "00:37:30.497",
+              "kind": "iua",
+              "quantity": 1,
+              "position": 27
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": 27
+        },
+        {
+          "item": 27624,
+          "beforeQuantity": 1,
+          "afterQuantity": 1,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": 27
+        },
+        {
+          "item": 27624,
+          "beforeQuantity": 1,
+          "afterQuantity": 1,
+          "delta": 0,
+          "nativeInventoryOperations": [],
+          "exactUidFlowVerified": true,
+          "wornSlot": 27
+        },
+        {
+          "item": 27624,
+          "beforeQuantity": 1,
+          "afterQuantity": 0,
+          "delta": -1,
+          "nativeInventoryOperations": [
+            {
+              "offset": 34515141,
+              "endOffset": 34515388,
+              "time": "00:57:11.738",
+              "kind": "ium",
+              "quantity": 0
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27436,
+          "beforeQuantity": 4,
+          "afterQuantity": 9,
+          "delta": 5,
+          "nativeInventoryOperations": [
+            {
+              "offset": 35646491,
+              "endOffset": 35646750,
+              "time": "00:59:25.728",
+              "kind": "ivj",
+              "quantity": 9
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        },
+        {
+          "item": 27437,
+          "beforeQuantity": 5,
+          "afterQuantity": 10,
+          "delta": 5,
+          "nativeInventoryOperations": [
+            {
+              "offset": 35647216,
+              "endOffset": 35647475,
+              "time": "00:59:25.731",
+              "kind": "ivj",
+              "quantity": 10
+            }
+          ],
+          "exactUidFlowVerified": true,
+          "wornSlot": null
+        }
+      ],
+      "reward": {
+        "combinedDelta": [
+          9533579,
+          64456,
+          5,
+          5
+        ],
+        "combatDelta": [
+          7006608,
+          24576
+        ],
+        "questDelta": [
+          2526971,
+          39880,
+          5,
+          5
+        ],
+        "questAndCombatSeparated": true,
+        "nativeQuestGainNoticesVerified": true,
+        "nativeQuestGainNotices": {
+          "experience": {
+            "offset": 35646149,
+            "endOffset": 35646393,
+            "time": "00:59:25.723",
+            "amount": 2526971
+          },
+          "kamas": {
+            "offset": 35641488,
+            "endOffset": 35641744,
+            "time": "00:59:25.722",
+            "amount": 39880
+          }
+        },
+        "repeatDelta": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "repeatObservation": "COMPLETED_ENCOUNTER_ABSENT_IN_CAPTIVE_PHASE",
+        "serverDuplicateSubmissionTested": false
+      },
+      "originalAmulet": {
+        "item": 27618,
+        "quantity": 1,
+        "originalUidRetained": true,
+        "uidSha256": "a9740be2d45dd04b909fe02ff328ae7583b1f03cd12fc454c2bb5d21c5d9b441"
+      },
+      "externalContentAfterFrozenRuntime": true,
+      "runtimeVersion": "V11",
+      "normalFullGateTests": 8492,
+      "nativeSessionRenewedAfter2472": true,
+      "fullPersistentStatePreservedAcrossRestart": true,
+      "nextQuestAccepted": false,
+      "replayPreparation": {
+        "questResetFixture": 2473,
+        "failedAttemptPreserved": true,
+        "failedAttemptCredited": false,
+        "resetBeforeNewQuestAcceptance": true,
+        "administrativeIedCountedAsCompletion": false,
+        "gmReturnMap": 225185794,
+        "originalInventoryAndOtherQuestStatePreserved": true,
+        "beerPurchasedInPriorFailedAttempt": 10,
+        "beerKamasPaid": 5000,
+        "originalBeerUidRetainedThroughReset": true,
+        "newAttemptStartsWithCarriedBeer": true,
+        "contentCorrectionChoices": 2
+      },
+      "logCapture": {
+        "sameNativeSession": true,
+        "offsetsPreservedExactly": true,
+        "preservedNativeEvents": 17,
+        "oldGenerationBytes": 33589925,
+        "checkpointChanges": [
+          "session.logPath",
+          "session.logIdentity",
+          "logCaptureRef"
+        ],
+        "exactConcatenationVerified": true,
+        "appendReceiptsVerified": 198,
+        "gameStateChangedByCapture": false
+      },
+      "monsterGradeSelection": {
+        "selectedIndex": 1,
+        "serializedGrade": 2,
+        "wireFieldType": "int32",
+        "nativeArrayIndexVerified": true,
+        "contentRowsVerified": 7,
+        "monsterTemplatesVerified": 13,
+        "levelAndHpRemainExact": true
+      },
+      "nativeReportPrefixes": [
+        {
+          "bytes": 126713,
+          "sha256": "7435c778a5ce827a60a6a3d5a8706dd45364d11c4c3e2959587198cfab1c7991",
+          "boundedAtLastQuestEvent": true
+        }
+      ],
+      "evidenceSha256": {
+        "checkpoint": "f674cd2c5a2fe1b90aabbad7a7f61fc19893ca95a95f841c62ce448c79cdbc83",
+        "rotation-manifest": "cc8e62bdf863f64a174425889dcba9553b41f24258c3ed55e5ec45b7b06f9346",
+        "rotation-checkpoint-before": "d0cd5319ba18055f3a4e2831f4833d6b0611c1d0247e0ea6fed03af5d97e970e",
+        "rotation-checkpoint-proposal": "833718af89e547f04e3db2145d8e9bde2eb94c4f7d59a9cb543a545821acab21",
+        "rotation-root-application": "ef092a8f6339da5743ce089eb81d3443648b02e07f0afb34561241563c28977e",
+        "rotation-binding": "492df73f9698737dcf73ccf4d4c1dc5a2183da0a8a9e2cb52ad4337bd4ea0cb0",
+        "binding-1": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "rotation-previous-generation": "d50dbee222361b714d68ae0ef0afdaad74dbfae7e2dc09c3a1f0eb13a4fbe95e",
+        "rotation-capture-bounded-prefix": "f82cda159f5653b60fac5ba3cd20f07fa8d393f086bf056acdf193857d8666f3",
+        "rotation-sync-bounded-prefix": "e459cc1e95ff3f7377e9fe8e2a7ca1a7ffd11f794ae91f2c609c3a0dafc18efe",
+        "native-report-prefix-1": "7435c778a5ce827a60a6a3d5a8706dd45364d11c4c3e2959587198cfab1c7991",
+        "traffic-session-1": "29c38d9309b9ea989a7fea207a564c102c12db092fbf5be818bbcfd00258f519",
+        "v11-certificate": "4a9c3689fc25f7169d2b8f3e5fd2228c6e2d37904903fa084b4615beeb448e23",
+        "native-audit-inputs": "a04b01fe18d2a66bf5f5fbc6adeb993d6abb6a9f934854bcc033d1a147a80b42",
+        "frozen-Jondo.Unity.Server/Network/FightProtocol.cs": "d153b49bf907966ed6f8b62e41c6240abd672db95231e07b01a16de409a5530e",
+        "frozen-Jondo.Unity.Server/Handlers/FightHandler.cs": "166f9c40f3b3e572337225a81a030a34ebbeaa1d119dc5175b3850823f7398f5",
+        "frozen-Jondo.Unity.Tests/Combat/WaveArrivalTests.cs": "ea0befe5bdac4184d08ebc9d43a9869c19b5208eb8cc238e2b9ca099d131e49a",
+        "frozen-Jondo.Unity.Server/Managers/CharacterRewards.cs": "e07f74b77075742655ce6ef8f37bf5436030777a89f1fa4464551b31753037d1",
+        "frozen-Jondo.Unity.Server/Managers/Quests.cs": "619a5018e0f3229b7f28ad5bfa576b9194c84f4a64dbb5a64277e088808a0488",
+        "frozen-Jondo.Unity.Protocol.Game.Wire/Schemas/game-3.6.10.10.proto": "eef892ced98f39fdb4c6e604a403e38a575af6afdbab78e96a252f96a508d9e9",
+        "frozen-datos/quests_3.6.10.10.json": "7bc91af8456230df2c0e7b75a2c14e44d7a47336643db0a7470be47db4322ba8",
+        "monster-grade-producer-contract": "792480356bc5a31716703b4a3c34d038adb38058b16669577ef56c3fac250fed",
+        "monster-battle-auditor": "cb30e1e4c84f4433184b4f38320b0b52f5ca8deb5cdc0a1a338d5f4c2de9cd96",
+        "reviewed-content-manifest": "87adfd15671cf5618817fe6d59ebee918e13e4fada5f270c5af5f5724cd5af17",
+        "external-content-contract": "1bad3a727ceb2429bfb3b997fbf1e1ea37c59c92ee9cfa6328612ad3472e2ac8",
+        "content-application": "35eca72285557e49bbb6d908cce88fb23c27f50ede92db42c9e6a6a8c8ae1dae",
+        "v11-runtime-deployment": "b70deb4f4e9b8934d78c0822b026609762c5c865e797edbf14b156cc49e2edc8",
+        "v11-native-binding": "86f16850dd39614a3a1d7c26a15f6fba35bf7a05840e559f20505a3c9a33d715",
+        "v11-entry-context": "6339cfb9a767d5d3095065ebd80383de35837f5f8a27f3bfd81785f0727a575b",
+        "v10-normal-client-closure": "50986240704af60256bd55ab3dd7f80bc7d2e250a57ce9ea34866e2659538372",
+        "v10-predecessor-binding": "43f3e49824b84841e504c2fd4546337f8dd83893cd9b384ec542c4a58677575b",
+        "explicit-pre-replay-fixture": "a20c9d3dfc5a802142344c65b5ebfb584e6ce1a31ac1584f6eaaacd48739cd81",
+        "preserved-failed-checkpoint": "bf99b1973a4f976c4ec9c833d4f50654c51f8e7bd688b4a21144db2cf1d6f640",
+        "closed-failed-native-run": "b2b9bebc8e27ee30f8f41f067c8e8eddb9d6e6408f159e5b69fa0d59506fa012",
+        "initial-content-application": "8ed4436a550eb418ddf5e2f0325eb58513eeb79ae3848b31115b65ef58780bf9",
+        "two-choice-content-correction": "d69a1753dc7c1935fa80216d3d089ef7098a36673d60c11512680b3bcef106be",
+        "previous-native-run-closed": "d286b31bbd654dc315f97ce504fa1ef75ebaf8cd116035e169be41905ceedbcf",
+        "native-reload": "96d19b0e79be1d0a29c3ef31a4a558f0a56ebe465386fec61cc4dd809ea3cd7e",
+        "reload-report-prefix": "ad4797f516d4f5b8bb84f1309d5a023e7e9ed5616e2959e5d601b5bd29015d62",
+        "prerequisite-proof": "bc546fcc577f88b4afc8e3d7351448076cf61359ed34ffba8963d163aee5366a",
+        "prerequisite-checkpoint": "473fafd93496b2036066689b25812bc0a5d6dddd3827b07920f906b15ac32729"
+      },
+      "limitations": [
+        "Supplemental dialogue edges, some placements and arrival cells are explicit reconstructions.",
+        "Beer is purchased through the actual shop UI; no item fixture is supplied.",
+        "Repeat observation is the unavailable completed Malva encounter in the cage phase, without a forged reply.",
+        "No forged or unavailable duplicate reply was submitted; repeat protection is measured by native availability and unchanged state."
+      ]
+    }
+  ],
+  "tests": {
+    "total": 46,
+    "passed": 46,
+    "failed": 0,
+    "skipped": 0,
+    "actualNpcReplyCases": 6,
+    "compiledFromPublicBase": true,
+    "compiledBaseline": "133a36e7ee83c7704ae11768f96aec9e4ed42f72",
+    "publicationParent": "133a36e7ee83c7704ae11768f96aec9e4ed42f72",
+    "unchangedInputs": true,
+    "privateDatabaseCopies": true,
+    "validationReportSha256": "9c1ac109247a81009551c964e6f352e2fbf03d44b6dec87d05133522f65751b3",
+    "trxSha256": "43e9619a05a9bdb19c2d64002c63c584dd22d95ecfa5ae1cfdda3f880f8af5cc",
+    "stageManifests": {
+      "2473": "a872dc9ead97fb1ae016bc2e05f6e3990954f28a7609b74266a7c08bdce915e7"
+    },
+    "classes": [
+      "ValoniaReplyHandoverFlowTests",
+      "PlayedQuestContentTests",
+      "AuthoredDialoguesTests",
+      "QuestBindingTests"
+    ]
+  },
+  "auditorSha256": "6f08a33661e3e9f91686e28bd17fcd1a2c39bac6aa4a7b9b9d62cc525d7cbc96",
+  "validationDate": "2026-12-11",
+  "publicBase": "133a36e7ee83c7704ae11768f96aec9e4ed42f72",
+  "privateIdentityRemoved": true
+}

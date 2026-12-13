@@ -21,6 +21,9 @@ namespace JondoOpenWorld
             public Material[] Taken;
             public bool[] Cut, Off;
             public float[] Box;                 // per submesh x0, y0, x1, y1 in the world; empty submeshes x0 > x1
+            public float[] Local;               // the same about the layer's own object, kept while its pieces stand
+            public MeshPieces LocalP; public float LocalOffX, LocalOffY; public int LocalCount;
+            public float AtX = float.NaN, AtY;
             public bool Seen;
         }
 
@@ -66,22 +69,39 @@ namespace JondoOpenWorld
             if (g.P != p) { g.P = p; Array.Clear(g.Cut, 0, g.Cut.Length); p.RuleDone = false; }
             g.Map = mapId;
             g.Seen = true;
-            var subs = PiecesBySub(p);
-            for (int s = 0; s < subs.Length && s * 4 + 3 < g.Box.Length; s++)
+            // Every cull asked each piece's box of every submesh of every neighbour again (2-3 ms a cull, and a
+            // cull comes with every map placed and every step): the boxes about the layer's own object are kept
+            // while its pieces stand, and a layer that has not moved is left as it is.
+            bool fresh = g.Local == null || g.LocalP != p || g.LocalOffX != p.Off.x || g.LocalOffY != p.Off.y || g.LocalCount != p.Boxes.Count;
+            if (fresh)
             {
-                float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
-                foreach (int c in subs[s])
+                var subs = PiecesBySub(p);
+                g.Local ??= new float[g.Box.Length];
+                for (int s = 0; s < subs.Length && s * 4 + 3 < g.Local.Length; s++)
                 {
-                    if (!p.Boxes.TryGetValue(c, out var b)) continue;
-                    if (b.x0 < x0) x0 = b.x0;
-                    if (b.y0 < y0) y0 = b.y0;
-                    if (b.x1 > x1) x1 = b.x1;
-                    if (b.y1 > y1) y1 = b.y1;
+                    float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
+                    foreach (int c in subs[s])
+                    {
+                        if (!p.Boxes.TryGetValue(c, out var b)) continue;
+                        if (b.x0 < x0) x0 = b.x0;
+                        if (b.y0 < y0) y0 = b.y0;
+                        if (b.x1 > x1) x1 = b.x1;
+                        if (b.y1 > y1) y1 = b.y1;
+                    }
+                    g.Local[s * 4] = x0; g.Local[s * 4 + 1] = y0; g.Local[s * 4 + 2] = x1; g.Local[s * 4 + 3] = y1;
                 }
-                g.Box[s * 4] = x0 + at.x; g.Box[s * 4 + 1] = y0 + at.y; g.Box[s * 4 + 2] = x1 + at.x; g.Box[s * 4 + 3] = y1 + at.y;
+                g.LocalP = p; g.LocalOffX = p.Off.x; g.LocalOffY = p.Off.y; g.LocalCount = p.Boxes.Count;
+                GateBoxesRead++;
             }
+            else if (g.AtX == at.x && g.AtY == at.y) return;
+            for (int k = 0; k + 3 < g.Box.Length; k += 4)
+            {
+                g.Box[k] = g.Local[k] + at.x; g.Box[k + 1] = g.Local[k + 1] + at.y; g.Box[k + 2] = g.Local[k + 2] + at.x; g.Box[k + 3] = g.Local[k + 3] + at.y;
+            }
+            g.AtX = at.x; g.AtY = at.y;
             _gateDirty = true;
         }
+        public static int GateBoxesRead;
 
         /// <summary>The cull's verdict on a layer: which submeshes have every piece hidden.</summary>
         private static void GateCut(MeshFilter mf, MeshPieces p, HashSet<int> hide)
@@ -96,6 +116,25 @@ namespace JondoOpenWorld
                 if (all != g.Cut[s]) { g.Cut[s] = all; changed = true; }
             }
             if (changed) GateApply(g);
+        }
+
+        /// <summary>
+        /// The world recentred: every submesh's box goes with its map. The boxes were set again only by the next
+        /// cull, and a recentre whose cull comes a frame later judged every neighbour by where it stood a map ago:
+        /// for that frame the houses on screen lost their materials (bare ground and a black band).
+        /// </summary>
+        private static void ShiftGate(Vector3 shift)
+        {
+            foreach (var g in Gates.Values)
+            {
+                for (int k = 0; k + 3 < g.Box.Length; k += 4)
+                {
+                    if (g.Box[k] > g.Box[k + 2]) continue;      // an empty submesh
+                    g.Box[k] -= shift.x; g.Box[k + 1] -= shift.y; g.Box[k + 2] -= shift.x; g.Box[k + 3] -= shift.y;
+                }
+                g.AtX = float.NaN;      // the next cull writes them again from where the layer stands then
+            }
+            _gateView = (_gateView.x0 - shift.x, _gateView.y0 - shift.y, _gateView.x1 - shift.x, _gateView.y1 - shift.y);
         }
 
         private static void GateCullStart()
@@ -159,7 +198,7 @@ namespace JondoOpenWorld
             {
                 bool shut = g.Cut[s] || g.Off[s], empty = ReferenceEquals(mats[s], null);
                 if (shut && !empty) { g.Taken[s] = mats[s]; mats[s] = null; changed = true; }
-                else if (!shut && empty && !ReferenceEquals(g.Taken[s], null)) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; }
+                else if (!shut && empty && !ReferenceEquals(g.Taken[s], null)) { mats[s] = g.Taken[s]; g.Taken[s] = null; changed = given = true; PivotsGivenBackTo(mats[s], g.Map); }
             }
             if (!changed) return;
             g.Rend.sharedMaterials = mats; _matVersion++;
@@ -200,6 +239,6 @@ namespace JondoOpenWorld
 
         private static string GateReport() =>
             $"gate {_gate} pad {_gatePad:0}: {Gates.Count} layers, {GatedOff} submeshes off screen, " +
-            $"{Gates.Values.Sum(g => g.Cut.Count(c => c))} cut, changes {GateChanges}; unify {_unify}: {UnifiedKeywords} of {Unified.Count} materials given the moving variant";
+            $"{Gates.Values.Sum(g => g.Cut.Count(c => c))} cut, changes {GateChanges}, boxes read {GateBoxesRead} times; unify {_unify}: {UnifiedKeywords} of {Unified.Count} materials given the moving variant";
     }
 }

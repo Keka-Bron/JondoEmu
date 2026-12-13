@@ -17,6 +17,65 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
 {
     internal static QuestStateService Live { get; } = new(new LiveBackend());
 
+    // Quest state and rewards are committed during fight settlement. The tracker
+    // and its objective/step notifications belong to the roleplay UI, however:
+    // replay them in order only when the returning map has been sent.
+    private sealed class PendingProgress
+    {
+        internal long CharacterId;
+        internal readonly Queue<GameEvent> Events = new();
+    }
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, PendingProgress>
+        DeferredProgress = new();
+
+    internal static Task SendProgressAsync(GameSession session, GameEvent message)
+    {
+        if (!session.HasTransport) return session.SendAsync(message);
+        var pending = DeferredProgress.GetValue(session, _ => new PendingProgress());
+        lock (pending)
+        {
+            if (pending.CharacterId != session.CharacterId)
+            {
+                pending.Events.Clear();
+                pending.CharacterId = session.CharacterId;
+            }
+
+            // After LeaveFight but before MapInformation, keep subsequent changes
+            // behind the earlier ones instead of overtaking them.
+            if (!SessionRegistry.StandsOnTheMap(session) || pending.Events.Count != 0)
+            {
+                pending.Events.Enqueue(message);
+                return Task.CompletedTask;
+            }
+        }
+        return session.SendAsync(message);
+    }
+
+    internal static async Task FlushProgressAsync(GameSession session)
+    {
+        if (!SessionRegistry.StandsOnTheMap(session) ||
+            !DeferredProgress.TryGetValue(session, out var pending)) return;
+        while (true)
+        {
+            GameEvent message;
+            lock (pending)
+            {
+                if (pending.CharacterId != session.CharacterId)
+                {
+                    pending.Events.Clear();
+                    return;
+                }
+                if (pending.Events.Count == 0) return;
+                message = pending.Events.Dequeue();
+            }
+            await session.SendAsync(message);
+        }
+    }
+
+    // A reconnect/character selection receives a fresh persisted journal.
+    internal static void ClearProgress(GameSession session) => DeferredProgress.Remove(session);
+
     internal async Task SendJournalAsync(GameSession session, bool box = false)
     {
         long characterId = session.CharacterId;
@@ -84,6 +143,9 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
 
     internal async Task SendMarksAsync(GameSession session, long mapId)
     {
+        // Do not send roleplay NPC markers into a fight or spectator context.
+        // MapInformation rebuilds the current marks from the saved quest state.
+        if (!SessionRegistry.StandsOnTheMap(session)) return;
         var marks = backend.Marks(session, mapId);
         if (marks == null) return;
         await session.SendAsync(marks);

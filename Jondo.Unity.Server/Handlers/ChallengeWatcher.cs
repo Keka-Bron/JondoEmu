@@ -1141,26 +1141,30 @@ namespace Jondo.Unity.Server.Handlers
             int extra = 0;
             foreach (var (id, percent) in fight.ChallengesFixed)
             {
-                // One met before the end counts as met when the fight is won. Lost, it is left as
-                // it was shown: no failure comes after its success.
+                // Every participant must receive a terminal state, including for a challenge
+                // broken earlier by a different session (or missed while reconnecting).
+                // Preserve early successes even on defeat, but only reward a won fight.
                 bool metEarly = fight.ChallengesMet.Contains(id);
-                if (fight.ChallengesBroken.Contains(id) && !metEarly) continue;
-                if (metEarly && !won) continue;
-
-                bool cumplido = won;
+                bool brokenEarlier = fight.ChallengesBroken.Contains(id);
+                bool cumplido = metEarly || (won && !brokenEarlier);
                 fight.ChallengesBroken.Add(id);
-                var verdict = new Game.ChallengeResultEvent(id, cumplido);
-                end.Frames.Add(verdict);
-                // Sent again for one met before: only the player whose blow met it was told then,
-                // and the client takes the same verdict twice as once (flr.bdql sets the state).
-                await SessionContext.Current.SendAsync(verdict);
+
+                // End-only failures already recorded their result and notice above. All other
+                // verdicts, including earlier failures, must be present in the replay for every client.
+                if (!end.Frames.OfType<Game.ChallengeResultEvent>().Any(frame => frame.ChallengeId == id))
+                {
+                    var verdict = new Game.ChallengeResultEvent(id, cumplido);
+                    end.Frames.Add(verdict);
+                    await SessionContext.Current.SendAsync(verdict);
+                }
 
                 var reto = Challenges.Get(id);
-                Console.WriteLine($"[Challenges] «{reto?.Name ?? id.ToString()}» " +
-                                  (cumplido ? $"CUMPLIDO (+{percent} %)."
-                                            : "failed (the fight was lost)."));
+                if (!brokenEarlier || (metEarly && won))
+                    Console.WriteLine($"[Challenges] «{reto?.Name ?? id.ToString()}» " +
+                                      (cumplido ? $"CUMPLIDO (+{percent} %)."
+                                                : "failed (the fight was lost)."));
 
-                if (!cumplido) continue;
+                if (!won || !cumplido) continue;
                 extra += percent;
                 end.Won.Add(id);
 

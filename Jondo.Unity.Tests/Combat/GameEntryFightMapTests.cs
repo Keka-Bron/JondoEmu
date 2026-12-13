@@ -65,6 +65,27 @@ public sealed class GameEntryFightMapTests
     }
 
     [Fact]
+    public async Task The_previous_raid_map_can_be_acknowledged_after_the_return_without_sending_its_actors()
+    {
+        const int oldMap = 238297364, home = 191105026;
+        var frames = new List<GameFrame>();
+        var session = new GameSession(new CombatRecordingCodec(frames.Add), CombatRecordingCodec.RequireTypedPacketAsync);
+        session.BindAccount(901001, 1);
+        session.State.CharacterId = 901002;
+        session.EnterWorld();
+        session.State.MapId = oldMap;
+        session.AllowSupersededMapAcknowledgements();
+        session.State.MapId = home;
+        var entry = new GameEntryService(session, new GameEntryBackend());
+
+        Assert.Equal(GameEntryResult.Handled, await entry.HandleAsync(new(new ContextReadyRequest(oldMap), -1)));
+        Assert.Equal(GameEntryResult.Handled, await entry.HandleAsync(new(new MapInformationRequest(oldMap), -1)));
+        Assert.Equal(GameEntryResult.Handled, await entry.HandleAsync(new(new ContextReadyRequest(home), -1)));
+        Assert.Equal(GameEntryResult.Close, await entry.HandleAsync(new(new ContextReadyRequest(oldMap + 1), -1)));
+        Assert.Empty(frames);
+    }
+
+    [Fact]
     public async Task Placement_board_and_challenge_selection_use_the_recipient_codec()
     {
         Challenges.Initialize();

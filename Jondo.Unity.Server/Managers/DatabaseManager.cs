@@ -253,39 +253,28 @@ namespace Jondo.Unity.Server
                     Console.WriteLine($"[DatabaseManager] {puestas} account(s) with no subscription date; " +
                                       $"they are given a year.");
 
-                // The test account, keka / test, administrator, on every installation: whoever
-                // downloads the emulator signs in with it, finds keka's characters -- the ones
-                // datos/world.zip carries, at their level and with their items -- and has the
-                // administration commands to try it out. It is created through the same path as
-                // any account -- the password hashed, the subscription written --, under the id
-                // those characters belong to, and only when there is no keka yet, so an existing
-                // one keeps its own password.
-                //
-                // DECIDED ON PURPOSE, 04/10/2026, and written down here because a review flags it
-                // every time. It was taken out on 28/08/2026 because the password is published in
-                // this repository: on a server reachable from outside, anybody can sign in as
-                // administrator with it. Santiago brought it back: it is a test account, and
-                // without it nobody who downloads the emulator can try the administration
-                // commands. Whoever opens a server to the outside (JONDO_PUBLIC_BIND=1) has to
-                // change that password or delete the account first; the README says so.
+                // The test account, keka / test, administrator, on every installation (kept on purpose,
+                // 04/10/2026 and 12/12/2026): the bundled demo characters belong to it, and with it
+                // whoever downloads the emulator can try the administration commands and the admin
+                // window. Its password is published in this repository (README, "The test account").
+                // It is made an administrator only when it is created, and no other login is promoted
+                // at start: whoever runs a server for others lowers its role or changes its password by
+                // hand, and that stays (a deleted one comes back at the next start).
                 if (!AccountExists(TestAccountLogin))
                 {
-                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string porQue,
+                    if (RegisterNewAccount(TestAccountLogin, TestAccountPassword, "Keka", "", out string reason,
                                            id: TestAccountId))
-                        Console.WriteLine($"[DatabaseManager] Test account created: {TestAccountLogin} / {TestAccountPassword}.");
+                    {
+                        var admin = authConnection.CreateCommand();
+                        admin.CommandText = "UPDATE Accounts SET Role = $admin WHERE Id = $id;";
+                        admin.Parameters.AddWithValue("$admin", Roles.Administrador);
+                        admin.Parameters.AddWithValue("$id", TestAccountId);
+                        admin.ExecuteNonQuery();
+                        Console.WriteLine("[DatabaseManager] Test account created, administrator.");
+                    }
                     else
-                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {porQue}");
+                        Console.WriteLine($"[DatabaseManager] Could not create the test account: {reason}");
                 }
-
-                // And the two who run the server are administrators: keka, and dragonlord once he
-                // has signed up. In ANY installation, whoever holds one of those two logins is an
-                // administrator at the next start -- the same caveat as the test account's.
-                var duenos = authConnection.CreateCommand();
-                duenos.CommandText = "UPDATE Accounts SET Role = $admin " +
-                                     "WHERE Login IN ('keka', 'dragonlord') AND Role < $admin;";
-                duenos.Parameters.AddWithValue("$admin", Roles.Administrador);
-                int promovidos = duenos.ExecuteNonQuery();
-                if (promovidos > 0) Console.WriteLine($"[DatabaseManager] {promovidos} account(s) made administrator.");
             }
 
             using (var worldConnection = new SqliteConnection(WorldConnectionString))
@@ -3543,6 +3532,57 @@ namespace Jondo.Unity.Server
             catch (Exception ex)
             {
                 Console.WriteLine($"[SQLite] Could not destroy item {uid}: {ex.Message}");
+                return false;
+            }
+        }
+
+        /// <summary>
+        /// Commits one ordinary item-template deposit and its negative quest-use mark together.
+        /// Existing marks, stale ownership/quantity and any SQL failure debit nothing.
+        /// Only the explicit useMarks path calls this; ordinary inventory takes are unchanged.
+        /// </summary>
+        internal static bool SpendItemAndRememberUse(long characterId, int template, int count, int mark,
+            IReadOnlyList<(long Uid, int Quantity)> taking)
+        {
+            if (characterId <= 0 || template <= 0 || count <= 0 || mark >= 0 || taking.Count == 0) return false;
+            long total = 0;
+            var uids = new HashSet<long>();
+            foreach (var item in taking)
+            {
+                if (item.Uid <= 0 || item.Quantity <= 0 || !uids.Add(item.Uid)) return false;
+                total += item.Quantity;
+            }
+            if (total != count) return false;
+            try
+            {
+                using var connection = new SqliteConnection(WorldConnectionString);
+                connection.Open();
+                using var transaction = connection.BeginTransaction();
+                using var note = connection.CreateCommand();
+                note.Transaction = transaction;
+                note.CommandText = "INSERT OR IGNORE INTO CharacterElements (CharacterId, ElementId) VALUES ($c, $e);";
+                note.Parameters.AddWithValue("$c", characterId);
+                note.Parameters.AddWithValue("$e", mark);
+                if (note.ExecuteNonQuery() != 1) return false; // A persisted replay never spends twice.
+                foreach (var item in taking)
+                {
+                    using var owned = connection.CreateCommand();
+                    owned.Transaction = transaction;
+                    owned.CommandText = "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Uid=$u AND Gid=$g AND Quantity >= $n;";
+                    owned.Parameters.AddWithValue("$c", characterId);
+                    owned.Parameters.AddWithValue("$u", item.Uid);
+                    owned.Parameters.AddWithValue("$g", template);
+                    owned.Parameters.AddWithValue("$n", item.Quantity);
+                    if (Convert.ToInt64(owned.ExecuteScalar()) != 1 ||
+                        !DestroyCharacterItem(connection, transaction, characterId, item.Uid, item.Quantity))
+                        return false;
+                }
+                transaction.Commit();
+                return true;
+            }
+            catch (SqliteException ex)
+            {
+                Console.WriteLine($"[DatabaseManager] Could not commit quest use {mark}: {ex.Message}");
                 return false;
             }
         }

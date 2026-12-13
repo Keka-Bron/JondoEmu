@@ -33,7 +33,8 @@ namespace Jondo.Unity.Launcher.UI
 
         private enum EstadoNoticias { Nada, Pidiendo, Guardadas, SinConexion, Frescas }
 
-        private NewsFeed Noticias => _noticias ??= new NewsFeed(RepositorioDeNoticias(), NewsFeed.DefaultCacheFile);
+        private NewsFeed Noticias => _noticias ??= new NewsFeed(RepositorioDeNoticias(), NewsFeed.DefaultCacheFile,
+            provider: ProveedorDeNoticias());
 
         /// <summary>The repository the installed launcher updates from, or the one it was built for.</summary>
         private static string RepositorioDeNoticias()
@@ -48,6 +49,18 @@ namespace Jondo.Unity.Launcher.UI
                 // A broken install.json: the default repository still has the news.
             }
             return ReleaseFeed.DefaultRepository;
+        }
+
+        private static ReleaseProvider ProveedorDeNoticias()
+        {
+            try
+            {
+                return Program.Installation?.Load().Provider ?? ReleaseProvider.GitHub;
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
+            {
+                return ReleaseProvider.GitHub;
+            }
         }
 
         /// <summary>Opening the page: the kept copy at once, a release check once per start.</summary>

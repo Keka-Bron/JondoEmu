@@ -5,6 +5,24 @@
   "inferred from the workshop interiors of a one-skill job. See tools/extract_workshops.py."
  ],
  "graficos": {
+  "9794": {
+   "tipo": 27,
+   "habilidades": [
+    32
+   ],
+   "fuente": "inferred",
+   "visto": 1,
+   "_comment": "Same furnace graphic as the type 27 / skill 32 stations measured on map 99353612; see content/interactives/workshops.json."
+  },
+  "9795": {
+   "tipo": 41,
+   "habilidades": [
+    48
+   ],
+   "fuente": "inferred",
+   "visto": 1,
+   "_comment": "Same polishing-wheel graphic as the type 41 / skill 48 station measured on map 99353612; see content/interactives/workshops.json."
+  },
   "9796": {
    "tipo": 13,
    "habilidades": [

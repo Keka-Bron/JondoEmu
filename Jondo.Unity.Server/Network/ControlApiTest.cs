@@ -125,6 +125,7 @@ namespace Jondo.Unity.Server.Network
                 "quests" => TestQuests(),
                 "quest" => TestQuest(cuerpo),
                 "achievement" => TestAchievement(cuerpo),
+                "guildkamas" => TestGuildKamas(cuerpo),
                 "unalter" => TestLoseAlteration(cuerpo),
                 "season" => TestSeason(cuerpo),
                 "events" => TestEvents(cuerpo),

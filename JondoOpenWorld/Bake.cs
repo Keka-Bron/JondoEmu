@@ -59,7 +59,9 @@ namespace JondoOpenWorld
                     continue;
                 }
                 if (c.localPosition.sqrMagnitude > 0.0001f) c.localPosition = default(Vector3);
+                long to = Clock();
                 PlaceObjects(c, inside);
+                Spend("place.objects", to);
             }
         }
 
@@ -76,7 +78,7 @@ namespace JondoOpenWorld
             // Each read through the IL2CPP bridge (even "k == null" or GetInstanceID) leaves a boxed value in the
             // game's heap: an object here costs one read, its place. The cached children are read again when
             // their count changes; one destroyed in between throws and is skipped.
-            foreach (var k in ChildrenOf(container))
+            foreach (var k in ChildrenOf(container, 0, true))
             {
                 Vector3 here;
                 try { here = LocalPositionOf(k); } catch { continue; }
@@ -193,6 +195,8 @@ namespace JondoOpenWorld
                 Add(whole, delta);
             tv = Clock();
             ShiftCrops(mesh, delta);
+            ShiftOverlays(mesh, delta);
+            ShiftBackdrops(mesh, delta);
             Spend("shift.crops", tv);
             // The vertices moved as one: so do the bounds (measuring them again read every vertex).
             if (haveBounds) try { before.center += delta; mesh.bounds = before; } catch { }
@@ -205,7 +209,34 @@ namespace JondoOpenWorld
             if (r != null && r.dfkh != null)
                 foreach (var mf in r.dfkh.GetComponentsInChildren<MeshFilter>(true))
                     if (mf.sharedMesh != null) Baked.Remove(mf.sharedMesh.Pointer);
-            foreach (var k in Baked.Where(kv => kv.Value.mesh == null).Select(kv => kv.Key).ToList()) Baked.Remove(k);
+            // The dead ones (meshes the client destroyed) go later, a slice a frame away from the crossings
+            // (SweepBakedSlice): the sweep over every baked mesh cost up to 4 ms at each map dropped, three or four
+            // times in the frame of a crossing. Until then an entry holds its mesh's wrapper, and with it the
+            // object, so no new mesh is given that address.
+            _bakedSweep = true;
+        }
+
+        private static bool _bakedSweep;
+        private static readonly List<IntPtr> BakedSweepKeys = new List<IntPtr>();
+        private static int _bakedSweepAt;
+        public static int BakedSwept;
+
+        /// <summary>A slice of the dead baked meshes' sweep, a second after the last crossing.</summary>
+        private static void SweepBakedSlice()
+        {
+            if (BakedSweepKeys.Count == 0)
+            {
+                if (!_bakedSweep || _frame - _recentredFrame < 60) return;
+                _bakedSweep = false; _bakedSweepAt = 0;
+                BakedSweepKeys.AddRange(Baked.Keys);
+            }
+            int end = Math.Min(BakedSweepKeys.Count, _bakedSweepAt + 1500);
+            for (; _bakedSweepAt < end; _bakedSweepAt++)
+            {
+                var k = BakedSweepKeys[_bakedSweepAt];
+                if (Baked.TryGetValue(k, out var b) && !Alive(b.mesh)) { Baked.Remove(k); BakedSwept++; }
+            }
+            if (_bakedSweepAt >= BakedSweepKeys.Count) BakedSweepKeys.Clear();
         }
 
         /// <summary>

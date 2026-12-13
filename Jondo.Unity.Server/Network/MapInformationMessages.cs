@@ -20,7 +20,74 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
 {
     internal static MapInformationMessages Live { get; } = new(new LiveSource());
 
-    internal Task SendAsync(GameSession session, DbCharacter character) => session.SendAsync(Snapshot(session, character));
+    /// <summary>
+    /// The map's information. A client that draws the world around its map (OpenWorldView.DrawsNeighbours) walks
+    /// into a map that is already on its screen, and built every entity of the list in the frame the map changed
+    /// (a monster group is one for each monster): 16 to 24 were a 40-110 ms frame at the crossing. It gets its own
+    /// character in the list and the rest a few entities at a time, as a neighbour's actors come
+    /// (OpenWorldView.Batch); each batch is read again when it goes, so an actor that left
+    /// or went into a fight meanwhile does not come back.
+    /// </summary>
+    internal async Task SendAsync(GameSession session, DbCharacter character)
+    {
+        var snapshot = Snapshot(session, character);
+        if (snapshot.Actors.Count <= FirstActors || !OpenWorldView.DrawsNeighbours(session))
+        {
+            await session.SendAsync(snapshot);
+            return;
+        }
+        int sending = NextMapSend(session);
+        await session.SendAsync(snapshot with { Actors = snapshot.Actors.Take(FirstActors).ToArray() });
+        var rest = snapshot.Actors.Skip(FirstActors).Select(actor => actor.ActorId).ToHashSet();
+        _ = ShowTheRestAsync(session, character, snapshot.MapId, sending, rest);
+    }
+
+    /// <summary>The character's own actor, which the client needs with the map.</summary>
+    internal const int FirstActors = 1;
+
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, System.Runtime.CompilerServices.StrongBox<int>> MapSends = new();
+
+    private static int NextMapSend(GameSession session)
+    {
+        var box = MapSends.GetOrCreateValue(session);
+        return Interlocked.Increment(ref box.Value);
+    }
+
+    private static bool StillSending(GameSession session, int sending)
+        => MapSends.TryGetValue(session, out var box) && Volatile.Read(ref box.Value) == sending;
+
+    private async Task ShowTheRestAsync(GameSession session, DbCharacter character, long mapId, int sending, HashSet<long> rest)
+    {
+        OpenWorldView.OwnActorsStart(session);
+        try
+        {
+            // The map's own list went just now: the first batch a gap later, as the next ones.
+            await Task.Delay(OpenWorldView.BatchGap);
+            while (rest.Count > 0)
+            {
+                bool more = await OpenWorldView.PacedAsync(session, own: true, () =>
+                {
+                    if (!StillSending(session, sending) || !session.IsInWorld || session.MapId != mapId
+                        || !SessionRegistry.StandsOnTheMap(session)) return (false, null);
+                    ActorPositionInformation[] batch;
+                    using (SessionContext.Push(session))
+                        batch = OpenWorldView.Batch(source.Actors(session, character).Where(actor => rest.Contains(actor.ActorId)));
+                    if (batch.Length == 0) return (false, null);
+                    foreach (var actor in batch) rest.Remove(actor.ActorId);
+                    return (true, new GameRolePlayShowActorsEvent(batch));
+                });
+                if (!more) return;
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"[OpenWorld] actors of map {mapId}: {ex.Message}");
+        }
+        finally
+        {
+            OpenWorldView.OwnActorsEnd(session);
+        }
+    }
 
     internal MapComplementaryInformationEvent Snapshot(GameSession session, DbCharacter character)
     {
@@ -81,8 +148,15 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
         // marker; a fabricated zero on a known map breaks MapInfoUI initialization.
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
         public IReadOnlyList<MapObstacle> Obstacles(long mapId)
-            => PlateGates.On(mapId) is { } gate && PlateGates.IsOpen(mapId)
-                ? gate.Obstacles.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)).ToArray() : [];
+        {
+            var obstacles = PlateGates.On(mapId) is { } gate && PlateGates.IsOpen(mapId)
+                ? gate.Obstacles.Select(cell => new MapObstacle(cell, MapObstacleState.ObstacleOpened)).ToList() : [];
+            foreach (var (target, state) in InteractiveTriggers.TargetsOn(mapId))
+                obstacles.AddRange(InteractiveTriggers.ObstacleUpdates(target, state));
+            obstacles.AddRange(LinkedPlateCircuits.Obstacles(mapId));
+            obstacles.AddRange(VictoryRespawnGates.Obstacles(mapId));
+            return obstacles;
+        }
         public IReadOnlyList<House> Houses(long mapId) => MapHouseMessages.OnMap(mapId);
         public (InteractiveElement[] Elements, StatedElement[] States) Interactives(GameSession session)
             => MapInteractiveMessages.Snapshot(session.MapId, session.AccountId);

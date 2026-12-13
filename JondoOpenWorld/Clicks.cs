@@ -20,6 +20,9 @@ namespace JondoOpenWorld
         private static bool _aim;               // the click was on a neighbour's actor: _goal is where it stands
         private static long _hopTo, _hopFrom;
         private static int _hopFrame, _arrivedFrame = -1;
+        // Frames after the arrival before the walk goes on (was 20: ~140 ms standing; 2 left the character standing
+        // two of the crossing's long frames after its stand-in had walked onto the arrival cell).
+        private static int _arriveWait = 0;
         private static Vector2 _hopAt;
         private static float _hopStillSince;
         public static int HopsGivenUp;
@@ -29,11 +32,13 @@ namespace JondoOpenWorld
             var t = FindType("FrustumShape");
             if (t == null) { Patched.Add("borders: FrustumShape not found"); return; }
             var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(BordersOff)));
-            foreach (var name in new[] { "OnMouseEnter", "OnMouseOver", "OnMouseExit", "OnMouseUpAsButton", "OnMouseDown", "OnMouseUp" })
+            var hover = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(BorderHoverOff)));
+            // The exit always runs: it only takes the highlight down.
+            foreach (var name in new[] { "OnMouseEnter", "OnMouseOver", "OnMouseUpAsButton", "OnMouseDown", "OnMouseUp" })
             {
                 var m = t.GetMethod(name, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
                 if (m == null) continue;
-                try { h.Patch(m, prefix: prefix); Patched.Add("border:" + name); }
+                try { h.Patch(m, prefix: name == "OnMouseEnter" || name == "OnMouseOver" ? hover : prefix); Patched.Add("border:" + name); }
                 catch (Exception ex) { Patched.Add("border:" + name + ":" + ex.Message); }
             }
         }
@@ -43,6 +48,32 @@ namespace JondoOpenWorld
                 PatchCalls["BordersOff"] = PatchCalls.TryGetValue("BordersOff", out var pc__) ? pc__ + 1 : 1;
                 return _mode == 0 || _indoor || SideOpen(__instance);
             }
+
+        /// <summary>The border's highlight and arrow (pointer over the side): shown only where the side leads to a map
+        /// the mod never draws (a cave, a house). Toward an outdoor neighbour still loading they showed the client's
+        /// "change map" arrow and a lighter band at the edge of the open view; the click there still works.</summary>
+        public static bool BorderHoverOff(Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape __instance)
+        {
+            PatchCalls["BorderHoverOff"] = PatchCalls.TryGetValue("BorderHoverOff", out var pc__) ? pc__ + 1 : 1;
+            return _mode == 0 || _indoor || SideShown(__instance);
+        }
+
+        /// <summary>Whether the side's arrow and band are the client's to show: its neighbour is a map the mod never
+        /// draws (not outdoors, an instance, or one that failed to load).</summary>
+        internal static bool SideShown(Il2CppCore.Features.Roleplay.World.Frustum.FrustumShape shape)
+        {
+            try
+            {
+                if (_mode == 0 || _indoor) return true;
+                int dir = (int)shape.dxpw;
+                if (dir != 0 && dir != 2 && dir != 4 && dir != 6) return false;
+                var data = Main() is { } main ? (main.dfkd ?? main.dfke)?.mapData : null;
+                if (data == null) return false;
+                long id = NeighbourOf(Main().dfkf, dir, (dir == 0 ? data.rightNeighbourId : dir == 4 ? data.leftNeighbourId : dir == 6 ? data.topNeighbourId : data.bottomNeighbourId));
+                return id > 0 && (!IsOutdoor(id) || IsInstanceMap(id) || Failed.Contains(id));
+            }
+            catch { return false; }
+        }
 
         /// <summary>
         /// A border side whose neighbour the mod does not draw (none outdoors, not loaded yet, or a map that is not
@@ -87,7 +118,9 @@ namespace JondoOpenWorld
             if (_goal == null || main.dfkf != _hopTo || !main.currentMapRendered) return;
             // Arrived on the hop's map: wait for the character to be shown, then go on.
             if (_arrivedFrame < 0) _arrivedFrame = _frame;
-            if (Player() == null || _frame < _arrivedFrame + 20) return;
+            if (Player() == null || _frame < _arrivedFrame + _arriveWait) return;
+            // The client's path and first step cost 7 ms: not in a frame that is long already.
+            if (_heavyMs > 0 && _frameEarlyMs > _heavyMs && _frame < _arrivedFrame + _arriveWait + 4) { WalksWaitedHeavy++; return; }
             int cell = Il2Cpp.oh.oxa(_goal.Value);
             // A click on an actor: act on it as a click on it would here, once the map's own actors are shown.
             if (_aim && cell >= 0)
@@ -104,6 +137,7 @@ namespace JondoOpenWorld
                 {
                     move.bajm();
                     move.bajr(Il2CppCore.PathFinding.WorldData.MapPoint.bjgb(cell));
+                    _walkOnFrame = _frame;      // a cut that can wait leaves this frame to the client's path
                 }
                 MelonLogger.Msg($"[OpenWorld] walk to cell {cell} of {main.dfkf}");
                 _goal = null;
@@ -121,24 +155,30 @@ namespace JondoOpenWorld
         private static void HoverTick(UnityEngine.InputSystem.Mouse mouse)
         {
             if (ReferenceEquals(mouse, null) || _frame % 3 != 0) return;
-            bool want = false;
+            bool want = false, known = false;
+            AliasActor under = null;
+            Vector3 at = default;
             try
             {
                 var sp = mouse.position.ReadValue();
                 // The pointer and the camera stood still: the answer has not changed (the lookups below walk
                 // every drawn neighbour's actors and maps).
                 if (sp.x == _hoverAt.x && sp.y == _hoverAt.y && _camAt.x == _hoverCam.x && _camAt.y == _hoverCam.y && _frame < _hoverUntil) return;
-                _hoverAt = sp; _hoverCam = _camAt; _hoverUntil = _frame + 30;
+                // An actor under the pointer may walk away from it: looked at again sooner.
+                _hoverAt = sp; _hoverCam = _camAt; _hoverUntil = _frame + (_hoverAlias != null ? 9 : 30);
                 var cam = Camera.allCameras.FirstOrDefault(c => c.orthographic);
                 if (cam != null && !_indoor)
                 {
                     var w = cam.ScreenToWorldPoint(new Vector3(sp.x, sp.y, 0));
                     w.z = 0;
-                    want = Il2Cpp.oh.oxa(w) < 0 && (AliasAt(w).HasValue || DrawnAt(w));
+                    at = w; known = true;
+                    under = AliasUnder(w);
+                    want = Il2Cpp.oh.oxa(w) < 0 && (under != null || DrawnAt(w));
                 }
             }
-            catch { want = false; }
+            catch { want = false; under = null; }
             SetHoverCursor(want);
+            SetHoverAlias(under, at, known);
         }
 
         internal static void SetHoverCursor(bool on)

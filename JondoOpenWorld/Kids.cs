@@ -49,6 +49,18 @@ namespace JondoOpenWorld
             return k.T;
         }
 
+        /// <summary>
+        /// The children of t changed hands: read them again at the next look. Their count alone does not tell (the
+        /// sprites of a map left for the second time took the place of as many that went in the same frames, and
+        /// the new ones were neither placed nor ordered: a door went out of sight as the player stepped off its map).
+        /// </summary>
+        private static void ForgetChildren(Transform t)
+        {
+            if (t == null) return;
+            KidsOf.Remove(t.Pointer);
+            Containers.Remove(t.Pointer);
+        }
+
         private static string NameCached(UnityEngine.Object o)
         {
             if (NameOf.TryGetValue(o.Pointer, out var s)) return s;

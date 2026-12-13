@@ -90,11 +90,13 @@ Suggested format, one file per domain and per area so the diffs are small:
 content/
   npcs/         spawns.json, dialogues.json
   maps/         cells.json           (only the CHANGED cells, not all 560)
-  interactives/ elements.json, teleports.json
+  interactives/ elements.json, teleports.json, interactive_triggers.json
   quests/       *.json
   spells/       tweaks.json
   monsters/     groups.json
 ```
+
+For the shared lever-trigger format, see [interactive elements](interactives.md#shared-interactive-triggers).
 
 **Hard rule: our layer stores DELTAS, not copies.** If a map has 560 cells and three are
 changed, the file carries three. Copying the whole map means the next regeneration of the database never

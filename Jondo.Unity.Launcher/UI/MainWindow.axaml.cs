@@ -130,6 +130,8 @@ namespace Jondo.Unity.Launcher.UI
                 });
             SelectorIdiomaJuego.ItemTemplate = conBandera;
             SelectorIdioma.ItemTemplate = conBandera;
+            SelectorProveedor.ItemsSource = ProveedoresDeRelease;
+            SelectorProveedorAjustes.ItemsSource = ProveedoresDeRelease.ToArray();
             SelectorIdioma.ItemsSource = IdiomasDelLanzador
                 .Select(l => new IdiomaDelJuego(LauncherTexts.Code(l), LauncherTexts.Code(l), Textos.NombreDelIdioma(l)))
                 .ToList();

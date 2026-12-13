@@ -164,7 +164,13 @@ namespace Jondo.Unity.Server.Managers
                 _building = null;
             }
             _published = fresh;
+            _loaded = true;
         }
+
+        private static volatile bool _loaded;
+
+        /// <summary>Whether the world's interactives were loaded at least once (the server does it at start).</summary>
+        internal static bool Loaded => _loaded;
 
         /// <summary>The loading proper, into the set being built (<see cref="Tables"/>).</summary>
         private static void Fill()

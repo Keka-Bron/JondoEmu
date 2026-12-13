@@ -23,10 +23,26 @@ namespace JondoOpenWorld
         private static readonly Dictionary<IntPtr, MeshBuffers> Buffers = new Dictionary<IntPtr, MeshBuffers>();
         public static int BufferWrites, BufferShifts;
         public static long ShiftedVerts;
+        private static int _shiftsAtPerf, _writesAtPerf;
+        private static long _vertsAtPerf;
         private const UnityEngine.Rendering.MeshUpdateFlags ShiftFlags =
             UnityEngine.Rendering.MeshUpdateFlags.DontRecalculateBounds | UnityEngine.Rendering.MeshUpdateFlags.DontValidateIndices;
 
         private static IntPtr DataOf(Il2CppArrayBase a) => a.Pointer + 4 * IntPtr.Size;     // past the array's header
+
+        /// <summary>
+        /// A game array as a managed one, copied as one block. The interop's own conversion reads it element by
+        /// element, each read asking the game for the array's length (some 100 ns an element: 11 ms for the
+        /// indices of a big layer, in the frame a neighbour was first read).
+        /// </summary>
+        internal static unsafe T[] Managed<T>(Il2CppStructArray<T> a) where T : unmanaged
+        {
+            if (ReferenceEquals(a, null) || a.Pointer == IntPtr.Zero) return null;
+            int n = a.Length;
+            var r = new T[n];
+            if (n > 0) { long bytes = (long)n * sizeof(T); fixed (T* dst = r) Buffer.MemoryCopy((void*)DataOf(a), dst, bytes, bytes); }
+            return r;
+        }
 
         private static MeshBuffers BuffersOf(Mesh mesh)
         {
@@ -66,7 +82,7 @@ namespace JondoOpenWorld
                 fixed (Vector3* dst = v) Buffer.MemoryCopy((void*)DataOf(b.Verts), dst, bytes, bytes);
                 return v;
             }
-            return (Vector3[])mesh.vertices;
+            return Managed(mesh.vertices);
         }
 
         /// <summary>Moves every vertex of the mesh by delta: in the kept array when it is current, else read once.</summary>
@@ -85,7 +101,7 @@ namespace JondoOpenWorld
                 BufferShifts++;
                 return;
             }
-            var v = (Vector3[])mesh.vertices;
+            var v = Managed(mesh.vertices);
             Add(v, delta);
             SetVertices(mesh, v);
         }

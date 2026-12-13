@@ -428,10 +428,15 @@
                       <StackPanel>
                         <TextBlock x:Name="RotuloRepositorioAjustes" Classes="label" />
                         <Grid ColumnDefinitions="*,Auto">
-                          <TextBox x:Name="CampoRepositorioAjustes" Classes="field" Grid.Column="0" />
+                          <TextBox x:Name="CampoRepositorioAjustes" Classes="field" Grid.Column="0"
+                                   TextChanged="AlCambiarRepositorioAjustes" />
                           <Button x:Name="GuardarRepositorio" Classes="secondary" Grid.Column="1" Margin="8,0,0,0"
                                   Height="38" Click="AlGuardarRepositorio" />
                         </Grid>
+                      </StackPanel>
+                      <StackPanel>
+                        <TextBlock x:Name="RotuloProveedorAjustes" Classes="label" />
+                        <ComboBox x:Name="SelectorProveedorAjustes" Classes="field" />
                       </StackPanel>
                       <Button x:Name="BuscarActualizaciones" Classes="secondary" HorizontalAlignment="Stretch"
                               Click="AlBuscarActualizaciones">
@@ -601,7 +606,15 @@
                           <TextBlock x:Name="PieRepositorio" Classes="pie" />
                         </StackPanel>
                       </Grid>
-                      <TextBox x:Name="CampoRepositorio" Classes="field" />
+                      <Grid ColumnDefinitions="*,Auto">
+                        <TextBox x:Name="CampoRepositorio" Classes="field"
+                                 TextChanged="AlCambiarRepositorioInstalacion" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6"
+                                    VerticalAlignment="Center" Margin="8,0,0,0">
+                          <TextBlock x:Name="RotuloProveedor" Classes="label" VerticalAlignment="Center" />
+                          <ComboBox x:Name="SelectorProveedor" Classes="field" Width="145" />
+                        </StackPanel>
+                      </Grid>
                     </StackPanel>
                   </Border>
                 </StackPanel>

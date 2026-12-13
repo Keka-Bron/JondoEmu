@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "status": "NATIVE_ORDINARY_RETURN_VALIDATED",
+  "scope": "Selma Reen ordinary Ereboria return after completed quest 2472",
+  "coverageIncrement": 0,
+  "questValidationIncrement": 0,
+  "readmeCountsChanged": false,
+  "npc": 6883,
+  "sourceMap": 223346688,
+  "sourceCoordinates": [
+    36,
+    -76
+  ],
+  "destinationMap": 227278848,
+  "destinationCoordinates": [
+    32,
+    -69
+  ],
+  "question": 51666,
+  "offeredReplies": [
+    69359,
+    69360
+  ],
+  "selectedReply": 69359,
+  "nativeCrossingAtUtc": "2026-12-11T03:35:52.614334+00:00",
+  "nativeProtocol": {
+    "reply": {
+      "offset": 53350595,
+      "endOffset": 53350874,
+      "time": "04:35:50.268"
+    },
+    "dialogueClosed": true,
+    "currentMapEvent": true,
+    "fullDestinationMapEvent": true,
+    "sourceMapObserved": true
+  },
+  "preserved": {
+    "quest2477AcceptedBeforeAndAfter": true,
+    "quest2477Objectives": [],
+    "original2477ContractUnchanged": true,
+    "originalCheckpointPrefixUnchanged": true,
+    "allSnapshotFieldsOtherThanMapAndCellUnchanged": true,
+    "reloadFullCharacterJournalItemsElementsJobsUnchanged": true,
+    "noQuestStartOrObjectiveOrCompletionOrCombatDuringTrip": true,
+    "onlyReviewedNativeReloadCommand": true
+  },
+  "isolatedGate": {
+    "runtime": "Exact frozen V11 release assemblies",
+    "negativeControl": "Before patch, the real NPC lookup cannot find Selma after completed 2472",
+    "positiveCases": 9,
+    "failed": 0,
+    "skipped": 0,
+    "actualNpcHandlerAndLoopbackProtocol": true,
+    "liveClientInputsFromGate": 0,
+    "nativeGameplayCreditFromGate": 0
+  },
+  "evidenceSha256": {
+    "candidateManifest": "7d5c0f97ddd6298373f22152c4386dbf34bc0bf4f9c0a934d455ec33f4e31dce",
+    "v11IsolatedGate": "b21f4fed5c724b73f109a7741957c18872014c8a27c35fa6190b0ede7f4a51b7",
+    "application": "b6642c8a91f83539d24d6ca0b9619088ea2b149c8beee91dd858166c694e8797",
+    "nativeReloadPhase": "2565db0b27393dcbc7384236df29ed1c8883c8e7956f488cb844b6877d972537",
+    "original2477Contract": "4461c32e163f49bd16a696e4e9ed5671954b24752671f1a52b07bb37f9496ef0",
+    "originalCheckpointPrefix": "92a3605c51f44cf20dfacbbd7ed55712a31354b3dfbfb01bd76ebdf16f00a303",
+    "independentBoundPrefix": "1d9398107302d585809720c276ad96cdbfff00e702fb24bd00f4ea83bba159ab",
+    "boundContext": "2da302b5a78bd703544ab8fe0b7103c9f64bf756bcb3d6d328cb2b4df72f4a92",
+    "boundCopyManifest": "8e7a08427183b05b70f83526b96f8013d19325c860bdf2b709cace5d433e94d0",
+    "copiedTraffic": "bc45b1759816b3ed00995aa9dc03a5977c27da180048154b3cd2ca6f2bf7b4aa",
+    "phaseAuditor": "64a298c7d45526aeed745de37de6df61c2551474d9e4946a8cad757c603032e9"
+  },
+  "negativeAuditControls": [
+    "additional_chat_command_rejected",
+    "crossing_xp_change_rejected",
+    "replaced_original_content_preimage_rejected"
+  ],
+  "qualification": [
+    "NPC, question, replies and wording come from the installed native client catalogue.",
+    "Completed-2472 availability is a reconstruction of ordinary repeated travel; no official condition or official packet capture is asserted.",
+    "The existing boat cell and landing are preserved; their historical reconstruction is not recast as an official position measurement.",
+    "The actual background native client crossing and unchanged state are independently replayed from immutable bounded traffic.",
+    "This transport fix validates no additional quest and changes no coverage counter."
+  ]
+}

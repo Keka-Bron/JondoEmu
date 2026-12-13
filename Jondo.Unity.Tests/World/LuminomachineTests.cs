@@ -270,7 +270,7 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
-        public void One_machine_on_every_floor_that_has_light()
+        public void Two_machines_at_the_documented_positions_on_every_lit_floor()
         {
             if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
 
@@ -292,22 +292,24 @@ namespace Jondo.Unity.Tests.World
                 // (Npcs.Initialize), and Luminomachines.Placed is then theirs.
                 var placed = Luminomachines.Place();
 
-                // Each on the map its floor is reached by: the outpost, then where the way down
-                // from the floor above arrives -- never one of the floor's arenas, which have no
-                // position on the raid's world map.
-                var routes = GuildRaidPassages.Derive();
-                Assert.Equal(5, placed.Count);
-                Assert.Equal(GuildRaidManager.EntryMapOf(sima), placed[0].MapId);
-                for (int i = 0; i < placed.Count; i++)
+                (int, int)[][] coordinates =
                 {
-                    var machine = placed[i];
-                    Assert.Equal(i + 1, machine.Floor);
-                    Assert.Equal(sima.Floors[i], machine.SubArea);
-                    Assert.Equal(sima.Floors[i], DatabaseManager.SubAreaOfMap(machine.MapId));
-                    Assert.Equal(GuildRaidPassages.ArrivalMapOf(sima, i + 1, routes), machine.MapId);
-                    Assert.NotEqual((0, 0), Position(machine.MapId));
-                    Assert.Contains(machine.Cell, casillas[machine.MapId]);
-                    Assert.Equal(i + 1, Luminomachines.FloorOn(machine.MapId));
+                    [(3, 2), (4, 3)], [(4, 5), (2, 7)], [(2, 9), (3, 12)],
+                    [(5, 11), (8, 11)], [(10, 13), (10, 14)],
+                };
+                Assert.Equal(10, placed.Count);
+                Assert.Equal(0, Luminomachines.FloorOn(GuildRaidManager.EntryMapOf(sima)));
+                for (int floor = 1; floor <= coordinates.Length; floor++)
+                {
+                    var pair = placed.Where(machine => machine.Floor == floor).ToList();
+                    Assert.Equal(coordinates[floor - 1], pair.Select(machine => Position(machine.MapId)));
+                    foreach (var machine in pair)
+                    {
+                        Assert.Equal(sima.Floors[floor - 1], machine.SubArea);
+                        Assert.Equal(machine.SubArea, DatabaseManager.SubAreaOfMap(machine.MapId));
+                        Assert.Contains(machine.Cell, casillas[machine.MapId]);
+                        Assert.Equal(floor, Luminomachines.FloorOn(machine.MapId));
+                    }
                 }
 
                 // The sixth floor, the Gigalodón's, has no light variable and has no machine.

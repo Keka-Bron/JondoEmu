@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.IO;
 using System.Runtime.CompilerServices;
 using System.Threading;
@@ -115,13 +115,13 @@ namespace Jondo.Protocol
                 }
             }
             catch { }
-            try { Jondo.Unity.Server.Network.GameServerProxy.LogTraffic("S->C", payload, payload.Length); }
-            catch { }
             
             byte[] frame = new byte[lenBytes.Length + payload.Length];
             Buffer.BlockCopy(lenBytes, 0, frame, 0, lenBytes.Length);
             Buffer.BlockCopy(payload, 0, frame, lenBytes.Length, payload.Length);
-            await WriteSerializedAsync(stream, frame);
+            await WriteSerializedAsync(stream, frame, WriteTimeout,
+                recordTraffic: () => Jondo.Unity.Server.Network.GameServerProxy.LogTraffic(
+                    "S->C", payload, payload.Length, stream));
 
             // The pods told: whether he can still run goes with them, when it changed
             // (OverloadRestriction). Every pods refresh comes through here. Found by its url in
@@ -186,7 +186,8 @@ namespace Jondo.Protocol
         private static Task WriteSerializedAsync(Stream stream, byte[] frame)
             => WriteSerializedAsync(stream, frame, WriteTimeout);
 
-        internal static async Task WriteSerializedAsync(Stream stream, byte[] frame, TimeSpan timeout)
+        internal static async Task WriteSerializedAsync(Stream stream, byte[] frame, TimeSpan timeout,
+                                                              Action? recordTraffic = null)
         {
             var gate = WriteLocks.GetValue(stream, _ => new SemaphoreSlim(1, 1));
             await gate.WaitAsync();
@@ -225,6 +226,9 @@ namespace Jondo.Protocol
                         $"[Net] Socket closed; whatever is written to it from now on is dropped: {ex.Message}");
                     return;
                 }
+                // A delivery record follows its successful write, under the same socket gate.
+                // Diagnostic failures cannot change delivered bytes or stop later writes.
+                try { recordTraffic?.Invoke(); } catch { }
                 Interlocked.Increment(ref _paquetesFuera);
                 Interlocked.Add(ref _bytesFuera, frame.Length);
             }

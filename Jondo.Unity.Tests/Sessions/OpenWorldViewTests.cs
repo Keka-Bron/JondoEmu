@@ -75,6 +75,7 @@ public class OpenWorldViewTests : System.IDisposable
         try
         {
             Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
             Assert.Contains((long)East, OpenWorldView.Watched());
             told.Clear();
             long alias = OpenWorldView.Alias(East, -4401);
@@ -112,6 +113,50 @@ public class OpenWorldViewTests : System.IDisposable
     }
 
     [Fact]
+    public async Task A_watched_maps_things_are_told_with_their_state_and_each_change_of_it()
+    {
+        if (!World()) return;   // no world data
+        // An outdoor map with things that have a state (a field, a tree) and an outdoor map beside it to watch it from.
+        var (viewer, told) = Viewer(9_300_107, Centre);
+        long field = 0, from = 0;
+        StatedMapUpdateEvent? expected = null;
+        foreach (var info in MapManager.Maps.Values.Where(m => m.Outdoor).OrderBy(m => m.MapId).Take(4000))
+        {
+            var beside = MapManager.Maps.Values.FirstOrDefault(m => m.Outdoor && m.PosX == info.PosX + 1 && m.PosY == info.PosY && m.MapId != info.MapId);
+            if (beside == null || OpenWorldView.StatesOf(viewer, info.MapId) is not { } states) continue;
+            (field, from, expected) = (info.MapId, beside.MapId, states);
+            break;
+        }
+        Assert.NotNull(expected);
+        viewer.State.MapId = from;
+        try
+        {
+            // Asked: the map's things as one entering it would be told, before its actors.
+            Assert.True(await OpenWorldView.RequestAsync(viewer, (int)field));
+            await OpenWorldView.ShownAsync(viewer);
+            var first = Assert.IsType<StatedMapUpdateEvent>(told[0]);
+            Assert.Single(told.OfType<StatedMapUpdateEvent>());
+            Assert.Equal(expected.StatedElements.Select(e => e.ElementId), first.StatedElements.Select(e => e.ElementId));
+            Assert.Equal(OpenWorldView.MapHeader(field), first.StatedElements[0]);     // whose things: ids repeat between maps
+            Assert.Equal((int)field, first.StatedElements[0].CellId);
+            Assert.All(first.StatedElements.Skip(1), e => { Assert.True(e.ElementId > 0); Assert.False(e.OnCurrentMap); });
+
+            // A change on the watched map: told the same way, never as the current map's own message.
+            told.Clear();
+            await OpenWorldView.ForwardAsync(field, new StatedElementUpdatedEvent(new(514620, 300, 1, true)));
+            var change = Assert.IsType<StatedMapUpdateEvent>(Assert.Single(told)).StatedElements;
+            Assert.Equal([OpenWorldView.MapHeader(field), new StatedElement(514620, 300, 1, false)], change);
+
+            // Another map's, or the message with nothing in it: nothing.
+            told.Clear();
+            await OpenWorldView.ForwardAsync(field + 1, new StatedElementUpdatedEvent(new(514620, 300, 1, true)));
+            await OpenWorldView.ForwardAsync(field, new StatedElementUpdatedEvent(null));
+            Assert.Empty(told);
+        }
+        finally { SessionRegistry.Unregister(viewer); OpenWorldView.Forget(viewer); }
+    }
+
+    [Fact]
     public async Task A_viewer_in_a_fight_or_on_another_map_is_told_nothing()
     {
         if (!World()) return;   // no world data
@@ -119,6 +164,7 @@ public class OpenWorldViewTests : System.IDisposable
         try
         {
             Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
             told.Clear();
             var show = new GameRolePlayShowActorsEvent([Actor(-4411)]);
 
@@ -151,12 +197,13 @@ public class OpenWorldViewTests : System.IDisposable
         try
         {
             Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
             await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent([Actor(-4441)]));
             told.Clear();
 
             viewer.State.MapId = East;      // walked across the edge into the watched map
             OpenWorldView.Arrived(viewer);
-            for (int i = 0; i < 50 && told.Count == 0; i++) await Task.Delay(10);
+            await OpenWorldView.ShownAsync(viewer);
 
             // The entered map's actors come under their own ids now: their aliases go, and it is no longer watched.
             Assert.Contains(told, message => message is ContextRemoveElementEvent removed && removed.ElementId == OpenWorldView.Alias(East, -4441));
@@ -165,10 +212,45 @@ public class OpenWorldViewTests : System.IDisposable
             // The map left is a neighbour now, asked like any other.
             told.Clear();
             Assert.True(await OpenWorldView.RequestAsync(viewer, Centre));
+            await OpenWorldView.ShownAsync(viewer);
             await OpenWorldView.ForwardAsync(Centre, new GameRolePlayShowActorsEvent([Actor(-4442)]));
             Assert.Contains(told, message => message is GameRolePlayShowActorsEvent);
         }
         finally { SessionRegistry.Unregister(viewer); OpenWorldView.Forget(viewer); }
+    }
+
+    [Fact]
+    public async Task A_request_does_not_wait_for_its_paced_batches_and_a_map_asked_again_keeps_its_actors()
+    {
+        if (!World()) return;   // no world data
+        var (viewer, told) = Viewer(9_300_106, Centre);
+        try
+        {
+            Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
+            // More actors than one batch of removals: the second batch waits a gap.
+            var actors = Enumerable.Range(0, 14).Select(i => Actor(-4460 - i, 200 + i)).ToArray();
+            await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent(actors));
+            told.Clear();
+
+            // The session's next request is read as soon as this one returns (the walk's end at an edge
+            // stood up to 180 ms behind a neighbour's batches): the removals are still going.
+            Assert.True(await OpenWorldView.RequestAsync(viewer, -East));
+            Assert.False(OpenWorldView.ShownAsync(viewer).IsCompleted);
+
+            // Asked for again before the last removals went: those are shown again, not removed.
+            Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent(actors));
+            await OpenWorldView.ShownAsync(viewer);
+            foreach (var actor in actors)
+            {
+                long alias = OpenWorldView.Alias(East, actor.ActorId);
+                int lastRemoval = told.FindLastIndex(message => message is ContextRemoveElementEvent gone && gone.ElementId == alias);
+                int lastShow = told.FindLastIndex(message => message is GameRolePlayShowActorsEvent shown && shown.Actors.Any(a => a.ActorId == alias));
+                Assert.True(lastShow > lastRemoval, $"actor {actor.ActorId} ends removed");
+            }
+        }
+        finally { SessionRegistry.Unregister(viewer); }
     }
 
     [Fact]
@@ -179,10 +261,13 @@ public class OpenWorldViewTests : System.IDisposable
         try
         {
             Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
             await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent([Actor(-4421), Actor(-4422, 231)]));
             told.Clear();
 
             Assert.True(await OpenWorldView.RequestAsync(viewer, -East));
+
+            await OpenWorldView.ShownAsync(viewer);
 
             Assert.All(told, message => Assert.IsType<ContextRemoveElementEvent>(message));
             var gone = told.Cast<ContextRemoveElementEvent>().Select(message => message.ElementId).ToList();
@@ -195,12 +280,15 @@ public class OpenWorldViewTests : System.IDisposable
 
             // Zero ends them all, and a second end has nothing left to remove.
             Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);
             told.Clear();
             await OpenWorldView.ForwardAsync(East, new GameRolePlayShowActorsEvent([Actor(-4424)]));
             Assert.True(await OpenWorldView.RequestAsync(viewer, 0));
+            await OpenWorldView.ShownAsync(viewer);
             Assert.Contains(told, message => message is ContextRemoveElementEvent removed && removed.ElementId == OpenWorldView.Alias(East, -4424));
             told.Clear();
             Assert.True(await OpenWorldView.RequestAsync(viewer, 0));
+            await OpenWorldView.ShownAsync(viewer);
             Assert.Empty(told);
         }
         finally { SessionRegistry.Unregister(viewer); }
@@ -214,12 +302,14 @@ public class OpenWorldViewTests : System.IDisposable
         var previous = ServerSettings.Current;
         try
         {
-            Assert.True(await OpenWorldView.RequestAsync(viewer, 999_999_991));     // no such map
+            Assert.True(await OpenWorldView.RequestAsync(viewer, 999_999_991));
+            await OpenWorldView.ShownAsync(viewer);     // no such map
             Assert.Empty(told);
             Assert.Empty(OpenWorldView.Watched());
 
             ServerSettings.UseForTests(new() { OpenWorld = false });
-            Assert.True(await OpenWorldView.RequestAsync(viewer, East));     // let pass, nothing shown
+            Assert.True(await OpenWorldView.RequestAsync(viewer, East));
+            await OpenWorldView.ShownAsync(viewer);     // let pass, nothing shown
             Assert.Empty(told);
             Assert.Empty(OpenWorldView.Watched());
         }

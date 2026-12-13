@@ -8,14 +8,15 @@ using Jondo.Unity.Launcher.Setup;
 namespace Jondo.Unity.Launcher.UI.News
 {
     /// <summary>What the News page shows of a release: its tag, title, date, notes and page.</summary>
-    internal sealed record ReleaseNews(string Repository, string Tag, string Name, DateTime PublishedAt, string Notes)
+    internal sealed record ReleaseNews(string Repository, string Tag, string Name, DateTime PublishedAt, string Notes,
+                                       ReleaseProvider? Provider = null)
     {
         /// <summary>The release's page on its repository host.</summary>
-        public string Url => GitLabReleaseSource.TryCreate(Repository)?.ReleaseUrl(Tag)
-            ?? $"https://github.com/{Repository}/releases/tag/{Uri.EscapeDataString(Tag)}";
+        public string Url => new ReleaseFeed(Repository, Provider ?? new ReleaseFeed(Repository).Provider).ReleaseUrl(Tag);
 
-        public static ReleaseNews From(string repository, Release release)
-            => new(repository, release.Tag, release.Name, release.PublishedAt, release.Notes);
+        public static ReleaseNews From(string repository, Release release, ReleaseProvider? provider = null)
+            => new(repository, release.Tag, release.Name, release.PublishedAt, release.Notes,
+                provider ?? new ReleaseFeed(repository).Provider);
     }
 
     /// <summary>
@@ -32,14 +33,17 @@ namespace Jondo.Unity.Launcher.UI.News
         private readonly Func<CancellationToken, Task<Release>> _latest;
         private readonly string _cacheFile;
 
-        public NewsFeed(string repository, string cacheFile, Func<CancellationToken, Task<Release>>? latest = null)
+        public NewsFeed(string repository, string cacheFile, Func<CancellationToken, Task<Release>>? latest = null,
+                        ReleaseProvider? provider = null)
         {
             Repository = repository;
             _cacheFile = cacheFile;
-            _latest = latest ?? (cancel => new ReleaseFeed(repository).LatestAsync(cancel));
+            Provider = provider ?? new ReleaseFeed(repository).Provider;
+            _latest = latest ?? (cancel => new ReleaseFeed(repository, Provider).LatestAsync(cancel));
         }
 
         public string Repository { get; }
+        public ReleaseProvider Provider { get; }
 
         /// <summary>The copy saved the last time the repository answered; null when there is none.</summary>
         public ReleaseNews? Cached()
@@ -48,7 +52,9 @@ namespace Jondo.Unity.Launcher.UI.News
             {
                 if (!File.Exists(_cacheFile)) return null;
                 var news = JsonSerializer.Deserialize<ReleaseNews>(File.ReadAllText(_cacheFile));
-                return news is { Tag.Length: > 0 } && news.Repository == Repository ? news : null;
+                return news is { Tag.Length: > 0 } && news.Repository == Repository
+                    && (news.Provider ?? new ReleaseFeed(news.Repository).Provider) == Provider
+                    ? news : null;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or NotSupportedException)
             {
@@ -59,7 +65,7 @@ namespace Jondo.Unity.Launcher.UI.News
         /// <summary>The latest release, saved for the next time.</summary>
         public async Task<ReleaseNews> FetchAsync(CancellationToken cancel = default)
         {
-            var news = ReleaseNews.From(Repository, await _latest(cancel));
+            var news = ReleaseNews.From(Repository, await _latest(cancel), Provider);
             try
             {
                 string? folder = Path.GetDirectoryName(_cacheFile);

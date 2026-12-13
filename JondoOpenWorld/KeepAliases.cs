@@ -44,7 +44,7 @@ namespace JondoOpenWorld
                 bool neighbour = _mainTarget != 0 && _mainTarget != main.dfkf && ByMap.ContainsKey(_mainTarget) && Viewed.Count > 0;
                 if (!neighbour)
                 {
-                    if (_aliasTrialFrame == _frame) { _aliasTrialFrame = 0; return true; }
+                    if (_aliasTrialFrame == _frame) { _aliasTrialFrame = 0; DropAliasInfo(); return true; }
                     _aliasTrialFrame = _frame;
                 }
                 else { _aliasTrialFrame = 0; _keptFor = _mainTarget; }
@@ -67,6 +67,7 @@ namespace JondoOpenWorld
             catch (Exception ex)
             {
                 MelonLogger.Warning("[OpenWorld] keep aliases failed, cleared as usual: " + ex.Message);
+                DropAliasInfo();
                 return true;
             }
         }
@@ -97,7 +98,8 @@ namespace JondoOpenWorld
                     int dash = name.LastIndexOf('-');
                     if (dash >= 0 && long.TryParse(name.Substring(dash), out long id) && id <= -AliasBase) ids.Add(id);
                 }
-                foreach (long id in ids) service.yyx(id);
+                _lingerDropping = true;
+                try { foreach (long id in ids) service.yyx(id); } finally { _lingerDropping = false; }
                 AliasesDroppedOnEntry += ids.Count;
             }
             catch (Exception ex) { MelonLogger.Warning("[OpenWorld] drop aliases of " + mapId + ": " + ex.Message); }

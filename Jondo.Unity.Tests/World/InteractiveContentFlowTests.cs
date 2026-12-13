@@ -87,14 +87,14 @@ public sealed class InteractiveContentFlowTests
             await pipe.DispatchAsync(new InteractiveUseRequest(Interactives.SkillInstanceOf(piano), piano, null),
                 new GameEntryService(pipe.Session, new GameEntryBackend()));
             Assert.Equal(piano, (await pipe.NextEvent<InteractiveUsedEvent>()).ElementId);
-            Assert.Equal(new StatedElement(door, 291, 1, false), (await pipe.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
+            Assert.Equal(new StatedElement(door, 291, 1, true), (await pipe.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
             Assert.Equal(new MapObstacle(277, MapObstacleState.ObstacleOpened), Assert.Single((await pipe.NextEvent<MapObstacleUpdateEvent>()).Obstacles));
         }
         leaving.Session.State.MapId++;
         leaving.Session.State.MapId = map;
         // The authored piano closes after ten seconds (the normal read timeout is ten too).
         await Task.Delay(TimeSpan.FromSeconds(1));
-        Assert.Equal(new StatedElement(door, 291, 0, false), (await staying.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
+        Assert.Equal(new StatedElement(door, 291, 0, true), (await staying.NextEvent<StatedElementUpdatedEvent>()).StatedElement);
         Assert.Equal(new MapObstacle(277, MapObstacleState.ObstacleClosed), Assert.Single((await staying.NextEvent<MapObstacleUpdateEvent>()).Obstacles));
         await leaving.Quiet();
     }

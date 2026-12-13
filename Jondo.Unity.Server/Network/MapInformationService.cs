@@ -58,6 +58,10 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
             await backend.SendFurnitureAsync(session);
         await session.SendAsync(new AreaFightModifierUpdateEvent([]));
 
+        // The client has received the roleplay map snapshot. Replay the quest UI
+        // changes earned in combat before any arrival hook can advance them again.
+        await QuestStateService.FlushProgressAsync(session);
+
         // Map loads reset these displays. Keep their restoration in the same order,
         // even when a hook (Gargandias) starts a fight during the map reply.
         await backend.RestoreRaidStagingsAsync(session);

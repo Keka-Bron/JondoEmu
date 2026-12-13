@@ -11,6 +11,7 @@
     "bosses' 5 %, per flavour and per monster."
   ],
   "drops": [
+    {"item": 20847, "percent": 24, "monsters": [5652, 5653, 5689, 5690, 5691, 5692], "criterion": "Qa=2058&Qo<14918&Qo=14809&PO<20847,10", "why": "Keep the native 24% rate for the same Waddicts when the emulator exposes the later marmot objective early. The native rows apply only while 14809 is not pending."},
     {"item": 18812, "percent": 100, "monsters": [1155, 1156, 1157, 1158], "criterion": "Qa=1863&Qo>12405&Qo<12406&PO<18812,20&(Pm=181141512|Pm=181141514|Pm=181142538)", "why": "Recovery for Champallucination players who already collected 20 contaminated fungus remains but lost them before the native handover. Never overlaps the original Qo=12405 loot table, and stops at 20 or once objective 12406 is completed. Same four monsters and three original maps."},
     {
       "item": 19563,

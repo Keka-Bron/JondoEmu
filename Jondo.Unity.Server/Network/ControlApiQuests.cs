@@ -525,5 +525,27 @@ namespace Jondo.Unity.Server.Network
             var lines = RunInSession(session, _ => AchievementStateService.Live.AnnounceAsync(session, session, granted));
             return Bien(new { granted, points = log.Points, lines = lines.Where(l => l.Contains("[Achievements]")).ToList() });
         }
+
+        /// <summary>
+        /// Guild kamas put in the slot character's guild, {"amount": N}: a raid is bought with them,
+        /// and the game earns them ten at a time from each member's weekly contributions.
+        /// </summary>
+        private static Respuesta TestGuildKamas(string cuerpo)
+        {
+            var session = TestSessionOnline();
+            if (session == null) return Mal(404, "offline");
+            var guild = GuildStore.GuildOf(session.State.CharacterId);
+            if (guild == null) return Mal(409, "no guild");
+            long amount = 0;
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(cuerpo);
+                if (doc.RootElement.TryGetProperty("amount", out var value)) value.TryGetInt64(out amount);
+            }
+            catch (System.Text.Json.JsonException) { return Mal(400, "json"); }
+            if (amount <= 0) return Mal(400, "amount");
+            GuildStore.SpendGuildKamas(guild.Id, -amount);
+            return Bien(new { guild = guild.Id, kamas = GuildStore.GuildOf(session.State.CharacterId)?.GuildKamas });
+        }
     }
 }

@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Managers
 {
@@ -72,6 +73,17 @@ namespace Jondo.Unity.Server.Managers
             /// </summary>
             public int Marks { get; init; }
 
+            /// <summary>Opt-in element encounter that owns its use before any quest click is credited.</summary>
+            public bool BeforeQuest { get; init; }
+
+            /// <summary>Opt-in fight after this pending click objective actually closes on the same element.
+            /// An accepted use or a partial inspection is not a completion ("afterClickObjective").</summary>
+            public int AfterClickObjective { get; init; }
+
+            /// <summary>The original element use to credit on map return after its persisted victory.
+            /// Only a distinct-element binding is replayed, so reconnects cannot count it twice.</summary>
+            public int WinElement { get; init; }
+
             /// <summary>A mark a lost fight leaves on the character («loseMarks»), as «marks» does for a win.</summary>
             public int LoseMarks { get; init; }
 
@@ -131,6 +143,10 @@ namespace Jondo.Unity.Server.Managers
             /// ya has capturado».
             /// </summary>
             public string Criterion { get; init; } = "";
+
+            /// <summary>The exact spell that must be in the active selection ("activeSpell").
+            /// Knowing either member of a pair, as PT does, is not enough.</summary>
+            public int ActiveSpell { get; init; }
 
             /// <summary>
             /// Whether the fight is played alone («solo»): true, nobody comes in beside the character,
@@ -212,6 +228,7 @@ namespace Jondo.Unity.Server.Managers
                 if (fight.ElementId != 0 || fight.OnEnter) continue;
                 if (fight.NpcId != npcId || fight.Reply != reply || (fight.MapId != 0 && fight.MapId != mapId)) continue;
                 if (fight.Criterion.Length > 0 && !PlayerCriteria.Met(fight.Criterion, mapId)) continue;
+                if (!HasActiveSpell(fight.ActiveSpell)) continue;
                 return fight;
             }
             return null;
@@ -231,7 +248,11 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (fight.ElementId != elementId || fight.MapId != mapId) continue;
                 if (fight.Done(marked)) continue;
+                // The opt-in stays closed on every dispatch path until its click objective is done.
+                if (fight.AfterClickObjective > 0
+                    && SessionContext.State.Quests?.ObjectiveDone(fight.AfterClickObjective) != true) continue;
                 if (fight.Criterion.Length > 0 && !PlayerCriteria.Met(fight.Criterion, mapId)) continue;
+                if (!HasActiveSpell(fight.ActiveSpell)) continue;
                 return fight;
             }
             return null;
@@ -244,13 +265,23 @@ namespace Jondo.Unity.Server.Managers
         public static Fight? ForEntry(long mapId, Func<int, bool> marked)
         {
             Load();
-            return EntryAmong(_fights!, mapId, marked, criterion => PlayerCriteria.Met(criterion, mapId));
+            return EntryAmong(_fights!, mapId, marked, criterion => PlayerCriteria.Met(criterion, mapId), HasActiveSpell);
         }
 
         /// <summary>The «enter» row of <paramref name="fights"/> for this map, with the criterion tested by <paramref name="met"/>.</summary>
-        internal static Fight? EntryAmong(IEnumerable<Fight> fights, long mapId, Func<int, bool> marked, Func<string, bool> met)
+        internal static Fight? EntryAmong(IEnumerable<Fight> fights, long mapId, Func<int, bool> marked, Func<string, bool> met,
+                                          Func<int, bool>? hasActiveSpell = null)
             => fights.FirstOrDefault(f => f.OnEnter && f.MapId == mapId && !f.Done(marked)
-                                          && (f.Criterion.Length == 0 || met(f.Criterion)));
+                                          && (f.Criterion.Length == 0 || met(f.Criterion))
+                                          && (f.ActiveSpell == 0 || hasActiveSpell?.Invoke(f.ActiveSpell) == true));
+
+        private static bool HasActiveSpell(int spell)
+        {
+            if (spell == 0) return true;
+            var session = SessionContext.Current;
+            return session != null && SpellTable.KnownFor(session.State.Breed, session.State.CharacterLevel,
+                SpellChoices.Chosen, LearnedSpells.OfSession()).Any(known => known.SpellId == spell);
+        }
 
         /// <summary>The element rows of a map, to declare their elements usable.</summary>
         public static IEnumerable<Fight> OnMap(long mapId)
@@ -314,6 +345,9 @@ namespace Jondo.Unity.Server.Managers
                 LoseMapId = Long(row, "loseMap"),
                 LoseCellId = (int)Long(row, "loseCell"),
                 Marks = (int)Long(row, "marks"),
+                BeforeQuest = row.TryGetProperty("beforeQuest", out var beforeQuest) && beforeQuest.ValueKind == JsonValueKind.True,
+                AfterClickObjective = Math.Max(0, (int)Long(row, "afterClickObjective")),
+                WinElement = (int)Long(row, "winElement"),
                 LoseMarks = (int)Long(row, "loseMarks"),
                 WinItems = ItemList(row, "winItems"),
                 ByLevel = row.TryGetProperty("byLevel", out var byLevel) && byLevel.ValueKind == JsonValueKind.True,
@@ -326,6 +360,7 @@ namespace Jondo.Unity.Server.Managers
                 DefeatFree = row.TryGetProperty("defeatFree", out var free) && free.ValueKind == JsonValueKind.True,
                 Criterion = row.TryGetProperty("criterion", out var criterion) && criterion.ValueKind == JsonValueKind.String
                             ? criterion.GetString() ?? "" : "",
+                ActiveSpell = (int)Long(row, "activeSpell"),
                 Solo = row.TryGetProperty("solo", out var solo) && solo.ValueKind is JsonValueKind.True or JsonValueKind.False
                        ? solo.GetBoolean() : null,
                 Waves = Waves(row),

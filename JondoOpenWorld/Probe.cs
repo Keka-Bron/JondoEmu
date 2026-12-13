@@ -117,7 +117,7 @@ namespace JondoOpenWorld
             foreach (UnityEngine.Rendering.VertexAttribute va in Enum.GetValues(typeof(UnityEngine.Rendering.VertexAttribute)))
                 if (mesh.HasVertexAttribute(va)) sb.Append($" {va}x{mesh.GetVertexAttributeDimension(va)}");
             sb.AppendLine();
-            var verts = (Vector3[])mesh.vertices;
+            var verts = Managed(mesh.vertices);
             var uvs = new System.Collections.Generic.List<Il2CppSystem.Collections.Generic.List<Vector4>>();
             for (int ch = 0; ch < 8; ch++)
             {
@@ -139,7 +139,7 @@ namespace JondoOpenWorld
                 var d = mesh.GetSubMesh(s);
                 sb.AppendLine($"submesh {s} q={m.renderQueue} firstVertex {d.firstVertex} count {d.vertexCount} swing={swing} flex={m.GetVector("_Flexibilities")} depth={m.GetFloat("_WindHierarchyDepth")} amp={m.GetVector("_WindSwingNoiseAmplitudes")} speed={m.GetVector("_WindSwingNoiseSpeedCoefs")}");
                 int[] idx;
-                try { idx = (int[])mesh.GetIndices(s); } catch { idx = new int[0]; }
+                try { idx = Managed(mesh.GetIndices(s)); } catch { idx = new int[0]; }
                 foreach (int v in idx.Distinct().Take(8))
                 {
                     sb.Append($"   v{v} pos=({verts[v].x:0.#},{verts[v].y:0.#},{verts[v].z:0.##})");

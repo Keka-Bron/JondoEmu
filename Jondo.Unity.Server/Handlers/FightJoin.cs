@@ -66,9 +66,9 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public const int MaxPeoplePerTeam = Parties.MaxMembers;
 
-        /// <summary>The most people a side of this fight takes: its own cap, never above the usual.</summary>
+        /// <summary>The most people a side of this fight takes, including larger encounters with marked placement.</summary>
         internal static int CapOf(FightInstance fight)
-            => fight.PeopleCap > 0 ? Math.Min(fight.PeopleCap, MaxPeoplePerTeam) : MaxPeoplePerTeam;
+            => fight.PeopleCap > 0 ? fight.PeopleCap : MaxPeoplePerTeam;
 
         /// <summary>
         /// How far a spell reaches before its own modifiers: the level's maximum, the characteristic
@@ -637,7 +637,7 @@ namespace Jondo.Unity.Server.Handlers
             var none = (new List<Fighter>(), new List<Fighter>());
             if (group == null || !group.Modular || !fight.Reglas.EnfrenteHayMonstruos) return none;
 
-            var members = MobSpawnManager.MembersFor(group, fight.PeopleIn(FightInstance.Azules));
+            var members = MobSpawnManager.MembersFor(group, fight.CombatSlotsIn(FightInstance.Azules));
             lock (fight)
             {
                 return fight.ReplaceMonsters(members.Count,
@@ -675,7 +675,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             Program.LogDebug($"[Dungeon] Fight #{fight.FightId} now has {added.Count} monsters " +
-                             $"for {fight.PeopleIn(FightInstance.Azules)} people.");
+                             $"for {fight.CombatSlotsIn(FightInstance.Azules)} occupied places.");
             return (removed, added);
         }
 
@@ -752,7 +752,7 @@ namespace Jondo.Unity.Server.Handlers
             int team = fight.EquipoDe(person.Id);
             if (team < 0) return followers;
 
-            int room = CapOf(fight) - fight.PeopleIn(team);
+            int room = CapOf(fight) - fight.CombatSlotsIn(team);
             foreach (long member in Parties.MembersOf(party))
             {
                 if (followers.Count >= room) break;

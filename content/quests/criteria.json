@@ -70,6 +70,12 @@
     {"quest": 378, "criterion": "Ps=2&PL>29&Qf=377", "why": "'The Demented Dentist' (Alignment 4, Dofus pour les noobs) is gated by the order it follows, 'Un coup de fouet'; the catalogue's Pa=3 is the rank at that step and fails once later steps raised it (same as 377)."}
   ],
   "objectives": [
+    {"objective": 14811, "criterion": "PL<110"},
+    {"objective": 14812, "criterion": "PL>109&PL<180"},
+    {"objective": 14813, "criterion": "PL>179"},
+    {"objective": 14900, "criterion": "PL<110"},
+    {"objective": 14901, "criterion": "PL>109&PL<180"},
+    {"objective": 14902, "criterion": "PL>179"},
     {
       "objective": 13880,
       "criterion": "PG=1"

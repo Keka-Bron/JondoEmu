@@ -112,10 +112,20 @@ namespace JondoOpenWorld
         /// <summary>The player walked into map newId, drawn at offset shift: move the world by one cell.</summary>
         private static int _recentredFrame = -1;
 
+        // Console "loadlog": when each map around was asked for, began to load and was drawn, and each recentre.
+        private static readonly List<string> LoadLog = new List<string>();
+        private static readonly long LoadLogZero = Clock();
+        private static void NoteLoad(string what)
+        {
+            LoadLog.Add($"t{_frame} {MsSince(LoadLogZero) / 1000.0:0.00}s {what}");
+            if (LoadLog.Count > 80) LoadLog.RemoveAt(0);
+        }
+
         private static void Recentre(long newId, Vector3 shift)
         {
             long t0 = Clock();
             _recentredFrame = _frame;
+            NoteLoad($"recentre on {newId}");
             // Nothing is culled anew here: every drawn map keeps its pieces as they were, moved by one map. The map
             // the player leaves is drawn by its shadow from now on (shown already if the client's load began).
             if (_keepShadow && ShowShadow(_centerId) && _adoptObjects)
@@ -139,6 +149,12 @@ namespace JondoOpenWorld
             _handoffId = ByMap.ContainsKey(newId) ? newId : 0;
             if (_goal.HasValue) _goal = _goal.Value - shift;
             _lastPlayer -= (Vector2)shift;
+            _slidePrev -= (Vector2)shift;
+            StandInShift(shift);
+            ActorStandsShift(shift);
+            ThingStandsShift(shift);
+            ThingsLeftShift(shift);
+            if (_whyOn) _whyAt -= (Vector2)shift;     // the watched point is a place of the world
             _hopHoldUntil = _frame + 120;
             _camTraceUntil = _frame + 12;
             Empty.Clear();
@@ -148,6 +164,7 @@ namespace JondoOpenWorld
             _gameCam = null;
             ShiftGhost(shift);
             ShiftStencil(shift);
+            ShiftGate(shift);
             foreach (var cam in Camera.allCameras.Where(c => c.orthographic))
                 cam.transform.position = new Vector3(_camAt.x, _camAt.y, cam.transform.position.z);
             tr = Clock();
@@ -164,9 +181,121 @@ namespace JondoOpenWorld
         public static int HandoffsHeld;
 
         /// <summary>Once the client shows the new current map, the extra that stood in for it goes.</summary>
+        // The step's frame carried the recentre (7-11 ms) and, when the client's new map was drawn already, the
+        // handoff with its cut of that map (9-15 ms) on top of the client's own 13: 35-48 ms, the longest frame of
+        // a walk into the next map. The handoff waits for the next frame: for this one the stand-in goes on drawing
+        // the map (it has since the step began) and the client's own layers, not cut yet, are kept out of sight.
+        internal static bool _handoffLater = true;
+        private static readonly List<MeshRenderer> HeldLayers = new List<MeshRenderer>();
+        private static int _heldFrame = -1;
+        public static int HandoffsLater, LayersHeld;
+        public static string HandoffNote = "-";
+
+        private static void HoldOwnLayers(MapRenderer main)
+        {
+            foreach (var g in new[] { main.dfkh, main.dfkn })
+            {
+                if (!Alive(g)) continue;
+                foreach (var c in ChildrenOf(g.transform))
+                {
+                    string name;
+                    try { name = NameCached(c); } catch { continue; }
+                    if (!IsDecor(name)) continue;
+                    var rend = c.GetComponent<MeshRenderer>();
+                    if (rend == null || !rend.enabled) continue;
+                    rend.enabled = false;
+                    HeldLayers.Add(rend); LayersHeld++;
+                }
+            }
+            _heldFrame = _frame; HandoffsLater++;
+        }
+
+        private static void ShowOwnLayers()
+        {
+            if (HeldLayers.Count == 0) return;
+            foreach (var rend in HeldLayers)
+                try { if (Alive(rend)) rend.enabled = true; } catch { }
+            HeldLayers.Clear();
+        }
+
+        private const int OrderWaitMost = 4;        // frames the client's layers wait for its order, at most
+        public static int HandoffOrderWaits;
+
+        /// <summary>Whether the client has given its current map's decor its queues (it starts them at 3011).</summary>
+        private static bool ClientOrdered(MapRenderer main)
+        {
+            try
+            {
+                var rend = main.dfkk;
+                if (!Alive(rend)) return true;
+                var mats = rend.sharedMaterials;
+                if (mats.Length == 0) return true;
+                for (int i = 0; i < mats.Length && i < 4; i++)
+                    if (!ReferenceEquals(mats[i], null) && mats[i].renderQueue >= FirstQueue) return true;
+                return false;
+            }
+            catch { return true; }
+        }
+
+        // Console "trace 1": each copy of the map stepped onto, layer by layer, as drawn in the frame the handoff waits.
+        private static string LayersNote(MapRenderer r)
+        {
+            if (r == null) return "none";
+            var sb = new System.Text.StringBuilder();
+            foreach (var g in new[] { r.dfkh, r.dfkn })
+            {
+                if (!Alive(g)) { sb.Append("gone; "); continue; }
+                sb.Append(g.name).Append('#').Append(g.GetInstanceID()).Append(g.activeInHierarchy ? " on:" : " off:");
+                foreach (var c in ChildrenOf(g.transform))
+                {
+                    string name;
+                    try { name = NameCached(c); } catch { continue; }
+                    if (!IsDecor(name)) continue;
+                    var rend = c.GetComponent<MeshRenderer>();
+                    var mf = c.GetComponent<MeshFilter>();
+                    var mesh = mf != null ? mf.sharedMesh : null;
+                    sb.Append(' ').Append(name).Append(rend == null ? "/no-rend" : rend.enabled ? "/on" : "/off");
+                    if (!c.gameObject.activeInHierarchy) sb.Append("/inactive");
+                    sb.Append(" mesh ").Append(mesh == null ? "-" : mesh.GetInstanceID() + ":" + mesh.vertexCount + (Touched.ContainsKey(mesh.Pointer) ? " cut" : ""));
+                    if (rend != null)
+                    {
+                        var b = rend.bounds;
+                        sb.Append($" x {b.min.x:0}..{b.max.x:0} y {b.min.y:0}..{b.max.y:0} order {rend.sortingOrder} queues ")
+                          .Append(string.Join(",", rend.sharedMaterials.Where(m => m != null).Select(m => m.renderQueue).Distinct()));
+                    }
+                }
+                sb.Append("; ");
+            }
+            return sb.ToString();
+        }
+
         private static void FinishHandoff(MapRenderer main)
         {
+            if (_trace && HeldLayers.Count > 0 && _frame == _heldFrame + 1)
+                TraceMain("as drawn while held: client's " + LayersNote(main) + "| stand-in " +
+                          (ByMap.TryGetValue(_handoffId, out var sIn) ? LayersNote(sIn) : "none") +
+                          "| others " + string.Join(" | ", ByMap.Where(kv => kv.Key != _handoffId && Alive(kv.Value)).Select(kv => kv.Key + " " + LayersNote(kv.Value))));
+            // Never kept out of sight for long, whatever became of the handoff.
+            if (HeldLayers.Count > 0 && (_frame > _heldFrame + OrderWaitMost || _handoffId == 0 || main.dfkf != _handoffId)) ShowOwnLayers();
             if (_handoffId == 0 || main.dfkf != _handoffId || !main.currentMapRendered) return;
+            if (_handoffLater && _recentredFrame == _frame && _mode != 0 && ByMap.ContainsKey(_handoffId))
+            {
+                if (HeldLayers.Count == 0) HoldOwnLayers(main);
+                if (_trace) TraceMain($"handoff waits a frame, {HeldLayers.Count} layers of the client's map kept out of sight");
+                HandoffNote = $"t{_frame}: {HeldLayers.Count} held of " + string.Join(" ", new[] { main.dfkh, main.dfkn }.Where(g => Alive(g)).Select(g => g.name + ":" + g.GetComponentsInChildren<MeshRenderer>(true).Count(x => x.enabled) + " on/" + g.transform.childCount + " children"));
+                return;
+            }
+            // The client orders its new map's decor among the entities in its LateUpdate two or three frames after it
+            // shows the map: until then every piece of it has its material's own queue (3002), behind the character
+            // and behind the decor of the maps beside it, which came in front of its houses for those frames. The
+            // stand-in goes on drawing the map until the client's order is there.
+            if (HeldLayers.Count > 0 && _frame <= _heldFrame + OrderWaitMost && !ClientOrdered(main))
+            {
+                HandoffOrderWaits++;
+                if (_trace) TraceMain("handoff waits for the client's order of its map");
+                return;
+            }
+            ShowOwnLayers();
             // If the client reused the stand-in's third root for its own map, it is the current map's now: keep it.
             if (OtherRoots.TryGetValue(_handoffId, out var roots))
             {
@@ -184,6 +313,7 @@ namespace JondoOpenWorld
             _handoffId = 0;
             _ringVersion++;
             _handoffFrame = _frame;
+            ThingStandsOnMain();
             HandoffsHeld++;
         }
 
@@ -205,15 +335,21 @@ namespace JondoOpenWorld
             DropKept(mapId);
             if (ByMap.TryGetValue(mapId, out var r) && r != null)
             {
+                long td = Clock();
                 ForgetCulled(r);
+                Spend("drop.forget", td); td = Clock();
                 RestorePivots(r);
+                Spend("drop.pivots", td); td = Clock();
                 ForgetBaked(r);
+                Spend("drop.baked", td); td = Clock();
                 _culledSignature = 0;
                 Frozen.Add(r.Pointer);
                 BuryAssets(r);
+                Spend("drop.assets", td); td = Clock();
                 foreach (var g in new[] { r.dfkh, r.dfkn })
                     if (g != null) Bury(g);
                 Bury(r.gameObject);
+                Spend("drop.bury", td);
                 Placed.Remove(r.Pointer);
                 ExtraPtrs.Remove(r.Pointer);
                 Extra.RemoveAll(e => e == null || e.Pointer == r.Pointer);
@@ -281,6 +417,25 @@ namespace JondoOpenWorld
                 // The sides do not always agree (one names no map, or one that cannot be drawn): any side's map
                 // that can be drawn is taken. While another side's map is still loading the cell stays open.
                 long id = named.FirstOrDefault(i => i != main.dfkf && !Failed.Contains(i) && !Wanted.ContainsKey(i) && IsOutdoor(i) && !IsInstanceMap(i));
+                // Maps that loop (the Sanctuary's monochrome works 238292992-238294016-238295040: each one's right is
+                // the next one's left, the last's right the first): the map this cell names stands already, further
+                // off. It comes here, nearer: that side of the map was a black hole, and walking into it moved the
+                // world by three maps instead of one.
+                if (id <= 0 && _moveNearer)
+                {
+                    // A map still loading only has its place changed (it is put where Wanted says once drawn).
+                    long far = named.FirstOrDefault(i => i != main.dfkf && i != _handoffId
+                        && Wanted.TryGetValue(i, out var o) && Ring(CellOf(o)) > Ring(c));
+                    if (far > 0)
+                    {
+                        var was = CellOf(Wanted[far]);
+                        MoveMap(far, new Vector3(c.x * MapW, c.y * MapH));
+                        if (cells.TryGetValue(was, out var mr) && ByMap.TryGetValue(far, out var fr) && ReferenceEquals(mr, fr))
+                        { cells.Remove(was); cells[c] = fr; }
+                        taken.Remove(was); taken.Add(c);
+                        continue;
+                    }
+                }
                 // No passage leads there (a town wall, a cliff): the map that stands at those world coordinates
                 // still shows through, or the view has a black hole where the game world goes on.
                 if (id <= 0 && !waiting) id = MapAtCell(main.dfkf, c);
@@ -288,9 +443,50 @@ namespace JondoOpenWorld
                 Wanted[id] = new Vector3(c.x * MapW, c.y * MapH);
                 Pending.Enqueue(id);
                 taken.Add(c);
+                NoteLoad($"wanted {id} cell {c.x},{c.y} (waiting {Pending.Count}, player {_lastPlayer.x:0},{_lastPlayer.y:0} heading {_heading.x:0},{_heading.y:0})");
             }
         }
 
+
+        internal static bool _moveNearer = true;      // console "movenearer 0" turns it off
+        public static int MapsMoved;
+
+        private static int Ring((int x, int y) c) => Math.Max(Math.Abs(c.x), Math.Abs(c.y));
+
+        /// <summary>
+        /// A map drawn at one cell is put at another (Discover: a nearer cell names it). What the mod keeps of it in
+        /// world places goes with it: its stencil quads and its submeshes' boxes in the gate, as at a recentre; the
+        /// rest (cuts, orders, veils) is worked out again as for a map just placed.
+        /// </summary>
+        private static void MoveMap(long id, Vector3 off)
+        {
+            var delta = off - Wanted[id];
+            Wanted[id] = off;
+            if (ByMap.TryGetValue(id, out var r) && r != null && Placed.Contains(r.Pointer))
+            {
+                Place(r, off);
+                if (StencilWriters.TryGetValue(id, out var w))
+                    foreach (var go in new[] { w.Go, w.CornerGo, w.FeatherGo, w.BaseGo, w.SeamGo })
+                        if (Alive(go)) go.transform.position += delta;
+                foreach (var g in Gates.Values)
+                {
+                    if (g.Map != id) continue;
+                    for (int k = 0; k + 3 < g.Box.Length; k += 4)
+                    {
+                        if (g.Box[k] > g.Box[k + 2]) continue;
+                        g.Box[k] += delta.x; g.Box[k + 1] += delta.y; g.Box[k + 2] += delta.x; g.Box[k + 3] += delta.y;
+                    }
+                    g.AtX = float.NaN;
+                }
+                SceneryOf(id, r);
+            }
+            _ringVersion++;
+            _culledSignature = 0;
+            AlignRoots();
+            MapsMoved++;
+            var cell = CellOf(off);
+            NoteLoad($"moved {id} to cell {cell.x},{cell.y}, nearer");
+        }
 
         /// <summary>
         /// The player's character among the character entities with a positive id (monsters, NPCs and the
@@ -388,7 +584,9 @@ namespace JondoOpenWorld
         {
             if (Alive(_player) && Alive(_playerGo) && ActiveInHierarchyOf(_playerGo)) { _playerSeen = _frame; return _player; }
             _player = null;
-            if (_frame % 15 != 0) return null;
+            // While a stand-in holds the character's place the new one is looked for in every frame: found up to
+            // fourteen frames late, it walked beside its own stand-in meanwhile (the character drawn twice).
+            if (_frame % 15 != 0 && _standGo == null) return null;
             var entities = GameObject.Find("entities");
             if (entities == null) return null;
             var t = entities.transform;
@@ -452,7 +650,18 @@ namespace JondoOpenWorld
                 float dt = Mathf.Clamp(Time.unscaledDeltaTime, 0.001f, 0.05f);
                 var pl = Player();
                 bool hasPlayer = Alive(pl);
-                if (hasPlayer)
+                try { SlideTick(pl); } catch (Exception ex) { _slideStart = -1f; SlideErrors++; SlideError = ex.Message; }
+                // The character's stand-in walks across the border: the camera follows it as it follows the player.
+                if (StandInPlace(out var standAt))
+                {
+                    var v = Vec.Mul(Vec.Sub(standAt, _lastPlayer), 1f / dt);
+                    if (Vec.Sq(v) < 3000f * 3000f) _heading = Vec.Lerp(_heading, v, 1 - Mathf.Exp(-2f * dt));
+                    _lastPlayer = standAt;
+                    _hopHoldUntil = 0;
+                    _holdGlideUntil = _frame + 30;
+                    hasPlayer = true;
+                }
+                else if (hasPlayer)
                 {
                     var pos = Vec.Xy(PositionOf(pl));
                     // Right after a map change the player's object still stands where it stood on the map it left,
@@ -471,7 +680,9 @@ namespace JondoOpenWorld
                         _holdGlideUntil = _frame + 30;
                     }
                 }
-                float k = 1 - Mathf.Exp(-6f * dt);
+                _camSawPlayer = hasPlayer;
+                // Behind the curtain (Curtain.cs) the camera goes straight to the player, at the chosen zoom.
+                float k = CurtainCovers ? 1f : 1 - Mathf.Exp(-6f * dt);
                 var cpos = _camOwned ? new Vector3(_camAt.x, _camAt.y, PositionOf(_camTs[0]).z) : PositionOf(_camTs[0]);
                 if (_trace && _frame <= _camTraceUntil)
                     TraceMain($"camera late: at {V(cpos)} size {cams[0].orthographicSize:0} player {(pl == null ? "none" : V(pl.position))} last {_lastPlayer} hold {_frame < _hopHoldUntil} lookAt {_lookAt.HasValue}");
@@ -481,7 +692,7 @@ namespace JondoOpenWorld
                 // The zoom is the player's: the wheel sets it and nothing else moves it. Giving way to maps not
                 // drawn yet made the camera rise and fall on its own as the neighbours loaded and dropped.
                 float want = _zoom;
-                _zoomNow = _zoomNow <= 0 ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp(-8f * dt));
+                _zoomNow = _zoomNow <= 0 || CurtainCovers ? want : Mathf.Lerp(_zoomNow, want, 1 - Mathf.Exp(-8f * dt));
                 HideTransition();
                 for (int i = 0; i < cams.Length; i++)
                 {
@@ -493,6 +704,98 @@ namespace JondoOpenWorld
                 _camOwned = true;
             }
             catch (Exception ex) { if (_frame % 300 == 0) MelonLogger.Warning("[OpenWorld] camera " + ex.Message); }
+        }
+
+        // The client fades out for 250 ms before it loads the next map and in for 250 ms after (a tween on the
+        // TransitionContainer's sprite), and loads only once the first one ends: the character stood a quarter of
+        // a second at every border with nothing to see, the fade being hidden. Walking into a drawn outdoor
+        // neighbour, both tweens are completed at once (their callbacks run, so the load starts that frame).
+        internal static bool _fastHop = true, _fastFadeIn = true;
+        private static int _fastDoneFor = -1, _fadeInDoneFor = -1;
+        private static long _changeTo;
+        private static bool _changeOurs;
+        private static int _ownLoadFrame = -1000;
+        private static bool LoadStarted => _ownLoadFrame >= _changeSentFrame;
+        public static int FastTransitions;
+        private static void FastTransitionTick(Il2CppCore.Rendering.MapRenderer main)
+        {
+            if (!_fastHop || _mode == 0 || main == null) return;
+            if (!_sendPatched) PatchSend();
+            if (_frame - _changeSentFrame > 150) return;
+            // The client makes its transition sprite anew with the new map: the fade in plays on the new one.
+            if (_transition == null || _transition.Any(r => !Alive(r)))
+            {
+                var go = GameObject.Find("TransitionContainer(Clone)");
+                _transition = go == null ? null : go.GetComponentsInChildren<Renderer>(true).ToArray();
+                if (_transition == null) return;
+                foreach (var r in _transition) if (EnabledOf(r)) r.enabled = false;
+            }
+            if (!_changeOurs) return;
+            // The fade out: the tween that starts once the client asked for the change (jqk); the load waits for it.
+            // The client also tweens that sprite while the character walks to the border (every dozen frames, all
+            // hidden): those are left alone. The fade in: only once the new map is loaded and centred (completed
+            // before the load ended it made the client ask for the actors of map 0 and say it was ready later);
+            // the client says it is ready (kmv) when it ends, and the server sends the actors then.
+            bool fadeOut = main.dfkf != _changeTo;
+            // The fade out is made a few frames after the request (when the server's answer comes): every tween on
+            // the sprite is completed from the request until the load has begun.
+            if (fadeOut && _fastDoneFor == _changeSentFrame && LoadStarted) return;
+            if (fadeOut ? false
+                        : !_fastFadeIn || _fadeInDoneFor == _changeSentFrame || _recentredFrame < _changeSentFrame || _frame <= _recentredFrame) return;
+            foreach (var r in _transition)
+            {
+                if (!Alive(r)) continue;
+                int n = Il2CppDG.Tweening.DOTween.Complete(r, true);
+                if (n <= 0) continue;
+                FastTransitions += n;
+                if (fadeOut) _fastDoneFor = _changeSentFrame; else _fadeInDoneFor = _changeSentFrame;
+                if (_trace) TraceMain($"transition tween completed ({n}, {(fadeOut ? "fade out" : "fade in")})");
+            }
+        }
+
+        private static bool _sendPatched;
+        private static int _changeSentFrame = -1000;
+        public static int ChangesSeen;
+        private static void PatchSend()
+        {
+            _sendPatched = true;
+            try
+            {
+                var prefix = new HarmonyLib.HarmonyMethod(typeof(OpenWorldMod).GetMethod(nameof(NoteSend)));
+                foreach (var m in typeof(Il2Cpp.ecj).GetMethods().Where(m => m.Name == "vrb" && m.GetParameters().Length == 1))
+                    _harmony.Patch(m, prefix: prefix);
+                Patched.Add("send");
+            }
+            catch (Exception ex) { Patched.Add("send:" + ex.Message); }
+        }
+
+        // The messages sent since the burst log's last row (its "sent" field).
+        private static readonly System.Text.StringBuilder _sentThisFrame = new System.Text.StringBuilder();
+
+        /// <summary>The connection service sends a message: a map change request (jqk) is noted by frame.</summary>
+        public static void NoteSend(Il2CppGoogle.Protobuf.IMessage __0)
+        {
+            try
+            {
+                if (__0 == null) return;
+                if (_burstLeft > 0 && _sentThisFrame.Length < 200) _sentThisFrame.Append(__0.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name).Append('@').Append(DateTime.Now.ToString("ss.fff")).Append(',');
+                if (_trace && _frame - _changeSentFrame < 200) TraceMain($"send {__0.TryCast<Il2CppSystem.Object>()?.GetIl2CppType().Name}, {_frame - _changeSentFrame} frames after the request");
+                var change = __0.TryCast<Il2Cpp.jqk>();
+                if (change == null) return;
+                // The map asked for (one of the request's two numbers; the other is small or zero).
+                long asked = Math.Max(change.fupj, change.fupk);
+                _changeSentFrame = _frame; _changeTo = asked > 1000000 ? asked : _hopTo; ChangesSeen++;
+                if (_probeScreen.HasValue && _probeAtRequest) _probeFrames = new[] { _frame + 1, _frame + 5 };
+                // A hop of the mod's toward a drawn outdoor neighbour (the client's own changes keep their fade).
+                _changeOurs = _changeTo != 0 && ByMap.ContainsKey(_changeTo) && IsOutdoor(_changeTo);
+                if (_changeOurs) StandInSnapshot(Wanted.TryGetValue(_changeTo, out var toward) ? toward : default(Vector3));
+                if (_changeOurs) ActorStandsSnapshot(_centerId);
+                if (_changeOurs) ThingStandsSnapshot(_changeTo);
+                if (_changeOurs) ThingsLeftSnapshot(_centerId);
+                if (_trace) TraceMain("map change asked (jqk)");
+                FastBurstTrigger();
+            }
+            catch { }
         }
 
         // The map change fades to black over a snapshot of the old map (MapTransition): the world is continuous here.

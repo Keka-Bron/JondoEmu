@@ -13,6 +13,7 @@ namespace JondoOpenWorld
     public partial class OpenWorldMod
     {
         internal static bool _voidFill = true;
+        internal static bool _voidRim = true;      // the void takes the picture's rim colour, not its mean
         private static Color _mainBackground = Color.black;
         private static int _mainBackgroundFrame = -1;
         private static bool _settingVoid;
@@ -21,12 +22,16 @@ namespace JondoOpenWorld
 
         // The current map's largest backdrop picture, offered by the cull (Backdrop.cs).
         private static long _voidCandidateMap; private static Texture _voidTexture; private static Vector2 _voidU0, _voidDu, _voidDv; private static float _voidArea;
+        // The colour that piece's vertices carry: the ground's shader shows the texture times it, doubled, so a
+        // picture drawn at 0.5 shows its texture's colours as they are and one drawn at 1 shows them twice as bright.
+        private static Color _voidPieceColour = Color.white;
 
-        private static void OfferVoidBackdrop(long mapId, Texture tex, Vector2 u0, Vector2 du, Vector2 dv, float area)
+        private static void OfferVoidBackdrop(long mapId, Texture tex, Vector2 u0, Vector2 du, Vector2 dv, float area, Color pieceColour)
         {
             if (tex == null) return;
             if (_voidCandidateMap == mapId && area <= _voidArea && Alive(_voidTexture)) return;
             _voidCandidateMap = mapId; _voidTexture = tex; _voidU0 = u0; _voidDu = du; _voidDv = dv; _voidArea = area;
+            _voidPieceColour = pieceColour;
         }
 
         /// <summary>Called from the camera's backgroundColor setter (Globals.cs): what the current map asked for.</summary>
@@ -102,10 +107,22 @@ namespace JondoOpenWorld
                 Graphics.Blit(tex, rt, new Vector2(sx, sy), u0);
                 RenderTexture.active = rt;
                 read.ReadPixels(new Rect(0, 0, n, n), 0, 0);
-                float r = 0, g = 0, b = 0, w = 0;
-                foreach (var c in (Color[])read.GetPixels()) { r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; w += c.a; }
-                if (w < 1f) return null;
-                return new Color(r / w, g / w, b / w, 1f);
+                // The picture's rim, two samples deep: what the void meets is the picture's edge, and an island's
+                // edge is its sea (Moon's beaches) while its mean is half sand, a muddy green that drew rectangles
+                // round every map past the shore. The whole picture when the rim is see-through.
+                var px = Managed(read.GetPixels());
+                Color? Mean(bool rimOnly)
+                {
+                    float r = 0, g = 0, b = 0, w = 0;
+                    for (int k = 0; k < px.Length; k++)
+                    {
+                        int i = k % n, j = k / n;
+                        if (rimOnly && i >= 2 && i < n - 2 && j >= 2 && j < n - 2) continue;
+                        var c = px[k]; r += c.r * c.a; g += c.g * c.a; b += c.b * c.a; w += c.a;
+                    }
+                    return w < 1f ? (Color?)null : new Color(r / w, g / w, b / w, 1f);
+                }
+                return (_voidRim ? Mean(true) : null) ?? Mean(false);
             }
             catch { return null; }
             finally { RenderTexture.active = was; RenderTexture.ReleaseTemporary(rt); UnityEngine.Object.Destroy(read); }

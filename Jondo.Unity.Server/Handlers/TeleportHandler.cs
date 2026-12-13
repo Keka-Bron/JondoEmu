@@ -45,13 +45,22 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         public static async Task UseAsync(GameSession session, int elementId, int skillId)
         {
-            using var scope = SessionContext.Push(session);
             long sourceMapId = session.MapId;
             if (!TeleportManager.TryGet(sourceMapId, elementId, out var route))
             {
                 Console.WriteLine($"[Teleport] Unknown route: map {sourceMapId}, element {elementId}.");
                 return;
             }
+            await UseRouteAsync(session, route, skillId);
+        }
+
+        internal static async Task UseRouteAsync(GameSession session, InteractiveTeleport route, int skillId)
+        {
+            using var scope = SessionContext.Push(session);
+            long sourceMapId = session.MapId;
+            int elementId = route.ElementId;
+            if (route.SourceMapId != sourceMapId)
+                throw new InvalidOperationException($"Teleport {elementId} does not belong to map {sourceMapId}.");
 
             // A door of the abyssal base lets through only while its lights are lit.
             if (!Managers.AbyssalBase.MayPass(sourceMapId, elementId))
@@ -70,6 +79,17 @@ namespace Jondo.Unity.Server.Handlers
                 await RefuseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType,
                                    Managers.PlateGates.IsGateElement(sourceMapId, elementId)
                                        ? Managers.PlateGates.StateOf(sourceMapId, elementId) : 0);
+                return;
+            }
+
+            if (InteractiveTriggers.IsBlocked(sourceMapId, route.SourceCellId))
+            {
+                Console.WriteLine($"[Teleport] Element {elementId} on {sourceMapId}: its interactive gate is shut.");
+                // Suns are stateless; sending a placement on refusal can hide their graphic.
+                if (route.GfxId == TeleportManager.SunGraphic)
+                    await session.SendAsync(new Game.InteractiveUseErrorEvent(elementId));
+                else
+                    await RefuseAsync(session, elementId, skillId, route.SourceCellId, route.InteractiveType);
                 return;
             }
 

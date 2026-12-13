@@ -13,6 +13,10 @@ using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.Content
 {
+    // Synthetic map-zero sessions share the global achievement broadcast registry.
+    [CollectionDefinition("NpcDialogueFees", DisableParallelization = true)]
+    public sealed class NpcDialogueFeesCollection { }
+
     /// <summary>
     /// End-to-end checks for dialogue replies that charge kamas through <see cref="NpcHandler.ReplyAsync"/>
     /// and for quest 1868's authored paid reply (Mulic Bere's 2000-kama ointment) and useless-fight reply

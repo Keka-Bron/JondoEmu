@@ -13,6 +13,43 @@ namespace JondoOpenWorld
     /// </summary>
     public partial class OpenWorldMod
     {
+        // The current map's god rays (Godray: a band of light from a corner of its screen) were made for a view
+        // that ends at the map's edge. In the open world they crossed the next maps as a pale band with straight
+        // sides, between two houses of Astrub. A particle system of the current map that reaches well past its
+        // rectangle is not drawn; its local effects (a zaap's swirl, sparks) stay.
+        internal static bool _clipCentreParticles = true;
+        internal static float _particlePastLimit = 120f;
+        private static readonly System.Collections.Generic.List<Renderer> HiddenCentreParticles = new System.Collections.Generic.List<Renderer>();
+        public static int CentreParticlesHidden;
+
+        private static void CentreParticlesInside(Transform parent)
+        {
+            if (!_clipCentreParticles || _mode == 0 || _indoor) return;
+            try
+            {
+                if (HiddenCentreParticles.Count > 32) HiddenCentreParticles.RemoveAll(x => !Alive(x));
+                var own = OwnRect(Vector3.zero);
+                foreach (var r in parent.GetComponentsInChildren<ParticleSystemRenderer>(true))
+                {
+                    if (r == null || !r.enabled) continue;
+                    var bd = r.bounds;
+                    var lo = bd.min; var hi = bd.max;
+                    if (hi.x - lo.x <= 0f && hi.y - lo.y <= 0f) continue;
+                    float past = Math.Max(Math.Max(own.xMin - lo.x, hi.x - own.xMax), Math.Max(own.yMin - lo.y, hi.y - own.yMax));
+                    if (past <= _particlePastLimit) continue;
+                    r.enabled = false; HiddenCentreParticles.Add(r); CentreParticlesHidden++;
+                    if (_trace) TraceMain($"particles {r.gameObject.name} of the current map reach {past:0} past it: not drawn");
+                }
+            }
+            catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] centre particles: " + ex.Message); }
+        }
+
+        private static void ShowCentreParticles()
+        {
+            foreach (var r in HiddenCentreParticles) try { if (Alive(r)) r.enabled = true; } catch { }
+            HiddenCentreParticles.Clear();
+        }
+
         private static bool _particlesGuarded;
         internal static bool _keepCentreParticles;
         public static int ParticleSaves;
@@ -26,6 +63,25 @@ namespace JondoOpenWorld
                 try { _harmony.Patch(m, prefix: prefix); }
                 catch (Exception ex) { MelonLoader.MelonLogger.Warning("[OpenWorld] particles guard: " + ex.Message); }
             }
+        }
+
+        /// <summary>Console "particles": every particle system by map root (drawn or not, active or not) and the busiest ones.</summary>
+        internal static void ParticleReport(System.Text.StringBuilder sb)
+        {
+            var main = Main();
+            var mainRoot = main != null ? main.transform.root : null;
+            var all = UnityEngine.Object.FindObjectsOfType<ParticleSystem>(true);
+            var rows = all.Select(ps =>
+            {
+                var root = ps.transform.root;
+                return (ps, root: root != null ? root.name : "?", isMain: mainRoot != null && root != null && root.Pointer == mainRoot.Pointer,
+                        active: ps.gameObject.activeInHierarchy, alive: ps.particleCount, at: PositionOf(ps.transform));
+            }).ToList();
+            sb.AppendLine($"particle systems {rows.Count}, alive particles {rows.Sum(r => r.alive)}; centre {_centerId}, main root '{(mainRoot != null ? mainRoot.name : "-")}'");
+            foreach (var g in rows.GroupBy(r => (r.root, r.isMain, r.active)).OrderByDescending(g => g.Sum(r => r.alive)))
+                sb.AppendLine($"  {g.Key.root}{(g.Key.isMain ? " (main)" : "")}{(g.Key.active ? "" : " (inactive)")}: {g.Count()} systems, {g.Sum(r => r.alive)} alive");
+            foreach (var r in rows.Where(r => r.active).OrderByDescending(r => r.alive).Take(12))
+                sb.AppendLine($"    {r.ps.gameObject.name} under {r.root} at {r.at.x:0},{r.at.y:0} alive {r.alive}");
         }
 
         public static bool KeepCentreParticles(UnityEngine.Object __0)

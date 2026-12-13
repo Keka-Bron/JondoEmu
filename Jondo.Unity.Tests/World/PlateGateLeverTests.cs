@@ -1,7 +1,10 @@
 using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -44,6 +47,65 @@ namespace Jondo.Unity.Tests.World
 
             var declared = Assert.Single(elements, e => e.ElementId == lever);
             Assert.NotEmpty(declared.EnabledSkills);
+        }
+
+        [Fact]
+        public async Task Interactive_lever_updates_other_maps_and_their_later_snapshots()
+        {
+            const long map = 34475272, otherMap = 34475270, thirdMap = 34474246;
+            const int lever = 442478, firstDoor = 442493, secondDoor = 442498;
+            MapManager.Initialize();
+            Interactives.Initialize();
+            InteractiveTriggers.Forget();
+            InteractiveRegistry.Initialize();
+            var session = GameSession.SinSocket();
+            using var context = SessionContext.Push(session);
+            try
+            {
+                var declaration = Assert.Single(MapInteractiveMessages.Snapshot(map, 0).Elements, e => e.ElementId == lever);
+                Assert.Contains(declaration.EnabledSkills, skill => skill.SkillId == InteractiveTriggers.LeverSkill);
+                Assert.Equal(0, Assert.Single(MapInteractiveMessages.Snapshot(otherMap, 0).States,
+                    state => state.ElementId == firstDoor).State);
+
+                Assert.True(await InteractiveTriggers.ActivateAsync(map, lever));
+                Assert.Equal(1, Assert.Single(MapInteractiveMessages.Snapshot(otherMap, 0).States,
+                    state => state.ElementId == firstDoor).State);
+                Assert.Equal(1, Assert.Single(MapInteractiveMessages.Snapshot(thirdMap, 0).States,
+                    state => state.ElementId == secondDoor).State);
+                await Task.Delay(1500);
+                Assert.Equal(0, Assert.Single(MapInteractiveMessages.Snapshot(map, 0).States,
+                    state => state.ElementId == lever).State);
+                Assert.Equal(1, Assert.Single(MapInteractiveMessages.Snapshot(otherMap, 0).States,
+                    state => state.ElementId == firstDoor).State);
+            }
+            finally { InteractiveTriggers.Forget(); }
+        }
+
+        [Fact]
+        public async Task Interactive_use_broadcasts_the_door_change_to_players_on_the_other_map()
+        {
+            const long map = 34475272, otherMap = 34475270;
+            const int lever = 442478, door = 442493;
+            MapManager.Initialize();
+            Interactives.Initialize();
+            InteractiveTriggers.Forget();
+            InteractiveRegistry.Initialize();
+            await using var actor = await ClientPipe.OpenAsync(8853290001, 8853290001, map);
+            await using var viewer = await ClientPipe.OpenAsync(8853290002, 8853290002, otherMap);
+            actor.Session.State.ElementsUsed.Add(lever);
+            using var context = SessionContext.Push(actor.Session);
+            try
+            {
+                var registered = Assert.Single(InteractiveRegistry.OnMap(map), e => e.Element.Id == lever);
+                var skill = Assert.Single(registered.Actions, a => a.Kind == InteractiveActionKind.MapTrigger);
+                await actor.DispatchAsync(new InteractiveUseRequest(skill.SkillInstanceId, lever, null),
+                    new GameEntryService(actor.Session, new GameEntryBackend()));
+
+                var changed = await viewer.NextEvent<StatedElementUpdatedEvent>();
+                Assert.Equal(door, changed.StatedElement!.ElementId);
+                Assert.Equal(1, changed.StatedElement.State);
+            }
+            finally { InteractiveTriggers.Forget(); }
         }
     }
 }

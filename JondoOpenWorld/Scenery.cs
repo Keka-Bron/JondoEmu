@@ -114,31 +114,57 @@ namespace JondoOpenWorld
             int id = root.GetInstanceID() * 397 ^ root.transform.childCount;     // a layer the client adds later
             if (MapMaterials.TryGetValue(root.Pointer, out var c) && c.id == id && c.version == _matVersion) return c.mats;
             if (MapMaterials.Count > 256) MapMaterials.Clear();
+            long tl = Clock();
             var list = new List<Material>();
             var seen = new HashSet<IntPtr>();
+            // The materials the gate holds back (Gate.cs: a submesh off the screen has an empty slot) are not here:
+            // each gets its points when the gate gives it back (PivotsOf), not at every step of the player's.
             foreach (var rend in root.GetComponentsInChildren<MeshRenderer>(true))
                 foreach (var m in rend.sharedMaterials)
-                    if (m != null && seen.Add(m.Pointer)) list.Add(m);
+                    if (!ReferenceEquals(m, null) && m != null && seen.Add(m.Pointer)) list.Add(m);
             MapMaterials[root.Pointer] = (id, _matVersion, list);
+            MaterialsListed += list.Count; Spend("pivots.list", tl);
             return list;
         }
 
+        public static int MaterialsListed, PivotsSet;
         private static void ShiftPivots(MapRenderer r, Vector3 off)
         {
             var add = new Vector4(off.x, off.y, 0, 0);
-            foreach (var m in MaterialsOf(r.dfkh))
-                {
-                    if (!Alive(m)) { MapMaterials.Remove(r.dfkh.Pointer); continue; }
-                    var w = WindOf(m);
-                    if (!PivotOriginal.TryGetValue(m.Pointer, out var o))
-                    {
-                        o = (m, _pivotProps.Select(p => m.HasProperty(p) ? m.GetVector(p) : Vector4.zero).ToArray());
-                        PivotOriginal[m.Pointer] = o;
-                    }
-                    for (int i = 0; i < w.PivotIds.Length; i++)
-                        if (w.PivotSlots[i] < o.original.Length) m.SetVector(w.PivotIds[i], o.original[w.PivotSlots[i]] + add);
-                    ShiftBends(m, add, w);
-                }
+            var mats = MaterialsOf(r.dfkh);
+            long ts = Clock();
+            foreach (var m in mats)
+            {
+                if (!Alive(m)) { MapMaterials.Remove(r.dfkh.Pointer); continue; }
+                PivotsOf(m, add); PivotsSet++;
+            }
+            Spend("pivots.set", ts);
+        }
+
+        /// <summary>One material's wind points, for where its map stands.</summary>
+        private static void PivotsOf(Material m, Vector4 add)
+        {
+            var w = WindOf(m);
+            if (!PivotOriginal.TryGetValue(m.Pointer, out var o))
+            {
+                o = (m, _pivotProps.Select(p => m.HasProperty(p) ? m.GetVector(p) : Vector4.zero).ToArray());
+                PivotOriginal[m.Pointer] = o;
+            }
+            for (int i = 0; i < w.PivotIds.Length; i++)
+                if (w.PivotSlots[i] < o.original.Length) m.SetVector(w.PivotIds[i], o.original[w.PivotSlots[i]] + add);
+            ShiftBends(m, add, w);
+        }
+
+        /// <summary>
+        /// A material the gate gives back to its slot (its piece comes into view): while it was held back its map may
+        /// have moved, and the points its tree turns about stayed where the map was - the tree turned about a place a
+        /// map away, drifted off its trunk and came back with the wind.
+        /// </summary>
+        public static int PivotsGivenBack;
+        private static void PivotsGivenBackTo(Material m, long mapId)
+        {
+            if (!_fixPivots || ReferenceEquals(m, null) || !Wanted.TryGetValue(mapId, out var off)) return;
+            try { PivotsOf(m, new Vector4(off.x, off.y, 0, 0)); PivotsGivenBack++; } catch { }
         }
 
         /// <summary>The wind's bend points of one material, moved with its map (the originals are kept).</summary>
@@ -181,12 +207,55 @@ namespace JondoOpenWorld
             BendOriginal.Remove(m.Pointer);
         }
 
+        /// <summary>Console "pivots": every drawn map's wind points against where the map stands. A point left a map
+        /// behind turns its tree about a place a screen away: the tree drifts off and comes back.</summary>
+        private static void PivotCheck(StringBuilder sb)
+        {
+            int ok = 0, none = 0, wrong = 0, shared = 0, listed = 0, held = 0;
+            var owner = new Dictionary<IntPtr, long>();
+            var main = Main();
+            var all = ByMap.Select(kv => (id: kv.Key, r: kv.Value)).ToList();
+            if (main != null && !all.Any(x => x.id == main.dfkf)) all.Add((main.dfkf, main));
+            foreach (var (id, r) in all)
+            {
+                if (r == null || r.dfkh == null) continue;
+                Wanted.TryGetValue(id, out var off);
+                foreach (var rend in r.dfkh.GetComponentsInChildren<MeshRenderer>(true))
+                {
+                    var mats = rend.sharedMaterials;
+                    for (int s = 0; s < mats.Length; s++)
+                    {
+                        var m = mats[s];
+                        if (ReferenceEquals(m, null) || m == null) { if (!ReferenceEquals(TakenMaterial(rend.Pointer, s), null)) held++; continue; }
+                        if (owner.TryGetValue(m.Pointer, out long other)) { if (other != id) shared++; continue; }
+                        owner[m.Pointer] = id;
+                        bool turns = m.IsKeywordEnabled("_ENABLEROTATION_ON") || m.IsKeywordEnabled("_ISWINDSENSITIVE_ON");
+                        if (!PivotOriginal.TryGetValue(m.Pointer, out var o)) { if (turns) { none++; if (listed++ < 14) sb.AppendLine($"  {id} {rend.gameObject.name}[{s}] no points kept; centre {(m.HasProperty("_RotationCenter") ? m.GetVector("_RotationCenter").ToString() : "-")} map at {off.x:0},{off.y:0}"); } continue; }
+                        bool bad = false;
+                        for (int i = 0; i < _pivotProps.Length; i++)
+                        {
+                            if (!m.HasProperty(_pivotProps[i])) continue;
+                            var cur = m.GetVector(_pivotProps[i]);
+                            var want = o.original[i] + new Vector4(off.x, off.y, 0, 0);
+                            if (Math.Abs(cur.x - want.x) > 0.5f || Math.Abs(cur.y - want.y) > 0.5f)
+                            {
+                                bad = true;
+                                if (turns && listed++ < 14) sb.AppendLine($"  {id} {rend.gameObject.name}[{s}] {_pivotProps[i]} {cur.x:0},{cur.y:0} wanted {want.x:0},{want.y:0} (its own {o.original[i].x:0},{o.original[i].y:0}; map at {off.x:0},{off.y:0}) queue {m.renderQueue}");
+                            }
+                        }
+                        if (bad) wrong++; else ok++;
+                    }
+                }
+            }
+            sb.AppendLine($"wind points: {ok} in step, {wrong} out of step, {none} turning with none kept, {shared} materials drawn by two maps; {held} held back by the gate (set when given back: {PivotsGivenBack} so far); listed {MaterialsListed}, set {PivotsSet}");
+        }
+
         /// <summary>A map that goes away, or the mode turning off: its materials get their own points back.</summary>
         private static void RestorePivots(MapRenderer r)
         {
             if (r == null || r.dfkh == null) return;
             foreach (var rend in r.dfkh.GetComponentsInChildren<MeshRenderer>(true))
-                foreach (var m in rend.sharedMaterials)
+                foreach (var m in WholeMaterials(rend))
                 {
                     RestoreBends(m);
                     if (m == null || !PivotOriginal.TryGetValue(m.Pointer, out var o)) continue;
@@ -328,7 +397,7 @@ namespace JondoOpenWorld
                     string bounds = "?";
                     if (mesh != null && mesh.isReadable && s < mesh.subMeshCount)
                     {
-                        verts ??= (Vector3[])mesh.vertices;
+                        verts ??= Managed(mesh.vertices);
                         var d = mesh.GetSubMesh(s);
                         float x0 = float.MaxValue, y0 = float.MaxValue, x1 = float.MinValue, y1 = float.MinValue;
                         for (int v = d.firstVertex; v < d.firstVertex + d.vertexCount && v < verts.Length; v++)
@@ -387,7 +456,7 @@ namespace JondoOpenWorld
                     var mesh = mf != null ? mf.sharedMesh : null;
                     if (mesh == null || !mesh.isReadable) continue;
                     var mats = rend.sharedMaterials;
-                    var verts = (Vector3[])mesh.vertices;
+                    var verts = Managed(mesh.vertices);
                     for (int s = 0; s < mats.Length && s < mesh.subMeshCount; s++)
                     {
                         if (mats[s] == null) continue;
@@ -449,15 +518,23 @@ namespace JondoOpenWorld
             MaterialProps(m, sb);
         }
 
-        /// <summary>matidx &lt;renderer name&gt; &lt;index&gt;: every set property of one material of the current map.</summary>
+        /// <summary>matidx &lt;renderer name&gt; &lt;index&gt; [mapId]: every set property of one material of the current map, or of a drawn neighbour.</summary>
         internal static void MatIndex(string[] a, StringBuilder sb)
         {
-            foreach (var rend in Main().dfkh.GetComponentsInChildren<MeshRenderer>(true))
+            var main = Main();
+            long id = a.Length > 3 ? long.Parse(a[3]) : 0;
+            var r = id == 0 || id == main.dfkf ? main : ByMap.TryGetValue(id, out var x) ? x : null;
+            if (r?.dfkh == null) { sb.AppendLine("no such map"); return; }
+            foreach (var rend in r.dfkh.GetComponentsInChildren<MeshRenderer>(true))
             {
                 if (rend.gameObject.name != a[1]) continue;
                 var mats = rend.sharedMaterials;
                 int i = int.Parse(a[2]);
-                if (i < mats.Length && mats[i] != null) { sb.AppendLine($"{a[1]}#{i} queue {mats[i].renderQueue}"); MaterialProps(mats[i], sb); }
+                if (i < mats.Length && mats[i] != null)
+                {
+                    sb.AppendLine($"{a[1]}#{i} of {r.dfkf} queue {mats[i].renderQueue} shader {mats[i].shader.name} block {rend.HasPropertyBlock()} passes {mats[i].passCount}");
+                    MaterialProps(mats[i], sb);
+                }
             }
         }
 
@@ -481,7 +558,7 @@ namespace JondoOpenWorld
                         RenderTexture.active = rt;
                         read.ReadPixels(new Rect(0, 0, 8, 8), 0, 0);
                         float r = 0, g = 0, b = 0, al = 0;
-                        foreach (var c in (Color[])read.GetPixels()) { r += c.r; g += c.g; b += c.b; al += c.a; }
+                        foreach (var c in Managed(read.GetPixels())) { r += c.r; g += c.g; b += c.b; al += c.a; }
                         sb.AppendLine($"#{i} {tex.name} {tex.width}x{tex.height} id {tex.GetInstanceID()} mean ({r / 64 * 255:0},{g / 64 * 255:0},{b / 64 * 255:0},{al / 64 * 255:0})");
                     }
                 }
