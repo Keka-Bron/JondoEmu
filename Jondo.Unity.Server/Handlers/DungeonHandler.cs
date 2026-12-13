@@ -244,6 +244,14 @@ namespace Jondo.Unity.Server.Handlers
             DungeonProgress.SetRoom(SessionContext.State.CharacterId, dungeon, room);
             foreach (long follower in admission.FollowerIds)
                 DungeonProgress.SetRoom(follower, dungeon, room);
+            if (dungeon.AdmissionQuest != 0 && room == dungeon.FirstRoom)
+            {
+                var session = SessionContext.Current;
+                await Quests.StartAsync(session, dungeon.AdmissionQuest);
+                foreach (var follower in admission.Followers ?? [])
+                    if (follower.Session is GameSession participant && participant.MapId == room)
+                        await Quests.StartAsync(participant, dungeon.AdmissionQuest);
+            }
             return true;
         }
 

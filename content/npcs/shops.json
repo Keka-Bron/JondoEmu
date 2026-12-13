@@ -1651,7 +1651,7 @@
         {"gid": 19962, "price": 100},
         {"gid": 19961, "price": 200},
         {"gid": 20020, "price": 500},
-        {"gid": 19954, "price": 1000}
+        {"gid": 19954, "price": 1000, "criterion": "Qf=2014"}
       ],
       "why": "Lambik: catalogue and kama prices transcribed from https://dofuswiki.fandom.com/wiki/Lambik. Community wiki source; current official stock has not been verified."
     },
@@ -1831,6 +1831,7 @@
         }
       ],
       "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Preserve other wares; ten beers cost5000 kamas, no free grant."
-    }
+    },
+    {"npc": 1396, "items": [{"gid": 11994, "price": 50, "criterion": "Qf=646"}, {"gid": 11995, "price": 50, "criterion": "Qf=646"}, {"gid": 11996, "price": 50, "criterion": "Qf=646"}, {"gid": 11997, "price": 50, "criterion": "Qf=646"}]}
   ]
 }

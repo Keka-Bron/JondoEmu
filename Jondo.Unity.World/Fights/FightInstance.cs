@@ -1166,6 +1166,19 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public bool AlliesMustLive { get; set; }
 
+        /// <summary>The template of the required ally, and the round when its turn ends the fight.</summary>
+        public int ProtectedAlly { get; set; }
+        public int SurviveUntilRound { get; set; }
+
+        public bool IsProtectedAlly(Fighter fighter)
+            => ProtectedAlly != 0 && fighter is { TeamId: Azules, IsMonster: true, EsInvocado: false }
+                && fighter.MonsterId == ProtectedAlly;
+
+        public bool ProtectedAllyReachedSurvivalTurn()
+            => SurviveUntilRound > 0 && RoundNumber >= SurviveUntilRound
+                && CurrentFighter is { IsAlive: true } current && IsProtectedAlly(current)
+                && SigueVivo(Azules);
+
         /// <summary>
         /// Losing costs nothing -- no energy, no life missing, no way back to the save point -- and
         /// leaves the players on the map they fought from: an NPC fight's «defeatFree».

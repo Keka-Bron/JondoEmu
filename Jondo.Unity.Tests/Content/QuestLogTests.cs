@@ -242,6 +242,20 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Fact]
+        public void A_timed_attempt_keeps_its_original_start_after_reload()
+        {
+            var run = new QuestRun(642, 1182) { AttemptStartedAt = 1_800_000_000 };
+            run.Done.Add(3887);
+
+            var reloaded = new QuestRun(642, 1182);
+            QuestLog.Unpack(QuestLog.Pack(run), reloaded);
+
+            Assert.Equal(run.AttemptStartedAt, reloaded.AttemptStartedAt);
+            Assert.Equal(new[] { 3887 }, reloaded.Done);
+            Assert.Empty(reloaded.Counted);
+        }
+
+        [Fact]
         public void Rubbish_in_that_column_is_dropped_rather_than_thrown()
         {
             // It is a text column in a database people poke at by hand, and it is read on login.

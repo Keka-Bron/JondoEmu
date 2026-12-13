@@ -228,6 +228,17 @@ namespace Jondo.Unity.Server.Managers
                     bool available = facts.Log.CanStart(questId, out var availability);
                     return availability.FullyJudged ? Truth(available, op) : Answer.Unknown;
 
+                // Qt compares seconds elapsed in an active timed quest attempt.
+                case "Qt":
+                    if (facts.Log == null || condition.Args.Count != 2
+                        || !int.TryParse(condition.Args[0], out int timedQuest) || value < 0)
+                        return Answer.Unknown;
+                    var timedRun = facts.Log.Run(timedQuest);
+                    return timedRun == null || timedRun.Finished ? Answer.False : Compare(
+                        timedRun.AttemptStartedAt == 0 ? long.MaxValue :
+                        new DateTimeOffset(QuestLog.Clock()).ToUnixTimeSeconds() - timedRun.AttemptStartedAt,
+                        op, value);
+
                 // How many times a quest was finished: «QF>1423,0» at least once, which Cuerbax asks
                 // before his evaluations. One run is kept per quest, so it counts as once.
                 case "QF":
@@ -475,7 +486,9 @@ namespace Jondo.Unity.Server.Managers
                 };
             }
 
-            if (slot < 0 || slot > Equipment.LastWornSlot || facts.OccupiedEquipmentSlot == null)
+            if ((slot < 0 || slot > Equipment.LastWornSlot) && !BonusSlots.IsBonusSlot(slot))
+                return Answer.Unknown;
+            if (facts.OccupiedEquipmentSlot == null)
                 return Answer.Unknown;
 
             bool? occupied = facts.OccupiedEquipmentSlot(slot);

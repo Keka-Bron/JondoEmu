@@ -65,9 +65,18 @@ namespace Jondo.Unity.Server.Handlers
                     // plants of 1951, the four of 328...). The 306 without one stay unhanded until
                     // what they are for is known.
                     if (criterion.Length == 0) continue;
-                    if (!FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster)) continue;
+                    var captureCriterion = monster == 2917 && item == 34132
+                        // Older runs could mark 3829 on a win without a stone. Keep the duel
+                        // recoverable until Lafairé's handover, after a real capture.
+                        ? "Qa=592&Qo>3828&Qo<3932&PO!34132"
+                        : AsCarried(criterion);
+                    if (!FightHandler.SeLoLleva(fight, captureCriterion, monsterId: monster)) continue;
                     if (await CommandHandler.GrantItemAsync(stream, item, 1) != null)
+                    {
+                        await Quests.OnGatheredAsync(SessionContext.Current, item,
+                            fight.RoleplayMapId != 0 ? fight.RoleplayMapId : fight.MapId);
                         Console.WriteLine($"[Souls] {SessionContext.State.CharacterName}'s capture of monster {monster} yields item {item}.");
+                    }
                 }
             Console.WriteLine($"[Souls] {SessionContext.State.CharacterName} captures {souls.Count} soul(s) in {stones.Count} stone(s).");
         }

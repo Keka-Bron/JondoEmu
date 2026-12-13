@@ -77,6 +77,8 @@ namespace Jondo.Unity.Server.Managers
             public int Difficulty { get; set; }
             public long EntranceMapId { get; set; }
             public long ExitMapId { get; set; }
+            /// <summary>A repeat run quest offered automatically by successful admission.</summary>
+            public int AdmissionQuest { get; set; }
             /// <summary>The rooms, in the order the client's data lists them.</summary>
             public List<long> Rooms { get; } = new List<long>();
             public List<int> Bosses { get; } = new List<int>();
@@ -991,6 +993,7 @@ namespace Jondo.Unity.Server.Managers
                         Difficulty = Number(entry.Value, "difficulty"),
                         EntranceMapId = Long(entry.Value, "entrance"),
                         ExitMapId = Long(entry.Value, "exit"),
+                        AdmissionQuest = Number(entry.Value, "admissionQuest"),
                         Authored = authored,
                         KeepsADoor = authored && Number(entry.Value, "door") != 0,
                         BossAlone = BossFightsAlone.Contains(id) || (authored && Number(entry.Value, "bossAlone") != 0),

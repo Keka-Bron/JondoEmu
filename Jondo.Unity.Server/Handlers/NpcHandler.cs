@@ -1279,6 +1279,7 @@ namespace Jondo.Unity.Server.Handlers
             var items = new List<(int Item, int Count)>();
             if (choice.Gives != 0) items.Add((choice.Gives, choice.GivesCount));
             items.AddRange(choice.AlsoGives.Select(i => (i, 1)));
+            items.AddRange(choice.GiftStacks);
             // And one of a draw: the Kama Baraka's prize. A zero in it is nothing this time: a Tamiter
             // larva leaves its slime or its jaundice on the hands only now and then, and a curse
             // already carried is not caught twice.
@@ -1644,7 +1645,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (exitChoice.TakesAll.Count > 0) await TakeAllAsync(stream, exitChoice);
                     bool earned = exitChoice.Completes == 0
                         || await Managers.Quests.CompleteByReplyAsync(session, exitChoice.Quest, exitChoice.Completes);
-                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0
+                    if (earned && (exitChoice.Gives != 0 || exitChoice.AlsoGives.Count > 0 || exitChoice.GiftStacks.Count > 0
                                    || exitChoice.GivesOneOf.Count > 0 || exitChoice.GivesKamas > 0))
                         await GiveFromReplyAsync(stream, exitChoice);
                 }
@@ -1885,7 +1886,7 @@ namespace Jondo.Unity.Server.Handlers
                     if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
                 }
             }
-            else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0
+            else if (elegidaAhora != null && (elegidaAhora.Gives != 0 || elegidaAhora.AlsoGives.Count > 0 || elegidaAhora.GiftStacks.Count > 0
                                               || elegidaAhora.GivesOneOf.Count > 0 || elegidaAhora.GivesKamas > 0))
             {
                 await GiveFromReplyAsync(stream, elegidaAhora);
@@ -1901,6 +1902,15 @@ namespace Jondo.Unity.Server.Handlers
             // The alteration the reply puts on: Max Ymillán's «Supercaptura» for a medium soul stone.
             if (elegidaAhora != null && elegidaAhora.GivesAlteration != 0 && !sinPagar)
                 await AlterationHandler.GainAsync(stream, elegidaAhora.GivesAlteration);
+            if (elegidaAhora != null && !sinPagar
+                && elegidaAhora.ExtensionFields.TryGetValue("givesTitle", out var titleReward)
+                && titleReward.ValueKind == System.Text.Json.JsonValueKind.Number
+                && titleReward.TryGetInt32(out int titleId)
+                && Managers.Titles.All.Contains(titleId))
+            {
+                Managers.Titles.Grant(session.State.CharacterId, new[] { titleId });
+            }
+
             // And the ones it takes: the captured Kabombz handed to Goblasto.
             if (elegidaAhora != null && !sinPagar)
                 foreach (int alteration in elegidaAhora.TakesAlterations)
@@ -1909,6 +1919,9 @@ namespace Jondo.Unity.Server.Handlers
             // The trail the reply starts over: Ave Centura's new sheets of paper (25043).
             if (elegidaAhora != null && elegidaAhora.Rearms != 0 && !sinPagar)
                 await Managers.Quests.RearmTrailAsync(session, elegidaAhora.Rearms);
+
+            if (elegidaAhora is { Quest: 642 } && questNpcId == 1331 && reply == 81574 && !sinPagar)
+                await Managers.Quests.RestartSnowmanContestAsync(session);
 
             // The spell the reply teaches for good: the Sadida priestess's Nécronyx.
             if (elegidaAhora != null && elegidaAhora.TeachesSpell != 0 && !sinPagar)

@@ -26,6 +26,10 @@
       "cell": 376,
       "walk": true,
       "why": "Quest2468 hide behind the right rock: client3.6.10 native map bundle has mov=1, nonWalkableDuringRP=0 for this cell. The generated RP set intentionally trims border columns. Minimal real-edge access389->376->362; only RP walk is restored, fight/sight omitted."
-    }
+    },
+    {"map": 64229376, "cell": 281, "walk": true, "why": "The native slab numbered 1 sits beside the other seven."},
+    {"map": 64230400, "cell": 211, "walk": true, "why": "A marked artisan plate on the native cave floor."},
+    {"map": 64230400, "cell": 238, "walk": true, "why": "A marked artisan plate on the native cave floor."},
+    {"map": 64230400, "cell": 267, "walk": true, "why": "A marked artisan plate on the native cave floor."}
   ]
 }

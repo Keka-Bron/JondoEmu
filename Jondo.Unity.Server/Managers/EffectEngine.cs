@@ -6226,6 +6226,11 @@ namespace Jondo.Unity.Server.Managers
             {
                 int apagado = efecto.Value != 0 ? efecto.Value : efecto.DiceNum;
                 if (apagado == 0 || !sobre.IsAlive) return null;
+                // Piautre opens the Kolosso until the next turn of the opposing summon
+                // that struck it. The boss casts the reaction, but does not count its duration.
+                var durationOwner = hechizo == 2523 && apagado == 56 && sobre.MonsterId == 2986
+                    && combate.TriggeringAttacker is { EsInvocado: true } attacker
+                    && attacker.TeamId != sobre.TeamId ? attacker : quienLanza;
                 return new Outcome
                 {
                     Sobre = sobre,
@@ -6240,7 +6245,7 @@ namespace Jondo.Unity.Server.Managers
                         Estado = apagado,
                         HechizoOrigen = hechizo,
                         NivelOrigen = grado,
-                        Quien = quienLanza.Id,
+                        Quien = durationOwner.Id,
                         Disparador = AlLanzar,
                         CaducaEnRonda = Caduca(efecto, ronda),
                         EmpiezaEnRonda = Empieza(efecto, ronda),

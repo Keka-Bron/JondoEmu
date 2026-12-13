@@ -257,6 +257,19 @@
         413
       ],
       "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Recipe27746 consumes10x27748 and native objective18825 requires crafting then closing. Skill association inferred from camp tools position; graphic71180 is a white interaction mask, not a recognisable tool sprite. Needs native client confirmation."
-    }
+    },
+    {"map": 54531093, "element": 480501, "gfx": 3286, "type": 298, "skills": [217], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531101, "element": 480502, "gfx": 701303, "type": 298, "skills": [218], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531091, "element": 480503, "gfx": 702107, "type": 298, "skills": [219], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531105, "element": 480505, "gfx": 22682, "type": 298, "skills": [221], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531087, "element": 480506, "gfx": 22681, "type": 298, "skills": [222, 224, 225, 226, 227], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54532111, "element": 480507, "gfx": 4374, "type": 298, "skills": [223], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531103, "element": 480508, "gfx": 16545, "type": 298, "skills": [228], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531095, "element": 480509, "gfx": 702161, "type": 298, "skills": [229, 230, 231], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531099, "element": 480510, "gfx": 13505, "type": 298, "skills": [232], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54531097, "element": 480504, "gfx": 22682, "type": 298, "skills": [220], "why": "Dedicated Frigost craft quest workshop, using the native recipe skill."},
+    {"map": 54162750, "element": 480511, "gfx": 701044, "type": -1, "skills": [233], "why": "The frozen-lake station crafts either grade of translucent ice using native skill 233. Element placement inferred from the consecutive quest elements."},
+    {"map": 194774020, "element": 516350, "gfx": 15369, "type": 90, "skills": [23], "why": "Lambik distillation uses the Alchemist recipe for bitter orange liqueur."},
+    {"map": 111673344, "element": 480598, "gfx": 40715, "type": -1, "skills": [234]}
   ]
 }

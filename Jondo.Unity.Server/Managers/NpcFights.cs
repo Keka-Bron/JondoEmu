@@ -54,6 +54,10 @@ namespace Jondo.Unity.Server.Managers
             /// <summary>Whether the fight is lost when one of the allies falls («alliesMustLive»).</summary>
             public bool AlliesMustLive { get; init; }
 
+            public int ProtectedAlly { get; init; }
+            public int SurviveUntilRound { get; init; }
+            public bool InvulnerableEnemies { get; init; }
+
             /// <summary>Where a win leaves the character, if not where it fought («winMap», «winCell»).</summary>
             public long WinMapId { get; init; }
 
@@ -340,6 +344,10 @@ namespace Jondo.Unity.Server.Managers
                 AllyCells = StartAllyCells(row),
                 MonsterCells = MemberCells(row, "monsters"),
                 AlliesMustLive = row.TryGetProperty("alliesMustLive", out var must) && must.ValueKind == JsonValueKind.True,
+                ProtectedAlly = Math.Max(0, (int)Long(row, "protectedAlly")),
+                SurviveUntilRound = Math.Max(0, (int)Long(row, "surviveUntilRound")),
+                InvulnerableEnemies = row.TryGetProperty("invulnerableEnemies", out var invulnerableEnemies)
+                    && invulnerableEnemies.ValueKind == JsonValueKind.True,
                 WinMapId = Long(row, "winMap"),
                 WinCellId = (int)Long(row, "winCell"),
                 LoseMapId = Long(row, "loseMap"),

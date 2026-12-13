@@ -139,6 +139,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The monster to beat, for <see cref="QuestBindingKind.Beat"/>.</summary>
         public int MonsterId { get; init; }
 
+        /// <summary>A finished quest that proves the same dungeon victory.</summary>
+        public int VictoryQuest { get; init; }
+
         /// <summary>
         /// For a fight, any of these monsters beaten does it («monsters»): a group of pious of any
         /// colour, «Muéstrale al mercenario que los píos no son peligrosos».
@@ -1097,6 +1100,7 @@ namespace Jondo.Unity.World.Quests
                     ? fightMaps.EnumerateArray().Where(v => v.TryGetInt64(out _)).Select(v => v.GetInt64()).ToArray()
                     : Array.Empty<long>(),
                 MonsterId = Int(row, "monster"),
+                VictoryQuest = Int(row, "victoryQuest"),
                 AnyOfMonsters = row.TryGetProperty("monsters", out var anyOf) && anyOf.ValueKind == JsonValueKind.Array
                     ? System.Linq.Enumerable.ToArray(System.Linq.Enumerable.Select(
                         System.Linq.Enumerable.Where(anyOf.EnumerateArray(), m => m.ValueKind == JsonValueKind.Number),

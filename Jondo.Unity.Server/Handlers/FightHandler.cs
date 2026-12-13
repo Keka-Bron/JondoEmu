@@ -65,7 +65,9 @@ namespace Jondo.Unity.Server.Handlers
                                                                bool defeatFree = false, bool? solo = false,
                                                                long loseMapId = 0, int loseCellId = 0,
                                                                Managers.NpcFights.StartCells? startCells = null,
-                                                               int loseMarks = 0)
+                                                               int loseMarks = 0, int protectedAlly = 0,
+                                                               int surviveUntilRound = 0,
+                                                               bool invulnerableEnemies = false)
         {
             // In somebody else's dream only its owner starts the fights; a guest joins them.
             if (rules == null && await DreamHandler.GuestMayNotFightAsync(SessionContext.Current)) return;
@@ -219,6 +221,11 @@ namespace Jondo.Unity.Server.Handlers
                 fight.AddPlayer(beside);
             }
             fight.AlliesMustLive = alliesMustLive && allies is { Count: > 0 };
+            if (protectedAlly > 0 && besideHim.Any(ally => ally.MonsterId == protectedAlly))
+            {
+                fight.ProtectedAlly = protectedAlly;
+                fight.SurviveUntilRound = surviveUntilRound;
+            }
             fight.DefeatFree = defeatFree;
             fight.WinMapId = winMapId;
             fight.WinCellId = winCellId;
@@ -239,6 +246,8 @@ namespace Jondo.Unity.Server.Handlers
                     : CasillaDeColocacionSobrante(fight, fight.RedPlacementCells.FirstOrDefault());
 
                 var monster = BuildMonsterFighter(member, monFighterId, monCellId);
+                if (invulnerableEnemies && fight.SurviveUntilRound > 0)
+                    monster.Buffs.PonerEstado(InvulnerableState);
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
@@ -6566,6 +6575,15 @@ namespace Jondo.Unity.Server.Handlers
                 // the first grade too, and every push brought out two pepitas.
                 var armables = grupo.Where(c => hasta < 0 || c.CasterConditionsHeld).ToList();
                 if (armables.Count == 0) continue;
+                // Harebourg's alternating clock phases replace each other's damage reaction.
+                // The next phase is scheduled separately as a delayed buff.
+                if (grupo.Key.Sobre.MonsterId == 3416 && grupo.Key.Sobre.Id == grupo.Key.Quien
+                    && grupo.Key.HechizoOrigen is 3647 or 3648)
+                {
+                    int previousPhase = grupo.Key.HechizoOrigen == 3647 ? 3648 : 3647;
+                    grupo.Key.Sobre.Buffs.ActiveSpells.RemoveAll(hook => hook.Hechizo == previousPhase
+                                                                        && hook.Lanzador == grupo.Key.Quien);
+                }
                 if (deConducta && hasta < 0 && grupo.Key.Sobre.Id == grupo.Key.Quien && !offATrigger)
                     Managers.EffectEngine.NoteBehaviourHook(grupo.Key.Sobre, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen);
                 else if (offATrigger && grupo.Key.Sobre.Id == grupo.Key.Quien)
@@ -11775,8 +11793,9 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             // An ally the players were there to protect has fallen: the fight is lost.
-            if (fight.AlliesMustLive && muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
-                && muerto.TeamId == FightInstance.Azules && fight.WonByEffect < 0)
+            if (muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
+                && muerto.TeamId == FightInstance.Azules && fight.WonByEffect < 0
+                && (fight.AlliesMustLive || fight.IsProtectedAlly(muerto)))
             {
                 fight.WonByEffect = FightInstance.Rojos;
                 Program.LogDebug($"[Fight] Fight #{fight.FightId}: ally {muerto.Id} fell, and it had to live; the fight is lost.");
@@ -11833,6 +11852,15 @@ namespace Jondo.Unity.Server.Handlers
         {
             var spells = TacticsOf(monster);
             var board = BoardOf(fight);
+            if (fight.SurviveUntilRound > 0 && fight.IsProtectedAlly(monster))
+            {
+                if (monster.MonsterId == 3433)
+                    await CastAtAsync(stream, fight, monster, 3675, 1, monster.CellId);
+                var escape = Managers.MonsterTactics.Reposition(board, monster, spells, retreat: true);
+                if (escape.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, escape)) return;
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
 
             // A JondoBot plans its whole turn (MonsterTactics.PlanTurn) and follows the plan, each
             // step checked against the fight as it really stands; a monster takes the best thing at
@@ -14048,6 +14076,13 @@ namespace Jondo.Unity.Server.Handlers
                 // A wave whose round has come: Dark Vlad's chafers, three rounds after the first.
                 if (fight.TimedWaves.Count > 0 && fight.RoundNumber >= fight.NextWaveRound)
                     await NextTimedWaveAsync(stream, fight);
+            }
+
+            if (fight.ProtectedAllyReachedSurvivalTurn())
+            {
+                Program.LogDebug($"[Fight] Fight #{fight.FightId}: ally {fight.ProtectedAlly} survived to its turn in round {fight.RoundNumber}.");
+                await SideFallsAsync(stream, fight, players: false);
+                return;
             }
 
             await AskToConfirmAsync(stream, fight);

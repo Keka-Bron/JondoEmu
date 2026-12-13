@@ -11,14 +11,14 @@ namespace Jondo.Unity.Tests.World
     /// <summary>
     /// The Snowfoux Den as the game has it (Dofus pour les noobs, «Tanière Givrefoux»): four fight
     /// rooms, then a transition room where Givrihaltès lets the party fight Tengu Snowfoux alone or
-    /// Tengu and Fuji Snowfoux together, each in its own room, both leading to the Exit to the
-    /// Petrified Forest.
+    /// Tengu and Fuji Snowfoux together, each in its own room. The Tengu-alone route passes through the
+    /// Path to the Petrified Forest before the exit.
     /// </summary>
     [Collection("MapManager")]
     public sealed class SnowfouxDenTests
     {
         private const long Entrance = 59510784, FourthRoom = 59514880, Transition = 59516928,
-                           TenguRoom = 205787160, TenguFujiRoom = 205916168, ExitRoom = 59518976;
+                           TenguRoom = 205787160, TenguFujiRoom = 205916168, ForestPath = 59517952, ExitRoom = 59518976;
         private const int Tengu = 2967, Fuji = 3234, Givrihaltes = 1385;
 
         private static void Load()
@@ -44,7 +44,7 @@ namespace Jondo.Unity.Tests.World
                 var dungeon = DungeonManager.OfRoom(room)!;
                 Assert.Equal(bosses, dungeon.Bosses);
                 Assert.Equal(room, dungeon.LastRoom);
-                Assert.Equal(ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
+                Assert.Equal(room == TenguRoom ? ForestPath : ExitRoom, DungeonHandler.AfterAWinIn(room).Map);
             }
         }
 

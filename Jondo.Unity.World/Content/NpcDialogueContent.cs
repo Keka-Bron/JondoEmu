@@ -384,6 +384,9 @@ namespace Jondo.Unity.World.Content
         /// <summary>Other items the reply hands over with <see cref="Gives"/>, one of each.</summary>
         public IReadOnlyList<int> AlsoGives { get; init; } = Array.Empty<int>();
 
+        /// <summary>Additional item stacks with their own quantities.</summary>
+        public IReadOnlyList<(int Item, int Count)> GiftStacks { get; init; } = Array.Empty<(int, int)>();
+
         /// <summary>Kamas the reply pays: the mulou's for the goblin of «Titi Gobelait le magobelin».</summary>
         public long GivesKamas { get; init; }
 
@@ -1402,6 +1405,7 @@ namespace Jondo.Unity.World.Content
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
                             AlsoGives = Numbers(choice, "alsoGives").Select(o => (int)o).ToArray(),
+                            GiftStacks = ReadGiftStacks(choice),
                             GivesKamas = Number(choice, "givesKamas"),
                             Says = (int)Number(choice, "says"),
                             Compass = Numbers(choice, "compass").Select(o => (int)o).ToArray(),
@@ -1690,6 +1694,18 @@ namespace Jondo.Unity.World.Content
                                 foreach (int o in choice.AlsoGives) writer.WriteNumberValue(o);
                                 writer.WriteEndArray();
                             }
+                            if (choice.GiftStacks.Count > 0)
+                            {
+                                writer.WriteStartArray("giftStacks");
+                                foreach (var (item, count) in choice.GiftStacks)
+                                {
+                                    writer.WriteStartObject();
+                                    writer.WriteNumber("item", item);
+                                    writer.WriteNumber("count", count);
+                                    writer.WriteEndObject();
+                                }
+                                writer.WriteEndArray();
+                            }
                             if (choice.GivesKamas != 0) writer.WriteNumber("givesKamas", choice.GivesKamas);
                             if (choice.Says != 0) writer.WriteNumber("says", choice.Says);
                             if (choice.Compass.Count > 0)
@@ -1812,7 +1828,7 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "giftStacks", "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
@@ -1827,6 +1843,17 @@ namespace Jondo.Unity.World.Content
                 if (!KnownChoiceFields.Contains(field.Name))
                     (fields ??= new(StringComparer.Ordinal))[field.Name] = field.Value.Clone();
             return fields == null ? System.Collections.ObjectModel.ReadOnlyDictionary<string, JsonElement>.Empty : fields;
+        }
+
+        private static IReadOnlyList<(int Item, int Count)> ReadGiftStacks(JsonElement choice)
+        {
+            if (!choice.TryGetProperty("giftStacks", out var stacks) || stacks.ValueKind != JsonValueKind.Array)
+                return Array.Empty<(int, int)>();
+            return stacks.EnumerateArray()
+                .Where(stack => stack.ValueKind == JsonValueKind.Object)
+                .Select(stack => (Item: (int)Number(stack, "item"), Count: (int)Number(stack, "count")))
+                .Where(stack => stack.Item > 0 && stack.Count > 0)
+                .ToArray();
         }
 
         private static long Number(JsonElement element, string name)

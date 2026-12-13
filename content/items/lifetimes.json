@@ -68,6 +68,8 @@
     {"item": 22305, "minutes": 10, "why": "Respawn marker of Warmonger Recruit 4 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
     {"item": 22310, "minutes": 10, "why": "Respawn marker of Rustblight Flower 1 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
     {"item": 22311, "minutes": 10, "why": "Respawn marker of Rustblight Flower 2 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
-    {"item": 22312, "minutes": 10, "why": "Respawn marker of Rustblight Flower 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."}
+    {"item": 22312, "minutes": 10, "why": "Respawn marker of Rustblight Flower 3 in quest 2133. INFERRED: «temps de repop d'environ 5 à 10 minutes» for the recruits, taken for the flowers too."},
+    {"item": 11258, "minutes": 1440, "why": "Rhonte receipt: 24-hour repeat cooldown for Frigost quest 616."},
+    {"item": 19941, "minutes": 3, "why": "Junlak accepts the meat pies while they are hot. Graillevent replaces them after the three-minute delivery window."}
   ]
 }
