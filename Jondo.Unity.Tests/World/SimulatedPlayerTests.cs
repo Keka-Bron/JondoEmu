@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Bots;
 using Jondo.Unity.Server.Handlers;
@@ -94,7 +95,80 @@ namespace Jondo.Unity.Tests.World
             var corners = SimulatedPlayer.Corners(path);
             Assert.Equal(new[] { start, bend, path[^1] }, corners.Select(c => (int)(c & 0xFFF)));
             Assert.All(corners, c => Assert.True((c >> 12) % 2 == 1, "a step is a diagonal of the screen: an odd facing"));
-            Assert.NotEqual(corners[1] >> 12, corners[2] >> 12);
+            Assert.NotEqual(corners[0] >> 12, corners[1] >> 12);
+            Assert.Equal(corners[1] >> 12, corners[2] >> 12);
+            Assert.Equal(path, DecodeNative(corners));
+        }
+
+        // Invoke the actual production decoder, not a second implementation of its rules.
+        // Keeping its visibility private avoids adding a gameplay API only for a regression test.
+        private static List<int> DecodeNative(IEnumerable<long> keys)
+            => (List<int>)typeof(WorldMoveHandler)
+                .GetMethod("ExpandRoleplayPath", BindingFlags.Static | BindingFlags.NonPublic)!
+                .Invoke(null, new object[] { keys.Select(checkedKey => checked((int)checkedKey)).ToArray() })!;
+
+        private static readonly (int X, int Y)[] ScreenDirections =
+            [(1, 1), (1, 0), (1, -1), (0, -1), (-1, -1), (-1, 0), (-1, 1), (0, 1)];
+
+        private static List<int> PathInDirections(params int[] directions)
+        {
+            var path = new List<int> { 300 };
+            foreach (int direction in directions)
+            {
+                var (x, y) = MapGeometry.CellToPoint(path[^1]);
+                var (dx, dy) = ScreenDirections[direction];
+                int next = MapGeometry.PointToCell(x + dx, y + dy);
+                Assert.True(MapGeometry.IsValid(next));
+                path.Add(next);
+            }
+            return path;
+        }
+
+        [Fact]
+        public void Every_straight_direction_round_trips_through_the_native_world_path_decoder()
+        {
+            for (int direction = 0; direction < 8; direction++)
+            {
+                var path = PathInDirections(direction, direction, direction);
+                var keys = SimulatedPlayer.Corners(path);
+                Assert.Equal(2, keys.Count);
+                Assert.All(keys, key => Assert.Equal(direction, key >> 12));
+                Assert.Equal(path, DecodeNative(keys));
+            }
+        }
+
+        [Fact]
+        public void Every_direction_change_round_trips_through_the_native_world_path_decoder()
+        {
+            for (int before = 0; before < 8; before++)
+            for (int after = 0; after < 8; after++)
+            {
+                if (before == after) continue;
+                var path = PathInDirections(before, before, after, after);
+                var keys = SimulatedPlayer.Corners(path);
+                Assert.Equal(3, keys.Count);
+                Assert.Equal(before, keys[0] >> 12);
+                Assert.Equal(after, keys[1] >> 12);
+                Assert.Equal(after, keys[2] >> 12);
+                Assert.Equal(path, DecodeNative(keys));
+            }
+        }
+
+        [Fact]
+        public void Several_turns_preserve_every_crossing_and_the_final_arrival_facing()
+        {
+            var path = PathInDirections(1, 1, 7, 7, 5, 5, 3, 3, 0, 0, 2, 2, 4, 4, 6, 6);
+            var keys = SimulatedPlayer.Corners(path);
+            Assert.Equal(9, keys.Count);
+            Assert.Equal(6, keys[^1] >> 12);
+            Assert.Equal(path, DecodeNative(keys));
+        }
+
+        [Fact]
+        public void An_empty_or_stationary_path_has_no_invented_run()
+        {
+            Assert.Empty(SimulatedPlayer.Corners(System.Array.Empty<int>()));
+            Assert.Equal(new[] { 300 }, DecodeNative(SimulatedPlayer.Corners(new[] { 300 })));
         }
     }
 }

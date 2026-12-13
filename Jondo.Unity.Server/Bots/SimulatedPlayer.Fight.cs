@@ -105,10 +105,11 @@ namespace Jondo.Unity.Server.Bots
             for (int step = 0; step < MostStepsPerTurn && StillPlaying(fight, who); step++)
             {
                 MonsterTactics.Action? action = null;
+                using (IsPlayerbotManaged ? await EnterPlayerbotPlannerAsync() : null)
                 await FightHandler.InTurnAsync(fight, () =>
                 {
                     var me = fight.Buscar(who);
-                    if (me == null || !me.IsAlive || fight.CurrentFighter?.Id != who) return Task.CompletedTask;
+                    if (_closed || me == null || !me.IsAlive || fight.CurrentFighter?.Id != who) return Task.CompletedTask;
                     var spells = SpellsOf(me);
                     var board = FightHandler.BoardOf(fight);
                     bool Allowed(MonsterTactics.Spell s) => !refused.Contains(s.Id) && SpellCriteria.Allows(me, s.Id, s.Grade);
@@ -119,7 +120,9 @@ namespace Jondo.Unity.Server.Bots
                     }
                     if (action == null)
                     {
-                        plan = MonsterTactics.PlanTurn(board, me, spells, Allowed);
+                        plan = IsPlayerbotManaged
+                            ? MonsterTactics.PlanTurn(board, me, spells, Allowed, width: 4, depth: 4, branch: 4, budgetMs: HasPartyCommitment ? 120 : 50)
+                            : MonsterTactics.PlanTurn(board, me, spells, Allowed);
                         next = 0;
                         action = plan.Count > 0 ? plan[0] : null;
                     }
@@ -142,10 +145,11 @@ namespace Jondo.Unity.Server.Bots
 
             if (!StillPlaying(fight, who)) return;
             List<int>? place = null;
+            using (IsPlayerbotManaged ? await EnterPlayerbotPlannerAsync() : null)
             await FightHandler.InTurnAsync(fight, () =>
             {
                 var me = fight.Buscar(who);
-                if (me != null && me.IsAlive) place = MonsterTactics.Reposition(FightHandler.BoardOf(fight), me, SpellsOf(me));
+                if (!_closed && me != null && me.IsAlive) place = MonsterTactics.Reposition(FightHandler.BoardOf(fight), me, SpellsOf(me));
                 return Task.CompletedTask;
             });
             var self = fight.Buscar(who);
@@ -205,6 +209,12 @@ namespace Jondo.Unity.Server.Bots
             await Task.Delay(_dice.Next(1000, 3000));
             if (koliseo) await SendAsync(Op.Lte);
             await SpendCapitalAsync();
+            if (IsPlayerbotManaged)
+            {
+                _playerbotFightPendingUntil = default;
+                SimulatedPlayers.ReleaseAutonomousFight(_number);
+                WakePlayerbot();
+            }
         }
     }
 }

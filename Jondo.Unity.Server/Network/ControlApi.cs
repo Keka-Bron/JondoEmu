@@ -471,7 +471,7 @@ namespace Jondo.Unity.Server.Network
             return Bien(new
             {
                 maximo = Contract.ClientesPorIp,
-                capacidad = Contract.ClientesEnTotal,
+                capacidad = SessionRegistry.Capacity,
                 cuantos = cuentas.Count,
                 cuentas,
             });

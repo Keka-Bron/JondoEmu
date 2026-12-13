@@ -29,6 +29,7 @@ namespace Jondo.Unity.Server.Bots
 
         /// <summary>How many maps a search may look at before it gives up.</summary>
         private const int SearchLimit = 40000;
+        internal const int ManagedRouteSearchLimit = 2048;
 
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, List<Step>> _steps = new();
 
@@ -72,9 +73,12 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>The cheapest way from a map to the first map that is a goal, or null when there is none.</summary>
-        internal static List<Step>? RouteTo(long from, Func<long, bool> goal, ISet<(long From, long To)>? avoid = null)
+        internal static List<Step>? RouteTo(long from, Func<long, bool> goal, ISet<(long From, long To)>? avoid = null,
+            int maxMaps = SearchLimit, Func<long, IEnumerable<Step>>? steps = null)
         {
             if (goal(from)) return new List<Step>();
+            int limit = Math.Clamp(maxMaps, 1, SearchLimit);
+            var stepsFrom = steps ?? StepsFrom;
             var cost = new Dictionary<long, int> { [from] = 0 };
             var came = new Dictionary<long, (long From, Step Step)>();
             var open = new PriorityQueue<long, int>();
@@ -90,8 +94,8 @@ namespace Jondo.Unity.Server.Bots
                     route.Reverse();
                     return route;
                 }
-                if (++looked > SearchLimit) break;
-                foreach (var step in StepsFrom(map))
+                if (++looked > limit) break;
+                foreach (var step in stepsFrom(map))
                 {
                     if (avoid != null && avoid.Contains((map, step.To))) continue;
                     int next = paid + (step.Kind == StepKind.Zaap ? ZaapCost : 1);
@@ -115,11 +119,15 @@ namespace Jondo.Unity.Server.Bots
             var failed = new HashSet<(long From, long To)>();
             for (int attempt = 0; attempt < 3; attempt++)
             {
-                var route = RouteTo(session.State.MapId, goal, failed);
+                ThrowIfAutonomousPartyPriority();
+                var route = RouteTo(session.State.MapId, goal, failed,
+                    maxMaps: IsPlayerbotManaged ? ManagedRouteSearchLimit : SearchLimit);
+                ThrowIfAutonomousPartyPriority();
                 if (route == null) return false;
                 bool went = true;
                 foreach (var step in route)
                 {
+                    ThrowIfAutonomousPartyPriority();
                     if (_closed || session.State.IsInFight) return false;
                     long at = session.State.MapId;
                     if (!await TakeAsync(session, step, stop))
@@ -145,6 +153,7 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>One step of a route, as a click does it.</summary>
         private async Task<bool> TakeAsync(GameSession session, Step step, CancellationToken stop)
         {
+            ThrowIfAutonomousPartyPriority();
             switch (step.Kind)
             {
                 case StepKind.Border:
@@ -161,15 +170,18 @@ namespace Jondo.Unity.Server.Bots
                     else
                     {
                         await WalkNextToAsync(session, step.Cell, stop);
+                        ThrowIfAutonomousPartyPriority();
                         await UseInteractiveAsync(step.Instance, step.Element);
                     }
                     return await WithinAsync(_arrived.Task) == step.To;
 
                 default:
                     await WalkNextToAsync(session, step.Cell, stop);
+                    ThrowIfAutonomousPartyPriority();
                     _arrived = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
                     await UseInteractiveAsync(step.Instance, step.Element);
                     await Task.Delay(800, stop);
+                    ThrowIfAutonomousPartyPriority();
                     await WriteFrameAsync(GameCodec.Encode(new(new Jondo.Unity.Protocol.Game.TeleportRequest(step.To), -1)));
                     return await WithinAsync(_arrived.Task) == step.To;
             }
