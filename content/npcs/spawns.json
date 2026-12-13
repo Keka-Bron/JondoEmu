@@ -16594,14 +16594,6 @@
       "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048), the same room with the primordial fire lit, where they are asked what they expect."
     },
     {
-      "map": 195298312,
-      "npc": 4639,
-      "cell": 300,
-      "orientation": 1,
-      "criterion": "Qa=2048&Qo>14637&Qo<14642",
-      "why": "Rathrosk in the twelve-world map the fire's rescue leaves the character on (14639-14641). INFERRED cell."
-    },
-    {
       "map": 160433152,
       "npc": 4054,
       "cell": 328,
@@ -16711,6 +16703,94 @@
       "orientation": 1,
       "criterion": "Qa=1694&Qo>10586&Qo<10587",
       "why": "Quest 1694: Chesir, south of the Hairy Heath [1,3], in front of the character until he is caressed and vanishes (guide: «Tentez de carresser Chester [...] celui-ci disparait soudainement»). Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
+    },
+    {
+      "map": 195298312,
+      "npc": 4639,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa=2048&Qo>14637)|Qf=2048",
+      "why": "Dofus pour les noobs «Dans la gueule du dragon» (2048) and «Le silence est d'Aure» (2051): Rathrosk stays in his cave once 2048 is done, where 2051 starts and ends."
+    },
+    {
+      "map": 132123138,
+      "npc": 4695,
+      "cell": 288,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14713&Qo<14718",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Barda Yaga in the Cania plains [-9,-45], on open ground beside the privy (no capture; the walking house of the text is not on this map). INFERRED cell."
+    },
+    {
+      "map": 84411396,
+      "npc": 4702,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 84411396,
+      "npc": 4703,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 84411396,
+      "npc": 4704,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14717&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the star hunters digging at [-4,28]; cells INFERRED (no capture)."
+    },
+    {
+      "map": 185076224,
+      "npc": 4706,
+      "cell": 330,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14719&Qo<14721",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Avarus (Lhadr) past the first two Externam maps, on the right; cell INFERRED."
+    },
+    {
+      "map": 195300364,
+      "npc": 4076,
+      "cell": 330,
+      "orientation": 3,
+      "criterion": "Qa=2051&Qo>14719&Qo<14722",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Queen Thanatena in Externam's Citadel Hall [15,14], where 14721 sends the character; cell INFERRED."
+    },
+    {
+      "map": 190843393,
+      "npc": 4709,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14723&Qo<14724",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Firebird at [2,-13] (it becomes Aure after the fight); cell shared with Aure's official placement."
+    },
+    {
+      "map": 190843393,
+      "npc": 4695,
+      "cell": 314,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14725&Qo<14727",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Barda Yaga turns up at [2,-13] once the fight is won; cell INFERRED."
+    },
+    {
+      "map": 132382720,
+      "npc": 2365,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=2051&Qo>14726&Qo<14727",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): the Enutrof god receives the character on his audience map [-5,-5]; cell INFERRED."
+    },
+    {
+      "map": 195298312,
+      "npc": 4697,
+      "cell": 299,
+      "orientation": 3,
+      "criterion": "Qa=2051&Qo>14728&Qo<14732",
+      "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Aure follows to Rathrosk's cave; cell INFERRED."
     }
   ]
 }

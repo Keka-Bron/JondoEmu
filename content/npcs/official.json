@@ -11008,9 +11008,9 @@
      "npc": 4631,
      "cell": 356,
      "orientation": 1,
-     "criterion": "Qa=2044",
+     "criterion": "(Qa=2044)|(Qa=2051)",
      "name": "Mestre Yakasi",
-     "kept": "quest [2044] sends the player to it on this map"
+     "kept": "quests [2044, 2051] send the player to it on this map"
     }
    ]
   },
@@ -20462,7 +20462,7 @@
      "npc": 4697,
      "cell": 300,
      "orientation": 1,
-     "criterion": "Qa=2051",
+     "criterion": "Qa=2051&Qo>14724&Qo<14729",
      "name": "Aura",
      "kept": "quest [2051] sends the player to it on this map"
     }

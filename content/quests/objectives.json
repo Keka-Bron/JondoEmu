@@ -22741,6 +22741,160 @@
    "replies": [27515],
    "afterObjectives": [10586],
    "why": "«Encuentra a Chésir en el sur de la Landa Peluda» (608443): the caress that makes him vanish. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 14708,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "why": "«Habla sobre los fénix con un águila celeste» (772905): Master Yakasi's chain, ended by 39982."
+  },
+  {
+   "objective": 14709,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 153356296, "element": 516631}],
+   "afterObjectives": [14708],
+   "why": "Tome I of «Recuerdos de entre los mundos» on the table before Yakasi (document 568)."
+  },
+  {
+   "objective": 14710,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14709],
+   "why": "«Habla sobre los fénix con un búho archivista» (772907): George Segrob's chain, ended by 40553."
+  },
+  {
+   "objective": 14711,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 95685121, "element": 516632}],
+   "afterObjectives": [14710],
+   "why": "Tome II on the middle table of the Amakna castle's library (document 569)."
+  },
+  {
+   "objective": 14712,
+   "quest": 2051,
+   "kind": "click",
+   "elements": [{"map": 17048578, "element": 516633}],
+   "afterObjectives": [14711],
+   "gives": [{"item": 20338, "count": 1}],
+   "why": "«Encuentra un documento que cuenta la leyenda de una anutrof y una fénix» (772909): the scrolls of the Enutrof temple's dopeul room give «La bruja y el pájaro de fuego» (20338)."
+  },
+  {
+   "objective": 14713,
+   "quest": 2051,
+   "kind": "read",
+   "item": 20338,
+   "afterObjectives": [14712],
+   "why": "«Lee el documento encontrado en el templo anutrof» (772910): the parchment opened from the bag (document 578)."
+  },
+  {
+   "objective": 14714,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14713],
+   "why": "«Habla con una bruja que conoces bien» (772917): Meriana's chain, ended by 39969."
+  },
+  {
+   "objective": 14715,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 132123138,
+   "afterObjectives": [14714],
+   "why": "«Encuentra a Saca Yagá» (772918): the Cania plains [-9,-45], where Meriana sends the character (Dofus pour les noobs: «Rendez-vous en [-9,-45] pour parler à Barda Yaga»)."
+  },
+  {
+   "objective": 14716,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 132123138,
+   "monsters": [5413],
+   "afterObjectives": [14715],
+   "why": "The hysterical strich fought from Barda Yaga's 39986 / 81502."
+  },
+  {
+   "objective": 14718,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14717],
+   "why": "«Espía a los cazadores de estrellas» (772924): the overheard star hunter (4702), ended by 39997."
+  },
+  {
+   "objective": 14719,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 184685313,
+   "afterObjectives": [14718],
+   "why": "«Entra en Externam» (772925): the Endless Day guardian leads the character to Ilyzaelle's Lookout, where the Death Mask opens the portal to Externam."
+  },
+  {
+   "objective": 14720,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14719],
+   "why": "«Vence o convence al cazador de estrellas» (772926): Avarus' pretending chain, ended by 40004."
+  },
+  {
+   "objective": 14722,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14721],
+   "why": "«Hazte pasar por un fantasma ante los cazadores de estrellas» (772927): the ghost talk with a star hunter, ended by 40016/40021/40026."
+  },
+  {
+   "objective": 14723,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 190843392,
+   "afterObjectives": [14722],
+   "why": "«Atrae al pájaro de fuego a los alrededores de la estatua de fénix de Astrub» (774119): Dofus pour les noobs: pass the phoenix statue map [2,-14] first."
+  },
+  {
+   "objective": 14724,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 190843393,
+   "monsters": [5477, 5478, 5480, 5481],
+   "afterObjectives": [14723],
+   "why": "«Vence a los cazadores de estrellas con la ayuda de Melás y del pájaro de fuego» (772929): the allied fight at [2,-13]."
+  },
+  {
+   "objective": 14727,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14726],
+   "why": "«Convence al dios Anutrof para que disuelva la hermandad de los cazadores de estrellas» (772931): the audience chain, ended by 40064."
+  },
+  {
+   "objective": 14729,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 195298312,
+   "afterObjectives": [14728],
+   "why": "«Guía a Aure hasta Rathrosk» (772932): Rathrosk's cave at [-5,-9]."
+  },
+  {
+   "objective": 14730,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14729],
+   "why": "«Asiste al reencuentro entre Aure y Rathrosk» (772933): the three talks in the cave, ended by 40392."
+  },
+  {
+   "objective": 14732,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14731],
+   "why": "«Observa la reacción de Rathrosk» (772935): the last talks, ended by 40393; the quest closes with the Silver Dofus reward."
   }
   ]
 }
