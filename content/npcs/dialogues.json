@@ -97605,28 +97605,153 @@
         {
           "message": 14809,
           "choices": [
-            { "reply": 17343, "next": 14810, "startsQuest": 1331, "params": [[34, 1331]], "criterion": "Qf=626&PL>179&Qa!1331&Qf!1331" },
-            { "reply": 35166, "quest": 1912, "afterObjective": 13123, "beforeObjective": 13124, "next": 29313 },
-            { "reply": 17343, "next": 14810 },
-            { "reply": 17347, "next": 14811, "criterion": "Qf=626&PL>179&Qa!1334&Qf!1334" },
-            { "reply": 17344, "next": 14812, "criterion": "Qa=1334&PL>179&Qa!1335&Qf!1335" },
-            { "reply": 17363, "next": 14821, "quest": 1335, "afterObjective": 7345, "beforeObjective": 7346 },
-            { "reply": 17366, "next": 14823, "quest": 1335, "afterObjective": 7347, "beforeObjective": 7348, "completes": 7348, "params": [[30, 7348]] },
-            { "reply": 17364, "next": 14824, "criterion": "Qf=1335&PL>179&Qa!1336&Qf!1336" },
-            { "reply": 17370, "next": 14826, "quest": 1336, "completes": 7377, "params": [[30, 7377]] },
-            { "reply": 17370, "next": 14826, "criterion": "Qf=1336&PL>179&Qa!1337&Qf!1337" },
-            { "reply": 17380, "next": 14832, "quest": 1337, "afterObjective": 7380, "beforeObjective": 7381, "completes": 7381, "params": [[30, 7381]] },
-            { "reply": 17389, "next": 14838, "quest": 1337, "afterObjective": 7383, "beforeObjective": 7384, "completes": 7384, "params": [[30, 7384]] },
-            { "reply": 17389, "next": 14838, "criterion": "Qf=1337&PL>179&Qa!1338&Qf!1338" },
-            { "reply": 17396, "next": 14843, "quest": 1338, "afterObjective": 7386, "beforeObjective": 7387, "completes": 7387, "params": [[30, 7387]] },
-            { "reply": 17396, "next": 14843, "criterion": "Qf=1338&PL>179&Qa!1339&Qf!1339" },
-            { "reply": 17398, "next": 14844, "quest": 1339, "afterObjective": 7388, "beforeObjective": 7389, "completes": 7389, "params": [[30, 7389]] }
+            {
+              "reply": 35166,
+              "quest": 1912,
+              "afterObjective": 13123,
+              "beforeObjective": 13124,
+              "next": 29313
+            },
+            {
+              "reply": 17343,
+              "next": 14810
+            },
+            {
+              "reply": 17347,
+              "next": 14811,
+              "criterion": "Qf=626&PL>179&Qa!1334&Qf!1334"
+            },
+            {
+              "reply": 17344,
+              "next": 14812,
+              "criterion": "Qa=1334&PL>179&Qa!1335&Qf!1335"
+            },
+            {
+              "reply": 17363,
+              "next": 14821,
+              "quest": 1335,
+              "afterObjective": 7345,
+              "beforeObjective": 7346
+            },
+            {
+              "reply": 17366,
+              "next": 14823,
+              "quest": 1335,
+              "afterObjective": 7347,
+              "beforeObjective": 7348,
+              "completes": 7348,
+              "params": [
+                [
+                  30,
+                  7348
+                ]
+              ]
+            },
+            {
+              "reply": 17364,
+              "next": 14824,
+              "criterion": "Qf=1335&PL>179&Qa!1336&Qf!1336"
+            },
+            {
+              "reply": 17370,
+              "next": 14826,
+              "quest": 1336,
+              "completes": 7377,
+              "params": [
+                [
+                  30,
+                  7377
+                ]
+              ]
+            },
+            {
+              "reply": 17370,
+              "next": 14826,
+              "criterion": "Qf=1336&PL>179&Qa!1337&Qf!1337"
+            },
+            {
+              "reply": 17380,
+              "next": 14832,
+              "quest": 1337,
+              "afterObjective": 7380,
+              "beforeObjective": 7381,
+              "completes": 7381,
+              "params": [
+                [
+                  30,
+                  7381
+                ]
+              ]
+            },
+            {
+              "reply": 17389,
+              "next": 14838,
+              "quest": 1337,
+              "afterObjective": 7383,
+              "beforeObjective": 7384,
+              "completes": 7384,
+              "params": [
+                [
+                  30,
+                  7384
+                ]
+              ]
+            },
+            {
+              "reply": 17389,
+              "next": 14838,
+              "criterion": "Qf=1337&PL>179&Qa!1338&Qf!1338"
+            },
+            {
+              "reply": 17396,
+              "next": 14843,
+              "quest": 1338,
+              "afterObjective": 7386,
+              "beforeObjective": 7387,
+              "completes": 7387,
+              "params": [
+                [
+                  30,
+                  7387
+                ]
+              ]
+            },
+            {
+              "reply": 17396,
+              "next": 14843,
+              "criterion": "Qf=1338&PL>179&Qa!1339&Qf!1339"
+            },
+            {
+              "reply": 17398,
+              "next": 14844,
+              "quest": 1339,
+              "afterObjective": 7388,
+              "beforeObjective": 7389,
+              "completes": 7389,
+              "params": [
+                [
+                  30,
+                  7389
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 29313,
           "choices": [
-            { "reply": 35165, "quest": 1912, "completes": 13124, "params": [[30, 13124]], "next": 29314 }
+            {
+              "reply": 35165,
+              "quest": 1912,
+              "completes": 13124,
+              "params": [
+                [
+                  30,
+                  13124
+                ]
+              ],
+              "next": 29314
+            }
           ]
         },
         {
@@ -97636,26 +97761,76 @@
         {
           "message": 14810,
           "choices": [
-            { "reply": 17347, "next": 14811, "criterion": "Qf=626&PL>179&Qa!1334&Qf!1334" }
+            {
+              "reply": 17565,
+              "next": 14848,
+              "startsQuest": 1331,
+              "params": [
+                [
+                  34,
+                  1331
+                ]
+              ],
+              "criterion": "Qf=626&PL>179&Qa!1331&Qf!1331"
+            },
+            {
+              "reply": 17347,
+              "next": 14811,
+              "criterion": "Qf=626&PL>179&Qa!1334&Qf!1334"
+            }
           ]
         },
         {
           "message": 14811,
           "choices": [
-            { "reply": 17345, "next": 14812, "startsQuest": 1334, "params": [[34, 1334]] },
-            { "reply": 17346 }
+            {
+              "reply": 17345,
+              "next": 14812,
+              "startsQuest": 1334,
+              "params": [
+                [
+                  34,
+                  1334
+                ]
+              ]
+            },
+            {
+              "reply": 17346
+            }
           ]
         },
         {
           "message": 14812,
           "choices": [
-            { "reply": 17344, "startsQuest": 1335, "params": [[34, 1335]] }
+            {
+              "reply": 17344,
+              "startsQuest": 1335,
+              "params": [
+                [
+                  34,
+                  1335
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 14821,
           "choices": [
-            { "reply": 17362, "next": 14822, "quest": 1335, "afterObjective": 7345, "beforeObjective": 7346, "completes": 7346, "params": [[30, 7346]] }
+            {
+              "reply": 17362,
+              "next": 14822,
+              "quest": 1335,
+              "afterObjective": 7345,
+              "beforeObjective": 7346,
+              "completes": 7346,
+              "params": [
+                [
+                  30,
+                  7346
+                ]
+              ]
+            }
           ]
         },
         {
@@ -97665,25 +97840,52 @@
         {
           "message": 14823,
           "choices": [
-            { "reply": 17364, "next": 14824, "criterion": "Qf=1335&PL>179&Qa!1336&Qf!1336" }
+            {
+              "reply": 17364,
+              "next": 14824,
+              "criterion": "Qf=1335&PL>179&Qa!1336&Qf!1336"
+            }
           ]
         },
         {
           "message": 14824,
           "choices": [
-            { "reply": 17365, "startsQuest": 1336, "params": [[34, 1336]] }
+            {
+              "reply": 17365,
+              "startsQuest": 1336,
+              "params": [
+                [
+                  34,
+                  1336
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 14826,
           "choices": [
-            { "reply": 17369, "gives": 14211, "startsQuest": 1337, "params": [[34, 1337]] }
+            {
+              "reply": 17369,
+              "gives": 14211,
+              "startsQuest": 1337,
+              "params": [
+                [
+                  34,
+                  1337
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 14832,
           "choices": [
-            { "reply": 17418, "next": 14833, "quest": 1337 }
+            {
+              "reply": 17418,
+              "next": 14833,
+              "quest": 1337
+            }
           ]
         },
         {
@@ -97693,27 +97895,52 @@
         {
           "message": 14838,
           "choices": [
-            { "reply": 17388, "next": 14839 }
+            {
+              "reply": 17388,
+              "next": 14839
+            }
           ]
         },
         {
           "message": 14839,
           "choices": [
-            { "reply": 17397, "startsQuest": 1338, "params": [[34, 1338]] }
+            {
+              "reply": 17397,
+              "startsQuest": 1338,
+              "params": [
+                [
+                  34,
+                  1338
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 14843,
           "choices": [
-            { "reply": 17395, "startsQuest": 1339, "params": [[34, 1339]] }
+            {
+              "reply": 17395,
+              "startsQuest": 1339,
+              "params": [
+                [
+                  34,
+                  1339
+                ]
+              ]
+            }
           ]
         },
         {
           "message": 14844,
           "choices": []
+        },
+        {
+          "message": 14848,
+          "choices": []
         }
       ],
-      "why": "«Une voix de crystal» (1912, 13124): the guard captain of Frigost III's militia, «Savoir si le nom de Kallishindri lui est familier» (Dofus pour les noobs, «Une voix de crystal»): 35166 asks (29313: she died in the barracks), 35165 asks whether she left something (29314: her best friend's ghost may still haunt the place). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Baron d'Ouillard (Valero Yizo) at the castle gate [-68,-78] gives and takes the whole 1334-1339 chain: 17347 'Busco aventuras' -> 14811 (accept 17345 starts 1334) -> 14812 (17344 starts 1335); the patrol report 17363/17362 shows the satchel (14822), 17366 ends 1335 (14823) -> 14824 starts 1336; 17370 ends 1336 -> 14826 starts 1337 and hands the enigmatic message 14211; 17380 brings the translation (14832-14833); 17389 ends 1337 -> 14838 -> 14839 starts 1338; 17396 ends 1338 -> 14843 starts 1339; 17398 ends 1339 (14844). INFERRED: the order of replies inside each talk (the guide names no ids); the step lines and their start replies are the client's. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»). 1331 «Los caminantes blancos»: «What work do you do here?» (17343) starts it (DPLN: «Se renseigner sur son rôle ici»), his answer 14810; the capture objectives tick with the six wanted notices of Frigost III."
+      "why": "«Une voix de crystal» (1912, 13124): the guard captain of Frigost III's militia, «Savoir si le nom de Kallishindri lui est familier» (Dofus pour les noobs, «Une voix de crystal»): 35166 asks (29313: she died in the barracks), 35165 asks whether she left something (29314: her best friend's ghost may still haunt the place). Reply order INFERRED from the message ids (the guide gives the story, not the replies). Baron d'Ouillard (Valero Yizo) at the castle gate [-68,-78] gives and takes the whole 1334-1339 chain: 17347 'Busco aventuras' -> 14811 (accept 17345 starts 1334) -> 14812 (17344 starts 1335); the patrol report 17363/17362 shows the satchel (14822), 17366 ends 1335 (14823) -> 14824 starts 1336; 17370 ends 1336 -> 14826 starts 1337 and hands the enigmatic message 14211; 17380 brings the translation (14832-14833); 17389 ends 1337 -> 14838 -> 14839 starts 1338; 17396 ends 1338 -> 14843 starts 1339; 17398 ends 1339 (14844). INFERRED: the order of replies inside each talk (the guide names no ids); the step lines and their start replies are the client's. Dofus pour les noobs («La vie de château», «Le tour de guet», «Guerre froide», «Les desseins de Sylargh», «Vous avez demandé la peau lisse ?», «La dernière carte»). 1331 «Los caminantes blancos»: «What work do you do here?» (17343) starts it (DPLN: «Se renseigner sur son rôle ici»), his answer 14810; the capture objectives tick with the six wanted notices of Frigost III. 1331 start moved to the line its step declares: 14810 -> «Seguir escuchando» (17565) -> 14848."
     },
     {
       "npc": 4094,
