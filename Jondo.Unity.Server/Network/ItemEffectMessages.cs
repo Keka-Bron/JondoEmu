@@ -6,9 +6,11 @@ using Jondo.Unity.ServerMods;
 namespace Jondo.Unity.Server.Network;
 
 /// <summary>Item-owned effect values, shared by semantic snapshots and legacy item serializers.</summary>
-internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field, long V1, long V2, long V3)> shape)
+internal sealed class ItemEffectMessages(
+    Func<int, long, long, long, (int Field, long V1, long V2, long V3)> shape,
+    Func<int, int>? weaponCriticalBonus = null)
 {
-    internal static ItemEffectMessages FromCatalogue { get; } = new(EffectFields.Shape);
+    internal static ItemEffectMessages FromCatalogue { get; } = new(EffectFields.Shape, EffectFields.WeaponCriticalBonus);
 
     internal IReadOnlyList<ObjectEffect> Effects(IEnumerable<Equipment.ItemEffect> stored, string? language = null, int itemId = 0)
     {
@@ -76,6 +78,13 @@ internal sealed class ItemEffectMessages(Func<int, long, long, long, (int Field,
 
         var (field, first, second, third) = shape(effect.Effect, effect.Value, effect.DiceNum, effect.DiceSide);
         if (field == EffectFields.Skip) return null;
+
+        // With MinMax, the client treats the critical roll as fixed when its adjusted minimum
+        // equals the normal maximum. Dice preserves both ends of the roll in this case.
+        if (field == EffectFields.AsRange && itemId > 0 && first > second && second > 0
+            && DatabaseManager.IsWeaponDamageEffect(effect.Effect) && first - second == weaponCriticalBonus?.Invoke(itemId))
+            return new(effect.Effect, new ObjectEffectCaseValueDice(new(0, second, checked((int)first))));
+
         ObjectEffectCase value = field switch
         {
             EffectFields.NoValue => new ObjectEffectCaseNone(),
