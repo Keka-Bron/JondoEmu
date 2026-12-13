@@ -637,6 +637,7 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         {
             [typeof(ICharacterWorld)] = Characters,
             [typeof(ICompanionWorld)] = Characters,
+            [typeof(ICompanionFightAutomation)] = Characters,
             [typeof(IPartyWorld)] = Characters,
             [typeof(IMovementWorld)] = Characters,
             [typeof(IQuestWorld)] = Characters,

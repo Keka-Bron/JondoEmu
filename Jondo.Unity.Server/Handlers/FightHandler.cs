@@ -3878,6 +3878,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Opted-in companion characters and their controlled summons use the same validated
+            // player actions as their controller. The runner reacquires session then fight locks.
+            var aiController = owner ?? (fighter.DrivenBy != 0 ? SessionRegistry.FindByCharacter(fighter.DrivenBy) : null);
+            if (aiController != null && CanAutomateCompanion(fight, fighter, aiController, FightParticipants.Policy))
+            {
+                _ = RefreshCompanionAutomationAsync(aiController);
+                return;
+            }
+
             // A monster's summon plays itself, as its summoner does: nobody's client plays it.
             // Handed on at once before, whatever it could do.
             var invocador = fighter.EsInvocado ? fight.Buscar(fighter.Invocador) : null;
