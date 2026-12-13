@@ -153497,6 +153497,66 @@
         }
       ],
       "why": "Quest2481 native 3.6 catalogue owns quest, objective, reward, NPC, text, item and map IDs. Dialogue edges, scene visibility and supplementary cells are reconstructed from native semantics, with the dated secondary quest guide used only for sequence corroboration. QA preparation, not native played."
+    },
+    {
+      "npc": 3717,
+      "map": 88086292,
+      "opening": 26684,
+      "lines": [
+        {
+          "message": 26684,
+          "choices": [
+            {
+              "reply": 32051,
+              "passage": 32051
+            },
+            {
+              "reply": 32053,
+              "next": 26685
+            }
+          ]
+        },
+        {
+          "message": 26685,
+          "choices": [
+            {
+              "reply": 32051,
+              "passage": 32051
+            }
+          ]
+        }
+      ],
+      "why": "Capitaine Belithe's own lines in the 3.6 client (NPC 3717): «mon navire est solide» (26684), her story (26685), and her three replies -- 32051 «Embarquer pour le temple d'Ouginak sur la côte de Saharach», 32052 «Embarquer pour Amakna», 32053 «En savoir plus sur elle». Each shore offers the crossing to the other. INFERRED: which replies each shore offers and that her story leads back to the crossing; no capture of her."
+    },
+    {
+      "npc": 3717,
+      "map": 176556034,
+      "opening": 26684,
+      "lines": [
+        {
+          "message": 26684,
+          "choices": [
+            {
+              "reply": 32052,
+              "passage": 32052
+            },
+            {
+              "reply": 32053,
+              "next": 26685
+            }
+          ]
+        },
+        {
+          "message": 26685,
+          "choices": [
+            {
+              "reply": 32052,
+              "passage": 32052
+            }
+          ]
+        }
+      ],
+      "why": "Capitaine Belithe's own lines in the 3.6 client (NPC 3717): «mon navire est solide» (26684), her story (26685), and her three replies -- 32051 «Embarquer pour le temple d'Ouginak sur la côte de Saharach», 32052 «Embarquer pour Amakna», 32053 «En savoir plus sur elle». Each shore offers the crossing to the other. INFERRED: which replies each shore offers and that her story leads back to the crossing; no capture of her."
     }
   ]
 }

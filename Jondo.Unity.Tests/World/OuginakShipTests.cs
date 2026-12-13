@@ -18,6 +18,7 @@ public sealed class OuginakShipTests
     private static readonly Jondo.Unity.Protocol.Game.Wire.GameCodec Codec = new();
     private const long Amakna = 88086292, PacksCoast = 176556034;
     private const int ShipAtAmakna = 538607, ShipAtPacksCoast = 538606;
+    private const int Captain = 3717;   // Capitaine Belithe
 
     private static bool WorldLoaded()
     {
@@ -51,6 +52,32 @@ public sealed class OuginakShipTests
 
         var ship = Assert.Single(MapInteractiveMessages.Snapshot(map, 0).Elements, e => e.ElementId == element);
         Assert.Equal(184, Assert.Single(ship.EnabledSkills).SkillId);
+    }
+
+    /// <summary>
+    /// Capitaine Belithe by her ship on each shore: the ship's element is drawn as nothing a
+    /// player sees (graphic 809477), and her reply is how one boards.
+    /// </summary>
+    [Theory]
+    [InlineData(Amakna, 385, 32051, 32052, PacksCoast, 214)]
+    [InlineData(PacksCoast, 186, 32052, 32051, Amakna, 371)]
+    public void The_captain_on_each_shore_takes_you_to_the_other(long map, int cell, int embark, int otherShore,
+                                                                 long to, int landing)
+    {
+        if (!WorldLoaded()) return;   // no world data
+        Npcs.Initialize();
+
+        Assert.Contains(Npcs.Of(map), spawn => spawn.NpcId == Captain && spawn.Cell == cell);
+        var tree = NpcDialogues.For(Captain, map);
+        Assert.NotNull(tree);
+        foreach (long line in new long[] { 26684, 26685 })
+        {
+            Assert.Equal(embark, tree!.Line(line)!.Choice(embark)!.TeleportPassage);
+            Assert.Null(tree.Line(line)!.Choice(otherShore));
+        }
+        Assert.True(TeleportManager.TryGetNpcPassage(map, embark, Captain, out var route));
+        Assert.Equal((to, landing), (route.DestinationMapId, route.DestinationCellId));
+        Assert.Contains(landing, MapManager.WalkableCells[to]);
     }
 
     [Fact]
