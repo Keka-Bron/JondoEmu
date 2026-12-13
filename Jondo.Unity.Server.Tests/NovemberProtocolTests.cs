@@ -35,11 +35,11 @@ public sealed class NovemberProtocolTests
         var entry = new GameEntryService(session, new GameEntryBackend());
         GameRequest[] requests = [new TreasureHuntFlagRequest(TreasureHuntType.Classic, 2),
             new TreasureHuntFlagRemoveRequest(2, TreasureHuntType.Classic),
-            new GameActionItemConsumeRequest(4, 0)]; // Invalid recipient: acknowledge without granting.
+            new GameActionItemConsumeRequest(4, 0)]; // Invalid recipient: the list again, nothing granted.
         foreach (var request in requests)
             Assert.Equal(GameEntryResult.Handled, await GameNodeProxy.DispatchPacketAsync(session, codec.Encode(new(request, 0)),
                 entry, () => throw new InvalidOperationException("Unexpected August fallback")));
-        Assert.Equal(new GameFrame(new GameActionItemConsumedEvent(4)), Assert.Single(sent));
+        Assert.IsType<GameActionItemListEvent>(Assert.Single(sent).Content);
     }
 
     [Fact]

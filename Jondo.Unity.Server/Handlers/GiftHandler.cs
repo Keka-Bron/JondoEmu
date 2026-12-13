@@ -48,7 +48,11 @@ namespace Jondo.Unity.Server.Handlers
         {
             long account = session.AccountId;
             if (giftId <= 0 || character <= 0 || !DatabaseManager.CharacterBelongsToAccount(character, account))
+            {
+                // The client waits for an answer: the list again, with the gift still pending.
+                await session.SendAsync(GiftService.Live.Snapshot(account));
                 return;
+            }
             var target = session.CharacterId == character ? session
                 : SessionRegistry.All().FirstOrDefault(s => s.CharacterId == character && s.AccountId == account);
             bool held = false;
