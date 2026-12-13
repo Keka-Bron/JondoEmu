@@ -28,6 +28,9 @@ public sealed class ShopRemodelTests
             long potion = Give(character, ClassPotion);
             long equipment = Give(character, 23);
             var pair = SpellTable.PairsOf(11).First();
+            // A fresh world.zip predates CompletedAt; use the quest loader's own migration
+            // before inserting fixture rows, independently of other test collections.
+            _ = DatabaseManager.LoadQuestProgress(character);
             Sql(character, """
                 CREATE TABLE IF NOT EXISTS CharacterSpellBarLevel(CharacterId INTEGER PRIMARY KEY, Level INTEGER NOT NULL);
                 UPDATE Characters SET Experience=123456789, Strength=100, Intelligence=120, RemainingPoints=300 WHERE Id=$c;
