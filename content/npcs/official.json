@@ -20493,14 +20493,6 @@
    "spawns": [
     {
      "npc": 4418,
-     "cell": 231,
-     "orientation": 1,
-     "criterion": "Qa=1991",
-     "name": "Rathrosk",
-     "kept": "quest [1991] sends the player to it on this map"
-    },
-    {
-     "npc": 4418,
      "cell": 276,
      "orientation": 5,
      "criterion": "Qa=1991&Qo>14071",
