@@ -150,7 +150,7 @@ namespace Jondo.Unity.Server.Handlers
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
             // Before the key is spent.
             if (await Managers.Jail.KeepsInAsync(stream)) return false;
-            if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon)) return false;
+            if (await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon)) return false;
 
             var state = SessionContext.State;
 
@@ -309,7 +309,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long room = ResumeRoom(dungeon, state.CharacterId);
             if (room == 0) return true;
-            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon))
+            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon))
                 return true;
             if (dungeon.MinLevel > state.CharacterLevel)
             {

@@ -21,14 +21,7 @@ internal static class ArenaPlayerInformationMessages
         var expiry = banEndUtc is { } end && end > nowUtc ? end : DateTime.UnixEpoch;
         return new(expiry.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture),
             standings.Select(standing => new ArenaRank(
-                ArenaType: standing.Mode switch
-                {
-                    0 => ArenaType.OneVsOne,
-                    1 => ArenaType.TwoVsTwo,
-                    2 => ArenaType.ThreeVsThree,
-                    3 => ArenaType.Event,
-                    _ => throw new ArgumentOutOfRangeException(nameof(standings), standing.Mode, "Unknown arena mode."),
-                },
+                ArenaType: ArenaMessages.TypeFor(standing.Mode),
                 // Historical best rating and ladder position are not stored in this snapshot.
                 // Retain their existing zero values rather than inventing historical/ranking data.
                 BestRating: 0,

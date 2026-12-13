@@ -465,9 +465,8 @@ namespace Jondo.Unity.Server.Handlers
         /// war: with PvP on, an enemy of the other city showing his wings (Alignments.MayAggress).
         /// Whoever is neither hears so (421).
         /// </summary>
-        public static async Task AggressAsync(NetworkStream stream, long targetId)
+        public static async Task AggressAsync(GameSession me, long targetId)
         {
-            var me = SessionContext.Current;
             long myId = me.State.CharacterId;
             var target = SessionRegistry.FindByCharacter(targetId);
             if (myId == 0 || target == null || !target.IsInWorld || target.MapId != me.State.MapId) return;
@@ -481,8 +480,8 @@ namespace Jondo.Unity.Server.Handlers
                 if (Alignments.MayAggress(myId, me.State.CharacterLevel, targetId, target.State.CharacterLevel)
                     && !Alignments.MapAllowsAggression(me.State.MapId))
                 {
-                    await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                        ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                    await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError,
+                        InfoMessages.RequirementsNotMet, []));
                     return;
                 }
                 if (Alignments.MayAggress(myId, me.State.CharacterLevel, targetId, target.State.CharacterLevel))
@@ -492,8 +491,7 @@ namespace Jondo.Unity.Server.Handlers
                                                         me.State.MapId, rules: FightRules.Agresion);
                     return;
                 }
-                await SendAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, NotAnAvaFighter)));
+                await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, NotAnAvaFighter, []));
                 return;
             }
             var theirs = AllianceStore.AllianceOf(targetId);

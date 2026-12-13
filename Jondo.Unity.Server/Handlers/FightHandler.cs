@@ -2140,9 +2140,9 @@ namespace Jondo.Unity.Server.Handlers
             long groupId = request.MonsterGroupId;
             if (groupId == 0 || !session.IsAuthenticated || !session.HasCharacter || !session.IsInWorld
                 || session.State.IsInFight || session.State.SpectatingFightId != 0) return;
-            using var context = SessionContext.Push(session); // Legacy hunt checks and fight creation.
+            using var context = SessionContext.Push(session); // Fight creation still reads the ambient actor.
             if (await DreamHandler.GuestMayNotFightAsync(session)) return;
-            if (await PlayerPolicies.BlocksActivityAsync(session.Stream, PlayerActivity.Fight)) return;
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Fight, notify: session.Stream != null)) return;
             if (PhantomHandler.CannotFight(session.CharacterId)) return;
 
             long here = session.MapId;

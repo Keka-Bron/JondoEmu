@@ -178,46 +178,11 @@ namespace Jondo.Unity.Server.Network
                 // the only source of account/authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
                 long sessionAccountId = session.AccountId;
-                if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Luy)))
-                {
-                    // Accepting or declining the koliseo match just found. It is NOT
-                    // signing up: its field 2 is a boolean, not a mode index.
-                    await KoliseoHandler.AnswerOfferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lsm)))
-                {
-                    // The same, but with a party already formed.
-                    await KoliseoHandler.EnrolPartyAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lte)))
-                {
-                    await KoliseoHandler.ReturnAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Lsi)))
-                {
-                    // The Koliseo window's "leave the queue".
-                    await KoliseoHandler.LeaveQueueAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lux)))
-                {
-                    // The client asks for the koliseo modes.
-                    await KoliseoHandler.SendModesAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hph)))
-                {
-                    // Challenging another player.
-                    await ChallengeDuelHandler.OfferAsync(stream, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Hpu)))
-                {
-                    // And its answer: with f2 it accepts, without it it declines.
-                    await ChallengeDuelHandler.AnswerAsync(stream, payload);
-                }
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
                 // to be the character list request of an earlier protocol; in 3.6 it is «ignore».
-                else if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
+                if (payloadStr == Op.Uri("kny")) await FriendsHandler.SendBlockedAsync(stream);
                 else if (payloadStr == Op.Uri("koq")) await FriendsHandler.AddContactAsync(session, payload);
                 else if (payloadStr == Op.Uri("kog")) await FriendsHandler.RemoveContactAsync(stream, payload);
                 else if (payloadStr == Op.Uri("kok")) await FriendsHandler.BlockAsync(stream, payload);
@@ -1307,6 +1272,31 @@ namespace Jondo.Unity.Server.Network
                 case Game.MapMovementRequest or Game.MapMovementCancelRequest
                     or Game.MapMovementConfirmRequest or Game.MapChangeRequest:
                     await MovementDispatch.TryHandleAsync(session, frame, entryService.OnMapChange);
+                    break;
+                case Game.ArenaStateModeRequest:
+                    // The public mode table is also available before entering the world.
+                    await KoliseoHandler.SendModesAsync(session, frame.Uid.Value);
+                    break;
+                case Game.ArenaRegisterRequest register:
+                    if (GameEntryDispatch.IsAllowed(session, register))
+                        await KoliseoHandler.EnrolPartyAsync(session, register.ArenaType);
+                    break;
+                case Game.ArenaFightAnswerRequest arenaAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, arenaAnswer))
+                        await KoliseoHandler.AnswerOfferAsync(session, arenaAnswer.Accept, frame.Uid.Value);
+                    break;
+                case Game.ArenaFightStatisticsAcknowledgementRequest statistics:
+                    if (GameEntryDispatch.IsAllowed(session, statistics))
+                        await ArenaPlayerInformationService.Live.ReturnAsync(session, frame.Uid.Value);
+                    break;
+                case Game.ArenaUnregisterRequest unregister:
+                    if (GameEntryDispatch.IsAllowed(session, unregister)) await KoliseoHandler.LeaveQueueAsync(session);
+                    break;
+                case Game.PlayerFightRequest challenge:
+                    if (GameEntryDispatch.IsAllowed(session, challenge)) await ChallengeDuelHandler.OfferAsync(session, challenge);
+                    break;
+                case Game.PlayerFightFriendlyAnswerRequest duelAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, duelAnswer)) await ChallengeDuelHandler.AnswerAsync(session, duelAnswer);
                     break;
                 case Game.AttackMonsterRequest attack:
                     await FightHandler.AttackAsync(session, attack);

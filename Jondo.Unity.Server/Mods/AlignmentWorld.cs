@@ -88,10 +88,9 @@ internal sealed class AlignmentWorld : IAlignmentWorld, IWorldStorage, ISimulate
 
     public async Task LeaveArenaQueueAsync(long characterId)
     {
-        if (!KoliseoQueue.Waits(characterId) || SessionRegistry.FindByCharacter(characterId) is not { Stream: { } stream } session)
+        if (!KoliseoQueue.Waits(characterId) || SessionRegistry.FindByCharacter(characterId) is not { } session)
             return;
-        using var context = SessionContext.Push(session);
-        await KoliseoHandler.LeaveQueueAsync(stream);
+        await KoliseoHandler.LeaveQueueAsync(session);
     }
 
     public Task SendNoticeAsync(long characterId, string text)

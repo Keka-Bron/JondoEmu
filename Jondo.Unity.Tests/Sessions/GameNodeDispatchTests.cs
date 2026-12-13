@@ -19,6 +19,8 @@ public sealed class GameNodeListenerCollection;
 public sealed class GameNodeDispatchTests
 {
     private static readonly GameCodec Wire = new();
+    // The blocked list is still handled by the legacy router and replies even when empty.
+    private static byte[] LegacyRequest() => Request("kny", []);
 
     [Theory]
     [InlineData("handled")]
@@ -31,12 +33,11 @@ public sealed class GameNodeDispatchTests
         await using var pipe = await Pipe.OpenAsync(codec);
         // Both routes have observable replies for this alias. Typed handling must claim it;
         // an unsupported typed request or failed decode must retain the legacy reply.
-        byte[] first = Request("lux", []);
-        pipe.Start(first);
+        pipe.Start(LegacyRequest());
         if (scenario == "handled")
             Assert.Equal(new PongEvent(false), Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content));
         else
-            Assert.Equal(ConnectionProtocol.UriPrefix + "ltd", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
+            Assert.Equal(ConnectionProtocol.UriPrefix + "koi", Wire.ReadEnvelope(await pipe.Next()).Content.TypeUrl);
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(scenario == "handled" ? 1 : 0, codec.Encodes);
@@ -65,7 +66,7 @@ public sealed class GameNodeDispatchTests
         };
         var codec = new AliasCodec(request: request);
         await using var pipe = await Pipe.OpenAsync(codec); // Authenticated, but no selected character.
-        pipe.Start(Request("lux", []));
+        pipe.Start(LegacyRequest());
         await pipe.Send(Request("dispatch-barrier", []));
         Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content);
         await pipe.Finish();
@@ -80,7 +81,7 @@ public sealed class GameNodeDispatchTests
         // Re-identification closes the authenticated session before the legacy alias can reply.
         var codec = new AliasCodec(request: new IdentificationRequest("unused", "en"));
         await using var pipe = await Pipe.OpenAsync(codec);
-        pipe.Start(Request("lux", []));
+        pipe.Start(LegacyRequest());
         await pipe.Finish();
         Assert.Equal(1, codec.Decodes);
         Assert.Equal(0, codec.Encodes);
