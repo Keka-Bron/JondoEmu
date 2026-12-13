@@ -149,5 +149,23 @@ namespace Jondo.Unity.Tests.Content
 
             Assert.True(store.Contains(new NpcSpawnKey(map, npc, cell)));
         }
+
+        /// <summary>
+        /// «C'est pour ta pomme» (1971) at [7,-10]: three apple thieves around their cart, as the
+        /// official game shows them (421 left of it, 437 against its crate, 478 in front), all the
+        /// client's one «Ladrón de manzanas» template, and no longer one alone behind the trees (287).
+        /// </summary>
+        [Fact]
+        public void The_three_apple_thieves_stand_around_their_cart()
+        {
+            var store = NpcSpawnContent.Load(null, Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.AuthoredFile), null, null,
+                Jondo.Unity.Launcher.Paths.ContentFile(NpcSpawnContent.OfficialFile));
+
+            var thieves = store.Rows.Where(r => r.Key.MapId == 190580740 && r.Key.NpcId == 4472)
+                                    .Select(r => r.Key.Cell).OrderBy(c => c).ToArray();
+            Assert.Equal(new[] { 421, 437, 478 }, thieves);
+            Assert.True(store.TryGet(new NpcSpawnKey(190580740, 4472, 437), out var second));
+            Assert.Equal("Qa=1971&Qo<14171", second.Value.Criterion);
+        }
     }
 }
