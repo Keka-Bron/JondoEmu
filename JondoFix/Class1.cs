@@ -758,6 +758,7 @@ namespace JondoFix
         {
             // The test harness's pointer and keyboard, when the client was started for it.
             TestInput.Tick();
+            NativeShop.Tick();
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();

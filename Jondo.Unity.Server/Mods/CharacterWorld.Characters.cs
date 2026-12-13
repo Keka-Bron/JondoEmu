@@ -13,7 +13,7 @@ internal sealed partial class CharacterWorld
             .Select(c => new CharacterSummary(c.Id, c.Name ?? "", c.Level, c.Breed, c.Sex, LookOf(c), CharacterLookBuilder.Drawable(c))).ToArray();
 
     public int CharacterSlotsLeft(ICharacterSession master)
-        => Math.Max(0, ConnectionService.MaxCharactersPerServer -
+        => Math.Max(0, CharacterSlotEntitlements.LimitFor(master.AccountId) -
             CharacterCreationHandler.SlotsTaken(DatabaseManager.GetServers(),
                 DatabaseManager.GetCharactersByAccountId(master.AccountId), ((GameSession)master).ServerId));
 

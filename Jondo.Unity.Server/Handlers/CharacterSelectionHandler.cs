@@ -37,6 +37,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static bool LoadForCompanion(long characterId)
         {
+            // A hero cannot bypass a paid remodel by being loaded through its controller.
+            if (Managers.CharacterRemodel.NeedsSelection(characterId)) return false;
             if (!DatabaseManager.LoadCharacter(characterId)) return false;
             SessionContext.State.SetInventory(DatabaseManager.LoadInventory(characterId));
             RestoreEquippedItems();
@@ -84,6 +86,7 @@ namespace Jondo.Unity.Server.Handlers
                 return false;
             }
 
+            if (Managers.CharacterRemodel.NeedsSelection(characterIdToLoad)) return false;
             Console.WriteLine($"[Game Node] Selected character {characterIdToLoad}.");
 
             // Release an active follower before loading the same character into the real session.
@@ -92,9 +95,6 @@ namespace Jondo.Unity.Server.Handlers
 
         private static bool LoadSelected(long characterIdToLoad)
         {
-            // A sex change potion used last time: done now, before the character is read.
-            Managers.CharacterRemodel.ApplySexChange(characterIdToLoad);
-
             bool dbCharacterLoaded = DatabaseManager.LoadCharacter(characterIdToLoad);
             if (!dbCharacterLoaded)
             {

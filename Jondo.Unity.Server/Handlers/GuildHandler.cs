@@ -1,4 +1,4 @@
-﻿using System.Collections.Generic;
+using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -265,7 +265,9 @@ namespace Jondo.Unity.Server.Handlers
                 else if (!IsValidGuildName(name)) result = ResultInvalidName;
                 else if (byName != null && byName.Id != guild.Id) result = ResultNameUsed;
             }
-            if (result == ResultOk && emblem != null && !potion.Emblem) result = ResultRequirementUnmet;
+            if (result == ResultOk && emblem != null
+                && (!potion.Emblem || GuildStore.RankOf(who) != GuildStore.RankLeader))
+                result = ResultRequirementUnmet;
             if (result == ResultOk && !await ItemUseHandler.SpendOneAsync(SessionContext.Current, potion.Uid)) result = ResultRequirementUnmet;
 
             await WriteAsync(stream, ConnectionProtocol.Push(Op.Jhq, BuildResult(result)));
