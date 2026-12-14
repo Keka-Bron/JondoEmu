@@ -6,11 +6,30 @@ namespace Jondo.Unity.Server.Network;
 
 internal static class MapHouseMessages
 {
-    internal static House[] OnMap(long mapId)
+    /// <summary>
+    /// Show a street's available copy only to a visitor who does not already own
+    /// a copy of that building. Otherwise the tooltip combines "My house"
+    /// with the next unsold copy ("abandoned – for sale") as if both described
+    /// the same door. The database and the other visitors' offers are unchanged.
+    /// </summary>
+    internal static House[] OnMap(long mapId, long viewerAccountId = 0)
         => Houses.On(mapId).Where(door => door.IsOwnable).Select(door => new House(
             Houses.HouseIdOf(mapId, door.ElementId), door.Model,
-            new HouseInformationCaseHouseOnMap(new([door.ElementId], HouseStore.CopiesOf(mapId, door.ElementId, door.Copies)
-                .Select(house => Instance(house, door)).ToArray())))).ToArray();
+            new HouseInformationCaseHouseOnMap(new([door.ElementId],
+                ViewableCopies(HouseStore.CopiesOf(mapId, door.ElementId, door.Copies), viewerAccountId)
+                    .Select(house => Instance(house, door)).ToArray())))).ToArray();
+
+    internal static IReadOnlyList<HouseStore.House> ViewableCopies(
+        IReadOnlyList<HouseStore.House> copies, long viewerAccountId)
+    {
+        if (viewerAccountId <= 0 || !copies.Any(h => h.Owned && h.AccountId == viewerAccountId))
+            return copies;
+        // Keep other real owners visible, but never present an unowned offer
+        // as part of an owner's own house. His own copy is shown first.
+        return copies.Where(h => h.Owned)
+            .OrderByDescending(h => h.AccountId == viewerAccountId)
+            .ThenBy(h => h.Instance).ToArray();
+    }
 
     internal static MapComplementaryInHouseInformation? Inside(GameSession session)
     {

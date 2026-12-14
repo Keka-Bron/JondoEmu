@@ -55,3 +55,68 @@ runtime configuration. Production/PTS game processes were never replaced.
 This contribution does not declare global combat freeze resolution or any
 upstream parity percentage. Intermittent combat bugs and every native client
 animation/interaction require additional reproduction.
+## Additional player reports, same day
+
+### Astrub house near the zaap ("My house" plus "abandoned / for sale")
+The original house snapshot included each owned instance **and** the next free
+instance of a multi-instance building. A character who had already bought a
+copy consequently saw "Ma maison" alongside "Maison abandonnée – En vente".
+`MapHouseMessages.OnMap(mapId, viewerAccountId)` now suppresses unowned
+copies in an owner's own map snapshot; genuine houses another owner has put
+up for sale remain listed. The owner menu no longer offers an unrelated free
+copy as "Acheter" but still allows buying a real third-party sale.
+
+**Native DOFUS verification:** normal role QA account, separate desktop, map
+191105026 [5,-18], purchased one "Petite maison de cité d'Astrub" via the
+native two-stage confirmation at **1,500,000 Kamas**. Character wallet
+5,000,000 -> 3,500,000 Kamas; SQLite `Houses` contained exactly
+`(191105026, 514829, instance 1, account 1, price 0)`. Hovering that
+door displayed **"Ma maison" only**, with no abandoned/sale caption. The
+other unowned door on that street still correctly displayed its sale text.
+Captures: `native-own/play-proofs/house-bought-confirmed.jpg`,
+`house-rightdoor-hover.jpg`, `house-leftdoor-hover.jpg` (QA only).
+
+### Level 10/20/30 group finder entering level-200 dungeons
+The matchmaker originally checked only `Dungeon.MinLevel`, which can be
+much lower than the listed `Dungeon.OptimalLevel`. The eligibility filter
+now additionally caps the dungeon's optimal level to the lowest party member
+level +20 (at most 200), both on search and on ready-check acceptance.
+Tests cover level 10, 20, 30, 100, 200, dungeons suitable for these levels
+and a mistakenly low-minimum level-200 dungeon. It does not prevent a level
+200 character from explicitly searching low-level dungeons. The existing
+client's *random-search* `kke.f2` is empty in the measured capture, so an
+independent UI level bracket on a **level-200 character** may not be
+transmitted: that particular client-side scenario is still awaiting a packet
+capture and should not be represented as definitively fixed.
+
+### Missing portal and ladder interactions
+The game client has the source elements, but the authored teleport routes
+were absent. Authored native interactive skill 184, type -1, on:
+- Dimension Obscure [3,7], element 521353 (gfx 68677), -> [3,4],
+  map 121637890, cell 282.
+- Its [3,4] matching portal 521354 -> [3,7], map 121637892, cell 282.
+- Sanctuaire des Dragoeufs [-4,24], element 517271 (gfx 51819),
+  -> the neighboring map layer 84411392, cell 217.
+
+All three transitions were activated on an isolated **native DOFUS client
+connected to a private test server**, not merely mocked API responses.
+The native client exposed skill instances 531353, 531354 and 527271, and
+the authoritative player's map changed to each expected destination with
+no reconnect. Test trace `new-1214/native-portal-ladder-results.log`,
+and game screenshot `native-own/play-proofs/dragoeuf-ladder-after-qa.jpg`.
+
+**Destination caution:** the three destinations were inferred using
+map layers, matching graphics and walkable cells. They work mechanically
+and are recorded as inferred, not as verified official routes. Full
+Ankama-comparable player-path validation remains necessary.
+
+### Regression results
+Clean branch `fixes/discord-bugreports-20261214` from current upstream
+`main`: **54/54** focused House / Matchmaking / Teleport tests passed,
+0 failures, TRX saved outside the repository under
+`D:\DofusInfinite\Maintenance\QA\bugreports-20261214-0618\pr-clean-test-root\results\additional-reports-4.trx`.
+Prior focused bug reports: 38/38 pass; pet look: 7/7 pass.
+
+All client, server, database and test credentials used here are in the
+QA-only directories. No PTS launcher, production database or player client
+was modified for these tests.

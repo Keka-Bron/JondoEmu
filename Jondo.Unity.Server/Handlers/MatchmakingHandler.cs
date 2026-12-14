@@ -99,6 +99,22 @@ namespace Jondo.Unity.Server.Handlers
         private static IEnumerable<DungeonManager.Dungeon> SearchDungeons()
             => DungeonManager.All.Values.Where(d => d.AutoGroup && d.FirstRoom != 0);
 
+        /// <summary>
+        /// Some old dungeons have a very low MinLevel even though their
+        /// intended/optimal level is around 200. The group finder previously
+        /// checked only MinLevel, so a level 10-30 party could be sent straight
+        /// into a high-level dungeon. Apply an upper safety bound on its
+        /// advertised optimal level, for random and classic search alike.
+        /// High-level characters may still explicitly select lower dungeons.
+        /// </summary>
+        public static bool FitsGroupLevel(DungeonManager.Dungeon dungeon, int lowestMemberLevel)
+        {
+            if (dungeon == null || lowestMemberLevel <= 0
+                || dungeon.MinLevel > lowestMemberLevel) return false;
+            if (dungeon.OptimalLevel <= 0) return true;
+            return dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + 20);
+        }
+
         // ─── Searching ──────────────────────────────────────────────────────
 
         /// <summary>
@@ -179,7 +195,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             int lowest = members.Min(LevelOf);
-            var levelled = offered.Where(d => d.MinLevel <= lowest).ToList();
+            var levelled = offered.Where(d => FitsGroupLevel(d, lowest)).ToList();
             if (levelled.Count == 0)
             {
                 await RefuseAsync(MatchmakingProtocol.JoinCode.BadRequiredLevel);
@@ -276,7 +292,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
             int refusal = SessionContext.State.IsInFight ? MatchmakingProtocol.AcceptCode.PlayerOccupied
-                        : !DungeonHandler.CanEnterByMatch(DungeonManager.Get(offer.DungeonId), LevelOf(who), who)
+                        : !FitsGroupLevel(DungeonManager.Get(offer.DungeonId), LevelOf(who))
+                          || !DungeonHandler.CanEnterByMatch(DungeonManager.Get(offer.DungeonId), LevelOf(who), who)
                             ? MatchmakingProtocol.AcceptCode.KeyNeeded
                             : MatchmakingProtocol.AcceptCode.Ok;
             if (refusal != MatchmakingProtocol.AcceptCode.Ok)

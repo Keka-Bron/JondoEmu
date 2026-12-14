@@ -171,6 +171,22 @@ namespace Jondo.Unity.Tests.World
             Assert.NotNull(Matchmaking.SeekerOf(3));   // the other group still waits
         }
 
+        [Theory]
+        [InlineData(10, 10, 20, true)]
+        [InlineData(20, 10, 30, true)]
+        [InlineData(30, 10, 50, true)]
+        [InlineData(20, 10, 200, false)]
+        [InlineData(30, 10, 200, false)]
+        [InlineData(100, 10, 200, false)]
+        [InlineData(200, 10, 200, true)]
+        [InlineData(20, 30, 30, false)]
+        public void Group_search_rejects_dungeons_far_above_the_players_selected_level_range(
+            int playerLevel, int minimum, int optimal, bool eligible)
+        {
+            var dungeon = new DungeonManager.Dungeon { MinLevel = minimum, OptimalLevel = optimal };
+            Assert.Equal(eligible, MatchmakingHandler.FitsGroupLevel(dungeon, playerLevel));
+        }
+
         /// <summary>The group's size: the game's four, or fewer from the server's settings.</summary>
         [Fact]
         public void The_group_size_follows_the_settings()

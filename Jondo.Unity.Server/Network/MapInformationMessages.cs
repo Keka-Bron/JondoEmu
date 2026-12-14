@@ -157,7 +157,8 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
             obstacles.AddRange(VictoryRespawnGates.Obstacles(mapId));
             return obstacles;
         }
-        public IReadOnlyList<House> Houses(long mapId) => MapHouseMessages.OnMap(mapId);
+        public IReadOnlyList<House> Houses(long mapId)
+            => MapHouseMessages.OnMap(mapId, SessionContext.Current.AccountId);
         public (InteractiveElement[] Elements, StatedElement[] States) Interactives(GameSession session)
             => MapInteractiveMessages.Snapshot(session.MapId, session.AccountId);
         public IReadOnlyList<FightCommonInformation> Fights(long mapId)
