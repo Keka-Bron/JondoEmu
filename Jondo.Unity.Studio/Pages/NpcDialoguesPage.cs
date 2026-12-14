@@ -77,10 +77,11 @@ namespace Jondo.Unity.Studio.Pages
             var needed = new HashSet<int>(_drafts.Keys.Select(key => key.NpcId));
             if (_requestedTarget is NpcDialogueKey requestedNpc) needed.Add(requestedNpc.NpcId);
             needed.ExceptWith(known);
-            foreach (var npc in catalogue.All())
+            var allNpcs = catalogue.All();
+            foreach (var npc in allNpcs)
                 if (needed.Remove(npc.Id)) npcs.Add(npc);
             foreach (int id in needed) npcs.Add(new NpcSummary { Id = id });
-            var npcNames = npcs.ToDictionary(npc => npc.Id, npc => npc.Name);
+            var npcNames = allNpcs.ToDictionary(npc => npc.Id, npc => npc.Name);
             var targets = BuildTargets(npcs);
             if (_requestedTarget is NpcDialogueKey requested && !targets.Any(target => target.Key.Equals(requested)))
             {

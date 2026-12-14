@@ -27,6 +27,114 @@ namespace Jondo.Unity.Tests.Studio;
 public sealed class DialogueTreeTests
 {
     [Theory]
+    [InlineData(nameof(DialogueChoice.TeachesEmotes), "[3, 1, 3]", "chatShadowOutline", "emotes")]
+    [InlineData(nameof(DialogueChoice.TeachesEmote), "3", "chatShadowOutline", "emotes")]
+    [InlineData(nameof(DialogueChoice.HidesNpcs), "[78, 81]", "eyeSlashed", "hidesNpcs")]
+    [InlineData(nameof(DialogueChoice.RestoresLife), "true", "tx_health", "restoresLife")]
+    [InlineData(nameof(DialogueChoice.TeachesEmotes), "[]", null, null)]
+    [InlineData(nameof(DialogueChoice.HidesNpcs), "[]", null, null)]
+    [InlineData(nameof(DialogueChoice.RestoresLife), "false", null, null)]
+    public void Emotes_hidden_npcs_and_healing_have_badges_only_when_active(
+        string fieldName, string value, string? icon, string? label)
+    {
+        var original = new DialogueChoice();
+        var choice = DialogueChoiceParameters.Apply(original, field =>
+            field.Name == fieldName ? value : DialogueChoiceParameters.Format(field, original));
+        var badges = DialoguePresentation.Badges(new DialogueNode(DialogueNodeKind.Reply, 1, 10,
+            new DraftChoice { Source = choice }), new DialogueDraft());
+        if (icon == null) Assert.Empty(badges);
+        else
+        {
+            var badge = Assert.Single(badges);
+            Assert.Equal(icon, badge.Icon);
+            Assert.Equal(Words.T("dlg.badge." + label), badge.Label);
+        }
+    }
+
+    [AvaloniaFact]
+    public void Reply_parameters_edit_emotes_hidden_npcs_and_healing_with_readable_labels()
+    {
+        var original = new DialogueChoice { Reply = 11, Next = 20, Criterion = "PL>9", Gives = 43 };
+        var dialog = new ReplyParametersDialog(original);
+        try
+        {
+            dialog.Show();
+            var controls = dialog.GetLogicalDescendants().ToArray();
+            foreach (string field in new[]
+            {
+                nameof(DialogueChoice.TeachesEmotes), nameof(DialogueChoice.HidesNpcs), nameof(DialogueChoice.RestoresLife),
+            })
+                Assert.Contains(controls.OfType<TextBlock>(), block =>
+                    block.Text == $"{Words.T("dlg.field." + field)} ({field})");
+            Assert.Contains(controls.OfType<TextBlock>(), block => block.Text == Words.T("dlg.parameter.emotesHelp"));
+            Assert.Contains(controls.OfType<TextBlock>(), block => block.Text == Words.T("dlg.parameter.hidesNpcsHelp"));
+            Assert.Contains(controls.OfType<TextBlock>(), block => block.Text == Words.T("dlg.parameter.restoresLifeHelp"));
+            controls.OfType<TextBox>().Single(box => box.Name == nameof(DialogueChoice.TeachesEmotes)).Text = "[3, 1, 3]";
+            controls.OfType<TextBox>().Single(box => box.Name == nameof(DialogueChoice.HidesNpcs)).Text = "[78, 81]";
+            controls.OfType<CheckBox>().Single(box => box.Name == nameof(DialogueChoice.RestoresLife)).IsChecked = true;
+            controls.OfType<Button>().Single(button => Equals(button.Content, Words.T("common.save")))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            var edited = Assert.IsType<DialogueChoice>(dialog.Result);
+            Assert.Equal(new[] { 3, 1, 3 }, edited.TeachesEmotes);
+            Assert.Equal(new[] { 78, 81 }, edited.HidesNpcs);
+            Assert.True(edited.RestoresLife);
+            Assert.Equal(original.Reply, edited.Reply);
+            Assert.Equal(original.Next, edited.Next);
+            Assert.Equal(original.Criterion, edited.Criterion);
+            Assert.Equal(original.Gives, edited.Gives);
+            Assert.Empty(edited.Parameters);
+            Assert.Empty(edited.ParameterArgs);
+        }
+        finally { dialog.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Invalid_hidden_npc_list_keeps_the_reply_editor_open_and_reports_the_field()
+    {
+        var dialog = new ReplyParametersDialog(new DialogueChoice { Reply = 11 });
+        try
+        {
+            dialog.Show();
+            var controls = dialog.GetLogicalDescendants().ToArray();
+            controls.OfType<TextBox>().Single(box => box.Name == nameof(DialogueChoice.HidesNpcs)).Text = "[\"invalid\"]";
+            controls.OfType<Button>().Single(button => Equals(button.Content, Words.T("common.save")))
+                .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+            Assert.Null(dialog.Result);
+            Assert.True(dialog.IsVisible);
+            string errorPrefix = Words.T("dlg.badParameter", nameof(DialogueChoice.HidesNpcs), "");
+            Assert.Contains(controls.OfType<TextBlock>(), block =>
+                block.Text?.StartsWith(errorPrefix, StringComparison.Ordinal) == true);
+        }
+        finally { dialog.Close(); }
+    }
+
+    [AvaloniaFact]
+    public void Advanced_reply_details_include_emotes_hidden_npc_names_and_healing()
+    {
+        var draft = new DialogueDraft { NpcId = 7 };
+        var reply = new DraftChoice
+        {
+            Source = new DialogueChoice
+            {
+                TeachesEmotes = new[] { 3, 1, 3 }, HidesNpcs = new[] { 78, 81, 78 }, RestoresLife = true,
+            },
+        };
+        var node = new DialogueNode(DialogueNodeKind.Reply, 1, 10, reply);
+        Control Tip() => DialoguePresentation.Tooltip(node, draft, "Reply text",
+            () => throw new InvalidOperationException("These effects must not load the quest catalogue."),
+            _ => Words.T("dlg.anyMap"), id => id == 78 ? "Hidden NPC" : "");
+        string text = TooltipText(Tip());
+        Assert.Contains($"{Words.T("dlg.field.TeachesEmotes")} : [3,1,3]", text);
+        Assert.Contains($"{Words.T("dlg.field.HidesNpcs")} : 78  Hidden NPC; 81; 78  Hidden NPC", text);
+        Assert.Contains($"{Words.T("dlg.field.RestoresLife")} : true", text);
+        reply.Source = new DialogueChoice();
+        text = TooltipText(Tip());
+        Assert.DoesNotContain(Words.T("dlg.field.TeachesEmotes"), text);
+        Assert.DoesNotContain(Words.T("dlg.field.HidesNpcs"), text);
+        Assert.DoesNotContain(Words.T("dlg.field.RestoresLife"), text);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void Parameter_badges_use_a_gear_without_hiding_unrelated_information(bool extraFields)
@@ -207,6 +315,7 @@ public sealed class DialogueTreeTests
             Reply = 2841, Door = "key", Criterion = "PO=8307", StartsQuest = int.MaxValue,
             Completes = int.MaxValue - 1, Gives = 5, Holds = 6, BuysItem = 7, Trades = 8, TeleportsTo = 123,
             Parameters = new long[] { 999999 },
+            TeachesEmotes = new[] { 3, 1 }, HidesNpcs = new[] { 78, 81 }, RestoresLife = true,
         };
         var draft = DialogueDraft.From(new NpcDialogue
         {
@@ -246,6 +355,7 @@ public sealed class DialogueTreeTests
             ("Completes", "questionMark"), ("Gives", "resources"), ("GivesCount", "resources"),
             ("Holds", "tx_crit"), ("HoldsCount", "tx_crit"), ("BuysItem", "resources"),
             ("Trades", "resources"), ("TeleportsTo", "teleport"),
+            ("TeachesEmotes", "chatShadowOutline"), ("HidesNpcs", "eyeSlashed"), ("RestoresLife", "tx_health"),
         })
             AssertProperty(reply, Words.T("dlg.field." + field) + " :", icon);
         var opening = Tip(new DialogueNode(DialogueNodeKind.Opening, 0, 10, null, OpeningIndex: 0));
@@ -465,6 +575,7 @@ public sealed class DialogueTreeTests
                 StartsQuest = 7, Completes = 22, Quest = 7, Criterion = "PL>9", OpensShop = true,
                 Gives = 4, GivesKamas = 4, TeleportsTo = 123, TeachesSpell = 5, GivesMutation = 6,
                 Dies = true, Chance = 40, Waited = new[] { 3, 5 }, Leaves = true, Parameters = new long[] { 34 },
+                TeachesEmotes = new[] { 3, 1 }, HidesNpcs = new[] { 78, 81 }, RestoresLife = true,
             },
         };
         var badges = DialoguePresentation.Badges(new DialogueNode(DialogueNodeKind.Reply, 1, 10, choice), new DialogueDraft());

@@ -34,6 +34,8 @@ namespace Jondo.Unity.Studio.Data
             ["diceShadowOutline"] = new(Masks, "diceShadowOutline", Color.Parse("#F5C451")),
             ["pinClock"] = new(Darkstone, "hourglass"),
             ["chatShadowOutline"] = new(Colored, "emote"),
+            ["eyeSlashed"] = new(Masks, "eyeSlashed", Color.Parse("#63B7F3")),
+            ["tx_health"] = new(Colored, "tx_health"),
             ["parameters"] = new(Masks, "cogShadowOutline", Color.Parse("#F5C451")),
             ["info"] = new(Masks, "info", Color.Parse("#63B7F3")),
         };

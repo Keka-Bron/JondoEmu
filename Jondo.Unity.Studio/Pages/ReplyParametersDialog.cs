@@ -36,12 +36,30 @@ namespace Jondo.Unity.Studio.Pages
                          .Where(field => field.Name != nameof(DialogueChoice.Criterion)))
             {
                 var panel = new StackPanel { Spacing = 3 };
+                string labelKey = "dlg.field." + field.Name;
+                string label = Words.T(labelKey);
                 panel.Children.Add(new TextBlock
                 {
-                    Text = field.Name,
+                    Text = label == labelKey ? field.Name : $"{label} ({field.Name})",
                     Foreground = Skin.TextSoftBrush,
                     FontSize = 12,
+                    TextWrapping = TextWrapping.Wrap,
                 });
+                string? helpKey = field.Name switch
+                {
+                    nameof(DialogueChoice.TeachesEmotes) => "dlg.parameter.emotesHelp",
+                    nameof(DialogueChoice.HidesNpcs) => "dlg.parameter.hidesNpcsHelp",
+                    nameof(DialogueChoice.RestoresLife) => "dlg.parameter.restoresLifeHelp",
+                    _ => null,
+                };
+                if (helpKey != null)
+                    panel.Children.Add(new TextBlock
+                    {
+                        Text = Words.T(helpKey),
+                        Foreground = Skin.TextSoftBrush,
+                        FontSize = 12,
+                        TextWrapping = TextWrapping.Wrap,
+                    });
 
                 Control input;
                 if (field.Name == nameof(DialogueChoice.Door))
@@ -78,6 +96,7 @@ namespace Jondo.Unity.Studio.Pages
                     };
                 }
 
+                input.Name = field.Name;
                 _fields.Add(field, input);
                 panel.Children.Add(input);
                 content.Children.Add(panel);

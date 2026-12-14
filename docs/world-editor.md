@@ -120,6 +120,12 @@ own icons; a following message never inherits the preceding reply's effects.
 Hover panels are built on demand from the current draft and include routing, active parameters,
 quest names, objective descriptions, raw and readable criteria, quest-start criteria and unknown
 JSON fields. Detail properties embed their matching colored image immediately before their label.
+Learned emotes (`teachesEmote` and `teachesEmotes`) use the client's emote image, hidden NPCs
+(`hidesNpcs`) use a blue slashed-eye image, and life restoration (`restoresLife`) uses the red heart.
+These effects appear in both the tree and advanced hover details; hidden NPCs resolve their names
+from the cached catalogue, including NPCs without dialogues. Reply parameters expose localized
+field labels and help: emotes and hidden NPCs accept JSON integer lists, while life restoration
+uses a checkbox. They edit the existing server-effect fields, not the client-display `params`.
 Reply `params` have a separate client-display section: each effect keeps its ID, order and
 arguments, alongside the localized client effect description. Objective completion (`30`) and
 quest start (`34`) resolve the first argument to its objective or quest name. Known effects use

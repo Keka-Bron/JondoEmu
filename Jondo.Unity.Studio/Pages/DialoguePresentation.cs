@@ -72,7 +72,10 @@ namespace Jondo.Unity.Studio.Pages
                     || choice.DreamPointsPercent != 0, "kamasShadowOutline", "currency");
                 Add(choice.TeleportsTo != 0 || choice.TeleportPassage != 0 || choice.ReturnsHome
                     || choice.Compass.Count > 0, "teleport", "travel");
-                Add(choice.TeachesSpell != 0 || choice.TeachesEmote != 0, "spell", "learning");
+                Add(choice.TeachesSpell != 0, "spell", "learning");
+                Add(choice.TeachesEmote != 0 || choice.TeachesEmotes.Count > 0, "chatShadowOutline", "emotes");
+                Add(choice.HidesNpcs.Count > 0, "eyeSlashed", "hidesNpcs");
+                Add(choice.RestoresLife, "tx_health", "restoresLife");
                 Add(choice.GivesMutation != 0 || choice.EndsMutation || choice.GivesAlteration != 0
                     || choice.TakesAlterations.Count > 0 || choice.Swears != 0 || choice.KothRole != 0,
                     "character", "character");
@@ -199,6 +202,8 @@ namespace Jondo.Unity.Studio.Pages
                     shown = ObjectiveName(wait[0]) + "; " + Words.T("dlg.minutes", wait[1]);
                 else if (field.Name is "TeleportsTo" or "PhantomPhoenix" && value is long mapId)
                     shown = mapLabel(mapId);
+                else if (field.Name == nameof(DialogueChoice.HidesNpcs) && value is IReadOnlyList<int> hiddenNpcs)
+                    shown = string.Join("; ", hiddenNpcs.Select(id => $"{id}  {npcName?.Invoke(id)}".TrimEnd()));
                 if (field.Name == "Criterion" && value is string criterion && criterion.Length > 0)
                     shown = CriterionText(criterion);
                 return ($"{label} : {shown}", field.Name == "Criterion"
@@ -331,7 +336,10 @@ namespace Jondo.Unity.Studio.Pages
                 "Holds" or "HoldsCount" or "HoldsItem" => "tx_crit",
                 "GivesKamas" or "BuysPrice" or "DreamPointsPercent" or "DreamFavor" => "kamasShadowOutline",
                 "TeleportsTo" or "TeleportPassage" or "ReturnsHome" or "Compass" => "teleport",
-                "TeachesSpell" or "TeachesEmote" => "spell",
+                "TeachesSpell" => "spell",
+                "TeachesEmote" or "TeachesEmotes" => "chatShadowOutline",
+                "HidesNpcs" => "eyeSlashed",
+                "RestoresLife" => "tx_health",
                 "EndsMutation" or "GivesAlteration" or "TakesAlterations" or "Swears" or "KothRole"
                     or "ByBreed" or "NamesTheCharacter" => "character",
                 "Dies" or "PhantomPhoenix" => "skull",
