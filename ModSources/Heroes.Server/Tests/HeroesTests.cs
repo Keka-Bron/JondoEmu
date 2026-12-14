@@ -31,7 +31,15 @@ namespace Jondo.Unity.Tests.World
 
         public void Dispose() => _package.Dispose();
 
-        private const long Account = 8_900_000_311;
+        // Test sessions must never share their persistent account slots.
+        // The shop restores the production character-slot cap; using the
+        // same historical account for every xUnit instance previously
+        // exhausted its slots across independent Heroes tests, causing
+        // EnterWorld() to fail with CharacterId == 0. Unique fixture
+        // account IDs preserve the real cap without weakening game rules.
+        private static long _nextFixtureAccount = 8_960_000_000;
+        private readonly long Account = System.Threading.Interlocked.Add(
+            ref _nextFixtureAccount, 64);
         /// <summary>
         /// A map of these tests' own, no other test's connection on it: a hero connecting is drawn
         /// for everybody on his map (CompanionPresence), and on a map the others share, their pipes read

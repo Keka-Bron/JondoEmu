@@ -349,3 +349,15 @@ user routes and deny administrative issuance/test endpoints separately.
 A matching PTS integration compiled the server, native client mod and launcher
 and passed 275 focused tests. Release packaging and public in-game validation
 are separate operational acceptance gates.
+
+### Heroes regression tests and purchased character slots
+
+The account-services integration restores the server-authoritative maximum
+character-slot allowance. Older Heroes module tests shared the same fixed
+account ID across separate xUnit cases and left generated characters behind;
+after reaching the five-slot allowance, five unrelated Hero tests attempted to
+enter the game with a failed CharacterId=0. Each Heroes test fixture now uses
+a separate reserved account range. No production character-slot limit is
+relaxed, and the test deliberately exercising a full account still tests the
+same server-enforced limit. This closes an automated release-gate regression
+without affecting player accounts.
