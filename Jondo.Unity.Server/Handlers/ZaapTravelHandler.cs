@@ -102,8 +102,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 await EntryEnvironmentMessages.Live.SendKnownAsync(session);
                 // The player is told, as the real server does, that the zaap is now known.
-                await session.SendAsync(new Game.TextInformationEvent(
-                    Game.TextInformationType.TextInformationMessage, ZaapMemorized, []));
+                await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
             }
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 

@@ -50,18 +50,18 @@ public sealed class EntryStatusTests
         other.Session.State.CharacterId = 2;
         var known = new Dictionary<long, HashSet<long>> { [1] = [71_001], [2] = [] };
         var service = new EntryEnvironmentMessages(id => known[id], () => null, _ => { },
-            (id, map) =>
-            {
-                if (map == discovered) known[id].Add(map);
-            });
+            (id, map) => map == discovered && known[id].Add(map));
         using var context = SessionContext.Push(other.Session);
         using var turn = await own.Session.EnterTurnAsync();
 
         await service.RecordArrivalAsync(own.Session, discovered).WaitAsync(TimeSpan.FromSeconds(5));
         await service.RecordArrivalAsync(own.Session, 99_999).WaitAsync(TimeSpan.FromSeconds(5));
 
-        Assert.Equal(2, own.Codec.Frames.Count);
-        Assert.All(own.Codec.Frames, frame => Assert.Equal(new long[] { 71_001, discovered },
+        // The first arrival memorises the zaap and says so; the second, on a map with none, does not.
+        Assert.Equal(3, own.Codec.Frames.Count);
+        var told = Assert.IsType<TextInformationEvent>(own.Codec.Frames[1].Content);
+        Assert.Equal(Jondo.Unity.Server.Handlers.ZaapTravelHandler.ZaapMemorized, told.MessageId);
+        Assert.All(new[] { own.Codec.Frames[0], own.Codec.Frames[2] }, frame => Assert.Equal(new long[] { 71_001, discovered },
             Assert.IsType<ZaapKnownListEvent>(frame.Content).Destinations.Order()));
         Assert.Empty(service.Zaaps(other.Session.CharacterId).Destinations);
         Assert.Empty(other.Packets);
