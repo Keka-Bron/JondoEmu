@@ -320,6 +320,11 @@ namespace Jondo.Unity.Server.Managers
                                     .Split(' ', StringSplitOptions.RemoveEmptyEntries)
                                     .Where(w => w is not ("de" or "del" or "la" or "el" or "los" or "las")));
 
+        // SQLite translations use a TEXT primary key; cast monster NameId
+        // so the boss lookup uses its index instead of a full table scan.
+        internal const string ExpeditionBossNameLookupSql =
+            "SELECT t.Text FROM Monsters m JOIN Translations t ON t.Key = CAST(m.NameId AS TEXT) WHERE m.Id = $id;";
+
         private static void GiveExpeditionsTheirBosses()
         {
             var bases = _byId.Values.Where(d => d.Bosses.Count > 0 && Expeditions.CatalogueKey(d.Name) == null)
@@ -345,7 +350,7 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (names.TryGetValue(monster, out var known)) return known;
                     var command = connection.CreateCommand();
-                    command.CommandText = "SELECT t.Text FROM Monsters m JOIN Translations t ON t.Key = m.NameId WHERE m.Id = $id;";
+                    command.CommandText = ExpeditionBossNameLookupSql;
                     command.Parameters.AddWithValue("$id", monster);
                     return names[monster] = command.ExecuteScalar() as string;
                 }
