@@ -11791,7 +11791,8 @@
             { "reply": 36790, "quest": 1984, "completes": 13818, "params": [[30, 13818]], "next": 30500 },
             { "reply": 36913, "quest": 1998, "completes": 13862, "params": [[30, 13862]], "next": 30585 },
             { "reply": 36924, "quest": 1998, "completes": 13869, "params": [[30, 13869]], "next": 30592, "afterObjective": 13868 },
-            { "reply": 37778 }
+            { "reply": 37778 },
+            { "reply": 37782, "next": 31277, "quest": 112, "afterObjective": 2951, "beforeObjective": 2952, "completes": 2952, "params": [[30, 2952]] }
           ]
         },
         {
@@ -11845,9 +11846,15 @@
         {
           "message": 31275,
           "choices": []
+        },
+        {
+          "message": 31277,
+          "choices": [
+            { "reply": 37778 }
+          ]
         }
       ],
-      "why": "Megustam Laspelas (Emia Elliesol), at the peasants' workshop [7,-24], by «Crise sanitaire»: the bread (13818), the contaminated consumables (30500), every plant and the animals too (30501): «Ir a visitar a Unterix Unter». «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Tarot, t'es très fort»: the drought growing (37891, 31369: 14100), off to the fields; the Sun card shown (37893: 14102), Nibe Lula had a card like it, a strange wheel (31370). «Tarot, t'es très fort»: the drought growing (37891, 31369: 14100), off to the fields; the Sun card shown (37893: 14102), Nibe Lula had a card like it, a strange wheel (31370). «Une vie de milichien»: a nettle infusion, «you do not look like you need it» (31272), fresh nettles and a devilish dandelion flower to bring (31273: 12185); brewed, to drink hot (31275: 12186, 12187, item 18635)."
+      "why": "Emia Elliesol, at the peasants' workshop [7,-24], by «Crise sanitaire»: the bread (13818), the contaminated consumables (30500), every plant and the animals too (30501): «Ir a visitar a Unterix Unter». «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Qui sème le vent récolte l'Artempeth»: her new seeds, pesticides and fertilisers (13862, 30585), Nibe Lula; the vermicide shown (13869): two infested granaries to try it in (30592). «Tarot, t'es très fort»: the drought growing (37891, 31369: 14100), off to the fields; the Sun card shown (37893: 14102), Nibe Lula had a card like it, a strange wheel (31370). «Tarot, t'es très fort»: the drought growing (37891, 31369: 14100), off to the fields; the Sun card shown (37893: 14102), Nibe Lula had a card like it, a strange wheel (31370). «Une vie de milichien»: a nettle infusion, «you do not look like you need it» (31272), fresh nettles and a devilish dandelion flower to bring (31273: 12185); brewed, to drink hot (31275: 12186, 12187, item 18635). Quest 112 (official en.bin «Apprenticeship: Knife Fighter», Dofus pour les noobs («Apprentissage : Surineur», Ordre 2)): «Hablar de la proposición de Raymond Santho» (37782) hands over the loot of Capri Sionera (17058, engine bring objective 2952) -> 31277. INFERRED pairing."
     },
   {
       "npc": 564,
@@ -13108,7 +13115,9 @@
             { "reply": 37933, "next": 31407, "quest": 1966, "beforeObjective": 14106 },
             { "reply": 36942, "quest": 1998, "completes": 13878, "params": [[30, 13878]], "next": 30606 },
             { "reply": 17172 },
-            { "reply": 17166, "next": 14657, "quest": 1318, "afterObjective": 7230, "beforeObjective": 7232 }
+            { "reply": 17166, "next": 14657, "quest": 1318, "afterObjective": 7230, "beforeObjective": 7232 },
+            { "reply": 4700, "next": 5576, "quest": 112, "beforeObjective": 416, "completes": 416, "params": [[30, 416]] },
+            { "reply": 4700, "next": 6711, "quest": 112, "afterObjective": 2952, "beforeObjective": 2949, "completes": 2949, "params": [[30, 2949]] }
           ]
         },
         {
@@ -13200,9 +13209,67 @@
           "choices": [
             { "reply": 17172, "quest": 1318 }
           ]
+        },
+        {
+          "message": 5576,
+          "choices": [
+            { "reply": 4701, "next": 5577 },
+            { "reply": 4702, "next": 5578 },
+            { "reply": 4703, "next": 5579 },
+            { "reply": 4704, "next": 5581 },
+            { "reply": 4705, "next": 5581 }
+          ]
+        },
+        {
+          "message": 5577,
+          "choices": [
+            { "reply": 25722 }
+          ]
+        },
+        {
+          "message": 5578,
+          "choices": [
+            { "reply": 25722 }
+          ]
+        },
+        {
+          "message": 5579,
+          "choices": [
+            { "reply": 25722 }
+          ]
+        },
+        {
+          "message": 5581,
+          "choices": [
+            { "reply": 11200, "next": 21434 }
+          ]
+        },
+        {
+          "message": 21434,
+          "choices": [
+            { "reply": 25728, "next": 21435 }
+          ]
+        },
+        {
+          "message": 21435,
+          "choices": [
+            { "reply": 11200, "next": 21436 }
+          ]
+        },
+        {
+          "message": 21436,
+          "choices": [
+            { "reply": 11199 }
+          ]
+        },
+        {
+          "message": 6711,
+          "choices": [
+            { "reply": 17172 }
+          ]
         }
       ],
-      "why": "Ramón Santo, the Bontarian merchant [5,-21], by «Qui sème le vent récolte l'Artempeth»: the parasites (13878), his network of producers (30606), Bonta's agriculture (30607), solutions already offered to the farmers (30608). His other quests' replies are not written yet. «Crime et châtiment»: a fake heart attack and clinging to him (31408), the purse lifted while whistling away (14106, item 19729); bowing, grabbing or pointing at a branch gets the character noticed (31405-31407). Raymond Santho for 1318: the confrontation (17166 ... 17167), his admission and Ed Othnas outside the buried village (14664). Quest 1318 («Misión solución»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224)."
+      "why": "Raymond Santho, the Bontarian merchant [5,-21], by «Qui sème le vent récolte l'Artempeth»: the parasites (13878), his network of producers (30606), Bonta's agriculture (30607), solutions already offered to the farmers (30608). His other quests' replies are not written yet. «Crime et châtiment»: a fake heart attack and clinging to him (31408), the purse lifted while whistling away (14106, item 19729); bowing, grabbing or pointing at a branch gets the character noticed (31405-31407). Raymond Santho for 1318: the confrontation (17166 ... 17167), his admission and Ed Othnas outside the buried village (14664). Quest 1318 («Snow Business»), Dofus pour les noobs «Mission Solution»; line and reply pairing INFERRED from the client message order (lines 14626-14705, replies 17117-17224). Quest 112 (official en.bin «Apprenticeship: Knife Fighter», Dofus pour les noobs («Apprentissage : Surineur», Ordre 2)): «Hablarle sobre una posible colaboración con Brakmar» (4700) ticks 416 -> 5576 (offers 100/1000/2000 kamas, kindly, threat) -> 5581 -> 21434 (Mawy Ingals) -> 21435 (poison the well) -> 21436 (the hidden loot in the Moowolf lair) -> «Aceptar el trabajo» (11199); the same reply after the loot is handed over ticks 2949 -> 6711. The kamas he asks (1000) are not charged: the dialogue engine has no kama payment. INFERRED: reply-to-line pairing."
     },
   {
       "npc": 598,
@@ -71749,7 +71816,8 @@
       "opening": 47809,
       "_source": "official server packet captures, 2026-11-17 to 11-21",
       "openings": [
-        { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47836 }
+        { "criterion": "Ps=2&Pr=18&Pa>19", "message": 47836 },
+        { "criterion": "Ps=2&Pr>18", "message": 47813 }
       ],
       "lines": [
         {
@@ -71791,9 +71859,42 @@
         {
           "message": 47823,
           "choices": []
+        },
+        {
+          "message": 47813,
+          "choices": [
+            { "reply": 63558, "next": 47824, "beforeQuest": 112, "criterion": "Qa!112&Qf!112&Pr=19&Pa>39" },
+            { "reply": 63627, "next": 47862, "quest": 112, "afterObjective": 2949, "beforeObjective": 1628, "completes": 1628, "params": [[30, 1628]] },
+            { "reply": 63631, "next": 47864, "quest": 112, "afterObjective": 1628, "beforeObjective": 1629, "completes": 1629, "params": [[30, 1629]] },
+            { "reply": 63676 }
+          ]
+        },
+        {
+          "message": 47824,
+          "choices": [
+            { "reply": 63557, "next": 47825 }
+          ]
+        },
+        {
+          "message": 47825,
+          "choices": [
+            { "reply": 63556, "startsQuest": 112, "params": [[34, 112]] }
+          ]
+        },
+        {
+          "message": 47862,
+          "choices": [
+            { "reply": 63628 }
+          ]
+        },
+        {
+          "message": 47864,
+          "choices": [
+            { "reply": 63632 }
+          ]
         }
       ],
-      "why": "As the official server says it, with no quest under way. Apprenticeship 436 (Disciple of Djaul (Order of the Bloody Heart, Kaffra Kyper; the heart of Lach Welesa)): ready line 47836 (Ps=2&Pr=18&Pa>19); ask 63581 -> 47838, about 63582 -> 47839, join 63585 -> 47840, start 63583; hand-over 63586 -> 47842; palace report 63555 -> 47823. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order."
+      "why": "As the official server says it, with no quest under way. Apprenticeship 436 (Disciple of Djaul (Order of the Bloody Heart, Kaffra Kyper; the heart of Lach Welesa)): ready line 47836 (Ps=2&Pr=18&Pa>19); ask 63581 -> 47838, about 63582 -> 47839, join 63585 -> 47840, start 63583; hand-over 63586 -> 47842; palace report 63555 -> 47823. Dofus pour les noobs has no page for the Brakmar apprenticeships; reply/line pairing INFERRED from the client's own message order. Quest 112 (official en.bin «Apprenticeship: Knife Fighter», Dofus pour les noobs («Apprentissage : Surineur», Ordre 2)): an opening for sworn of rank 19 or more (47813): «Quiero ser destripador» (63558) -> 47824 -> «Seguir escuchando» (63557) -> 47825 -> «A mandar, a mandar» (63556) starts it; «Anunciar la colaboración de Raymond Santho» (63627, after 2949) ticks 1628 -> 47862 (the seeds) -> «Ir a por semillas de scorbuto» (63628); «Darle 20 semillas de scorbuto» (63631) hands over 20 x 2150 (engine bring objective 1629) -> 47864 (the rank) -> 63632. INFERRED: opening and reply-to-line pairing."
     },
   {
       "npc": 6398,

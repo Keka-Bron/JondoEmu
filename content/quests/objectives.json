@@ -22944,6 +22944,25 @@
    "map": 88080653,
    "afterObjectives": [14934],
    "why": "Objective 14935 (type 4, dialogs 34523/34527, no map of its own) is the walk to the kidnappers' camp [1,10] noted by the drunk woman; it closes on stepping onto the camp map (Dofus pour les noobs, Question d'evolution, 2073)."
+  },
+  {
+   "objective": 2950,
+   "quest": 112,
+   "kind": "click",
+   "afterObjectives": [416],
+   "elements": [{"map": 155715584, "element": 510466}, {"map": 155715584, "element": 510467}],
+   "gives": [{"item": 17058, "count": 1}],
+   "why": "«Find the loot hidden in the third room of the Moowolf Lair» (887652): the small chest of the dungeon's third room (155715584), gives the Capri Sionera loot (17058). Dofus pour les noobs: «cliquez sur le petit coffre». INFERRED element: one of the two gfx 49748 elements."
+  },
+  {
+   "objective": 2951,
+   "quest": 112,
+   "kind": "click",
+   "afterObjectives": [416],
+   "elements": [{"map": 189794311, "element": 530220}],
+   "requires": [{"item": 1461, "count": 5}],
+   "spends": true,
+   "why": "«Contaminate the well with five units of Scalding Poison» (887653): the bucket by the well [7,-24] (189794311) takes five Scourge Poison (1461). INFERRED element."
   }
   ]
 }
