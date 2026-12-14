@@ -123,6 +123,46 @@
       "why": "Measured on the official server (2026-11-20/21): the map's contents declare it with type 12 and skill 380 «Criar um Prismaradita»; Jondo offered nothing on it."
     },
     {
+      "map": 81788930,
+      "element": 517999,
+      "gfx": 65158,
+      "type": 12,
+      "skills": [380],
+      "why": "The prismaradite bench of the koliseo's shaper workshop [-13,-29]: the same graphic as the one measured on 192940040 (type 12, skill 380), which stands in every shaper workshop beside the trophy and shield stations (gfx 32494, 49503); Jondo offered nothing on it."
+    },
+    {
+      "map": 91751947,
+      "element": 524182,
+      "gfx": 65158,
+      "type": 12,
+      "skills": [380],
+      "why": "The prismaradite bench of a shaper workshop: the same graphic as the one measured on 192940040 (type 12, skill 380), which stands in every shaper workshop beside the trophy and shield stations (gfx 32494, 49503); Jondo offered nothing on it."
+    },
+    {
+      "map": 207618050,
+      "element": 519876,
+      "gfx": 65158,
+      "type": 12,
+      "skills": [380],
+      "why": "The prismaradite bench of a shaper workshop: the same graphic as the one measured on 192940040 (type 12, skill 380), which stands in every shaper workshop beside the trophy and shield stations (gfx 32494, 49503); Jondo offered nothing on it."
+    },
+    {
+      "map": 213650438,
+      "element": 523735,
+      "gfx": 65158,
+      "type": 12,
+      "skills": [380],
+      "why": "The prismaradite bench of a shaper workshop: the same graphic as the one measured on 192940040 (type 12, skill 380), which stands in every shaper workshop beside the trophy and shield stations (gfx 32494, 49503); Jondo offered nothing on it."
+    },
+    {
+      "map": 217059332,
+      "element": 523888,
+      "gfx": 65158,
+      "type": 12,
+      "skills": [380],
+      "why": "The prismaradite bench of a shaper workshop: the same graphic as the one measured on 192940040 (type 12, skill 380), which stands in every shaper workshop beside the trophy and shield stations (gfx 32494, 49503); Jondo offered nothing on it."
+    },
+    {
       "map": 217320454,
       "element": 521662,
       "gfx": 259750,
