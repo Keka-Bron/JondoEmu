@@ -52,20 +52,43 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         /// <summary>
-        /// A server not started for the test harness -- the one players download -- gives the real
-        /// game's clocks: a character 40 s (the captures run from 30 to 43), a monster 29, a summon
-        /// 15 and a character in a dream 90.
+        /// The current official allowance is computed from base AP, MP and level. The
+        /// PvM-only 15s addition is included; PvP uses the standard allowance. No
+        /// administrative rank changes any clock. Monsters get 29s, summons 15s,
+        /// Dreams 90s and special scripted fights keep their explicit times.
         /// </summary>
         [Fact]
         public void A_server_not_started_for_the_harness_gives_the_real_games_turns()
         {
             var fight = new FightInstance(1, 1);
-            var character = new Fighter { Id = 1 };
-            Assert.Equal(400, FightHandler.TurnDeciseconds(fight, character, harness: false));
+            var character = new Fighter { Id = 1, Level = 1, MaxAP = 6, MaxMP = 3 };
+            Assert.Equal(390, FightHandler.TurnDeciseconds(fight, character, harness: false));
             Assert.Equal(290, FightHandler.TurnDeciseconds(fight, new Fighter { Id = -1, IsMonster = true }, harness: false));
             Assert.Equal(150, FightHandler.TurnDeciseconds(fight, new Fighter { Id = -2, Invocador = 1 }, harness: false));
             fight.Reglas = FightRules.EnUnSueno;
             Assert.Equal(900, FightHandler.TurnDeciseconds(fight, character, harness: false));
+        }
+
+        [Theory]
+        [InlineData(1, 6, 3, 390, 240)]
+        [InlineData(19, 6, 3, 390, 240)]
+        [InlineData(20, 6, 3, 400, 250)]
+        [InlineData(100, 9, 5, 490, 340)]
+        [InlineData(199, 12, 6, 570, 420)]
+        [InlineData(200, 12, 6, 580, 430)]
+        [InlineData(250, 12, 6, 580, 430)]
+        [InlineData(200, 100, 100, 580, 430)]
+        public void Normal_player_rules_are_the_same_for_every_account_role(
+            int level, int ap, int mp, int pvmTenths, int pvpTenths)
+        {
+            var ordinary = new Fighter { Id = 1, Breed = 1, Level = level, MaxAP = ap, MaxMP = mp };
+            var admin = new Fighter { Id = 2, Breed = 1, Level = level, MaxAP = ap, MaxMP = mp };
+            var fight = new FightInstance(7, 1);
+            Assert.Equal(pvmTenths, FightHandler.TurnDeciseconds(fight, ordinary, harness: false));
+            Assert.Equal(pvmTenths, FightHandler.TurnDeciseconds(fight, admin, harness: false));
+            fight.Reglas = FightRules.Desafio;
+            Assert.Equal(pvpTenths, FightHandler.TurnDeciseconds(fight, ordinary, harness: false));
+            Assert.Equal(pvpTenths, FightHandler.TurnDeciseconds(fight, admin, harness: false));
         }
 
         /// <summary>The harness's hour is a character's alone: the monsters keep their 29 seconds.</summary>

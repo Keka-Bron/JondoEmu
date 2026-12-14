@@ -13931,10 +13931,15 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// How long a fighter's turn lasts, in tenths, before what he kept of his last one.
+        /// Ordinary characters follow the game's PA/PM and level-based turn allowance, not
+        /// a permanent GM bonus or an arbitrary 40-second timer.
         /// </summary>
         /// <remarks>
-        /// The captures of the real game: a summon 150, a monster 290, a character 300 to 430
-        /// (40 s here, <see cref="Network.FightProtocol.PlayerTurnDeciseconds"/>) and 900 in a dream.
+        /// Official Dofus baseline: 15s + 1s per *base* AP/MP, plus 1s per 20
+        /// character levels (at most 10s; introduced in 3.1). Dofus 3.7 added 15s
+        /// in ordinary PvM for players only; summons and the already-long Dreams
+        /// are excluded. Both PvM and PvP keep half unused time up to 60s total.
+        /// Explicit fight rules (Dreams 900, tutorial 6000) take precedence.
         /// The group fought can set the character's (<see cref="FightInstance.PlayerTurn"/>): the
         /// guided tutorial's Puch celestial gives 6000.
         ///
@@ -13958,7 +13963,23 @@ namespace Jondo.Unity.Server.Handlers
             if (fighter.IsMonster) return Network.FightProtocol.MonsterTurnDeciseconds;
             if (harness) return HarnessTurnDeciseconds;
             if (fight.PlayerTurn > 0) return fight.PlayerTurn;
-            return fight.Reglas.PlayerTurn > 0 ? fight.Reglas.PlayerTurn : Network.FightProtocol.PlayerTurnDeciseconds;
+            if (fight.Reglas.PlayerTurn > 0) return fight.Reglas.PlayerTurn;
+            return NormalPlayerTurnDeciseconds(fight, fighter);
+        }
+
+        /// <summary>The current official PvM/PvP allowance, independent of player role.</summary>
+        internal static int NormalPlayerTurnDeciseconds(FightInstance fight, Fighter fighter)
+        {
+            // MaxAP/MaxMP come from the normal character sheet at fight entry, not
+            // temporary buffs. Clamp to ordinary equipment caps so an admin test
+            // outfit cannot accidentally extend the clock.
+            int ap = Math.Clamp(fighter.MaxAP, 0, 12);
+            int mp = Math.Clamp(fighter.MaxMP, 0, 6);
+            int levelBonus = Math.Clamp(fighter.Level, 1, 200) / 20;
+            int baseSeconds = 15 + ap + mp + levelBonus;
+            if (fight.Reglas.EnfrenteHayMonstruos)
+                baseSeconds += 15; // October 2026 Dofus 3.7 PvM-only increase.
+            return Math.Min(baseSeconds * 10, Network.FightProtocol.MaxTurnDeciseconds);
         }
 
         /// <summary>
