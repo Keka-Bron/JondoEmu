@@ -1,8 +1,7 @@
 # Playerbots validation — 14 December 2026
 
 This report separates automated checks from native gameplay observations. The implementation
-and configuration are documented in [Playerbots](playerbots.md). Times below use Europe/Paris;
-the private observation files retain their original UTC timestamps.
+and configuration are documented in [Playerbots](playerbots.md).
 
 ## Revisions and test setup
 
@@ -13,10 +12,8 @@ The final implementation is `1c18579b755dd3f70037fbdb84524c20cb945c4f`, adding r
 exit selection and serialized combat-turn ownership. Observations retain their own revision
 instead of being silently attributed to the last build.
 
-The test server used its own databases, ports and process identities. The native Unity client
-ran on an inactive desktop with its own profile and muted audio. The private harness changes
-ports and observes or invokes native UI controls; it does not insert combat victories or
-quest rewards. Four bots had assigned test goals: two quests, one key purchase and one guild
+The test server used its own databases and ports. The test harness observes or invokes native
+UI controls; it does not insert combat victories or quest rewards. Four bots had assigned test goals: two quests, one key purchase and one guild
 founding. Their actions still used normal game connections, movement, dialogs and transactions.
 The other bots chose their activities through the package's agendas.
 
@@ -93,8 +90,7 @@ All five rooms, including the Famished Sunflower, were won with the same three b
 turns and receiving native XP, kamas and item rewards alongside the human. The bots followed,
 cast damage and healing spells, and used summons.
 
-The host's free memory subsequently crossed the private harness's 3 GiB floor. The harness
-stopped only its own test processes during room 3. That interrupted fight is not counted as a
+The test processes were then stopped during room 3. That interrupted fight is not counted as a
 victory; the four characters' room 3 checkpoint was preserved. After restarting with the border
 correction, the same characters were invited through the native party interface and continued
 from that checkpoint. Their XP and kamas were exactly unchanged between the second-room
@@ -120,8 +116,8 @@ reward deltas:
 
 | Quest | XP | Kamas | Item rewards |
 | --- | ---: | ---: | --- |
-| 1958 — Les enseignements d'Archie | 6,226 | 151 | One item 6898 |
-| 1994 — Les deux font l'impair | 10,497 | 370 | Two items 393 and two items 881 |
+| 1958 — Arky's Principles Help Me | 6,226 | 151 | One item 6898 |
+| 1994 — An Odd Pair | 10,497 | 370 | Two items 393 and two items 881 |
 
 Each began with an empty journal, produced native acceptance, objective and completion events,
 and ended with its completion flag saved. Intermediate objectives survived the first restart.
@@ -144,44 +140,37 @@ final server start, without a human client or an injected result.
 
 ## Population and resource observations
 
-The final measurement used `1c18579b` on 14 December, from **01:53:38 to 01:59:08 CET**.
-It contains 12 samples at 30-second intervals over 330 seconds, including **180 continuous
-seconds with 700 connected bots and 700 characters in the world**. The private Unity client
-was closed during this window. The earlier human-group dungeon scenarios have separate receipts.
+The final measurement used `1c18579b`. It contains 12 samples at 30-second intervals over 330 seconds, including **180 continuous
+seconds with 700 connected bots and 700 characters in the world**. No client was connected
+during this window. The earlier human-group dungeon scenarios have separate receipts.
 
 | Measure | Final observed result |
 | --- | ---: |
 | CPU average over intervals wholly at 700/700 | **0.153 equivalent core** |
 | CPU maximum over those full-population intervals | 0.171 core |
 | CPU average over the complete measurement window | 0.224 core |
-| Full-population CPU average as a share of the 32-logical-processor host | 0.478% |
 | Maximum sampled working set | 857.8 MiB |
 | Windows lifetime peak working set | **908.9 MiB** |
 | Maximum sampled private memory | 739.9 MiB |
-| Minimum host physical memory available | 11.16 GiB |
 | Maximum sampled bots in combat | 19 |
 | Counted activity/turn exceptions | 0 |
 | Observation read errors | 0 |
-
-![Native population, CPU and memory during the final measurement](validation/playerbots-700.svg)
 
 The exception counter covers managed activity exceptions and caught managed fight-turn
 exceptions; it is not a claim that every possible task exception is covered. CPU and memory
 refer to the **complete server process**, not an isolated marginal cost per bot. Expensive
 activities are bounded: 700 sessions do not imply 700 concurrent tactical planners.
 
-This is a short observation window, not an endurance test or a test with 10,000 connected
-sessions. It measures restored persistent characters; first-time creation of a large roster
+This is a short observation window, not an endurance test or a test at the 1,000-session
+ceiling. It measures restored persistent characters; first-time creation of a large roster
 is not isolated in these figures. Human-group behaviour was exercised separately and is not
 included in the final no-client resource window.
 
-The [anonymized evidence summary](validation/playerbots-20261214.json) records exact resource
-values, revision provenance, automated counts, dungeon rewards, quest rewards and economy
-conservation checks. The observations from earlier builds are not relabelled as final-build tests.
+The observations from earlier builds are not relabelled as final-build tests.
 
 ## Scope and limits
 
-- 10,000 is covered by configuration, unique-identity and in-memory planner tests. Only 700 native
+- The 1,000 ceiling is covered by configuration and in-memory planner tests. Only 700 native
   sessions were measured in this validation.
 - The dungeon reserve can use available bots beyond its warm standby target, but still needs
   eligible levels, legitimate keys and real access. Fully committed or ineligible characters
@@ -189,5 +178,6 @@ conservation checks. The observations from earlier builds are not relabelled as 
 - The quest planner defers unsupported bespoke puzzles, special battles and complex prerequisite
   chains. A planner decision or saved agenda never counts as a completed quest.
 - The tested server gives new characters 1,000,000 kamas. Creating 700 new bots therefore introduces
-  700 million kamas; 10,000 would introduce 10 billion. The package never refills this balance,
-  but an owner must account for the initial capital when choosing server defaults.
+  700 million kamas; 1,000 would introduce 1 billion. The package never refills this balance, and
+  `EnableEconomy` is now off by default so that this capital does not reach human sellers unless
+  the owner turns it on.

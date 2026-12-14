@@ -92,7 +92,7 @@ namespace Jondo.Unity.Server.Bots
                 if (IsPlayerbotManaged)
                 {
                     SimulatedPlayers.ManagedActivityFailed();
-                    SimulatedPlayers.Journal($"{_name}: fight turn {whose}: {ex}");
+                    SimulatedPlayers.JournalFailure("fight turn", _name, ex);
                 }
                 else Program.LogDebug($"[Bots] {_name}'s turn failed: {ex.Message}");
             }

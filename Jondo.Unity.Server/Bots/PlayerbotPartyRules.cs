@@ -1,4 +1,5 @@
 using System;
+using Jondo.Unity.World.Fights;
 
 namespace Jondo.Unity.Server.Bots;
 
@@ -12,6 +13,13 @@ internal static class PlayerbotPartyRules
     internal static bool DungeonLevelFits(int botLevel, int humanLevel, int dungeonMinimum)
         => CanAcceptInvitation(botLevel, humanLevel)
             && botLevel >= Math.Max(Math.Max(1, dungeonMinimum), humanLevel - 20);
+
+    // A bot follows its leader only against monsters: never into an aggression, a duel, the
+    // koliseo, or a tax collector, prism or alliance defence, where the other side is people.
+    internal static bool CanFollowIntoFight(FightInstance fight)
+        => fight != null && fight.Reglas.EnfrenteHayMonstruos
+            && fight.Reglas != FightRules.ContraRecaudador && fight.Reglas != FightRules.ContraPrisma
+            && fight.TaxCollectorUuid == null && fight.DefendingAllianceId == 0;
 
     internal static int ReserveSize(int population, int percent)
         => population <= 0 || percent <= 0 ? 0

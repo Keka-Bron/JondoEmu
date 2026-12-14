@@ -76,12 +76,32 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>
         /// Born on a cell 16747 names, with Nagate's 1888 on its Kwapa, the bombombre turns (6234):
         /// 16747 wants it without 1901, and the row after it gives it that state. Done at birth,
-        /// the 1901 came first and none ever turned.
+        /// the 1901 came first and none ever turned. The turn itself is 16814's 95% row (its other
+        /// 5% is a bare 666), so the draw is set here: left to the engine's dice the test failed
+        /// about one run in twenty, whatever ran before it.
         /// </summary>
         [Fact]
         public async Task Born_on_a_named_cell_the_bombombre_turns()
         {
             if (SpellEffects.De(16747, 1).Count == 0) return;
+            var fight = await BornOnANamedCellAsync(draw: 0.0);
+
+            Assert.Contains(fight.Todos, f => f.IsAlive && f.MonsterId == 6234);
+        }
+
+        /// <summary>16814's 5% row: the same birth, and the bombombre stays a plain one.</summary>
+        [Fact]
+        public async Task On_the_five_percent_draw_the_bombombre_stays_as_it_is()
+        {
+            if (SpellEffects.De(16747, 1).Count == 0 || SpellEffects.De(16814, 1).Count == 0) return;
+            var fight = await BornOnANamedCellAsync(draw: 0.99);
+
+            Assert.Contains(fight.Todos, f => f.IsAlive && f.MonsterId == WaterBombombre);
+            Assert.DoesNotContain(fight.Todos, f => f.IsAlive && f.MonsterId == 6234);
+        }
+
+        private static async Task<FightInstance> BornOnANamedCellAsync(double draw)
+        {
             const int Named = 256;
             var (kwapa, enemy, fight, _) = Duel(6247);
             kwapa.CellId = Enumerable.Range(0, MapGeometry.MaxCells).First(c => MapGeometry.Distance(c, Named) == 4);
@@ -93,9 +113,13 @@ namespace Jondo.Unity.Tests.Combat
             var tactics = FightHandler.TacticsOf(kwapa);
             Assert.Contains(Named, tactics.First(s => s.Id == Pepinobus).SummonCellsFor(kwapa));
 
-            await FightHandler.AplicarEfectosAsync(null, fight, kwapa, Pepinobus, 1, null, EffectEngine.AlLanzar, Named);
-
-            Assert.Contains(fight.Todos, f => f.IsAlive && f.MonsterId == 6234);
+            try
+            {
+                EffectEngine.DadoDelSorteo = () => draw;
+                await FightHandler.AplicarEfectosAsync(null, fight, kwapa, Pepinobus, 1, null, EffectEngine.AlLanzar, Named);
+            }
+            finally { EffectEngine.DadoDelSorteoPorDefecto(); }
+            return fight;
         }
 
         /// <summary>

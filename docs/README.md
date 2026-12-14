@@ -175,7 +175,7 @@ to install and test the optional Headhunters and Heroes packages.
 
 **[Playerbots](playerbots.md)** — Optional persistent bot population, native dungeon recruitment,
 quests, economy and guild activity. Explains installation, resource budgets, access rules and
-the distinction between the 10,000-character setting ceiling and measured live capacity.
+the distinction between the 1,000-character setting ceiling and measured live capacity.
 
 **`cities-war.md`** — Bonta against Brakmar, and the head hunters.
 Who may attack whom and where, how honour, grades and dishonour are settled, the hunt orders and

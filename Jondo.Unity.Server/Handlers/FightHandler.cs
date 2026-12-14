@@ -916,7 +916,8 @@ namespace Jondo.Unity.Server.Handlers
                 var suyos = Managers.FightSpellLayout.ForFight(GameState.Breed, GameState.CharacterLevel,
                                                               SessionContext.Current.AccountId).Spells;
                 var propios = Managers.ClassPassives.ForFight(GameState.Breed, suyos, GameState.CharacterLevel);
-                playerFighter.MastersSummons = suyos.Any(s => s.Spell == Managers.Summons.SummonMastery);
+                playerFighter.MastersSummons = suyos.Any(s => s.Spell is
+                    Managers.Summons.SummonMastery or Managers.Summons.SummonFreedom);
                 int pasivo = Managers.ClassPassives.PassiveOf(GameState.Breed);
                 foreach (var (hechizo, grado) in propios)
                 {
@@ -4719,6 +4720,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (!quien.Buffs.TieneEstado(estado))
                     await DispararAsync(stream, fight, quien, Managers.EffectEngine.AlQuitarseElEstado(estado));
+            quitados.AddRange(quien.Buffs.QuitarEstadosSinFinDelHechizo(aura.Hechizo));
             }
             foreach (var vuelve in EstadosQueVuelven(quien, quitados))
                 await DispararAsync(stream, fight, quien, vuelve);
@@ -6721,6 +6723,7 @@ namespace Jondo.Unity.Server.Handlers
             return lista.Where(f => enganche.Filas.Contains(ClaveDeFila(f))
                                  && f.RespondeA(disparador))
                         .Select(f => enganche.CaducaEnRonda >= 0 ? WithoutCasterStates(f) : f)
+                        .Select(f => enganche.CaducaEnRonda >= 0 ? WithoutStatesTheSpellSets(f, lista) : f)
                         .Select(f => turnTrigger ? WithoutTheAttacker(f) : f)
                         .ToList();
         }
@@ -6739,6 +6742,33 @@ namespace Jondo.Unity.Server.Handlers
             var copy = row.Copia();
             copy.TargetMask = string.Join(",", kept);
             return copy;
+        }
+
+        /// <summary>
+        /// A row of a hook for some rounds, without the bearer's state conditions on states the same
+        /// spell level puts on: they held when the cast picked its targets, and that is what they
+        /// ask. Gay Mober's Golosfulgor (2545) puts Fonso Cacnoob (93) and Pacette Foinoube (94) on a
+        /// player, and arms 2551 "under TE" on «L,e94» -- somebody who does not carry 94 yet. Read
+        /// again at the end of his turn, with 94 already there, the mask held nothing, 2551 never
+        /// went off and nothing could take Golosorak's invulnerability away.
+        /// </summary>
+        private static Managers.SpellEffect WithoutStatesTheSpellSets(Managers.SpellEffect row,
+                                                                      IReadOnlyList<Managers.SpellEffect> level)
+        {
+            var sets = new HashSet<int>();
+            foreach (var other in level)
+                if (other.EffectId == Jondo.Unity.World.Combat.EffectSupport.AddState && other.Value > 0)
+                    sets.Add(other.Value);
+            if (sets.Count == 0) return row;
+            var parts = (row.TargetMask ?? "").Split(',');
+            var kept = parts.Where(p => !IsSetHere(p.Trim(), sets)).ToArray();
+            if (kept.Length == parts.Length) return row;
+            var copy = row.Copia();
+            copy.TargetMask = string.Join(",", kept);
+            return copy;
+
+            static bool IsSetHere(string part, HashSet<int> sets)
+                => part.Length > 1 && part[0] is 'E' or 'e' && int.TryParse(part.AsSpan(1), out int state) && sets.Contains(state);
         }
 
         /// <summary>
@@ -11793,6 +11823,17 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            // On the Sacred Isle the two trainers are invulnerable. The native summon spells
+            // end the contest when their fish falls; record that result before normal victory checks.
+            if (fight.RoleplayMapId == 190055682 && fight.WonByEffect < 0 && muerto is { EsInvocado: true })
+            {
+                var owner = fight.Buscar(muerto.Invocador);
+                if (muerto.MonsterId == 8019 && owner?.MonsterId == 8021)
+                    fight.WonByEffect = FightInstance.Azules;
+                else if (muerto.MonsterId == 8020 && owner?.IncarnatedMonster == 8022)
+                    fight.WonByEffect = FightInstance.Rojos;
+            }
+
             // An ally the players were there to protect has fallen: the fight is lost.
             if (fight.AlliesMustLive && muerto is { IsMonster: true, EsInvocado: false, IsCompanion: false }
                 && muerto.TeamId == FightInstance.Azules && fight.WonByEffect < 0)
@@ -11890,6 +11931,13 @@ namespace Jondo.Unity.Server.Handlers
                 }
                 else action = Managers.MonsterTactics.Next(board, monster, usable, spells.FindAll(s => !refused.Contains(s.Id) && !Allowed(s)));
                 if (action == null) break;
+            // A monster a guide keeps still (the small Llamas of 2048) passes its turn at once.
+            if (!monster.IsBot && Managers.MonsterStillness.Is(monster.MonsterId))
+            {
+                await EndMonsterTurnAsync(stream, fight);
+                return;
+            }
+
 
                 if (action.Path.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, new List<int>(action.Path)))
                     return;
@@ -11939,7 +11987,12 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
-            var place = Managers.MonsterTactics.Reposition(board, monster, spells);
+            // A monster with no spell at all that cannot be moved (the large llamas of «En las fauces
+            // del dragón», Indesplazable e Invulnerable) has nothing to close in for or keep away
+            // from: it stays on its cell, so it never stands on the glyphs the player needs.
+            var place = spells.Count == 0 && Managers.EffectEngine.NoSeDejaLlevar(monster)
+                ? new List<int> { monster.CellId }
+                : Managers.MonsterTactics.Reposition(board, monster, spells);
             if (place.Count > 1 && !await MonsterWalkAsync(stream, fight, monster, place)) return;
 
             await EndMonsterTurnAsync(stream, fight);
@@ -13955,7 +14008,7 @@ namespace Jondo.Unity.Server.Handlers
             if (fighter.EsInvocado)
                 return harness && !fighter.PlaysOnItsOwn && Dueno(fight, fighter) != null
                     ? HarnessTurnDeciseconds
-                    : Network.FightProtocol.SummonTurnDeciseconds;
+                    : ControlledTurnDeciseconds(fighter) ?? Network.FightProtocol.SummonTurnDeciseconds;
             // A monster a character plays by hand (alliesPlayed fights) waits for its driver like a
             // summon does: it fell to the 29 s of a monster nobody plays, and the harness, which
             // plays far slower than that, saw the turn passed on its own from the second round.
@@ -13980,6 +14033,17 @@ namespace Jondo.Unity.Server.Handlers
             if (fight.Reglas.EnfrenteHayMonstruos)
                 baseSeconds += 15; // October 2026 Dofus 3.7 PvM-only increase.
             return Math.Min(baseSeconds * 10, Network.FightProtocol.MaxTurnDeciseconds);
+        }
+
+        /// <summary>
+        /// The turn length a live 2883 row gives a controlled entity (its dice are seconds), in tenths;
+        /// null when it carries none. Bethel's freed Dagon plays 30 seconds a turn.
+        /// </summary>
+        internal static int? ControlledTurnDeciseconds(Fighter fighter)
+        {
+            var row = fighter?.Buffs.Puestos.FirstOrDefault(b => b.EffectId == Jondo.Unity.World.Combat.EffectSupport.EntityTurnDuration
+                                                                 && !b.Pendiente && b.Dado > 0);
+            return row == null ? null : row.Dado * 10;
         }
 
         /// <summary>

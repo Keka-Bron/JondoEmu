@@ -257,6 +257,14 @@
         413
       ],
       "why": "Quest2482: native quest2482/step3139/reward7004, NPC messages/replies, items/followers, recipe413, monsters and map assets from 3.6.10.10 catalogue. Dialogue edges, conditional actor cells and workshop association are reconstructed, requiring native replay. Route and encounter sizes checked against https://www.dofuspourlesnoobs.com/les-risques-du-metier.html. Native drops, statistics, recipe and rewards unchanged. Candidate only, no played credit. Recipe27746 consumes10x27748 and native objective18825 requires crafting then closing. Skill association inferred from camp tools position; graphic71180 is a white interaction mask, not a recognisable tool sprite. Needs native client confirmation."
+    },
+    {
+      "map": 217061380,
+      "element": 522270,
+      "gfx": 3286,
+      "type": -1,
+      "skills": [295],
+      "why": "The miners' workshop's upper floor [-28,-55]: the workshop beside the book listing the workers, where the Bakelelite Scrap (16351, skill 295, recipe 749) of quest 65 is made (Dofus pour les noobs: «Cliquez sur l'atelier à côté du livre recensant les ouvriers de l'atelier et fabriquez de la Ferraille de Bakélélite»). INFERRED element: the book is 521481 (cell 262), this is the nearest other element."
     }
   ]
 }

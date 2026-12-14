@@ -17,6 +17,8 @@ internal static class PlayerbotDungeonReserve
 {
     internal sealed record Assignment(long HumanLeaderId, int DungeonId, DateTime Since);
     private static readonly SemaphoreSlim Gate = new(1, 1);
+    // A random search offers over a hundred dungeons: each pass weighs only the closest few.
+    private const int DungeonsPerSearch = 10;
     private static volatile HashSet<long> _standby = new();
     private static volatile bool _enabled;
     private static string _status = "disabled";
@@ -68,14 +70,21 @@ internal static class PlayerbotDungeonReserve
             int assigned = bots.Count(bot => bot.DungeonAssignment != null);
             int blocked = 0;
             var neededKeys = new HashSet<int>();
-            var admissions = new Dictionary<(long Character, int Dungeon), bool>();
-            bool CanEnter(SimulatedPlayer bot, DungeonManager.Dungeon dungeon)
+            var admissions = new Dictionary<(long Character, int Dungeon), bool?>();
+            // The admission reads the bot's bag and keyring, so only under its session turn; a bot
+            // whose turn is taken (null) is passed over this pass instead of being read mid-change.
+            bool? Admission(SimulatedPlayer bot, DungeonManager.Dungeon dungeon)
             {
                 var key = (bot.CharacterId, dungeon.Id);
-                if (!admissions.TryGetValue(key, out bool can))
-                    admissions[key] = can = bot.HasDungeonAdmission(dungeon);
-                return can;
+                if (admissions.TryGetValue(key, out bool? can)) return can;
+                var session = bot.Session;
+                if (session == null || !session.UnoCadaVez.Wait(0)) return admissions[key] = null;
+                try { return admissions[key] = bot.HasDungeonAdmission(dungeon); }
+                finally { session.UnoCadaVez.Release(); }
             }
+            bool CanEnter(SimulatedPlayer bot, DungeonManager.Dungeon dungeon) => Admission(bot, dungeon) == true;
+            // Free characters are listed once per pass; those reserved below leave the list.
+            var available = bots.Where(bot => bot.CanReserveForDungeon).ToList();
 
             foreach (var request in requests)
             {
@@ -89,16 +98,20 @@ internal static class PlayerbotDungeonReserve
                 int missing = PlayerbotPartyRules.MissingPlaces(Matchmaking.GroupSize, request.Members.Count, already);
                 if (missing == 0) continue;
 
-                // Check eligibility once per pair per tick. A random search may offer over a
-                // hundred dungeons; sorting must not repeatedly reload those inventories.
-                var available = bots.Where(bot => bot.CanReserveForDungeon).ToArray();
+                // Check eligibility once per pair per tick, over the offered dungeons closest to
+                // the human's level and the one this search's bots already prepare.
+                int preparing = bots.FirstOrDefault(bot => bot.DungeonAssignment?.HumanLeaderId == request.LeaderId)
+                    ?.DungeonAssignment?.DungeonId ?? 0;
                 var plans = request.Dungeons.Select(DungeonManager.Get)
                     .Where(dungeon => dungeon is { AutoGroup: true, FirstRoom: not 0 })
+                    .OrderBy(dungeon => dungeon!.Id == preparing ? 0 : 1)
+                    .ThenBy(dungeon => Math.Abs(dungeon!.OptimalLevel - humanLevel))
+                    .Take(DungeonsPerSearch)
                     .Select(dungeon => new
                     {
                         Dungeon = dungeon!,
                         Candidates = available.Where(bot => PlayerbotPartyRules.DungeonLevelFits(
-                                bot.PartyLevel, humanLevel, dungeon!.MinLevel))
+                                bot.PartyLevel, humanLevel, dungeon!.MinLevel) && Admission(bot, dungeon!) != null)
                             .OrderByDescending(bot => CanEnter(bot, dungeon!))
                             .ThenBy(bot => Math.Abs(bot.PartyLevel - humanLevel))
                             .ThenBy(bot => bot.DungeonReserveOrder).ToArray()
@@ -110,8 +123,7 @@ internal static class PlayerbotDungeonReserve
                 if (plan == null) { blocked++; continue; }
 
                 // Do not send another set to a different dungeon while the first prepares keys.
-                int chosen = bots.FirstOrDefault(bot => bot.DungeonAssignment?.HumanLeaderId == request.LeaderId)
-                    ?.DungeonAssignment?.DungeonId ?? plan.Dungeon.Id;
+                int chosen = preparing != 0 ? preparing : plan.Dungeon.Id;
                 plan = plans.FirstOrDefault(candidate => candidate.Dungeon.Id == chosen);
                 if (plan == null) { blocked++; continue; }
                 // The percentage is an idle standby target, never a cap on human missions.
@@ -123,6 +135,7 @@ internal static class PlayerbotDungeonReserve
                 {
                     if (Matchmaking.SeekerOf(request.LeaderId) == null) break;
                     if (!bot.ReserveDungeon(new Assignment(request.LeaderId, plan.Dungeon.Id, now))) continue;
+                    available.Remove(bot);
                     assigned++;
                     taken++;
                     if (!CanEnter(bot, plan.Dungeon))
@@ -133,7 +146,7 @@ internal static class PlayerbotDungeonReserve
 
             // Standby characters walk locally and avoid starting fights or another queue.
             var standby = new HashSet<long>();
-            foreach (var bot in bots.Where(bot => bot.CanReserveForDungeon).OrderBy(bot => bot.DungeonReserveOrder))
+            foreach (var bot in available.Where(bot => bot.CanReserveForDungeon).OrderBy(bot => bot.DungeonReserveOrder))
             {
                 if (standby.Count >= quota) break;
                 standby.Add(bot.CharacterId);

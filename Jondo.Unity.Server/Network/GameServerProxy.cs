@@ -228,7 +228,9 @@ namespace Jondo.Unity.Server.Network
         public static void LogTraffic(string direction, byte[] data, int length, System.IO.Stream? stream = null)
         {
             if (!SeRegistraElTrafico) return;
-            if (!TraceManagedPlayerbots && stream is NetworkStream network)
+            // Without the Playerbots package running no socket is a bot's: people's frames skip the check.
+            if (!TraceManagedPlayerbots && Bots.SimulatedPlayers.PlayerbotOptions != null
+                && stream is NetworkStream network)
             {
                 try
                 {

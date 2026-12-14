@@ -185,7 +185,7 @@ internal sealed partial class SimulatedPlayer
         {
             SimulatedPlayers.ManagedActivityFailed();
             _playerbotReason = "activity deferred: " + ex.GetType().Name;
-            SimulatedPlayers.Journal($"{_name}: {decision.Activity}: {ex}");
+            SimulatedPlayers.JournalFailure(decision.Activity.ToString(), _name, ex);
             director.Observe(new(_number, decision.Activity, false, DateTime.UtcNow, ex.GetType().Name));
             return 30_000;
         }

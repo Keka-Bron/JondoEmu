@@ -318,6 +318,12 @@ namespace Jondo.Unity.World.Content
         public int TeachesEmote { get; init; }
 
         /// <summary>
+        /// More emotes this reply teaches besides <see cref="TeachesEmote"/> («teachesEmotes»): Grizmine's
+        /// Roshambo is three emotes (rock, paper, scissors) learnt together.
+        /// </summary>
+        public IReadOnlyList<int> TeachesEmotes { get; init; } = Array.Empty<int>();
+
+        /// <summary>
         /// True when the reply opens the NPC's shop as the conversation closes («shop»): Fifi de
         /// Lificha's «Dar uma olhada no que ele tem a oferecer.» and Tokageko's «Resolver dar uma
         /// olhada na loja desse mercenário.», measured on the official server (packet capture,
@@ -1358,6 +1364,7 @@ namespace Jondo.Unity.World.Content
                             Leaves = choice.TryGetProperty("leaves", out var leaves)
                                      && leaves.ValueKind == JsonValueKind.True,
                             TeachesEmote = (int)Number(choice, "teachesEmote"),
+                            TeachesEmotes = Numbers(choice, "teachesEmotes").Select(o => (int)o).ToArray(),
                             OpensShop = choice.TryGetProperty("shop", out var shop)
                                         && shop.ValueKind == JsonValueKind.True,
                             ReturnsHome = choice.TryGetProperty("teleportBack", out var back)
@@ -1582,6 +1589,12 @@ namespace Jondo.Unity.World.Content
                             if (choice.DreamFavor) writer.WriteBoolean("dreamFavor", true);
                             if (choice.Leaves) writer.WriteBoolean("leaves", true);
                             if (choice.TeachesEmote != 0) writer.WriteNumber("teachesEmote", choice.TeachesEmote);
+                            if (choice.TeachesEmotes.Count > 0)
+                            {
+                                writer.WriteStartArray("teachesEmotes");
+                                foreach (int o in choice.TeachesEmotes) writer.WriteNumberValue(o);
+                                writer.WriteEndArray();
+                            }
                             if (choice.OpensShop) writer.WriteBoolean("shop", true);
                             if (choice.Parameters.Count > 0)
                             {
@@ -1821,7 +1834,7 @@ namespace Jondo.Unity.World.Content
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
             "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
-            "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
+            "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"
         };
 

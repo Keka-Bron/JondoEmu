@@ -302,7 +302,8 @@ internal sealed partial class SimulatedPlayer
             // Always check the fight's original map, not the leader's current transport
             // state. This also handles a collision fight opening while the leader moves.
             var fight = FightHandler.FightOf(leaderId);
-            if (fight != null && fight.RoleplayMapId == session.State.MapId
+            if (fight != null && PlayerbotPartyRules.CanFollowIntoFight(fight)
+                && fight.RoleplayMapId == session.State.MapId
                 && FightHandler.WhyNotJoin(fight, leaderId, session.State, out _) == null)
             {
                 await WriteFrameAsync(GameCodec.Encode(new(new Game.FightJoinRequest(leaderId,
@@ -313,6 +314,8 @@ internal sealed partial class SimulatedPlayer
 
             if (leader.State.MapId == session.State.MapId)
             {
+                // Only move the formation in roleplay. Combat admission was
+                // handled above and is restricted by upstream's PvM-only rule.
                 if (!leader.State.IsInFight && now >= _nextPartyRoute)
                 {
                     _nextPartyRoute = now.AddSeconds(3);

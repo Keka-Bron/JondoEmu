@@ -22330,6 +22330,620 @@
         7899
       ],
       "overridesMap": true
-    }
+    },
+  {
+   "objective": 14627,
+   "quest": 2048,
+   "kind": "emote",
+   "map": 207621128,
+   "emotes": [181, 182],
+   "wears": [7114, 7115],
+   "why": "«Colócate delante de la estatua sujetando los dofus Marfil y Ébano» (768796): Dofus pour les noobs «Dans la gueule du dragon» says to wield the Ivory and Ebony Dofus in front of the statue with the attitudes. The Ebony Dofus (7114) gives attitude 182 and the Ivory (7115) 181 (effect 10), so both emotes played on the map with both worn close it."
+  },
+  {
+   "objective": 14628,
+   "quest": 2048,
+   "kind": "click",
+   "elements": [{"map": 207623176, "element": 519727}],
+   "afterObjectives": [14627],
+   "why": "«Concéntrate en las seis luces emitidas por la estatua» (768795): Dofus pour les noobs «Dans la gueule du dragon», the dragon statue of the receptacle (element 519727) carries the character to the Destiny of the World. INFERRED: the walkthrough names no element, the room has only this one."
+  },
+  {
+   "objective": 14629,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14628],
+   "why": "«Habla con las nordes en el santuario del destino del mundo» (781286): Dofus pour les noobs «Dans la gueule du dragon» (2048): «En savoir plus sur cet endroit» to each of the three sisters; done by the last of the three first-talk chains (marks -2048001..3)."
+  },
+  {
+   "objective": 14630,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Aerafal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14631,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Ignemikhal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14632,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Aguabrial para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14633,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Terrakurial para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14634,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Grugalorasalar para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14635,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14629],
+   "anyOrder": true,
+   "why": "«Habla con Dardondakal para recibir su aliento»: Dofus pour les noobs «Dans la gueule du dragon» (2048), done by the last reply of his breath chain."
+  },
+  {
+   "objective": 14636,
+   "quest": 2048,
+   "kind": "click",
+   "elements": [{"map": 207623176, "element": 519727}],
+   "afterObjectives": [14630, 14631, 14632, 14633, 14634, 14635],
+   "why": "«Vuelve al santuario del destino del mundo con los seis alientos de los dragones» (782095): Dofus pour les noobs «Dans la gueule du dragon» (2048): under the waterfall statue once more, then the dragon of the receptacle."
+  },
+  {
+   "objective": 14637,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 195299336,
+   "monsters": [5447, 5448, 5449, 5450, 5451, 5452],
+   "afterObjectives": [14636],
+   "why": "«Enciende el fuego primordial dominando los alientos de los dragones» (768805): the tactical fight against the six primordial fires, started by Lachandi's reply 39918. The six fires are the Llamas esmeralda, púrpura, turquesa, ocre, marfil and ébano (5447-5452, conduct «Quemadura celestial» 11661: white direction glyphs, coloured glyphs, the Llamitas 5520-5525), not the 6120 Fuego primordial."
+  },
+  {
+   "objective": 14638,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14637],
+   "why": "«Pregunta a las nordes qué esperan de ti» (768810): talk about the fire now lit to the three sisters; the last chain pulls the character into the fire and Rathrosk saves him."
+  },
+  {
+   "objective": 14640,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 195298312,
+   "monsters": [5378],
+   "afterObjectives": [14639],
+   "why": "«Prueba a Rathrosk que eres lo bastante fuerte...» (768808): Dofus pour les noobs «Dans la gueule du dragon» (2048): the fight against Rathrosk (reply 39938)."
+  },
+  {
+   "objective": 14641,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14640],
+   "why": "«Vuelve a hablar con Rathrosk» (768809): done by his last reply (39947)."
+  },
+  {
+   "objective": 14642,
+   "quest": 2048,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14641],
+   "why": "«Advierte a Meriana de las consecuencias de la búsqueda de los dofus» (768811): asks the goblin Gorco where she is (39957, 39956)."
+  },
+  {
+   "objective": 14643,
+   "quest": 2048,
+   "kind": "enter",
+   "map": 135428,
+   "afterObjectives": [14642],
+   "why": "«Busca a Meriana en los pantanos» (768812): enter the swamp map where she picks plants."
+  },
+  {
+   "objective": 14644,
+   "quest": 2048,
+   "kind": "beat",
+   "map": 135428,
+   "monsters": [5392],
+   "afterObjectives": [14643],
+   "why": "«Vence a las kerdes con ayuda de Meriana» (772135): the three kerdes fight beside Meriana, started by reply 39962. The monsters are Kerd 5392 (its conduct 36838 «Enviada del Destino» holds the invulnerable state 56) and Meriana 5393 (her «Fuego de Dragón de Oro» 10794 disables it; level 200, 6000 life; Dofus pour les noobs «Dans la gueule du dragon»), not the 5412/5409 avatars."
+  },
+  {
+   "objective": 10389,
+   "quest": 1689,
+   "kind": "beat",
+   "map": 161353986,
+   "monsters": [4291, 4292, 4293, 4294],
+   "afterObjectives": [10388],
+   "why": "«Rescata a la agente Gélica» (885040): done by winning the fleas fight started with 27072. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10392,
+   "quest": 1689,
+   "kind": "reply",
+   "replies": [27077],
+   "afterObjectives": [10391],
+   "why": "«Limpia las sandalias» (885042): the player cleans them himself at the outpost after Leon's refusal: reply 27077. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 7393,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7305],
+   "why": "Ticks once the wanted-poster quest 1289 (Se busca: Golosorak) is done, its last objective 7305 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7394,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7307],
+   "why": "Ticks once the wanted-poster quest 1290 (Se busca: Mecanimut) is done, its last objective 7307 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7395,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7309],
+   "why": "Ticks once the wanted-poster quest 1291 (Se busca: Psikopomzopato) is done, its last objective 7309 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7396,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7311],
+   "why": "Ticks once the wanted-poster quest 1292 (Se busca: Caballero de Hielo) is done, its last objective 7311 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7397,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [7313],
+   "why": "Ticks once the wanted-poster quest 1293 (Se busca: Tentenhuevo) is done, its last objective 7313 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 7398,
+   "quest": 1331,
+   "kind": "objectives",
+   "afterObjectives": [3996],
+   "why": "Ticks once the wanted-poster quest 630 (Se busca: conde Kontatres) is done, its last objective 3996 ticked. Dofus pour les noobs («Les marcheurs blancs»): «finissez les 6 quêtes d'avis de recherche pour terminer cette quête»."
+  },
+  {
+   "objective": 10391,
+   "quest": 1689,
+   "kind": "beat",
+   "map": 161220618,
+   "monsters": [4294],
+   "afterObjectives": [10390],
+   "why": "«Busca las sandalias de la agente Gélica» (885041): the sandals lie on [1,-3] guarded by a geriatric flea (guide: «bien gardées par une gériatique, insistez»); done by beating a zone group there holding monster 4294. INFERRED: the guard's monster id (the group holding 4364 there kills the character outright, so it is not used). Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10396,
+   "quest": 1690,
+   "kind": "beat",
+   "map": 160958466,
+   "monsters": [4296, 4297, 4298],
+   "afterObjectives": [10395],
+   "why": "«Ayuda al agente Tay a salir de una situación peliaguda» (885014): done by winning the fight started with 27083/27084. Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10399,
+   "quest": 1690,
+   "kind": "reply",
+   "replies": [27097],
+   "afterObjectives": [10398],
+   "why": "«Busca al ladrón en los alrededores» (885015): the thief question 27097 put to Tay (the walkthrough sends the player to the next map for Channen's line, which the client data does not hold). Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10404,
+   "quest": 1691,
+   "kind": "beat",
+   "map": 161485066,
+   "monsters": [4351, 4368, 4350],
+   "afterObjectives": [10403],
+   "why": "«Protege a Kull para que lo puedan juzgar» (885010): done by winning the fight against the Great Game spirits with Kull alive. Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10408,
+   "quest": 1691,
+   "kind": "walk",
+   "map": 161484034,
+   "cells": [142, 156, 183, 169, 197],
+   "afterObjectives": [10407],
+   "why": "«Escóndete mientras esperas que pase el agente Pascual Ante» (885011): the walkthrough hides the player behind the flowerpot of [-11,-18] (the planter left of the pond). The cells are the ones at and beside the planter (142 and 156 inside it, 169, 183, 197 at its left), found by walking there in the client; INFERRED. Dofus pour les noobs (Le conquerant)."
+  },
+  {
+   "objective": 10457,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161220614,
+   "why": "«Visita el sitio» (10457): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10621,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161222914,
+   "why": "«Visita el sitio» (10621): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10620]
+  },
+  {
+   "objective": 10623,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161355012,
+   "why": "«Visita el sitio» (10623): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10622]
+  },
+  {
+   "objective": 10625,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161356038,
+   "why": "«Visita el sitio» (10625): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10624]
+  },
+  {
+   "objective": 10627,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161484040,
+   "why": "«Visita el sitio» (10627): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10626]
+  },
+  {
+   "objective": 10629,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 160565248,
+   "why": "«Visita el sitio» (10629): arriving on the site's map. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation).",
+   "afterObjectives": [10628]
+  },
+  {
+   "objective": 10631,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 161350660,
+   "afterObjectives": [10630],
+   "why": "«Lleva al aficionado del jálabol cerca del puesto avanzado» (611020): back on [-2,-6] with the fan. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10633,
+   "quest": 1707,
+   "kind": "enter",
+   "map": 160958465,
+   "afterObjectives": [10632],
+   "why": "«Visita el sitio adicional» (611002): [4,1]. Dofus pour les noobs (Karkass mania, [-2,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10415,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27399],
+   "gives": [{"item": 17556, "count": 1}],
+   "why": "«Habla con el primer especialista de los miaumiaus» (608402): Oshimo hands over the bell ball (17556) with 27399. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10569,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27410, 27417],
+   "afterObjectives": [10415],
+   "why": "«Habla con el segundo especialista» (608433): Zeurg's thanks (27410 / 27417). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10570,
+   "quest": 1693,
+   "kind": "beat",
+   "map": 69995522,
+   "monsters": [4324],
+   "afterObjectives": [10569],
+   "why": "«Atrapa un ratón zascandil» (608394): beating the mouse of the boat of Madrestam [13,0]; it leaves the squeaky mouse (17555). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10571,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27424, 27428],
+   "afterObjectives": [10570],
+   "why": "«Habla con el tercer especialista» (608365): Filgar Feel's last answer. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10572,
+   "quest": 1693,
+   "kind": "reply",
+   "replies": [27375],
+   "afterObjectives": [10571],
+   "why": "«Ve a ver al comandante Qu con los objetos» (608471): the report 27375 (offered only with the mouse and the ball). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10573,
+   "quest": 1693,
+   "kind": "enter",
+   "map": 130025985,
+   "afterObjectives": [10572],
+   "why": "«Obtén el acceso a la dimensión Zurcalia y preséntate ante el portal» (1132310): the Fissure Tracking Room [-22,-24], where the portal console stands. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10577,
+   "quest": 1693,
+   "kind": "use",
+   "item": 17556,
+   "map": 161356038,
+   "afterObjectives": [10576],
+   "requires": [{"item": 17556, "count": 1}],
+   "spends": true,
+   "why": "«Utiliza la pelota con cascabeles» (608442): the bell ball used at the ravine [-7,-11] (its own criterion Qo=10577&Pm=161356038); it falls into the ravine. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10579,
+   "quest": 1693,
+   "kind": "beat",
+   "map": 161222914,
+   "monsters": [4325, 4327],
+   "afterObjectives": [10578],
+   "why": "«Libera al ratón zascandil cerca de una roca» (608492): the fight the guide starts by clicking the rock [3,-9]. Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche)."
+  },
+  {
+   "objective": 10416,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27487],
+   "why": "«Convence a Miaunimal» (608505): the end of his convinced talk. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10584,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27498],
+   "why": "«Convence a Michalamalek» (608432): the end of his convinced talk. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10585,
+   "quest": 1694,
+   "kind": "beat",
+   "map": 160956417,
+   "monsters": [4333],
+   "why": "«Explica a Michódico que Michuknorris es demasiado fuerte para él» (608461): the fight he starts. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 10587,
+   "quest": 1694,
+   "kind": "reply",
+   "replies": [27515],
+   "afterObjectives": [10586],
+   "why": "«Encuentra a Chésir en el sur de la Landa Peluda» (608443): the caress that makes him vanish. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+  },
+  {
+   "objective": 14708,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "why": "«Habla sobre los fénix con un águila celeste» (772905): Master Yakasi's chain, ended by 39982."
+  },
+  {
+   "objective": 14709,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 153356296, "element": 516631}],
+   "afterObjectives": [14708],
+   "why": "Tome I of «Recuerdos de entre los mundos» on the table before Yakasi (document 568)."
+  },
+  {
+   "objective": 14710,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14709],
+   "why": "«Habla sobre los fénix con un búho archivista» (772907): George Segrob's chain, ended by 40553."
+  },
+  {
+   "objective": 14711,
+   "quest": 2051,
+   "kind": "read",
+   "elements": [{"map": 95685121, "element": 516632}],
+   "afterObjectives": [14710],
+   "why": "Tome II on the middle table of the Amakna castle's library (document 569)."
+  },
+  {
+   "objective": 14712,
+   "quest": 2051,
+   "kind": "click",
+   "elements": [{"map": 17048578, "element": 516633}],
+   "afterObjectives": [14711],
+   "gives": [{"item": 20338, "count": 1}],
+   "why": "«Encuentra un documento que cuenta la leyenda de una anutrof y una fénix» (772909): the scrolls of the Enutrof temple's dopeul room give «La bruja y el pájaro de fuego» (20338)."
+  },
+  {
+   "objective": 14713,
+   "quest": 2051,
+   "kind": "read",
+   "item": 20338,
+   "afterObjectives": [14712],
+   "why": "«Lee el documento encontrado en el templo anutrof» (772910): the parchment opened from the bag (document 578)."
+  },
+  {
+   "objective": 14714,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14713],
+   "why": "«Habla con una bruja que conoces bien» (772917): Meriana's chain, ended by 39969."
+  },
+  {
+   "objective": 14715,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 132123138,
+   "afterObjectives": [14714],
+   "why": "«Encuentra a Saca Yagá» (772918): the Cania plains [-9,-45], where Meriana sends the character (Dofus pour les noobs: «Rendez-vous en [-9,-45] pour parler à Barda Yaga»)."
+  },
+  {
+   "objective": 14716,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 132123138,
+   "monsters": [5413],
+   "afterObjectives": [14715],
+   "why": "The hysterical strich fought from Barda Yaga's 39986 / 81502."
+  },
+  {
+   "objective": 14718,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14717],
+   "why": "«Espía a los cazadores de estrellas» (772924): the overheard star hunter (4702), ended by 39997."
+  },
+  {
+   "objective": 14719,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 184685313,
+   "afterObjectives": [14718],
+   "why": "«Entra en Externam» (772925): the Endless Day guardian leads the character to Ilyzaelle's Lookout, where the Death Mask opens the portal to Externam."
+  },
+  {
+   "objective": 14720,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14719],
+   "why": "«Vence o convence al cazador de estrellas» (772926): Avarus' pretending chain, ended by 40004."
+  },
+  {
+   "objective": 14722,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14721],
+   "why": "«Hazte pasar por un fantasma ante los cazadores de estrellas» (772927): the ghost talk with a star hunter, ended by 40016/40021/40026."
+  },
+  {
+   "objective": 14723,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 190843392,
+   "afterObjectives": [14722],
+   "why": "«Atrae al pájaro de fuego a los alrededores de la estatua de fénix de Astrub» (774119): Dofus pour les noobs: pass the phoenix statue map [2,-14] first."
+  },
+  {
+   "objective": 14724,
+   "quest": 2051,
+   "kind": "beat",
+   "map": 190843393,
+   "monsters": [5477, 5478, 5480, 5481],
+   "afterObjectives": [14723],
+   "why": "«Vence a los cazadores de estrellas con la ayuda de Melás y del pájaro de fuego» (772929): the allied fight at [2,-13]."
+  },
+  {
+   "objective": 14727,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14726],
+   "why": "«Convence al dios Anutrof para que disuelva la hermandad de los cazadores de estrellas» (772931): the audience chain, ended by 40064."
+  },
+  {
+   "objective": 14729,
+   "quest": 2051,
+   "kind": "enter",
+   "map": 195298312,
+   "afterObjectives": [14728],
+   "why": "«Guía a Aure hasta Rathrosk» (772932): Rathrosk's cave at [-5,-9]."
+  },
+  {
+   "objective": 14730,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14729],
+   "why": "«Asiste al reencuentro entre Aure y Rathrosk» (772933): the three talks in the cave, ended by 40392."
+  },
+  {
+   "objective": 14732,
+   "quest": 2051,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14731],
+   "why": "«Observa la reacción de Rathrosk» (772935): the last talks, ended by 40393; the quest closes with the Silver Dofus reward."
+  },
+  {
+   "objective": 14933,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14932],
+   "why": "«Find the kidnappers» (790033): the drunk of the tavern is asked about them (43477/43479) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14934,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14933],
+   "why": "«Get information from the kidnappers' friends» (790034): ten beers and the camp noted (43480/43485) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14936,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14935],
+   "why": "«Talk to Nafs's kidnappers» (790036): the order to free him (43492/43495/43498/43501) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14937,
+   "quest": 2073,
+   "kind": "beat",
+   "map": 88080653,
+   "monsters": [5749, 5750, 5751, 5752],
+   "afterObjectives": [14936],
+   "why": "«Defeat Nafs's kidnappers» (790037): the fight at the camp [1,10] (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14938,
+   "quest": 2073,
+   "kind": "reply",
+   "replies": [],
+   "afterObjectives": [14937],
+   "why": "«Free Nafs» (790038): untie him (43506) (Dofus pour les noobs «Question d'évolution» (2073))."
+  },
+  {
+   "objective": 14935,
+   "quest": 2073,
+   "kind": "enter",
+   "map": 88080653,
+   "afterObjectives": [14934],
+   "why": "Objective 14935 (type 4, dialogs 34523/34527, no map of its own) is the walk to the kidnappers' camp [1,10] noted by the drunk woman; it closes on stepping onto the camp map (Dofus pour les noobs, Question d'evolution, 2073)."
+  }
   ]
 }
