@@ -279,6 +279,9 @@ namespace Jondo.Unity.World.Quests
         /// <summary>What has to be true before an NPC will offer it. See <see cref="Requires"/>.</summary>
         public string Criterion { get; init; } = "";
 
+        /// <summary>The catalogue's own condition, before an authored one replaced it (the alignment progression reads its Pa/Pr from it).</summary>
+        public string CatalogueCriterion { get; init; } = "";
+
         public IReadOnlyList<QuestGiver> Givers { get; init; } = Array.Empty<QuestGiver>();
         public IReadOnlyList<QuestStep> Steps { get; init; } = Array.Empty<QuestStep>();
 
@@ -700,6 +703,7 @@ namespace Jondo.Unity.World.Quests
                 string criterion = row.TryGetProperty("criterion", out var c) && c.ValueKind == JsonValueKind.String
                     ? c.GetString() ?? ""
                     : "";
+                string catalogueCriterion = criterion;
                 criterion = QuestCriteria.Of(id, criterion);
 
                 var requires = FinishedQuests(criterion);
@@ -721,6 +725,7 @@ namespace Jondo.Unity.World.Quests
                                  || AlmanaxActivities.RepeatsDuringEvent(id),
                     RepeatType = (int)Long(row, "repeatType"),
                     Criterion = criterion,
+                    CatalogueCriterion = catalogueCriterion,
                     Givers = givers,
                     Steps = steps,
                     Requires = requires,
