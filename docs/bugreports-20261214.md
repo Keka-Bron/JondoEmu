@@ -150,3 +150,15 @@ pending comparison with a captured native client selecting each checkbox.
 The test verifies tiers 1/2/3 exclude optimum-200 dungeons even when their
 minimum-level field is misleading. Do not claim the full UI behavior
 was replayed on a real 4-player matchmaking session.
+
+### Expedition boss name lookup performance (release-gate finding)
+
+During the full PTS build, the expedition initialization repeatedly called a
+translation lookup using `Translations.Key (TEXT) = Monsters.NameId (INTEGER)`.
+SQLite could not use the translation primary-key index and performed a full scan
+of approximately **339,175 translations per monster lookup**. The lookup now
+casts `Monsters.NameId` to TEXT so SQLite uses
+`sqlite_autoindex_Translations_1 (Key=?)`, preserving the names returned by
+the original query. An automated SQL query-plan regression test prevents a
+future accidental table scan. The fix improves PTS startup and complete test
+execution without changing players' progress or the database schema.
