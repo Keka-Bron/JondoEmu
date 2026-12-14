@@ -2208,13 +2208,13 @@ namespace Jondo.Unity.World.Content
         {
             "params", "afterObjectives", "waited", "stillWaiting", "marksBelow", "marksReached", "hand",
             "givesOneOf", "takesAlterations", "alsoShows", "alsoLeaves", "completesAll", "takesAll",
-            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf",
+            "alsoGives", "compass", "stagings", "cells", "startsQuestOneOf", "teachesEmotes", "hidesNpcs",
         };
         private static readonly HashSet<string> ChoiceStrings = new(StringComparer.Ordinal) { "criterion", "door" };
         private static readonly HashSet<string> ChoiceBooleans = new(StringComparer.Ordinal)
         {
             "afterQuest", "dreamFavor", "leaves", "shop", "teleportBack", "duel", "verdict",
-            "endsMutation", "dies", "partial",
+            "endsMutation", "dies", "partial", "restoresLife",
         };
         private static readonly HashSet<string> ChoiceNullable = new(StringComparer.Ordinal) { "next", "afterObjective" };
 

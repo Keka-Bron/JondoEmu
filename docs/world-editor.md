@@ -90,6 +90,8 @@ in place; new records and properties are appended, without adding identifiers or
 Lists whose order affects gameplay (such as dialogue openings and replies) retain the editor's
 requested order. Saves still use the existing file-change checks and temporary-file replacement
 where supported.
+Strict dialogue loading validates multiple learned emotes and hidden NPCs as integer lists,
+and life restoration as a boolean, matching the server's reply model.
 
 Search selectors cache their display labels, debounce typing and limit suggestions to 40.
 NPC selector portraits load off the UI thread and queued requests are cancelled when their

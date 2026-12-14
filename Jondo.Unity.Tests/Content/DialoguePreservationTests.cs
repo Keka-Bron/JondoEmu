@@ -87,10 +87,26 @@ namespace Jondo.Unity.Tests.Content
         }
 
         [Theory]
+        [InlineData("teachesEmotes", "[9,10]")]
+        [InlineData("hidesNpcs", "[12,13]")]
+        [InlineData("restoresLife", "true")]
+        public void Upstream_reply_effects_pass_strict_loading_and_preserve_the_original_document(string field, string value)
+        {
+            string original = Document.Replace("\"params\":[]", $"\"params\":[],\"{field}\":{value}", StringComparison.Ordinal);
+            File.WriteAllText(_path, original);
+            var tree = NpcDialogueContent.LoadStrict(File.ReadAllBytes(_path), _path).Rows.Single().Value.Value;
+            NpcDialogueContent.Save(_path, new[] { DialogueDraft.From(tree).Freeze() });
+            Assert.Equal(original, File.ReadAllText(_path));
+        }
+
+        [Theory]
         [InlineData("{\"dialogues\":[],\"dialogues\":[]}")]
         [InlineData("{\"dialogues\":[{\"npc\":1,\"map\":0,\"lines\":[]},{\"npc\":1,\"map\":0,\"lines\":[]}]}")]
         [InlineData("{\"dialogues\":[{\"npc\":1,\"lines\":[{\"message\":2,\"choices\":[{\"reply\":3,\"afterQuest\":\"525\"}]}]}]}")]
         [InlineData("{\"dialogues\":[{\"npc\":1,\"lines\":[{\"message\":2,\"choices\":[{\"reply\":3,\"params\":[null]}]}]}]}")]
+        [InlineData("{\"dialogues\":[{\"npc\":1,\"lines\":[{\"message\":2,\"choices\":[{\"reply\":3,\"teachesEmotes\":9}]}]}]}")]
+        [InlineData("{\"dialogues\":[{\"npc\":1,\"lines\":[{\"message\":2,\"choices\":[{\"reply\":3,\"hidesNpcs\":12}]}]}]}")]
+        [InlineData("{\"dialogues\":[{\"npc\":1,\"lines\":[{\"message\":2,\"choices\":[{\"reply\":3,\"restoresLife\":1}]}]}]}")]
         public void Malformed_or_ambiguous_documents_are_rejected(string json)
         {
             Assert.Throws<JsonException>(() => NpcDialogueContent.LoadStrict(Encoding.UTF8.GetBytes(json), _path));
