@@ -3250,6 +3250,8 @@
     },
     {"map": 207621128, "element": 519728, "cell": 245, "gfx": 302851, "type": 0, "skill": 114, "toMap": 207623176, "toCell": 282, "criterion": "Qa=2048&Qo>14627", "why": "The receptacle's dragon statue once the Ivory and Ebony Dofus were brandished (14627): Dofus pour les noobs «Dans la gueule du dragon» «la statue doit devenir cliquable»; it lights the second copy of the room (207623176) with the six lights. INFERRED destination cell: the room's arrival cell 282."},
     {"map": 207623176, "element": 519727, "cell": 245, "gfx": 302851, "type": 0, "skill": 114, "toMap": 195299336, "toCell": 297, "criterion": "Qa=2048&Qo>14626", "why": "Dofus pour les noobs «Dans la gueule du dragon»: «Cliquez ensuite sur le dragon réceptacle des 6 Dofus pour être téléporté dans le Destin du Monde»; «Allez tout droit, puis montez les escaliers»."},
-    {"map": 207618056, "element": 518611, "cell": 152, "gfx": 61015, "type": 0, "skill": 114, "toMap": 207621128, "toCell": 462, "criterion": "Qa=2048|Qf=2048", "why": "The cave's stairs up to the receptacle: quest 2048 uses the copy 207621128 of the room (see the row above for the other quests)."}
+    {"map": 207618056, "element": 518611, "cell": 152, "gfx": 61015, "type": 0, "skill": 114, "toMap": 207621128, "toCell": 462, "criterion": "Qa=2048|Qf=2048", "why": "The cave's stairs up to the receptacle: quest 2048 uses the copy 207621128 of the room (see the row above for the other quests)."},
+    {"map": 188744199, "element": 77781, "npc": 4326, "cell": 259, "gfx": 0, "type": -1, "skill": 0, "toMap": 190055682, "toCell": 258, "why": "Abrazelon to the Sacred Isle for the summon mastery trial."},
+    {"map": 190055682, "element": 77766, "npc": 7584, "cell": 256, "gfx": 0, "type": -1, "skill": 0, "toMap": 188744199, "toCell": 272, "why": "Marissa returns the player to Astrub at any stage of the trial."}
   ]
 }

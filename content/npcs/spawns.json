@@ -16791,6 +16791,7 @@
       "orientation": 3,
       "criterion": "Qa=2051&Qo>14728&Qo<14732",
       "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Aure follows to Rathrosk's cave; cell INFERRED."
-    }
+    },
+    {"map": 190055682, "npc": 7584, "cell": 256, "orientation": 3, "why": "Marissa Domaseau beside the Sacred Isle stele. The exact NPC cell is reconstructed."}
   ]
 }

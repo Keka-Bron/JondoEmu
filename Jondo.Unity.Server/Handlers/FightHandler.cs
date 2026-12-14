@@ -916,7 +916,8 @@ namespace Jondo.Unity.Server.Handlers
                 var suyos = Managers.FightSpellLayout.ForFight(GameState.Breed, GameState.CharacterLevel,
                                                               SessionContext.Current.AccountId).Spells;
                 var propios = Managers.ClassPassives.ForFight(GameState.Breed, suyos, GameState.CharacterLevel);
-                playerFighter.MastersSummons = suyos.Any(s => s.Spell == Managers.Summons.SummonMastery);
+                playerFighter.MastersSummons = suyos.Any(s => s.Spell is
+                    Managers.Summons.SummonMastery or Managers.Summons.SummonFreedom);
                 int pasivo = Managers.ClassPassives.PassiveOf(GameState.Breed);
                 foreach (var (hechizo, grado) in propios)
                 {
@@ -11804,6 +11805,17 @@ namespace Jondo.Unity.Server.Handlers
                     await PromoteSummonAsync(stream, fight, fragment);
                     Console.WriteLine($"[WindElemental] {muerto.Id} -> {fragment.Id}, {split.Life} HP.");
                 }
+            }
+
+            // On the Sacred Isle the two trainers are invulnerable. The native summon spells
+            // end the contest when their fish falls; record that result before normal victory checks.
+            if (fight.RoleplayMapId == 190055682 && fight.WonByEffect < 0 && muerto is { EsInvocado: true })
+            {
+                var owner = fight.Buscar(muerto.Invocador);
+                if (muerto.MonsterId == 8019 && owner?.MonsterId == 8021)
+                    fight.WonByEffect = FightInstance.Azules;
+                else if (muerto.MonsterId == 8020 && owner?.IncarnatedMonster == 8022)
+                    fight.WonByEffect = FightInstance.Rojos;
             }
 
             // An ally the players were there to protect has fallen: the fight is lost.
