@@ -45,7 +45,8 @@ namespace Jondo.Unity.Server.Network
         private static readonly HashSet<Guid> _playerbotSessions = new();
 
         /// <summary>Ordinary clients retain their existing capacity; the optional mod owns a separate pool.</summary>
-        public static int Capacity => Contract.ClientesEnTotal + (Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0);
+        public static int Capacity => Contract.ClientesEnTotal + (Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0)
+            + Bots.SimulatedPlayers.LobbyBotCapacity;
 
         internal static bool HasCapacity(int total, int managed, bool managedSocket, int configuredBots)
             => managedSocket ? managed < Math.Clamp(configuredBots, 0, Jondo.Unity.ServerMods.PlayerbotPopulationOptions.MaximumPopulation)
@@ -68,7 +69,7 @@ namespace Jondo.Unity.Server.Network
                 // rejected the ninth connection, whatever computer it came from.
                 bool managed = IsManagedSocket(session);
                 if (!HasCapacity(_sessions.Count, _playerbotSessions.Count, managed,
-                        Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0)) return false;
+                        (Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0) + Bots.SimulatedPlayers.LobbyBotCapacity)) return false;
                 if (!_sessions.TryAdd(session.Id, session)) return false;
                 if (managed) _playerbotSessions.Add(session.Id);
                 return true;
