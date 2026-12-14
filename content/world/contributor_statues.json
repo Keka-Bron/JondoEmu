@@ -17,7 +17,7 @@
     "His question offers one reply, «reply», his template's own, which takes whoever picks it to «toMap» on «toCell»:",
     "the one by the Amakna village zaap (88213271) leads to the garden, the garden's back to the zaap. The client",
     "shows a reply with its template's words: the server sends «replyText», in the player's language, with the",
-    "question, and JondoFix shows it in place of the words of «replyKey», the reply's text key.",
+    "question, and JondoFix writes it on the reply's label as the window opens.",
     "",
     "Each statue is an NPC actor of its own (ContributorStatues, ids from -970001 down) so that the client",
     "orders it among the map's decor like anyone standing on that cell; JondoFix draws the statue in place",
@@ -216,14 +216,14 @@
        "de": "In diesem Bronzespiegel, so heißt es, sieht man noch Spiegelungen anderer Zeiten. Dank dieser Hand zeigt sich die echte Ausrüstung an der Figur, und kosmetische Gegenstände ersetzen sie, statt sich zu stapeln.",
        "pt": "Neste espelho de bronze, dizem, ainda se veem reflexos de outros tempos. Graças a esta mão, o equipamento verdadeiro vê-se no personagem, e os trajes cosméticos substituem-no em vez de se amontoarem."
      }},
-    {"login": "JondoEmu", "role": "gate", "map": 88213271, "cell": 400, "npc": 3043, "message": 22050, "reply": 26554, "replyKey": 578989, "toMap": 211290112, "toCell": 427, "look": "{2841|||130}", "replyText": {"es": "Llévame al santuario.", "en": "Take me to the sanctuary.", "fr": "Emmène-moi au sanctuaire.", "de": "Bring mich zum Heiligtum.", "pt": "Leva-me ao santuário."}, "deeds": {
+    {"login": "JondoEmu", "role": "gate", "map": 88213271, "cell": 400, "npc": 3043, "message": 22050, "reply": 26554, "toMap": 211290112, "toCell": 427, "look": "{2841|||180}", "replyText": {"es": "Llévame al santuario.", "en": "Take me to the sanctuary.", "fr": "Emmène-moi au sanctuaire.", "de": "Bring mich zum Heiligtum.", "pt": "Leva-me ao santuário."}, "deeds": {
        "es": "¿Lo sientes, viajero? Más allá de los mapas, en un jardín de Pandala que el tiempo olvidó, se alza un santuario donde reposan, en oro y en piedra, quienes devolvieron la vida a este mundo. Pocos conocen el camino... pero yo sí. ¿Quieres que te lleve?",
        "en": "Do you feel it, traveller? Beyond the maps, in a garden of Pandala that time forgot, stands a sanctuary where those who brought this world back to life rest in gold and stone. Few know the way... but I do. Shall I take you there?",
        "fr": "Tu le sens, voyageur ? Au-delà des cartes, dans un jardin de Pandala que le temps a oublié, se dresse un sanctuaire où reposent, dans l'or et la pierre, ceux qui ont rendu la vie à ce monde. Peu connaissent le chemin... mais moi, si. Veux-tu que je t'y mène ?",
        "de": "Spürst du es, Reisender? Jenseits der Karten, in einem Garten Pandalas, den die Zeit vergaß, steht ein Heiligtum, in dem jene in Gold und Stein ruhen, die dieser Welt das Leben zurückgaben. Nur wenige kennen den Weg... ich aber schon. Soll ich dich hinführen?",
        "pt": "Sentes isto, viajante? Para lá dos mapas, num jardim de Pandala que o tempo esqueceu, ergue-se um santuário onde repousam, em ouro e pedra, os que devolveram a vida a este mundo. Poucos conhecem o caminho... mas eu conheço. Queres que te leve?"
      }},
-    {"login": "JondoEmu", "role": "gate", "cell": 452, "npc": 3090, "message": 22448, "reply": 27054, "replyKey": 597207, "toMap": 88213271, "toCell": 428, "look": "{2841|||130}", "replyText": {"es": "Llévame de vuelta a Amakna.", "en": "Take me back to Amakna.", "fr": "Ramène-moi à Amakna.", "de": "Bring mich zurück nach Amakna.", "pt": "Leva-me de volta a Amakna."}, "deeds": {
+    {"login": "JondoEmu", "role": "gate", "cell": 452, "npc": 3090, "message": 22448, "reply": 27054, "toMap": 88213271, "toCell": 428, "look": "{2841|||180}", "replyText": {"es": "Llévame de vuelta a Amakna.", "en": "Take me back to Amakna.", "fr": "Ramène-moi à Amakna.", "de": "Bring mich zurück nach Amakna.", "pt": "Leva-me de volta a Amakna."}, "deeds": {
        "es": "En este santuario olvidado se honra la memoria de nuestros creadores, héroes incansables que en tiempos perdidos marcaron el destino y el rumbo de Jondo. Seis Dofus primordiales velan su descanso. Cuando quieras volver, te llevaré junto al zaap del pueblo de Amakna.",
        "en": "In this forgotten sanctuary we honour the memory of our creators, tireless heroes who, in times now lost, shaped the destiny and the course of Jondo. Six Primordial Dofus watch over their rest. Whenever you wish to return, I will take you back to the Amakna village zaap.",
        "fr": "Dans ce sanctuaire oublié, on honore la mémoire de nos créateurs, héros infatigables qui, en des temps perdus, ont tracé le destin et la route de Jondo. Six Dofus primordiaux veillent sur leur repos. Quand tu voudras repartir, je te ramènerai au zaap du village d'Amakna.",

@@ -80,9 +80,12 @@ namespace JondoFix
         /// <summary>The sign of the question just asked with that message (its first parameter), until the next question.</summary>
         internal static string PendingSign;
 
-        /// <summary>The text keys of the gates' replies, and the words the server sent for the one open now.</summary>
-        internal static HashSet<int> ReplyKeys = new HashSet<int>();
+        /// <summary>
+        /// The words the server sent for the reply of the gate whose question is open now, and until when they are put
+        /// on the reply's label: the client writes its template's own words there as the window builds.
+        /// </summary>
         internal static string PendingReply;
+        internal static float ReplyUntil;
 
         /// <summary>Reads the file and gives each statue's NPC its contributor's login as its name.</summary>
         internal static void Load(MelonLogger.Instance log, string path)
@@ -118,7 +121,6 @@ namespace JondoFix
                         roles[role.Name] = (scale, tint);
                     }
                 var messages = new HashSet<int>();
-                var replyKeys = new HashSet<int>();
                 long map = root.TryGetProperty("map", out var m) ? m.GetInt64() : 0;
                 int index = 0;
                 foreach (var statue in root.GetProperty("statues").EnumerateArray())
@@ -144,12 +146,9 @@ namespace JondoFix
                     if (statue.TryGetProperty("nameId", out var nameId)) JondoRenames.AddName(nameId.GetInt32(), login);
                     // The message its NPC speaks with: the sign the server sends with it is shown in its place.
                     if (statue.TryGetProperty("message", out var message)) messages.Add(message.GetInt32());
-                    // A gate's reply: its template's own, shown with the words the server sends with the question.
-                    if (statue.TryGetProperty("replyKey", out var replyKey)) replyKeys.Add(replyKey.GetInt32());
                     rows[row.ContextId] = row;
                 }
                 SignMessages = messages;
-                ReplyKeys = replyKeys;
                 if (root.TryGetProperty("decor", out var pieces) && pieces.ValueKind == JsonValueKind.Array)
                     foreach (var piece in pieces.EnumerateArray())
                     {
@@ -211,6 +210,25 @@ namespace JondoFix
             if (frame % 15 == 0) Find();
             foreach (var d in Shown.Values) Follow(d);
             Decorate();
+            if (PendingReply != null && Time.realtimeSinceStartup < ReplyUntil) ShowReply();
+        }
+
+        /// <summary>A gate's one reply, on its label, in the words the server sent.</summary>
+        private static void ShowReply()
+        {
+            try
+            {
+                var documents = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UnityEngine.UIElements.UIDocument>());
+                for (int i = 0; i < documents.Length; i++)
+                {
+                    var root = documents[i]?.TryCast<UnityEngine.UIElements.UIDocument>()?.rootVisualElement;
+                    if (root == null) continue;
+                    var label = UnityEngine.UIElements.UQueryExtensions.Q(root, "lbl_textReply", (string)null)
+                        ?.TryCast<UnityEngine.UIElements.TextElement>();
+                    if (label != null && label.text != PendingReply) label.text = PendingReply;
+                }
+            }
+            catch (Exception) { }
         }
 
         /// <summary>
@@ -501,7 +519,11 @@ namespace JondoFix
                 if (param == null || !ContributorStatues.SignMessages.Contains(param.fjju)) return;
                 var words = param.fjjv;
                 if (words != null && words.Count > 0) ContributorStatues.PendingSign = words[0];
-                if (words != null && words.Count > 1 && !string.IsNullOrEmpty(words[1])) ContributorStatues.PendingReply = words[1];
+                if (words != null && words.Count > 1 && !string.IsNullOrEmpty(words[1]))
+                {
+                    ContributorStatues.PendingReply = words[1];
+                    ContributorStatues.ReplyUntil = UnityEngine.Time.realtimeSinceStartup + 3f;
+                }
             }
             catch (Exception) { }
         }

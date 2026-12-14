@@ -1582,13 +1582,6 @@ namespace JondoFix
             {
                 if (!__result) return;
 
-                // A statue gate's reply, while its question is open: the words the server sent with it.
-                if (ContributorStatues.PendingReply != null && ContributorStatues.ReplyKeys.Contains(key))
-                {
-                    localization = ContributorStatues.PendingReply;
-                    return;
-                }
-
                 if (JondoRenames.NameByTextKey.TryGetValue(key, out string nombre))
                 {
                     JondoLanguage.Sniff(localization);
