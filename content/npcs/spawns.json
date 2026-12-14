@@ -16839,6 +16839,54 @@
       "cell": 368,
       "orientation": 1,
       "why": "Plumalia, the writer waiting for her speech beer, at a table of the Alakarte tavern [-36,-58] (Dofus pour les noobs, Alignement 11: «Aller voir Plumalia (-36,-58)»). INFERRED cell: beside the central round table the page's screenshot shows her at."
+    },
+    {
+      "map": 160956929,
+      "npc": 3141,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10531",
+      "why": "Quest 1697: Purritate (the guide's Chaminerv, angry at the caricature of the god Ecaflip's toilet) at [1,1]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957441,
+      "npc": 3140,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10533",
+      "why": "Quest 1697: Sara Kiti (the guide's Chara, who says the Brakmarians were looking for Charblie too) at [2,1]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160956928,
+      "npc": 3144,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo>10545&Qo<10546",
+      "why": "Quest 1697: the soul of Nubrian at [1,0], once Patapay asks for him (10546). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160956931,
+      "npc": 3153,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10552",
+      "why": "Quest 1697: Agent Innes (the guide's Agent Bre, angry about the goddess drinking mineral water) at [1,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957443,
+      "npc": 3154,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10554",
+      "why": "Quest 1697: the tiny Catsquatch (the guide's Chasquatch Rikiki) at [2,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3155,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1697&Qo<10556",
+      "why": "Quest 1697: the Brakmarian soldier at [3,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
     }
   ]
 }

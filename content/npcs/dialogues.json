@@ -158514,6 +158514,320 @@
         }
       ],
       "why": "Magobwork (776) in the Bwork Dungeon's last room (104598019), where the winners stay after the Bworkette: «Pedir cerveza Bworka y salir de la mazmorra» (24686) gives the Bworkette beer (16350) and ticks 9624 of quest 65 (Dofus pour les noobs («Du repos mais pas trop...», Alignement 11): «ne sortez pas tout de suite et parlez à Magobwork afin de lui demander de la bière de Bworkette»); «Leave the Bwork Dungeon.» (2795) leaves; the pointing joke (55366 -> 42509) leaves by 55364 and 55365. INFERRED: pairing of replies to lines."
+    },
+    {
+      "npc": 3139,
+      "map": 160957440,
+      "opening": 22739,
+      "lines": [
+        {
+          "message": 22739,
+          "choices": [
+            { "reply": 27349, "next": 22740, "criterion": "PL>139&Qa!1697&Qf!1697", "startsQuest": 1697, "params": [[34, 1697]] },
+            { "reply": 27391, "next": 22774, "quest": 1697, "completes": 10523, "params": [[30, 10523]], "criterion": "Qa=1697&Qo>10522&Qo<10523" },
+            { "reply": 27430, "next": 22805, "quest": 1697, "completes": 10540, "params": [[30, 10540]], "criterion": "Qa=1697&Qo>10539&Qo<10540&PO=17688" },
+            { "reply": 27449, "next": 22821, "quest": 1697, "completes": 10550, "params": [[30, 10550]], "criterion": "Qa=1697&Qo>10549&Qo<10550&PO=17689" },
+            { "reply": 27477, "next": 22842, "quest": 1697, "completes": 10557, "params": [[30, 10557]], "criterion": "Qa=1697&Qo>10556&Qo<10557&Qo>10547" },
+            { "reply": 27486, "next": 22851, "quest": 1697, "completes": 10559, "params": [[30, 10559]], "criterion": "Qa=1697&Qo>10558&Qo<10559" }
+          ]
+        },
+        {
+          "message": 22740,
+          "choices": [
+            { "reply": 27348, "next": 22741, "gives": 17672 }
+          ]
+        },
+        {
+          "message": 22741,
+          "choices": []
+        },
+        {
+          "message": 22774,
+          "choices": []
+        },
+        {
+          "message": 22805,
+          "choices": []
+        },
+        {
+          "message": 22821,
+          "choices": []
+        },
+        {
+          "message": 22842,
+          "choices": []
+        },
+        {
+          "message": 22851,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: Catvanna: 27349 starts it (22739 -> 22740), 27348 hands over the bait (22741); the poster 27391, the envelope 27430 and the box 27449 are brought back; 27477 and 27486 close it. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3145,
+      "map": 160957440,
+      "opening": 22843,
+      "lines": [
+        {
+          "message": 22843,
+          "choices": [
+            { "reply": 27482, "next": 22844, "criterion": "Qa=1697&Qo>10557&Qo<10558" }
+          ]
+        },
+        {
+          "message": 22844,
+          "choices": [
+            { "reply": 27479, "next": 22845 }
+          ]
+        },
+        {
+          "message": 22845,
+          "choices": [
+            { "reply": 27480, "next": 22846 }
+          ]
+        },
+        {
+          "message": 22846,
+          "choices": [
+            { "reply": 27479, "next": 22847 }
+          ]
+        },
+        {
+          "message": 22847,
+          "choices": [
+            { "reply": 27481, "quest": 1697, "completes": 10558, "params": [[30, 10558]] }
+          ]
+        }
+      ],
+      "why": "Quest 1697: the Breathless Weremoggy (Charblie) tells his story (22843-22847). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3157,
+      "map": 160958464,
+      "opening": 22776,
+      "lines": [
+        {
+          "message": 22776,
+          "choices": [
+            { "reply": 27398, "next": 22779 }
+          ]
+        },
+        {
+          "message": 22779,
+          "choices": [
+            { "reply": 27397 }
+          ]
+        }
+      ],
+      "why": "Quest 1697: Grumpicatte, summoned by the bait, will not help. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3142,
+      "map": 160956417,
+      "opening": 22783,
+      "lines": [
+        {
+          "message": 22783,
+          "names": true,
+          "choices": [
+            { "reply": 27404, "next": 22784 }
+          ]
+        },
+        {
+          "message": 22784,
+          "choices": [
+            { "reply": 27403 }
+          ]
+        }
+      ],
+      "why": "Quest 1697: Hallukittination (the guide's Challucination), summoned by the bait. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3141,
+      "map": 160956929,
+      "opening": 22785,
+      "lines": [
+        {
+          "message": 22785,
+          "choices": [
+            { "reply": 27409, "next": 22786 }
+          ]
+        },
+        {
+          "message": 22786,
+          "choices": [
+            { "reply": 27406, "next": 22787 }
+          ]
+        },
+        {
+          "message": 22787,
+          "choices": [
+            { "reply": 27407, "next": 22789 },
+            { "reply": 27405, "next": 22788 }
+          ]
+        },
+        {
+          "message": 22788,
+          "choices": [
+            { "reply": 27407, "next": 22789 }
+          ]
+        },
+        {
+          "message": 22789,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: Purritate (the guide's Chaminerv); asking for a clue ends the talk (27407). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3140,
+      "map": 160957441,
+      "opening": 22794,
+      "lines": [
+        {
+          "message": 22794,
+          "choices": [
+            { "reply": 27415, "next": 22795 }
+          ]
+        },
+        {
+          "message": 22795,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: Sara Kiti (the guide's Chara). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3153,
+      "map": 160956931,
+      "opening": 22835,
+      "lines": [
+        {
+          "message": 22835,
+          "choices": [
+            { "reply": 27469, "next": 22836 },
+            { "reply": 27468, "next": 22836 }
+          ]
+        },
+        {
+          "message": 22836,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: Agent Innes (the guide's Agent Bre). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3154,
+      "map": 160957443,
+      "opening": 22837,
+      "lines": [
+        {
+          "message": 22837,
+          "choices": [
+            { "reply": 27471, "next": 22838 }
+          ]
+        },
+        {
+          "message": 22838,
+          "choices": [
+            { "reply": 27470 }
+          ]
+        }
+      ],
+      "why": "Quest 1697: the tiny Catsquatch (the guide's Chasquatch Rikiki). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3155,
+      "map": 160957955,
+      "opening": 22839,
+      "lines": [
+        {
+          "message": 22839,
+          "choices": [
+            { "reply": 27473, "next": 22840 }
+          ]
+        },
+        {
+          "message": 22840,
+          "choices": [
+            { "reply": 27475 },
+            { "reply": 27472, "next": 22841 }
+          ]
+        },
+        {
+          "message": 22841,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: the Brakmarian soldier: agreeing (27475) is the way on; the other choices (jail in the guide) are NOT implemented, 27472 only shows his answer. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3144,
+      "map": 160956928,
+      "opening": 22811,
+      "lines": [
+        {
+          "message": 22811,
+          "choices": [
+            { "reply": 27436, "next": 22812 }
+          ]
+        },
+        {
+          "message": 22812,
+          "choices": [
+            { "reply": 27437, "next": 22813 }
+          ]
+        },
+        {
+          "message": 22813,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1697: Nubrian's soul: telling him his friend Patapay (Patapaw) looks for him (27437). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3143,
+      "map": 160957954,
+      "opening": 22806,
+      "lines": [
+        {
+          "message": 22806,
+          "choices": [
+            { "reply": 27432, "next": 22807, "criterion": "Qa=1697&Qo<10545" },
+            { "reply": 27444, "next": 22816, "criterion": "Qa=1697&Qo>10546&Qo<10547" }
+          ]
+        },
+        {
+          "message": 22807,
+          "choices": [
+            { "reply": 27431, "next": 22808, "quest": 1697, "completes": 10545, "params": [[30, 10545]] }
+          ]
+        },
+        {
+          "message": 22808,
+          "choices": []
+        },
+        {
+          "message": 22816,
+          "choices": [
+            { "reply": 27432, "next": 22817 }
+          ]
+        },
+        {
+          "message": 22817,
+          "choices": [
+            { "reply": 27442, "next": 22818 }
+          ]
+        },
+        {
+          "message": 22818,
+          "choices": [
+            { "reply": 27441, "quest": 1697, "completes": 10547, "params": [[30, 10547]] }
+          ]
+        }
+      ],
+      "why": "Quest 1697: Patapaw (the guide's Patapay): will answer only once Nubrian's soul is found (22808); after Nubrian (27444) he tells about Charblie (22816-22818). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
     }
   ]
 }

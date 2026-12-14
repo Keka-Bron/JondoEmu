@@ -22963,6 +22963,312 @@
    "requires": [{"item": 1461, "count": 5}],
    "spends": true,
    "why": "«Contaminate the well with five units of Scalding Poison» (887653): the bucket by the well [7,-24] (189794311) takes five Scourge Poison (1461). INFERRED element."
+  },
+  {
+   "objective": 10520,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160956416,
+   "afterObjectives": [10519],
+   "why": "«Use Catvanna's bait» (885021) at [0,0]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10525,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160958464,
+   "afterObjectives": [10524],
+   "why": "Bait at [4,0] (885023): Grumpicatte appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10528,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160956417,
+   "afterObjectives": [10527],
+   "why": "Bait at [0,1] (885024): Hallukittination appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10535,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957953,
+   "afterObjectives": [10534],
+   "why": "Bait at [3,1] (885028). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10542,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957442,
+   "afterObjectives": [10541],
+   "why": "Bait at [2,2] (885031). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10544,
+   "quest": 1697,
+   "kind": "use",
+   "item": 17672,
+   "map": 160957954,
+   "afterObjectives": [10543],
+   "why": "Bait at [3,2] (885032): Patapaw (Patapay) appears. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10522,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160957952, "element": 503202}],
+   "afterObjectives": [10521],
+   "why": "«Look for Charblie» (885022) at [3,0]: the bounty poster (guide: «cliquez sur l'affiche»). INFERRED element (graphic 44450). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10531,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27407],
+   "afterObjectives": [10530],
+   "why": "«Look for Charblie» (885025) at [1,1]: Purritate. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10533,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27415],
+   "afterObjectives": [10532],
+   "why": "«Look for Charblie» (885027) at [2,1]: Sara Kiti. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10537,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160958465, "element": 503191}],
+   "afterObjectives": [10536],
+   "why": "«Look for Charblie» (885029) at [4,1]: the banana-fruit tracks. INFERRED element (graphic 50714). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10539,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160956930, "element": 503192}],
+   "afterObjectives": [10538],
+   "gives": [{"item": 17688, "count": 1}],
+   "why": "«Look for Charblie» (885030) at [1,2]: the envelope for Catvanna (17688). INFERRED element (graphic 50714). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10546,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27437],
+   "afterObjectives": [10545],
+   "why": "«Look for Nubrian's Soul» (885035): telling Nubrian about Patapay. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10549,
+   "quest": 1697,
+   "kind": "click",
+   "elements": [{"map": 160958466, "element": 503194}],
+   "afterObjectives": [10548],
+   "gives": [{"item": 17689, "count": 1}],
+   "why": "«Look for Charblie» (885036) at [4,2]: Charblie's box (17689). INFERRED element (the map's only interactive). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10552,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27468, 27469],
+   "afterObjectives": [10551],
+   "why": "«Look for Charblie» (885037) at [1,3]: Agent Innes. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10554,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27470],
+   "afterObjectives": [10553],
+   "why": "«Look for Charblie» (885038) at [2,3]: the tiny Catsquatch. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10556,
+   "quest": 1697,
+   "kind": "reply",
+   "replies": [27475],
+   "afterObjectives": [10555],
+   "why": "«Look for Charblie» (885039) at [3,3]: agreeing with the soldier. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna).",
+   "anyOrder": true
+  },
+  {
+   "objective": 10519,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10521,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10523,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10524,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10526,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10527,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10529,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10530,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10532,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10534,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10536,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10538,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10540,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10541,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10543,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10545,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10547,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10548,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10550,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10551,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10553,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10555,
+   "quest": 1697,
+   "kind": "order",
+   "anyOrder": true,
+   "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
   }
   ]
 }
