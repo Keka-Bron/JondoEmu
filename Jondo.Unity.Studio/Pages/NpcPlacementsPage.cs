@@ -156,7 +156,7 @@ namespace Jondo.Unity.Studio.Pages
             var picker = Picker.Of(_all, npc => npc.Name.Length > 0 ? npc.Name : npc.Id.ToString(),
                                    npc => npc.Id, Words.T("npc.pickToPlace"),
                                    npc => { toPlace = npc; Hint(); }, 280,
-                                   npc => _sprites.Of(npc.Look));
+                                   loadPicture: async (npc, token) => await _sprites.OfAsync(npc.Look, token));
 
             void Hint()
             {
@@ -290,10 +290,21 @@ namespace Jondo.Unity.Studio.Pages
                     });
             }
 
-            void Show()
+            List<Row>? cachedRows = null;
+            int deltaRows = 0, deltaRemoved = 0;
+            void Show(bool refresh = true)
             {
                 string needle = (search.Text ?? "").Trim();
-                var all = Rows();
+                if (refresh || cachedRows == null)
+                {
+                    cachedRows = Rows();
+                    var delta = NpcSpawnContent.Delta(
+                        _generated.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value),
+                        _wanted.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value));
+                    deltaRows = delta.Rows.Count;
+                    deltaRemoved = delta.Removed.Count;
+                }
+                var all = cachedRows;
                 var shown = needle.Length == 0
                     ? all
                     : all.Where(row => row.Map.ToString().Contains(needle, StringComparison.Ordinal)
@@ -308,12 +319,9 @@ namespace Jondo.Unity.Studio.Pages
                     ? Words.T("npc.placements", all.Count.ToString("N0"))
                     : Words.T("npc.someOf", shown.Count.ToString("N0"), all.Count.ToString("N0")));
 
-                var (rows, removed) = NpcSpawnContent.Delta(
-                    _generated.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value),
-                    _wanted.Where(p => !_officialMaps.Contains(p.Key.MapId)).ToDictionary(p => p.Key, p => p.Value));
-                if (rows.Count > 0 || removed.Count > 0)
+                if (deltaRows > 0 || deltaRemoved > 0)
                 {
-                    text.Append("   ·   ").Append(Words.T("npc.delta", rows.Count, removed.Count));
+                    text.Append("   ·   ").Append(Words.T("npc.delta", deltaRows, deltaRemoved));
                 }
 
                 if (_dirty) text.Append("   ·   ").Append(Words.T("common.unsaved"));
@@ -321,7 +329,7 @@ namespace Jondo.Unity.Studio.Pages
                 status.Text = text.ToString();
                 save.IsEnabled = _dirty && _loadError == null;
                 undo.IsEnabled = _dirty;
-                resetAll.IsEnabled = _loadError == null && (rows.Count > 0 || removed.Count > 0);
+                resetAll.IsEnabled = _loadError == null && (deltaRows > 0 || deltaRemoved > 0);
                 if (chosen != null) reset.IsEnabled = _loadError == null && !_officialMaps.Contains(chosen.Map) && Moved(chosen.Npc).HasValue;
             }
 
@@ -495,7 +503,7 @@ namespace Jondo.Unity.Studio.Pages
                 Hint();
             };
 
-            search.TextChanged += (_, _) => Show();
+            search.TextChanged += (_, _) => Show(refresh: false);
 
             dialogue.Click += (_, _) =>
             {
