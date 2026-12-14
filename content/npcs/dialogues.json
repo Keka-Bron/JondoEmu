@@ -26401,6 +26401,20 @@
       "map": 0,
       "opening": 47058,
       "openings": [
+        { "quest": 74, "pending": 1505, "message": 47192 },
+        { "quest": 74, "pending": 9651, "message": 47192 },
+        { "quest": 74, "pending": 9652, "message": 47192 },
+        { "quest": 74, "pending": 19509, "message": 47192 },
+        { "quest": 74, "pending": 9653, "message": 47192 },
+        { "quest": 74, "pending": 9654, "message": 47192 },
+        { "quest": 73, "pending": 9650, "message": 47190 },
+        { "quest": 73, "pending": 9649, "message": 47190 },
+        { "quest": 73, "pending": 1504, "message": 47190 },
+        { "quest": 72, "pending": 9898, "message": 47188, "objective": 1503 },
+        { "quest": 72, "pending": 9897, "message": 47188, "objective": 1503 },
+        { "quest": 72, "pending": 9896, "message": 47188, "objective": 1503 },
+        { "quest": 72, "pending": 1502, "message": 47187 },
+        { "quest": 72, "pending": 1501, "message": 47187 },
         { "quest": 71, "pending": 1500, "message": 47185 },
         { "quest": 70, "pending": 9939, "message": 47180 },
         { "quest": 70, "pending": 9938, "message": 47180 },
@@ -26481,7 +26495,11 @@
             { "reply": 62595, "next": 47178, "beforeQuest": 70, "criterion": "Qf=69" },
             { "reply": 62598, "next": 47182, "quest": 70, "afterObjective": 9939, "beforeObjective": 9940, "completes": 9940, "params": [[30, 9940]], "takes": 6602, "criterion": "PO=6602" },
             { "reply": 62604, "next": 47185, "beforeQuest": 71, "criterion": "Qf=70" },
-            { "reply": 62602, "next": 47186, "quest": 71, "afterObjective": 0, "beforeObjective": 1500, "completes": 1500, "params": [[30, 1500]] }
+            { "reply": 62602, "next": 47186, "quest": 71, "afterObjective": 0, "beforeObjective": 1500, "completes": 1500, "params": [[30, 1500]] },
+            { "reply": 62604, "next": 47187, "beforeQuest": 72, "criterion": "Qf=71" },
+            { "reply": 62606, "next": 47188, "quest": 72, "afterObjective": 1502, "beforeObjective": 1503, "completes": 1503, "params": [[30, 1503]] },
+            { "reply": 62609, "next": 47190, "beforeQuest": 73, "criterion": "Qf=72" },
+            { "reply": 62615, "next": 47192, "beforeQuest": 74, "criterion": "Qf=73" }
           ]
         },
         {
@@ -26890,9 +26908,59 @@
           "choices": [
             { "reply": 62601 }
           ]
+        },
+        {
+          "message": 47187,
+          "choices": [
+            { "reply": 62603, "startsQuest": 72, "params": [[34, 72]] }
+          ]
+        },
+        {
+          "message": 47188,
+          "choices": [
+            { "reply": 62610 },
+            { "reply": 62607, "next": 47189, "quest": 72, "afterObjective": 9897, "beforeObjective": 9898, "completes": 9898, "params": [[30, 9898]], "takes": 6669, "criterion": "PO=6669" }
+          ]
+        },
+        {
+          "message": 47189,
+          "choices": [
+            { "reply": 62611 }
+          ]
+        },
+        {
+          "message": 47190,
+          "names": true,
+          "choices": [
+            { "reply": 62608, "startsQuest": 73, "params": [[34, 73]] },
+            { "reply": 62612, "next": 47191, "quest": 73, "afterObjective": 0, "beforeObjective": 9650, "completes": 9650, "completesAll": [1504, 9649, 9650], "params": [[30, 9650]] }
+          ]
+        },
+        {
+          "message": 47191,
+          "choices": [
+            { "reply": 62613 }
+          ]
+        },
+        {
+          "message": 47192,
+          "choices": [
+            { "reply": 62614, "startsQuest": 74, "params": [[34, 74]] },
+            { "reply": 62618, "next": 47193, "quest": 74, "afterObjective": 0, "beforeObjective": 9654, "completes": 9654, "params": [[30, 9654]] }
+          ]
+        },
+        {
+          "message": 47193,
+          "choices": [
+            { "reply": 62616, "next": 47194 }
+          ]
+        },
+        {
+          "message": 47194,
+          "choices": []
         }
       ],
-      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «Watch out! A demon has entered the city of Bonta! What's the militia doing?... Darn it, I'm the militia.» for a Brakmarian, with «Take advantage of the confusion to run away.», and «When it comes to defending Bonta's values, all you need is a mind as sharp as a blade and a hardened body.» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Keep listening.» (62398) the law for the citizens (47067) and «Leave.» (62397) is 7908. Quest 55 «Training with Tarche» (client data only (no Dofus pour les noobs page for «Training with Tarche»)): «Ask for your first real mission.» (62414) -> 47075 (show me your worth in a fight) -> «Alright!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Set off to confront Tarche.» (62412) starts it; «Show the hair of Tarche.» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Savour your victory.» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «Lady Marmalade, Waitress» (client data only (no Dofus pour les noobs page for «Lady Marmalade, Waitress»)): «Ask for work.» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Agree to go and take a look.» (62418) starts it; the same line is the reminder while it is open; «Hand over the paper.» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Leave.» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Bread for the Brave» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Ask if you can help.» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Go and get the fougasses.» (62422) starts it; «Hand over 20 Wholewheat Bread.» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Take the kamas.» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned the Dentist» (Dofus pour les noobs («Ned le dentiste»)): «Ask for a more exciting mission.» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «Accept the mission.» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Set off to pull out some jaws.» (62426); while open, 47085 is the reminder with «Ask again for the mission details.» (62432 -> 47083) and «Set off again to pull out some jaws.» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Training with Torche» (client data only (no Dofus pour les noobs page for «Training with Torche»)): «Ask if there's anything you can do to help.» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «Alright!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Leave meekly as only a young scaraleaf can.» (62436); «Show the hair of Torche.» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Amayiro's Special Cards» (client data only (no Dofus pour les noobs page for «Amayiro's Special Cards»)): «Get his attention with a scaraleaf sound.» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Rush off to get it.» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Hand over the special card.» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Hand over the special card and a beer.» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Note this bubble of wisdom.» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Leave for Frigost Island.» (63494) starts it (47065); «Hand over the archives to Amayiro.» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Go and see Finn Leizar.» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «Ask about the contents of the Frigost archives.» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402). Quest 61 «Bird's Flight» (Dofus pour les noobs («À vol d'oiseau»)): «Ask for work.» (62445, after quest 60) -> 47103 (a crobak stole the mayor's daughter's necklace near the Tower) -> «Go and give the crow a good thrashing» (62464) starts it, 47103 is also the reminder while the crobak lives; «Mostrar el collar» (62447, carrying 1871) -> 47093 (deformed, go to the jewellers) ticks 9604 -> «Head to the jewellers' workshop» (62446); «Mostrar el collar reparado» (62449, carrying 1883) takes it, ticks 9606 -> 47094 -> «Disculparse por el retraso» (62448). INFERRED: which reply goes with which line and the criteria gating 62447/62449. Quest 318 «A Perfect Culprit» (Dofus pour les noobs («Un coupable idéal»)): «Preguntar por el caso de Kit» (63319, after quest 333) -> 47664 (Kit Dingaround is in jail, go and see him) -> «Ask what must be done to prove his innocence» (63323) starts it, 47664 is also the reminder before Kit is seen; «Sum up your investigation» (62759, after Ture Inge) ticks the report objective 1197 -> 47665. INFERRED: which of 63319/63323 starts it and which line each reply goes to. Quest 64 (official en.bin «The Aggressive Boar», Dofus pour les noobs («Un sanglier un peu trop agressif...», Alignement 10)): «Demander du travail» (62562, after quest 63) -> 20610 (an aggressive boar tramples the crops south of the city) -> «Accepter» (62563) starts it, «S'en aller» (62564) leaves; «Donner la défense de sanglier» (62565) hands the boar's tusk (1928) over, ticks 9611. INFERRED: reply-to-line pairing (reply ids from the client's own list for the NPC). Quest 64 fix: the hand-in «Donner la défense de sanglier» (62565) sits on 20610, the pending opening of the step (the way 63's report sits on its opening 47117), not on 47058. Quest 65 (official en.bin «A Rest, but not for Too Long», Dofus pour les noobs («Du repos mais pas trop...», Alignement 11)): «Ask what else to do.» (62567, after quest 64) -> 47166 (ten twiggy staffs to train his men) -> «Alright!» (62566) starts it; «Hand over 10 Twiggy Staves.» (62569) hands them over (engine bring objective 1492) -> 47167 (the speech) -> «Set off to find Plumalia.» (62568); «Reassure Amayiro about the speech.» (62571, after Plumalia) ticks 9628 -> 47168 -> «Sonrojarte...» (62570). INFERRED: reply-to-line pairing (client reply ids for the NPC). Quest 66 «Debt collection at the Brawl» (official en.bin «Debt Collection at the Kikim Inn»): «Ask for a new task.» (62567, after quest 65) -> 47169 (the innkeeper's debt, use force if needed) -> «Accept.» (62572) starts it; «Hand over the cheque for 100,000 kamas.» (62575, carrying the cheque 1935) ticks 1493 and hands the nicked katana (1931) -> 47170 (go to the smiths' workshop and ask Kosuke), «Do it.» (62574); «Hand over the repaired blade.» (62577, carrying 1932) -> 47171 -> «Await your new assignment.» (62573). INFERRED: the reply-to-line pairing (consecutive client reply ids 62572-62577) and the katana handed with 62575. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Quest 67 «Pot the Double Agent» (official en.bin «Pot the Double Agent»): «Ask for a new mission in Brakmar.» (62579, after quest 66) -> 47172 (Bishom Pot, the password «Brakmar is a putrid city at this time of year») -> «Accept.» (62578) starts it, 47172 is the reminder while the Brakmarians are not caught up; «Hand over the letter from Bishom Pot.» (62581, the spy report 1937, engine bring objective 9633) -> 47173 -> «Show relief.» (62580). INFERRED: the reply-to-line pairing (consecutive client reply ids 62578-62583). Dofus pour les noobs («Pot l'agent double», Alignement 13). Quest 68 «A Smokescreen from Brakmar» (official en.bin; Dofus pour les noobs «De la poudre aux yeux de Brâkmar»): «Ask for something to do.» (62583, after quest 67) -> 47174 (a dozen cannons' worth of powder from Moob Tsinhcetoryp, at the player's expense) -> «Accept.» (62582) starts it, 47174 is the reminder until the potion is handed to Moob; «Hand over the Gunpowder.» (62585, ten Gunpowder 1872, engine bring objective 9636) -> 47175 -> «Laugh sarcastically.» (62584). INFERRED: the reply-to-line pairing (consecutive client reply ids 62582-62585). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14). Quest 69 «A Breach in Bonta» (official en.bin; Dofus pour les noobs «Une brèche à Bonta»): «Show how motivated you are.» (62587, after quest 68) -> 47176 (nothing left to do, ask the guards at the entrance) -> «Go to the guards at the South Gate.» (62586) starts it, 47176 is the reminder while 1498-9861 are pending; «Explain what the guards need.» (62589) ticks the go-and-see objective 9862 -> 47177 -> «Puff out your chest.» (62588). INFERRED: the reply-to-line pairing (client reply ids 62586-62589 in the usual accept, ask, close, hand-over order). Dofus pour les noobs («Une brèche à Bonta», Alignement 15). Quest 70 «Sewer Time» (official en.bin; Dofus pour les noobs «D'égouts temps»): «Talk about the next step.» (62595, after quest 69) -> 47178 (a strange illness near the sewer entrances) -> «Learn more.» (62597) -> 47179 (the experimental vaccine, go to the Wabbit Islands) -> «Set off for the Wabbit Islands.» (62590) starts it, 47179 is the reminder until the vaccine; back after the shot, 47180 (search the sewers) -> «Ask where the sewer entrances are.» (62594) -> 47181 -> «Set off for the sewers.» (62593); «Give a report and hand over the contaminated rat blood.» (62598, Contaminated Rat Blood 6602) -> 47182 -> «Start to imagine all sorts of things as you leave.» (62596). INFERRED: the reply-to-line pairing (client ids 62590-62598). Dofus pour les noobs («D'égouts temps», Alignement 16). Quest 71 «The Skeleton Elite» (official en.bin; Dofus pour les noobs «L'élite squelettique»): «Ask if your help is needed for anything.» (62604, after quest 70) -> 47185 (kill elite soldiers, bring 15 Elite Chafer helmets) -> «Wait for your next mission.» (62600) starts it, 47185 is the reminder; «Hand over the Chafer helmets.» (62602, 15 x 2065, engine bring objective 1500) -> 47186 -> «Give a satisfied smile.» (62601). INFERRED: the reply-to-line pairing, above all the ask (62604) and start (62600) replies. Dofus pour les noobs («L'élite squelettique», Alignement 17)."
+      "why": "Amayiro, chief of Bonta's militia [-32,-57]. His template's greetings: «Watch out! A demon has entered the city of Bonta! What's the militia doing?... Darn it, I'm the militia.» for a Brakmarian, with «Take advantage of the confusion to run away.», and «When it comes to defending Bonta's values, all you need is a mind as sharp as a blade and a hardened body.» for the rest. Seeing him is the neutral's last step of 2429 (18445, a hello). His militia quests (55 onwards) are not written yet. «Rotten Business in Amakna» (Rotten Business in Amakna, Dofus pour les noobs) (1424): «Ask what he thinks about the Edict of Velik.» (62399) gets his signature under Danathor's pressure and the headache (47066) -- also to a Brakmarian, before fleeing the alert (47057): the guide sets no alignment on it --, «Keep listening.» (62398) the law for the citizens (47067) and «Leave.» (62397) is 7908. Quest 55 «Training with Tarche» (client data only (no Dofus pour les noobs page for «Training with Tarche»)): «Ask for your first real mission.» (62414) -> 47075 (show me your worth in a fight) -> «Alright!» (62413) -> 47076 (go train with Tarche; his reminder while the fight is pending) -> «Set off to confront Tarche.» (62412) starts it; «Show the hair of Tarche.» (62416) hands the tuft (item 1726, the engine's bring objective 9602) -> 47077 -> «Savour your victory.» (62415). INFERRED: the reply order (ids are consecutive 62412-62416). Quest 56 «Lady Marmalade, Waitress» (client data only (no Dofus pour les noobs page for «Lady Marmalade, Waitress»)): «Ask for work.» (62417, after quest 55) -> 47078 (a drunk harasses Doña Claudia of the Bagruta inn) -> «Agree to go and take a look.» (62418) starts it; the same line is the reminder while it is open; «Hand over the paper.» (62419) hands the letter (item 1727, the engine's bring objective 1482) -> 47079 -> «Leave.» (62421). INFERRED: the reply order (ids consecutive 62417-62419) and the farewell reply 62421. Quest 56 fix: no pending-1482 opening, so the hand-in reply 62419 on the default line 47058 is reachable once the letter is carried. Quest 57 «Bread for the Brave» (DPLN du-pain-pour-les-braves: 20 fougasses to Amayiro, 2000 kamas back): «Ask if you can help.» (62423, after quest 56) -> 47080 (bring 20 fougasses from the peasants' workshop) -> «Go and get the fougasses.» (62422) starts it; «Hand over 20 Wholewheat Bread.» (62425) is the hand-in (engine bring objective 1483, item 524 x20) -> 47081 (2000 kamas) -> «Take the kamas.» (62424). INFERRED: reply order (consecutive ids). Quest 58 «Ned the Dentist» (Dofus pour les noobs («Ned le dentiste»)): «Ask for a more exciting mission.» (62428, after quest 57) -> 47082 (Ned needs teeth for a full denture) -> «Accept the mission.» (62427) starts it and shows 47083 (go to the Amakna cemetery, bring exactly a dozen-and-more teeth) -> «Set off to pull out some jaws.» (62426); while open, 47085 is the reminder with «Ask again for the mission details.» (62432 -> 47083) and «Set off again to pull out some jaws.» (62431). INFERRED: reply order (ids consecutive 62426-62432). Quest 59 «Training with Torche» (client data only (no Dofus pour les noobs page for «Training with Torche»)): «Ask if there's anything you can do to help.» (62435, after quest 58) -> 47086 (a training with militiaman Torcha) -> «Alright!» (62438) starts it and shows 47087 (he is in the north-east of the lower city; also the reminder while pending) -> «Leave meekly as only a young scaraleaf can.» (62436); «Show the hair of Torche.» (62437) hands the tuft (item 1744, bring objective 9603) -> 47088. INFERRED: the reply-to-line assignment (62433 left unused). Quest 60 «Amayiro's Special Cards» (client data only (no Dofus pour les noobs page for «Amayiro's Special Cards»)): «Get his attention with a scaraleaf sound.» (62439, after quest 59) -> 47089 (go to the tavern keeper west of the city centre, fetch his card) -> «Rush off to get it.» (62442) starts it and 47089 is the reminder while he has not met Feubuk; «Hand over the special card.» (62440, carrying the card but no beer) -> 47090 (you forgot the beer); «Hand over the special card and a beer.» (62441, both carried) completes objective 1487, takes both (1878, 1895) -> 47091 -> «Note this bubble of wisdom.» (62443). INFERRED: which reply starts the quest and the reply-to-line assignment (62439/62442/62443), and the criteria gating 62440/62441. Review fix (bonta-pandala): 57 has its pending opening 47080 (start 62422 plus the hand-in 62425, so the bring objective stays reachable); 59's 47086 also offers 62434 (ask where Han Torcha is) -> 47087. Quest 710 (El destino): Dofus pour les noobs («La destinée»): «Demander s'il a du travail» (62396) -> the Frigost mission (47064), «Leave for Frigost Island.» (63494) starts it (47065); «Hand over the archives to Amayiro.» (62402) hands the book over (47071). INFERRED: reply-to-line pairing follows the message order of the client texts. Quest 1317 («Malédiction !», Dofus pour les noobs): after the archives (47071), «Go and see Finn Leizar.» (62409) -> the order to take the sealed message to Fin Raciel (47074) and starts the quest. INFERRED: reply-to-line pairing follows the message order of the client texts. 1317 re-entry: «Ask about the contents of the Frigost archives.» (62411) reopens 47071 when 710 is finished and 1317 not yet started (the first pass reaches it straight from 62402). Quest 61 «Bird's Flight» (Dofus pour les noobs («À vol d'oiseau»)): «Ask for work.» (62445, after quest 60) -> 47103 (a crobak stole the mayor's daughter's necklace near the Tower) -> «Go and give the crow a good thrashing» (62464) starts it, 47103 is also the reminder while the crobak lives; «Mostrar el collar» (62447, carrying 1871) -> 47093 (deformed, go to the jewellers) ticks 9604 -> «Head to the jewellers' workshop» (62446); «Mostrar el collar reparado» (62449, carrying 1883) takes it, ticks 9606 -> 47094 -> «Disculparse por el retraso» (62448). INFERRED: which reply goes with which line and the criteria gating 62447/62449. Quest 318 «A Perfect Culprit» (Dofus pour les noobs («Un coupable idéal»)): «Preguntar por el caso de Kit» (63319, after quest 333) -> 47664 (Kit Dingaround is in jail, go and see him) -> «Ask what must be done to prove his innocence» (63323) starts it, 47664 is also the reminder before Kit is seen; «Sum up your investigation» (62759, after Ture Inge) ticks the report objective 1197 -> 47665. INFERRED: which of 63319/63323 starts it and which line each reply goes to. Quest 64 (official en.bin «The Aggressive Boar», Dofus pour les noobs («Un sanglier un peu trop agressif...», Alignement 10)): «Demander du travail» (62562, after quest 63) -> 20610 (an aggressive boar tramples the crops south of the city) -> «Accepter» (62563) starts it, «S'en aller» (62564) leaves; «Donner la défense de sanglier» (62565) hands the boar's tusk (1928) over, ticks 9611. INFERRED: reply-to-line pairing (reply ids from the client's own list for the NPC). Quest 64 fix: the hand-in «Donner la défense de sanglier» (62565) sits on 20610, the pending opening of the step (the way 63's report sits on its opening 47117), not on 47058. Quest 65 (official en.bin «A Rest, but not for Too Long», Dofus pour les noobs («Du repos mais pas trop...», Alignement 11)): «Ask what else to do.» (62567, after quest 64) -> 47166 (ten twiggy staffs to train his men) -> «Alright!» (62566) starts it; «Hand over 10 Twiggy Staves.» (62569) hands them over (engine bring objective 1492) -> 47167 (the speech) -> «Set off to find Plumalia.» (62568); «Reassure Amayiro about the speech.» (62571, after Plumalia) ticks 9628 -> 47168 -> «Sonrojarte...» (62570). INFERRED: reply-to-line pairing (client reply ids for the NPC). Quest 66 «Debt collection at the Brawl» (official en.bin «Debt Collection at the Kikim Inn»): «Ask for a new task.» (62567, after quest 65) -> 47169 (the innkeeper's debt, use force if needed) -> «Accept.» (62572) starts it; «Hand over the cheque for 100,000 kamas.» (62575, carrying the cheque 1935) ticks 1493 and hands the nicked katana (1931) -> 47170 (go to the smiths' workshop and ask Kosuke), «Do it.» (62574); «Hand over the repaired blade.» (62577, carrying 1932) -> 47171 -> «Await your new assignment.» (62573). INFERRED: the reply-to-line pairing (consecutive client reply ids 62572-62577) and the katana handed with 62575. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Quest 67 «Pot the Double Agent» (official en.bin «Pot the Double Agent»): «Ask for a new mission in Brakmar.» (62579, after quest 66) -> 47172 (Bishom Pot, the password «Brakmar is a putrid city at this time of year») -> «Accept.» (62578) starts it, 47172 is the reminder while the Brakmarians are not caught up; «Hand over the letter from Bishom Pot.» (62581, the spy report 1937, engine bring objective 9633) -> 47173 -> «Show relief.» (62580). INFERRED: the reply-to-line pairing (consecutive client reply ids 62578-62583). Dofus pour les noobs («Pot l'agent double», Alignement 13). Quest 68 «A Smokescreen from Brakmar» (official en.bin; Dofus pour les noobs «De la poudre aux yeux de Brâkmar»): «Ask for something to do.» (62583, after quest 67) -> 47174 (a dozen cannons' worth of powder from Moob Tsinhcetoryp, at the player's expense) -> «Accept.» (62582) starts it, 47174 is the reminder until the potion is handed to Moob; «Hand over the Gunpowder.» (62585, ten Gunpowder 1872, engine bring objective 9636) -> 47175 -> «Laugh sarcastically.» (62584). INFERRED: the reply-to-line pairing (consecutive client reply ids 62582-62585). Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14). Quest 69 «A Breach in Bonta» (official en.bin; Dofus pour les noobs «Une brèche à Bonta»): «Show how motivated you are.» (62587, after quest 68) -> 47176 (nothing left to do, ask the guards at the entrance) -> «Go to the guards at the South Gate.» (62586) starts it, 47176 is the reminder while 1498-9861 are pending; «Explain what the guards need.» (62589) ticks the go-and-see objective 9862 -> 47177 -> «Puff out your chest.» (62588). INFERRED: the reply-to-line pairing (client reply ids 62586-62589 in the usual accept, ask, close, hand-over order). Dofus pour les noobs («Une brèche à Bonta», Alignement 15). Quest 70 «Sewer Time» (official en.bin; Dofus pour les noobs «D'égouts temps»): «Talk about the next step.» (62595, after quest 69) -> 47178 (a strange illness near the sewer entrances) -> «Learn more.» (62597) -> 47179 (the experimental vaccine, go to the Wabbit Islands) -> «Set off for the Wabbit Islands.» (62590) starts it, 47179 is the reminder until the vaccine; back after the shot, 47180 (search the sewers) -> «Ask where the sewer entrances are.» (62594) -> 47181 -> «Set off for the sewers.» (62593); «Give a report and hand over the contaminated rat blood.» (62598, Contaminated Rat Blood 6602) -> 47182 -> «Start to imagine all sorts of things as you leave.» (62596). INFERRED: the reply-to-line pairing (client ids 62590-62598). Dofus pour les noobs («D'égouts temps», Alignement 16). Quest 71 «The Skeleton Elite» (official en.bin; Dofus pour les noobs «L'élite squelettique»): «Ask if your help is needed for anything.» (62604, after quest 70) -> 47185 (kill elite soldiers, bring 15 Elite Chafer helmets) -> «Wait for your next mission.» (62600) starts it, 47185 is the reminder; «Hand over the Chafer helmets.» (62602, 15 x 2065, engine bring objective 1500) -> 47186 -> «Give a satisfied smile.» (62601). INFERRED: the reply-to-line pairing, above all the ask (62604) and start (62600) replies. Dofus pour les noobs («L'élite squelettique», Alignement 17). Quest 72 «Trool Fair Suspected» (official en.bin; Dofus pour les noobs «La foire du Trool suspectée»): «Ask if your help is needed for anything.» (62604, after quest 71) -> 47187 (check the fair in the plains, talk to Ture Inge) -> «Head for the Trool Fair.» (62603) starts it; «Hand over the completed form.» (62606) -> 47188 (no souvenir for the nephew, go back) -> «Head for the Trool Fair.» (62610), 47188 is the reminder; «Hand over the Trool Burger.» (62607, 6669) -> 47189 -> «Say bon appétit.» (62611). INFERRED: the reply-to-line pairing and the shared ask 62604 (also quest 71's ask, told apart by Qf). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18). Quest 72 reminder openings 9896-9898 wait for 1503 done (objective), so the hand-over of the form (1503) stays on the default line. Quest 73 «Amayiro's Tabi» (official en.bin; Dofus pour les noobs «Le Tabi d'Amayiro»): «Ask what's wrong.» (62609, after quest 72) -> 47190 (the tabi is ill; a dish of four crushed blop flowers and Royal Blop Oil) -> «Go out blop hunting.» (62608) starts it, 47190 is the reminder; «Hand over the flower pulp and oil.» (62612, Blop Flower Pulp 1882 and Royal Blop Oil 16356, engine bring objectives 1504 and 9650) -> 47191 -> «Say you hope that Tabi feels better soon.» (62613). INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le Tabi d'Amayiro», Alignement 19). Quest 73: the hand-over 62612 ticks 1504, 9649 (the oil's own objective, which no drop ticks) and 9650 together. Quest 74 «The Tsog Ghost» (official en.bin; Dofus pour les noobs «Le fantôme de Tsog»): «Is there any work for me?» (62615, after quest 73) -> 47192 (a fortune-teller says Captain Tsog had information; speak with his ghost in the cemetery east of Bonta, ask Alrok for the tomb) -> «Go and see Captain Alrok.» (62614) starts it, 47192 is the reminder; «Give him the chest.» (62618, Tsog's Hidden Chest 2040, engine bring objective 9654) -> 47193 -> «Make a mental note of the proposal.» (62616) -> 47194 (the orders' tower). INFERRED: the reply-to-line pairing of 62616. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
     },
   {
       "npc": 6401,
@@ -39152,7 +39220,9 @@
             { "reply": 51494, "next": 55786, "quest": 2121, "afterObjective": 15949, "beforeObjective": 15951, "criterion": "PO!30328" },
             { "reply": 29582, "next": 24627, "quest": 1770, "holds": 18168, "criterion": "PO=30328" },
             { "reply": 29591, "next": 24629, "quest": 1770, "holds": 18170, "criterion": "PO=30328" },
-            { "reply": 29810, "quest": 1774, "completes": 11385, "params": [[30, 11385]], "next": 24849, "gives": 18205 }
+            { "reply": 29810, "quest": 1774, "completes": 11385, "params": [[30, 11385]], "next": 24849, "gives": 18205 },
+            { "reply": 25404, "next": 21116, "quest": 72, "afterObjective": 9896, "beforeObjective": 9897, "criterion": "PO=30328" },
+            { "reply": 25404, "next": 21119, "quest": 72, "afterObjective": 9896, "beforeObjective": 9897, "criterion": "PO!30328" }
           ]
         },
         {
@@ -39346,9 +39416,25 @@
         {
           "message": 39576,
           "choices": []
+        },
+        {
+          "message": 21116,
+          "choices": [
+            { "reply": 25403, "next": 21118 }
+          ]
+        },
+        {
+          "message": 21118,
+          "choices": [
+            { "reply": 25401, "quest": 72, "completes": 9897, "params": [[30, 9897]], "takes": 30328 }
+          ]
+        },
+        {
+          "message": 21119,
+          "choices": []
         }
       ],
-      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horóscopo certificado por Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Ten: la carta de Natacha Manka» (11385), her explanations written while the character dawdled (24849: «Tomar la carta», the letter for Natacha), and a way there without a zaap (24850: «Acepto» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Tengo que usar la bola de cristal para ver el futuro» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Te estaba esperando» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516)."
+      "why": "Yova Etna, the fair's seer, who wants a fair ticket before any question (1640). «La foire aux gobs» (1770) of Dofus pour les noobs: the goblin's scroll is nonsense (24627), no horoscope without his birth data (24628: the questionnaire); his answers (24629), born on Todobai, so Pischis (24632: «Horoscope certified by Yova Etna»); any other sign disappoints her (24631, 24633-24635). «Oiseau de mauvais augure» (1774): «Hold out the letter from Natasha Manka.» (11385), her explanations written while the character dawdled (24849: «Take the card.», the letter for Natacha), and a way there without a zaap (24850: «I accept.» takes the character to Natacha's camp [-13,-61]). 2121 (Los senderos de la guerra, 15951): «Ask to use the crystal ball to see the future.» (51494) asks for the Trool Fair ticket (30328; without it 55786), then the four questions (39557 year 1000 = 51499, 39561 the Eliocalypse = 51503, 39565 Dragocampo = 51510, 39572 «Hello. I was waiting for you. I think enough time has passed.\nWhile you were out bravely fighting the Brakmarians, I sent other militiamen to find out about this Bwork Magus. The Sadidas weren't too talkative, but Touh Flowa, Sadadi Sama's disciple in Astrub, made an exception to the rule, without telling too many people. Continue the investigation from there, and good luck. Jiva is watching.» = 51511); a wrong answer sulks her for 5 minutes (39558 opens while it lasts). INFERRED: the wrong-answer messages are handed out in order, and the ticket is taken with the last line (39577, 51517/51516). Quest 72: Yova Etna [-9,-40]: «Ask various questions.» (25404, a Trool Fair Ticket 30328 held; 21119 without) -> 21116 -> «Ask which souvenir Amayiro's nephew would like.» (25403) -> 21118 (a Trool burger, Maxims sells them) -> «Check the fair map to see where Maxims is.» (25401) ticks 9897 and takes the ticket. INFERRED: the pairing. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
     },
   {
       "npc": 3377,
@@ -68157,11 +68243,28 @@
       "npc": 215,
       "map": 0,
       "opening": 970,
+      "_source": "official server packet captures, 2026-11-17 to 11-21",
       "lines": [
-        { "message": 970, "choices": [] }
+        {
+          "message": 970,
+          "choices": [
+            { "reply": 787, "next": 1096, "quest": 74, "beforeObjective": 1505 }
+          ]
+        },
+        {
+          "message": 1096,
+          "choices": [
+            { "reply": 864, "next": 1193, "quest": 74, "beforeObjective": 1505 }
+          ]
+        },
+        {
+          "message": 1193,
+          "choices": [
+            { "reply": 65413, "quest": 74, "beforeObjective": 1505, "completes": 1505 }
+          ]
+        }
       ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
+      "why": "As the official server says it, with no quest under way. Quest 74: «Talk about Tsog.» (787) -> 1096 (Tsog died a hero, rests in Bonta's cemetery) -> «Where is the tomb?» (864) -> 1193 (the tomb is at the spot marked on your map; chafers have stripped its cover) -> «Go and look for that tomb.» (65413) ticks 1505. INFERRED: the reply-to-line pairing. Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
     },
   {
       "npc": 6394,
@@ -70265,15 +70368,20 @@
         {
           "message": 918,
           "choices": [
-            { "reply": 6071, "next": 6700, "afterObjective": 2940, "beforeObjective": 2941, "quest": 318, "completes": 2941, "params": [[30, 2941]] }
+            { "reply": 6071, "next": 6700, "afterObjective": 2940, "beforeObjective": 2941, "quest": 318, "completes": 2941, "params": [[30, 2941]] },
+            { "reply": 724, "next": 1027, "quest": 72, "beforeObjective": 1502 }
           ]
         },
         {
           "message": 6700,
           "choices": []
+        },
+        {
+          "message": 1027,
+          "choices": []
         }
       ],
-      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Pedir ver la bolsa de Kit Dingaround» (6071), once Kit has been shown the strap, ticks 2941 -> 6700 (the strap tip matches, go back to Amayiro). INFERRED wiring."
+      "why": "As the official server says it, with no quest under way. Quest 318 (Dofus pour les noobs («Un coupable idéal»)): «Pedir ver la bolsa de Kit Dingaround» (6071), once Kit has been shown the strap, ticks 2941 -> 6700 (the strap tip matches, go back to Amayiro). INFERRED wiring. Quest 72: Ture Inge in the militia's upper room: «Ask for form N°243.» (724) -> 1027 (form 243 is a test for Brakmarians; no item exists, the form is the fair owner's reply). Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
     },
   {
       "npc": 6396,
@@ -160213,6 +160321,49 @@
         }
       ],
       "why": "Quests 1709/1710: Chagun 27388 -> 22769 closes 10518 (the end of Flying Ace); 22769 -> 27387 -> 22770 -> 27386 -> 22771 -> 27390 -> 22772 (up to the task?) starts 1710 In Red and Black (22772 is its step line) -> 27389 -> 22773. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1]). INFERRED: the order of the lines, the reply ids and the cells (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 197,
+      "map": 0,
+      "opening": 1001,
+      "lines": [
+        {
+          "message": 1001,
+          "choices": [
+            { "reply": 952, "next": 1264, "quest": 72, "afterObjective": 1501, "beforeObjective": 1502, "completes": 1502, "params": [[30, 1502]] },
+            { "reply": 25399, "next": 21115, "quest": 72, "afterObjective": 1503, "beforeObjective": 9896, "completes": 9896, "params": [[30, 9896]] }
+          ]
+        },
+        {
+          "message": 1264,
+          "choices": []
+        },
+        {
+          "message": 21115,
+          "choices": []
+        }
+      ],
+      "why": "Quest 72: Leonzi Trool, the fair's owner [-11,-37]: «Make him fill out the form.» (952) -> 1264 (here is your filled-out form) ticks 1502; «Ask for advice on finding a suitable souvenir for Amayiro's nephew.» (25399) -> 21115 (see the seer Yova Etna) ticks 9896. INFERRED: opening 1001. Dofus pour les noobs («La foire du Trool suspectée», Alignement 18)."
+    },
+    {
+      "npc": 238,
+      "map": 0,
+      "opening": 59595,
+      "lines": [
+        {
+          "message": 59595,
+          "choices": [
+            { "reply": 81459, "next": 59597, "quest": 74, "beforeObjective": 19509 }
+          ]
+        },
+        {
+          "message": 59597,
+          "choices": [
+            { "reply": 81461, "quest": 74, "beforeObjective": 19509, "completes": 19509, "gives": 2121 }
+          ]
+        }
+      ],
+      "why": "Quest 74: the ghost of Captain Tsog in his crypt (59595: a whisper you must get close to hear) -> «Get as close to the ghost as possible.» (81459) -> 59597 (the whispers become words) -> «Hurry to note what you hear.» (81461) ticks 19509 and gives the Words of Tsog (item 2121, INFERRED). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
     }
   ]
 }

@@ -17007,6 +17007,21 @@
       "orientation": 1,
       "criterion": "(Qa=1710&Qo>10669)|Qf=1710",
       "why": "Quests 1710/1711: Ush Galesh waits at the exit room of his plateau (10671; the giver of 1711 there). Dofus pour les noobs (En rouge et noir). Cell INFERRED."
+    },
+    {
+      "map": 139724293,
+      "npc": 197,
+      "cell": 369,
+      "orientation": 1,
+      "why": "Leonzi Trool, owner of the Trool Fair [-11,-37] (Dofus pour les noobs «La foire du Trool suspectée»). INFERRED cell: open floor (a walkable cell near the other NPCs)."
+    },
+    {
+      "map": 163840000,
+      "npc": 238,
+      "cell": 262,
+      "orientation": 1,
+      "criterion": "Qa=74&Qo>9652&Qo<19509",
+      "why": "Tsog's ghost in his crypt (Dofus pour les noobs: «Placez-vous sur la même cellule que Tsog», screenshot fsog15: next to the closed slab tomb, east side). INFERRED cell 262, read off that screenshot against tools/dibujar_mapa.py's drawing."
     }
   ]
 }

@@ -23797,6 +23797,25 @@
    "elements": [{"map": 216400644, "element": 523604}, {"map": 216400644, "element": 523603}],
    "afterObjectives": [9938],
    "why": "«Search the sewers for the source of the evil» (891009): the generator beside the bulb in the sewer room [-32,-56] (elements 523603 and 523604, the room's two skill-less props; the guide says the generator, INFERRED which of the two). Dofus pour les noobs («D'égouts temps», Alignement 16)."
+  },
+  {
+   "objective": 9652,
+   "quest": 74,
+   "kind": "enter",
+   "map": 163840000,
+   "afterObjectives": [9651],
+   "overridesMap": true,
+   "why": "«Enter Tsog's crypt» (1147399): closes on stepping into the crypt 163840000 (the objective names the cemetery map, hence overridesMap). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+  },
+  {
+   "objective": 9653,
+   "quest": 74,
+   "kind": "click",
+   "elements": [{"map": 91752963, "element": 472531}],
+   "worn": [{"item": 153, "count": 1}],
+   "gives": [{"item": 2040, "count": 1}],
+   "afterObjectives": [19509],
+   "why": "«Find the chest that Tsog hid» (891087): the urn (gfx 34936, a skull-and-crossbones jar, the only urn-like prop of the Sufokia tunnels, element 472531 cell 258 on map 91752963) gives Tsog's Hidden Chest (2040) to whoever wears the Twiggy Shovel (153, the guide's «Pelle de Boisaille»: 3 Gloot Skin + 3 Ash Wood, shovel smith level 6; DPLN: «il faut absolument avoir équipé la pelle»). INFERRED: the map and element, by the sprite and the route (the quay map 90708227 tunnel -> 91753987 -> door -> 91752963). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
   }
   ]
 }

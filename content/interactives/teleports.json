@@ -3266,6 +3266,29 @@
       "toMap": 87294467,
       "toCell": 280,
       "why": "Blacksmith Dungeon (21), the Third Room (the empty crossroads): its door on cell 221 leads to the Fourth Room, the short way to the boss (Dofus pour les noobs, «Donjon des Forgerons»; the 2.73 world graph's door, content/world/dungeons.json). No route served it, so the crossroads was a dead end (the element answered «Unknown use»). Skill 184 like the other authored doors; arrival cell 280, as the Entrance's door, is INFERRED (the server snaps it to a walkable cell)."
+    },
+    {
+      "map": 158859265,
+      "element": 539328,
+      "cell": 357,
+      "gfx": 51637,
+      "type": -1,
+      "skill": 184,
+      "toMap": 163840000,
+      "toCell": 465,
+      "criterion": "Qa=74",
+      "why": "Heroes' Cemetery [-21,-61]: the vault («Caveau», descend) of Tsog's tomb, the open stone hatch gfx 51637 in the centre. Chosen among the three skill-less props by the client's sprites: 51637 is the open hatch of the Dofus pour les noobs screenshot (fsog9), 51632 is the closed cross slab beside it and 51631 a headstone. Arrival cell 465 INFERRED (walkable, by the crypt's exit). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+    },
+    {
+      "map": 163840000,
+      "element": 509210,
+      "cell": 492,
+      "gfx": 44035,
+      "type": 0,
+      "skill": 114,
+      "toMap": 158859265,
+      "toCell": 343,
+      "why": "Tsog's crypt: the exit prop back to the cemetery, beside the vault hatch. Arrival cell 343 INFERRED (a walkable cell next to the hatch). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
     }
   ]
 }
