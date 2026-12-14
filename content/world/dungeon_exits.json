@@ -745,6 +745,15 @@
    "npc": 173,
    "replies": [10533],
    "why": "Royal Gobball's Court: after the Royal Gobball the winners stand in the exit room (121375235), where Rotable the Shepherd (173) waits (message 9826) and «Leave the Royal Gobball's Court.» (10533) leaves. The win went straight to the entrance and the exit room (objective 13799 of quest 2006) was never seen. Cell next to the NPC's real cell 234. Dofus pour les noobs («Revenons à nos bouftons»)."
+  },
+  {
+   "dungeon": 21,
+   "bossRoom": 87296515,
+   "room": 87297539,
+   "cell": 385,
+   "npc": 0,
+   "replies": [],
+   "why": "Blacksmith Dungeon: after the boss the winners stand in the room of the cauldron of forge liquid (87297539, element 480570 on cell 371) and leave from there by the map panel's «Leave the dungeon». Dofus pour les noobs («Recouvrement de dette à la Tabasse»): «ne sortez pas tout de suite et cliquez sur la marmite de liquide au centre de la map pour récupérer 1 x Liquide des Forgerons». The win went straight to the entrance and the cauldron was never seen. INFERRED cell, beside the cauldron (385 = 371 + 14)."
   }
   ]
 }

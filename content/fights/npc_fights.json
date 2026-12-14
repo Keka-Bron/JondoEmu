@@ -5620,6 +5620,20 @@
       "monsters": [ { "monster": 4335, "grade": 0 } ],
       "waves": [ { "turns": 99, "monsters": [ { "monster": 4368, "grade": 0 } ] }, { "turns": 99, "monsters": [ { "monster": 4335, "grade": 0 } ] } ],
       "criterion": "Qa=1695&Qo>10592&Qo<10596",
-      "why": "Quest 1695: «Un combat a 3 vagues se lance alors! Vague 1 : Valet du Grand Jeu. Vague 2 : Soldat du Grand Jeu. Vague 3 : Valet du Grand Jeu» (Dofus pour les noobs, Matou vu): Great Game Jack, Soldier, Jack. INFERRED: each wave comes when the one before is beaten (turns 99: the guide gives no timing). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)." }
+      "why": "Quest 1695: «Un combat a 3 vagues se lance alors! Vague 1 : Valet du Grand Jeu. Vague 2 : Soldat du Grand Jeu. Vague 3 : Valet du Grand Jeu» (Dofus pour les noobs, Matou vu): Great Game Jack, Soldier, Jack. INFERRED: each wave comes when the one before is beaten (turns 99: the guide gives no timing). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)." },
+    { "npc": 3174, "map": 161351680, "reply": 27298,
+      "monsters": [ { "monster": 4322, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 }, { "monster": 4323, "grade": 0 } ],
+      "criterion": "Qa=1708&Qo>10494&Qo<10496",
+      "why": "Quest 1708: 'Stop Groschinder from being kidnapped' (608388): Shinobite (4322) and seven Felinjas (4323), a group of eight (guide: «un groupe de 8 personnages»). Shinobite drops the Damaged Whistle 17662 while 10496 is pending. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])." },
+  {
+   "npc": 244,
+   "map": 217055232,
+   "reply": 816,
+   "solo": true,
+   "criterion": "Qa=66&Qo<1493",
+   "monsters": [{"monster": 376, "grade": 0}],
+   "winItems": [1935],
+   "why": "«Exige el pago al tabernero de La Paliza Feliz» (788306): «Attack the Innkeeper.» (816) fights Kikim Indabutt (376) alone; the Cheque for 100,000 Kamas (1935) is his win item. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Single fight (Le combat se lance et s'effectue seul)."
+  }
   ]
 }

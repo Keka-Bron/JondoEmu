@@ -16681,14 +16681,6 @@
       "why": "Quest 1694: Michodico («Chadik» in the guide) at [0,1]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED (the guide's screenshots were not read)."
     },
     {
-      "map": 160957952,
-      "npc": 3112,
-      "cell": 300,
-      "orientation": 1,
-      "criterion": "Qa=1694&Qo<10416",
-      "why": "Quest 1694: Miaunimal («Chabruti» in the guide) at [3,0]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
-    },
-    {
       "map": 160957955,
       "npc": 3113,
       "cell": 301,
@@ -16975,6 +16967,46 @@
       "orientation": 1,
       "criterion": "Qa=1698&Qo>10441&Qo<10443",
       "why": "Quest 1698: Lilsmelliting on Moon Island's Forbidden Jungle (10443). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 160956930,
+      "npc": 3173,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10488&Qo<10491",
+      "why": "Ush Galesh appears on the spirit's map [1,2] once she is summoned (10490). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 161351680,
+      "npc": 3174,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10494&Qo<10496",
+      "why": "Shinobita arrives to kidnap the professor (10495). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 161351680,
+      "npc": 3095,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10496&Qo<10499",
+      "why": "Fizik arrives at [-3,-8] after the fight (10498). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 160957952,
+      "npc": 3112,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa=1694&Qo<10416)|(Qa=1709&Qo>10505&Qo<10508)",
+      "why": "Quest 1694: Meowron at [3,0] (Chabruti in the guide). Quest 1709: he sells the resin there (10507). Dofus pour les noobs (Chacun cherche son chacha, L'As du Volans). Cell INFERRED."
+    },
+    {
+      "map": 162006016,
+      "npc": 3173,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "(Qa=1710&Qo>10669)|Qf=1710",
+      "why": "Quests 1710/1711: Ush Galesh waits at the exit room of his plateau (10671; the giver of 1711 there). Dofus pour les noobs (En rouge et noir). Cell INFERRED."
     }
   ]
 }
