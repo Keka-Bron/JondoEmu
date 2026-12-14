@@ -2,7 +2,7 @@
 
 Playerbots is an optional server package that runs persistent player characters through the
 emulator's ordinary game connections. It targets **700 characters by default** and accepts a
-configured population from **1 to 1,000**. The package ships with every release in
+configured population from **1 to 10,000**. The package ships with every release in
 `mods/playerbots` and stays off until the owner enables it. It needs no additional client DLL, external AI service or API key.
 
 The package chooses an activity; the host executes the relevant game messages. Inventory,
@@ -65,7 +65,7 @@ archive it and bundle it into every release's `mods/`. Being installed does not 
 | Economy | Off by default (`EnableEconomy`). Buys equipment, supplies and keys with owned kamas; sells owned surplus; preserves quest supplies; crafts only with owned ingredients and the required profession. |
 | Guilds and social activity | Forms persistent cohorts, creates a guild when it owns a Guildalogem and can reach the guild temple, joins cohort guilds through automatic recruitment, accepts incoming guild invitations, contributes to the guild and remembers companions. Optional greeting replies are off by default. |
 
-Names remain visibly identifiable as bots and are unique well beyond the 1,000-character ceiling.
+Names remain visibly identifiable as bots and are unique for every bot up to the 10,000-character ceiling.
 The package does not claim that these accounts are human players.
 
 ### Initial creation and persistence
@@ -147,12 +147,12 @@ objective, step and finish events update the observed progress for supported cli
 
 Population size is separate from how much work can run at once. A bot is a real headless game
 session, not a Unity client and not a dedicated operating-system thread. Connections, saved
-characters and asynchronous session tasks still have a cost. "1,000" is a configuration
+characters and asynchronous session tasks still have a cost. "10,000" is a configuration
 ceiling, not a measured hardware-independent capacity promise.
 
 | Setting | Default | Purpose |
 | --- | ---: | --- |
-| `Population` | 700 | Persistent characters to connect; allowed range 1–1,000. |
+| `Population` | 700 | Persistent characters to connect; allowed range 1–10,000. |
 | `SpawnIntervalMilliseconds` | 500 | Staggers connection startup instead of creating the whole population at once. |
 | `DecisionsPerSecond` | 24 | Global admission rate for background activities. |
 | `ConcurrentActivities` | 32 | Simultaneous background world activities. |
