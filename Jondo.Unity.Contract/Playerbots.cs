@@ -23,7 +23,7 @@ public enum PlayerbotActivity
 
 public sealed record PlayerbotPopulationOptions
 {
-    public const int MaximumPopulation = 1_000;
+    public const int MaximumPopulation = 10_000;
     public int Population { get; init; } = 700;
     public int DecisionsPerSecond { get; init; } = 24;
     public int ConcurrentActivities { get; init; } = 32;
@@ -39,7 +39,8 @@ public sealed record PlayerbotPopulationOptions
     public int InitialMaximumLevel { get; init; } = 200;
     public bool SpawnInAstrub { get; init; } = true;
     public bool EnableQuests { get; init; } = true;
-    // Off by default: every new bot brings the starting kamas, which its purchases would hand to people.
+    // Keep upstream's economy OFF by default to avoid unintentional kama injection.
+    // The existing PTS explicitly enables economy, with strict market budgets.
     public bool EnableEconomy { get; init; }
     public bool EnableStarterEquipment { get; init; } = true;
     public bool EnableGuilds { get; init; } = true;
