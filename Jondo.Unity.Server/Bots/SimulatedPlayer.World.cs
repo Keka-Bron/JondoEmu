@@ -136,12 +136,14 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>
-        /// A map's whole floor: the walkable cells and the fight's. The first leave the borders out on
-        /// purpose, so that no monster group stands on one (WorldMoveHandler.Landing), and a border
-        /// is exactly where a way out is walked to.
+        /// The same roleplay floor that native border arrivals use, including standable edge cells.
+        /// Fight cells can exclude a valid arrival and all its neighbours, stranding the bot after
+        /// a successful map change. Maps without extracted edges retain the historical fallback.
         /// </summary>
         private static HashSet<int> WalkableOf(long map)
         {
+            var standable = MapManager.GetStandable(map);
+            if (standable != null) return standable;
             var floor = MapManager.WalkableCells.TryGetValue(map, out var cells) ? new HashSet<int>(cells) : new HashSet<int>();
             var fight = MapManager.GetFightWalkable(map);
             if (fight != null) floor.UnionWith(fight);

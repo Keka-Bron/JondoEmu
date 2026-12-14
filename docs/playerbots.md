@@ -123,8 +123,9 @@ same marketplace rules as a player.
 ### Quest coverage
 
 The quest planner is generic and deliberately bounded. It examines a page of at most 24 start
-candidates or 12 active quests, explores at most 512 maps per route search, and advances one
-route segment per activity. Three attempts without progress put the goal on cooldown before a
+candidates, stops accepting new quests at 12 active entries and examines at most 48 existing
+entries per decision. It explores at most 512 maps per route search and advances one route
+segment per activity. Three attempts without progress put the goal on cooldown before a
 different activity is considered. Group commitments interrupt autonomous quest work.
 Other managed errands and group-follow route searches examine at most 2,048 maps. An invitation
 or dungeon reservation interrupts a background errand between route segments and before its

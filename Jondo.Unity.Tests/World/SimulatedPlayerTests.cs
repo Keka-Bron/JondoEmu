@@ -1,10 +1,14 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Bots;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Combat;
 using Jondo.Unity.World.Maps;
 using Xunit;
 
@@ -34,6 +38,45 @@ namespace Jondo.Unity.Tests.World
                 $"home area {home}; ways: " + string.Join(", ",
                     ways.Select(w => $"{w.To} (area {SimulatedPlayer.AreaOf(w.To)}, {w.Cells.Length} cells)")));
             Assert.All(ways, w => Assert.True(MapManager.IsNeighbour(CharacterCreationHandler.StartingMap, w.To)));
+        }
+
+        [Theory]
+        [InlineData(188744196L, 224, 86)]
+        [InlineData(191105024L, 321, 283)]
+        public async Task Native_border_arrivals_have_a_route_inland_accepted_by_the_movement_handler(
+            long map, int arrival, int inland)
+        {
+            Maps();
+            // These two native landings stranded the live quest bots: their first neighbours
+            // are standable in roleplay but absent from the combat floor used by the old driver.
+            Assert.Equal(arrival, WorldMoveHandler.SafeBorderLanding(map, arrival));
+            var floor = (HashSet<int>)typeof(SimulatedPlayer)
+                .GetMethod("WalkableOf", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, [map])!;
+            var path = MapGeometry.FindShortestPath(arrival, inland, floor);
+            Assert.True(path.Count > 1, $"No route from native arrival {map}:{arrival} to {inland}");
+            Assert.All(path, cell => Assert.Contains(cell, MapManager.GetStandable(map)));
+            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
+            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+
+            var frames = new List<GameFrame>();
+            var session = new GameSession(new CombatRecordingCodec(frames.Add), _ => Task.CompletedTask);
+            session.BindAccount(9_900_300_001, 1);
+            session.State.CharacterId = 9_900_300_002;
+            session.State.MapId = map;
+            session.State.CellId = arrival;
+            session.EnterWorld();
+            Assert.True(SessionRegistry.Register(session));
+            try
+            {
+                using var turn = await session.EnterTurnAsync();
+                await WorldMoveHandler.ConfirmMovementAsync(session, new(map, keys, false));
+                Assert.Equal(inland, session.State.CellId);
+                Assert.Equal(inland, session.State.PendingMovementCellId);
+                var moved = Assert.Single(frames.Select(frame => frame.Content).OfType<GameMapMovementEvent>());
+                Assert.Equal(path, moved.Cells);
+                Assert.DoesNotContain(frames, frame => frame.Content is MapMovementRefusedEvent);
+            }
+            finally { SessionRegistry.Unregister(session); }
         }
 
         /// <summary>
