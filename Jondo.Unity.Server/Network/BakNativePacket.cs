@@ -25,6 +25,10 @@ internal static class BakNativePacket
         { return null; }
         if (envelope.Kind != GameMessageKind.Request || envelope.Uid is null || envelope.Alias != "lrm")
             return null;
+#if JONDO_MODERN_PROTOCOL
+        // 'lrm' was verified on 3.6.10.10 only; the modern profiles do not carry it.
+        return null;
+#else
         try
         {
             var wire = (Wire.lrm)GameBindings.DecodeRawPayload("lrm", envelope.Content.Value.Span);
@@ -32,6 +36,7 @@ internal static class BakNativePacket
         }
         catch (Exception ex) when (ex is InvalidProtocolBufferException or GameConversionException)
         { return null; }
+#endif
     }
 
     /// <summary>False for unrelated packets; true for every recognized native BaK listing request.</summary>

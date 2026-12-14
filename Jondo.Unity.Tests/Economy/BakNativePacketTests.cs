@@ -1,3 +1,5 @@
+#if !JONDO_MODERN_PROTOCOL
+// The native BaK packets (lrm, lqz, hea, hdy) are 3.6.10.10 messages.
 using Google.Protobuf;
 using Google.Protobuf.WellKnownTypes;
 using Jondo.Unity.Protocol.Game.Wire;
@@ -123,3 +125,4 @@ public sealed class BakNativePacketTests
         Assert.Null(BakNativePacket.Read(eventFrame.ToByteArray()));
     }
 }
+#endif

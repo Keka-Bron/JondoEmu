@@ -31,7 +31,9 @@ namespace Jondo.Unity.Tests.World
 
         public void Dispose() => _package.Dispose();
 
-        private const long Account = 8_900_000_311;
+        // Character creation honours the account's slots (8 by default), so every test gets an account of its own.
+        private static long _nextAccount = 8_900_311_000_000;
+        private readonly long Account = System.Threading.Interlocked.Increment(ref _nextAccount);
         /// <summary>
         /// A map of these tests' own, no other test's connection on it: a hero connecting is drawn
         /// for everybody on his map (CompanionPresence), and on a map the others share, their pipes read
