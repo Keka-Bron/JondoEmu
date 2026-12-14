@@ -8551,6 +8551,22 @@ namespace Jondo.Unity.Server.Handlers
             var forgelanceRolls = new Dictionary<Managers.SpellEffect, int>();
             bool forgelanceEffects = Managers.ForgelanceCombat.IsActor(fight, quienLanza);
 
+            // The Lake Lance (23432) client asset binds THREE visual scripts:
+            // 21158, 21066 (water effect 17371), and 21067. The current level's
+            // effect rows only announce 21067 and 21158 (3792), leaving its water
+            // script entirely absent. Supply only the missing visual action; never
+            // invent a damage effect or duplicate it if newer data already sends it.
+            if (orderedForgelance && forgelanceEffects && hechizo == 23432
+                && disparador == Managers.EffectEngine.AlLanzar && celdaApuntada >= 0
+                && consecuencias.Any(c => c.Marcador && c.Efecto?.EffectId == 3792
+                    && c.Efecto.Value == 21067)
+                && !consecuencias.Any(c => c.Marcador && c.Efecto?.EffectId == 3792
+                    && c.Efecto.Value == 21066))
+            {
+                await ATodosAsync(fight, CombatActions.Script(quienLanza.Id, 3792,
+                    grado, celdaApuntada, hechizo, 21066, critico));
+            }
+
             // Whoever this cast has moved, so that his ground is stepped on once they are all
             // in place. Not during the walk: a glyph can move whoever steps on it again,
             // and then the order stops making sense.

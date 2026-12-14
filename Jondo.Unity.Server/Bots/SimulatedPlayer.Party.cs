@@ -23,7 +23,21 @@ internal sealed partial class SimulatedPlayer
     private DateTime _dungeonFormingUntil;
     private DateTime _withoutHumanSince;
     private DateTime _nextPartyRoute;
+    private DateTime _nextAutoFightActivation;
     private DateTime _nextReserveWalk;
+
+    /// <summary>
+    /// Native auto-join and ready switches must be on BEFORE the human clicks
+    /// into a monster group. A late follow-loop poll can miss the placement phase.
+    /// </summary>
+    private async Task EnsurePartyFightOptionsAsync()
+    {
+        if (!IsPlayerbotManaged || _characterId == 0) return;
+        if (!FightHandler.AutoJoinOn(_characterId))
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.FightAutoJoinActivationRequest(), -1)));
+        if (!FightHandler.AutoReadyOn(_characterId))
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.FightAutoReadyActivationRequest(), -1)));
+    }
     private int _readyCheckWorker;
     private int _invitationWorker;
     private int _knownParty;
@@ -154,6 +168,7 @@ internal sealed partial class SimulatedPlayer
                 await CancelDungeonReservationAsync();
             _leaving = false;
             await SendAsync(Op.Ijx, Pb.New().Var(1, partyId).Build());
+            await EnsurePartyFightOptionsAsync();
             WakePlayerbot();
         }
         catch (Exception ex) { Program.LogDebug($"[Playerbots] {_name}: invitation: {ex.Message}"); }
@@ -248,6 +263,11 @@ internal sealed partial class SimulatedPlayer
                     if (member != _characterId && SessionRegistry.FindByCharacter(member) is { } companion)
                         await RememberCompanionAsync(companion);
             }
+            if (!session.State.IsInFight && now >= _nextAutoFightActivation)
+            {
+                _nextAutoFightActivation = now.AddSeconds(5);
+                await EnsurePartyFightOptionsAsync();
+            }
             if (session.State.IsInFight) return true;
 
             long leaderId;
@@ -273,19 +293,40 @@ internal sealed partial class SimulatedPlayer
             }
             var leader = SessionRegistry.FindByCharacter(leaderId);
             if (leader == null || !leader.IsInWorld) return true;
-            if (!following && now >= _nextPartyRoute) await SendAsync(Op.Imh);
+            if (!following && now >= _nextPartyRoute)
+            {
+                _nextPartyRoute = now.AddSeconds(3);
+                await SendAsync(Op.Imh);
+            }
+
+            // Always check the fight's original map, not the leader's current transport
+            // state. This also handles a collision fight opening while the leader moves.
+            var fight = FightHandler.FightOf(leaderId);
+            if (fight != null && fight.RoleplayMapId == session.State.MapId
+                && FightHandler.WhyNotJoin(fight, leaderId, session.State, out _) == null)
+            {
+                await WriteFrameAsync(GameCodec.Encode(new(new Game.FightJoinRequest(leaderId,
+                    checked((int)fight.FightId)), -1)));
+                PartyActivity = "Joining the party fight";
+                return true;
+            }
 
             if (leader.State.MapId == session.State.MapId)
             {
-                var fight = FightHandler.FightOf(leaderId);
-                if (fight != null && FightHandler.WhyNotJoin(fight, leaderId, session.State, out _) == null)
+                if (!leader.State.IsInFight && now >= _nextPartyRoute)
                 {
-                    await WriteFrameAsync(GameCodec.Encode(new(new Game.FightJoinRequest(leaderId,
-                        checked((int)fight.FightId)), -1)));
-                    PartyActivity = "Joining the party fight";
+                    _nextPartyRoute = now.AddSeconds(3);
+                    var walkable = WalkableOf(session.State.MapId);
+                    var occupied = members.Where(id => id != _characterId)
+                        .Select(SessionRegistry.FindByCharacter)
+                        .Where(other => other != null && other.IsInWorld
+                            && other.State.MapId == session.State.MapId)
+                        .Select(other => other!.State.CellId).ToHashSet();
+                    int formationCell = PlayerbotPartyFormation.CellFor(_characterId, leaderId,
+                        leader.State.CellId, session.State.CellId, members, walkable, occupied);
+                    if (formationCell >= 0 && formationCell != session.State.CellId)
+                        await WalkToAsync(session, formationCell, stop);
                 }
-                else if (!leader.State.IsInFight && MapGeometry.Distance(session.State.CellId, leader.State.CellId) > 3)
-                    await WalkNextToAsync(session, leader.State.CellId, stop);
                 return true;
             }
 

@@ -40,6 +40,7 @@ public sealed record PlayerbotPopulationOptions
     public bool SpawnInAstrub { get; init; } = true;
     public bool EnableQuests { get; init; } = true;
     public bool EnableEconomy { get; init; } = true;
+    public bool EnableStarterEquipment { get; init; } = true;
     public bool EnableGuilds { get; init; } = true;
     public bool EnableDuels { get; init; } = true;
     public bool EnableKoliseum { get; init; } = true;

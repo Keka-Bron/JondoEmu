@@ -10,7 +10,7 @@ namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
     /// What a character keeps of the turn he passes: half of what was left, carried into the next
-    /// jzc's f4, and never beyond a minute and a half of turn.
+    /// jzc's f4, with a 60-second ordinary-turn ceiling. Dreams have their own 90 seconds.
     /// </summary>
     public class TurnTimeTests
     {
@@ -20,9 +20,12 @@ namespace Jondo.Unity.Tests.Combat
         [InlineData(243, 360, 121)]
         [InlineData(344, 360, 172)]
         [InlineData(0, 360, 0)]          // passed by the clock: nothing left, nothing kept
-        [InlineData(1000, 370, 500)]
-        [InlineData(1200, 370, 530)]     // 370 + 530 = 900, a minute and a half
-        public void Half_of_what_is_left_is_kept_up_to_a_minute_and_a_half(int left, int turn, int kept)
+        [InlineData(1000, 370, 230)]
+        [InlineData(1200, 370, 230)]     // 370 + 230 = 600, official capture ceiling
+        [InlineData(1000, 400, 200)]     // Normal 40-second turn never exceeds 60 seconds
+        [InlineData(100, 400, 50)]
+        [InlineData(5000, 900, 0)]       // Dreams have their own 90-second base, no extra time
+        public void Half_of_what_is_left_is_kept_to_the_normal_game_sixty_second_limit(int left, int turn, int kept)
         {
             Assert.Equal(kept, FightProtocol.SavedAfter(left, turn));
         }
@@ -79,7 +82,7 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>
         /// The guided tutorial's Puch celestial: every jzc of its fight in the capture of the whole
         /// tutorial carries 6000 for the character and 290 for the puch, and no f4: nothing is kept
-        /// of a ten-minute turn, which already passes the minute and a half.
+        /// of a ten-minute turn, which already passes the normal 60-second cap.
         /// </summary>
         [Fact]
         public void A_group_can_give_its_fight_ten_minute_turns_and_none_is_kept()
