@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
@@ -1497,9 +1497,11 @@ namespace Jondo.Unity.Server.Handlers
         /// A character deleted, out of his guild as if he had left it. The deletion keeps the
         /// guilds' rows (DatabaseManager.DeleteCharacter), so he stayed a member in its list.
         /// </summary>
-        public static async Task CharacterGoneAsync(long characterId)
+        public static Task CharacterGoneAsync(long characterId) => CharacterGoneAsync(characterId, null, 0);
+
+        internal static async Task CharacterGoneAsync(long characterId, string? previousName, long previousAccountId)
         {
-            var departure = GuildStore.Leave(characterId);
+            var departure = GuildStore.Leave(characterId, previousName, previousAccountId);
             if (departure == null) return;
             await DepartedAsync(departure, characterId);
             Console.WriteLine($"[Guild] {characterId} leaves «{departure.Guild.Name}»: the character is deleted.");

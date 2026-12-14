@@ -1158,6 +1158,8 @@ namespace Jondo.Unity.Server.Network
         internal static async Task<GameEntryResult> DispatchPacketAsync(GameSession session, byte[] payload,
             GameEntryService entryService, Func<Task> dispatchLegacy)
         {
+            if (await BakNativePacket.TryHandleAsync(session, payload))
+                return GameEntryResult.Handled;
             var frame = DecodeRequest(session, payload);
             var result = await DispatchTypedAsync(session, frame, entryService);
             if (result != GameEntryResult.Unhandled) return result;
@@ -1253,6 +1255,9 @@ namespace Jondo.Unity.Server.Network
                     return await entryService.HandleAsync(frame);
                 case Game.CharacterCreationRequest create:
                     if (session.IsAuthenticated) await CharacterCreationHandler.CreateAsync(session, create);
+                    break;
+                case Game.BakApiTokenRequest:
+                    await ShopApiKeyHandler.ReplyAsync(session);
                     break;
                 case Game.CharacterRenameRequest rename:
                     if (GameEntryDispatch.IsAllowed(session, rename)) await RemodelHandler.RenameAsync(session, rename, frame.Uid.Value);

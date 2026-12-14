@@ -34,7 +34,13 @@ public sealed class ShopOfficialCatalogTests
 
         foreach (var article in catalog.Articles)
         {
-            Assert.StartsWith("https://store.ankama.com/fr/957-dofus/", article.OfficialUrl);
+            if (article.CategoryIds.Contains("1900000000"))
+            {
+                Assert.StartsWith("official_archive_", article.Key);
+                Assert.StartsWith("https://www.dofus.com/fr/mmorpg/actualites/news/", article.OfficialUrl);
+            }
+            else
+                Assert.StartsWith("https://store.ankama.com/fr/957-dofus/", article.OfficialUrl);
             Assert.NotEmpty(article.SourceUrls);
             Assert.True(article.ObservedAt.HasValue);
             Assert.NotEmpty(article.CategoryIds);

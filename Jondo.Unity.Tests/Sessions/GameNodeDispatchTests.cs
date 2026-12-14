@@ -27,7 +27,7 @@ public sealed class GameNodeDispatchTests
     public async Task Raw_routing_only_runs_without_a_typed_handler(string scenario)
     {
         var codec = new AliasCodec(scenario == "decode-failure",
-            scenario == "unhandled" ? new BakApiTokenRequest() : new PingRequest(false));
+            scenario == "unhandled" ? new GuildMemberWarnOnConnectionStartRequest() : new PingRequest(false));
         await using var pipe = await Pipe.OpenAsync(codec);
         // Both routes have observable replies for this alias. Typed handling must claim it;
         // an unsupported typed request or failed decode must retain the legacy reply.
@@ -192,10 +192,11 @@ public sealed class GameNodeDispatchTests
         var codec = new CountingCodec();
         await using var pipe = await Pipe.OpenAsync(codec);
         byte[] ping = Wire.Encode(new(new PingRequest(false), 1));
-        byte[] unhandled = Wire.Encode(new(new BakApiTokenRequest(), 2));
+        // The native shop key refresh is now typed and must bypass raw diagnostics.
+        byte[] refresh = Wire.Encode(new(new BakApiTokenRequest(), 2));
         string pingAlias = Wire.ReadEnvelope(ping).Alias;
-        string unhandledAlias = Wire.ReadEnvelope(unhandled).Alias;
-        long pingBefore = Recorded(pingAlias), unhandledBefore = Recorded(unhandledAlias);
+        string refreshAlias = Wire.ReadEnvelope(refresh).Alias;
+        long pingBefore = Recorded(pingAlias), refreshBefore = Recorded(refreshAlias);
         var original = Console.Out;
         using var capture = new StringWriter();
         try
@@ -203,7 +204,10 @@ public sealed class GameNodeDispatchTests
             Console.SetOut(capture);
             pipe.Start(ping);
             Assert.IsType<PongEvent>(Wire.Decode(await pipe.Next()).Content);
-            await pipe.Send(unhandled); // Decoded, but no typed or raw handler.
+            await pipe.Send(refresh);
+            var key = Wire.Decode(await pipe.Next());
+            Assert.Null(key.Uid);
+            Assert.Equal("", Assert.IsType<BakApiKeyEvent>(key.Content).Token);
             await pipe.Send(Request(pingAlias, [0x08, 0x80])); // Invalid mapped payload still falls through.
             await pipe.Send(Request("unmapped-proxy-test", []));
             await pipe.Send(ping); // A barrier after the unhandled packets.
@@ -219,14 +223,14 @@ public sealed class GameNodeDispatchTests
         Assert.DoesNotContain("Unknown mapped payload", capture.ToString(), StringComparison.Ordinal);
         string[] warnings = capture.ToString().Split('\n')
             .Where(line => line.Contains("UNHANDLED CLIENT PACKET DETECTED:", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(3, warnings.Length);
-        Assert.Single(warnings, line => line.Contains(ConnectionProtocol.UriPrefix + unhandledAlias, StringComparison.Ordinal));
+        Assert.Equal(2, warnings.Length);
+        Assert.DoesNotContain(warnings, line => line.Contains(ConnectionProtocol.UriPrefix + refreshAlias, StringComparison.Ordinal));
         Assert.Single(warnings, line => line.Contains(ConnectionProtocol.UriPrefix + pingAlias, StringComparison.Ordinal));
         Assert.Single(warnings, line => line.Contains(ConnectionProtocol.UriPrefix + "unmapped-proxy-test", StringComparison.Ordinal));
         Assert.Equal(pingBefore + 1, Recorded(pingAlias)); // Only the malformed Ping, not either handled Ping.
-        Assert.Equal(unhandledBefore + 1, Recorded(unhandledAlias));
+        Assert.Equal(refreshBefore, Recorded(refreshAlias));
         Assert.Equal(5, codec.Decodes);
-        Assert.Equal(2, codec.Encodes);
+        Assert.Equal(3, codec.Encodes);
         Assert.False(pipe.ClientStream.DataAvailable);
     }
 

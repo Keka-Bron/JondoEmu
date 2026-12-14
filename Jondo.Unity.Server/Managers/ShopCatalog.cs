@@ -12,8 +12,13 @@ internal sealed class ShopCatalog
     internal const int MaximumLineQuantity = 100;
     internal const int MaximumCartLines = 30;
     internal const long MaximumAmount = 1_000_000_000_000;
-    private static readonly Lazy<ShopCatalog> Current = new(() => Load(Paths.ContentFile("shop/catalogue.json")));
-    internal static ShopCatalog Live => Current.Value;
+    // Each request sees one immutable catalogue version. New offers, discounts,
+    // seasonal windows and rotations become available without kicking players.
+    // Previously paid receipts remain valid, while old unpaid carts fail
+    // closed if their catalogue fingerprint no longer matches.
+    private static readonly Lazy<ShopCatalogReloader> Current = new(
+        () => new(Paths.ContentFile("shop/catalogue.json")));
+    internal static ShopCatalog Live => Current.Value.Current;
     internal string Version { get; }
     internal string Fingerprint { get; }
     internal DateTimeOffset CapturedAt { get; }
@@ -89,6 +94,8 @@ internal sealed class ShopCatalog
             var article = Find(line.ArticleId);
             if (article is null || !article.Available(now))
                 throw new ShopException(409, "article_unavailable");
+            if (article.Deliveries.Any(d => d.Kind == "accountService"))
+                throw new ShopException(409, "account_service_parameters_required");
             if (line.Quantity > article.MaxQuantity)
                 throw new ShopException(400, "quantity_limit");
             if (article.PurchaseAlone && (lines.Length != 1 || line.Quantity != 1))
@@ -227,6 +234,8 @@ internal sealed record ShopArticle
                 || (delivery.BindingDays.HasValue && delivery.AccountBound)
                 || (delivery.Kind != "item" && (delivery.BindingDays.HasValue || delivery.AccountBound)))
                 throw new InvalidDataException($"Invalid binding for shop article {Id}.");
+            if (delivery.Reference is not null && delivery.Kind != "accountService")
+                throw new InvalidDataException($"Unexpected service reference for shop article {Id}.");
             bool supported = delivery.Kind switch
             {
                 "item" => delivery.Gid > 0 && delivery.Quantity <= 10_000,
@@ -235,10 +244,15 @@ internal sealed record ShopArticle
                 "havenbagTheme" => delivery.Gid > 0 && delivery.Quantity == 1,
                 "havenbagRooms" => delivery.Gid == 0 && delivery.Quantity <= HavenBagAccess.MaximumRooms - HavenBagAccess.BaseRooms,
                 "characterSlots" => delivery.Gid == 0 && delivery.Quantity <= CharacterSlotEntitlements.MaximumSlots,
+                "accountService" => delivery.Gid == 0 && delivery.Quantity == 1
+                    && delivery.Reference is "nickname" or "restoreCharacter",
                 _ => false
             };
             if (!supported) throw new InvalidDataException($"Unsupported delivery for shop article {Id}.");
         }
+        if (Deliveries.Any(d => d.Kind == "accountService")
+            && (Deliveries.Length != 1 || MaxQuantity != 1 || !PurchaseAlone || IsFree))
+            throw new InvalidDataException("An account service must be sold alone with quantity one.");
         if (Deliveries.Any(d => d.Kind == "ogrines") && OgrinePrice is not null)
             throw new InvalidDataException("Ogrine packs cannot be purchased with ogrines.");
     }
@@ -248,6 +262,7 @@ internal sealed record ShopDelivery
 {
     public string Kind { get; init; } = "";
     public string? Name { get; init; }
+    public string? Reference { get; init; }
     public int Gid { get; init; }
     public long Quantity { get; init; }
     public int? BindingDays { get; init; }
