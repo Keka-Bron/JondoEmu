@@ -261,6 +261,9 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Items each winner of a fight against it is given, one of each.</summary>
             public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+
+            /// <summary>Monsters that fight beside the attacker (groups.json «allies»).</summary>
+            public IReadOnlyList<(int Monster, int Grade)> Allies { get; set; } = Array.Empty<(int, int)>();
         }
 
         /// <summary>
@@ -1200,6 +1203,7 @@ namespace Jondo.Unity.Server.Managers
                         Modular = escrito.Modular,
                         Criterion = escrito.Criterion ?? "",
                         WinItems = escrito.WinItems ?? Array.Empty<int>(),
+                        Allies = escrito.Allies.Select(a => (a.MonsterId, a.Grade)).ToList(),
                     };
 
                     foreach (var miembro in escrito.Members)
@@ -1706,6 +1710,7 @@ namespace Jondo.Unity.Server.Managers
             CanRoam = group.CanRoam,
             Criterion = group.Criterion,
             WinItems = group.WinItems,
+            Allies = group.Allies,
             Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
         };
 

@@ -2149,7 +2149,8 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            await InitiateFightFromMobCollision(session.Stream, group, here, groupId);
+            var beside = group.Allies.Count > 0 ? MobSpawnManager.ComposeMembers(group.Allies) : null;
+            await InitiateFightFromMobCollision(session.Stream, group, here, groupId, allies: beside);
         }
 
         /// <summary>

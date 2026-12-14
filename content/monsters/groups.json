@@ -1107,6 +1107,35 @@
       "members": [{"monster": 4338, "grade": 0}],
       "criterion": "Qa=1703&Qo>10600&Qo<10601",
       "why": "Quest 1703: the Sour Ecaflee (4338) of [2,-8], Trud Shield test (\"Test the Trud Shield in a fight against a Sour Ecaflee\", 608385). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161219594,
+      "group": -1704001,
+      "cell": 262,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}],
+      "allies": [{"monster": 4340, "grade": 0}],
+      "criterion": "Qa=1704&Qo<10454",
+      "why": "Quest 1704: the Boulder Biter of [0,-3] (\"Test the FMRL Prototype in a fight against a Boulder Biter\", 614265), fought beside the FMRL Prototype. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell chosen on open ground (INFERRED); seen only while the fight is wanted."
+    },
+    {
+      "map": 161350662,
+      "group": -1704002,
+      "cell": 272,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}],
+      "allies": [{"monster": 4341, "grade": 0}],
+      "criterion": "Qa=1704&Qo>10603&Qo<10604",
+      "why": "Quest 1704: the Boulder Biter of [-2,-5] (\"Test the Hizgon Prototype in a fight against a Boulder Biter\", 614263), fought beside the Hizgon Prototype (the one that runs away). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161355010,
+      "group": -1704003,
+      "cell": 276,
+      "orientation": 1,
+      "members": [{"monster": 4339, "grade": 0}, {"monster": 4342, "grade": 0}],
+      "criterion": "Qa=1704&Qo>10605&Qo<10606",
+      "why": "Quest 1704: the Boulder Biter of [-6,-9] (\"Test the Obaydinuf Prototype in a fight against a Boulder Biter\", 614264); the Obaydinuf Prototype rebels and is on the Biter's side (guide: \"le prototype se rebelle et vous affronte\"). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell INFERRED."
     }
   ]
 }

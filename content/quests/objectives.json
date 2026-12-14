@@ -23438,6 +23438,75 @@
    "kind": "order",
    "afterObjectives": [10599],
    "why": "\"Go see Fiziks\" again for the Trud Shield: waits for the report so an early greeting does not tick it. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10454,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161219594,
+   "monsters": [4339],
+   "why": "\"Test the FMRL Prototype in a fight against a Boulder Biter\" (614265): the Boulder Biter of [0,-3] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10603,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10454],
+   "why": "Report to Professor Groschinder after the first prototype fight (type 9, closed by the reply). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10604,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161350662,
+   "monsters": [4339],
+   "afterObjectives": [10603],
+   "why": "\"Test the Hizgon Prototype in a fight against a Boulder Biter\" (614263): the Boulder Biter of [-2,-5] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10605,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10604],
+   "why": "Report to Professor Groschinder after the second prototype fight. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10606,
+   "quest": 1704,
+   "kind": "beat",
+   "map": 161355010,
+   "monsters": [4339],
+   "afterObjectives": [10605],
+   "why": "\"Test the Obaydinuf Prototype in a fight against a Boulder Biter\" (614264): the Boulder Biter of [-6,-9] beaten. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10607,
+   "quest": 1704,
+   "kind": "order",
+   "afterObjectives": [10606],
+   "why": "Report the rebellion to Professor Groschinder. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10610,
+   "quest": 1705,
+   "kind": "order",
+   "afterObjectives": [10609],
+   "why": "Report to Professor Groschinder after finding the agent and his shield (type 9, closed by the reply). Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10455,
+   "quest": 1705,
+   "kind": "enter",
+   "map": 161742848,
+   "why": "\"Enter the Colousses's Meowsoleum\" (608410): the keeper's map of the Meowsoleum (dungeon 93) at the end of the street door of [3,-9]. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10609,
+   "quest": 1705,
+   "kind": "enter",
+   "map": 161744896,
+   "afterObjectives": [10608],
+   "why": "\"Find the agent and his shield\" (611013): the guide says to inspect the skeleton in the room after the boss; the exit room (161744896) of the client's map data holds no interactive element but the exit, so reaching it after the boss is what closes the step. INFERRED. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
   }
   ]
 }

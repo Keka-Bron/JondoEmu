@@ -157122,7 +157122,13 @@
             { "reply": 27520, "next": 22876, "criterion": "Qa=1695&Qo<10417" },
             { "reply": 27550, "next": 22899, "criterion": "PL>79&Qf=1695&Qa!1703&Qf!1703" },
             { "reply": 27556, "next": 22905, "criterion": "Qa=1703&Qo>10453&Qo>10597&Qo<10599" },
-            { "reply": 27559, "next": 22907, "quest": 1703, "completes": 10602, "params": [[30, 10602]], "criterion": "Qa=1703&Qo>10601&Qo<10602&PO=17629" }
+            { "reply": 27559, "next": 22907, "quest": 1703, "completes": 10602, "params": [[30, 10602]], "criterion": "Qa=1703&Qo>10601&Qo<10602&PO=17629" },
+            { "reply": 27557, "next": 22908, "criterion": "Qf=1703&Qa!1704&Qf!1704" },
+            { "reply": 27573, "next": 22914, "criterion": "Qa=1704&Qo>10454&Qo<10603" },
+            { "reply": 27576, "next": 22916, "criterion": "Qa=1704&Qo>10604&Qo<10605" },
+            { "reply": 27582, "next": 22918, "criterion": "Qa=1704&Qo>10606&Qo<10607" },
+            { "reply": 27583, "next": 22922, "criterion": "Qf=1704&Qa!1705&Qf!1705" },
+            { "reply": 27591, "next": 22924, "criterion": "Qa=1705&Qo>10609&Qo<10610" }
           ]
         },
         {
@@ -157199,11 +157205,99 @@
         {
           "message": 22907,
           "choices": [
+            { "reply": 27557, "next": 22908, "criterion": "Qf=1703&Qa!1704&Qf!1704" },
+            { "reply": 27558 }
+          ]
+        },
+        {
+          "message": 22908,
+          "choices": [
+            { "reply": 27574, "next": 22909, "startsQuest": 1704, "params": [[34, 1704]], "gives": 17630 }
+          ]
+        },
+        {
+          "message": 22909,
+          "choices": [
+            { "reply": 27558 }
+          ]
+        },
+        {
+          "message": 22914,
+          "choices": [
+            { "reply": 27579, "next": 22915 }
+          ]
+        },
+        {
+          "message": 22915,
+          "choices": [
+            { "reply": 27571, "quest": 1704, "completes": 10603, "params": [[30, 10603]], "gives": 17631 }
+          ]
+        },
+        {
+          "message": 22916,
+          "choices": [
+            { "reply": 27586, "next": 22917 }
+          ]
+        },
+        {
+          "message": 22917,
+          "choices": [
+            { "reply": 27574, "quest": 1704, "completes": 10605, "params": [[30, 10605]], "gives": 17632 }
+          ]
+        },
+        {
+          "message": 22918,
+          "choices": [
+            { "reply": 27580, "next": 22920, "quest": 1704, "completes": 10607, "params": [[30, 10607]] },
+            { "reply": 27581, "next": 22919 }
+          ]
+        },
+        {
+          "message": 22919,
+          "choices": [
+            { "reply": 27580, "next": 22920, "quest": 1704, "completes": 10607, "params": [[30, 10607]] }
+          ]
+        },
+        {
+          "message": 22920,
+          "choices": [
+            { "reply": 27583, "next": 22921 }
+          ]
+        },
+        {
+          "message": 22921,
+          "choices": [
+            { "reply": 27577, "startsQuest": 1705, "params": [[34, 1705]] },
+            { "reply": 27578 }
+          ]
+        },
+        {
+          "message": 22922,
+          "choices": [
+            { "reply": 27579, "next": 22923 }
+          ]
+        },
+        {
+          "message": 22923,
+          "choices": [
+            { "reply": 27584, "startsQuest": 1705, "params": [[34, 1705]] },
+            { "reply": 27585 }
+          ]
+        },
+        {
+          "message": 22924,
+          "choices": [
+            { "reply": 27590, "next": 22925, "quest": 1705, "completes": 10610, "params": [[30, 10610]] }
+          ]
+        },
+        {
+          "message": 22925,
+          "choices": [
             { "reply": 27558 }
           ]
         }
       ],
-      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1703: 27550 -> 22899 -> 27549 -> 22900 -> 27548 -> 22901 -> 27547 -> 22902 -> 27545 starts it (22903 step line, 27544 turns to Fiziks); 27556 reports the two destroyed shields (22905 -> 27555 -> 22906 -> 27554 ends the report); 27559 shows the intact Trud Shield (22907) and ends the quest. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1703: 27550 -> 22899 -> 27549 -> 22900 -> 27548 -> 22901 -> 27547 -> 22902 -> 27545 starts it (22903 step line, 27544 turns to Fiziks); 27556 reports the two destroyed shields (22905 -> 27555 -> 22906 -> 27554 ends the report); 27559 shows the intact Trud Shield (22907) and ends the quest. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1704: 22907 -> 27557 -> 22908 -> 27572 starts it (22909 sends to the first Boulder Biter); 27573 reports the FMRL Prototype (22914 -> 22915, the Hizgon Prototype), 27576 the second fight (22916 -> 22917, the Obaydinuf Prototype), 27582 the rebellion (22918 -> 22919 -> 22920) and ends the quest. Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). INFERRED: the order and the reply ids of the lines (the client holds sentences, not their order). Quest 1704 and 1705: the closing of the rebellion report goes on to 22920 -> 27583 -> 22921, whose 27577 starts 1705 (22922 -> 22923 -> 27584 does it later from the opening); 27591 delivers the shield and announces the agent's end (22924), 27590 a prayer for Zym (22925) ends it. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies; the reply ids are the client's own (27571-27591 of Groschinder's list)."
     },
     {
       "npc": 3095,
