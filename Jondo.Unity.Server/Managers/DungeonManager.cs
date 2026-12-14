@@ -1308,6 +1308,30 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsBoss(int monsterId) => _byId.Values.Any(d => d.Bosses.Contains(monsterId));
 
         /// <summary>
+        /// Whether a dungeon's boss stands on a map of a subarea none of its dungeons' rooms belong to.
+        /// The Maxiloubo's lair is in subarea 213, and the foothills (480) list him too; Cire Momore's
+        /// cave is in Ereboria (1031), whose only monster he is, so he stays there.
+        /// </summary>
+        public static bool BossAwayFromItsDungeons(int monsterId, long mapId)
+        {
+            int subArea = MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
+            // Maps not loaded yet (the first seeding runs before them): kept, the load judges again.
+            if (subArea == 0) return false;
+            bool boss = false;
+            foreach (var dungeon in _byId.Values)
+            {
+                if (!dungeon.Bosses.Contains(monsterId)) continue;
+                boss = true;
+                foreach (long room in dungeon.Rooms)
+                {
+                    if (room == mapId) return false;
+                    if (MapManager.GetMapInfo(room)?.SubAreaId == subArea) return false;
+                }
+            }
+            return boss;
+        }
+
+        /// <summary>
         /// The dungeon whose door is on this map, or null.
         /// </summary>
         /// <remarks>

@@ -1061,13 +1061,13 @@ namespace Jondo.Unity.Server.Managers
                && !(monster == LaBete && mapId == LaBeteBasement);
 
         /// <summary>
-        /// Whether a monster is a dungeon's boss standing outside the dungeon's rooms. A few subarea
-        /// rosters name the boss of the dungeon that opens in them -- the Crackler Mountain
-        /// foothills list the Maxiloubo, the boss of its lair -- and the generated groups were led
-        /// by him in the open. A boss is fought in its dungeon.
+        /// Whether a monster is a dungeon's boss standing away from its dungeon: on a map of a
+        /// subarea none of its rooms belong to. A few subarea rosters name the boss of the dungeon
+        /// that opens beside them -- the Crackler Mountain foothills list the Maxiloubo, the boss of
+        /// its lair -- and the generated groups were led by him in the open.
         /// </summary>
         internal static bool BossOutsideItsDungeon(long mapId, int monster)
-            => DungeonManager.IsBoss(monster) && !DungeonManager.IsRoom(mapId);
+            => !DungeonManager.IsRoom(mapId) && DungeonManager.BossAwayFromItsDungeons(monster, mapId);
 
         /// <summary>
         /// The subarea roster entries that may stand in a generated group: only living templates

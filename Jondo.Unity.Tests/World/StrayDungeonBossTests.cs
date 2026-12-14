@@ -15,6 +15,8 @@ namespace Jondo.Unity.Tests.World
         private const int Maxiloubo = 232;
         private const long Foothills = 88213264;   // Crackler Mountain foothills (subarea 480)
         private const long LairRoom = 155719680;   // the first room of the Maxiloubo's lair
+        private const int CireMomore = 7222;
+        private const long Ereboria = 227278848;   // an Ereboria map (subarea 1031), not his cave
 
         [Fact]
         public void The_Maxiloubo_does_not_lead_a_wild_group()
@@ -39,6 +41,19 @@ namespace Jondo.Unity.Tests.World
         {
             DungeonManager.Initialize();
             Assert.False(MobSpawnManager.BossOutsideItsDungeon(Foothills, 52));   // Arakna
+        }
+
+        /// <summary>
+        /// Ereboria's only monster is Cire Momore, whose cave is one of its maps: the boss of a
+        /// dungeon still roams the subarea his dungeon is in.
+        /// </summary>
+        [Fact]
+        public void A_boss_stays_in_his_own_dungeon_s_subarea()
+        {
+            if (MapManager.Maps.Count == 0) MapManager.Initialize();
+            DungeonManager.Initialize();
+            if (MapManager.GetMapInfo(Ereboria) == null || !DungeonManager.IsBoss(CireMomore)) return;
+            Assert.False(MobSpawnManager.BossOutsideItsDungeon(Ereboria, CireMomore));
         }
     }
 }
