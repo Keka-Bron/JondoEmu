@@ -204,12 +204,20 @@ namespace Jondo.Unity.Tests.World
 
         [Theory]
         [InlineData(152833024, BossRoom)] // Kardorim's fourth room still leads to the boss.
-        [InlineData(121374211, 120063489)] // Royal Gobball still leads outside after its boss.
         [InlineData(Outside, 0)]
         public void Other_victory_routes_keep_their_destination_and_default_cell(long room, long expected)
         {
             Load();
             Assert.Equal((expected, TeleportHandler.MapCentre), DungeonHandler.AfterAWinIn(room));
+        }
+
+        [Fact]
+        public void Royal_Gobball_leads_to_the_exit_room_where_Rotable_waits()
+        {
+            // The Royal Gobball's Court has an exit room like the other dungeons: Rotable the
+            // Shepherd (173) stands there with «Leave the Royal Gobball's Court.» (10533).
+            Load();
+            Assert.Equal((121375235L, 232), DungeonHandler.AfterAWinIn(121374211));
         }
 
         private static long Number(byte[] body, int field)
