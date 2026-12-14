@@ -23816,6 +23816,179 @@
    "gives": [{"item": 2040, "count": 1}],
    "afterObjectives": [19509],
    "why": "«Find the chest that Tsog hid» (891087): the urn (gfx 34936, a skull-and-crossbones jar, the only urn-like prop of the Sufokia tunnels, element 472531 cell 258 on map 91752963) gives Tsog's Hidden Chest (2040) to whoever wears the Twiggy Shovel (153, the guide's «Pelle de Boisaille»: 3 Gloot Skin + 3 Ash Wood, shovel smith level 6; DPLN: «il faut absolument avoir équipé la pelle»). INFERRED: the map and element, by the sprite and the route (the quay map 90708227 tunnel -> 91753987 -> door -> 91752963). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+  },
+  {
+   "objective": 9669,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4094],
+   "map": 88084242,
+   "elements": [{"map": 88084242, "element": 488593}],
+   "spawns": {"monster": 4094, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "«Fight the larvae in the hay» (Dofus pour les noobs: [8,5], click the hay): the hay stack element 488593 (gfx 33199, no skill; the three stacks are 488593-488595, one per map) brings out two Marsh Larvae 4094 (INFERRED count)."
+  },
+  {
+   "objective": 9670,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4095],
+   "map": 88083726,
+   "elements": [{"map": 88083726, "element": 488594}],
+   "spawns": {"monster": 4095, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "Same, [10,8]: hay 488594 brings out two Grain Larvae 4095 (INFERRED count)."
+  },
+  {
+   "objective": 9671,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4096],
+   "map": 88085263,
+   "elements": [{"map": 88085263, "element": 488595}],
+   "spawns": {"monster": 4096, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "Same, [7,9]: hay 488595 brings out two Fungus Larvae 4096 (INFERRED count)."
+  },
+  {
+   "objective": 9676,
+   "quest": 76,
+   "kind": "click",
+   "elements": [{"map": 106961920, "element": 488596}],
+   "gives": [{"item": 16359, "count": 1}],
+   "afterObjectives": [9675],
+   "why": "«Collect a coticule» (891058): the rock at the foot of the Elm in the Crackler's Rocky Peaks exit room [-3,-7] (Dofus pour les noobs: «cliquant sur le rocher au pied de l'Orme»). Element 488596 (gfx 12221, no skill) is INFERRED: the only quest-style element of that map, next to the tree; gives the coticule 16359."
+  },
+  {
+   "objective": 10672,
+   "quest": 1711,
+   "kind": "talk",
+   "npc": 3139,
+   "map": 160957440,
+   "why": "'Find a way to contact Domino' (885048): greeting the NPC of 10673 closes it. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor)."
+  },
+  {
+   "objective": 10677,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161486088, "element": 506008}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161486088 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10678,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161485062, "element": 506009}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161485062 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10679,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161483014, "element": 506011}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161483014 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10680,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161484040, "element": 506010}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161484040 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10681,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 160958465, "element": 503182}],
+   "why": "'Make an offering to Nyan' (885054): click the Ecaflip statue at [4,1] (the element quest 1709 uses for its statue). Dofus pour les noobs (Tu peux te brosser). INFERRED element."
+  },
+  {
+   "objective": 10640,
+   "quest": 1700,
+   "kind": "enter",
+   "map": 161480704,
+   "why": "'Go see Zurcalicia again' (611025): entering the temple map again. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10642,
+   "quest": 1700,
+   "kind": "order",
+   "afterObjectives": [10641],
+   "why": "'Find Zurcalicia' (611010): closed by Absolum's last reply. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10643,
+   "quest": 1700,
+   "kind": "order",
+   "afterObjectives": [10642],
+   "why": "'Give the tart to Zurcalicia' (611029): closed by her reply 27689. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10639,
+   "quest": 1700,
+   "kind": "click",
+   "elements": [{"map": 161483014, "element": 504515}],
+   "gives": [{"item": 17559, "count": 1}],
+   "why": "'Find a piece of tart in Kerubim's temple' (611022): the tart at [-12,-20] (the map's graphic 51000 element) gives the Sacred Tart Piece 17559 and closes the objective. INFERRED element. Dofus pour les noobs (Dimensions absurdes)."
+  },
+  {
+   "objective": 10421,
+   "quest": 1701,
+   "kind": "enter",
+   "map": 163315712,
+   "why": "'Go to Zurcalicia's trial room' (608483): entering the trial room. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10655,
+   "quest": 1701,
+   "kind": "beat",
+   "map": 163315712,
+   "monsters": [4350, 4351],
+   "afterObjectives": [10654],
+   "why": "'Defeat the Great Game guards' (610996). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10657,
+   "quest": 1701,
+   "kind": "enter",
+   "map": 160565248,
+   "afterObjectives": [10656],
+   "why": "'Find a refuge for Zurcalicia in Kerubim's temple' (611021): reaching [-9,-22]. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10422,
+   "quest": 1702,
+   "kind": "order",
+   "why": "'Find a way out to help Zurcalicia' (608426): closed by Absolum's reply 27717. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22])."
+  },
+  {
+   "objective": 10661,
+   "quest": 1702,
+   "kind": "enter",
+   "map": 160433152,
+   "afterObjectives": [10660],
+   "why": "'Explore the secrets of the game room' (612735): entering the room behind the cat's mouth. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22])."
+  },
+  {
+   "objective": 1511,
+   "quest": 79,
+   "kind": "enter",
+   "map": 150214660,
+   "overridesMap": true,
+   "why": "«Find Colonel Lyeno» (518839): closes on reaching Lyeno's room at the end of the mine maze (150214660). Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
+  },
+  {
+   "objective": 9722,
+   "quest": 79,
+   "kind": "beat",
+   "monsters": [4129],
+   "map": 150214662,
+   "afterObjectives": [1512],
+   "why": "«Defeat the Goblins» (891115): the goblins' fight on 150214662. Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
   }
   ]
 }

@@ -17022,6 +17022,110 @@
       "orientation": 1,
       "criterion": "Qa=74&Qo>9652&Qo<19509",
       "why": "Tsog's ghost in his crypt (Dofus pour les noobs: «Placez-vous sur la même cellule que Tsog», screenshot fsog15: next to the closed slab tomb, east side). INFERRED cell 262, read off that screenshot against tools/dibujar_mapa.py's drawing."
+    },
+    {
+      "map": 161356036,
+      "npc": 3174,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1711&Qo>10681&Qo<10686",
+      "why": "Quest 1711: Shinobite waits at [-7,-10] (10683, 10685). Dofus pour les noobs (Tu peux te brosser). Cell INFERRED."
+    },
+    {
+      "map": 161480704,
+      "npc": 3105,
+      "cell": 176,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10639&Qo<10642",
+      "why": "Quest 1700: the flea Absolum appears where Zurcalicia was. Cell INFERRED."
+    },
+    {
+      "map": 161486084,
+      "npc": 3117,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10642&Qo<10644",
+      "why": "Quest 1700: small Zurcalicia at the tea party [-9,-19]. Cell INFERRED."
+    },
+    {
+      "map": 161486084,
+      "npc": 3183,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10643&Qo<10649",
+      "why": "Quest 1700: restored Zurcalicia at the tea party. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3126,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=1701",
+      "why": "Quest 1701: the royal judge in the trial room. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3125,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo<10656",
+      "why": "Quest 1701: the Lady of the Court. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3118,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo<10654",
+      "why": "Quest 1701: the Mad Hatter witness. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3183,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo>10654&Qo<10657",
+      "why": "Quest 1701: Zurcalicia after the guards are beaten. Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3105,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo<10659",
+      "why": "Quest 1702: Absolum before the dungeon. Cell INFERRED."
+    },
+    {
+      "map": 160433152,
+      "npc": 3102,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo>10660&Qo<10663",
+      "why": "Quest 1702: Chesir in the room behind the cat's mouth. Cell INFERRED."
+    },
+    {
+      "map": 160433152,
+      "npc": 3183,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo>10660&Qo<10664",
+      "why": "Quest 1702: Zurcalicia in the room behind the cat's mouth. Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3183,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
+      "why": "Quest 1702 (De l'autre cote du Chaloeil): Zurcalicia stays at [-9,-22] after 1701 and while the quest is under way. Dofus pour les noobs. Cell INFERRED."
+    },
+    {
+      "map": 150214662,
+      "npc": 337,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "Qa=79&Qo>1512&Qo<9723",
+      "why": "The goblin at the far left of the clearing (Dofus pour les noobs: «Parlez au Gobelin qui est tout à gauche de la carte»). NPC 337 (client 1342). INFERRED cell 324, read off the client's sprites."
     }
   ]
 }

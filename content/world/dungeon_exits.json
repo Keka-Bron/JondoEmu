@@ -754,6 +754,15 @@
    "npc": 0,
    "replies": [],
    "why": "Blacksmith Dungeon: after the boss the winners stand in the room of the cauldron of forge liquid (87297539, element 480570 on cell 371) and leave from there by the map panel's «Leave the dungeon». Dofus pour les noobs («Recouvrement de dette à la Tabasse»): «ne sortez pas tout de suite et cliquez sur la marmite de liquide au centre de la map pour récupérer 1 x Liquide des Forgerons». The win went straight to the entrance and the cauldron was never seen. INFERRED cell, beside the cauldron (385 = 371 + 14)."
+  },
+  {
+   "dungeon": 18,
+   "bossRoom": 106960896,
+   "room": 106961920,
+   "cell": 282,
+   "npc": 0,
+   "replies": [],
+   "why": "Crackler's Rocky Peaks: after the Legendary Crackler the winners stand in «Crackler's Rocky Peaks - Exit» (106961920, the map of objective 9676 of «The Fury of the Holbaid», 76), where they take the coticule from the rock at the foot of the Elm and leave by the map panel's «Leave the dungeon». Dofus pour les noobs («La fureur du Holbaïd»): «Ne sortez pas directement du donjon après avoir vaincu le boss ... cliquez sur le rocher au pied de l'Orme». The win went straight out to 185861634. INFERRED cell (the cell goto lands on, at the Elm's foot)."
   }
   ]
 }

@@ -5634,6 +5634,20 @@
    "monsters": [{"monster": 376, "grade": 0}],
    "winItems": [1935],
    "why": "«Exige el pago al tabernero de La Paliza Feliz» (788306): «Attack the Innkeeper.» (816) fights Kikim Indabutt (376) alone; the Cheque for 100,000 Kamas (1935) is his win item. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12). Single fight (Le combat se lance et s'effectue seul)."
-  }
+  },
+    { "npc": 3183, "map": 161486084, "reply": 27693,
+      "monsters": [ { "monster": 4346, "grade": 0 }, { "monster": 4347, "grade": 0 }, { "monster": 4348, "grade": 0 } ],
+      "criterion": "Qa=1700&Qo>10648&Qo<10649",
+      "why": "Quest 1700 (Dimensiones absurdas): the Mad Hatter 4346, the March Hare 4347 and the Dormouse 4348, alone, three against one (Dofus pour les noobs). Fight closes 10649." },
+    { "npc": 3125, "map": 163315712, "reply": 27807,
+      "monsters": [ { "monster": 4350, "grade": 0 }, { "monster": 4350, "grade": 0 }, { "monster": 4351, "grade": 0 }, { "monster": 4351, "grade": 0 } ],
+      "criterion": "Qa=1701&Qo>10653&Qo<10655",
+      "why": "Quest 1701: the Great Game guards, Guards 4350 and Knights 4351 (Dofus pour les noobs: Carreautage, Routourne, En plein coeur, Jet de Pique). INFERRED composition." },
+    { "npc": 337, "map": 150214662, "reply": 1000,
+      "monsters": [ { "monster": 4129, "grade": 0 }, { "monster": 4129, "grade": 0 }, { "monster": 4129, "grade": 0 } ],
+      "alliesMustLive": true,
+      "allies": [ { "monster": 403, "grade": 0 } ],
+      "criterion": "Qa=79&Qo>1512&Qo<9722",
+      "why": "Quest 79 (9722 «Defeat the Goblins»): the goblins' fight with Colonel Lyeno (403, Treechnid spells 5525/5526/5536) on the character's side, lost if he falls (Dofus pour les noobs: «Le Colonel Lyeno ne doit pas mourir dans ce combat»). INFERRED: three Dark Goblins (4129: Javelin + Sneaky Impact, as in the guide's third spell block), the guide gives no count." }
   ]
 }
