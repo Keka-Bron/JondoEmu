@@ -109,6 +109,17 @@ namespace Jondo.Unity.Server.Handlers
             if (action == Npcs.Talk && await PrismHandler.TalkAsync(stream, mapId, contextualId)) return;
             // And a divine dimension's portal, which speaks as its NPC (DimensionPortalHandler).
             if (action == Npcs.Talk && await DimensionPortalHandler.TalkAsync(stream, mapId, contextualId)) return;
+            // And a contributor's statue, whose sign names its contributor (ContributorStatues): the
+            // dialogue of the statue's NPC, its one sentence the sign in the player's language. Its
+            // «Leave» closes like a tax collector's (TaxCollectorHandler.CloseTalkAsync).
+            if (action == Npcs.Talk && ContributorStatues.ByContext(mapId, contextualId) is { } statue)
+            {
+                session.State.OpenActorDialogue = contextualId;
+                await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)contextualId)));
+                await session.SendAsync(new Game.NpcDialogQuestionEvent(statue.Message, [],
+                    [ContributorStatues.Sign(statue, session.State.Language)]));
+                return;
+            }
 
             var npc = Npcs.Find(mapId, contextualId);
             if (npc == null)

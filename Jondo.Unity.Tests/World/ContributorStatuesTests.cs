@@ -1,0 +1,145 @@
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Managers;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Jondo.Unity.Tests.World;
+
+/// <summary>
+/// The contributors' statues by the Amakna village zaap (content/world/contributor_statues.json):
+/// each one an NPC actor of its own on a free walkable cell, talked to for a sign that names it.
+/// </summary>
+public sealed class ContributorStatuesTests
+{
+    private static ContributorStatues.Table Table()
+    {
+        string path = Paths.ContentFile(ContributorStatues.File);
+        Assert.True(File.Exists(path), path);
+        return ContributorStatues.Read(path);
+    }
+
+    /// <summary>Every NPC placed anywhere, with its map and cell: the database's, spawns.json's and official.json's.</summary>
+    private static List<(long Map, int Cell, int Npc)> Placed()
+    {
+        var placed = new List<(long, int, int)>();
+        using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT MapId, CellId, NpcId FROM NpcSpawns";
+            using var reader = command.ExecuteReader();
+            while (reader.Read()) placed.Add((reader.GetInt64(0), reader.GetInt32(1), reader.GetInt32(2)));
+        }
+        using (var spawns = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/spawns.json"))))
+            foreach (var row in spawns.RootElement.GetProperty("spawns").EnumerateArray())
+                placed.Add((row.GetProperty("map").GetInt64(), row.GetProperty("cell").GetInt32(), row.GetProperty("npc").GetInt32()));
+        using (var official = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/official.json"))))
+            foreach (var map in official.RootElement.GetProperty("maps").EnumerateArray())
+                foreach (var row in map.GetProperty("spawns").EnumerateArray())
+                    placed.Add((map.GetProperty("map").GetInt64(), row.GetProperty("cell").GetInt32(), row.GetProperty("npc").GetInt32()));
+        return placed;
+    }
+
+    [Fact]
+    public void One_founder_and_every_login_once_each_with_an_actor_id_of_its_own()
+    {
+        var table = Table();
+        Assert.NotEmpty(table.Statues);
+        Assert.Single(table.Statues, s => s.Role == "founder");
+        Assert.Equal(2, table.Statues.Count(s => s.Role == "cofounder"));
+        Assert.All(table.Statues, s => Assert.Contains(s.Role, new[] { "founder", "cofounder", "contributor" }));
+        Assert.All(table.Statues, s => Assert.True(table.Texts.ContainsKey(s.Role), s.Role));
+        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Login.ToLowerInvariant()).Distinct().Count());
+        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.ContextId).Distinct().Count());
+        Assert.All(table.Statues, s => Assert.InRange(s.ContextId, ContributorStatues.ContextBase - 999, ContributorStatues.ContextBase - 1));
+        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Npc).Distinct().Count());
+    }
+
+    [Fact]
+    public void Every_statue_stands_on_a_walkable_cell_no_one_else_has()
+    {
+        var table = Table();
+        string walkable = Path.Combine(Path.GetDirectoryName(Paths.DungeonsJson)!, "map_walkable_cells.json");
+        Assert.True(File.Exists(walkable), walkable);
+        using var cells = JsonDocument.Parse(File.ReadAllText(walkable));
+        var floor = cells.RootElement.GetProperty(table.MapId.ToString()).EnumerateArray().Select(c => c.GetInt32()).ToHashSet();
+
+        var taken = Placed().Where(p => p.Map == table.MapId).Select(p => p.Cell).ToHashSet();
+        Assert.NotEmpty(taken);   // the zaap's two NPCs
+
+        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Cell).Distinct().Count());
+        Assert.All(table.Statues, s =>
+        {
+            Assert.Contains(s.Cell, floor);
+            Assert.DoesNotContain(s.Cell, taken);
+        });
+    }
+
+    [Fact]
+    public void The_npcs_the_statues_speak_as_stand_nowhere_else()
+    {
+        var table = Table();
+        var placed = Placed().Select(p => p.Npc).ToHashSet();
+        Assert.All(table.Statues, s => Assert.DoesNotContain(s.Npc, placed));
+    }
+
+    [Fact]
+    public void Each_statue_speaks_its_sign_with_a_message_of_its_own_template()
+    {
+        // The client opens no dialogue with another NPC's message: the question went out and nothing showed.
+        var table = Table();
+        var own = new Dictionary<int, HashSet<int>>();
+        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, Data FROM NpcTemplates";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            using var data = JsonDocument.Parse(reader.GetString(1));
+            if (!data.RootElement.TryGetProperty("dialogMessages", out var messages)) continue;
+            own[reader.GetInt32(0)] = messages.GetProperty("Array").EnumerateArray()
+                .Select(pair => pair.GetProperty("values").GetProperty("Array")[0].GetInt32()).ToHashSet();
+        }
+        Assert.All(table.Statues, s =>
+        {
+            Assert.True(s.Message > 0, s.Login);
+            Assert.True(own.TryGetValue(s.Npc, out var messages), s.Login);
+            Assert.Contains(s.Message, messages!);
+        });
+    }
+
+    [Theory]
+    [InlineData("es", "Fundador de JondoEmu", "Contribuidor de JondoEmu")]
+    [InlineData("en", "Founder of JondoEmu", "Contributor to JondoEmu")]
+    [InlineData("fr", "Fondateur de JondoEmu", "Contributeur de JondoEmu")]
+    [InlineData("xx", "Fundador de JondoEmu", "Contribuidor de JondoEmu")]
+    public void The_sign_names_the_login_in_the_players_language(string language, string founder, string contributor)
+    {
+        var table = Table();
+        var first = table.Statues.Single(s => s.Role == "founder");
+        var other = table.Statues.First(s => s.Role == "contributor");
+        Assert.StartsWith($"{first.Login}, {founder}\n", ContributorStatues.Sign(first, language));
+        Assert.StartsWith($"{other.Login}, {contributor}\n", ContributorStatues.Sign(other, language));
+    }
+
+    [Fact]
+    public void Every_statue_tells_its_contributors_work_in_every_language_of_the_signs()
+    {
+        // The dialogue's bubble holds a few lines: a tale longer than that runs off it.
+        var table = Table();
+        var languages = table.Texts.Values.SelectMany(t => t.Keys).ToHashSet();
+        Assert.Contains("es", languages);
+        Assert.All(table.Statues, s => Assert.All(languages, language =>
+        {
+            Assert.True(s.Deeds.TryGetValue(language, out var deeds) && deeds.Trim().Length > 40, $"{s.Login} {language}");
+            Assert.InRange(deeds!.Length, 41, 300);
+            Assert.DoesNotContain("\n", deeds);
+        }));
+    }
+}
