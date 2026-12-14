@@ -76,14 +76,47 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>A turn has started: if it is its own, or a summon's it plays, it plays it.</summary>
         private async Task TurnAsync(long whose)
         {
-            var fight = Fight;
-            var fighter = fight?.Buscar(whose);
-            if (fight == null || fighter == null || !fighter.ControlledBy(_characterId)) return;
-            if (fight.KoliseoMode >= 0) _koliseoFight = true;
-            if (Interlocked.Exchange(ref _playing, 1) == 1) return;
-            try { await PlayAsync(fight, whose); }
-            catch (Exception ex) { Program.LogDebug($"[Bots] {_name}'s turn failed: {ex.Message}"); }
-            finally { Interlocked.Exchange(ref _playing, 0); }
+            bool claimed = false;
+            try
+            {
+                var fight = Fight;
+                if (fight == null) return;
+                claimed = await TryClaimFightTurnAsync(fight, whose);
+                if (!claimed) return;
+                if (fight.KoliseoMode >= 0) _koliseoFight = true;
+                await PlayAsync(fight, whose);
+            }
+            catch (OperationCanceledException) when (_closed || _playerbotLifetime.IsCancellationRequested) { }
+            catch (Exception ex)
+            {
+                if (IsPlayerbotManaged)
+                {
+                    SimulatedPlayers.ManagedActivityFailed();
+                    SimulatedPlayers.Journal($"{_name}: fight turn {whose}: {ex}");
+                }
+                else Program.LogDebug($"[Bots] {_name}'s turn failed: {ex.Message}");
+            }
+            finally { if (claimed) Interlocked.Exchange(ref _playing, 0); }
+        }
+
+        /// <summary>
+        /// Ownership depends on summon-control buffs. Read it after pending fight mutations,
+        /// under the same turn as those mutations, and claim only the current live actor.
+        /// A notification for another fighter must not consume this bot's duplicate-turn guard.
+        /// </summary>
+        internal async Task<bool> TryClaimFightTurnAsync(FightInstance fight, long whose)
+        {
+            bool claimed = false;
+            await FightHandler.InTurnAsync(fight, () =>
+            {
+                if (_closed || fight.State != FightState.Ongoing || fight.CurrentFighter?.Id != whose)
+                    return Task.CompletedTask;
+                var fighter = fight.Buscar(whose);
+                if (fighter is { IsAlive: true } && fighter.ControlledBy(_characterId))
+                    claimed = Interlocked.CompareExchange(ref _playing, 1, 0) == 0;
+                return Task.CompletedTask;
+            });
+            return claimed;
         }
 
         private bool StillPlaying(FightInstance fight, long who)
@@ -109,7 +142,8 @@ namespace Jondo.Unity.Server.Bots
                 await FightHandler.InTurnAsync(fight, () =>
                 {
                     var me = fight.Buscar(who);
-                    if (_closed || me == null || !me.IsAlive || fight.CurrentFighter?.Id != who) return Task.CompletedTask;
+                    if (_closed || me == null || !me.IsAlive || fight.CurrentFighter?.Id != who
+                        || !me.ControlledBy(_characterId)) return Task.CompletedTask;
                     var spells = SpellsOf(me);
                     var board = FightHandler.BoardOf(fight);
                     bool Allowed(MonsterTactics.Spell s) => !refused.Contains(s.Id) && SpellCriteria.Allows(me, s.Id, s.Grade);
@@ -149,7 +183,9 @@ namespace Jondo.Unity.Server.Bots
             await FightHandler.InTurnAsync(fight, () =>
             {
                 var me = fight.Buscar(who);
-                if (!_closed && me != null && me.IsAlive) place = MonsterTactics.Reposition(FightHandler.BoardOf(fight), me, SpellsOf(me));
+                if (!_closed && me != null && me.IsAlive && fight.CurrentFighter?.Id == who
+                    && me.ControlledBy(_characterId))
+                    place = MonsterTactics.Reposition(FightHandler.BoardOf(fight), me, SpellsOf(me));
                 return Task.CompletedTask;
             });
             var self = fight.Buscar(who);

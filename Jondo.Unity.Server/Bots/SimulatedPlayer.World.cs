@@ -235,10 +235,10 @@ namespace Jondo.Unity.Server.Bots
 
         private async Task<bool> TakeTheWayAsync(GameSession session, (long To, int[] Cells) way, CancellationToken stop)
         {
-            int here = session.State.CellId;
-            // The nearest of the border's cells it can walk to: not every one is reached from every cell.
+            // Choose reachable cells before limiting actual walks. A nearby border island may
+            // contain every one of the three closest cells while another part is accessible.
             bool there = false;
-            foreach (int door in way.Cells.OrderBy(c => MapGeometry.Distance(here, c)).Take(3))
+            foreach (int door in ReachableBorderCells(session.State.MapId, session.State.CellId, way.Cells))
             {
                 if (await WalkToAsync(session, door, stop)) { there = true; break; }
             }
@@ -247,6 +247,26 @@ namespace Jondo.Unity.Server.Bots
             _arrived = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
             await SendAsync(Op.Jqk, Pb.New().Var(2, way.To).Build());
             return await WithinAsync(_arrived.Task) == way.To;
+        }
+
+        /// <summary>
+        /// The closest three border cells in the current walk's connected floor. One local flood
+        /// visits at most the map's 560 cells; actual walking and border access remain native.
+        /// Its neighbours match FindShortestPath, including a valid arrival just outside the floor.
+        /// </summary>
+        internal static int[] ReachableBorderCells(long map, int from, IEnumerable<int> borderCells)
+        {
+            if (!MapGeometry.IsValid(from)) return [];
+            var floor = WalkableOf(map);
+            var reached = new HashSet<int> { from };
+            var pending = new Queue<int>();
+            pending.Enqueue(from);
+            while (pending.TryDequeue(out int at))
+                foreach (int next in MapGeometry.GetNeighbors(at))
+                    if (floor.Contains(next) && reached.Add(next)) pending.Enqueue(next);
+
+            return borderCells.Where(reached.Contains)
+                .OrderBy(cell => MapGeometry.Distance(from, cell)).Take(3).ToArray();
         }
 
         /// <summary>The maps past a map's four borders, each with the border's walkable cells.</summary>

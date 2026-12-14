@@ -9,6 +9,7 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Combat;
+using Jondo.Unity.Tests.Economy;
 using Jondo.Unity.World.Maps;
 using Xunit;
 
@@ -77,6 +78,43 @@ namespace Jondo.Unity.Tests.World
                 Assert.DoesNotContain(frames, frame => frame.Content is MapMovementRefusedEvent);
             }
             finally { SessionRegistry.Unregister(session); }
+        }
+
+        [Fact]
+        public async Task Disconnected_near_border_cells_do_not_hide_a_native_reachable_exit()
+        {
+            Maps();
+            const long from = 191104002, target = 191105026;
+            const int arrival = 224;
+            var way = Assert.Single(SimulatedPlayer.WaysOut(from), exit => exit.To == target);
+            var floor = MapManager.GetStandable(from)!;
+
+            // Quest 1994 stopped here in the live client. The three closest right-edge cells
+            // are all on an island; capping candidates before reachability discarded cell 405.
+            var oldCandidates = way.Cells.OrderBy(cell => MapGeometry.Distance(arrival, cell)).Take(3);
+            Assert.All(oldCandidates, cell => Assert.Empty(MapGeometry.FindShortestPath(arrival, cell, floor)));
+            var doors = SimulatedPlayer.ReachableBorderCells(from, arrival, way.Cells);
+            Assert.Equal(3, doors.Length);
+            Assert.Equal(405, doors[0]);
+            Assert.All(doors, cell => Assert.NotEmpty(MapGeometry.FindShortestPath(arrival, cell, floor)));
+
+            var path = MapGeometry.FindShortestPath(arrival, doors[0], floor);
+            var keys = SimulatedPlayer.Corners(path).Select(key => checked((int)key)).ToArray();
+            Assert.Equal(path, DecodeNative(keys.Select(key => (long)key)));
+            var frames = new List<GameFrame>();
+            await using var pipe = await ClientPipe.OpenAsync(9_900_300_003, 9_900_300_004, from,
+                codec: new CombatRecordingCodec(frames.Add));
+            var session = pipe.Session;
+            session.State.CellId = arrival;
+            using var turn = await session.EnterTurnAsync();
+            await WorldMoveHandler.ConfirmMovementAsync(session, new(from, keys, false));
+            Assert.Equal(doors[0], session.State.CellId);
+            Assert.Equal(path, Assert.Single(frames.Select(frame => frame.Content).OfType<GameMapMovementEvent>()).Cells);
+            await WorldMoveHandler.AllowMapExitAsync(session, 1);
+            await WorldMoveHandler.ChangeMapAsync(session, new(checked((int)target), false));
+            Assert.Equal(target, session.State.MapId);
+            Assert.Equal(target, Assert.Single(frames.Select(frame => frame.Content).OfType<MapCurrentEvent>()).MapId);
+            Assert.DoesNotContain(frames, frame => frame.Content is MapMovementRefusedEvent);
         }
 
         /// <summary>
