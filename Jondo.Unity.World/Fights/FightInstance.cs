@@ -324,7 +324,10 @@ namespace Jondo.Unity.World.Fights
                 if (f.IsAlive) return true;
                 hasPlayers = true;
             }
-            return !hasPlayers && side.Exists(f => f.IsAlive && f.TurnsOnTheOtherSide <= 0);
+            // Summons do not keep a side up either (SideStands): a wanted criminal dead with his
+            // invulnerable summon still standing left the fight marked ended here and standing there,
+            // and nobody was ever told (the Moblibli notice, quest 1926).
+            return !hasPlayers && side.Exists(f => f.IsAlive && !f.EsInvocado && f.TurnsOnTheOtherSide <= 0);
         }
 
         /// <summary>Whether whoever asks won. Also false for whoever was not there.</summary>
