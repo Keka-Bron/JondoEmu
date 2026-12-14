@@ -58,6 +58,11 @@ namespace Jondo.Unity.Launcher
         public static string MonsterIconsBundle
             => Path.Combine(ClientContentDir, "Picto", "Monsters", "monster_assets_1x.bundle");
 
+        public static string ClientUiIconsBundle
+            => Path.Combine(ClientDir, "Dofus_Data", "StreamingAssets", "aa",
+                (ClientInstallation.Find()?.IsWindows ?? OperatingSystem.IsWindows())
+                    ? "StandaloneWindows64" : "StandaloneLinux64", "icons_assets_1x.bundle");
+
         // ─── Databases ──────────────────────────────────────────────────────────
         // The databases create themselves the first time, so they go through ResolveWritable: if they do not
         // exist yet, the path that comes out is that of bases\ and not that of the root.

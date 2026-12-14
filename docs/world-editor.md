@@ -95,6 +95,42 @@ Search selectors cache their display labels, debounce typing and limit suggestio
 NPC selector portraits load off the UI thread and queued requests are cancelled when their
 rows disappear. Placement searches reuse the existing row list and delta counts until an edit.
 
+On the dialogue page, duplication destinations show the map ID, area name and coordinates.
+Hovering an NPC entry shows NPC, Map and Dialogues sections, including current dialogue counts,
+opening information and any use of the all-maps default. Map details come from the cached catalogue.
+
+Dialogue tree rows embed the installed client's Dofus images directly in the text, immediately
+after the Message/Reply type separator and before the sentence: quest starts
+(exclamation mark), objective completion/rearming, quest links, conditions, commerce, items,
+currency, travel, learning, character changes, death, randomness, timers and scenes.
+The green quest markers come from `uidarkstone_assets_all.bundle`; other pre-colored artwork
+comes from that bundle and `uiassets_assets_1x.bundle`, not the white icon masks. The remaining
+skull, dice and information masks receive distinct red, gold and blue bitmap tints, preserving
+their original shading and transparency. Images are 22 px and independent of the text color.
+Dungeon doors use the key icon, not the compass; actual movement or compass effects keep their
+own travel icon. Keys are reserved for doors; appearance conditions use the client's `tx_crit`
+image. Only item gains and losses (including purchases, trades and granted transformation items)
+use the colored `resources` image. Inventory criteria (`PO`, including nested expressions) and
+required items (`holds`, `holdsItem`) use only `tx_crit`, in both the tree and detail lines.
+Multiple item gains or losses do not duplicate the tree's resources icon.
+Related fields share one icon per category. Message flags and conditional openings have their
+own icons; a following message never inherits the preceding reply's effects.
+Hover panels are built on demand from the current draft and include routing, active parameters,
+quest names, objective descriptions, raw and readable criteria, quest-start criteria and unknown
+JSON fields. Detail properties embed their matching colored image immediately before their label.
+Reply `params` have a separate client-display section: each effect keeps its ID, order and
+arguments, alongside the localized client effect description. Objective completion (`30`) and
+quest start (`34`) resolve the first argument to its objective or quest name. Known effects use
+their matching images; missing descriptions and missing arguments remain explicit, and repeated
+effects are not merged. These hints do not execute server actions. The effect catalogue is shared
+with the spell page, loaded only on demand and cached until the client text language changes.
+Client parameters use the game's `cogShadowOutline` gear image with a gold tint in the tree
+and generic parameter details, rather than the information icon. Known effects retain their
+specific quest, objective, item, currency or movement images in the details.
+Large panels scroll. Client icon textures and quest lookups are cached; no artwork
+is copied into the repository, and no fields are added to dialogue JSON. Missing client artwork
+is reported; unavailable images are omitted rather than replaced with text symbols.
+
 Suggested format, one file per domain and per area so the diffs are small:
 
 ```

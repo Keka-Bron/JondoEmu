@@ -48,6 +48,8 @@ namespace Jondo.Unity.Studio.Pages
 
         public bool Has(long message) => Lines.ContainsKey(message);
 
+        internal DialogueLine? SourceLine(long message) => _sourceLines.GetValueOrDefault(message);
+
         public List<DraftChoice> Under(long message)
             => Lines.TryGetValue(message, out var choices) ? choices : new List<DraftChoice>();
 

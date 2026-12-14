@@ -4,7 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using Avalonia;
+using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -15,6 +17,7 @@ using Jondo.Unity.Launcher;
 using Jondo.Unity.Studio.Data;
 using Jondo.Unity.Studio.Ui;
 using Jondo.Unity.World.Content;
+using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Studio.Pages
 {
@@ -26,6 +29,10 @@ namespace Jondo.Unity.Studio.Pages
         private readonly Dictionary<NpcDialogueKey, DialogueDraft> _drafts = new Dictionary<NpcDialogueKey, DialogueDraft>();
         private ContentFileSnapshot? _snapshot;
         private NpcCatalogue? _catalogue;
+        private MapCatalogue? _maps;
+        private QuestCatalogue? _quests;
+        private IReadOnlyDictionary<long, string>? _effects;
+        private readonly ClientUiIcons _icons;
         private string? _loadError;
         private bool _loaded;
         private bool _dirty;
@@ -33,7 +40,12 @@ namespace Jondo.Unity.Studio.Pages
         private NpcDialogueKey? _requestedTarget;
 
         public NpcDialoguesPage(WorldData world) : this(world, Paths.ContentFile(NpcDialogueContent.AuthoredFile)) { }
-        internal NpcDialoguesPage(WorldData world, string contentPath) { _world = world; _contentPath = contentPath; }
+        internal NpcDialoguesPage(WorldData world, string contentPath)
+        {
+            _world = world;
+            _contentPath = contentPath;
+            _icons = new ClientUiIcons(world.Complaints.Add);
+        }
         public string TitleKey => "nav.dialogues";
         public override string ToString() => Words.T(TitleKey);
         public void OpenAt(int npcId, long mapId) => _requestedTarget = new NpcDialogueKey(npcId, mapId);
@@ -46,10 +58,9 @@ namespace Jondo.Unity.Studio.Pages
 
         internal sealed record DialogueSuggestion(DialogueText Entry, bool InTree);
 
-        private sealed record MapOption(long MapId)
+        internal sealed record MapOption(long MapId, MapPlace? Place)
         {
-            public override string ToString() => MapId == NpcDialogueKey.AnyMap
-                ? Words.T("dlg.anyMap") : $"{Words.T("common.map")} {MapId}";
+            public override string ToString() => MapLabel(MapId, Place);
         }
 
         public Control Build()
@@ -69,6 +80,7 @@ namespace Jondo.Unity.Studio.Pages
             foreach (var npc in catalogue.All())
                 if (needed.Remove(npc.Id)) npcs.Add(npc);
             foreach (int id in needed) npcs.Add(new NpcSummary { Id = id });
+            var npcNames = npcs.ToDictionary(npc => npc.Id, npc => npc.Name);
             var targets = BuildTargets(npcs);
             if (_requestedTarget is NpcDialogueKey requested && !targets.Any(target => target.Key.Equals(requested)))
             {
@@ -84,7 +96,12 @@ namespace Jondo.Unity.Studio.Pages
             var counts = new TextBlock { Foreground = Skin.TextSoftBrush, VerticalAlignment = VerticalAlignment.Center };
             var save = new Button { Content = Words.T("dlg.save") };
             var undo = new Button { Content = Words.T("dlg.undo") };
-            var duplicateMap = new ComboBox { Width = 145, PlaceholderText = Words.T("dlg.duplicateMap") };
+            var duplicateMap = new ComboBox
+            {
+                Width = 360, MaxDropDownHeight = 300, PlaceholderText = Words.T("dlg.duplicateMap"),
+                ItemTemplate = new FuncDataTemplate<MapOption>((option, _) =>
+                    new TextBlock { Text = option?.ToString(), TextWrapping = TextWrapping.Wrap }),
+            };
             var duplicate = new Button { Content = Words.T("dlg.duplicate") };
             var extract = new Button { Content = Words.T("dlg.exportReplies") };
             var tree = new ListBox { Name = "DialogueTree" };
@@ -140,13 +157,31 @@ namespace Jondo.Unity.Studio.Pages
                     : node.Kind == DialogueNodeKind.DefaultOpening ? new SolidColorBrush(Color.Parse("#FFA23A"))
                     : node.Kind == DialogueNodeKind.Opening || node.Kind == DialogueNodeKind.Breed
                         ? new SolidColorBrush(Color.Parse("#C87927")) : Skin.TextBrush;
+                string prefix = id == 0 ? $"{label}  " : $"{label}  {id}  ·  {type}  ·  ";
+                string rowText = prefix + text + suffix;
                 var block = new TextBlock
                 {
-                    Text = id == 0 ? $"{label}  {text}{suffix}" : $"{label}  {id}  ·  {type}  ·  {text}{suffix}",
+                    Inlines = new InlineCollection { new Run(prefix) },
                     Foreground = foreground,
                     TextWrapping = TextWrapping.Wrap,
                     Margin = new Thickness(Math.Min(node.Depth * 22, 440), 3, 3, 3),
                 };
+                AutomationProperties.SetName(block, rowText);
+                if (draft != null)
+                    foreach (var badge in DialoguePresentation.Badges(node, draft))
+                    {
+                        var image = _icons.Of(badge.Icon);
+                        if (image == null) continue;
+                        var icon = new Image
+                        {
+                            Name = "DialoguePropertyIcon", Source = image, Width = 22, Height = 22,
+                            Margin = new Thickness(0, 0, 3, 0),
+                        };
+                        AutomationProperties.SetName(icon, badge.Label);
+                        ToolTip.SetTip(icon, badge.Label);
+                        block.Inlines.Add(new InlineUIContainer(icon) { BaselineAlignment = BaselineAlignment.Center });
+                    }
+                block.Inlines.Add(new Run(text + suffix));
                 var row = new Border { Name = "DialogueOccurrence", Child = block };
                 row.Bind(Border.BackgroundProperty, new Binding(nameof(ListBox.SelectedItem))
                 {
@@ -156,7 +191,17 @@ namespace Jondo.Unity.Studio.Pages
                         && node.Kind != DialogueNodeKind.Reply && node.Message != 0 && current.Message == node.Message
                             ? new SolidColorBrush(Color.Parse("#664A326D")) : Brushes.Transparent),
                 });
-                ToolTip.SetTip(row, block.Text);
+                ToolTip.SetTip(row, rowText);
+                row.PointerEntered += (_, _) =>
+                {
+                    if (draft != null)
+                        ToolTip.SetTip(row, DialoguePresentation.Tooltip(node, draft, rowText,
+                            () => _quests ??= new QuestCatalogue(_world.Text, _world.Complaints.Add),
+                            mapId => MapLabel(mapId, mapId == NpcDialogueKey.AnyMap ? null : _maps?.Of(mapId)),
+                            npcId => npcNames.GetValueOrDefault(npcId, ""), _icons.Of,
+                            effect => (_effects ??= ClientEffectCatalogue.Load(_world.Text, _world.Complaints.Add))
+                                .GetValueOrDefault(effect, "")));
+                };
                 return row;
             }, supportsRecycling: false);
 
@@ -555,8 +600,13 @@ namespace Jondo.Unity.Studio.Pages
 
         private void Load()
         {
+            _quests = null;
+            _effects = null;
             _catalogue?.Dispose();
             _catalogue = new NpcCatalogue(_world.Text, _world.Complaints.Add);
+            _maps?.Dispose();
+            _maps = new MapCatalogue(_world.Text, _world.Complaints.Add, _world.NpcsPerMap());
+            _maps.All();
             if (!_loaded)
             {
                 try
@@ -593,7 +643,7 @@ namespace Jondo.Unity.Studio.Pages
                 if (key.NpcId == target.Npc.Id) maps.Add(key.MapId);
             return maps.Where(id => id != target.Key.MapId)
                 .Where(id => !_drafts.TryGetValue(new NpcDialogueKey(target.Npc.Id, id), out var d) || (!d.HasSource && d.Empty))
-                .OrderBy(id => id).Select(id => new MapOption(id)).ToList();
+                .OrderBy(id => id).Select(id => new MapOption(id, id == NpcDialogueKey.AnyMap ? null : _maps?.Of(id))).ToList();
         }
         private List<DialogueTarget> BuildTargets(List<NpcSummary> npcs)
         {
@@ -631,17 +681,63 @@ namespace Jondo.Unity.Studio.Pages
                 || target.Npc.Id.ToString().Contains(needle, StringComparison.Ordinal)
                 || target.Key.MapId.ToString().Contains(needle, StringComparison.Ordinal)).ToList();
         }
-        private static Control NpcLine(DialogueTarget? target)
+        private Control NpcLine(DialogueTarget? target)
         {
             if (target == null) return new TextBlock();
-            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("52,*,68,84") };
+            var row = new Grid { ColumnDefinitions = new ColumnDefinitions("52,*,68,84"), Background = Brushes.Transparent };
             var id = Skin.Fixed(target.Npc.Id.ToString(), Skin.TextFaintBrush);
             var name = new TextBlock { Text = target.Npc.Name, Foreground = Skin.TextBrush, TextTrimming = TextTrimming.CharacterEllipsis };
             var map = Skin.Fixed(target.Key.IsForEveryMap ? "*" : target.Key.MapId.ToString(), Skin.TextFaintBrush);
             var counts = Skin.Fixed($"{target.Npc.Messages} / {target.Npc.Replies}", Skin.TextFaintBrush);
             Grid.SetColumn(name, 1); Grid.SetColumn(map, 2); Grid.SetColumn(counts, 3);
             row.Children.Add(id); row.Children.Add(name); row.Children.Add(map); row.Children.Add(counts);
+            row.PointerEntered += (_, _) =>
+            {
+                _drafts.TryGetValue(target.Key, out var draft);
+                _drafts.TryGetValue(new NpcDialogueKey(target.Npc.Id, NpcDialogueKey.AnyMap), out var fallback);
+                ToolTip.SetTip(row, DialogueTooltip(target, target.Key.IsForEveryMap ? null : _maps?.Of(target.Key.MapId),
+                    draft, target.Key.IsForEveryMap ? null : fallback));
+            };
+            ToolTip.SetTip(row, target.ToString());
             return row;
+        }
+
+        internal static string MapLabel(long mapId, MapPlace? place)
+            => mapId == NpcDialogueKey.AnyMap ? Words.T("dlg.anyMap")
+                : place == null ? $"{mapId}  {Words.T("dlg.unknownMap")}"
+                : place.Area.Length == 0 ? $"{mapId}  {place.Where}"
+                : $"{mapId}  {place.Area}  {place.Where}";
+
+        internal static Control DialogueTooltip(DialogueTarget target, MapPlace? place,
+                                                DialogueDraft? draft, DialogueDraft? fallback = null)
+        {
+            var tip = new StackPanel { Spacing = 8, MaxWidth = 460 };
+            void Section(string title, params string[] lines)
+            {
+                var section = new StackPanel { Spacing = 3 };
+                section.Children.Add(new TextBlock { Text = Words.T(title) + " :", FontWeight = FontWeight.Bold });
+                foreach (string line in lines)
+                    section.Children.Add(new TextBlock { Text = line, TextWrapping = TextWrapping.Wrap });
+                tip.Children.Add(section);
+            }
+            Section("dlg.infoNpc", $"{target.Npc.Id}  {target.Npc.Name}",
+                Words.T("npc.linesReplies", target.Npc.Messages, target.Npc.Replies));
+            Section("dlg.infoMap", MapLabel(target.Key.MapId, place));
+            bool hasDialogue = draft != null && (draft.HasSource || !draft.Empty);
+            bool usesDefault = !hasDialogue && fallback != null && (fallback.HasSource || !fallback.Empty);
+            var shown = hasDialogue ? draft : usesDefault ? fallback : null;
+            if (shown == null) Section("dlg.infoDialogues", Words.T("dlg.noDialogue"));
+            else
+            {
+                var lines = new List<string>();
+                if (usesDefault) lines.Add(Words.T("dlg.usingDefault"));
+                lines.Add(Words.T("npc.linesReplies", shown.Lines.Count, shown.Lines.Values.Sum(choices => choices.Count)));
+                lines.Add(shown.Opening == 0 ? Words.T("dlg.noDefaultMessage")
+                    : $"{Words.T("dlg.defaultOpening")} : {shown.Opening}");
+                lines.Add(Words.T("dlg.openingCount", shown.Openings.Count));
+                Section("dlg.infoDialogues", lines.ToArray());
+            }
+            return tip;
         }
         private static Control Bar(params Control[] controls)
         {
