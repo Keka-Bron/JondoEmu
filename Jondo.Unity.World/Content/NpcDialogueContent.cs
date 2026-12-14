@@ -1325,7 +1325,7 @@ namespace Jondo.Unity.World.Content
         /// <summary>Reads one exact JSON image, rejecting data the editor cannot safely round-trip.</summary>
         public static ContentStore<NpcDialogueKey, NpcDialogue> LoadStrict(byte[] json, string source)
         {
-            using var doc = JsonDocument.Parse(json);
+            using var doc = JsonDocument.Parse(ContentJsonFormatting.WithoutBom(json));
             ValidateDocument(doc.RootElement);
             var store = new ContentStore<NpcDialogueKey, NpcDialogue>();
             ReadDocument(doc.RootElement, store, source, null);
@@ -1665,12 +1665,12 @@ namespace Jondo.Unity.World.Content
         }
 
         /// <summary>
-        /// Writes the authored file back out, in a fixed order and through a temporary file.
+        /// Writes the authored file back out, preserving existing text and using a temporary file.
         /// </summary>
         /// <remarks>
-        /// Same reasoning as every other authored file: the order is fixed so that changing one
-        /// line gives a one-line diff, and the write goes through a temporary file so that closing
-        /// the editor mid-save cannot leave half a JSON file where the server will look for one.
+        /// Existing order and formatting are retained, with new trees appended. The write goes
+        /// through a temporary file so closing the editor mid-save cannot leave half a JSON file
+        /// where the server will look for one.
         /// A zero-length destination is a new file; nonempty invalid content is never replaced.
         /// </remarks>
         public static void Save(string path, IEnumerable<NpcDialogue> dialogues,
@@ -1678,7 +1678,7 @@ namespace Jondo.Unity.World.Content
         {
             byte[]? originalBytes = ReadExistingFile(path);
             using var original = originalBytes == null || originalBytes.Length == 0
-                ? null : JsonDocument.Parse(originalBytes);
+                ? null : JsonDocument.Parse(ContentJsonFormatting.WithoutBom(originalBytes));
             if (original != null) ValidateDocument(original.RootElement);
             var ordered = new List<NpcDialogue>(dialogues);
             ordered.Sort((a, b) =>
@@ -1988,7 +1988,9 @@ namespace Jondo.Unity.World.Content
             try
             {
                 byte[] savedBytes = PreserveExplicitDefaults(buffer.ToArray(), ordered);
-                using (var candidate = JsonDocument.Parse(savedBytes)) ValidateDocument(candidate.RootElement);
+                savedBytes = ContentJsonFormatting.Preserve(originalBytes, savedBytes,
+                    "dialogues", new[] { "npc", "map" }, preserveComment: comment == null);
+                using (var candidate = JsonDocument.Parse(ContentJsonFormatting.WithoutBom(savedBytes))) ValidateDocument(candidate.RootElement);
                 using (var stream = new FileStream(temporary, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
                     created = true;
@@ -2016,6 +2018,12 @@ namespace Jondo.Unity.World.Content
             {
                 var tree = dialogues[i];
                 var output = trees[i]!.AsObject();
+                if (tree.Raw.ValueKind == JsonValueKind.Object && tree.MapId == 0 &&
+                    !tree.Raw.TryGetProperty("map", out _))
+                {
+                    output.Remove("map");
+                    changed = true;
+                }
                 changed |= PreserveDefaults(output, tree.Raw, KnownTreeFields);
                 if (output["openings"] is JsonArray openings)
                     for (int j = 0; j < tree.Openings.Count; j++)

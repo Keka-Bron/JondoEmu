@@ -266,7 +266,8 @@ namespace Jondo.Unity.World.Content
                                 IEnumerable<PassageKey> removed, IEnumerable<string>? comment = null,
                                 Action? beforeReplace = null)
         {
-            using var original = File.Exists(path) ? JsonDocument.Parse(File.ReadAllBytes(path)) : null;
+            using var original = File.Exists(path)
+                ? JsonDocument.Parse(ContentJsonFormatting.WithoutBom(File.ReadAllBytes(path))) : null;
             var originalRows = new Dictionary<PassageKey, Queue<JsonElement>>();
             if (original != null)
             {
@@ -403,7 +404,8 @@ namespace Jondo.Unity.World.Content
             string temporary = path + "." + Guid.NewGuid().ToString("N") + ".writing";
             try
             {
-                File.WriteAllBytes(temporary, buffer.ToArray());
+                File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
+                    "passages", new[] { "map", "element" }, preserveComment: comment == null));
                 beforeReplace?.Invoke();
                 File.Move(temporary, path, overwrite: true);
             }

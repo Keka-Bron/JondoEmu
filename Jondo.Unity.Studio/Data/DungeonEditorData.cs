@@ -211,7 +211,8 @@ namespace Jondo.Unity.Studio.Data
             string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
-                File.WriteAllText(temp, root.ToJsonString(Formatting) + Environment.NewLine, new UTF8Encoding(false));
+                File.WriteAllBytes(temp, ContentJsonFormatting.Prepare(path,
+                    Encoding.UTF8.GetBytes(root.ToJsonString(Formatting) + Environment.NewLine)));
                 snapshot.EnsureUnchanged();
                 File.Move(temp, path, true);
                 snapshot.Refresh();

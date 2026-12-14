@@ -30,12 +30,14 @@ namespace Jondo.Unity.Tests.Studio
                       {"map":2,"elements":[20],"plates":[3],"why":"other"}
                     ]}
                     """);
+                string original = File.ReadAllText(path);
                 var doc = new MapGateDocument(path, Path.Combine(dir, "triggers.json"), Path.Combine(dir, "interactive-gates.json"));
                 doc.Put(1, doc.On(1).Single().Index, new Dictionary<string, JsonNode?>
                 {
                     ["plates"] = new JsonArray(4, 5)
                 });
                 doc.Save();
+                Assert.Equal(original.Replace("\"plates\":[2]", "\"plates\":[4,5]"), File.ReadAllText(path));
                 var root = JsonNode.Parse(File.ReadAllText(path))!;
                 Assert.True(root["future"]!["flag"]!.GetValue<bool>());
                 Assert.Equal("keep", root["_comment"]![0]!.GetValue<string>());

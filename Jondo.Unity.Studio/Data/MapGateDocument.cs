@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -84,11 +85,12 @@ namespace Jondo.Unity.Studio.Data
             string staging = Path.Combine(directory, "." + Path.GetFileName(_path) + "." + Guid.NewGuid().ToString("N") + ".new");
             try
             {
-                File.WriteAllText(staging, _root.ToJsonString(new JsonSerializerOptions
+                byte[] json = Encoding.UTF8.GetBytes(_root.ToJsonString(new JsonSerializerOptions
                 {
                     WriteIndented = true,
                     Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping
                 }) + Environment.NewLine);
+                File.WriteAllBytes(staging, ContentJsonFormatting.Prepare(_path, json));
                 EnsureUnchanged();
                 File.Move(staging, _path, true);
                 _snapshot.Refresh();

@@ -84,6 +84,13 @@ Reasons:
 - It is small: what is decided by hand is hundreds of rows, not millions.
 - If something goes wrong, a commit is reverted instead of restoring a whole database.
 
+Studio JSON saves retain existing record/property order and reuse unchanged text, including
+indentation, escapes, line endings and the UTF-8 BOM when present. Modified values are replaced
+in place; new records and properties are appended, without adding identifiers or metadata.
+Lists whose order affects gameplay (such as dialogue openings and replies) retain the editor's
+requested order. Saves still use the existing file-change checks and temporary-file replacement
+where supported.
+
 Suggested format, one file per domain and per area so the diffs are small:
 
 ```

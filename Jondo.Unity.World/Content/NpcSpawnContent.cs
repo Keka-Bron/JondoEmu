@@ -525,7 +525,9 @@ namespace Jondo.Unity.World.Content
             string temporary = path + ".writing." + Guid.NewGuid().ToString("N");
             try
             {
-                File.WriteAllText(temporary, root.ToJsonString(options));
+                File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path,
+                    System.Text.Encoding.UTF8.GetBytes(root.ToJsonString(options)),
+                    "spawns", new[] { "map", "npc", "cell" }));
                 beforeReplace?.Invoke();
                 File.Move(temporary, path, overwrite: true);
             }
@@ -550,7 +552,7 @@ namespace Jondo.Unity.World.Content
         /// Writes the authored file: the rows a person added or changed, and the tombstones.
         /// </summary>
         /// <remarks>
-        /// Fixed order and a temporary file, for the same two reasons as every other authored file:
+        /// Preserved order and a temporary file, for the same two reasons as every other authored file:
         /// a one-line change should give a one-line diff, and closing the editor mid-write must not
         /// leave half a JSON file where the server will look for one.
         /// </remarks>
@@ -621,7 +623,8 @@ namespace Jondo.Unity.World.Content
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
             string temporary = path + ".writing";
-            File.WriteAllBytes(temporary, buffer.ToArray());
+            File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
+                "spawns", new[] { "map", "npc", "cell" }, preserveComment: comment == null));
             File.Move(temporary, path, overwrite: true);
         }
 

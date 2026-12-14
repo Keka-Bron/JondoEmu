@@ -60,6 +60,30 @@ namespace Jondo.Unity.Tests.Content
             Assert.False(line.GetProperty("choices")[0].GetProperty("afterQuest").GetBoolean());
             Assert.Equal(0, line.GetProperty("choices")[0].GetProperty("params").GetArrayLength());
             Assert.Equal(JsonValueKind.Null, line.GetProperty("choices")[0].GetProperty("next").ValueKind);
+            Assert.Equal(Document.Replace("\"Qa=1\"", "\"Qf=2\""), File.ReadAllText(_path));
+        }
+
+        [Fact]
+        public void Saving_retains_tree_order_and_appends_new_trees_without_reformatting_existing_text()
+        {
+            const string original = "{\r\n  \"dialogues\" : [\r\n    { \"npc\": 9, \"lines\": [] },\r\n    {\"npc\":2,\"lines\":[]}\r\n  ]\r\n}\r\n";
+            File.WriteAllText(_path, original, new UTF8Encoding(true));
+            var trees = NpcDialogueContent.LoadStrict(Encoding.UTF8.GetBytes(original), _path)
+                .Rows.Select(row => DialogueDraft.From(row.Value.Value).Freeze()).ToList();
+            byte[] before = File.ReadAllBytes(_path);
+            NpcDialogueContent.Save(_path, trees);
+            Assert.Equal(before, File.ReadAllBytes(_path));
+
+            trees.Insert(0, new NpcDialogue { NpcId = 1 });
+            NpcDialogueContent.Save(_path, trees);
+            string saved = File.ReadAllText(_path);
+            Assert.StartsWith(original[..original.LastIndexOf("\r\n  ]", StringComparison.Ordinal)], saved);
+            Assert.EndsWith("\r\n  ]\r\n}\r\n", saved);
+            Assert.DoesNotContain("\n", saved.Replace("\r\n", ""));
+            using var json = JsonDocument.Parse(saved);
+            Assert.Equal(new[] { 9, 2, 1 }, json.RootElement.GetProperty("dialogues")
+                .EnumerateArray().Select(row => row.GetProperty("npc").GetInt32()));
+            Assert.Equal(new byte[] { 0xef, 0xbb, 0xbf }, File.ReadAllBytes(_path)[..3]);
         }
 
         [Theory]
@@ -164,6 +188,7 @@ namespace Jondo.Unity.Tests.Content
             string path = Paths.ContentFile(NpcDialogueContent.AuthoredFile);
             if (!File.Exists(path)) return;
             File.Copy(path, _path);
+            byte[] originalBytes = File.ReadAllBytes(_path);
             using var original = JsonDocument.Parse(File.ReadAllBytes(_path));
             var store = NpcDialogueContent.LoadStrict(File.ReadAllBytes(_path), _path);
             Assert.True(store.Count > 0);
@@ -171,6 +196,40 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(store.Count, NpcDialogueContent.LoadStrict(File.ReadAllBytes(_path), _path).Count);
             using var saved = JsonDocument.Parse(File.ReadAllBytes(_path));
             AssertDialogueDocumentEquivalent(original.RootElement, saved.RootElement);
+            Assert.Equal(originalBytes, File.ReadAllBytes(_path));
+        }
+
+        [Fact]
+        public void Editing_one_reply_in_shipped_dialogues_changes_only_its_existing_value()
+        {
+            string path = Paths.ContentFile(NpcDialogueContent.AuthoredFile);
+            Assert.True(File.Exists(path));
+            File.Copy(path, _path);
+            string original = File.ReadAllText(_path);
+            var trees = NpcDialogueContent.LoadStrict(File.ReadAllBytes(_path), _path).Rows
+                .Select(row => DialogueDraft.From(row.Value.Value)).ToArray();
+            var tree = trees.First(draft => draft.Lines.Values.Any(choices => choices.Any(choice => choice.Next > 0)));
+            var choice = tree.Lines.Values.SelectMany(choices => choices).First(item => item.Next > 0);
+            using var json = JsonDocument.Parse(original);
+            var rawTree = json.RootElement.GetProperty("dialogues").EnumerateArray()
+                .Single(row => row.GetProperty("npc").GetInt32() == tree.NpcId &&
+                    (row.TryGetProperty("map", out var map) ? map.GetInt64() : 0) == tree.MapId);
+            var rawChoice = rawTree.GetProperty("lines").EnumerateArray()
+                .SelectMany(line => line.GetProperty("choices").EnumerateArray())
+                .First(row => row.GetProperty("reply").GetInt64() == choice.Reply &&
+                    row.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.Number &&
+                    next.GetInt64() == choice.Next).GetRawText();
+            string edited = System.Text.RegularExpressions.Regex.Replace(rawChoice,
+                "(\"next\"\\s*:\\s*)\\d+", match => match.Groups[1].Value + (choice.Next + 1));
+            int treeStart = original.IndexOf(rawTree.GetRawText(), StringComparison.Ordinal);
+            int start = original.IndexOf(rawChoice, treeStart, StringComparison.Ordinal);
+            string expected = original[..start] + edited + original[(start + rawChoice.Length)..];
+            choice.Next++;
+
+            NpcDialogueContent.Save(_path, trees.Select(draft => draft.Freeze()));
+
+            Assert.Equal(expected, File.ReadAllText(_path));
+            Assert.Equal(trees.Length, NpcDialogueContent.LoadStrict(File.ReadAllBytes(_path), _path).Count);
         }
 
         [Fact]

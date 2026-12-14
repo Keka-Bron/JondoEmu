@@ -55,6 +55,28 @@ namespace Jondo.Unity.Tests.Content
             Assert.False(row.Value.BlocksSight);
         }
 
+        [Fact]
+        public void Saving_changes_only_the_edited_value_and_appends_new_cells()
+        {
+            const string original = "{ \"_comment\": [\"keep\"], \"other\":true, \"cells\": [\n" +
+                "  { \"cell\": 5, \"map\": 900, \"walk\" : true },\n" +
+                "  {\"map\":700,\"cell\":2,\"fight\":false}\n] }\n";
+            File.WriteAllText(_path, original);
+            var patches = CellContent.Load(_path).Rows.Select(row => row.Value.Value).ToList();
+            CellContent.Save(_path, patches);
+            Assert.Equal(original, File.ReadAllText(_path));
+            patches[patches.FindIndex(patch => patch.MapId == 900)] =
+                new CellPatch { MapId = 900, Cell = 5, Walkable = false };
+            CellContent.Save(_path, patches);
+            Assert.Equal(original.Replace("\"walk\" : true", "\"walk\" : false"), File.ReadAllText(_path));
+            patches.Add(new CellPatch { MapId = 100, Cell = 1, Walkable = true });
+            CellContent.Save(_path, patches);
+            string saved = File.ReadAllText(_path);
+            Assert.Contains("{\"map\":700,\"cell\":2,\"fight\":false}", saved);
+            Assert.True(saved.IndexOf("\"map\": 100", StringComparison.Ordinal) >
+                saved.IndexOf("\"map\":700", StringComparison.Ordinal));
+        }
+
         /// <summary>
         /// A row that changes nothing is not written. Without this the file would grow every time
         /// somebody clicked a cell and clicked it back.
