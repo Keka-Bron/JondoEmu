@@ -115,6 +115,20 @@ namespace Jondo.Unity.Server.Handlers
             return dungeon.OptimalLevel <= Math.Min(200, lowestMemberLevel + 20);
         }
 
+        /// <summary>
+        /// The client sends the chosen random-dungeon brackets as enum kjz
+        /// values 1..10 (one 20-level band each). A player who selects only
+        /// the lowest brackets must never be matched to a 200 dungeon even
+        /// when their own character level is 200.
+        /// </summary>
+        internal static int RandomTierForOptimalLevel(int optimalLevel)
+            => optimalLevel <= 0 ? 0 : Math.Clamp((optimalLevel - 1) / 20 + 1, 1, 10);
+
+        internal static bool MatchesRandomTier(DungeonManager.Dungeon dungeon,
+            IReadOnlyCollection<int> requestedTiers)
+            => dungeon != null && requestedTiers != null
+               && requestedTiers.Contains(RandomTierForOptimalLevel(dungeon.OptimalLevel));
+
         // ─── Searching ──────────────────────────────────────────────────────
 
         /// <summary>
@@ -183,8 +197,15 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // The random-search packet carries selected level brackets in
+            // kke.f2.f2. Previously these were thrown away and the server
+            // advertised every dungeon on the server, including level 200.
+            var tiers = kind == MatchmakingProtocol.Kind.Random
+                ? MatchmakingProtocol.ReadRandomTiers(kke)
+                : new List<int>();
             var offered = (kind == MatchmakingProtocol.Kind.Random
-                    ? SearchDungeons().Select(d => d.Id)
+                    ? SearchDungeons().Where(d => MatchesRandomTier(d, tiers))
+                        .Select(d => d.Id)
                     : asked.Distinct())
                 .Select(DungeonManager.Get)
                 .Where(d => d != null && d.AutoGroup && d.FirstRoom != 0)

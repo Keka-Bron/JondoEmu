@@ -48,6 +48,40 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(MatchmakingProtocol.Kind.Completing, MatchmakingProtocol.ReadSearch(Bytes("1a00")).Kind);
         }
 
+        [Fact]
+        public void Random_search_honours_the_clients_selected_brackets_instead_of_every_dungeon()
+        {
+            // DOFUS 3.6 schema: kke.f2 (kkb).f2 is the repeated enum kjz
+            // (tier ids 1..10), not an empty random-search marker.
+            var packed = Pb.New().Msg(2, Pb.New().Packed(2, new long[] { 1, 2, 3 })).Build();
+            Assert.Equal(MatchmakingProtocol.Kind.Random, MatchmakingProtocol.ReadSearch(packed).Kind);
+            Assert.Equal(new[] { 1, 2, 3 }, MatchmakingProtocol.ReadRandomTiers(packed));
+            Assert.Equal(new[] { 1, 3 }, MatchmakingProtocol.ReadRandomTiers(
+                Pb.New().Msg(2, Pb.New().Var(2, 1).Var(2, 3)).Build()));
+            Assert.Empty(MatchmakingProtocol.ReadRandomTiers(Bytes("1200")));
+            Assert.Empty(MatchmakingProtocol.ReadRandomTiers(Pb.New()
+                .Msg(2, Pb.New().Packed(2, new long[] { 0, 11, 12 })).Build()));
+
+            var chosen = MatchmakingProtocol.ReadRandomTiers(packed);
+            Assert.True(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 20 }, chosen));
+            Assert.True(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 40 }, chosen));
+            Assert.True(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 60 }, chosen));
+            Assert.False(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 80 }, chosen));
+            // The reproduced bug: the dungeon advertises a low minimum,
+            // but its real optimum is 200. It must NOT join this queue.
+            Assert.False(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 200 }, chosen));
+            Assert.True(MatchmakingHandler.MatchesRandomTier(
+                new DungeonManager.Dungeon { MinLevel = 1, OptimalLevel = 200 }, new[] { 10 }));
+            Assert.Equal(0, MatchmakingHandler.RandomTierForOptimalLevel(0));
+            Assert.Equal(1, MatchmakingHandler.RandomTierForOptimalLevel(1));
+            Assert.Equal(10, MatchmakingHandler.RandomTierForOptimalLevel(200));
+        }
+
         /// <summary>The answers and notices, byte for byte as the capture has them.</summary>
         [Fact]
         public void The_messages_go_as_the_capture_has_them()

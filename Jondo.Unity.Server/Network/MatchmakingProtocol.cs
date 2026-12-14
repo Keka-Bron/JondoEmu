@@ -53,6 +53,21 @@ namespace Jondo.Unity.Server.Network
             return (Kind.None, new List<int>());
         }
 
+        /// <summary>
+        /// A random search's kke.f2 is not empty when the player has selected
+        /// level brackets: kkb.f2 is a repeated kjz enum with values 1..10.
+        /// 0 is the proto default / no bracket. Ignoring this field made
+        /// every random search eligible for all auto-group dungeons.
+        /// </summary>
+        public static List<int> ReadRandomTiers(byte[] kke)
+        {
+            var outer = ProtoMessage.Parse(kke ?? Array.Empty<byte>()).Fields
+                .FirstOrDefault(f => f.FieldNumber == 2 && f.WireType == 2);
+            if (outer == null) return new List<int>();
+            return Ints(outer.BytesValue, 2).Where(tier => tier is >= 1 and <= 10)
+                .Distinct().OrderBy(tier => tier).ToList();
+        }
+
         // ─── Answers and notices ────────────────────────────────────────────
 
         /// <summary>The search taken (kjb): f2 {}, the capture's «f2 = ''».</summary>

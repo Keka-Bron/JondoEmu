@@ -83,11 +83,25 @@ now additionally caps the dungeon's optimal level to the lowest party member
 level +20 (at most 200), both on search and on ready-check acceptance.
 Tests cover level 10, 20, 30, 100, 200, dungeons suitable for these levels
 and a mistakenly low-minimum level-200 dungeon. It does not prevent a level
-200 character from explicitly searching low-level dungeons. The existing
-client's *random-search* `kke.f2` is empty in the measured capture, so an
-independent UI level bracket on a **level-200 character** may not be
-transmitted: that particular client-side scenario is still awaiting a packet
-capture and should not be represented as definitively fixed.
+200 character from explicitly searching low-level dungeons.
+
+**The actual selected-bracket bug was found and corrected separately.**
+The client's DOFUS 3.6 schema defines random search as `kke.f2` (`kkb`),
+whose nested `f2` contains **repeated `kjz` level-tier enums (0..10)**.
+Our original implementation discarded the entire nested payload and
+searched **every auto-group dungeon**, even when players had selected only
+low tiers. It now parses both packed and unpacked tier values and selects
+only dungeons within the requested tiers. The server's candidate list
+therefore does not include level-200 dungeons when only tiers 1/2/3 are
+specified, even for a high-level character. Empty/invalid tier selections
+return `EmptySlice` rather than silently expanding to all dungeons.
+
+The exact UI tier-to-level mapping is inferred as ten successive 20-level
+bands (1..20 through 181..200); this mapping must still be compared with a
+native group-finder UI capture before declaring pixel-/behavior-perfect
+official parity. The first historical random search packet `kke.f2 = {}`
+did not include selected tiers, and cannot establish what the client sends
+for every selection.
 
 ### Missing portal and ladder interactions
 The game client has the source elements, but the authored teleport routes
@@ -120,3 +134,17 @@ Prior focused bug reports: 38/38 pass; pet look: 7/7 pass.
 All client, server, database and test credentials used here are in the
 QA-only directories. No PTS launcher, production database or player client
 was modified for these tests.
+
+Additional focused regression run after the packet decoder correction:
+**52 / 52** Matchmaking / House / Teleport tests passed, 0 failures, log
+`new-1214/random-bracket-restoration-tests.log`, result file
+`pr-clean-test-root/results/random-bracket-restoration.trx`
+(only isolated QA work directories; these files are not committed).
+
+The random-search selections are now read from the real 3.6.10.10
+`kke.kkb` schema. The `kjz` enum uses IDs 0..10; treating 0 as an empty
+default and 1..10 as successive 20-level brackets is an inferred mapping
+pending comparison with a captured native client selecting each checkbox.
+The test verifies tiers 1/2/3 exclude optimum-200 dungeons even when their
+minimum-level field is misleading. Do not claim the full UI behavior
+was replayed on a real 4-player matchmaking session.
