@@ -6493,10 +6493,15 @@ namespace Jondo.Unity.Server.Handlers
                 // The latest round a row's own duration reaches: a hook lasting just that falls as
                 // that row would as a buff, at its caster's turn start in that round.
                 int byOwnDuration = -1;
+                bool alternating = grupo.Any(c => Managers.EffectEngine.IsAnAlternatingHook(c.Caster, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen, c.Efecto));
                 foreach (var c in grupo)
                 {
+                    // The row of an alternating clock that casts the next spell waits as a buff of
+                    // its own; it does not stretch the hook that answers the blows.
+                    if (alternating && c.Efecto is { Delay: > 0 }) continue;
                     int suya = Managers.EffectEngine.CaducidadDeLaFila(c.Efecto, ronda,
-                                                                       deConducta && !CountsItsRoundsOffATrigger(c.Efecto, offATrigger));
+                                                                       deConducta && !CountsItsRoundsOffATrigger(c.Efecto, offATrigger)
+                                                                       && !Managers.EffectEngine.IsAnAlternatingHook(c.Caster, grupo.Key.HechizoOrigen, grupo.Key.NivelOrigen, c.Efecto));
                     if (suya < 0) { hasta = -1; break; }
                     // A monster row with no duration of its own and a delay waits for its round:
                     // Solar's Zenith (9437, cast by Aurora's hook) casts Twilight three turns later,
@@ -6515,7 +6520,7 @@ namespace Jondo.Unity.Server.Handlers
                                              || (Managers.EffectEngine.CountsItsTriggerRounds(c.Efecto)
                                                  && grupo.Key.Sobre.Id == grupo.Key.Quien)))
                         byOwnDuration = Math.Max(byOwnDuration, suya);
-                    if (c.HookUntil is { } targetTurn) hasta = Math.Max(hasta, targetTurn);
+                    if (!alternating && c.HookUntil is { } targetTurn) hasta = Math.Max(hasta, targetTurn);
                 }
                 // And for as long as what the same cast left on that bearer, as a player spell's
                 // hook lives: Master Cuerbok's Caparazón de Alas puts its look, -12 AP and -5 MP on
@@ -6562,7 +6567,7 @@ namespace Jondo.Unity.Server.Handlers
                         if (yaArmado is { CaducaEnRonda: < 0 }) yaArmado.CaducaEnRonda = hasta;
                     }
                 }
-                if (hasta >= 0) hasta = Math.Max(hasta, byTheRowsLeft);
+                if (hasta >= 0 && !alternating) hasta = Math.Max(hasta, byTheRowsLeft);
                 // Taken off again later in the same cast: the rows are armed once the cast is
                 // done, so a 406 on that spell further down -- from a child, by somebody else --
                 // found nothing to take. The Bworker's Hunt (8676) gives him 3 MP at his next

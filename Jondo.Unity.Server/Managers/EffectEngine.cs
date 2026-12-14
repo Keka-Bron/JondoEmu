@@ -1304,6 +1304,24 @@ namespace Jondo.Unity.Server.Managers
         internal static bool CountsItsTriggerRounds(SpellEffect row)
             => row != null && row.Duration == 0 && row.TriggerDuration > 0 && row.TriggerDuration < NoLimitTriggerDuration;
 
+        /// <summary>
+        /// Whether a row is half of an alternating clock: a "793 under D" with a real trigger
+        /// duration, in a spell the behaviour chains (not the behaviour itself) that also casts,
+        /// with a delay, the spell that takes its turn. Count Harebourg's Alternancia (3647: Huso
+        /// on a blow, Medio Tiempo next round) and Medio Tiempo (3648: Reloj de Bolsillo on a
+        /// blow, Alternancia next round) are the two. Such a row listens for its trigger
+        /// duration's rounds from each cast and no longer: hooked for good with its behaviour,
+        /// both halves answered every blow, so on an even round the attacker was rotated and
+        /// the Count thrown about the rotated cell.
+        /// </summary>
+        internal static bool IsAnAlternatingHook(Fighter caster, int spell, int grade, SpellEffect row)
+        {
+            if (caster == null || row == null || (row.EffectId != 793 && row.EffectId != 1018) || row.Delay != 0 || !CountsItsTriggerRounds(row)) return false;
+            if (!row.Disparadores().Any(d => string.Equals(d, "D", StringComparison.OrdinalIgnoreCase))) return false;
+            if (caster.Conducta == (spell, grade)) return false;
+            return SpellEffects.De(spell, grade).Any(other => other.EffectId == 793 && other.Delay > 0 && other.Duration == 0);
+        }
+
         /// <summary>How many times each behaviour row of a monster has gone off, for the ones that go off a set number of times.</summary>
         private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Fighter, Dictionary<(int Spell, int Grade, int Effect, int DiceNum, int DiceSide, string Triggers), int>> BehaviourGoOffs = new();
 
