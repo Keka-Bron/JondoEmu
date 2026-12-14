@@ -1,0 +1,293 @@
+{
+  "timezone": "Europe/Paris",
+  "final_measurement_commit": "1c18579b755dd3f70037fbdb84524c20cb945c4f",
+  "economy_proofs_commit": "1215f218773679804b1011c5d0bdbe0661ee9788",
+  "persistence_proofs_commit": "10733826d57d20b5d887fb1e0ea9e3611fba66a8",
+  "scope": "700 native sessions; finite work budget; no extrapolation to 10000 live sessions",
+  "runtime_context": "The isolated QA Unity client was closed during this final resource window",
+  "economy": {
+    "qa_goals_assigned": [
+      "buy one Fields key",
+      "buy a Guildalogem and found a guild"
+    ],
+    "native_mechanisms_unchanged": true,
+    "additional_resources_given_to_bots": false,
+    "key_purchase": {
+      "quantity": 1,
+      "price": 100,
+      "wallet_before": 1000000,
+      "wallet_after": 999900
+    },
+    "gem_purchase": {
+      "quantity": 1,
+      "price": 10,
+      "wallet_before": 1000000,
+      "wallet_after": 999990
+    },
+    "fixture_seller_bank_after_these_two_purchases": 110,
+    "autonomous_listings": [
+      {
+        "seller": "A",
+        "gid": 2475,
+        "quantity": 1,
+        "price": 37,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000000,
+        "wallet_after": 999999,
+        "tax": 1
+      },
+      {
+        "seller": "B",
+        "gid": 2475,
+        "quantity": 1,
+        "price": 41,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000464,
+        "wallet_after": 1000463,
+        "tax": 1
+      },
+      {
+        "seller": "C",
+        "gid": 2475,
+        "quantity": 1,
+        "price": 39,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000000,
+        "wallet_after": 999999,
+        "tax": 1
+      },
+      {
+        "seller": "D",
+        "gid": 2478,
+        "quantity": 1,
+        "price": 48,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000000,
+        "wallet_after": 999999,
+        "tax": 1
+      },
+      {
+        "seller": "E",
+        "gid": 2475,
+        "quantity": 1,
+        "price": 39,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000000,
+        "wallet_after": 999999,
+        "tax": 1
+      },
+      {
+        "seller": "F",
+        "gid": 2475,
+        "quantity": 1,
+        "price": 38,
+        "inventory_before": 1,
+        "inventory_after": 0,
+        "wallet_before": 1000000,
+        "wallet_after": 999999,
+        "tax": 1
+      }
+    ],
+    "listing_note": "Six autonomous listings with conserved inventory and exact tax; subsequent buyers were not part of that proof",
+    "guild_creation": "Purchased Guildalogem consumed at the native temple",
+    "guild_second_member": "Native automatic recruitment, not an invitation exchange"
+  },
+  "after_restart": {
+    "source_commit": "10733826d57d20b5d887fb1e0ea9e3611fba66a8",
+    "at": "2026-12-14T01:24:29.590405+01:00",
+    "wallet_followup_at": "2026-12-14T01:30:09.417917+01:00",
+    "checks": {
+      "original_guild_members_and_join_dates_preserved": true,
+      "original_guild_creation_preserved": true,
+      "automatic_recruitment_profile_preserved": true,
+      "purchased_key_same_uid_held": true,
+      "consumed_gem_not_restored": true,
+      "original_purchase_records_preserved": true,
+      "seller_credit_matches_all_fixture_sales": true,
+      "seller_credit_at_least_original": true,
+      "seller_wallet_preserved": true,
+      "all_six_autonomous_listings_preserved": true,
+      "key_buyer_wallet_remains_999900": true,
+      "guild_founder_wallet_remains_999990": true
+    },
+    "all_checks_passed": true,
+    "persisted_guild_members": 5,
+    "fixture_seller_bank_kamas": 110,
+    "native_fixture_sales_kamas": 110,
+    "unchanged_autonomous_listings": 6
+  },
+  "metrics": {
+    "samples": 12,
+    "interval_seconds": 30,
+    "elapsed_seconds": 330.0159999999996,
+    "full_population_samples": 7,
+    "full_population_duration_seconds": 180.0,
+    "cpu_cores_mean": 0.22356518442689186,
+    "cpu_cores_max": 0.3619791666666667,
+    "full_population_cpu_cores_mean": 0.15286458333333333,
+    "full_population_cpu_cores_max": 0.17083333333333334,
+    "logical_processors": 32,
+    "private_bytes_max": 775794688,
+    "working_set_bytes_max": 899448832,
+    "lifetime_peak_working_set_bytes": 953085952,
+    "physical_available_bytes_min": 11986444288,
+    "first_sample": "2026-12-14T01:53:38.827464+01:00",
+    "last_sample": "2026-12-14T01:59:08.841045+01:00",
+    "full_population_first": "2026-12-14T01:56:08.834880+01:00",
+    "full_population_machine_cpu_percent_mean": 0.4777018229166667,
+    "peak_bots_in_combat": 19,
+    "peak_bots_with_human_party_commitment": 0,
+    "activity_exceptions_final": 0,
+    "observation_errors": 0,
+    "exception_counter_scope": "Managed activities and caught managed fight turns; not all task exceptions"
+  },
+  "limitations": [
+    "CPU and memory describe the entire server process, not a marginal per-bot cost",
+    "The number of concurrent expensive activities is bounded",
+    "This is a short observation window, not a long soak test or a 10000-session benchmark",
+    "Economy prices outside the tested items were not calibrated by these scenarios",
+    "The server's native initial wallet was 1000000 kamas per newly created character"
+  ],
+  "automated_tests": {
+    "implementation_commit": "1c18579b755dd3f70037fbdb84524c20cb945c4f",
+    "package": {
+      "passed": 19,
+      "failed": 0,
+      "skipped": 0
+    },
+    "host_and_connection": {
+      "passed": 111,
+      "failed": 0,
+      "skipped": 0
+    },
+    "quest_movement_fight": {
+      "passed": 59,
+      "failed": 0,
+      "skipped": 0
+    },
+    "total_distinct_passed": 189,
+    "scope": "Targeted regression suites, not the complete repository suite"
+  },
+  "dungeon": {
+    "id": 8,
+    "name": "Fields Dungeon",
+    "rooms_won": 5,
+    "boss_defeated": true,
+    "same_three_bots": true,
+    "human_level": 30,
+    "bot_levels": [
+      29,
+      30,
+      31
+    ],
+    "search_to_accepted_ready_check_seconds": 19.526,
+    "timing_scope": "Observed native UI interval including observation and human acceptance, not a recruitment SLA",
+    "entry": "Native dungeon search, ready check and keyring",
+    "room_revisions": {
+      "1-2": "1215f218",
+      "3-5": "10733826"
+    },
+    "interruption": "The isolated harness stopped its own processes during room 3 at its host-memory floor; that interrupted fight was not counted as a victory",
+    "checkpoint_resume": "Same four characters, same checkpoint and unchanged XP/kamas, normal invitations after restart",
+    "native_boss_completion_at": "2026-12-14T01:45:24+01:00",
+    "all_checkpoints_cleared": true,
+    "normal_npc_exit_and_follow": true,
+    "cumulative_rewards": [
+      {
+        "participant": "human",
+        "level": 30,
+        "xp": 46838,
+        "kamas": 612,
+        "net_inventory_units": 40
+      },
+      {
+        "participant": "bot_A",
+        "level": 29,
+        "xp": 45277,
+        "kamas": 678,
+        "net_inventory_units": 37
+      },
+      {
+        "participant": "bot_B",
+        "level": 30,
+        "xp": 46838,
+        "kamas": 612,
+        "net_inventory_units": 35
+      },
+      {
+        "participant": "bot_C",
+        "level": 31,
+        "xp": 48396,
+        "kamas": 612,
+        "net_inventory_units": 39
+      }
+    ],
+    "ordinary_invitation_checks": {
+      "plus_4_levels": "accepted",
+      "plus_5_levels": "refused"
+    }
+  },
+  "quests": {
+    "qa_selected_goals": true,
+    "initial_journals_empty": true,
+    "native_accept_objective_complete_events": true,
+    "completion_revision": "10733826",
+    "persistence_revision": "1c18579b",
+    "intermediate_progress_persisted": true,
+    "completed_rewards_unchanged_after_final_restart": true,
+    "completed": [
+      {
+        "id": 1958,
+        "name": "Les enseignements d'Archie",
+        "completed_at": "2026-12-14T01:23:35+01:00",
+        "xp": 6226,
+        "kamas": 151,
+        "items": [
+          {
+            "template": 6898,
+            "quantity": 1
+          }
+        ]
+      },
+      {
+        "id": 1994,
+        "name": "Les deux font l'impair",
+        "completed_at": "2026-12-14T01:48:03+01:00",
+        "xp": 10497,
+        "kamas": 370,
+        "items": [
+          {
+            "template": 393,
+            "quantity": 2
+          },
+          {
+            "template": 881,
+            "quantity": 2
+          }
+        ]
+      }
+    ],
+    "additional_independently_selected_completions_observed": 0,
+    "population_checked_for_additional_completions": 700
+  },
+  "final_native_combat": {
+    "commit": "1c18579b",
+    "no_human_client_connected": true,
+    "minimum_autonomous_pvm_victories_observed": 14,
+    "koliseum_1v1_matches_verified": 2,
+    "minimum_duels_with_both_end_events": 1,
+    "forced_results": false,
+    "koliseum_counters_persisted": true,
+    "koliseum_rewards_observed_in_native_logs": true,
+    "koliseum_reward_inventory_wallet_delta_or_reconnect_check": false,
+    "koliseum_winner_xp_reported_by_native_logs": [
+      315957,
+      4935
+    ]
+  }
+}

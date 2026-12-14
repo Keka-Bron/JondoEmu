@@ -62,7 +62,7 @@ package alone does not enable it.
 | Combat | Uses the existing tactical player AI with bounded planning work. Supports ordinary monster fights, duels and Koliseum matchmaking. Human groups have a reserved work budget. |
 | Quests | Chooses supported objectives from real quest data, walks to the target, talks to NPCs using available replies, discovers maps, uses known interactives/items/emotes, gathers or acquires needed items and fights identified targets. |
 | Economy | Buys equipment, supplies and keys with owned kamas; sells owned surplus; preserves quest supplies; crafts only with owned ingredients and the required profession. |
-| Guilds and social activity | Forms persistent cohorts, creates a guild when it owns a Guildalogem and can reach the guild temple, invites peers, contributes to the guild and remembers companions. Optional contextual chat is off by default. |
+| Guilds and social activity | Forms persistent cohorts, creates a guild when it owns a Guildalogem and can reach the guild temple, joins cohort guilds through automatic recruitment, accepts incoming guild invitations, contributes to the guild and remembers companions. Optional greeting replies are off by default. |
 
 Names remain visibly identifiable as bots and are unique through the 10,000-character ceiling.
 The package does not claim that these accounts are human players.
@@ -107,9 +107,11 @@ characters through closed access gates to make a counter appear successful.
 
 ### Economy rules
 
-A bot spends at most 25% of its available balance during a market visit by default. Visits
-are separated by 30 minutes, with at most three new listings per visit and a population-wide
-limit of 90 marketplace actions per minute. Quest supplies are reserved before surplus is sold.
+A bot spends at most 25% of its available balance during a market visit by default, with at
+most three new listings per visit and a population-wide limit of 90 marketplace actions per
+minute. Regular equipment errands normally recur around 30 minutes apart, with randomized
+timing. Level changes, interrupted errands and targeted key or guild purchases follow separate
+retry rules. Quest supplies are reserved before surplus is sold.
 
 Price estimates use an available marketplace reference provider and recent transactions from
 independent human sellers. A repeating seller, self-trade, bot sale or extreme price alone does
@@ -168,9 +170,11 @@ requires a loopback socket whose source port was registered by the in-process bo
 This pool changes admission limits; it does not remove the CPU, memory or database cost of
 servicing those connections.
 
-All activity families have their own enable flags. Start with the defaults, inspect actual
-CPU and memory during fights and market activity, and increase population separately from the
-activity budgets. Raising every limit together defeats the purpose of the budgets.
+World travel, gathering, quests, economy, duels, Koliseum, guilds, greeting replies and the
+dungeon reserve have enable flags. The `AutonomousFights` budget also controls autonomous
+monster fights. Start with the defaults, inspect actual CPU and memory during fights and
+market activity, and increase population separately from activity budgets. Raising every
+limit together defeats the purpose of the budgets.
 
 ## Administration and diagnosis
 
@@ -192,6 +196,9 @@ human traffic recording or the bot activity journal. The existing global traffic
 still takes precedence.
 
 ## Verification
+
+The [validation report](playerbots-validation.md) records the tested revisions, automated
+coverage, native scenarios and measured resource use, with the limits of each observation.
 
 The automated suites cover package lifecycle and settings, finite work admission, the separate
 connection capacity, 10,000 unique identities, invitation boundaries, dungeon reservations,
