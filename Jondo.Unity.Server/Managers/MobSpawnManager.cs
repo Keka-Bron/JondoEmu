@@ -428,6 +428,7 @@ namespace Jondo.Unity.Server.Managers
                 int bajoTecho = 0;
                 int beasts = 0;
                 int questOnly = 0;
+                int strayBosses = 0;
                 MonsterFlags.Preload(connection);
                 using (var reader = cmdMapMobs.ExecuteReader())
                 {
@@ -495,6 +496,9 @@ namespace Jondo.Unity.Server.Managers
                                     // Nor a quest's monster: the Shoon Mine's groups had its quest's
                                     // level-140 creatures among its own miners.
                                     if (QuestOnly(mapId, ids[i])) { questOnly++; continue; }
+                                    // Nor a dungeon's boss: the Crackler Mountain foothills' roster
+                                    // names the Maxiloubo, whose lair opens beside them.
+                                    if (BossOutsideItsDungeon(mapId, ids[i])) { strayBosses++; continue; }
                                     if (_monsters.TryGetValue(ids[i], out var mData)) {
                                         // Same as above: the database stores grades the
                                         // client does not accept, and they have to be trimmed here too.
@@ -579,6 +583,8 @@ namespace Jondo.Unity.Server.Managers
                     Console.WriteLine($"[MobSpawnManager] {beasts} La Bête member(s) taken out of groups outside {LaBeteBasement}.");
                 if (questOnly > 0)
                     Console.WriteLine($"[MobSpawnManager] {questOnly} quest monster(s) taken out of the wild groups.");
+                if (strayBosses > 0)
+                    Console.WriteLine($"[MobSpawnManager] {strayBosses} dungeon boss(es) taken out of the wild groups.");
                 if (uniques > 0)
                 {
                     Console.WriteLine($"[MobSpawnManager] {uniques} unique monster(s) swapped for their ordinary version; " +
@@ -1053,6 +1059,15 @@ namespace Jondo.Unity.Server.Managers
                && !DungeonManager.IsRoom(mapId)
                && !EventGuests.IsGuest(monster)
                && !(monster == LaBete && mapId == LaBeteBasement);
+
+        /// <summary>
+        /// Whether a monster is a dungeon's boss standing outside the dungeon's rooms. A few subarea
+        /// rosters name the boss of the dungeon that opens in them -- the Crackler Mountain
+        /// foothills list the Maxiloubo, the boss of its lair -- and the generated groups were led
+        /// by him in the open. A boss is fought in its dungeon.
+        /// </summary>
+        internal static bool BossOutsideItsDungeon(long mapId, int monster)
+            => DungeonManager.IsBoss(monster) && !DungeonManager.IsRoom(mapId);
 
         /// <summary>
         /// The subarea roster entries that may stand in a generated group: only living templates

@@ -1038,6 +1038,11 @@ namespace JondoFix
             label.style.flexGrow = new StyleFloat(1f);
             label.style.flexShrink = new StyleFloat(1f);
             label.style.marginRight = new StyleLength(12f);
+            // The text class keeps one line's height: a group of eight monsters wraps to three
+            // lines, which were drawn over the next row. The row grows with its text instead.
+            label.style.height = new StyleLength(StyleKeyword.Auto);
+            label.style.minHeight = new StyleLength(StyleKeyword.Auto);
+            label.style.maxHeight = new StyleLength(StyleKeyword.None);
             line.Add(label);
             line.Add(ClientButton(T("spawn.remove"), false, remove));
             return line;

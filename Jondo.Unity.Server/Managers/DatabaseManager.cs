@@ -1297,7 +1297,8 @@ namespace Jondo.Unity.Server
                 int subAreaId = kvp.Value;
 
                 if (!subareas.TryGetValue(subAreaId, out var allowedMonsters) || allowedMonsters.Count == 0) continue;
-                var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters);
+                var validMonsters = MobSpawnManager.RoamingRoster(allowedMonsters, monsters)
+                    .Where(id => !MobSpawnManager.BossOutsideItsDungeon(mapId, id)).ToList();
                 if (validMonsters.Count == 0) continue;
 
                 int numMobs = rand.Next(2, 5); // 2 to 4 groups

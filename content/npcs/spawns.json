@@ -47,9 +47,14 @@
     "",
     "Cano Dhain (2345), who hands out the treasure hunts' quests on map 128452097 (the quests' own",
     "givers say so), on cell 305 facing 3: beside the Anutrof box (element 484993, cell 290) his",
-    "lines send one to, at the right-hand corner of the room's counter. No capture shows the room."
+    "lines send one to, at the right-hand corner of the room's counter. No capture shows the room.",
+    "",
+    "«criterion»: \"JR=1\" is Jondo's own (Npcs.RoomBeaten): the NPC stands there once no monster group does.",
+    "Al Howin (1769) in his Vegetable Patch's room 4: every line he has mourns the Devhorror fought there, and",
+    "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {"map": 101192704, "npc": 1769, "cell": 356, "orientation": 1, "criterion": "JR=1"},
     {"map": 197133316, "npc": 4827, "cell": 282, "orientation": 3, "criterion": "Qa=2060&Qo<14846&Ue!-2060001"},
     {"map": 196608258, "npc": 4804, "cell": 385, "orientation": 3, "criterion": "Qa=2060&Qo>14854&Qo<14855"},
     {"map": 196608000, "npc": 4842, "cell": 262, "orientation": 3, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=21097"},

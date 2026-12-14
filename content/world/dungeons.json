@@ -13,8 +13,20 @@
     "«empty»: the rooms only walked through, with nobody in them; the door at their far side leads",
     "on (DungeonManager.Dungeon.EmptyRooms). «alone»: room -> the monsters fought there, all of them",
     "and nobody else (DungeonManager.Dungeon.AloneRooms). «lingering»: the rooms not to stay in, the",
-    "curse that warns whoever comes in and the curses earned by the seconds spent there (LingeringRooms)."
+    "curse that warns whoever comes in and the curses earned by the seconds spent there (LingeringRooms).",
+    "",
+    "«_overrides»: sparse patches of catalogue entries, field by field (DungeonOverrideContent). 66, Al",
+    "Howin's Vegetable Patch: the Devhorror (3307) is room 4's (101192704), the room whose NPC Al Howin mourns it --",
+    "«Il n'y a qu'un seul Dévhorreur dans le donjon et il se trouve à la salle 4» (Dofus pour les noobs,",
+    "Potager d'Halouine). As a quarry it always fights, however few come, and stands in no other room."
   ],
+  "_overrides": {
+    "66": {
+      "quarry": {
+        "101192704": [3307]
+      }
+    }
+  },
   "60": {
     "name": "Cavernas de Tejossus",
     "minLevel": 180,
