@@ -2087,6 +2087,12 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
+                // A simulated player answers every prompt at once, with nothing to draw. While a
+                // real client stands in the fight, the ending waits for that client's own answer,
+                // so the last cast -- a bot's or its summon's killing blow included -- is played
+                // on its screen first instead of being cut by the bot's instant acknowledgement.
+                if (fight.FinPendiente != 0 && Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(session.AccountId)
+                    && HasRealClientIn(fight)) return;
                 switch (request)
                 {
                     case Game.GameActionAcknowledgementRequest acknowledgement:
@@ -2098,6 +2104,19 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                 }
             });
+        }
+
+        /// <summary>Whether a player on a real client is still in this fight (not a simulated player).</summary>
+        internal static bool HasRealClientIn(FightInstance fight)
+        {
+            foreach (var f in fight.Azul.Concat(fight.Rojo))
+            {
+                if (f.IsMonster || f.EsInvocado || fight.Gone.Contains(f.Id)) continue;
+                var other = SessionRegistry.FindByCharacter(f.Id);
+                if (other is { HasTransport: true } && other.State.FightId == fight.FightId
+                    && !Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(other.AccountId)) return true;
+            }
+            return false;
         }
 
         private static async Task<bool> FinishPendingFightAsync(FightInstance fight)
