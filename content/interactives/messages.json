@@ -1709,6 +1709,7 @@
       "toMap": 225969667,
       "toCell": 453,
       "why": "Native-validated normal archive entry: existing non-ownable House84 at223480587/529081 leads to225969667. Landing453 remains a reconstructed walkable cell. A separate184 alternative coexisted on the test server; it is not credited or included in this selected publication. No quest flags, items or rewards are granted by this route."
-    }
+    },
+    {"map": 190055682, "element": 520751, "skill": 184, "takes": [{"item": 24053, "count": 1}], "gives": [{"item": 29512, "count": 1}], "criterion": "PO=24053&PO!29512&PT!18646", "what": "Sacred Isle stele: exchange a won Control Pentacle for the native Summon Mastery scroll, which teaches the common spell pair."}
   ]
 }

@@ -2919,9 +2919,17 @@
         { "after": 1964, "before": 1960, "message": 30865 }
       ],
       "lines": [
+        { "message": 57170, "choices": [{ "reply": 77785, "next": 57171 }] },
+        { "message": 57171, "choices": [{ "reply": 77783, "next": 57172 }, { "reply": 77784 }] },
+        { "message": 57172, "choices": [
+          { "reply": 77781, "passage": 77781 },
+          { "reply": 77782 }
+        ] },
         {
           "message": 30864,
           "choices": [
+            { "reply": 77786, "passage": 77781, "criterion": "PT!18646&PO=24053" },
+            { "reply": 77780, "next": 57170, "criterion": "PT!18646&PO!29512" },
             { "reply": 37282, "quest": 1677, "beforeObjective": 10307, "next": 30869, "afterObjective": 10306 },
             { "reply": 37272, "next": 30873, "completes": 13881, "params": [[30, 13881]] },
             { "reply": 38245, "next": 31638, "beforeQuest": 1964 },
@@ -2934,6 +2942,7 @@
           "message": 30873,
           "names": true,
           "choices": [
+            { "reply": 77780, "next": 57170, "criterion": "PT!18646&PO!29512" },
             { "reply": 38245, "next": 31638, "beforeQuest": 1964 },
             { "reply": 38248 }
           ]
@@ -2941,6 +2950,7 @@
         {
           "message": 30865,
           "choices": [
+            { "reply": 77780, "next": 57170, "criterion": "PT!18646&PO!29512" },
             { "reply": 37273, "startsQuest": 1960, "params": [[34, 1960]] }
           ]
         },
@@ -158650,6 +158660,7 @@
         }
       ],
       "why": "Master Yakasi, the retired celestial eagle of the Incarnam library [2,-3] (derived placement): quest 2051 («El silencio es áureo»), Dofus pour les noobs «Le silence est d'Aure» (2051): 39985 -> 32895 (phoenixes are cousins), 39984 -> 32896 (he met Aure long ago), 39983 -> 32897 (no, but a book speaks of her), 39982 («Buscar el documento entre los libros de la biblioteca») ends 14708. Pairing INFERRED from the descending reply ids; the quest 2044 replies (40936-40938) are not authored here."
-    }
+    },
+    {"npc": 7584, "map": 190055682, "opening": 57161, "openings": [{"criterion": "PT=18646|PO=29512", "message": 57169}, {"criterion": "PO=24053", "message": 57163}], "lines": [{"message": 57161, "choices": [{"reply": 77765, "criterion": "PT!18646&PO!24053&PO!29512"}, {"reply": 77771}, {"reply": 77766, "passage": 77766}]}, {"message": 57163, "choices": [{"reply": 77768}, {"reply": 77778, "passage": 77766}]}, {"message": 57169, "choices": [{"reply": 77779, "passage": 77766}]}], "why": "Native dialogue of Marissa Domaseau on the Sacred Isle. The duel awards the Control Pentacle and the stele exchanges it for the common spell scroll."}
   ]
 }
