@@ -266,6 +266,9 @@ namespace Jondo.Protocol
         /// </summary>
         private static void LogTrafficEnriched(string direction, string typeUrl, byte[] payload)
         {
+            // Quiet sessions already discard this console line. Avoid decoding and formatting
+            // every bot frame only to discard it; byte counters and optional file capture remain separate.
+            if (Jondo.Unity.Server.ConsoleLogBuffer.Quiet) return;
             string opcode = typeUrl.Replace("type.ankama.com/", "").Trim();
             int number = System.Threading.Interlocked.Increment(ref _packetCount);
 

@@ -21,7 +21,7 @@ internal sealed class ServerMetrics : IDisposable
         _previousCpu = _process.TotalProcessorTime;
         _previousBytes = Jondo.Protocol.NetworkMessage.BytesFuera + Jondo.Protocol.NetworkMessage.BytesDentro;
         Group(t => t.GroupWorld);
-        Add(t => t.StatPlayers, LauncherPalette.OnlineGreen, () => $"{Network.SessionRegistry.Count}/{Contract.ClientesEnTotal}");
+        Add(t => t.StatPlayers, LauncherPalette.OnlineGreen, () => $"{Network.SessionRegistry.Count}/{Network.SessionRegistry.Capacity}");
         Add(t => t.StatInWorld, LauncherPalette.DotGreen, () => Network.SessionRegistry.All().Count(s => s.IsInWorld).ToString());
         Add(t => t.StatFights, LauncherPalette.Red, () => Handlers.FightHandler.CombatesEnCurso.ToString());
         Add(t => t.StatMaps, LauncherPalette.LogHaapi, () => Network.SessionRegistry.All().Where(s => s.IsInWorld).Select(s => s.MapId).Distinct().Count().ToString());

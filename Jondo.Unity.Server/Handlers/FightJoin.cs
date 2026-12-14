@@ -279,9 +279,20 @@ namespace Jondo.Unity.Server.Handlers
         // ─── A fight opens ──────────────────────────────────────────────────────
 
         /// <summary>
+        /// Publishes the opening and admits its automatic followers under the same fight turn
+        /// as their map-ready requests. A follower can acknowledge the arena before the next
+        /// party member enters; preparation must not enumerate a roster being rebuilt by that
+        /// entry, or finish with the preceding set of dungeon monsters.
+        /// </summary>
+        /// <remarks>The caller owns its session turn, but not the non-reentrant fight turn.</remarks>
+        internal static Task OpenFightOnMapAsync(FightInstance fight, MobSpawnManager.MobGroup? group,
+                                                 int attackerCell)
+            => InTurnAsync(fight, () => AfterFightOpenedAsync(fight, group, attackerCell));
+
+        /// <summary>
         /// Everything a fight owes once its first people are in: their own team lists before the
         /// board, the swords for the map, the ilh for their parties and the members who follow
-        /// them in. Runs in the context of the one who opened it.
+        /// them in. Runs in the context of the one who opened it, with the fight turn held.
         /// </summary>
         /// <remarks>
         /// The two kae before the board are measured on the attacker's side in «hablar con poutch

@@ -59,6 +59,9 @@ namespace Jondo.Unity.Server.Bots
         private TaskCompletionSource<bool>? _selected;
         private TaskCompletionSource<long>? _arrived;
         private volatile bool _fightMapComing;
+        // Ordinary selection and the force-selection reply race after a character list.
+        // Only one of them may be sent: a normal selection abandons a resumable fight.
+        private int _entrySelection;
 
         public SimulatedPlayer(int number, long accountId)
         {
@@ -75,14 +78,31 @@ namespace Jondo.Unity.Server.Bots
         public bool Leaving => _leaving;
 
         /// <summary>Its character's session on the server, as long as it is in.</summary>
-        private GameSession? Session => _characterId == 0 ? null : SessionRegistry.FindByCharacter(_characterId);
+        private GameSession? _observedSession;
+        internal GameSession? Session
+        {
+            get
+            {
+                if (_characterId == 0) return null;
+                var cached = Volatile.Read(ref _observedSession);
+                if (cached?.CharacterId == _characterId && SessionRegistry.TryGet(cached.Id, out var current)
+                    && ReferenceEquals(cached, current)) return cached;
+                var found = SessionRegistry.FindByCharacter(_characterId);
+                Volatile.Write(ref _observedSession, found);
+                return found;
+            }
+        }
 
         /// <summary>Leaves as soon as it is free.</summary>
-        public void LeaveSoon() => _leaving = true;
+        public void LeaveSoon()
+        {
+            if (!IsPlayerbotManaged || !HasPartyCommitment) _leaving = true;
+        }
 
         /// <summary>Its life: in, a while in the world, out.</summary>
         public async Task RunAsync(CancellationToken stop)
         {
+            _playerbotLifetime = stop;
             // What it does is not logged: a hundred and fifty of them filled the window.
             ConsoleLogBuffer.QuietFromHere();
             try
@@ -90,7 +110,7 @@ namespace Jondo.Unity.Server.Bots
                 string? ticket = await TicketAsync(stop);
                 if (ticket == null) return;
 
-                _tcp = await SimulatedPlayers.DialAsync(stop);
+                _tcp = await SimulatedPlayers.DialAsync(stop, IsPlayerbotManaged);
                 _stream = _tcp.GetStream();
                 _ = Task.Run(() => ReadAsync(stop));
 
@@ -136,7 +156,8 @@ namespace Jondo.Unity.Server.Bots
             ClientLaunchRegistry.RegisterToken(_accountId, token);
             _token = token;
 
-            var tcp = await SimulatedPlayers.DialAsync(stop);
+            var tcp = await SimulatedPlayers.DialAsync(stop, IsPlayerbotManaged);
+            using var cancelled = stop.Register(() => SimulatedPlayers.Hangup(tcp));
             try
             {
                 return await TicketOverAsync(tcp.GetStream(), token);
@@ -191,10 +212,7 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task<bool> EnterAsync(string ticket, CancellationToken stop)
         {
-            _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
-            _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-            await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
-            await SendAsync("krt");
+            await BeginGameEntryAsync(ticket);
 
             var characters = await WithinAsync(_list.Task);
             if (characters == null) return false;
@@ -225,15 +243,30 @@ namespace Jondo.Unity.Server.Bots
             int level = DatabaseManager.GetCharacterById(_characterId)?.Level ?? 1;
             if (born)
             {
-                level = _dice.Next(1, 201);
+                var population = PlayerbotOptions;
+                level = IsPlayerbotManaged && population != null
+                    ? population.InitialMinimumLevel + (_number - 1) % (population.InitialMaximumLevel - population.InitialMinimumLevel + 1)
+                    : _dice.Next(1, 201);
                 DatabaseManager.SetLevelOffline(_characterId, level);
+                if (IsPlayerbotManaged && population?.SpawnInAstrub == true)
+                {
+                    // The initial population is born in the ordinary open world. No tutorial
+                    // quest is marked complete, and existing characters keep their saved place.
+                    var place = PlayerbotBirthplace(_number);
+                    DatabaseManager.SetPlaceOffline(_characterId, place.Map, place.Cell);
+                }
                 Console.WriteLine($"[Bots] {_name} is born at level {level}.");
             }
-            JoinTheWar(level);
-            RaiseTradesOffline(_characterId, level);
+            if (IsPlayerbotManaged) _range = HomeArea.Value;
+            else
+            {
+                JoinTheWar(level);
+                RaiseTradesOffline(_characterId, level);
+            }
 
-            // A character still in a fight is not selected: the kvd's «go on» (kwb) put it back already.
-            if (!_selected.Task.IsCompleted) await SendAsync(Op.Kvw, Pb.New().Var(1, _characterId).Build());
+            // Kvi is followed by Kvd on a reconnect. Its asynchronous list continuation can
+            // run before Kvd is read, so Kva not being here yet does not mean ordinary login.
+            await SelectGameEntryAsync(_characterId);
             if (!await WithinAsync(_selected.Task)) return false;
             await SendAsync(Op.Lqc, Pb.New().Var(1, 1).Build());
 
@@ -247,6 +280,32 @@ namespace Jondo.Unity.Server.Bots
             await SpendCapitalAsync();
             await WingsAsync();
             return true;
+        }
+
+        private async Task BeginGameEntryAsync(string ticket)
+        {
+            _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            Interlocked.Exchange(ref _entrySelection, 0);
+            await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
+            await SendAsync("krt");
+            // The ordinary welcome already contains Kvi and suppresses this first request.
+            // A returning fighter's welcome deliberately does not: Kvc obtains Kvi + Kvd.
+            await SendAsync(Op.Kvc);
+        }
+
+        private Task SelectGameEntryAsync(long characterId)
+        {
+            if (_selected?.Task.IsCompleted == true) return Task.CompletedTask;
+            bool resume = Jondo.Unity.Server.Handlers.FightHandler.FightToRejoin(characterId) != null;
+            return SendEntrySelectionAsync(characterId, resume);
+        }
+
+        private Task SendEntrySelectionAsync(long characterId, bool resume)
+        {
+            if (Interlocked.CompareExchange(ref _entrySelection, resume ? 2 : 1, 0) != 0)
+                return Task.CompletedTask;
+            return resume ? SendAsync(Op.Kwb) : SendAsync(Op.Kvw, Pb.New().Var(1, characterId).Build());
         }
 
         /// <summary>
@@ -315,12 +374,13 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>What the server sends, read as long as the socket lasts: nothing it writes is left unread.</summary>
         private async Task ReadAsync(CancellationToken stop)
         {
+            string ended = "stopped";
             try
             {
                 while (!stop.IsCancellationRequested && !_closed && _stream != null)
                 {
                     byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(_stream);
-                    if (frame == null) break;
+                    if (frame == null) { ended = "end of stream"; break; }
                     string? op = ConnectionProtocol.ReadOpcode(frame);
                     if (op == null) continue;
                     byte[] payload = ConnectionProtocol.ReadPayload(frame, op) ?? Array.Empty<byte>();
@@ -328,20 +388,30 @@ namespace Jondo.Unity.Server.Bots
                     catch (Exception ex) { Program.LogDebug($"[Bots] {_name} on {op}: {ex.Message}"); }
                 }
             }
-            catch (Exception) { }
+            catch (Exception ex) { ended = "read exception " + ex.GetType().Name; }
             finally
             {
+                if (stop.IsCancellationRequested) ended = "cancelled";
+                else if (_closed) ended = "socket closed";
                 _closed = true;
                 _list?.TrySetResult(new List<(long, string)>());
                 _created?.TrySetResult(-1);
                 _selected?.TrySetResult(false);
                 _arrived?.TrySetResult(0);
+                // No packet, ticket, token or exception message belongs in this diagnostic.
+                if (IsPlayerbotManaged)
+                    SimulatedPlayers.Journal($"{_name} reader ended: {ended}; character {_characterId}.");
             }
         }
 
         /// <summary>What it answers, and what it hands to whoever waits for it.</summary>
         private async Task OnFrameAsync(string op, byte[] payload)
         {
+            if (IsPlayerbotManaged)
+            {
+                await OnQuestFrameAsync(op, payload);
+                if (await OnPartyFrameAsync(op, payload) || await OnSocialFrameAsync(op, payload)) return;
+            }
             switch (op)
             {
                 case Op.Kvi:
@@ -352,7 +422,7 @@ namespace Jondo.Unity.Server.Bots
                     break;
                 case Op.Kvd:
                     // Its character is still in a fight: it goes on with it.
-                    await SendAsync(Op.Kwb);
+                    await SendEntrySelectionAsync(0, resume: true);
                     break;
                 case Op.Kva:
                     _selected?.TrySetResult(true);

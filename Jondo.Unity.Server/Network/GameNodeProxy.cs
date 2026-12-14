@@ -98,7 +98,7 @@ namespace Jondo.Unity.Server.Network
                     }
                     if (!SessionRegistry.Register(sesion))
                     {
-                        Console.WriteLine($"[Game Node] Rejected connection: the {Jondo.Unity.Launcher.Contract.ClientesEnTotal}-client limit is reached.");
+                        Console.WriteLine($"[Game Node] Rejected connection: the {SessionRegistry.Capacity}-client limit is reached.");
                         return;
                     }
                     ConnectionGuard.CloseUnless(client.Client, ConnectionGuard.Authentication, () => sesion.IsAuthenticated, "no ticket");

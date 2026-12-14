@@ -41,7 +41,7 @@ namespace Jondo.Unity.Server.Bots
             {
                 var session = Session;
                 if (session == null || !session.IsInWorld) return;
-                if (DateTime.UtcNow >= _leaveAt && Post == null) _leaving = true;
+                if (DateTime.UtcNow >= _leaveAt && Post == null && (!IsPlayerbotManaged || !HasPartyCommitment)) _leaving = true;
 
                 // A fight plays itself from what the server sends (SimulatedPlayer.Fight).
                 if (session.State.IsInFight)
@@ -55,16 +55,24 @@ namespace Jondo.Unity.Server.Bots
                     await Task.Delay(1500, stop);
                     continue;
                 }
-                if (_leaving)
+                if (_leaving && (!IsPlayerbotManaged || !HasPartyCommitment))
                 {
                     if (_queuedSince != null) await SendAsync(Op.Lsi);
                     Console.WriteLine($"[Bots] {_name} leaves the world.");
                     return;
                 }
 
-                await SpendCapitalAsync();
-                await ActAsync(session, stop);
-                await Task.Delay(_dice.Next(2000, 10000), stop);
+                if (IsPlayerbotManaged)
+                {
+                    int delay = await ManagedActAsync(session, stop);
+                    await WaitManagedThinkAsync(HasPartyCommitment ? 1000 : delay, stop);
+                }
+                else
+                {
+                    await SpendCapitalAsync();
+                    await ActAsync(session, stop);
+                    await Task.Delay(_dice.Next(2000, 10000), stop);
+                }
             }
         }
 
@@ -128,12 +136,14 @@ namespace Jondo.Unity.Server.Bots
         }
 
         /// <summary>
-        /// A map's whole floor: the walkable cells and the fight's. The first leave the borders out on
-        /// purpose, so that no monster group stands on one (WorldMoveHandler.Landing), and a border
-        /// is exactly where a way out is walked to.
+        /// The same roleplay floor that native border arrivals use, including standable edge cells.
+        /// Fight cells can exclude a valid arrival and all its neighbours, stranding the bot after
+        /// a successful map change. Maps without extracted edges retain the historical fallback.
         /// </summary>
         private static HashSet<int> WalkableOf(long map)
         {
+            var standable = MapManager.GetStandable(map);
+            if (standable != null) return standable;
             var floor = MapManager.WalkableCells.TryGetValue(map, out var cells) ? new HashSet<int>(cells) : new HashSet<int>();
             var fight = MapManager.GetFightWalkable(map);
             if (fight != null) floor.UnionWith(fight);
@@ -174,11 +184,21 @@ namespace Jondo.Unity.Server.Bots
         internal static List<long> Corners(IReadOnlyList<int> path)
         {
             var corners = new List<long>();
+            if (path.Count == 1)
+            {
+                corners.Add(path[0]);
+                return corners;
+            }
             for (int i = 0; i < path.Count; i++)
             {
-                int facing = i == 0 ? Facing(path[0], path[1]) : Facing(path[i - 1], path[i]);
-                bool turns = i == 0 || i == path.Count - 1 || Facing(path[i], path[i + 1]) != facing;
-                if (turns) corners.Add((long)path[i] | ((long)facing << 12));
+                int incoming = i == 0 ? Facing(path[0], path[1]) : Facing(path[i - 1], path[i]);
+                int outgoing = i == path.Count - 1 ? incoming : Facing(path[i], path[i + 1]);
+                bool turns = i == 0 || i == path.Count - 1 || outgoing != incoming;
+                // A key labels the run LEAVING its cell. The native world handler expands
+                // each run using the preceding key; an incoming facing at a bend would
+                // continue straight past it and reject an otherwise reachable destination.
+                // Only the final key describes the arrival facing, with no outgoing run.
+                if (turns) corners.Add((long)path[i] | ((long)outgoing << 12));
             }
             return corners;
         }
@@ -215,10 +235,10 @@ namespace Jondo.Unity.Server.Bots
 
         private async Task<bool> TakeTheWayAsync(GameSession session, (long To, int[] Cells) way, CancellationToken stop)
         {
-            int here = session.State.CellId;
-            // The nearest of the border's cells it can walk to: not every one is reached from every cell.
+            // Choose reachable cells before limiting actual walks. A nearby border island may
+            // contain every one of the three closest cells while another part is accessible.
             bool there = false;
-            foreach (int door in way.Cells.OrderBy(c => MapGeometry.Distance(here, c)).Take(3))
+            foreach (int door in ReachableBorderCells(session.State.MapId, session.State.CellId, way.Cells))
             {
                 if (await WalkToAsync(session, door, stop)) { there = true; break; }
             }
@@ -227,6 +247,26 @@ namespace Jondo.Unity.Server.Bots
             _arrived = new TaskCompletionSource<long>(TaskCreationOptions.RunContinuationsAsynchronously);
             await SendAsync(Op.Jqk, Pb.New().Var(2, way.To).Build());
             return await WithinAsync(_arrived.Task) == way.To;
+        }
+
+        /// <summary>
+        /// The closest three border cells in the current walk's connected floor. One local flood
+        /// visits at most the map's 560 cells; actual walking and border access remain native.
+        /// Its neighbours match FindShortestPath, including a valid arrival just outside the floor.
+        /// </summary>
+        internal static int[] ReachableBorderCells(long map, int from, IEnumerable<int> borderCells)
+        {
+            if (!MapGeometry.IsValid(from)) return [];
+            var floor = WalkableOf(map);
+            var reached = new HashSet<int> { from };
+            var pending = new Queue<int>();
+            pending.Enqueue(from);
+            while (pending.TryDequeue(out int at))
+                foreach (int next in MapGeometry.GetNeighbors(at))
+                    if (floor.Contains(next) && reached.Add(next)) pending.Enqueue(next);
+
+            return borderCells.Where(reached.Contains)
+                .OrderBy(cell => MapGeometry.Distance(from, cell)).Take(3).ToArray();
         }
 
         /// <summary>The maps past a map's four borders, each with the border's walkable cells.</summary>
@@ -319,6 +359,7 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task<bool> EnrolAsync()
         {
+            if (IsPlayerbotManaged && (IsReservedForParty || !MayStartAutonomousFight())) return false;
             if (KoliseoOffers.MinutesLeft(_characterId) > 0 || KoliseoQueue.Waits(_characterId)) return false;
             int mode = _dice.Next(10) < 7 ? 0 : _dice.Next(1, 3);
             await SendAsync(Op.Lsm, Pb.New().VarIfNotZero(1, mode).Build());
@@ -329,7 +370,15 @@ namespace Jondo.Unity.Server.Bots
         private async Task AcceptKoliseoAsync()
         {
             await Task.Delay(_dice.Next(1000, 4000));
+            if (_closed) return;
+            if (IsPlayerbotManaged && (PlayerbotOptions?.EnableKoliseum != true || IsReservedForParty || !MayStartAutonomousFight()))
+            {
+                await SendAsync(Op.Luy, Pb.New().Var(2, 0).Build());
+                _queuedSince = null;
+                return;
+            }
             await SendAsync(Op.Luy, Pb.New().Var(2, 1).Build());
+            if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
             _queuedSince = null;
         }
 
@@ -339,19 +388,28 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task<bool> ChallengeAsync(GameSession session)
         {
+            if (IsPlayerbotManaged && (IsReservedForParty || !MayStartAutonomousFight())) return false;
             var others = SessionRegistry.All()
                 .Where(s => s.IsInWorld && s.MapId == session.State.MapId && s.CharacterId != _characterId
-                            && SimulatedPlayers.IsSimulated(s.AccountId) && !s.State.IsInFight)
+                            && SimulatedPlayers.IsSimulated(s.AccountId) && !s.State.IsInFight
+                            && SimulatedPlayers.ManagedBot(s.CharacterId)?.IsReservedForParty != true)
                 .ToList();
             if (others.Count == 0) return false;
             var other = others[_dice.Next(others.Count)];
             await SendAsync(Op.Hph, Pb.New().Var(1, other.CharacterId).Var(2, 1).Build());
+            if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
             return true;
         }
 
         private async Task AcceptDuelAsync(int duel)
         {
             await Task.Delay(_dice.Next(1000, 3000));
+            if (_closed) return;
+            if (IsPlayerbotManaged && (PlayerbotOptions?.EnableDuels != true || IsReservedForParty || !MayStartAutonomousFight()))
+            {
+                await SendAsync(Op.Hpu, Pb.New().Var(1, duel).Var(2, 0).Build());
+                return;
+            }
             // Out of the Koliseo's queue first: a match found in the middle would be lost.
             if (_queuedSince != null)
             {
@@ -359,6 +417,7 @@ namespace Jondo.Unity.Server.Bots
                 _queuedSince = null;
             }
             await SendAsync(Op.Hpu, Pb.New().Var(1, duel).Var(2, 1).Build());
+            if (IsPlayerbotManaged) _playerbotFightPendingUntil = DateTime.UtcNow.AddSeconds(15);
         }
 
         // ─── Its sheet ───────────────────────────────────────────────────────────────────────
