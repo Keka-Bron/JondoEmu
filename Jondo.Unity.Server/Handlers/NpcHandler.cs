@@ -304,6 +304,11 @@ namespace Jondo.Unity.Server.Handlers
             // Elwapo's «Gracias por las patatas» as the sacks change hands).
             await Managers.Quests.OnTalkingToAsync(session, npc.NpcId);
 
+            // Silver Dofus: the Astrub council conversation with Rathrosk
+            // completes the last BI=1 objective when its four prerequisites hold.
+            if (npc.NpcId == 4443 && mapId == 192414726)
+                await Managers.Achievements.OnRathroskCouncilTalkAsync(session);
+
             var template = Npcs.TemplateOf(npc.NpcId);
             var escrito = NpcDialogues.For(npc.NpcId, mapId);
             var primera = escrito == null ? null : OpeningFor(escrito);

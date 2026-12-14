@@ -141,7 +141,8 @@ public static class CharacterLookBuilder
         int auraLevel = owner == character.Id ? character.Level : SessionContext.State.CharacterLevel;
         int auraBones = policy.Aura ? Cosmetics.AuraBones(Wardrobe.ShownBy(owner), auraLevel) : 0;
         bool includePets = policy.Pets && (mount == null || policy.MountedPets);
-        return new(body, mount, AttachmentsFor(includePets ? garments : [], colors, auraBones));
+        return new(body, mount, AttachmentsFor(
+            includePets ? EffectivePetGarments(equipment, garments) : [], colors, auraBones));
     }
 
     private static EntityLook? ReplacementFor(DbCharacter character, CharacterLookPurpose purpose)
@@ -244,6 +245,29 @@ public static class CharacterLookBuilder
         return new(appearance?.Colors != null ? PackedColors(appearance.Colors) : Ints(mount.Colors),
             LookType, appearance is { Bones: not 0 } ? appearance.Bones : mount.Bones,
             scale > 0 ? [scale] : [], appearance is { Skin: > 0 } ? [appearance.Skin] : [], []);
+    }
+
+    /// <summary>
+    /// The cosmetic pet collection and the real inventory are independent.
+    /// Slot 8 is the *real* pet slot, while the appearance window uses slot 11.
+    /// A real equipped pet must still be attached when no appearance pet is
+    /// chosen; a hidden appearance pet intentionally hides the underlying one.
+    /// </summary>
+    internal static IReadOnlyList<Wardrobe.Worn> EffectivePetGarments(
+        IReadOnlyList<(int Slot, int Template)> equipment,
+        IReadOnlyList<Wardrobe.Worn> garments)
+    {
+        if (garments.Any(g => g.Slot == Cosmetics.SlotPet)) return garments;
+        foreach (var (slot, gid) in equipment)
+        {
+            if (slot != 8 || Cosmetics.PetOf(gid) is not { Bones: > 0 }) continue;
+            var result = new List<Wardrobe.Worn>(garments)
+            {
+                new(Cosmetics.SlotPet, 0, gid, false)
+            };
+            return result;
+        }
+        return garments;
     }
 
     private static IReadOnlyList<SubEntityInformation> AttachmentsFor(IReadOnlyList<Wardrobe.Worn> garments,
