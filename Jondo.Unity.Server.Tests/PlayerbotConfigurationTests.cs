@@ -23,7 +23,7 @@ public sealed class PlayerbotConfigurationTests
         Assert.All(numeric, field => Assert.Equal("integer", field.Kind));
         var population = Assert.Single(numeric, field => field.Key == "Population");
         Assert.Equal(1m, population.Minimum);
-        Assert.Equal(1_000m, population.Maximum);
+        Assert.Equal(10_000m, population.Maximum);
     }
 
     [Fact]
@@ -35,10 +35,10 @@ public sealed class PlayerbotConfigurationTests
         Assert.False(defaults.GetProperty("EnableEconomy").GetBoolean());
         Assert.False(new Jondo.Unity.ServerMods.PlayerbotPopulationOptions().EnableEconomy);
         Assert.Equal(700, defaults.GetProperty("Population").GetInt32());
-        var owner = ServerSettings.Read("""{"ServerMods":["playerbots"],"playerbots":{"Enabled":true,"Population":1000}}""");
+        var owner = ServerSettings.Read("""{"ServerMods":["playerbots"],"playerbots":{"Enabled":true,"Population":5000}}""");
         var effective = ServerModConfiguration.Resolve(owner, "playerbots", schema);
         Assert.True(effective.GetProperty("Enabled").GetBoolean());
-        Assert.Equal(1_000, effective.GetProperty("Population").GetInt32());
+        Assert.Equal(5_000, effective.GetProperty("Population").GetInt32());
         Assert.Equal(24, effective.GetProperty("DecisionsPerSecond").GetInt32());
     }
 

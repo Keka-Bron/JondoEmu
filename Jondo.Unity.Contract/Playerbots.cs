@@ -23,7 +23,7 @@ public enum PlayerbotActivity
 
 public sealed record PlayerbotPopulationOptions
 {
-    public const int MaximumPopulation = 1_000;
+    public const int MaximumPopulation = 10_000;
     public int Population { get; init; } = 700;
     public int DecisionsPerSecond { get; init; } = 24;
     public int ConcurrentActivities { get; init; } = 32;

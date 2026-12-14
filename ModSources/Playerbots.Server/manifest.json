@@ -30,7 +30,7 @@
           "en": "Bot population"
         },
         "minimum": 1,
-        "maximum": 1000,
+        "maximum": 10000,
         "hint": {
           "fr": "700 par défaut. 1 000 est un plafond de configuration ; la capacité réelle dépend du serveur et des activités simultanées.",
           "en": "700 by default. 1,000 is a configuration ceiling; actual capacity depends on server hardware and concurrent activities."
