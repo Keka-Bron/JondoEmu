@@ -629,7 +629,7 @@ namespace Jondo.Unity.Server.Handlers
             var group = Matchmaking.GroupOf(party.Id);
             if (group == null) return;
             var now = DateTime.UtcNow;
-            if (penalised)
+            if (penalised && !ServerSettings.Current.DisableDungeonSearchPenalties)
             {
                 Matchmaking.Ban(who, now.AddSeconds(Matchmaking.BanSeconds));
                 await TellAsync(who, ConnectionProtocol.Push(Op.Kjo, MatchmakingProtocol.BuildLeaveCooldown(Matchmaking.BanSeconds)));

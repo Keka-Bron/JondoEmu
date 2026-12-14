@@ -31,8 +31,12 @@ internal static class PlayerbotIdentity
 
     internal static string NameOf(int number)
     {
-        if (number is < 1 or > Maximum) throw new ArgumentOutOfRangeException(nameof(number));
-        // 2971 is coprime to 10,000, so every ID gets one different name.
+        if (number is < 1 or > Maximum + 64) throw new ArgumentOutOfRangeException(nameof(number));
+        // Ephemeral dungeon-room companions intentionally live outside the roaming population's
+        // 1..10,000 identity space. They still enter via normal character creation and must
+        // therefore have valid, stable names instead of throwing during the login handshake.
+        if (number > Maximum) return SimulatedPlayers.NameOf(number);
+        // 2971 is coprime to 10,000, so every ordinary ID gets one different name.
         int n = (int)(((long)(number - 1) * 2971 + 6167) % Maximum);
         return Starts[n / 400] + Middles[n / 20 % 20] + Ends[n % 20];
     }

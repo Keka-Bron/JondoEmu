@@ -119,7 +119,7 @@ namespace Jondo.Unity.Server.Bots
 
                 if (!await EnterAsync(ticket, stop)) return;
                 // A session as players have them: a quarter of an hour to an hour and a half.
-                _leaveAt = DateTime.UtcNow + TimeSpan.FromMinutes(_dice.Next(15, 91));
+                _leaveAt = IsLobbyBot ? DateTime.MaxValue : DateTime.UtcNow + TimeSpan.FromMinutes(_dice.Next(15, 91));
                 Console.WriteLine($"[Bots] {_name} is in the world.");
                 _ = Task.Run(() => HeartbeatAsync(stop));
                 await LiveAsync(stop);
@@ -292,6 +292,14 @@ namespace Jondo.Unity.Server.Bots
                     DatabaseManager.SetPlaceOffline(_characterId, place.Map, place.Cell);
                 }
                 Console.WriteLine($"[Bots] {_name} is born at level {level}.");
+            }
+            // Temporary announcement bots can reuse their existing bot account, but must always
+            // match the new owner's advertised minimum level and spawn beside that owner.
+            if (IsLobbyBot && LobbyStartingLevel is >= 1 and <= 200)
+            {
+                DatabaseManager.SetLevelOffline(_characterId, LobbyStartingLevel.Value);
+                if (LobbyStartingMap != 0)
+                    DatabaseManager.SetPlaceOffline(_characterId, LobbyStartingMap, LobbyStartingCell);
             }
             if (IsPlayerbotManaged) _range = HomeArea.Value;
             else

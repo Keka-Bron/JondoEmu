@@ -15,6 +15,11 @@ namespace Jondo.Unity.Server.Bots;
 internal sealed partial class SimulatedPlayer
 {
     internal bool IsPlayerbotManaged { get; init; }
+    internal bool IsLobbyBot { get; init; }
+    internal int? LobbyStartingLevel { get; init; }
+    internal long LobbyStartingMap { get; init; }
+    internal int LobbyStartingCell { get; init; }
+    private bool _lobbyOutfitted;
     internal PlayerbotPopulationOptions? PlayerbotOptions => SimulatedPlayers.PlayerbotOptions;
     internal int Number => _number;
     internal long CharacterId => _characterId;
@@ -112,6 +117,25 @@ internal sealed partial class SimulatedPlayer
 
     private async Task<int> ManagedActAsync(GameSession session, CancellationToken stop)
     {
+        if (IsLobbyBot)
+        {
+            // Room companions neither compete with the autonomous activity budget nor leave
+            // their leader to shop. Their kit is provisioned in place on the native session.
+            try
+            {
+                if (!_lobbyOutfitted)
+                {
+                    _lobbyOutfitted = true;
+                    await OutfitLobbyAsync(session, stop);
+                }
+                await TryPartyAsync(session, stop);
+                _playerbotActivity = "dungeon group";
+                _playerbotReason = PartyActivity;
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { throw; }
+            catch (Exception ex) { SimulatedPlayers.Journal($"{_name}: lobby activity: {ex}"); }
+            return 1_000;
+        }
         var options = PlayerbotOptions;
         var director = SimulatedPlayers.PlayerbotDirector;
         if (options == null || director == null) return 5_000;

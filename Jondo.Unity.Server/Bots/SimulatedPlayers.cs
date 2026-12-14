@@ -73,6 +73,16 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         internal static string NameOf(int number)
         {
+            if (number > 10_000 && number <= 10_064)
+            {
+                // On-demand dungeon companions need recognizable player-like names, distinct
+                // from the population's legacy Jondobot-XX accounts and stable across reuse.
+                string[] first = { "Aelor", "Kaelis", "Lioren", "Mavren", "Nerys", "Orion", "Rylian", "Sylora",
+                                   "Thalen", "Vaelis", "Ylaris", "Zerion", "Elion", "Faelis", "Lunor", "Velys" };
+                string[] last = { "Aube", "Rune", "Sola", "Venn" };
+                int index = number - 10_001;
+                return first[index % first.Length] + "-" + last[index / first.Length];
+            }
             int n = Math.Max(0, number - 1);
             string suffix = "";
             do { suffix = (char)('a' + n % 26) + suffix; n /= 26; } while (n > 0);
@@ -174,6 +184,7 @@ namespace Jondo.Unity.Server.Bots
         /// <summary>Takes them all out of the world, on the way down.</summary>
         public static void Stop()
         {
+            StopAllLobbyBots();
             Exception? failure = null;
             try { Volatile.Read(ref _managed)?.Dispose(); }
             catch (Exception ex) { failure = ex; }
