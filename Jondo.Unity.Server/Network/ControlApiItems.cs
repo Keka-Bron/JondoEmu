@@ -179,8 +179,13 @@ namespace Jondo.Unity.Server.Network
             long by = Numero(cuerpo, "by");
             var killer = fight.Buscar(by != 0 ? by : session.State.CharacterId);
             if (victim == null || killer == null || !victim.IsAlive) return Mal(404, "fighter");
-            var lines = RunInSession(session, stream => FightHandler.TestKillAsync(stream, fight, victim, killer));
-            return Bien(new { dead = !victim.IsAlive, lines });
+            bool over = false;
+            var lines = RunInSession(session, async stream =>
+            {
+                await FightHandler.TestKillAsync(stream, fight, victim, killer);
+                over = await FightHandler.TestSettleAfterAKillAsync(stream, fight);
+            });
+            return Bien(new { dead = !victim.IsAlive, over, lines });
         }
 
         /// <summary>{ id }: every next challenge offer leads with that challenge; id 0 goes back to the draw.</summary>

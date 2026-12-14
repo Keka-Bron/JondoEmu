@@ -6235,6 +6235,19 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// For the test harness, after a kill: the fight ends if a side has nobody left, and a
+        /// fighter killed in its own turn passes it. Without this a rehearsal whose last fighters
+        /// were struck down stayed "Ongoing" with nobody to play, and its characters could not
+        /// leave it.
+        /// </summary>
+        internal static async Task<bool> TestSettleAfterAKillAsync(NetworkStream stream, FightInstance fight)
+        {
+            if (await CheckFightOverAsync(stream, fight)) return true;
+            await TurnOfTheDeadPassesAsync(stream, fight);
+            return false;
+        }
+
+        /// <summary>
         /// For the test harness: every fighter down to a share of his life, told as a blow the
         /// board sees -- a heal tried on a board at full life shows nothing.
         /// </summary>
