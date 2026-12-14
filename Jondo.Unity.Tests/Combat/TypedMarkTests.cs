@@ -43,6 +43,22 @@ public class TypedMarkTests
         Assert.False(laid.Active);
     }
 
+    [Fact]
+    public void An_huppermage_rune_is_a_rune_mark_not_a_generic_glyph_for_client_preview()
+    {
+        var rune = new Glifo(124, [215], 13690, 1, 16777215, 0, "", Disparo.AlActivarse)
+        {
+            Id = 91, Tipo = 2022, Centro = 215
+        };
+        var eventFromServer = CombatMarks.Glyph(rune, 215, 13668, 1);
+        var wire = new GameCodec();
+        var decoded = Assert.IsType<GameActionFightEvent>(wire.Decode(wire.Encode(new(eventFromServer))).Content);
+        var mark = Assert.IsType<FightActionCaseMarkCells>(decoded.Payload).Value.Mark;
+        Assert.Equal(FightMarkType.Rune, mark.MarkType);
+        Assert.Equal(13690, mark.Param1);
+        Assert.Equal(215, Assert.Single(mark.Cells).Id);
+    }
+
     [Theory]
     [InlineData('C', 3, FightMarkCellsType.CellsCircle)]
     [InlineData('X', 1, FightMarkCellsType.CellsCross)]

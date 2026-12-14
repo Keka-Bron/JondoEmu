@@ -762,6 +762,8 @@ namespace JondoFix
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
+            MapInfoRefresh.Tick();
+            InitialHudViewportGuard.Tick();
 
             // The administrator's item window: its key, and what the server answered it.
             if (IsJondoAdministrator)
