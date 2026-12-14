@@ -14,16 +14,16 @@ public sealed class PlayerbotsTests(ITestOutputHelper output)
         => new(number, number + 10_000, 100, 1, 100_000, false, grouped, false, now ?? Now);
 
     [Fact]
-    public void Optional_by_default_with_700_real_character_target_and_hard_1000_ceiling()
+    public void Optional_by_default_with_700_real_character_target_and_hard_10000_ceiling()
     {
         var settings = PlayerbotSettings.Read(Json("{}"));
         Assert.False(settings.Enabled);
         Assert.Equal(700, settings.Population.Population);
-        Assert.Equal(1_000, PlayerbotPopulationOptions.MaximumPopulation);
+        Assert.Equal(10_000, PlayerbotPopulationOptions.MaximumPopulation);
         Assert.Equal(4, settings.Population.MaximumLevelAdvantage);
-        Assert.Throws<ArgumentException>(() => PlayerbotSettings.Read(Json("{\"Population\":1001}")));
+        Assert.Throws<ArgumentException>(() => PlayerbotSettings.Read(Json("{\"Population\":10001}")));
         Assert.Throws<ArgumentException>(() => PlayerbotSettings.Read(Json("{\"Population\":0}")));
-        Assert.Equal(1_000, PlayerbotSettings.Read(Json("{\"Population\":1000}")).Population.Population);
+        Assert.Equal(10_000, PlayerbotSettings.Read(Json("{\"Population\":10000}")).Population.Population);
     }
 
     [Theory]
@@ -86,7 +86,7 @@ public sealed class PlayerbotsTests(ITestOutputHelper output)
             first.Save();
             var second = new PlayerbotDirector(new(), dir);
             Assert.Equal(expected, second.Decide(Bot(25, now: Now.AddSeconds(1))));
-            second.Decide(Bot(1_001));
+            second.Decide(Bot(10_001));
             second.Decide(Bot(-1));
             Assert.Equal(1, second.ProfileCount);
             Assert.False(File.Exists(Path.Combine(dir, "agendas.json.tmp")));
@@ -119,9 +119,9 @@ public sealed class PlayerbotsTests(ITestOutputHelper output)
         Assert.Equal(0, host.World.Started);
         mod.ApplySettings(Json("{\"Enabled\":true}"));
         Assert.Equal(1, host.World.Started);
-        mod.ApplySettings(Json("{\"Enabled\":true,\"Population\":1000}"));
+        mod.ApplySettings(Json("{\"Enabled\":true,\"Population\":10000}"));
         Assert.Equal(1, host.World.Started);
-        Assert.Equal(1_000, host.World.Options!.Population);
+        Assert.Equal(10_000, host.World.Options!.Population);
         mod.ApplySettings(Json("{\"Enabled\":false}"));
         Assert.Equal(1, host.World.Stopped);
         mod.Shutdown();
@@ -130,9 +130,9 @@ public sealed class PlayerbotsTests(ITestOutputHelper output)
     }
 
     [Fact]
-    public void Planner_benchmark_700_and_1000_profiles_is_not_a_live_server_capacity_claim()
+    public void Planner_benchmark_700_and_10000_profiles_is_not_a_live_server_capacity_claim()
     {
-        foreach (int population in new[] { 700, 1_000 })
+        foreach (int population in new[] { 700, 10_000 })
         {
             var director = new PlayerbotDirector(new() { Population = population }, "");
             for (int n = 1; n <= population; n++) director.Decide(Bot(n));

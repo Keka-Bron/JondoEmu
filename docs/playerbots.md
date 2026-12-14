@@ -214,9 +214,9 @@ dotnet test Jondo.Unity.Server.Tests/Jondo.Unity.Server.Tests.csproj -m:1 -nr:fa
 dotnet test Jondo.Unity.Tests/Jondo.Unity.Tests.csproj -m:1 -nr:false --filter FullyQualifiedName~PlayerbotQuestTests
 ```
 
-The planner benchmark exercises 700 and 1,000 in-memory agendas only. It excludes network
+The planner benchmark exercises 700 and 10,000 in-memory agendas only. It excludes network
 sessions, world loading, pathfinding, the database and combat, and must not be reported as a
-1,000-bot live load test. Live validation must separately record actual connected characters,
+10,000-bot live load test. Live validation must separately record actual connected characters,
 CPU/memory, native group and fight results, quest rewards and persistence after reconnecting.
 
 

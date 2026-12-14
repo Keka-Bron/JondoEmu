@@ -16,8 +16,8 @@ public sealed class PlayerbotCapacityTests
     [InlineData(1200, 700, false, 700, false)]
     [InlineData(1199, 699, true, 700, true)]
     [InlineData(700, 700, true, 100, false)]
-    [InlineData(1499, 999, true, 1000, true)]
-    [InlineData(1500, 1000, true, 1001, false)]
+    [InlineData(10499, 9999, true, 10000, true)]
+    [InlineData(10500, 10000, true, 10001, false)]
     public void Bot_capacity_never_consumes_or_expands_the_ordinary_client_pool(
         int total, int managed, bool trusted, int configured, bool allowed)
         => Assert.Equal(allowed, SessionRegistry.HasCapacity(total, managed, trusted, configured));
