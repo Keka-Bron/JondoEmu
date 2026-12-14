@@ -255,7 +255,10 @@ namespace Jondo.Unity.Server.Bots
                 born = true;
             }
             _characterId = mine.Id;
-            if (IsPlayerbotManaged && (mine.Name == _name || mine.Name == legacy))
+            if (IsPlayerbotManaged && mine.Name != _name && mine.Name != legacy)
+                _selectedDisplayName = mine.Name;
+            if (IsPlayerbotManaged && (mine.Name == _name || mine.Name == legacy)
+                && PlayerbotNameMigration.MayRename(_number, _accountId, mine.Id, mine.Name, PlayerbotIdentity.NameOf(_number)))
             {
                 // Character belongs to the bot's own authenticated account; keep its ID,
                 // equipment, quests and guild. Only change the display name once, before entering.
@@ -264,7 +267,7 @@ namespace Jondo.Unity.Server.Bots
                     string candidate = attempt < 0 ? PlayerbotIdentity.NameOf(_number)
                         : PlayerbotIdentity.Alternative(_number, attempt);
                     if (!Managers.CharacterNames.IsValid(candidate)
-                        || !PlayerbotNameMigration.Rename(mine.Id, mine.Name, candidate)) continue;
+                        || !PlayerbotNameMigration.Rename(_number, _accountId, mine.Id, mine.Name, candidate)) continue;
                     _selectedDisplayName = candidate;
                     Program.LogDebug($"[Playerbots] Character {mine.Id} renamed from its old bot label.");
                     break;

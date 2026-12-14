@@ -548,6 +548,14 @@ namespace Jondo.Unity.Server.Bots
         /// </summary>
         private async Task<int> SellAsync(GameSession session, Outfitter.Plan plan, CancellationToken stop)
         {
+            if (IsPlayerbotManaged)
+            {
+                // A managed bot sells nothing with the economy off, and never its starter outfit:
+                // the tags are read again here, and if they cannot be read nothing is listed.
+                if (PlayerbotOptions?.EnableEconomy != true) return 0;
+                try { _starterItemUids = PlayerbotStarterKit.Read(_characterId).Tagged; }
+                catch (Exception ex) when (ex is not OperationCanceledException) { return 0; }
+            }
             int before = MarketplaceListings.OfAccount(EquipmentHouse, _accountId).Count
                          + MarketplaceListings.OfAccount(ResourceHouse, _accountId).Count;
             var planned = plan.Slots.Values.Select(p => p.Gid).ToHashSet();

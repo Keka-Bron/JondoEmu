@@ -7,9 +7,37 @@ namespace Jondo.Unity.Server.Bots;
 /// <summary>Reversible identity migrations for old Jondobot character records.</summary>
 internal static class PlayerbotNameMigration
 {
-    internal static bool Rename(long characterId, string original, string replacement)
+    /// <summary>
+    /// Whether bot <paramref name="number"/> may give its character a generated name: only while
+    /// the Playerbots package runs, only a character of that bot's own account, and only one
+    /// still under that bot's old label (Jondobot-Aa or JondoBot-001). A person's character
+    /// never matches all three.
+    /// </summary>
+    internal static bool MayRename(int number, long accountId, long characterId, string original, string replacement)
     {
-        if (characterId <= 0 || !CharacterNames.IsValid(replacement)) return false;
+        if (SimulatedPlayers.PlayerbotOptions == null) return false;
+        if (accountId <= 0 || characterId <= 0) return false;
+        if (!IsOwnOldLabel(number, original) || !IsOwnGeneratedName(number, replacement)) return false;
+        return SimulatedPlayers.IsSimulated(accountId)
+            && DatabaseManager.AccountIdOfCharacter(characterId) == accountId;
+    }
+
+    /// <summary>Whether a name is the label bot <paramref name="number"/> was made under.</summary>
+    internal static bool IsOwnOldLabel(int number, string name)
+        => number is >= 1 and <= PlayerbotIdentity.Maximum
+           && (name == SimulatedPlayers.NameOf(number) || name == SimulatedPlayers.LegacyNameOf(number));
+
+    /// <summary>Whether a name is bot <paramref name="number"/>'s generated name or one of its lettered alternatives.</summary>
+    internal static bool IsOwnGeneratedName(int number, string name)
+    {
+        if (number is < 1 or > PlayerbotIdentity.Maximum || !CharacterNames.IsValid(name)) return false;
+        string generated = PlayerbotIdentity.NameOf(number);
+        return name == generated || name.StartsWith(generated + "-", StringComparison.Ordinal);
+    }
+
+    internal static bool Rename(int number, long accountId, long characterId, string original, string replacement)
+    {
+        if (!MayRename(number, accountId, characterId, original, replacement)) return false;
         if (!DatabaseManager.RenameCharacter(characterId, replacement)) return false;
         try
         {

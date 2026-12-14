@@ -10,7 +10,7 @@ namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
     /// What a character keeps of the turn he passes: half of what was left, carried into the next
-    /// jzc's f4, with a 60-second ordinary-turn ceiling. Dreams have their own 90 seconds.
+    /// jzc's f4, and never beyond a minute and a half of turn.
     /// </summary>
     public class TurnTimeTests
     {
@@ -20,12 +20,12 @@ namespace Jondo.Unity.Tests.Combat
         [InlineData(243, 360, 121)]
         [InlineData(344, 360, 172)]
         [InlineData(0, 360, 0)]          // passed by the clock: nothing left, nothing kept
-        [InlineData(1000, 370, 230)]
-        [InlineData(1200, 370, 230)]     // 370 + 230 = 600, official capture ceiling
-        [InlineData(1000, 400, 200)]     // Normal 40-second turn never exceeds 60 seconds
+        [InlineData(1000, 370, 500)]
+        [InlineData(1200, 370, 530)]     // 370 + 530 = 900, a minute and a half
+        [InlineData(1200, 400, 500)]     // 400 + 500 = 900
         [InlineData(100, 400, 50)]
-        [InlineData(5000, 900, 0)]       // Dreams have their own 90-second base, no extra time
-        public void Half_of_what_is_left_is_kept_to_the_normal_game_sixty_second_limit(int left, int turn, int kept)
+        [InlineData(5000, 900, 0)]       // a dream's 90 seconds already fill the minute and a half
+        public void Half_of_what_is_left_is_kept_up_to_a_minute_and_a_half(int left, int turn, int kept)
         {
             Assert.Equal(kept, FightProtocol.SavedAfter(left, turn));
         }
@@ -52,28 +52,32 @@ namespace Jondo.Unity.Tests.Combat
         }
 
         /// <summary>
-        /// The current official allowance is computed from base AP, MP and level. The
-        /// PvM-only 15s addition is included; PvP uses the standard allowance. No
-        /// administrative rank changes any clock. Monsters get 29s, summons 15s,
-        /// Dreams 90s and special scripted fights keep their explicit times.
+        /// A server not started for the test harness -- the one players download -- gives the real
+        /// game's clocks: a character at least 40 s (the captures run from 30 to 43), a monster 29,
+        /// a summon 15 and a character in a dream 90.
         /// </summary>
         [Fact]
         public void A_server_not_started_for_the_harness_gives_the_real_games_turns()
         {
             var fight = new FightInstance(1, 1);
             var character = new Fighter { Id = 1, Level = 1, MaxAP = 6, MaxMP = 3 };
-            Assert.Equal(390, FightHandler.TurnDeciseconds(fight, character, harness: false));
+            Assert.Equal(400, FightHandler.TurnDeciseconds(fight, character, harness: false));
+            Assert.Equal(400, FightHandler.TurnDeciseconds(fight, new Fighter { Id = 3 }, harness: false));
             Assert.Equal(290, FightHandler.TurnDeciseconds(fight, new Fighter { Id = -1, IsMonster = true }, harness: false));
             Assert.Equal(150, FightHandler.TurnDeciseconds(fight, new Fighter { Id = -2, Invocador = 1 }, harness: false));
             fight.Reglas = FightRules.EnUnSueno;
             Assert.Equal(900, FightHandler.TurnDeciseconds(fight, character, harness: false));
         }
 
+        /// <summary>
+        /// The official allowance (15 s, 1 s per AP and MP, 1 s per 20 levels, 15 s more in PvM)
+        /// only lengthens a character's turn: below 40 s the old 40 s stay.
+        /// </summary>
         [Theory]
-        [InlineData(1, 6, 3, 390, 240)]
-        [InlineData(19, 6, 3, 390, 240)]
-        [InlineData(20, 6, 3, 400, 250)]
-        [InlineData(100, 9, 5, 490, 340)]
+        [InlineData(1, 6, 3, 400, 400)]
+        [InlineData(19, 6, 3, 400, 400)]
+        [InlineData(20, 6, 3, 400, 400)]
+        [InlineData(100, 9, 5, 490, 400)]
         [InlineData(199, 12, 6, 570, 420)]
         [InlineData(200, 12, 6, 580, 430)]
         [InlineData(250, 12, 6, 580, 430)]
@@ -105,7 +109,7 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>
         /// The guided tutorial's Puch celestial: every jzc of its fight in the capture of the whole
         /// tutorial carries 6000 for the character and 290 for the puch, and no f4: nothing is kept
-        /// of a ten-minute turn, which already passes the normal 60-second cap.
+        /// of a ten-minute turn, which already passes the minute and a half.
         /// </summary>
         [Fact]
         public void A_group_can_give_its_fight_ten_minute_turns_and_none_is_kept()

@@ -13984,15 +13984,12 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// How long a fighter's turn lasts, in tenths, before what he kept of his last one.
-        /// Ordinary characters follow the game's PA/PM and level-based turn allowance, not
-        /// a permanent GM bonus or an arbitrary 40-second timer.
         /// </summary>
         /// <remarks>
-        /// Official Dofus baseline: 15s + 1s per *base* AP/MP, plus 1s per 20
-        /// character levels (at most 10s; introduced in 3.1). Dofus 3.7 added 15s
-        /// in ordinary PvM for players only; summons and the already-long Dreams
-        /// are excluded. Both PvM and PvP keep half unused time up to 60s total.
-        /// Explicit fight rules (Dreams 900, tutorial 6000) take precedence.
+        /// The captures of the real game: a summon 150, a monster 290, a character 300 to 430
+        /// (40 s here at least, <see cref="Network.FightProtocol.PlayerTurnDeciseconds"/>, or more
+        /// by <see cref="NormalPlayerTurnDeciseconds"/>) and 900 in a dream. Explicit fight rules
+        /// (a dream's 900, the tutorial's 6000) take precedence over the character's allowance.
         /// The group fought can set the character's (<see cref="FightInstance.PlayerTurn"/>): the
         /// guided tutorial's Puch celestial gives 6000.
         ///
@@ -14020,19 +14017,27 @@ namespace Jondo.Unity.Server.Handlers
             return NormalPlayerTurnDeciseconds(fight, fighter);
         }
 
-        /// <summary>The current official PvM/PvP allowance, independent of player role.</summary>
+        /// <summary>
+        /// A character's own turn in an ordinary fight, the same for every account role: the
+        /// official allowance or this server's 40 seconds, whichever is longer.
+        /// </summary>
+        /// <remarks>
+        /// The official allowance is 15 s plus 1 s per AP and MP at fight entry, plus 1 s per 20
+        /// levels (at most 10 s, Dofus 3.1), plus 15 s in PvM (Dofus 3.7). It never goes below
+        /// <see cref="Network.FightProtocol.PlayerTurnDeciseconds"/>, the turn this server gave
+        /// every character before, and never beyond <see cref="Network.FightProtocol.MaxTurnDeciseconds"/>.
+        /// </remarks>
         internal static int NormalPlayerTurnDeciseconds(FightInstance fight, Fighter fighter)
         {
-            // MaxAP/MaxMP come from the normal character sheet at fight entry, not
-            // temporary buffs. Clamp to ordinary equipment caps so an admin test
-            // outfit cannot accidentally extend the clock.
+            // Clamped to ordinary equipment caps, so a test outfit cannot stretch the clock.
             int ap = Math.Clamp(fighter.MaxAP, 0, 12);
             int mp = Math.Clamp(fighter.MaxMP, 0, 6);
             int levelBonus = Math.Clamp(fighter.Level, 1, 200) / 20;
             int baseSeconds = 15 + ap + mp + levelBonus;
             if (fight.Reglas.EnfrenteHayMonstruos)
-                baseSeconds += 15; // October 2026 Dofus 3.7 PvM-only increase.
-            return Math.Min(baseSeconds * 10, Network.FightProtocol.MaxTurnDeciseconds);
+                baseSeconds += 15; // the PvM-only increase of Dofus 3.7
+            int allowance = Math.Max(baseSeconds * 10, Network.FightProtocol.PlayerTurnDeciseconds);
+            return Math.Min(allowance, Network.FightProtocol.MaxTurnDeciseconds);
         }
 
         /// <summary>

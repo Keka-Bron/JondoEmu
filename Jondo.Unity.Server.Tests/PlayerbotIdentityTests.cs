@@ -46,4 +46,23 @@ public sealed class PlayerbotIdentityTests
         for (int suffix = 0; suffix < 26; suffix++)
             Assert.True(Jondo.Unity.Server.Managers.CharacterNames.IsValid(PlayerbotIdentity.Alternative(1, suffix)));
     }
+
+    [Fact]
+    public void Old_bot_labels_are_renamed_only_while_the_package_runs_and_never_a_persons_name()
+    {
+        // No Playerbots population runs in this test process: nothing may be renamed.
+        Assert.Null(SimulatedPlayers.PlayerbotOptions);
+        Assert.False(PlayerbotNameMigration.MayRename(1, 1, 1, SimulatedPlayers.NameOf(1), PlayerbotIdentity.NameOf(1)));
+        Assert.False(PlayerbotNameMigration.Rename(1, 1, 1, SimulatedPlayers.LegacyNameOf(1), PlayerbotIdentity.NameOf(1)));
+        // Only this bot's own old label is replaced, and only by this bot's own generated name.
+        Assert.True(PlayerbotNameMigration.IsOwnOldLabel(1, SimulatedPlayers.NameOf(1)));
+        Assert.True(PlayerbotNameMigration.IsOwnOldLabel(1, SimulatedPlayers.LegacyNameOf(1)));
+        Assert.False(PlayerbotNameMigration.IsOwnOldLabel(1, SimulatedPlayers.NameOf(2)));
+        Assert.False(PlayerbotNameMigration.IsOwnOldLabel(1, "Somebody"));
+        Assert.False(PlayerbotNameMigration.IsOwnOldLabel(1, PlayerbotIdentity.NameOf(1)));
+        Assert.True(PlayerbotNameMigration.IsOwnGeneratedName(1, PlayerbotIdentity.NameOf(1)));
+        Assert.True(PlayerbotNameMigration.IsOwnGeneratedName(1, PlayerbotIdentity.Alternative(1, 3)));
+        Assert.False(PlayerbotNameMigration.IsOwnGeneratedName(1, PlayerbotIdentity.NameOf(2)));
+        Assert.False(PlayerbotNameMigration.IsOwnGeneratedName(1, "Somebody"));
+    }
 }

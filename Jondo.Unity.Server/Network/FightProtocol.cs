@@ -357,17 +357,16 @@ namespace Jondo.Unity.Server.Network
         /// <remarks>
         /// Measured in "bastante pelea con hipermago", a turn of 360 after another: he passes with
         /// 83 tenths left and the jyt keeps 41, the next jzc carries them in its f4; 401 to use,
-        /// 158 used, 121 kept; 481, 137, 172. Across the normal-game captures f2 + f4
-        /// never goes beyond 600: a 370-tenth turn may carry 230, and a 430-tenth turn 170.
-        /// Special fights (such as Dreams) declare their own 900-tenth base turn and
-        /// cannot carry extra time; no administrative role changes the normal cap.
-        /// Passed by the clock, nothing is left and nothing is kept.
+        /// 158 used, 121 kept; 481, 137, 172. Across the captures f2 + f4 never goes beyond 600 --
+        /// a turn of 370 carries 230 at most, one of 430 carries 170 -- and this server goes to
+        /// 900, a minute and a half, which is what its owner asked for. No account role changes
+        /// it. Passed by the clock, nothing is left and nothing is kept.
         /// </remarks>
         public static int SavedAfter(int remainingDeciseconds, int baseDeciseconds)
             => Math.Max(0, Math.Min(remainingDeciseconds / 2, MaxTurnDeciseconds - baseDeciseconds));
 
-        /// <summary>Maximum ordinary turn after carried time: 60 seconds, as in client capture.</summary>
-        public const int MaxTurnDeciseconds = 600;
+        /// <summary>The longest a character's turn can be, carried time and all: a minute and a half.</summary>
+        public const int MaxTurnDeciseconds = 900;
 
         /// <summary>How long a turn lasts, in tenths: a character, a monster and a summon.</summary>
         public const int PlayerTurnDeciseconds = 400;

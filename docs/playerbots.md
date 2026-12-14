@@ -220,21 +220,35 @@ sessions, world loading, pathfinding, the database and combat, and must not be r
 CPU/memory, native group and fight results, quest rewards and persistence after reconnecting.
 
 
-## Character display names and catch-up equipment
+## Character names and starter equipment
 
-The managed population keeps its persistent account IDs for login and reconnect
-but has separate player-like character names. Migrating an existing population
-renames only its characters; all game progress remains with the same IDs.
+Managed bots keep their login accounts (`jondobot-NNN`) and character ids. Each bot's character
+gets a generated, readable name (`PlayerbotIdentity`: three syllables from fixed lists, 10,000
+unique names). When the package runs, a bot whose character still carries its old label
+(`Jondobot-Aa`, `JondoBot-001`) renames it once, in place. The rename only applies to a character
+of that bot's own account under that bot's own old label, and never runs while the package is
+off, so a person's character is never renamed. Each rename is recorded in the
+`PlayerbotNameMigration` table (character id, old name, new name, time).
 
-EnableStarterEquipment defaults to true. A bot seeded into the game at an
-advanced level without the ordinary low-level equipment progression receives
-one initial catch-up outfit from actual level-appropriate recipes and set
-statistics. It is granted only once per persistent character, never above the
-character's wearable level, and the tagged starter item UIDs are excluded
-from that bot's own marketplace listings. This is a deliberately bounded
-initialization exception rather than an unrestricted gear/item generator.
-Already adequately geared characters keep their own equipment.
+`EnableStarterEquipment` (on by default) gives a managed bot one level- and element-appropriate
+outfit from real item templates, once per character and never above its level. Characters
+that are already well equipped keep their own gear. The outfit is recorded in the
+`PlayerbotStarterKit` and `PlayerbotStarterKitItems` tables. A managed bot lists nothing on a
+marketplace while `EnableEconomy` is off, and never lists its starter items when it is on.
 
-Bots in a human party enable native auto-join/auto-ready flags before the group
-opens combat. Outside combat they spread around the group leader into
-deterministic, walkable formation cells and do not occupy the leader's tile.
+Bots in a human party turn on the game's auto-join and auto-ready options before the group
+starts a fight, and join only fights against monsters. Outside combat they keep stable,
+walkable cells around the leader and never stand on the leader's cell.
+
+### Going back to an earlier build
+
+The renames and the starter outfits stay in `world.db`. An earlier build looks for the old
+labels and, not finding them, would make a new character for each bot. To go back:
+
+1. Stop the server and keep a copy of `world.db`.
+2. For each `PlayerbotNameMigration` row whose character still has the new name, set the
+   character's name back to the old one, unless another character has taken it meanwhile.
+3. If the starter outfits should go too, delete from `CharacterItems` only the rows whose
+   `CharacterId` and `Uid` are listed in `PlayerbotStarterKitItems`. No other item is affected.
+4. Drop the three tables `PlayerbotNameMigration`, `PlayerbotStarterKit` and
+   `PlayerbotStarterKitItems`, then start the earlier build.

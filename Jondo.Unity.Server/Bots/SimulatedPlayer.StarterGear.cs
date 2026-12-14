@@ -16,13 +16,14 @@ internal sealed partial class SimulatedPlayer
 
     private async Task EnsureStarterEquipmentAsync(GameSession session, CancellationToken stop)
     {
-        if (!IsPlayerbotManaged || _characterId == 0 || _starterKitComplete) return;
+        // Only a managed bot, and only while the Playerbots package runs.
+        if (!IsPlayerbotManaged || PlayerbotOptions == null || _characterId == 0 || _starterKitComplete) return;
         _nextStarterKitAttempt = DateTime.UtcNow.AddMinutes(2);
         try
         {
             var (finished, tagged) = PlayerbotStarterKit.Read(_characterId);
             _starterItemUids = tagged;
-            if (finished || PlayerbotOptions?.EnableStarterEquipment == false)
+            if (finished || PlayerbotOptions?.EnableStarterEquipment != true)
             {
                 _starterKitComplete = true;
                 return;
