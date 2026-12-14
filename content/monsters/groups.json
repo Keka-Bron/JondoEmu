@@ -1062,6 +1062,15 @@
       "members": [{"monster": 4326, "grade": 0}],
       "criterion": "Qa=1693&Qo>10579&Qo<10581&PO=1324",
       "why": "Quest 1693: the Frenzied Adventurer (4326) at [1,-5]; the guide says the fight starts only with a cat-nip herb (1324) in the bag. Cell INFERRED."
+    },
+    {
+      "map": 142084098,
+      "group": -2064001,
+      "cell": 330,
+      "orientation": 1,
+      "members": [{"monster": 366, "grade": 0}],
+      "criterion": "Qa=64&Qo<1491",
+      "why": "Quest 64 «The Aggressive Boar» (official en.bin): the Aggressive Boar (monster 366, a quest monster the zone rosters flag and the generated groups drop) in the Cania Fields [-34,-48], south of Bonta (Dofus pour les noobs, Alignement 10: «Le Sanglier agressif se trouve quelque part dans la zone Champs de Cania»). Seen only while the boar is wanted. INFERRED: the map and the cell inside the zone."
     }
   ]
 }

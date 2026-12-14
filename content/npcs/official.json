@@ -22308,7 +22308,7 @@
      "npc": 4896,
      "cell": 357,
      "orientation": 1,
-     "criterion": "(Qf=2073)|(Qf=2074)|Qa=2074|Qa=2075|Qf=2074|Qf=2075",
+     "criterion": "(Qa=2073&Qo>14938)|(Qf=2073)|(Qf=2074)|Qa=2074|Qa=2075|Qf=2074|Qf=2075",
      "name": "Niut",
      "kept": "gives quest [2074, 2075] here; shown once it can be started (its start criterion), under way or done"
     }

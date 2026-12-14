@@ -14929,7 +14929,7 @@
     {"map": 192416778, "npc": 4965, "cell": 342, "orientation": 1, "criterion": "Qa=2085&Qo>15077", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 190841347, "npc": 4966, "cell": 272, "orientation": 3, "criterion": "Qa=2085&Qo>15085&Qo<15087", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"map": 196086794, "npc": 4963, "cell": 302, "orientation": 1, "criterion": "Qa=2085&Qo>15089", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
-    {"map": 196085770, "npc": 4964, "cell": 260, "orientation": 1, "criterion": "Qa=2085&Qo>15089", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
+    {"map": 196085770, "npc": 4964, "cell": 260, "orientation": 1, "criterion": "Qa=2085&Qo>15092", "why": "Crocuzko quest 2085: native 3.6.10.11 IDs and Dofus pour les noobs, Perdu dans le temps. Dialogue ordering and unmeasured actor cells inferred; native replay required."},
     {"npc": 4964, "map": 197920772, "cell": 204, "orientation": 1, "criterion": "Qf=2085&Qa!2086&Qf!2086", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
     {"npc": 4991, "map": 197919744, "cell": 270, "orientation": 1, "criterion": "Qa=2086&Qo>15096&Qo<15097", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
     {"npc": 4988, "map": 197918722, "cell": 314, "orientation": 1, "criterion": "Qa=2086|Qf=2086", "why": "Crocuzko quest 2086: native quest catalogue, NPC messages and replies, WorldGraph and Dofus pour les noobs (Plongee dans un bain de sang, 2026-10-06). Actor cells and dialogue linking inferred; native replay required."},
@@ -16792,6 +16792,53 @@
       "criterion": "Qa=2051&Qo>14728&Qo<14732",
       "why": "Dofus pour les noobs «Le silence est d'Aure» (2051): Aure follows to Rathrosk's cave; cell INFERRED."
     },
-    {"map": 190055682, "npc": 7584, "cell": 256, "orientation": 3, "why": "Marissa Domaseau beside the Sacred Isle stele. The exact NPC cell is reconstructed."}
+    {"map": 190055682, "npc": 7584, "cell": 256, "orientation": 3, "why": "Marissa Domaseau beside the Sacred Isle stele. The exact NPC cell is reconstructed."},
+    {
+      "map": 88080653,
+      "npc": 4897,
+      "cell": 367,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; DPLN has the character talk to the kidnappers there; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4898,
+      "cell": 369,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4899,
+      "cell": 424,
+      "orientation": 1,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4900,
+      "cell": 440,
+      "orientation": 1,
+      "criterion": "Qa=2073&Qo>14935&Qo<14937",
+      "why": "Evolution Resolution (2073): the kidnappers' camp [1,10]; cells inferred from the map drawing."
+    },
+    {
+      "map": 88080653,
+      "npc": 4896,
+      "cell": 410,
+      "orientation": 3,
+      "criterion": "Qa=2073&Qo>14935&Qo<14939",
+      "why": "Evolution Resolution (2073): Nafs held prisoner at the camp [1,10] until he is freed; cell inferred."
+    },
+    {
+      "map": 217055234,
+      "npc": 2923,
+      "cell": 368,
+      "orientation": 1,
+      "why": "Plumalia, the writer waiting for her speech beer, at a table of the Alakarte tavern [-36,-58] (Dofus pour les noobs, Alignement 11: «Aller voir Plumalia (-36,-58)»). INFERRED cell: beside the central round table the page's screenshot shows her at."
+    }
   ]
 }
