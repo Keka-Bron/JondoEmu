@@ -461,11 +461,10 @@ namespace Jondo.Unity.Server.Handlers
                 if (mine.Any(h => !h.ForSale)) skills.Add(Houses.SellSkill);
                 if (mine.Any(h => h.ForSale)) skills.Add(Houses.PriceSkill);
             }
-            // The next *unowned* copy must not add Buy to the owner's menu.
-            // A distinct copy actively for sale by another owner is a real
-            // offer, however, and must remain purchasable by everyone else.
-            if (copies.Any(h => h.ForSale && h.AccountId != viewerAccountId)
-                || (mine.Count == 0 && copies.Any(h => !h.Owned)))
+            // Keep the existing protocol's ability to buy another free copy
+            // or another owner's real sale. This menu action is independent
+            // of the tooltip, which shows only the owner's own copy.
+            if (copies.Any(h => !h.Owned || (h.ForSale && h.AccountId != viewerAccountId)))
                 skills.Add(Houses.BuySkill);
             return skills.ToArray();
         }

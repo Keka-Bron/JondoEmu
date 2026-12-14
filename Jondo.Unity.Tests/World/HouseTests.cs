@@ -141,7 +141,9 @@ namespace Jondo.Unity.Tests.World
             // A visitor can still buy the next free copy, as before.
             Assert.Equal(new[] { 1, 2, 3 },
                 MapHouseMessages.ViewableCopies(copies, 93).Select(h => h.Instance));
-            Assert.Equal(new[] { Houses.EnterSkill, Houses.CodeSkill, Houses.SellSkill },
+            // Multi-copy homes still expose a valid Buy option for the
+            // genuinely free *next* instance, despite its hidden owner tooltip.
+            Assert.Equal(new[] { Houses.EnterSkill, Houses.CodeSkill, Houses.SellSkill, Houses.BuySkill },
                 HouseHandler.DoorSkillsFor(copies, owner));
             Assert.Contains(Houses.BuySkill, HouseHandler.DoorSkillsFor(copies, 93));
         }

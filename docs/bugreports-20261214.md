@@ -63,8 +63,10 @@ instance of a multi-instance building. A character who had already bought a
 copy consequently saw "Ma maison" alongside "Maison abandonnée – En vente".
 `MapHouseMessages.OnMap(mapId, viewerAccountId)` now suppresses unowned
 copies in an owner's own map snapshot; genuine houses another owner has put
-up for sale remain listed. The owner menu no longer offers an unrelated free
-copy as "Acheter" but still allows buying a real third-party sale.
+up for sale remain listed. The menu intentionally still permits buying a
+separate free copy of that building (or a genuine third-party sale), as the
+existing multiplayer house-flow test requires; only the misleading map
+plaque/tooltip presentation is filtered for the owner.
 
 **Native DOFUS verification:** normal role QA account, separate desktop, map
 191105026 [5,-18], purchased one "Petite maison de cité d'Astrub" via the
