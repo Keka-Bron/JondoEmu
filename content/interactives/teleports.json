@@ -177,6 +177,9 @@
     "client's dungeon data gives as the lair's entrance cell, which this client's map does not walk."
   ],
   "passages": [
+    {"map": 121637892, "element": 521353, "cell": 277, "gfx": 68677, "type": -1, "skill": 184, "toMap": 121637890, "toCell": 282, "why": "Dimension Obscure [3,7] level 180: the portal gfx 68677 in the ritual area is missing an interactive transition. Paired with the matching portal gfx 68677 at [3,4], element 521354; arrival 282 is a measured walkable cell. Reconstructed from the two visible portal elements and area sequence; destination inferred, needs official visual comparison."},
+    {"map": 121637890, "element": 521354, "cell": 133, "gfx": 68677, "type": -1, "skill": 184, "toMap": 121637892, "toCell": 282, "why": "Dimension Obscure [3,4] level 180: return portal counterpart to element 521353 at [3,7]. Both elements exist in this client's map assets but neither had an enabled route; walkable landing cell 282. Pairing inferred from matching graphics/area path."},
+    {"map": 198181888, "element": 517271, "cell": 132, "gfx": 51819, "type": -1, "skill": 184, "toMap": 84411392, "toCell": 217, "why": "Sanctuaire des Dragoeufs [-4,24] level 110: visible ladder gfx 51819 element 517271 previously offered no action. It climbs to the other layer at the same [-4,24] coordinate (subarea 315), whose 217 cell is walkable. Destination inferred from the overlapping map layers and the matching 51819 ladder routes elsewhere; validate against official traversal."},
     {"map": 197264390, "element": 517075, "cell": 301, "gfx": 56370, "type": -1, "skill": 184, "toMap": 196608000, "toCell": 283, "criterion": "Qa=2060&Qo>14847"},
     {"map": 196345859, "element": 517099, "cell": 234, "gfx": 47284, "type": 0, "skill": 114, "toMap": 196608258, "toCell": 385, "criterion": "Qa=2060&Qo>14853&POE15990,1"},
     {"map": 196608258, "element": 517098, "cell": 556, "gfx": 44035, "type": 0, "skill": 114, "toMap": 196345859, "toCell": 279},

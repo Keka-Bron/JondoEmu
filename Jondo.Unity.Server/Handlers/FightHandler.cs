@@ -7556,8 +7556,25 @@ namespace Jondo.Unity.Server.Handlers
                 ? session.SendAsync(update) : Task.CompletedTask);
 
         /// <summary>The same event through each fighter/spectator's codec, with the existing failure isolation.</summary>
-        private static Task ATodosAsync(FightInstance fight, Game.GameEvent message)
-            => SendToFightAsync(fight, session => session.SendAsync(message));
+        private static async Task ATodosAsync(FightInstance fight, Game.GameEvent message)
+        {
+            await SendToFightAsync(fight, session => session.SendAsync(message));
+            // The native party sidebar is a separate model from the combat
+            // portraits. Its HP must be updated for every player who belongs
+            // to a party, after the combat action (including heals and death)
+            // has been announced to fight participants.
+            if (message is Game.GameActionFightEvent action)
+            {
+                long target = action.Payload switch
+                {
+                    Game.FightActionCaseLifePointsLost lost => lost.Value.TargetId,
+                    Game.FightActionCaseLifePointsGain gained => gained.Value.TargetId,
+                    Game.FightActionCaseDeath death => death.Value.TargetId,
+                    _ => 0
+                };
+                if (target > 0) await PartyHandler.RefreshMemberLifeAsync(target);
+            }
+        }
 
         private static async Task SendToFightAsync(FightInstance fight, Func<GameSession, Task> send)
         {

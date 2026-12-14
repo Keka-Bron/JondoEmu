@@ -112,6 +112,28 @@ namespace Jondo.Unity.Tests.Content
         /// followed by a map change while 114 is followed by the zaap window. Our emitter was
         /// sending the pair (0, 114), which occurs zero times anywhere real.
         /// </remarks>
+        [Theory]
+        [InlineData(121637892L, 521353L, 121637890L, 282)]
+        [InlineData(121637890L, 521354L, 121637892L, 282)]
+        [InlineData(198181888L, 517271L, 84411392L, 217)]
+        public void Obscure_portals_and_Dragoeuf_ladder_are_authored_and_have_walkable_destinations(
+            long sourceMap, long element, long expectedMap, int expectedCell)
+        {
+            var store = TeleportContent.Load(Jondo.Unity.Launcher.Paths.ContentFile(TeleportContent.AuthoredFile));
+            Assert.True(store.TryGet(new PassageKey(sourceMap, element), out var row));
+            Assert.Equal(expectedMap, row.Value.DestinationMapId);
+            Assert.Equal(expectedCell, row.Value.DestinationCell);
+            Assert.Equal(TeleportContent.DefaultSkill, row.Value.SkillId);
+            Assert.Equal(TeleportContent.DefaultType, row.Value.InteractiveType);
+
+            // Both target maps and their walkable arrival cells are present
+            // in the actual client-linked world data, not made-up coordinates.
+            if (Jondo.Unity.Server.MapManager.GetMapInfo(expectedMap) == null)
+                Jondo.Unity.Server.MapManager.Initialize();
+            Assert.NotNull(Jondo.Unity.Server.MapManager.GetMapInfo(expectedMap));
+            Assert.True(Jondo.Unity.Server.MapManager.IsCellWalkable(expectedMap, expectedCell));
+        }
+
         [Fact]
         public void A_new_passage_declares_the_skill_that_was_measured()
         {

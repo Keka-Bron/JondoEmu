@@ -688,6 +688,21 @@ namespace Jondo.Unity.Server.Handlers
             => Parties.Get(partyId) is { } party
                 ? session.SendAsync(ConnectionProtocol.Push(Op.Ing, BuildParty(party))) : Task.CompletedTask;
 
+        /// <summary>Refresh every group portrait after combat life changes.</summary>
+        internal static async Task RefreshMemberLifeAsync(long characterId)
+        {
+            var party = Parties.Of(characterId);
+            if (party == null || !Parties.IsInParty(characterId)) return;
+            var frame = ConnectionProtocol.Push(Op.Ing, BuildParty(party));
+            foreach (long member in Parties.MembersOf(party))
+            {
+                var session = SessionRegistry.FindByCharacter(member);
+                if (session == null) continue;
+                try { await session.SendAsync(frame); }
+                catch (Exception ex) { Program.LogDebug($"[Party] HP refresh to {member}: {ex.GetType().Name}"); }
+            }
+        }
+
         // ─── Pieces ─────────────────────────────────────────────────────────────
 
         /// <summary>
@@ -846,11 +861,21 @@ namespace Jondo.Unity.Server.Handlers
             var state = session.State;
             var map = MapManager.GetMapInfo(state.MapId);
 
-            int life, initiative, prospecting;
+            int life, maxLife, initiative, prospecting;
             using (SessionContext.Push(session))
             {
                 var stats = SessionContext.Current.Combat;
-                life = stats.GetPlayerMaxHp();
+                maxLife = Math.Max(1, stats.GetPlayerMaxHp());
+                var fighter = FightHandler.FightOf(session.CharacterId)?.Buscar(session.CharacterId);
+                if (fighter != null && !session.State.IsInFight)
+                    fighter = null;
+                if (fighter != null)
+                {
+                    life = Math.Clamp(fighter.CurrentHP, 0, Math.Max(1, fighter.MaxHP));
+                    maxLife = Math.Max(1, fighter.MaxHP);
+                }
+                else
+                    life = Managers.RestingLife.LifeAt(session.CharacterId, maxLife, DateTime.UtcNow);
                 initiative = stats.GetPlayerInitiative();
                 Managers.Equipment.Bonuses().TryGetValue(
                     Stat.Prospecting, out long delEquipo);
@@ -867,7 +892,7 @@ namespace Jondo.Unity.Server.Handlers
                     .Var(1, UnknownLifeF1)
                     .VarIfNotZero(3, prospecting)
                     .VarIfNotZero(4, life)
-                    .VarIfNotZero(6, life))
+                    .VarIfNotZero(6, maxLife))
                 .VarIfNotZero(8, initiative)
                 .Build();
         }
