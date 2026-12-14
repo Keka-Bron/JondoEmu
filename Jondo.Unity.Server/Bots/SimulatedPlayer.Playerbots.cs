@@ -102,7 +102,7 @@ internal sealed partial class SimulatedPlayer
     internal PlayerbotStatus ReadPlayerbotStatus()
     {
         var s = Session;
-        return new(_number, _characterId, _name, s?.State.CharacterLevel ?? 0,
+        return new(_number, _characterId, s?.State.CharacterName ?? _characterName, s?.State.CharacterLevel ?? 0,
             s?.State.MapId ?? 0, _playerbotActivity, _playerbotReason, QuestGoalDescription,
             QuestProgressCount, s?.State.IsInFight == true, HasPartyCommitment);
     }
@@ -134,6 +134,13 @@ internal sealed partial class SimulatedPlayer
                 _playerbotReason = PartyActivity;
                 return HasPartyCommitment ? 1_000 : options.DistantThinkMilliseconds;
             }
+            // If an immediate group invitation interrupted the initial outfit,
+            // retry only when free and only once per two minutes. This uses the
+            // existing bounded world-work budget, not an extra per-bot background loop.
+            if (!_starterKitComplete && !HasPartyCommitment && !session.State.IsInFight
+                && DateTime.UtcNow >= _nextStarterKitAttempt)
+                await EnsureStarterEquipmentAsync(session, stop);
+
             if (_queuedSince is DateTime since && (!options.EnableKoliseum || DateTime.UtcNow - since > TimeSpan.FromMinutes(6)))
             {
                 await SendAsync(Op.Lsi);

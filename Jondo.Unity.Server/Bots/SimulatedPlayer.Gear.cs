@@ -557,7 +557,8 @@ namespace Jondo.Unity.Server.Bots
                 using (await session.EnterTurnAsync())
                 using (SessionContext.Push(session)) questReserves = QuestReservedItems();
             int QuestReserve(int gid) => questReserves.GetValueOrDefault(gid);
-            var gear = Bag(session).Where(i => Outfitter.SlotsOf(Forgemagic.TemplateOf(i.Template)?.Type ?? -1).Count > 0
+            var gear = Bag(session).Where(i => !IsPlayerbotManaged || !_starterItemUids.Contains(i.Uid))
+                .Where(i => Outfitter.SlotsOf(Forgemagic.TemplateOf(i.Template)?.Type ?? -1).Count > 0
                                                && !planned.Contains(i.Template)
                                                && (!IsPlayerbotManaged || (Forgemagic.TemplateOf(i.Template)?.Level ?? 0) <= session.State.CharacterLevel)
                                                && i.Quantity > QuestReserve(i.Template))

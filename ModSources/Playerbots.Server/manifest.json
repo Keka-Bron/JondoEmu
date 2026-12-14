@@ -207,6 +207,18 @@
         }
       },
       {
+        "key": "EnableStarterEquipment",
+        "default": true,
+        "label": {
+          "fr": "Panoplie initiale des bots",
+          "en": "Initial bot equipment"
+        },
+        "hint": {
+          "fr": "Panoplie de rattrapage une fois par bot; les objets ne sont pas revendus a l'HDV.",
+          "en": "One catch-up outfit per persistent bot; its starter gear is never listed on the marketplace by bots."
+        }
+      },
+      {
         "key": "EnableGuilds",
         "default": true,
         "label": {

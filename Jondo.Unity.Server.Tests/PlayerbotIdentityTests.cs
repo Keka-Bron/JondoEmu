@@ -29,4 +29,21 @@ public sealed class PlayerbotIdentityTests
     [InlineData(677, "Jondobot-Baa")]
     public void Existing_population_names_remain_stable(int number, string expected)
         => Assert.Equal(expected, SimulatedPlayers.NameOf(number));
+    [Fact]
+    public void Managed_population_uses_player_like_unique_names_without_renaming_accounts()
+    {
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        for (int id = 1; id <= 10_000; id++)
+        {
+            string name = PlayerbotIdentity.NameOf(id);
+            Assert.True(Jondo.Unity.Server.Managers.CharacterNames.IsValid(name), name);
+            Assert.DoesNotContain("bot", name, StringComparison.OrdinalIgnoreCase);
+            Assert.True(seen.Add(name), name);
+        }
+        Assert.Equal(10_000, seen.Count);
+        Assert.NotEqual(PlayerbotIdentity.NameOf(1), PlayerbotIdentity.NameOf(2));
+        Assert.True(Jondo.Unity.Server.Managers.CharacterNames.IsValid(PlayerbotIdentity.Alternative(1)));
+        for (int suffix = 0; suffix < 26; suffix++)
+            Assert.True(Jondo.Unity.Server.Managers.CharacterNames.IsValid(PlayerbotIdentity.Alternative(1, suffix)));
+    }
 }

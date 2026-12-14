@@ -11,7 +11,7 @@ namespace Jondo.Unity.Tests.Combat
 {
     /// <summary>
     /// The turn a character is given, as the jzc tells his client: on a server not started for the
-    /// test harness it is the real game's 40 s, and the turn clock is armed with the same.
+    /// test harness it is the official formula's allowance, and the turn clock is armed with the same.
     /// </summary>
     public class TurnClockWireTests
     {
@@ -41,7 +41,7 @@ namespace Jondo.Unity.Tests.Combat
 
                 // The test run is a server not started for the harness unless JONDO_TEST_KEY is
                 // set around it; either way the jzc carries what TurnDeciseconds decides.
-                int expected = ControlApi.TestKey.Length > 0 ? FightHandler.HarnessTurnDeciseconds : 400;
+                int expected = ControlApi.TestKey.Length > 0 ? FightHandler.HarnessTurnDeciseconds : FightHandler.TurnDeciseconds(fight, hero, harness: false);
                 var jzc = (await wire.Drain()).Where(f => f.Op == Op.Jzc).Select(f => ProtoMessage.Parse(f.Payload)).First();
                 Assert.Equal(Hero, jzc.Fields.Single(f => f.FieldNumber == 1).VarIntValue);
                 Assert.Equal(expected, jzc.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
@@ -92,7 +92,7 @@ namespace Jondo.Unity.Tests.Combat
 
                 using (SessionContext.Push(wire.Session)) await FightHandler.HisClientLeftAsync(wire.Session);
                 Assert.Equal(Leaver, fight.LastAnnouncedTurn.FighterId);
-                Assert.Equal(400, fight.LastAnnouncedTurn.Deciseconds);
+                Assert.Equal(FightHandler.TurnDeciseconds(fight, hero, harness: false), fight.LastAnnouncedTurn.Deciseconds);
                 Assert.NotNull(fight.TurnTimerCts);
                 Assert.NotSame(clock, fight.TurnTimerCts);
             }

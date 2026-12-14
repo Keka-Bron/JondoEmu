@@ -218,3 +218,23 @@ The planner benchmark exercises 700 and 1,000 in-memory agendas only. It exclude
 sessions, world loading, pathfinding, the database and combat, and must not be reported as a
 1,000-bot live load test. Live validation must separately record actual connected characters,
 CPU/memory, native group and fight results, quest rewards and persistence after reconnecting.
+
+
+## Character display names and catch-up equipment
+
+The managed population keeps its persistent account IDs for login and reconnect
+but has separate player-like character names. Migrating an existing population
+renames only its characters; all game progress remains with the same IDs.
+
+EnableStarterEquipment defaults to true. A bot seeded into the game at an
+advanced level without the ordinary low-level equipment progression receives
+one initial catch-up outfit from actual level-appropriate recipes and set
+statistics. It is granted only once per persistent character, never above the
+character's wearable level, and the tagged starter item UIDs are excluded
+from that bot's own marketplace listings. This is a deliberately bounded
+initialization exception rather than an unrestricted gear/item generator.
+Already adequately geared characters keep their own equipment.
+
+Bots in a human party enable native auto-join/auto-ready flags before the group
+opens combat. Outside combat they spread around the group leader into
+deterministic, walkable formation cells and do not occupy the leader's tile.

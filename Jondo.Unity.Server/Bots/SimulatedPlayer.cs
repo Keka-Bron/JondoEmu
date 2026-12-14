@@ -37,6 +37,9 @@ namespace Jondo.Unity.Server.Bots
         private readonly int _number;
         private readonly long _accountId;
         private readonly string _name;
+        private string? _selectedDisplayName;
+        private string _characterName => _selectedDisplayName ??
+            (IsPlayerbotManaged ? PlayerbotIdentity.NameOf(_number) : _name);
         private readonly Random _dice;
         private readonly SemaphoreSlim _writing = new(1, 1);
 
@@ -218,10 +221,25 @@ namespace Jondo.Unity.Server.Bots
             if (characters == null) return false;
             // Its character, or the one an earlier version made under the old name (JondoBot-001).
             string legacy = SimulatedPlayers.LegacyNameOf(_number);
-            var mine = characters.FirstOrDefault(c => c.Name == _name || c.Name == legacy);
+            var mine = characters.FirstOrDefault(c => c.Name == _characterName
+                || (IsPlayerbotManaged && c.Name.StartsWith(PlayerbotIdentity.NameOf(_number) + "-",
+                    StringComparison.OrdinalIgnoreCase))
+                || c.Name == _name || c.Name == legacy);
             bool born = false;
             if (mine.Id == 0)
             {
+                if (IsPlayerbotManaged)
+                {
+                    for (int attempt = -1; attempt < 26; attempt++)
+                    {
+                        string candidate = attempt < 0 ? PlayerbotIdentity.NameOf(_number)
+                            : PlayerbotIdentity.Alternative(_number, attempt);
+                        if (!Managers.CharacterNames.IsValid(candidate)
+                            || DatabaseManager.CharacterIdOfName(candidate) != 0) continue;
+                        _selectedDisplayName = candidate;
+                        break;
+                    }
+                }
                 _list = new TaskCompletionSource<List<(long, string)>>(TaskCreationOptions.RunContinuationsAsynchronously);
                 _created = new TaskCompletionSource<int>(TaskCreationOptions.RunContinuationsAsynchronously);
                 await SendAsync(Op.Kvz, Creation());
@@ -232,11 +250,26 @@ namespace Jondo.Unity.Server.Bots
                     return false;
                 }
                 characters = await WithinAsync(_list.Task);
-                mine = characters?.FirstOrDefault(c => c.Name == _name) ?? default;
+                mine = characters?.FirstOrDefault(c => c.Name == _characterName) ?? default;
                 if (mine.Id == 0) return false;
                 born = true;
             }
             _characterId = mine.Id;
+            if (IsPlayerbotManaged && (mine.Name == _name || mine.Name == legacy))
+            {
+                // Character belongs to the bot's own authenticated account; keep its ID,
+                // equipment, quests and guild. Only change the display name once, before entering.
+                for (int attempt = -1; attempt < 26; attempt++)
+                {
+                    string candidate = attempt < 0 ? PlayerbotIdentity.NameOf(_number)
+                        : PlayerbotIdentity.Alternative(_number, attempt);
+                    if (!Managers.CharacterNames.IsValid(candidate)
+                        || !PlayerbotNameMigration.Rename(mine.Id, mine.Name, candidate)) continue;
+                    _selectedDisplayName = candidate;
+                    Program.LogDebug($"[Playerbots] Character {mine.Id} renamed from its old bot label.");
+                    break;
+                }
+            }
 
             // Born at a level drawn from the whole range, so that there is somebody for every
             // Koliseo bracket; the capital it brings is spent in the world, as a player does.
@@ -278,6 +311,10 @@ namespace Jondo.Unity.Server.Bots
             if (Session?.IsInWorld != true) return false;
 
             await SpendCapitalAsync();
+            if (IsPlayerbotManaged)
+                await EnsurePartyFightOptionsAsync();
+            if (IsPlayerbotManaged && Session is { } equippedSession)
+                await EnsureStarterEquipmentAsync(equippedSession, stop);
             await WingsAsync();
             return true;
         }
@@ -324,7 +361,7 @@ namespace Jondo.Unity.Server.Bots
                 .Select(_ => _dice.Next(2) == 0 ? -1L : _dice.Next(0x1000000))
                 .ToList();
             return Pb.New().Msg(1, Pb.New()
-                .Str(1, _name)
+                .Str(1, _characterName)
                 .Var(2, head)
                 .Packed(3, colors)
                 .Var(6, sex)

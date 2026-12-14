@@ -41,6 +41,7 @@ public sealed record PlayerbotPopulationOptions
     public bool EnableQuests { get; init; } = true;
     // Off by default: every new bot brings the starting kamas, which its purchases would hand to people.
     public bool EnableEconomy { get; init; }
+    public bool EnableStarterEquipment { get; init; } = true;
     public bool EnableGuilds { get; init; } = true;
     public bool EnableDuels { get; init; } = true;
     public bool EnableKoliseum { get; init; } = true;
