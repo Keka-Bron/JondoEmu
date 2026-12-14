@@ -16887,6 +16887,94 @@
       "orientation": 1,
       "criterion": "Qa=1697&Qo<10556",
       "why": "Quest 1697: the Brakmarian soldier at [3,3]. Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). Cell INFERRED."
+    },
+    {
+      "map": 161218568,
+      "npc": 3096,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10417&Qo<10590",
+      "why": "Quest 1695: Kwantum, Groschinder's assistant, at [-1,-4] until he has the three Divine Sparks. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED (not read off the guide's screenshots)."
+    },
+    {
+      "map": 161220614,
+      "npc": 3111,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17685",
+      "why": "Quest 1695: the first Divine Spark at [1,-5]; only seen with the Improbability Magnifier worn (guide: «il vous faudra equiper la Loupe d'improbabilite sur votre tete»). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161220608,
+      "npc": 3111,
+      "cell": 312,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17686",
+      "why": "Quest 1695: the second Divine Spark at [1,-8]; only seen with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161350658,
+      "npc": 3111,
+      "cell": 311,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&POE17684,1&PO!17687",
+      "why": "Quest 1695: the third Divine Spark at [-2,-7]; only seen with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161483014,
+      "npc": 3102,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10591&Qo<10595&POE17684,1",
+      "why": "Quest 1695: Chester in the Kerub temple at [-12,-20], seen only with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161218564,
+      "npc": 2532,
+      "cell": 191,
+      "orientation": 1,
+      "criterion": "Qa=1695&Qo>10594&Qo<10595",
+      "why": "Quest 1695: Gizmond Quelyn's Krosmoglob (element 503193, cell 191) of the outpost, the last objective (608482). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "map": 160956416,
+      "npc": 3147,
+      "cell": 287,
+      "orientation": 1,
+      "criterion": "Qa=1698&((Qo>10430&Qo<10432)|(Qo>10436&Qo<10438)|(Qo>10444&Qo<10449))",
+      "why": "Quest 1698: Dgibi, the krosmoz scholar, at [0,0]: 10431 (his first talk), 10437 (the latrines found), 10445 (what Lilsmelliting said), 10447 and 10448 (the fuel: fresh meat). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 160957955,
+      "npc": 3166,
+      "cell": 340,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10434&Qo<10435",
+      "why": "Quest 1698: D'Lice (Catrice, aka D'Lice) at [3,3], the one to scratch («Scratch D'Lice», 10435), after the third die. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 163315716,
+      "npc": 3147,
+      "cell": 283,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10437&Qo<10439",
+      "why": "Quest 1698: Dgibi in the abandoned latrines (10438). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 163315716,
+      "npc": 3163,
+      "cell": 255,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10439&Qo<10440",
+      "why": "Quest 1698: Lilsmelliting comes out of the latrines after one object is clicked (10439, 10440). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 156501504,
+      "npc": 3163,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1698&Qo>10441&Qo<10443",
+      "why": "Quest 1698: Lilsmelliting on Moon Island's Forbidden Jungle (10443). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
     }
   ]
 }

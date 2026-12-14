@@ -5611,6 +5611,15 @@
     {"npc": 4897, "map": 88080653, "reply": 43490, "criterion": "Qa=2073&Qo>14936&Qo<14937", "solo": false, "byLevel": true, "monsters": [{"monster": 5749, "grade": 0}, {"monster": 5750, "grade": 0}, {"monster": 5751, "grade": 0}, {"monster": 5752, "grade": 0}], "why": "«Defeat Nafs's kidnappers» (790037): four kidnappers of Nimotopia (monsters 5749-5752), a group of up to four may fight (Dofus pour les noobs «Question d'évolution» (2073))."},
     {"npc": 4898, "map": 88080653, "reply": 43493, "criterion": "Qa=2073&Qo>14936&Qo<14937", "solo": false, "byLevel": true, "monsters": [{"monster": 5749, "grade": 0}, {"monster": 5750, "grade": 0}, {"monster": 5751, "grade": 0}, {"monster": 5752, "grade": 0}], "why": "«Defeat Nafs's kidnappers» (790037): four kidnappers of Nimotopia (monsters 5749-5752), a group of up to four may fight (Dofus pour les noobs «Question d'évolution» (2073))."},
     {"npc": 4899, "map": 88080653, "reply": 43496, "criterion": "Qa=2073&Qo>14936&Qo<14937", "solo": false, "byLevel": true, "monsters": [{"monster": 5749, "grade": 0}, {"monster": 5750, "grade": 0}, {"monster": 5751, "grade": 0}, {"monster": 5752, "grade": 0}], "why": "«Defeat Nafs's kidnappers» (790037): four kidnappers of Nimotopia (monsters 5749-5752), a group of up to four may fight (Dofus pour les noobs «Question d'évolution» (2073))."},
-    {"npc": 4900, "map": 88080653, "reply": 43499, "criterion": "Qa=2073&Qo>14936&Qo<14937", "solo": false, "byLevel": true, "monsters": [{"monster": 5749, "grade": 0}, {"monster": 5750, "grade": 0}, {"monster": 5751, "grade": 0}, {"monster": 5752, "grade": 0}], "why": "«Defeat Nafs's kidnappers» (790037): four kidnappers of Nimotopia (monsters 5749-5752), a group of up to four may fight (Dofus pour les noobs «Question d'évolution» (2073))."}
+    {"npc": 4900, "map": 88080653, "reply": 43499, "criterion": "Qa=2073&Qo>14936&Qo<14937", "solo": false, "byLevel": true, "monsters": [{"monster": 5749, "grade": 0}, {"monster": 5750, "grade": 0}, {"monster": 5751, "grade": 0}, {"monster": 5752, "grade": 0}], "why": "«Defeat Nafs's kidnappers» (790037): four kidnappers of Nimotopia (monsters 5749-5752), a group of up to four may fight (Dofus pour les noobs «Question d'évolution» (2073))."},
+    { "npc": 3111, "map": 161220614, "reply": 27531,
+      "monsters": [ { "monster": 4334, "grade": 0 } ],
+      "criterion": "Qa=1695&Qo>10589&Qo<10590&PO!17685",
+      "why": "Quest 1695: the Divine Spark (4334) fights («Flamme Cauterisante», «Brulure Severe»). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)." },
+    { "npc": 3102, "map": 161483014, "reply": 27532,
+      "monsters": [ { "monster": 4335, "grade": 0 } ],
+      "waves": [ { "turns": 99, "monsters": [ { "monster": 4368, "grade": 0 } ] }, { "turns": 99, "monsters": [ { "monster": 4335, "grade": 0 } ] } ],
+      "criterion": "Qa=1695&Qo>10592&Qo<10596",
+      "why": "Quest 1695: «Un combat a 3 vagues se lance alors! Vague 1 : Valet du Grand Jeu. Vague 2 : Soldat du Grand Jeu. Vague 3 : Valet du Grand Jeu» (Dofus pour les noobs, Matou vu): Great Game Jack, Soldier, Jack. INFERRED: each wave comes when the one before is beaten (turns 99: the guide gives no timing). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)." }
   ]
 }

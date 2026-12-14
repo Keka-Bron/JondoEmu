@@ -23269,6 +23269,120 @@
    "kind": "order",
    "anyOrder": true,
    "why": "The guide's route visits the places in another order than the journal lists them. Dofus pour les noobs (Ou est Charblie): the maps are visited in the guide's route, not the journal's order."
+  },
+  {
+   "objective": 10590,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27529],
+   "why": "«Take 3 Divine Sparks to Kwantum» (608395): the hand-over of the three Divine Sparks. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10592,
+   "quest": 1695,
+   "kind": "enter",
+   "map": 161483014,
+   "worn": [{"item": 17684, "count": 1}],
+   "afterObjectives": [10591],
+   "why": "«Equip yourself with the Improbability Magnifier and explore the temple» (608499): the temple's deep room [-12,-20] with the Improbability Magnifier worn. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10593,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27532],
+   "afterObjectives": [10592],
+   "why": "«Move towards Chester» (608458): the hand held out to stroke him. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10596,
+   "quest": 1695,
+   "kind": "beat",
+   "map": 161483014,
+   "monsters": [4335, 4368],
+   "afterObjectives": [10593],
+   "why": "«Beat the Great Game Cards» (608495): the three waves of the Great Game (Jack, Soldier, Jack). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10594,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27533],
+   "afterObjectives": [10596],
+   "why": "«Move towards Chester again» (608473): Chester refuses to go back. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10595,
+   "quest": 1695,
+   "kind": "reply",
+   "replies": [27396],
+   "afterObjectives": [10594],
+   "why": "«Talk to Gizmond Quelyn or to his Krosmoglob» (608482): the Krosmoglob call. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10427,
+   "quest": 1698,
+   "kind": "beat",
+   "map": 160959745,
+   "monsters": [4320],
+   "afterObjectives": [10426],
+   "why": "«Get Ush Galesh's flame» (884996): the flame the Fire Keeper drops. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10429,
+   "quest": 1698,
+   "kind": "reply",
+   "replies": [27208],
+   "afterObjectives": [10428],
+   "why": "«Capture a contaminated guinea pig and bring it to your sponsor» (1152168): the guinea pig handed to Cadok. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10432,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160956929, "element": 503156}, {"map": 160956929, "element": 503157}],
+   "afterObjectives": [10431],
+   "why": "«Scratch dice» (885001) at [1,1]. INFERRED element (the two quest objects of the map). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10433,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160957442, "element": 503165}, {"map": 160957442, "element": 503157}],
+   "afterObjectives": [10432],
+   "why": "«Scratch dice» (885002) at [2,2]. INFERRED element. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10434,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 160957955, "element": 503168}],
+   "afterObjectives": [10433],
+   "why": "«Scratch dice» (885003) at [3,3]. INFERRED element (the map's only interactive). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10435,
+   "quest": 1698,
+   "kind": "reply",
+   "replies": [27216],
+   "afterObjectives": [10434],
+   "why": "«Scratch D'Lice» (885004): the scratch on D'Lice's back. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10439,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 163315716, "element": 503158}, {"map": 163315716, "element": 503159}, {"map": 163315716, "element": 503160}, {"map": 163315716, "element": 503161}, {"map": 163315716, "element": 503162}, {"map": 163315716, "element": 503163}],
+   "afterObjectives": [10438],
+   "why": "«Go through the temple looking for clues» (884995): any of the latrines' objects (guide: several can be clicked, one brings Lilsmelliting out). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10444,
+   "quest": 1698,
+   "kind": "click",
+   "elements": [{"map": 163315716, "element": 503162}, {"map": 163315716, "element": 503163}],
+   "afterObjectives": [10443],
+   "why": "«Look for Mug Umogu in the temple» (885005): «Cliquez sur l'objet a droite». INFERRED element. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
   }
   ]
 }

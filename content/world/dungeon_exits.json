@@ -736,6 +736,15 @@
       "npc": 776,
       "replies": [2795, 24686, 55364, 55365],
       "why": "The Bwork Dungeon: after the Bworkette the winners are in Magobwork's room (104598019), where he gives the beer of quest 65 and his replies leave the dungeon (Dofus pour les noobs: «ne sortez pas tout de suite et parlez à Magobwork»). INFERRED cell."
-    }
+    },
+  {
+   "dungeon": 1,
+   "bossRoom": 121374211,
+   "room": 121375235,
+   "cell": 232,
+   "npc": 173,
+   "replies": [10533],
+   "why": "Royal Gobball's Court: after the Royal Gobball the winners stand in the exit room (121375235), where Rotable the Shepherd (173) waits (message 9826) and «Leave the Royal Gobball's Court.» (10533) leaves. The win went straight to the entrance and the exit room (objective 13799 of quest 2006) was never seen. Cell next to the NPC's real cell 234. Dofus pour les noobs («Revenons à nos bouftons»)."
+  }
   ]
 }

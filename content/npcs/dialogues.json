@@ -129712,7 +129712,10 @@
             { "reply": 27190, "next": 22590, "quest": 1691, "completes": 10410, "params": [[30, 10410]], "takes": 17607, "criterion": "Qa=1691&Qo>10409&Qo<10410" },
             { "reply": 27195, "next": 22597, "quest": 1691, "completes": 10413, "params": [[30, 10413]], "takes": 17608, "criterion": "Qa=1691&Qo>10412&Qo<10413" },
             { "reply": 27435, "next": 22809, "criterion": "Qa=1693&Qo>10573&Qo<10575" },
-            { "reply": 27440, "next": 22814, "quest": 1694, "completes": 10588, "params": [[30, 10588]], "criterion": "Qa=1694&Qo>10586&Qo<10588" }
+            { "reply": 27440, "next": 22814, "quest": 1694, "completes": 10588, "params": [[30, 10588]], "criterion": "Qa=1694&Qo>10586&Qo<10588" },
+            { "reply": 27439, "next": 22819, "criterion": "Qf=1694&Qa!1695&Qf!1695" },
+            { "reply": 27201, "next": 22604, "quest": 1698, "completes": 10423, "params": [[30, 10423]], "criterion": "Qa=1698&Qo<10423" },
+            { "reply": 27239, "next": 22648, "quest": 1698, "completes": 10451, "params": [[30, 10451]], "criterion": "Qa=1698&Qo>10450&Qo<10451" }
           ]
         },
         {
@@ -129799,10 +129802,32 @@
         },
         {
           "message": 22814,
+          "choices": [
+            { "reply": 27445, "next": 22815, "criterion": "Qa!1695&Qf!1695" }
+          ]
+        },
+        {
+          "message": 22819,
+          "choices": [
+            { "reply": 27446, "startsQuest": 1695, "params": [[34, 1695]] }
+          ]
+        },
+        {
+          "message": 22815,
+          "choices": [
+            { "reply": 27438, "startsQuest": 1695, "params": [[34, 1695]] }
+          ]
+        },
+        {
+          "message": 22604,
+          "choices": []
+        },
+        {
+          "message": 22648,
           "choices": []
         }
       ],
-      "why": "Sergeant Bastos (1692): reply 27448 hands over the 5 zurcapulga eggs and he answers 22820. Dofus pour les noobs (Ca saute aux oeufs). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1689 (Nada de malas pulgas): 27067 -> 22470 -> 27066 -> 22471 -> 27065 starts it and hands the plan 17599; 27080 reports Gelica's situation (22482) and ends it. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1690 (El raratón y el miaumiau): 27081 -> 22483 -> 27082 starts it (22484); 27108 hands the two parts of Tay's report (22506) and ends it. Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1691 (El conquistador): 27068 -> 22507 -> 27111 -> 22508 -> 27109 starts it; 27122 hands Kull (follower item 17606, 22515), 27190 Pascal Ante (17607, 22590 -> 27189 -> 22591 -> 27188 -> 22592 hands the temporal incapacitator 17637), 27195 Pizzareta (17608, 22597). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1693: Bastos hears the search for Chesir (27435 -> 22809 -> 27434 -> 22810 gives the list of places -> 27433 ends the talk objective). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1694: Bastos hears that Chesir vanished (27440 -> 22814). Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue)."
+      "why": "Sergeant Baste (1692): reply 27448 hands over the 5 Ecaflee Eggs and he answers 22820. Dofus pour les noobs (Ca saute aux oeufs). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1689 (Nada de malas pulgas): 27067 -> 22470 -> 27066 -> 22471 -> 27065 starts it and hands the plan 17599; 27080 reports Gelica's situation (22482) and ends it. Dofus pour les noobs (Puce de luxe, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1690 (El raratón y el miaumiau): 27081 -> 22483 -> 27082 starts it (22484); 27108 hands the two parts of Tay's report (22506) and ends it. Dofus pour les noobs (Le jeu du Chaminou, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1691 (El conquistador): 27068 -> 22507 -> 27111 -> 22508 -> 27109 starts it; 27122 hands Kull (follower item 17606, 22515), 27190 Pascal Ante (17607, 22590 -> 27189 -> 22591 -> 27188 -> 22592 hands the temporal incapacitator 17637), 27195 Pizzareta (17608, 22597). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1693: Baste hears the search for Chester (27435 -> 22809 -> 27434 -> 22810 gives the list of places -> 27433 ends the talk objective). Dofus pour les noobs (Chacun cherche son chacha, [-22,-24] Route de la Roche). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1694: Baste hears that Chester vanished (27440 -> 22814). Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Quest 1695: Baste (22819/22815, the ball of wool Chester dropped) sends the player to Groschinder; 27446 / 27438 start the quest. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1698: Baste refuses to lend the pump's material (22604) and agrees to give the litter-temple back (22648). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
     },
     {
       "npc": 2443,
@@ -157092,15 +157117,41 @@
         {
           "message": 22873,
           "choices": [
-            { "reply": 27670, "next": 22988, "quest": 1691, "completes": 10406, "params": [[30, 10406]], "criterion": "Qa=1691&Qo>10405&Qo<10406" }
+            { "reply": 27670, "next": 22988, "quest": 1691, "completes": 10406, "params": [[30, 10406]], "criterion": "Qa=1691&Qo>10405&Qo<10406" },
+            { "reply": 27517, "next": 22874 },
+            { "reply": 27520, "next": 22876, "criterion": "Qa=1695&Qo<10417" }
           ]
         },
         {
           "message": 22988,
           "choices": []
+        },
+        {
+          "message": 22874,
+          "choices": [
+            { "reply": 27516, "next": 22875 }
+          ]
+        },
+        {
+          "message": 22875,
+          "choices": [
+            { "reply": 27520, "next": 22876, "criterion": "Qa=1695&Qo<10417" }
+          ]
+        },
+        {
+          "message": 22876,
+          "choices": [
+            { "reply": 27519, "next": 22877 }
+          ]
+        },
+        {
+          "message": 22877,
+          "choices": [
+            { "reply": 27518, "quest": 1695, "completes": 10417, "params": [[30, 10417]] }
+          ]
         }
       ],
-      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation)."
+      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
     },
     {
       "npc": 3095,
@@ -158828,6 +158879,492 @@
         }
       ],
       "why": "Quest 1697: Patapaw (the guide's Patapay): will answer only once Nubrian's soul is found (22808); after Nubrian (27444) he tells about Charblie (22816-22818). Dofus pour les noobs (Ou est Charblie, [2,0] Lande Poilue; the guide's Chavanna is Catvanna). INFERRED: the order of the replies and lines (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3096,
+      "map": 161218568,
+      "opening": 22880,
+      "lines": [
+        {
+          "message": 22880,
+          "choices": [
+            { "reply": 27526, "next": 22882, "criterion": "Qa=1695&Qo>10417&Qo<10589" },
+            { "reply": 27529, "next": 22886, "quest": 1695, "completes": 10590, "params": [[30, 10590]], "takesAll": [17685, 17686, 17687], "criterion": "Qa=1695&Qo>10589&Qo<10590" },
+            { "reply": 27521 }
+          ]
+        },
+        {
+          "message": 22882,
+          "choices": [
+            { "reply": 27527, "next": 22883 }
+          ]
+        },
+        {
+          "message": 22883,
+          "choices": [
+            { "reply": 27525, "next": 22884 }
+          ]
+        },
+        {
+          "message": 22884,
+          "choices": [
+            { "reply": 27523, "next": 22885, "quest": 1695, "completes": 10589, "params": [[30, 10589]], "gives": 17684, "criterion": "PO!17684" },
+            { "reply": 27523, "next": 22885, "quest": 1695, "completes": 10589, "params": [[30, 10589]], "criterion": "PO=17684" }
+          ]
+        },
+        {
+          "message": 22885,
+          "choices": [
+            { "reply": 27528 }
+          ]
+        },
+        {
+          "message": 22886,
+          "choices": [
+            { "reply": 27528 }
+          ]
+        }
+      ],
+      "why": "Quest 1695: Kwantum lends the Improbability Magnifier (22884: «si tu attrapes les etincelles pour moi, tu gardes la loupe») and takes the three Divine Sparks (27529 -> 22886). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3111,
+      "map": 161220614,
+      "opening": 22888,
+      "lines": [
+        {
+          "message": 22888,
+          "choices": [
+            { "reply": 27531, "criterion": "Qa=1695&Qo>10589&Qo<10590&PO!17685" }
+          ]
+        }
+      ],
+      "why": "Quest 1695: the first spark (27531) defends itself: the guide gives a one in two chance of a fight for each spark, made certain here for the first one only. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "npc": 3111,
+      "map": 161220608,
+      "opening": 22887,
+      "lines": [
+        {
+          "message": 22887,
+          "choices": [
+            { "reply": 27530, "gives": 17686, "criterion": "Qa=1695&Qo>10589&Qo<10590&PO!17686" }
+          ]
+        }
+      ],
+      "why": "Quest 1695: the second spark is captured (27530), no fight. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "npc": 3111,
+      "map": 161350658,
+      "opening": 22887,
+      "lines": [
+        {
+          "message": 22887,
+          "choices": [
+            { "reply": 27530, "gives": 17687, "criterion": "Qa=1695&Qo>10589&Qo<10590&PO!17687" }
+          ]
+        }
+      ],
+      "why": "Quest 1695: the third spark is captured (27530), no fight. Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "npc": 3102,
+      "map": 161483014,
+      "opening": 22889,
+      "openings": [
+        { "criterion": "Qa=1695&Qo>10596&Qo<10594", "message": 22890 },
+        { "criterion": "Qa=1695&Qo>10595", "message": 22890 }
+      ],
+      "lines": [
+        {
+          "message": 22889,
+          "choices": [
+            { "reply": 27532, "criterion": "Qa=1695&Qo>10592&Qo<10596", "quest": 1695, "completes": 10593, "params": [[30, 10593]] }
+          ]
+        },
+        {
+          "message": 22890,
+          "choices": [
+            { "reply": 27537, "next": 22891, "criterion": "Qa=1695&Qo>10596&Qo<10594" }
+          ]
+        },
+        {
+          "message": 22891,
+          "choices": [
+            { "reply": 27536, "next": 22892 }
+          ]
+        },
+        {
+          "message": 22892,
+          "choices": [
+            { "reply": 27535, "next": 22893 }
+          ]
+        },
+        {
+          "message": 22893,
+          "choices": [
+            { "reply": 27534 },
+            { "reply": 27533, "criterion": "Qa=1695&Qo>10596&Qo<10594" }
+          ]
+        }
+      ],
+      "why": "Quest 1695: Chester in the temple: the hand to stroke him (27532) sets off the three-wave Great Game fight; afterwards he refuses to come back (22890-22893). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 2532,
+      "map": 161218564,
+      "opening": 22777,
+      "lines": [
+        {
+          "message": 22777,
+          "choices": [
+            { "reply": 27396, "next": 22778, "quest": 1695, "criterion": "Qa=1695&Qo>10594&Qo<10595" }
+          ]
+        },
+        {
+          "message": 22778,
+          "names": true,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1695: Gizmond Quelyn's Krosmoglob at the outpost: «Annoncez a Qiu que Chester ne reviendra pas» (27396 -> 22778). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation)."
+    },
+    {
+      "npc": 3146,
+      "map": 160956416,
+      "opening": 22598,
+      "openings": [
+        { "criterion": "Qa=1698&Qo>10451&Qo<10452", "message": 22649 }
+      ],
+      "lines": [
+        {
+          "message": 22598,
+          "choices": [
+            { "reply": 27197, "next": 22599 },
+            { "reply": 27200, "next": 22601, "criterion": "PL>139&Qa!1698&Qf!1698" },
+            { "reply": 27202, "next": 22605, "quest": 1698, "completes": 10424, "params": [[30, 10424]], "criterion": "Qa=1698&Qo>10423&Qo<10424" },
+            { "reply": 27206, "next": 22608, "quest": 1698, "completes": 10428, "params": [[30, 10428]], "criterion": "Qa=1698&Qo>10427&Qo<10428" },
+            { "reply": 27208, "next": 22611, "quest": 1698, "completes": 10429, "params": [[30, 10429]], "takes": 17640, "criterion": "Qa=1698&Qo>10428&Qo<10429" },
+            { "reply": 27210, "next": 22613, "quest": 1698, "completes": 10430, "params": [[30, 10430]], "criterion": "Qa=1698&Qo>10429&Qo<10430" },
+            { "reply": 27231, "next": 22638, "quest": 1698, "completes": 10446, "params": [[30, 10446]], "criterion": "Qa=1698&Qo>10445&Qo<10446" },
+            { "reply": 27236, "next": 22642, "quest": 1698, "completes": 10449, "params": [[30, 10449]], "criterion": "Qa=1698&Qo>10448&Qo<10449" }
+          ]
+        },
+        {
+          "message": 22599,
+          "choices": [
+            { "reply": 27196, "next": 22600 }
+          ]
+        },
+        {
+          "message": 22600,
+          "choices": []
+        },
+        {
+          "message": 22601,
+          "choices": [
+            { "reply": 27199, "next": 22602 }
+          ]
+        },
+        {
+          "message": 22602,
+          "choices": [
+            { "reply": 27198, "next": 22603, "startsQuest": 1698, "params": [[34, 1698]] }
+          ]
+        },
+        {
+          "message": 22603,
+          "choices": []
+        },
+        {
+          "message": 22605,
+          "choices": []
+        },
+        {
+          "message": 22608,
+          "choices": [
+            { "reply": 27205, "next": 22609 }
+          ]
+        },
+        {
+          "message": 22609,
+          "choices": [
+            { "reply": 27204, "next": 22610 }
+          ]
+        },
+        {
+          "message": 22610,
+          "choices": []
+        },
+        {
+          "message": 22611,
+          "choices": [
+            { "reply": 27209, "next": 22612 }
+          ]
+        },
+        {
+          "message": 22612,
+          "choices": []
+        },
+        {
+          "message": 22613,
+          "choices": [
+            { "reply": 27209, "next": 22614 }
+          ]
+        },
+        {
+          "message": 22614,
+          "choices": []
+        },
+        {
+          "message": 22638,
+          "choices": [
+            { "reply": 27230, "next": 22639 }
+          ]
+        },
+        {
+          "message": 22639,
+          "choices": []
+        },
+        {
+          "message": 22642,
+          "choices": [
+            { "reply": 27235, "next": 22643 }
+          ]
+        },
+        {
+          "message": 22643,
+          "choices": [
+            { "reply": 27234, "next": 22644 }
+          ]
+        },
+        {
+          "message": 22644,
+          "choices": []
+        },
+        {
+          "message": 22649,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1698: Cadok (22598 hub): 27200 -> 22601 -> 27199 -> 22602 -> 27198 starts the quest (22603); Baste's refusal 27202 (22605); the flame 27206 (22608..22610); the guinea pig 27208 (22611, 22612); progress 27210 (22613, 22614); the excitement 27231 (22638, 22639); the machine 27236 (22642..22644); the end 22649. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1698: Cadok (22598 hub): 27200 -> 22601 -> 27199 -> 22602 -> 27198 starts the quest (22603); Baste's refusal 27202 (22605); the flame 27206 (22608..22610); the guinea pig 27208 (22611, 22612); progress 27210 (22613, 22614); the excitement 27231 (22638, 22639); the machine 27236 (22642..22644); the end 22649. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order). The bring objective's items are taken by the engine when the reply completes it, so the reply carries no `takes`."
+    },
+    {
+      "npc": 3147,
+      "map": 160956416,
+      "opening": 22619,
+      "openings": [
+        { "criterion": "Qa=1698&Qo>10430&Qo<10431", "message": 22615 }
+      ],
+      "lines": [
+        {
+          "message": 22615,
+          "choices": [
+            { "reply": 27213, "next": 22616 }
+          ]
+        },
+        {
+          "message": 22616,
+          "choices": [
+            { "reply": 27212, "next": 22617 }
+          ]
+        },
+        {
+          "message": 22617,
+          "choices": [
+            { "reply": 27211, "next": 22618, "quest": 1698, "completes": 10431, "params": [[30, 10431]] }
+          ]
+        },
+        {
+          "message": 22618,
+          "choices": []
+        },
+        {
+          "message": 22619,
+          "choices": [
+            { "reply": 27218, "next": 22626, "quest": 1698, "completes": 10437, "params": [[30, 10437]], "criterion": "Qa=1698&Qo>10436&Qo<10437" },
+            { "reply": 27229, "next": 22637, "quest": 1698, "completes": 10445, "params": [[30, 10445]], "criterion": "Qa=1698&Qo>10444&Qo<10445" },
+            { "reply": 27232, "next": 22640, "quest": 1698, "completes": 10447, "params": [[30, 10447]], "criterion": "Qa=1698&Qo>10446&Qo<10447" },
+            { "reply": 27233, "next": 22641, "quest": 1698, "completes": 10448, "params": [[30, 10448]], "criterion": "Qa=1698&Qo>10447&Qo<10448" }
+          ]
+        },
+        {
+          "message": 22626,
+          "choices": []
+        },
+        {
+          "message": 22637,
+          "choices": []
+        },
+        {
+          "message": 22640,
+          "choices": []
+        },
+        {
+          "message": 22641,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1698: Dgibi (22615 first talk -> 27213 -> 22616 -> 27212 -> 22617 -> 27211 -> 22618, the dice; 22619 hub: 27218 the latrines found (22626), 27229 what Lilsmelliting said (22637), 27232 the fuel (22640), 27233 the five fresh meats (22641)). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1698: Dgibi (22615 first talk -> 27213 -> 22616 -> 27212 -> 22617 -> 27211 -> 22618, the dice; 22619 hub: 27218 the latrines found (22626), 27229 what Lilsmelliting said (22637), 27232 the fuel (22640), 27233 the five fresh meats (22641)). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order). The bring objective's items are taken by the engine when the reply completes it, so the reply carries no `takes`."
+    },
+    {
+      "npc": 3147,
+      "map": 163315716,
+      "opening": 22627,
+      "lines": [
+        {
+          "message": 22627,
+          "choices": [
+            { "reply": 27219, "next": 22628, "quest": 1698, "completes": 10438, "params": [[30, 10438]], "criterion": "Qa=1698&Qo>10437&Qo<10438" }
+          ]
+        },
+        {
+          "message": 22628,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1698: Dgibi in the latrines (22627 -> 27219 -> 22628). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3166,
+      "map": 160957955,
+      "opening": 22620,
+      "lines": [
+        {
+          "message": 22620,
+          "choices": [
+            { "reply": 27217, "next": 22621 }
+          ]
+        },
+        {
+          "message": 22621,
+          "choices": [
+            { "reply": 27216, "next": 22622 }
+          ]
+        },
+        {
+          "message": 22622,
+          "choices": [
+            { "reply": 27215, "next": 22623 }
+          ]
+        },
+        {
+          "message": 22623,
+          "choices": [
+            { "reply": 27214, "next": 22624 }
+          ]
+        },
+        {
+          "message": 22624,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1698: D'Lice, the itching bow meow: 27217 -> 22621 -> 27216 scratches him (10435) -> 22622 -> 27215 -> 22623 -> 27214 -> 22624 (the abandoned site). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3163,
+      "map": 163315716,
+      "opening": 22629,
+      "lines": [
+        {
+          "message": 22629,
+          "choices": [
+            { "reply": 27221, "next": 22636 },
+            { "reply": 27220, "quest": 1698, "completes": 10440, "params": [[30, 10440]], "gives": 17642, "criterion": "Qa=1698&Qo>10439&Qo<10440" }
+          ]
+        },
+        {
+          "message": 22636,
+          "choices": [
+            { "reply": 27228, "quest": 1698, "completes": 10440, "params": [[30, 10440]], "gives": 17642, "criterion": "Qa=1698&Qo>10439&Qo<10440" }
+          ]
+        }
+      ],
+      "why": "Quest 1698: Lilsmelliting asks to be taken to Moon Island (22629 -> 27221 -> 22636, 27228 or 27220 accepts and gives it to the character, 17642). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3163,
+      "map": 156501504,
+      "opening": 22630,
+      "lines": [
+        {
+          "message": 22630,
+          "choices": [
+            { "reply": 27227, "next": 22631 }
+          ]
+        },
+        {
+          "message": 22631,
+          "choices": [
+            { "reply": 27226, "next": 22632 }
+          ]
+        },
+        {
+          "message": 22632,
+          "choices": [
+            { "reply": 27224, "next": 22633 }
+          ]
+        },
+        {
+          "message": 22633,
+          "choices": [
+            { "reply": 27225, "next": 22634 }
+          ]
+        },
+        {
+          "message": 22634,
+          "choices": [
+            { "reply": 27223, "next": 22635 }
+          ]
+        },
+        {
+          "message": 22635,
+          "choices": [
+            { "reply": 27222, "quest": 1698, "completes": 10443, "params": [[30, 10443]], "takes": 17642, "gives": 17650, "criterion": "Qa=1698&Qo>10442&Qo<10443" }
+          ]
+        }
+      ],
+      "why": "Quest 1698: Lilsmelliting in the Forbidden Jungle: his diet advice (22630-22633), the story (22634) and the Smelliting Biscuit (27222 gives 17650, which carries the character back to Ecaflipus when used). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 3150,
+      "map": 160956416,
+      "opening": 22645,
+      "lines": [
+        {
+          "message": 22645,
+          "choices": [
+            { "reply": 27237, "next": 22646, "quest": 1698, "completes": 10450, "params": [[30, 10450]], "criterion": "Qa=1698&Qo>10449&Qo<10450" }
+          ]
+        },
+        {
+          "message": 22646,
+          "choices": [
+            { "reply": 27238, "next": 22647 }
+          ]
+        },
+        {
+          "message": 22647,
+          "choices": []
+        }
+      ],
+      "why": "Quest 1698: Mug Umogu, cured of his curse: 27237 (the epidemic) -> 22646 (the Voyagers took the litter temple). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). INFERRED: the order of the replies (the client holds sentences, not their order)."
+    },
+    {
+      "npc": 173,
+      "map": 121375235,
+      "opening": 9826,
+      "lines": [
+        {
+          "message": 9826,
+          "choices": [
+            { "reply": 10533 }
+          ]
+        }
+      ],
+      "why": "Rotable the Shepherd in the Royal Gobball's Court exit room: 9826 after the boss, «Leave the Royal Gobball's Court.» (10533) leaves (dungeon_exits.json)."
     }
   ]
 }
