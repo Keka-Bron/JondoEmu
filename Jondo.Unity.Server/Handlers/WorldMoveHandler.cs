@@ -122,8 +122,7 @@ namespace Jondo.Unity.Server.Handlers
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
 
-            if (cells.Skip(cells[0] == state.CellId ? 1 : 0)
-                .Any(cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
+            if (CrossesClosedGate(cells, state.CellId, cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
             {
                 blocked = true;
                 Console.WriteLine($"[Move] {state.CharacterName} attempted to cross a closed interactive obstacle on {state.MapId}.");
@@ -144,6 +143,9 @@ namespace Jondo.Unity.Server.Handlers
 
             return cells;
         }
+
+        internal static bool CrossesClosedGate(IReadOnlyList<int> cells, int current, Func<int, bool> blocked)
+            => cells.Skip(cells.Count > 0 && cells[0] == current ? 1 : 0).Any(blocked);
 
         // Clockwise from visual east, in MapGeometry's (x, y) coordinates. Roleplay
         // permits all eight directions, unlike the four-neighbour combat pathfinder.

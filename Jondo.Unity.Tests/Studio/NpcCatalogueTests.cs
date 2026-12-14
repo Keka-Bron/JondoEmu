@@ -103,5 +103,30 @@ namespace Jondo.Unity.Tests.Studio
 
             Assert.True(all.Count > 5_000, $"only {all.Count} replies in the game, which is too few");
         }
+
+        [Fact]
+        public void Messages_borrowed_from_other_templates_resolve_through_the_global_mapping()
+        {
+            if (!Here) return;
+            using var catalogue = Open();
+            if (catalogue.MessageKeys == 0) return;
+            Assert.All(new long[] { 18562, 18563, 18564, 18565 },
+                id => Assert.NotEqual("", catalogue.LineText(id)));
+        }
+
+        [Fact]
+        public void Export_relations_match_the_declaring_npc_template()
+        {
+            if (!Here) return;
+            using var catalogue = Open();
+            var source = catalogue.Source(1088);
+            if (source == null || source.Replies.Count == 0) return;
+
+            var relations = catalogue.NpcReplies();
+            foreach (var reply in source.Replies)
+                Assert.Contains(relations, relation => relation.NpcId == 1088
+                    && relation.NpcName == source.Name
+                    && relation.ReplyId == reply.Id && relation.ReplyText == reply.Text);
+        }
     }
 }

@@ -70,7 +70,7 @@ chained sub-spells against what each spell's sheet says.
 
 | 🖥️ [Launcher](#%EF%B8%8F-launcher) | 🧩 [Server](#-server) | 🛠️ [Jondo Studio](#%EF%B8%8F-jondo-studio) |
 |:---|:---|:---|
-| The player's window, in Avalonia. A team of up to eight accounts, each with its character drawn from the client's own bones. | The emulator itself. Five listeners in one process, one session per socket, and guards that refuse to boot on bad data. | The world editor. Eleven pages over the client's data, writing a reviewable diff instead of a 240 MB binary. |
+| The player's window, in Avalonia. A team of up to eight accounts, each with its character drawn from the client's own bones. | The emulator itself. Five listeners in one process, one session per socket, and guards that refuse to boot on bad data. | The world editor. Pages over the client's data, writing a reviewable diff instead of a 240 MB binary. |
 
 &nbsp;
 
@@ -527,6 +527,7 @@ Full list in **`docs/alliances.md`**.
 
 - ✅ Life regeneration and energy
 - ✅ Commands — `.teleport`, `.kamas`, `.shop`, `.size`, `.level`, `.item`, `.itemset`, `.receta`, `.sueno`, `.gremio`
+- ✅ Administrator command `.win` forces the current fight to end in the administrator's team victory, including in fights with remaining waves. Use it after the fight starts.
 - ✅ Monsters drawn at their size and colours
 - ✅ Live administration over HTTP for administrators — see [`docs/live-character-admin.md`](docs/live-character-admin.md)
 
@@ -608,6 +609,9 @@ Full list in **`docs/alliances.md`**.
 - ✅ Monster groups stroll a few cells around their map while players are there; dungeon rooms' groups wait in place
 - 🟡 371 monsters have no spells in the client's own data: summoned objects, and six that roam (eggs, spirits)
 - ✅ Dialogue trees authored in `content/npcs/dialogues.json`
+  - Studio displays default and conditional openings, linked replies, cycles and unlinked messages.
+    It highlights repeated messages and suggests the selected NPC's messages or replies. Removing a
+    message link preserves shared message definitions; opening and reply conditions remain editable.
 <img width="1138" height="694" alt="image" src="https://github.com/user-attachments/assets/fc1182c3-a261-4bcd-9532-84a2ceda8dc8" />
 <img width="1082" height="692" alt="image" src="https://github.com/user-attachments/assets/39cdf857-b506-4968-b2f9-c0c5f80b64c3" />
 
@@ -975,10 +979,23 @@ a dialogue leads to which line, where an NPC stands, which passage leads where. 
 - ✅ **NPCs**, **Dialogues** and **Monsters**
 - ✅ **Spells** — every spell with its effects and its reach drawn on the map
 - ✅ **Quests** — every quest with its steps and objectives (read-only)
-- ✅ **Passages** — join two maps both ways
+- ✅ **Dungeons** — catalogue and authored dungeon exits
+- ✅ **Passages** — link existing interactive elements both ways, or one way to a selected destination cell
+- ✅ **Map events** — edit supported map gates
 - ✅ **Map cells** — paint the walkable, line-of-sight and combat layers
 - ✅ Spanish, English and French
-- 🚧 NPC actions, editing spells, shops, loot tables, dungeons and quests
+- 🚧 NPC actions, editing spells, shops, loot tables and quests
+
+Game names and dialogue follow the selected language when the corresponding client text file is
+available. If it is missing, Studio falls back to the text in `world.db` or to identifiers.
+At startup Studio reads `DEFAULT_LANG=es`, `en` or `fr` from the emulator root's `.env`;
+without it the default is Spanish. The language buttons can still change it during the session.
+The shared criterion editor builds nested AND/OR groups and also retains a raw expression field.
+Available criterion codes and operators depend on the server context; unfamiliar expressions are
+preserved but may not be evaluated.
+Dungeon catalogue changes go to `content/world/dungeons.json`, not the generated catalogue;
+post-boss exits use `content/world/dungeon_exits.json`. See [Dungeon Studio](docs/dungeon-studio.md)
+and [map events](docs/map-events.md) for the supported data and save behavior.
 
 Architecture notes and history in **`docs/world-editor.md`**.
 

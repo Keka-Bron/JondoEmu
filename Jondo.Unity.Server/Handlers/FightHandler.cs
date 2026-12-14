@@ -3345,7 +3345,7 @@ namespace Jondo.Unity.Server.Handlers
                         // turn may already be someone else's, or we may be in another round.
                         var ahora = GetCurrentFight();
                         if (ahora == null || ahora.FightId != deQueCombate) return;
-                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
+                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing || ahora.FinPendiente != 0) return;
                         if (ahora.CurrentFighter?.Id != deQuien || fight.RoundNumber != ronda) return;
 
                         Program.LogDebug($"[Fight] {deQuien} ran out of time; the turn is passed.");
@@ -3462,7 +3462,7 @@ namespace Jondo.Unity.Server.Handlers
                     {
                         var ahora = GetCurrentFight();
                         if (ahora == null || ahora.FightId != deQueCombate) return;
-                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing) return;
+                        if (ahora.State != Jondo.Unity.World.Fights.FightState.Ongoing || ahora.FinPendiente != 0) return;
                         if (ahora.CurrentFighter?.Id != fighterId || ahora.RoundNumber != ronda || ahora.TurnSlot != hueco) return;
                         if (!ahora.TurnAwaitingConfirmation) return;
 
@@ -6274,18 +6274,54 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>For the test harness: the fighters whose every cast is critical (an item's "on a critical" trigger to provoke).</summary>
         internal static readonly System.Collections.Concurrent.ConcurrentDictionary<long, bool> AlwaysCritical = new();
 
-        /// <summary>
-        /// For the test harness: the fight ended as a win of the given team -- every fighter of
-        /// the other side down, told dead as any death, and the fight closed the way it closes.
-        /// </summary>
+        internal enum ForceWinResult { Started, NoFight, NotOngoing, AlreadyEnding, NoLivingAlly }
+
+        /// <summary>Force the current participant's side to win under the fight's turn lock.</summary>
+        internal static async Task<ForceWinResult> ForceWinAsync(GameSession session, NetworkStream stream)
+        {
+            var state = session.State;
+            if (!session.IsAuthenticated || !session.IsInWorld || !state.IsInFight || state.SpectatingFightId != 0)
+                return ForceWinResult.NoFight;
+            long characterId = session.CharacterId;
+            var fight = FightById(state.FightId);
+            if (fight == null) return ForceWinResult.NoFight;
+
+            var result = ForceWinResult.NoFight;
+            await InTurnAsync(fight, async () =>
+            {
+                if (!session.IsInWorld || !state.IsInFight || state.FightId != fight.FightId
+                    || session.CharacterId != characterId || FightById(fight.FightId) != fight
+                    || !IsParticipant(fight, characterId)) return;
+                if (fight.FinPendiente != 0) { result = ForceWinResult.AlreadyEnding; return; }
+                if (fight.State != FightState.Ongoing || fight.CurrentFighter == null)
+                {
+                    result = ForceWinResult.NotOngoing;
+                    return;
+                }
+                int team = fight.EquipoDe(characterId);
+                if (!fight.SigueVivo(team)) { result = ForceWinResult.NoLivingAlly; return; }
+                using var context = SessionContext.Push(session);
+                PararElReloj(fight);
+                await FinishTeamAsync(stream, fight, team, skipWaves: true);
+                result = ForceWinResult.Started;
+            });
+            return result;
+        }
+
+        /// <summary>For the test harness: finish the given team's current wave.</summary>
         internal static async Task TestFinishAsync(NetworkStream stream, FightInstance fight, int winners)
+            => await FinishTeamAsync(stream, fight, winners, skipWaves: false);
+
+        private static async Task FinishTeamAsync(NetworkStream stream, FightInstance fight, int winners, bool skipWaves)
         {
             // Inside a sequence: a death told outside one is a NullReference in the client (its
             // fight sequence handler has nothing open to put it in).
             await InASequenceAsync(fight, fight.CurrentFighter?.Id ?? 0, async () =>
             {
-                foreach (var loser in fight.Todos.Where(f => f.IsAlive && f.TeamId != winners && !f.EsInvocado).ToList())
+                foreach (var loser in fight.Todos.Where(f => f.IsAlive && f.TeamId != winners
+                             && (skipWaves || !f.EsInvocado)).ToList())
                 {
+                    if (!loser.IsAlive) continue;
                     loser.CurrentHP = 0;
                     CarriedFollows(fight, loser);
                     await ATodosAsync(fight, CombatActions.Death(loser.Id, loser.Id));
@@ -6293,7 +6329,7 @@ namespace Jondo.Unity.Server.Handlers
                 }
             });
             fight.RebuildTurnOrderOnFighterDeath();
-            await CheckFightOverAsync(stream, fight);
+            await CheckFightOverAsync(stream, fight, skipWaves: skipWaves);
         }
 
         /// <summary>
@@ -13190,16 +13226,17 @@ namespace Jondo.Unity.Server.Handlers
         /// </param>
         /// <param name="alreadyAsked">The caller already sent the turn-ready prompt.</param>
         internal static async Task<bool> CheckFightOverAsync(NetworkStream stream, FightInstance fight,
-                                                             int esperarAcuse = 0, bool alreadyAsked = false)
+                                                             int esperarAcuse = 0, bool alreadyAsked = false,
+                                                             bool skipWaves = false)
         {
             bool alliesAlive = fight.SigueVivo(FightInstance.Azules);
             // A quest's fight may be won without a kill: the five yokais asleep at once.
             bool enemiesAlive = fight.SigueVivo(FightInstance.Rojos) && !fight.EnemiesAllHoldTheWinState();
 
             // The Fin du rêve does not end with a wave: the next one comes in.
-            if (alliesAlive && !enemiesAlive && await NextDreamWaveAsync(stream, fight)) return false;
+            if (!skipWaves && alliesAlive && !enemiesAlive && await NextDreamWaveAsync(stream, fight)) return false;
             // Nor a fight whose waves come by the clock: the next one does not wait for its round.
-            if (alliesAlive && !enemiesAlive && await NextTimedWaveAsync(stream, fight)) return false;
+            if (!skipWaves && alliesAlive && !enemiesAlive && await NextTimedWaveAsync(stream, fight)) return false;
 
             if (alliesAlive && enemiesAlive) return false;
 

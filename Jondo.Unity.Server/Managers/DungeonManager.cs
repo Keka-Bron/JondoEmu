@@ -4,6 +4,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
+using Jondo.Unity.World.Content;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Managers
@@ -262,28 +264,31 @@ namespace Jondo.Unity.Server.Managers
         public static IReadOnlyDictionary<int, Dungeon> All => _byId;
         public static bool IsLoaded => _byId.Count > 0;
 
-        public static void Initialize()
+        public static void Initialize() => InitializeFromFiles(Paths.DungeonsJson, Paths.ContentFile(AuthoredFile));
+
+        internal static void InitializeFromFiles(string catalogue, string authored, Action? store = null)
         {
             var fresh = new Tables();
+            var previous = _building;
             _building = fresh;
             try
             {
-                if (!Fill()) return;
+                if (!Fill(catalogue, authored, store ?? (Action)Store)) return;
             }
             finally
             {
-                _building = null;
+                _building = previous;
             }
             _published = fresh;
         }
 
         /// <summary>The loading proper, into the set being built. False when there was nothing to read.</summary>
-        private static bool Fill()
+        private static bool Fill(string catalogue, string authored, Action store)
         {
-            if (!Read()) return false;
+            if (!ReadFromFiles(catalogue, authored)) return false;
             GiveExpeditionsTheirBosses();
             int reordenadas = OrderRooms();
-            Store();
+            store();
 
             if (reordenadas > 0)
                 Console.WriteLine($"[DungeonManager] {reordenadas} dungeon(s) had their rooms " +
@@ -471,59 +476,56 @@ namespace Jondo.Unity.Server.Managers
 
             int changed = 0;
             foreach (var dungeon in _byId.Values)
+                changed += OrderRoom(dungeon, names, scrolls, questBossRooms);
+
+            return changed;
+        }
+
+        internal static int OrderRoom(Dungeon dungeon, Dictionary<long, string> names,
+            Dictionary<long, (long Right, long Bottom, long Left, long Top)> scrolls,
+            Dictionary<int, HashSet<long>> questBossRooms)
+        {
+            if (dungeon.Rooms.Count == 0)
             {
-                if (dungeon.Rooms.Count == 0)
-                {
-                    dungeon.LastRoom = 0;
-                    continue;
-                }
-
-                // A hand-written dungeon is already in its order; its last room is its boss room.
-                if (dungeon.Authored)
-                {
-                    dungeon.LastRoom = dungeon.Rooms[^1];
-                    continue;
-                }
-
-                if (dungeon.Rooms.Count == 1)
-                {
-                    dungeon.LastRoom = dungeon.Rooms[0];
-                    continue;
-                }
-
-                // The walked order first: every room numbered, or the corridors followed from the
-                // only room nothing leads into. Only a dungeon neither orders is ordered by its
-                // partial names, and only there is its boss room guessed from them. The other way
-                // round, the partial names moved the boss of nine dungeons the corridors had right
-                // -- Captain Meno's Ship, Koutoulou's Temple, Dantinea's Palace, the Mastodon
-                // Cemetery, the Belly of the Whale, Kardorim's Crypt, LeChouque's Boat, the Cursed
-                // Araknas Temple, the Bearbarian Antichamber -- into their Fourth or Third Room,
-                // and a win there left the dungeon before its last room.
-                var walked = ByEveryName(dungeon.Rooms, names) ?? ByLinks(dungeon.Rooms, scrolls);
-                var byName = walked == null ? ByName(dungeon.Rooms, names) : default;
-                List<long>? ordered = walked ?? byName.Rooms;
-                if (ordered != null && !ordered.SequenceEqual(dungeon.Rooms))
-                {
-                    dungeon.Rooms.Clear();
-                    dungeon.Rooms.AddRange(ordered);
-                    changed++;
-                }
-
-                // The boss room a quest names is the boss room: the client's own catalogue says
-                // "beat this boss on this map" for 31 dungeons.
-                long named = questBossRooms.TryGetValue(dungeon.Id, out var maps)
-                    ? dungeon.Rooms.LastOrDefault(maps.Contains)
-                    : 0;
-                dungeon.LastRoom = named != 0 ? named
-                                 : walked != null ? LastBeforeTheExit(dungeon.Rooms, names)
-                                 : PickBossRoom(dungeon.Rooms, names, byName.NumberedLast);
-
-                // No ordinal chain (Lord Crow): put the throne after the antechamber so FirstRoom
-                // is not the boss and a win there still leaves through WayOut.
-                if (walked == null && byName.NumberedLast == 0 && MoveBossBeforeExits(dungeon, names))
-                    changed++;
+                dungeon.LastRoom = 0;
+                return 0;
             }
 
+            // Whole authored entries keep their written order and last room.
+            if (dungeon.Authored)
+            {
+                dungeon.LastRoom = dungeon.Rooms[^1];
+                return 0;
+            }
+            if (dungeon.Rooms.Count == 1)
+            {
+                dungeon.LastRoom = dungeon.Rooms[0];
+                return 0;
+            }
+
+            // Prefer a complete named or walked chain before partial room names. The other way
+            // around, partial names moved the boss of nine dungeons whose corridors were right.
+            var walked = ByEveryName(dungeon.Rooms, names) ?? ByLinks(dungeon.Rooms, scrolls);
+            var byName = walked == null ? ByName(dungeon.Rooms, names) : default;
+            List<long>? ordered = walked ?? byName.Rooms;
+            int changed = 0;
+            if (ordered != null && !ordered.SequenceEqual(dungeon.Rooms))
+            {
+                dungeon.Rooms.Clear();
+                dungeon.Rooms.AddRange(ordered);
+                changed++;
+            }
+
+            long named = questBossRooms.TryGetValue(dungeon.Id, out var maps)
+                ? dungeon.Rooms.LastOrDefault(maps.Contains)
+                : 0;
+            dungeon.LastRoom = named != 0 ? named
+                             : walked != null ? LastBeforeTheExit(dungeon.Rooms, names)
+                             : PickBossRoom(dungeon.Rooms, names, byName.NumberedLast);
+
+            // If there is no ordinal chain, keep the boss before any exit maps.
+            if (walked == null && byName.NumberedLast == 0 && MoveBossBeforeExits(dungeon, names))
+                changed++;
             return changed;
         }
 
@@ -957,26 +959,78 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const string AuthoredFile = "world/dungeons.json";
 
-        private static bool Read()
+        /// <summary>Reads isolated catalogue tables without publishing them or writing world.db.</summary>
+        internal static IReadOnlyDictionary<int, Dungeon> ReadSnapshot(string catalogue, string authored)
         {
-            string path = Paths.DungeonsJson;
+            var previous = _building;
+            var tables = new Tables();
+            _building = tables;
+            try
+            {
+                if (!ReadFromFiles(catalogue, authored))
+                    throw new InvalidDataException("Could not read dungeon catalogue.");
+                return tables.ById;
+            }
+            finally { _building = previous; }
+        }
+
+        private static bool ReadFromFiles(string path, string authored)
+        {
             if (!File.Exists(path))
             {
                 Console.WriteLine($"[DungeonManager] {Path.GetFileName(path)} is not there; " +
                                   "run extract_dungeons.py.");
                 return false;
             }
-            bool read = Read(path);
-            string authored = Paths.ContentFile(AuthoredFile);
-            if (File.Exists(authored)) Read(authored, authored: true);
-            return read;
+            string? authoredText = null;
+            JsonObject? overrides = null;
+            try
+            {
+                authoredText = File.ReadAllText(authored);
+                using var document = JsonDocument.Parse(authoredText);
+                if (document.RootElement.ValueKind == JsonValueKind.Object &&
+                    document.RootElement.TryGetProperty(DungeonOverrideContent.Property, out var patches))
+                {
+                    var root = new JsonObject
+                    {
+                        [DungeonOverrideContent.Property] = JsonNode.Parse(patches.GetRawText())
+                    };
+                    overrides = DungeonOverrideContent.Overrides(root);
+                }
+            }
+            catch (FileNotFoundException) { }
+            catch (DirectoryNotFoundException) { }
+            catch (IOException ex) { throw OverrideError(ex); }
+            catch (UnauthorizedAccessException ex) { throw OverrideError(ex); }
+            catch (JsonException ex) { throw OverrideError(ex); }
+            catch (InvalidDataException ex) { throw OverrideError(ex); }
+            catch (InvalidOperationException ex) { throw OverrideError(ex); }
+            catch (ArgumentException ex) { throw OverrideError(ex); }
+
+            bool read = Read(path, overrides: overrides);
+            if (!read) return false;
+            if (authoredText != null && !Read(authored, authored: true, content: authoredText) && overrides != null)
+            {
+                throw new InvalidDataException($"Could not read whole dungeon records in {authored}.");
+            }
+            return true;
         }
 
-        private static bool Read(string path, bool authored = false)
+        private static InvalidDataException OverrideError(Exception ex)
+            => new InvalidDataException($"Could not load dungeon overrides: {ex.Message}", ex);
+
+        private static bool Read(string path, bool authored = false, JsonObject? overrides = null, string? content = null)
         {
             try
             {
-                using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                string json = content ?? File.ReadAllText(path);
+                if (!authored && overrides != null)
+                {
+                    var catalogue = JsonNode.Parse(json) as JsonObject
+                        ?? throw new InvalidDataException("Dungeon catalogue must be an object.");
+                    json = DungeonOverrideContent.ApplyCatalogue(catalogue, overrides).ToJsonString();
+                }
+                using var doc = JsonDocument.Parse(json);
                 foreach (var entry in doc.RootElement.EnumerateObject())
                 {
                     if (!int.TryParse(entry.Name, out int id)) continue;
@@ -1129,11 +1183,21 @@ namespace Jondo.Unity.Server.Managers
                 }
                 return true;
             }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"[DungeonManager] Could not read {Path.GetFileName(path)}: {ex.Message}");
-                return false;
-            }
+            catch (IOException ex) { return ReadFailure(path, overrides, ex); }
+            catch (UnauthorizedAccessException ex) { return ReadFailure(path, overrides, ex); }
+            catch (JsonException ex) { return ReadFailure(path, overrides, ex); }
+            catch (InvalidDataException ex) { return ReadFailure(path, overrides, ex); }
+            catch (InvalidOperationException ex) { return ReadFailure(path, overrides, ex); }
+            catch (ArgumentException ex) { return ReadFailure(path, overrides, ex); }
+            catch (FormatException ex) { return ReadFailure(path, overrides, ex); }
+            catch (OverflowException ex) { return ReadFailure(path, overrides, ex); }
+        }
+
+        private static bool ReadFailure(string path, JsonObject? overrides, Exception ex)
+        {
+            if (overrides != null) throw OverrideError(ex);
+            Console.WriteLine($"[DungeonManager] Could not read {Path.GetFileName(path)}: {ex.Message}");
+            return false;
         }
 
         /// <summary>Writes what was read into world.db, replacing whatever was there.</summary>

@@ -349,7 +349,8 @@ namespace Jondo.Unity.World.Content
             if (!string.IsNullOrEmpty(folder)) Directory.CreateDirectory(folder);
 
             string temporary = path + ".writing";
-            File.WriteAllBytes(temporary, buffer.ToArray());
+            File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
+                "groups", new[] { "map", "group" }, preserveComment: comment == null));
             File.Move(temporary, path, overwrite: true);
         }
 
