@@ -51,6 +51,13 @@ namespace Jondo.Unity.Server.Managers
             public long ToMap { get; init; }
             public int ToCell { get; init; }
 
+            /// <summary>
+            /// A gate's: the words its reply is shown with, by language. The client takes a reply's words from its
+            /// template; JondoFix shows these instead while the gate's question is open (it is sent as the question's
+            /// second parameter).
+            /// </summary>
+            public IReadOnlyDictionary<string, string> ReplyText { get; init; } = new Dictionary<string, string>();
+
             /// <summary>Its role's look: what the client draws without JondoFix, and where it is clicked with it.</summary>
             public string Look { get; init; } = "";
         }
@@ -111,6 +118,13 @@ namespace Jondo.Unity.Server.Managers
             return heading + "\n" + deeds.Replace("{0}", statue.Login, StringComparison.Ordinal);
         }
 
+        /// <summary>A gate's reply in the player's language (Spanish when the file has not that one); empty for a statue.</summary>
+        public static string ReplyWords(Statue statue, string? language)
+        {
+            string key = (language ?? "").Trim().ToLowerInvariant();
+            return statue.ReplyText.TryGetValue(key, out var words) || statue.ReplyText.TryGetValue("es", out words) ? words : "";
+        }
+
         internal static Table Read(string path)
         {
             if (!System.IO.File.Exists(path))
@@ -159,6 +173,9 @@ namespace Jondo.Unity.Server.Managers
                         Reply = row.TryGetProperty("reply", out var reply) ? reply.GetInt32() : 0,
                         ToMap = row.TryGetProperty("toMap", out var toMap) ? toMap.GetInt64() : 0,
                         ToCell = row.TryGetProperty("toCell", out var toCell) ? toCell.GetInt32() : 0,
+                        ReplyText = row.TryGetProperty("replyText", out var replyText) && replyText.ValueKind == JsonValueKind.Object
+                            ? replyText.EnumerateObject().ToDictionary(d => d.Name, d => d.Value.GetString() ?? "")
+                            : new Dictionary<string, string>(),
                         Npc = row.TryGetProperty("npc", out var n) ? n.GetInt32() : 0,
                         Message = row.TryGetProperty("message", out var message) ? message.GetInt32() : 0,
                         Deeds = row.TryGetProperty("deeds", out var deeds) && deeds.ValueKind == JsonValueKind.Object

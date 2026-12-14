@@ -80,6 +80,10 @@ namespace JondoFix
         /// <summary>The sign of the question just asked with that message (its first parameter), until the next question.</summary>
         internal static string PendingSign;
 
+        /// <summary>The text keys of the gates' replies, and the words the server sent for the one open now.</summary>
+        internal static HashSet<int> ReplyKeys = new HashSet<int>();
+        internal static string PendingReply;
+
         /// <summary>Reads the file and gives each statue's NPC its contributor's login as its name.</summary>
         internal static void Load(MelonLogger.Instance log, string path)
         {
@@ -114,6 +118,7 @@ namespace JondoFix
                         roles[role.Name] = (scale, tint);
                     }
                 var messages = new HashSet<int>();
+                var replyKeys = new HashSet<int>();
                 long map = root.TryGetProperty("map", out var m) ? m.GetInt64() : 0;
                 int index = 0;
                 foreach (var statue in root.GetProperty("statues").EnumerateArray())
@@ -139,9 +144,12 @@ namespace JondoFix
                     if (statue.TryGetProperty("nameId", out var nameId)) JondoRenames.AddName(nameId.GetInt32(), login);
                     // The message its NPC speaks with: the sign the server sends with it is shown in its place.
                     if (statue.TryGetProperty("message", out var message)) messages.Add(message.GetInt32());
+                    // A gate's reply: its template's own, shown with the words the server sends with the question.
+                    if (statue.TryGetProperty("replyKey", out var replyKey)) replyKeys.Add(replyKey.GetInt32());
                     rows[row.ContextId] = row;
                 }
                 SignMessages = messages;
+                ReplyKeys = replyKeys;
                 if (root.TryGetProperty("decor", out var pieces) && pieces.ValueKind == JsonValueKind.Array)
                     foreach (var piece in pieces.EnumerateArray())
                     {
@@ -487,11 +495,13 @@ namespace JondoFix
         private static void Prefix(Il2Cpp.cjk param)
         {
             ContributorStatues.PendingSign = null;
+            ContributorStatues.PendingReply = null;
             try
             {
                 if (param == null || !ContributorStatues.SignMessages.Contains(param.fjju)) return;
                 var words = param.fjjv;
                 if (words != null && words.Count > 0) ContributorStatues.PendingSign = words[0];
+                if (words != null && words.Count > 1 && !string.IsNullOrEmpty(words[1])) ContributorStatues.PendingReply = words[1];
             }
             catch (Exception) { }
         }

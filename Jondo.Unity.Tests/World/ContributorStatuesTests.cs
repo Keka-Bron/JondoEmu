@@ -125,7 +125,35 @@ public sealed class ContributorStatuesTests
             Assert.Contains(g.Reply, replies[g.Npc]);
             Assert.Contains(g.ToCell, Floor(g.ToMap));
             Assert.DoesNotContain(table.Statues, s => s.Map == g.ToMap && s.Cell == g.ToCell);
+            Assert.False(string.IsNullOrWhiteSpace(ContributorStatues.ReplyWords(g, "es")));
         });
+
+        // JondoFix shows a gate's reply with the server's words by the reply's text key: the template's own.
+        var keys = new Dictionary<int, int>();
+        using (var connection = new SqliteConnection(DatabaseManager.WorldConnectionString))
+        {
+            connection.Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "SELECT Data FROM NpcTemplates";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                using var data = JsonDocument.Parse(reader.GetString(0));
+                if (!data.RootElement.TryGetProperty("dialogReplies", out var entries)) continue;
+                foreach (var pair in entries.GetProperty("Array").EnumerateArray())
+                {
+                    var values = pair.GetProperty("values").GetProperty("Array");
+                    keys[values[0].GetInt32()] = values[1].GetInt32();
+                }
+            }
+        }
+        using var file = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("world/contributor_statues.json")));
+        foreach (var row in file.RootElement.GetProperty("statues").EnumerateArray())
+        {
+            if (row.GetProperty("role").GetString() != "gate") continue;
+            Assert.Equal(keys[row.GetProperty("reply").GetInt32()], row.GetProperty("replyKey").GetInt32());
+            Assert.False(row.TryGetProperty("nameId", out _));   // its NPC keeps its own name
+        }
     }
 
     [Fact]

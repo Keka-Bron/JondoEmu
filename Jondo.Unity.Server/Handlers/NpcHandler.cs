@@ -117,7 +117,9 @@ namespace Jondo.Unity.Server.Handlers
                 session.State.OpenActorDialogue = contextualId;
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)contextualId)));
                 await session.SendAsync(new Game.NpcDialogQuestionEvent(statue.Message, statue.Reply != 0 ? new Game.VisibleReply[] { new(statue.Reply, []) } : [],
-                    [ContributorStatues.Sign(statue, session.State.Language)]));
+                    statue.ReplyText.Count > 0
+                        ? [ContributorStatues.Sign(statue, session.State.Language), ContributorStatues.ReplyWords(statue, session.State.Language)]
+                        : [ContributorStatues.Sign(statue, session.State.Language)]));
                 return;
             }
 
