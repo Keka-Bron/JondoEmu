@@ -62,6 +62,7 @@ namespace JondoFix
             /// <summary>Added to its cell's render queue: drawn over (positive) or under (negative) what stands there.</summary>
             public int Layer;
             public GameObject Holder;
+            public SpriteRenderer Renderer;
         }
 
         private static MelonLogger.Instance _log;
@@ -258,24 +259,32 @@ namespace JondoFix
             var queues = points.Select(p => p.Queue - p.Cell).OrderBy(q => q).ToList();
             int queueBase = queues[queues.Count / 2];
             float z = points[0].Pos.z;
+            // Placed again every time: the statues' actors are put on their cells a moment after they appear, so the
+            // first fit, from a few of them, may be off; the more stand where they should, the truer it gets.
             foreach (var piece in _decor)
             {
-                if (piece.Map != map || piece.Holder != null) continue;
-                var sprite = SpriteOf(piece.Gfx);
-                if (sprite == null) continue;
+                if (piece.Map != map) continue;
+                if (piece.Holder == null)
+                {
+                    var sprite = SpriteOf(piece.Gfx);
+                    if (sprite == null) continue;
+                    var holder = new GameObject($"jondo_decor_{piece.Gfx}_{piece.Cell}");
+                    var renderer = holder.AddComponent<SpriteRenderer>();
+                    renderer.sprite = sprite;
+                    renderer.color = piece.Tint;
+                    renderer.flipX = piece.Flip;
+                    holder.transform.localScale = new Vector3(piece.Scale, piece.Scale, 1f);
+                    piece.Holder = holder;
+                    piece.Renderer = renderer;
+                }
+                if (piece.Renderer == null || piece.Renderer.sprite == null) continue;
                 int row = piece.Cell / 14, col = piece.Cell % 14;
-                var holder = new GameObject($"jondo_decor_{piece.Gfx}_{piece.Cell}");
-                var renderer = holder.AddComponent<SpriteRenderer>();
-                renderer.sprite = sprite;
-                renderer.color = piece.Tint;
-                renderer.flipX = piece.Flip;
-                holder.transform.localScale = new Vector3(piece.Scale, piece.Scale, 1f);
-                var rect = sprite.rect;
+                var rect = piece.Renderer.sprite.rect;
                 float lift = piece.Lift ?? (rect.height / 2f - rect.width / 4f);
                 if (piece.Lift.HasValue) lift += rect.height / 2f;
-                holder.transform.position = new Vector3(x0 + xu * (col + (row & 1) / 2f), y0 + yv * row + lift * piece.Scale, z);
-                try { renderer.material.renderQueue = queueBase + piece.Cell + piece.Layer; } catch (Exception) { }
-                piece.Holder = holder;
+                piece.Holder.transform.position = new Vector3(x0 + xu * (col + (row & 1) / 2f), y0 + yv * row + lift * piece.Scale, z);
+                int queue = queueBase + piece.Cell + piece.Layer;
+                try { if (piece.Renderer.material.renderQueue != queue) piece.Renderer.material.renderQueue = queue; } catch (Exception) { }
             }
         }
 
