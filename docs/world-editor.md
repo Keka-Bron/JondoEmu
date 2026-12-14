@@ -541,3 +541,17 @@ line did not show. Exactly the startup where it is most needed to see that `cont
    the pull requests.
 4. **Interactives before NPCs?** It depends on whether being able to build houses or populating the world weighs more.
 5. **Do quests go into this project or are they another one?** Here it is held that they are another one.
+
+## Language and criteria
+
+Game names and dialogue follow the selected language when the corresponding client text file is
+available. If it is missing, Studio falls back to the text in `world.db` or to identifiers.
+At startup Studio reads `DEFAULT_LANG=es`, `en` or `fr` from the emulator root's `.env`;
+without it the default is Spanish. The language buttons can still change it during the session.
+
+The shared criterion editor builds nested AND/OR groups and also retains a raw expression field.
+Available criterion codes and operators depend on the server context; unfamiliar expressions are
+preserved but may not be evaluated.
+
+Dungeon catalogue changes go to `content/world/dungeons.json`, not the generated catalogue;
+post-boss exits use `content/world/dungeon_exits.json`.
