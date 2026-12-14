@@ -278,7 +278,8 @@ internal sealed partial class SimulatedPlayer
             if (leader.State.MapId == session.State.MapId)
             {
                 var fight = FightHandler.FightOf(leaderId);
-                if (fight != null && FightHandler.WhyNotJoin(fight, leaderId, session.State, out _) == null)
+                if (PlayerbotPartyRules.CanFollowIntoFight(fight)
+                    && FightHandler.WhyNotJoin(fight, leaderId, session.State, out _) == null)
                 {
                     await WriteFrameAsync(GameCodec.Encode(new(new Game.FightJoinRequest(leaderId,
                         checked((int)fight.FightId)), -1)));

@@ -284,7 +284,9 @@ namespace Jondo.Unity.Server.Handlers
         /// party member enters; preparation must not enumerate a roster being rebuilt by that
         /// entry, or finish with the preceding set of dungeon monsters.
         /// </summary>
-        /// <remarks>The caller owns its session turn, but not the non-reentrant fight turn.</remarks>
+        /// <remarks>The caller owns its session turn, but not the non-reentrant fight turn.
+        /// The whole opening holds that fight turn: nothing reached from PartyAfterEntryAsync or
+        /// JoinFightAsync may take it again (InTurnAsync), or the fight hangs.</remarks>
         internal static Task OpenFightOnMapAsync(FightInstance fight, MobSpawnManager.MobGroup? group,
                                                  int attackerCell)
             => InTurnAsync(fight, () => AfterFightOpenedAsync(fight, group, attackerCell));

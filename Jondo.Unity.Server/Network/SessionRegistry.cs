@@ -51,6 +51,14 @@ namespace Jondo.Unity.Server.Network
             => managedSocket ? managed < Math.Clamp(configuredBots, 0, Jondo.Unity.ServerMods.PlayerbotPopulationOptions.MaximumPopulation)
                 : total - managed < Contract.ClientesEnTotal;
 
+        // A socket already closed has no endpoint to read: it is not a bot's, and must not throw here.
+        private static bool IsManagedSocket(GameSession session)
+        {
+            try { return Bots.SimulatedPlayers.IsManagedBotSocket(session.Stream?.Socket?.RemoteEndPoint); }
+            catch (ObjectDisposedException) { return false; }
+            catch (System.Net.Sockets.SocketException) { return false; }
+        }
+
         public static bool Register(GameSession session)
         {
             lock (SessionGate)
@@ -58,7 +66,7 @@ namespace Jondo.Unity.Server.Network
                 // The SERVER's capacity, which has nothing to do with how many clients a
                 // person opens. Here it had the multi-account launcher's cap -eight- and that is why the whole server
                 // rejected the ninth connection, whatever computer it came from.
-                bool managed = Bots.SimulatedPlayers.IsManagedBotSocket(session.Stream?.Socket?.RemoteEndPoint);
+                bool managed = IsManagedSocket(session);
                 if (!HasCapacity(_sessions.Count, _playerbotSessions.Count, managed,
                         Bots.SimulatedPlayers.PlayerbotOptions?.Population ?? 0)) return false;
                 if (!_sessions.TryAdd(session.Id, session)) return false;

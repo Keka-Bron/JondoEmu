@@ -24,7 +24,7 @@ internal sealed record PlayerbotSettings(bool Enabled, PlayerbotPopulationOption
     internal static string? Validate(PlayerbotPopulationOptions o)
     {
         if (o.Population is < 1 or > PlayerbotPopulationOptions.MaximumPopulation)
-            return "Population must be between 1 and 10,000.";
+            return "Population must be between 1 and 1,000.";
         if (o.DecisionsPerSecond is < 1 or > 500) return "DecisionsPerSecond must be between 1 and 500.";
         if (o.ConcurrentActivities is < 1 or > 256) return "ConcurrentActivities must be between 1 and 256.";
         if (o.AutonomousFights is < 0 or > 256) return "AutonomousFights must be between 0 and 256.";

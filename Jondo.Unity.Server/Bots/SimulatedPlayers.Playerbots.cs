@@ -74,6 +74,21 @@ public static partial class SimulatedPlayers
         => Volatile.Read(ref _managed)?.SetDecisionTime(milliseconds);
     internal static void ManagedActivityFailed() => Volatile.Read(ref _managed)?.ActivityFailed();
 
+    private static readonly ConcurrentDictionary<string, DateTime> _failureJournaled = new();
+
+    /// <summary>
+    /// A managed bot's failure in the journal: the exception's message without its stack, and one
+    /// line per kind a minute. Hundreds of bots retrying the same broken errand must not fill the disk.
+    /// </summary>
+    internal static void JournalFailure(string kind, string who, Exception ex)
+    {
+        var now = DateTime.UtcNow;
+        var last = _failureJournaled.GetOrAdd(kind, DateTime.MinValue);
+        if (now - last < TimeSpan.FromMinutes(1) || !_failureJournaled.TryUpdate(kind, now, last)) return;
+        var shown = ex is AggregateException aggregate ? aggregate.GetBaseException() : ex;
+        Journal($"{who}: {kind}: {shown.GetType().Name}: {shown.Message}");
+    }
+
     private sealed class ManagedPopulation : IDisposable
     {
         private readonly CancellationTokenSource _cancel = new();
@@ -176,7 +191,7 @@ public static partial class SimulatedPlayers
                                     _ = run.ContinueWith(completed =>
                                     {
                                         _actors.TryRemove(bot, out _);
-                                        if (completed.IsFaulted) Journal("Playerbot session failed: " + completed.Exception);
+                                        if (completed.IsFaulted) JournalFailure("session", NameOf(bot.Number), completed.Exception!);
                                     }, CancellationToken.None, TaskContinuationOptions.ExecuteSynchronously, TaskScheduler.Default);
                                 }
                                 break; // Stagger DB writes and connection handshakes.

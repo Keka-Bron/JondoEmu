@@ -6,6 +6,7 @@ using Jondo.Unity.Protocol.Game.Wire;
 using Jondo.Unity.Server.Bots;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Fights;
 using Xunit;
 
 namespace Jondo.Unity.Server.Tests;
@@ -48,6 +49,19 @@ public sealed class PlayerbotPartyPolicyTests
     public void Dungeon_selection_respects_access_and_a_usable_level_bracket(
         int bot, int human, int minimum, bool expected)
         => Assert.Equal(expected, PlayerbotPartyRules.DungeonLevelFits(bot, human, minimum));
+
+    [Fact]
+    public void A_bot_follows_its_leader_only_into_fights_against_monsters()
+    {
+        Assert.True(PlayerbotPartyRules.CanFollowIntoFight(new FightInstance(1, 2)));
+        Assert.True(PlayerbotPartyRules.CanFollowIntoFight(new FightInstance(1, 2) { Reglas = FightRules.EnUnSueno }));
+        Assert.False(PlayerbotPartyRules.CanFollowIntoFight(null));
+        foreach (var people in new[] { FightRules.Agresion, FightRules.Desafio, FightRules.Koliseo,
+                                       FightRules.ContraRecaudador, FightRules.ContraPrisma })
+            Assert.False(PlayerbotPartyRules.CanFollowIntoFight(new FightInstance(1, 2) { Reglas = people }));
+        Assert.False(PlayerbotPartyRules.CanFollowIntoFight(new FightInstance(1, 2) { TaxCollectorUuid = "t" }));
+        Assert.False(PlayerbotPartyRules.CanFollowIntoFight(new FightInstance(1, 2) { DefendingAllianceId = 3 }));
+    }
 
     [Theory]
     [InlineData(700, 20, 140)]

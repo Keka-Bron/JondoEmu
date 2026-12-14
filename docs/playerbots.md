@@ -2,8 +2,8 @@
 
 Playerbots is an optional server package that runs persistent player characters through the
 emulator's ordinary game connections. It targets **700 characters by default** and accepts a
-configured population from **1 to 10,000**. The package is shipped separately and is disabled
-until the owner enables it. It needs no additional client DLL, external AI service or API key.
+configured population from **1 to 1,000**. The package ships with every release in
+`mods/playerbots` and stays off until the owner enables it. It needs no additional client DLL, external AI service or API key.
 
 The package chooses an activity; the host executes the relevant game messages. Inventory,
 kamas, quest rewards, combat results and access checks remain owned by the existing game
@@ -13,8 +13,9 @@ handlers. A saved agenda is not evidence that a quest or a fight was completed.
 
 Use the host built from the same revision as the package: this package requires the host's
 `IPlayerbotsWorld` service and the separate admission pool for managed bot connections.
-Copy the `playerbots` directory from `playerbots-server-mod.zip` into the server's `mods/`
-directory. It contains `manifest.json` and `Playerbots.Server.dll`.
+Every release already contains the package in `mods/playerbots` (`manifest.json` and
+`Playerbots.Server.dll`). For another server, copy that directory from `playerbots-server-mod.zip`
+into the server's `mods/` directory. Either way it does nothing until the two steps below.
 
 Add `playerbots` to the existing `ServerMods` array in `config/server_settings.json` and keep
 any other selected packages in that array. For example:
@@ -49,22 +50,22 @@ To build and stage the package from source:
 dotnet build ModSources/Playerbots.Server/Playerbots.Server.csproj -c Release -m:1 -nr:false -p:StageServerMod=true
 ```
 
-The normal `New-ServerModPackages.ps1` release step also creates its archive. Installing the
-package alone does not enable it.
+The release scripts (`New-ServerModPackages.ps1` and `New-JondoRelease.ps1`) build the package,
+archive it and bundle it into every release's `mods/`. Being installed does not enable it.
 
 ## What the population does
 
 | Activity | Behaviour |
 | --- | --- |
 | World presence | Persistent identities, six agenda types, exploration through real map exits, gathering, idle periods and staggered decisions. Nearby human players receive more frequent activity than distant maps. |
-| Groups | Accepts an eligible invitation, follows the human leader, joins the leader's fights and stays committed to the party. A bot four levels above the inviter is allowed; five levels above is refused. |
+| Groups | Accepts an eligible invitation, follows the human leader, joins the leader's fights against monsters (never aggressions, duels, the Koliseum, tax collectors, prisms or alliance defences) and stays committed to the party. A bot four levels above the inviter is allowed; five levels above is refused. |
 | Dungeon finder | Keeps a standby population, joins ordinary dungeon searches through native messages and accepts the ready check. Reserved bots suspend unrelated activities and remain available to their group. |
 | Combat | Uses the existing tactical player AI with bounded planning work. Supports ordinary monster fights, duels and Koliseum matchmaking. Human groups have a reserved work budget. |
 | Quests | Chooses supported objectives from real quest data, walks to the target, talks to NPCs using available replies, discovers maps, uses known interactives/items/emotes, gathers or acquires needed items and fights identified targets. |
-| Economy | Buys equipment, supplies and keys with owned kamas; sells owned surplus; preserves quest supplies; crafts only with owned ingredients and the required profession. |
+| Economy | Off by default (`EnableEconomy`). Buys equipment, supplies and keys with owned kamas; sells owned surplus; preserves quest supplies; crafts only with owned ingredients and the required profession. |
 | Guilds and social activity | Forms persistent cohorts, creates a guild when it owns a Guildalogem and can reach the guild temple, joins cohort guilds through automatic recruitment, accepts incoming guild invitations, contributes to the guild and remembers companions. Optional greeting replies are off by default. |
 
-Names remain visibly identifiable as bots and are unique through the 10,000-character ceiling.
+Names remain visibly identifiable as bots and are unique well beyond the 1,000-character ceiling.
 The package does not claim that these accounts are human players.
 
 ### Initial creation and persistence
@@ -75,10 +76,12 @@ left inside the tutorial. This is initial population setup: it does not finish t
 and does not move an existing character when the package restarts. Initial inventory and kamas
 come from the server's ordinary new-character defaults. There is no periodic balance refill.
 
-Check the server's starting balance before enabling a large new population. With a starting
-balance of 1,000,000 kamas, 700 new characters introduce 700,000,000 kamas in total; 10,000
-introduce 10,000,000,000. The spending limits spread purchases over time but do not remove that
-initial capital. Existing characters keep their saved balance when this setting changes.
+This is why `EnableEconomy` is off by default. With a starting balance of 1,000,000 kamas,
+700 new characters bring 700,000,000 kamas and 1,000 bring 1,000,000,000; with the economy on,
+their purchases hand that capital to human sellers. The spending limits spread purchases over
+time but do not remove it. With the economy off, bots neither buy, sell nor craft, so a bot
+cohort cannot buy the Guildalogem a new guild needs. Check the server's starting balance before
+enabling it. Existing characters keep their saved balance when this setting changes.
 
 Subsequent XP, kamas, quest progress, equipment and profession progress use ordinary gameplay.
 Character state stays in the existing server databases. Personality, current agenda and agenda
@@ -94,7 +97,8 @@ the reserve can recruit other available characters from the population. Bots alr
 to another group or fight are not taken away from it.
 
 Selection respects the inviter's level, a useful dungeon level bracket, real dungeon access
-and the required key or usable keyring. Missing keys can be bought through the marketplace.
+and the required key or usable keyring. Each pass weighs at most the ten offered dungeons closest
+to the human's level, and passes over a bot whose session is busy. Missing keys can be bought through the marketplace.
 The reserve registers only the missing places, avoids recruiting extra bots after a ready
 check is offered and preserves commitments while the matchmaker forms the party. A socketless
 Hero does not count as a connected human leader.
@@ -143,12 +147,12 @@ objective, step and finish events update the observed progress for supported cli
 
 Population size is separate from how much work can run at once. A bot is a real headless game
 session, not a Unity client and not a dedicated operating-system thread. Connections, saved
-characters and asynchronous session tasks still have a cost. "10,000" is a configuration
+characters and asynchronous session tasks still have a cost. "1,000" is a configuration
 ceiling, not a measured hardware-independent capacity promise.
 
 | Setting | Default | Purpose |
 | --- | ---: | --- |
-| `Population` | 700 | Persistent characters to connect; allowed range 1–10,000. |
+| `Population` | 700 | Persistent characters to connect; allowed range 1–1,000. |
 | `SpawnIntervalMilliseconds` | 500 | Staggers connection startup instead of creating the whole population at once. |
 | `DecisionsPerSecond` | 24 | Global admission rate for background activities. |
 | `ConcurrentActivities` | 32 | Simultaneous background world activities. |
@@ -184,8 +188,8 @@ and deferred decisions. The administrator command `.playerbots` gives a compact 
 requires an administrator account. It returns at most 100 individual bot details, including
 current activity, reason and observed quest goal.
 
-`logs/simulated_players.log` records connection failures, activity exceptions and reserve
-availability. A deferred activity is expected under a saturated work budget; a repeated
+`logs/simulated_players.log` records connection failures, activity exceptions (the message
+only, at most one line per activity kind a minute) and reserve availability. A deferred activity is expected under a saturated work budget; a repeated
 exception or a population that never reaches its target needs investigation. Do not treat
 planner decision counters as completed gameplay objectives.
 
@@ -210,7 +214,7 @@ dotnet test Jondo.Unity.Server.Tests/Jondo.Unity.Server.Tests.csproj -m:1 -nr:fa
 dotnet test Jondo.Unity.Tests/Jondo.Unity.Tests.csproj -m:1 -nr:false --filter FullyQualifiedName~PlayerbotQuestTests
 ```
 
-The planner benchmark exercises 700 and 10,000 in-memory agendas only. It excludes network
+The planner benchmark exercises 700 and 1,000 in-memory agendas only. It excludes network
 sessions, world loading, pathfinding, the database and combat, and must not be reported as a
-10,000-bot live load test. Live validation must separately record actual connected characters,
+1,000-bot live load test. Live validation must separately record actual connected characters,
 CPU/memory, native group and fight results, quest rewards and persistence after reconnecting.
