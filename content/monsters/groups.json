@@ -1080,6 +1080,33 @@
       "members": [{"monster": 4320, "grade": 0}],
       "criterion": "Qa=1698&Qo>10425&Qo<10427",
       "why": "Quest 1698: the Fire Keeper (Gardien de la Flamme, 4320) at [5,-1] (guide: «Affrontez le Gardien de la Flamme. Un combat se lance»). Seen only while the fight is wanted. Cell INFERRED."
+    },
+    {
+      "map": 161352704,
+      "group": -1703001,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10598&Qo<10453",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [-4,-8], first shield test (\"Test the Sponghield in a fight against a Sour Ecaflee\", 608415). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED; seen only while the fight is wanted."
+    },
+    {
+      "map": 161219592,
+      "group": -1703002,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10453&Qo<10597",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [0,-4], second shield test (\"Test the Woolly Shield in a fight against a Sour Ecaflee\", 608475). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 161221632,
+      "group": -1703003,
+      "cell": 296,
+      "orientation": 1,
+      "members": [{"monster": 4338, "grade": 0}],
+      "criterion": "Qa=1703&Qo>10600&Qo<10601",
+      "why": "Quest 1703: the Sour Ecaflee (4338) of [2,-8], Trud Shield test (\"Test the Trud Shield in a fight against a Sour Ecaflee\", 608385). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). Cell INFERRED."
     }
   ]
 }

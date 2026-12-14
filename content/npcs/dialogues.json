@@ -157119,7 +157119,10 @@
           "choices": [
             { "reply": 27670, "next": 22988, "quest": 1691, "completes": 10406, "params": [[30, 10406]], "criterion": "Qa=1691&Qo>10405&Qo<10406" },
             { "reply": 27517, "next": 22874 },
-            { "reply": 27520, "next": 22876, "criterion": "Qa=1695&Qo<10417" }
+            { "reply": 27520, "next": 22876, "criterion": "Qa=1695&Qo<10417" },
+            { "reply": 27550, "next": 22899, "criterion": "PL>79&Qf=1695&Qa!1703&Qf!1703" },
+            { "reply": 27556, "next": 22905, "criterion": "Qa=1703&Qo>10453&Qo>10597&Qo<10599" },
+            { "reply": 27559, "next": 22907, "quest": 1703, "completes": 10602, "params": [[30, 10602]], "criterion": "Qa=1703&Qo>10601&Qo<10602&PO=17629" }
           ]
         },
         {
@@ -157149,9 +157152,58 @@
           "choices": [
             { "reply": 27518, "quest": 1695, "completes": 10417, "params": [[30, 10417]] }
           ]
+        },
+        {
+          "message": 22899,
+          "choices": [
+            { "reply": 27549, "next": 22900 }
+          ]
+        },
+        {
+          "message": 22900,
+          "choices": [
+            { "reply": 27548, "next": 22901 }
+          ]
+        },
+        {
+          "message": 22901,
+          "choices": [
+            { "reply": 27547, "next": 22902 }
+          ]
+        },
+        {
+          "message": 22902,
+          "choices": [
+            { "reply": 27545, "next": 22903, "startsQuest": 1703, "params": [[34, 1703]] },
+            { "reply": 27546 }
+          ]
+        },
+        {
+          "message": 22903,
+          "choices": [
+            { "reply": 27544 }
+          ]
+        },
+        {
+          "message": 22905,
+          "choices": [
+            { "reply": 27555, "next": 22906 }
+          ]
+        },
+        {
+          "message": 22906,
+          "choices": [
+            { "reply": 27554, "quest": 1703, "completes": 10599, "params": [[30, 10599]] }
+          ]
+        },
+        {
+          "message": 22907,
+          "choices": [
+            { "reply": 27558 }
+          ]
         }
       ],
-      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
+      "why": "Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Professor Groschinder (3109), who tells how to trick Agent Pascal Ante (27670 -> 22988, he sends the player to Fisico for the technomagic gadget). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1695: Groschinder, shut in his box, hears of the vanished Bow Meow (27520 -> 22876), explains the Improbability Magnifier (22877) and sends the player to Kwantum (27518). Dofus pour les noobs (Matou vu, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order). Quest 1703: 27550 -> 22899 -> 27549 -> 22900 -> 27548 -> 22901 -> 27547 -> 22902 -> 27545 starts it (22903 step line, 27544 turns to Fiziks); 27556 reports the two destroyed shields (22905 -> 27555 -> 22906 -> 27554 ends the report); 27559 shows the intact Trud Shield (22907) and ends the quest. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
     },
     {
       "npc": 3095,
@@ -157161,15 +157213,24 @@
         {
           "message": 22879,
           "choices": [
-            { "reply": 27671, "next": 22989, "quest": 1691, "completes": 10407, "params": [[30, 10407]], "gives": 17635, "criterion": "Qa=1691&Qo>10406&Qo<10407" }
+            { "reply": 27671, "next": 22989, "quest": 1691, "completes": 10407, "params": [[30, 10407]], "gives": 17635, "criterion": "Qa=1691&Qo>10406&Qo<10407" },
+            { "reply": 27551, "next": 22904, "criterion": "Qa=1703&Qo>10598&Qo<10453&PO!17627" },
+            { "reply": 27553, "next": 22904, "criterion": "Qa=1703&Qo>10600&Qo<10601&PO!17629" }
           ]
         },
         {
           "message": 22989,
           "choices": []
+        },
+        {
+          "message": 22904,
+          "choices": [
+            { "reply": 27552, "gives": 17627, "alsoGives": [17628], "criterion": "Qa=1703&Qo>10598&Qo<10453&PO!17627" },
+            { "reply": 27552, "gives": 17629, "criterion": "Qa=1703&Qo>10600&Qo<10601&PO!17629" }
+          ]
         }
       ],
-      "why": "Quest 1691: Fisico (3095): 27671 asks for the object to pass for somebody else, 22989 gives the Technomagical Thingamajig (17635). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Fisico (3095): 27671 asks for the object to pass for somebody else, 22989 gives the Technomagical Thingamajig (17635). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation)."
+      "why": "Quest 1691: Fisico (3095): 27671 asks for the object to pass for somebody else, 22989 gives the Technomagical Thingamajig (17635). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1691: Fisico (3095): 27671 asks for the object to pass for somebody else, 22989 gives the Technomagical Thingamajig (17635). Dofus pour les noobs (Le conquerant, [-1,-6] Pierres de l'elevation). Quest 1703: Fiziks hands over the experimental shields (27551 -> 22904 -> 27552: Experimental Foam Shield 17627 and Experimental Wool Shield 17628) and later the Experimental Trud Shield 17629 (27553 -> 22904 -> 27552). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation). INFERRED: the order of the replies (the client holds sentences, not their order)."
     },
     {
       "npc": 3131,

@@ -23383,6 +23383,61 @@
    "elements": [{"map": 163315716, "element": 503162}, {"map": 163315716, "element": 503163}],
    "afterObjectives": [10443],
    "why": "«Look for Mug Umogu in the temple» (885005): «Cliquez sur l'objet a droite». INFERRED element. Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide)."
+  },
+  {
+   "objective": 10452,
+   "quest": 1698,
+   "kind": "order",
+   "afterObjectives": [10451],
+   "why": "Quest 1698 closing visit to Cadok (objective 10452): a go-see objective ticks on any greeting, so it waits for 10451 and his closing line 22649 is offered."
+  },
+  {
+   "objective": 10453,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161352704,
+   "monsters": [4338],
+   "afterObjectives": [10598],
+   "worn": [{"item": 17627, "count": 1}],
+   "requires": [{"item": 17627, "count": 1}],
+   "spends": true,
+   "why": "\"Test the Sponghield in a fight against a Sour Ecaflee\" (608415): the Sour Ecaflee of [-4,-8] beaten with the Experimental Foam Shield worn; the shield breaks (guide: both shields break after their fights). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10597,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161219592,
+   "monsters": [4338],
+   "afterObjectives": [10453],
+   "worn": [{"item": 17628, "count": 1}],
+   "requires": [{"item": 17628, "count": 1}],
+   "spends": true,
+   "why": "\"Test the Woolly Shield in a fight against a Sour Ecaflee\" (608475): the Sour Ecaflee of [0,-4] beaten with the Experimental Wool Shield worn; it breaks. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10601,
+   "quest": 1703,
+   "kind": "beat",
+   "map": 161221632,
+   "monsters": [4338],
+   "afterObjectives": [10600],
+   "worn": [{"item": 17629, "count": 1}],
+   "why": "\"Test the Trud Shield in a fight against a Sour Ecaflee\" (608385): the Sour Ecaflee of [2,-8] beaten with the Experimental Trud Shield worn; it holds. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10599,
+   "quest": 1703,
+   "kind": "order",
+   "afterObjectives": [10597],
+   "why": "Report to Professor Groschinder once both shield fights are done (type 9, closed by the reply). Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10600,
+   "quest": 1703,
+   "kind": "order",
+   "afterObjectives": [10599],
+   "why": "\"Go see Fiziks\" again for the Trud Shield: waits for the report so an early greeting does not tick it. Dofus pour les noobs (Acides animes, [-1,-6] Pierres de l'elevation)."
   }
   ]
 }
