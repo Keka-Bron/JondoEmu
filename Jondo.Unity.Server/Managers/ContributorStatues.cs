@@ -27,7 +27,13 @@ namespace Jondo.Unity.Server.Managers
         {
             public string Login { get; init; } = "";
             public string Role { get; init; } = "";
+
+            /// <summary>The map it stands on: its own «map», else the file's.</summary>
+            public long Map { get; init; }
             public int Cell { get; init; }
+
+            /// <summary>Its own facing, else the file's.</summary>
+            public int Orientation { get; init; }
             public int Npc { get; init; }
             public long ContextId { get; init; }
 
@@ -36,6 +42,14 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>What its contributor did for the project, told by the statue, by language.</summary>
             public IReadOnlyDictionary<string, string> Deeds { get; init; } = new Dictionary<string, string>();
+
+            /// <summary>
+            /// A gate's: the one reply its question offers (its template's own), which takes whoever picks it
+            /// to <see cref="ToMap"/> on <see cref="ToCell"/>. 0 for a statue that only speaks.
+            /// </summary>
+            public int Reply { get; init; }
+            public long ToMap { get; init; }
+            public int ToCell { get; init; }
 
             /// <summary>Its role's look: what the client draws without JondoFix, and where it is clicked with it.</summary>
             public string Look { get; init; } = "";
@@ -74,8 +88,7 @@ namespace Jondo.Unity.Server.Managers
 
         public static IEnumerable<Statue> OnMap(long mapId)
         {
-            var table = Current;
-            return table.MapId == mapId ? table.Statues : [];
+            return Current.Statues.Where(s => s.Map == mapId);
         }
 
         public static Statue? ByContext(long mapId, long contextId)
@@ -124,6 +137,8 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var role in roles.EnumerateObject())
                     if (role.Value.TryGetProperty("look", out var roleLook)) looks[role.Name] = roleLook.GetString() ?? "";
             string fallback = root.TryGetProperty("look", out var rootLook) ? rootLook.GetString() ?? "" : "";
+            long mapId = root.TryGetProperty("map", out var m) ? m.GetInt64() : 0;
+            int orientation = root.TryGetProperty("orientation", out var o) ? o.GetInt32() : 1;
             var statues = new List<Statue>();
             if (root.TryGetProperty("statues", out var list) && list.ValueKind == JsonValueKind.Array)
             {
@@ -138,7 +153,12 @@ namespace Jondo.Unity.Server.Managers
                         Role = roleName,
                         Look = row.TryGetProperty("look", out var itsLook) && itsLook.GetString() is { Length: > 0 } its ? its
                             : looks.TryGetValue(roleName, out var own) && own.Length > 0 ? own : fallback,
+                        Map = row.TryGetProperty("map", out var itsMap) ? itsMap.GetInt64() : mapId,
                         Cell = row.TryGetProperty("cell", out var c) ? c.GetInt32() : 0,
+                        Orientation = row.TryGetProperty("orientation", out var facing) ? facing.GetInt32() : orientation,
+                        Reply = row.TryGetProperty("reply", out var reply) ? reply.GetInt32() : 0,
+                        ToMap = row.TryGetProperty("toMap", out var toMap) ? toMap.GetInt64() : 0,
+                        ToCell = row.TryGetProperty("toCell", out var toCell) ? toCell.GetInt32() : 0,
                         Npc = row.TryGetProperty("npc", out var n) ? n.GetInt32() : 0,
                         Message = row.TryGetProperty("message", out var message) ? message.GetInt32() : 0,
                         Deeds = row.TryGetProperty("deeds", out var deeds) && deeds.ValueKind == JsonValueKind.Object
@@ -154,8 +174,8 @@ namespace Jondo.Unity.Server.Managers
                     texts[role.Name] = role.Value.EnumerateObject().ToDictionary(t => t.Name, t => t.Value.GetString() ?? "");
             var table = new Table
             {
-                MapId = root.TryGetProperty("map", out var m) ? m.GetInt64() : 0,
-                Orientation = root.TryGetProperty("orientation", out var o) ? o.GetInt32() : 1,
+                MapId = mapId,
+                Orientation = orientation,
                 Look = fallback,
                 Statues = statues,
                 Texts = texts,

@@ -116,7 +116,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 session.State.OpenActorDialogue = contextualId;
                 await session.SendAsync(new Game.NpcDialogCreationEvent(mapId, checked((int)contextualId)));
-                await session.SendAsync(new Game.NpcDialogQuestionEvent(statue.Message, [],
+                await session.SendAsync(new Game.NpcDialogQuestionEvent(statue.Message, statue.Reply != 0 ? new Game.VisibleReply[] { new(statue.Reply, []) } : [],
                     [ContributorStatues.Sign(statue, session.State.Language)]));
                 return;
             }
@@ -907,6 +907,21 @@ namespace Jondo.Unity.Server.Handlers
         /// Any place that ends the conversation on its own needs it, like a dungeon guardian who accepts
         /// the key and puts you inside.
         /// </remarks>
+        /// <summary>The reply of a gate statue being talked to: the dialogue closed and the player taken through. False otherwise.</summary>
+        private static async Task<bool> StatueGateAsync(GameSession session, long reply)
+        {
+            var state = session.State;
+            if (state.OpenActorDialogue == 0) return false;
+            var gate = ContributorStatues.ByContext(state.MapId, state.OpenActorDialogue);
+            if (gate == null || gate.Reply == 0 || gate.Reply != reply || gate.ToMap == 0) return false;
+            state.OpenActorDialogue = 0;
+            await CloseAsync(session);
+            if (state.IsInFight) return true;
+            Console.WriteLine($"[Statues] {state.CharacterName} goes through {gate.Login}'s gate to map {gate.ToMap}.");
+            await TeleportHandler.ToMapAsync(session, gate.ToMap, gate.ToCell);
+            return true;
+        }
+
         public static Task CloseAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
@@ -1450,6 +1465,8 @@ namespace Jondo.Unity.Server.Handlers
 
             // A dimension's portal: its one reply goes through it.
             if (await DimensionPortalHandler.ReplyAsync(session, reply)) return;
+            // A statue that is a gate (ContributorStatues): its one reply takes the player where it leads.
+            if (await StatueGateAsync(session, reply)) return;
 
             // A reply that starts a fight (content/fights/npc_fights.json): the tutorial's chafers.
             long talkedOn = SessionContext.State.OpenDialogueMapId != 0 ? SessionContext.State.OpenDialogueMapId : SessionContext.State.MapId;

@@ -11,8 +11,9 @@ using Xunit;
 namespace Jondo.Unity.Tests.World;
 
 /// <summary>
-/// The contributors' statues by the Amakna village zaap (content/world/contributor_statues.json):
-/// each one an NPC actor of its own on a free walkable cell, talked to for a sign that names it.
+/// The contributors' statues in Pandala's secret garden (content/world/contributor_statues.json), and the
+/// gates there and by the Amakna village zaap: each one an NPC actor of its own on a free walkable cell,
+/// talked to for a sign that names it; a gate's one reply takes the player to the other.
 /// </summary>
 public sealed class ContributorStatuesTests
 {
@@ -45,6 +46,25 @@ public sealed class ContributorStatuesTests
         return placed;
     }
 
+    /// <summary>Each NPC template's own messages or replies (its «dialogMessages» or «dialogReplies» ids).</summary>
+    private static Dictionary<int, HashSet<int>> TemplateEntries(string list)
+    {
+        var own = new Dictionary<int, HashSet<int>>();
+        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, Data FROM NpcTemplates";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            using var data = JsonDocument.Parse(reader.GetString(1));
+            if (!data.RootElement.TryGetProperty(list, out var entries)) continue;
+            own[reader.GetInt32(0)] = entries.GetProperty("Array").EnumerateArray()
+                .Select(pair => pair.GetProperty("values").GetProperty("Array")[0].GetInt32()).ToHashSet();
+        }
+        return own;
+    }
+
     [Fact]
     public void One_founder_and_every_login_once_each_with_an_actor_id_of_its_own()
     {
@@ -52,9 +72,10 @@ public sealed class ContributorStatuesTests
         Assert.NotEmpty(table.Statues);
         Assert.Single(table.Statues, s => s.Role == "founder");
         Assert.Equal(2, table.Statues.Count(s => s.Role == "cofounder"));
-        Assert.All(table.Statues, s => Assert.Contains(s.Role, new[] { "founder", "cofounder", "contributor" }));
+        Assert.All(table.Statues, s => Assert.Contains(s.Role, new[] { "founder", "cofounder", "contributor", "gate" }));
         Assert.All(table.Statues, s => Assert.True(table.Texts.ContainsKey(s.Role), s.Role));
-        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Login.ToLowerInvariant()).Distinct().Count());
+        var people = table.Statues.Where(s => s.Role != "gate").ToList();
+        Assert.Equal(people.Count, people.Select(s => s.Login.ToLowerInvariant()).Distinct().Count());
         Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.ContextId).Distinct().Count());
         Assert.All(table.Statues, s => Assert.InRange(s.ContextId, ContributorStatues.ContextBase - 999, ContributorStatues.ContextBase - 1));
         Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Npc).Distinct().Count());
@@ -64,19 +85,46 @@ public sealed class ContributorStatuesTests
     public void Every_statue_stands_on_a_walkable_cell_no_one_else_has()
     {
         var table = Table();
+        var placed = Placed();
+        Assert.Contains(placed, p => p.Map == 88213271);   // the village zaap's two NPCs, where its gate stands
+        Assert.All(table.Statues.GroupBy(s => s.Map), map =>
+        {
+            var floor = Floor(map.Key);
+            var taken = placed.Where(p => p.Map == map.Key).Select(p => p.Cell).ToHashSet();
+            Assert.Equal(map.Count(), map.Select(s => s.Cell).Distinct().Count());
+            Assert.All(map, s =>
+            {
+                Assert.Contains(s.Cell, floor);
+                Assert.DoesNotContain(s.Cell, taken);
+            });
+        });
+        Assert.Equal(table.MapId, table.Statues.Single(s => s.Role == "founder").Map);
+    }
+
+    private static HashSet<int> Floor(long map)
+    {
         string walkable = Path.Combine(Path.GetDirectoryName(Paths.DungeonsJson)!, "map_walkable_cells.json");
         Assert.True(File.Exists(walkable), walkable);
         using var cells = JsonDocument.Parse(File.ReadAllText(walkable));
-        var floor = cells.RootElement.GetProperty(table.MapId.ToString()).EnumerateArray().Select(c => c.GetInt32()).ToHashSet();
+        return cells.RootElement.GetProperty(map.ToString()).EnumerateArray().Select(c => c.GetInt32()).ToHashSet();
+    }
 
-        var taken = Placed().Where(p => p.Map == table.MapId).Select(p => p.Cell).ToHashSet();
-        Assert.NotEmpty(taken);   // the zaap's two NPCs
-
-        Assert.Equal(table.Statues.Count, table.Statues.Select(s => s.Cell).Distinct().Count());
-        Assert.All(table.Statues, s =>
+    [Fact]
+    public void The_gates_lead_from_the_village_zaap_to_the_garden_and_back_with_a_reply_of_their_own_template()
+    {
+        // The garden is on no road (Pandala's secret garden, subarea 965, has no way in): the gate by the
+        // village zaap is the way there, and the garden's own gate the way back.
+        var table = Table();
+        var gates = table.Statues.Where(s => s.Role == "gate").ToList();
+        Assert.Contains(gates, g => g.Map == 88213271 && g.ToMap == table.MapId);
+        Assert.Contains(gates, g => g.Map == table.MapId && g.ToMap == 88213271);
+        Assert.All(table.Statues.Where(s => s.Role != "gate"), s => Assert.Equal(0, s.Reply));
+        var replies = TemplateEntries("dialogReplies");
+        Assert.All(gates, g =>
         {
-            Assert.Contains(s.Cell, floor);
-            Assert.DoesNotContain(s.Cell, taken);
+            Assert.Contains(g.Reply, replies[g.Npc]);
+            Assert.Contains(g.ToCell, Floor(g.ToMap));
+            Assert.DoesNotContain(table.Statues, s => s.Map == g.ToMap && s.Cell == g.ToCell);
         });
     }
 
@@ -93,19 +141,7 @@ public sealed class ContributorStatuesTests
     {
         // The client opens no dialogue with another NPC's message: the question went out and nothing showed.
         var table = Table();
-        var own = new Dictionary<int, HashSet<int>>();
-        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-        connection.Open();
-        using var command = connection.CreateCommand();
-        command.CommandText = "SELECT Id, Data FROM NpcTemplates";
-        using var reader = command.ExecuteReader();
-        while (reader.Read())
-        {
-            using var data = JsonDocument.Parse(reader.GetString(1));
-            if (!data.RootElement.TryGetProperty("dialogMessages", out var messages)) continue;
-            own[reader.GetInt32(0)] = messages.GetProperty("Array").EnumerateArray()
-                .Select(pair => pair.GetProperty("values").GetProperty("Array")[0].GetInt32()).ToHashSet();
-        }
+        var own = TemplateEntries("dialogMessages");
         Assert.All(table.Statues, s =>
         {
             Assert.True(s.Message > 0, s.Login);

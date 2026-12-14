@@ -166,7 +166,7 @@ internal static class MapActorMessages
     {
         var variant = Npcs.Variantes(statue.Look.Length > 0 ? statue.Look : table.Look).FirstOrDefault();
         var look = variant == null ? NpcLook(0, [], [], []) : NpcLook(variant.Bones, variant.Skins, variant.Colors, variant.Scales);
-        return Roleplay(statue.ContextId, statue.Cell, table.Orientation, look,
+        return Roleplay(statue.ContextId, statue.Cell, statue.Orientation, look,
             new RolePlayActorCaseNpcStaticInformation(new("", null, Gender.Male, 0, statue.Npc, [])));
     }
 }

@@ -1,15 +1,19 @@
 {
   "_comment": [
-    "The contributors' statues around the Amakna village zaap (88213271), the owner's request: statues like the",
-    "Goultarminator champions' on their own pedestals, the founder's golden and the largest, the others smaller,",
-    "and a sign that names each one.",
+    "The contributors' statues in Pandala's secret garden (211290112, subarea 965: on no road and on no world map),",
+    "the owner's request: statues like the Goultarminator champions', the founder's golden and the largest, the",
+    "others smaller, a sign that names each one, and the map dressed up around them.",
     "",
     "«login»: the GitHub login, never a real name. «role»: founder (who created it), cofounder (the two who founded",
     "it alongside: DragonLord, whose login is juliopopo1234, and Lux, tothelux), or contributor. The founders first,",
     "then the contributors from who gave most (merged pull requests, then commits) down.",
-    "«cell»: the founder's in front of the meadow south of the zaap, the co-founders' on its two wings, the",
-    "contributors' behind on an isometric grid two cells apart, nearest first (walkable, free, off the road and the",
-    "zaap's square).",
+    "«cell»: the founders' at the pond's near edge, the founder between the two others; the contributors' on the",
+    "two banks across the pond, from who gave most on the most seen spots down (walkable and free). A row's own",
+    "«map» goes over the file's.",
+    "",
+    "«role» gate: the way there and back, a statue too. Its NPC's question offers one reply, «reply» (its own",
+    "template's: «Entrar.», «Salir.»), which takes whoever picks it to «toMap» on «toCell»: the one by the Amakna",
+    "village zaap (88213271) leads to the garden, the garden's back to the zaap.",
     "",
     "Each statue is an NPC actor of its own (ContributorStatues, ids from -970001 down) so that the client",
     "orders it among the map's decor like anyone standing on that cell; JondoFix draws the statue in place",
@@ -31,9 +35,15 @@
     "rest in bronze. Pixels are the client's own map gfx (Map/Textures/1x), loaded at run time; nothing is copied.",
     "",
     "«deeds»: what the statue tells, after its role's line, of its contributor's work on the project (their",
-    "merged pull requests and commits), by language; a language missing falls back to Spanish."
+    "merged pull requests and commits), by language; a language missing falls back to Spanish.",
+    "",
+    "«decor»: pieces of the client's own map gfx JondoFix draws on cells of the statues' map (no actor, nothing",
+    "to click): golden braziers and trophies by the founders, a glow behind the founder, banners on the bank.",
+    "«scale», «tint» (with alpha), «flip»; «lift» raises the picture's bottom over its cell (else a pedestal's",
+    "quarter width); «layer» is added to its cell's draw order. Where a cell is and its order are read off the",
+    "statues standing there."
   ],
-  "map": 88213271,
+  "map": 211290112,
   "orientation": 1,
   "look": "{6264|||45}",
   "roles": {
@@ -42,204 +52,188 @@
     "contributor": {"scale": 0.3, "tint": [0.74, 0.62, 0.48], "look": "{6264|||45}"}
   },
   "texts": {
-    "founder": {
-      "es": "{0}, Fundador de JondoEmu",
-      "en": "{0}, Founder of JondoEmu",
-      "fr": "{0}, Fondateur de JondoEmu",
-      "de": "{0}, Gründer von JondoEmu",
-      "pt": "{0}, Fundador do JondoEmu"
-    },
-    "cofounder": {
-      "es": "{0}, Cofundador de JondoEmu",
-      "en": "{0}, Co-founder of JondoEmu",
-      "fr": "{0}, Cofondateur de JondoEmu",
-      "de": "{0}, Mitgründer von JondoEmu",
-      "pt": "{0}, Cofundador do JondoEmu"
-    },
-    "contributor": {
-      "es": "{0}, Contribuidor de JondoEmu",
-      "en": "{0}, Contributor to JondoEmu",
-      "fr": "{0}, Contributeur de JondoEmu",
-      "de": "{0}, Mitwirkender an JondoEmu",
-      "pt": "{0}, Contribuidor do JondoEmu"
-    }
+    "founder": {"es": "{0}, Fundador de JondoEmu", "en": "{0}, Founder of JondoEmu", "fr": "{0}, Fondateur de JondoEmu", "de": "{0}, Gründer von JondoEmu", "pt": "{0}, Fundador do JondoEmu"},
+    "cofounder": {"es": "{0}, Cofundador de JondoEmu", "en": "{0}, Co-founder of JondoEmu", "fr": "{0}, Cofondateur de JondoEmu", "de": "{0}, Mitgründer von JondoEmu", "pt": "{0}, Cofundador do JondoEmu"},
+    "contributor": {"es": "{0}, Contribuidor de JondoEmu", "en": "{0}, Contributor to JondoEmu", "fr": "{0}, Contributeur de JondoEmu", "de": "{0}, Mitwirkender an JondoEmu", "pt": "{0}, Contribuidor do JondoEmu"},
+    "gate": {"es": "Jardín de los Fundadores de JondoEmu", "en": "JondoEmu's Founders' Garden", "fr": "Jardin des Fondateurs de JondoEmu", "de": "Garten der Gründer von JondoEmu", "pt": "Jardim dos Fundadores do JondoEmu"}
   },
   "statues": [
-    {"login": "Keka-Bron", "role": "founder", "cell": 484, "statue": 48722, "npc": 1636, "nameId": 360479, "message": 12297,
-     "deeds": {
+    {"login": "Keka-Bron", "role": "founder", "cell": 413, "statue": 48722, "npc": 1636, "nameId": 360479, "message": 12297, "deeds": {
        "es": "¡Inclínate, viajero! Cuando los servidores callaron, este creador descifró la lengua del cliente y forjó de la nada un mundo entero: combates, misiones y mazmorras. Todo lo que pisas nació de su yunque.",
        "en": "Bow, traveller! When the servers fell silent, this creator deciphered the client's tongue and forged a whole world from nothing: fights, quests and dungeons. All you tread on was born on this anvil.",
        "fr": "Incline-toi, voyageur ! Quand les serveurs se sont tus, ce créateur a déchiffré la langue du client et forgé de rien un monde entier : combats, quêtes et donjons. Tout ce que tu foules est né sur cette enclume.",
        "de": "Verneige dich, Reisender! Als die Server verstummten, entschlüsselte dieser Schöpfer die Sprache des Clients und schmiedete aus dem Nichts eine ganze Welt: Kämpfe, Quests und Dungeons. Alles hier entstand auf diesem Amboss.",
        "pt": "Curva-te, viajante! Quando os servidores se calaram, este criador decifrou a língua do cliente e forjou do nada um mundo inteiro: combates, missões e masmorras. Tudo o que pisas nasceu nesta bigorna."
      }},
-    {"login": "juliopopo1234", "role": "cofounder", "cell": 430, "statue": 74825, "flip": true, "npc": 1891, "nameId": 360779, "message": 13884,
-     "deeds": {
+    {"login": "juliopopo1234", "role": "cofounder", "cell": 411, "statue": 74825, "flip": true, "npc": 1891, "nameId": 360779, "message": 13884, "deeds": {
        "es": "¡Rugid, que llega DragonLord! Cofundador de la forja: escudos que por fin resisten, el sexo y los colores de cada personaje nuevo, una Forjalanza afilada, las invocaciones del Sadida de vuelta a la vida y el cliente abierto al HD y al 4K.",
        "en": "Roar, for DragonLord comes! A co-founder of the forge: shields that truly hold, every new character's sex and colours, a sharper Forgelance, the Sadida's summons brought back to life, and the client opened to HD and 4K.",
        "fr": "Rugissez, voici DragonLord ! Cofondateur de la forge : des boucliers qui tiennent enfin, le sexe et les couleurs de chaque nouveau personnage, un Forgelance aiguisé, les invocations du Sadida ramenées à la vie et le client ouvert au HD et au 4K.",
        "de": "Brüllt, DragonLord naht! Mitgründer der Schmiede: Schilde, die endlich halten, Geschlecht und Farben jeder neuen Figur, ein geschärfter Forgelance, die Beschwörungen des Sadida neu belebt und der Client für HD und 4K geöffnet.",
        "pt": "Rugi, chega DragonLord! Cofundador da forja: escudos que enfim resistem, o sexo e as cores de cada novo personagem, um Forjalança afiado, as invocações do Sadida de volta à vida e o cliente aberto ao HD e ao 4K."
      }},
-    {"login": "tothelux", "role": "cofounder", "cell": 426, "statue": 48711, "npc": 3196, "nameId": 624844, "message": 23277,
-     "deeds": {
+    {"login": "tothelux", "role": "cofounder", "cell": 415, "statue": 48711, "npc": 3196, "nameId": 624844, "message": 23277, "deeds": {
        "es": "¡Hágase la luz! Lux estuvo junto al yunque desde el primer día: dio forma al proyecto con los otros fundadores y barrió del taller hasta el último aviso de compilación, para que la forja arrancara limpia.",
        "en": "Let there be light! Lux stood by the anvil from the very first day, shaped the project with the other founders and swept the workshop of every last build warning, so the forge could start clean.",
        "fr": "Que la lumière soit ! Lux a veillé sur l'enclume dès le premier jour, a façonné le projet avec les autres fondateurs et balayé de l'atelier jusqu'au dernier avertissement de compilation, pour que la forge démarre propre.",
        "de": "Es werde Licht! Lux stand vom ersten Tag an am Amboss, formte das Projekt mit den anderen Gründern und fegte jede letzte Build-Warnung aus der Werkstatt, damit die Schmiede sauber beginnen konnte.",
        "pt": "Faça-se a luz! Lux esteve junto à bigorna desde o primeiro dia, deu forma ao projeto com os outros fundadores e varreu da oficina até o último aviso de compilação, para que a forja arrancasse limpa."
      }},
-    {"login": "Spaghetih", "role": "contributor", "cell": 486, "statue": 48713, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1664, "nameId": 360410, "message": 12368,
-     "deeds": {
+    {"login": "Spaghetih", "role": "contributor", "cell": 285, "statue": 48713, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1664, "nameId": 360410, "message": 12368, "deeds": {
        "es": "¡Más de cien hazañas lleva grabadas esta piedra! Por esta mano se alzaron gremios y alianzas, hablaron recaudadores y conquistas, pensaron los monstruos, apuntaron las torretas del Steamer y llegaron los héroes que luchan a tu lado.",
        "en": "More than a hundred deeds are carved in this stone! By this hand guilds and alliances rose, tax collectors and conquests spoke, monsters learnt to think, the Foggernaut's turrets took aim, and heroes came to fight at your side.",
        "fr": "Plus de cent exploits sont gravés dans cette pierre ! Par cette main se sont dressées guildes et alliances, ont parlé percepteurs et conquêtes, ont pensé les monstres, ont visé les tourelles du Steamer, et sont venus les héros à tes côtés.",
        "de": "Über hundert Taten sind in diesen Stein gemeißelt! Durch diese Hand erhoben sich Gilden und Allianzen, sprachen Steuereintreiber und Eroberungen, lernten Monster zu denken, zielten die Türme des Steamers, und Helden kämpfen an deiner Seite.",
        "pt": "Mais de cem façanhas estão gravadas nesta pedra! Por esta mão ergueram-se guildas e alianças, falaram coletores e conquistas, pensaram os monstros, miraram as torres do Steamer e vieram os heróis lutar ao teu lado."
      }},
-    {"login": "MaelHan", "role": "contributor", "cell": 459, "statue": 74822, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1713, "nameId": 360648, "message": 12809,
-     "deeds": {
+    {"login": "MaelHan", "role": "contributor", "cell": 303, "statue": 74822, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1713, "nameId": 360648, "message": 12809, "deeds": {
        "es": "¡Que suene el calendario! Esta estatua honra la mano que devolvió el Almanax con sus 390 misiones, reabrió la tienda, el banco y los códigos de regalo, y despertó a los compañeros que juegan por sí solos.",
        "en": "Let the calendar ring! This statue honours the hand that brought back the Almanax and its 390 quests, reopened the shop, the bank and the gift codes, and woke the companions who play on their own.",
        "fr": "Que sonne le calendrier ! Cette statue honore la main qui a rendu l'Almanax et ses 390 quêtes, rouvert la boutique, la banque et les codes cadeaux, et réveillé les compagnons qui jouent seuls.",
        "de": "Lasst den Kalender erklingen! Diese Statue ehrt die Hand, die den Almanax mit seinen 390 Quests zurückbrachte, Shop, Bank und Geschenkcodes wieder öffnete und die Gefährten weckte, die von selbst spielen.",
        "pt": "Que soe o calendário! Esta estátua honra a mão que devolveu o Almanax e as suas 390 missões, reabriu a loja, o banco e os códigos de presente, e despertou os companheiros que jogam sozinhos."
      }},
-    {"login": "gdagosto", "role": "contributor", "cell": 453, "statue": 74824, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1801, "nameId": 360847, "message": 13659,
-     "deeds": {
+    {"login": "gdagosto", "role": "contributor", "cell": 283, "statue": 74824, "scale": 0.42, "look": "{6264|||63}", "tint": [0.95, 0.86, 0.62], "npc": 1801, "nameId": 360847, "message": 13659, "deeds": {
        "es": "¡Escuchad al heraldo de las versiones! Esta mano llevó los ejecutables a las releases, dio bonos a los recién llegados y a los oficios, enseñó alemán y portugués al lanzador y sembró 37 logros de mazmorra.",
        "en": "Hear the herald of releases! This hand carried the executables into the releases, granted bonuses to newcomers and to professions, taught the launcher German and Portuguese, and sowed 37 dungeon achievements.",
        "fr": "Écoutez le héraut des versions ! Cette main a porté les exécutables dans les releases, offert des bonus aux nouveaux venus et aux métiers, appris l'allemand et le portugais au lanceur, et semé 37 succès de donjon.",
        "de": "Hört den Herold der Versionen! Diese Hand brachte die Programme in die Releases, schenkte Neulingen und Berufen Boni, lehrte den Launcher Deutsch und Portugiesisch und säte 37 Dungeon-Erfolge.",
        "pt": "Ouvi o arauto das versões! Esta mão levou os executáveis para as releases, deu bónus aos recém-chegados e às profissões, ensinou alemão e português ao lançador e semeou 37 conquistas de masmorra."
      }},
-    {"login": "H4Mm3r", "role": "contributor", "cell": 401, "statue": 48710, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1826, "nameId": 360902, "message": 13257,
-     "deeds": {
+    {"login": "H4Mm3r", "role": "contributor", "cell": 256, "statue": 48710, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1826, "nameId": 360902, "message": 13257, "deeds": {
        "es": "¡Paso a quien guarda los caminos! Esta mano devolvió a su sitio a los PNJ de Incarnam y Astrub, soltó a los monstruos para que vagaran, repuso 42 catálogos en las tiendas y despertó las estelas de las Reliquias Legendarias.",
        "en": "Make way for the keeper of the roads! This hand put the NPCs of Incarnam and Astrub back in place, set monster groups roaming, restocked 42 shop catalogues and woke the steles of the Legendary Relics.",
        "fr": "Place à qui garde les chemins ! Cette main a remis à leur place les PNJ d'Incarnam et d'Astrub, laissé errer les monstres, rendu 42 catalogues aux boutiques et éveillé les stèles des Reliques Légendaires.",
        "de": "Platz für die Hand, die die Wege hütet! Sie stellte die NPCs von Incarnam und Astrub an ihren Ort, ließ Monstergruppen umherziehen, füllte 42 Ladenkataloge und weckte die Stelen der Legendären Relikte.",
        "pt": "Abram caminho a quem guarda as estradas! Esta mão repôs os NPC de Incarnam e Astrub no seu lugar, deixou os monstros vaguear, devolveu 42 catálogos às lojas e despertou as estelas das Relíquias Lendárias."
      }},
-    {"login": "Uny-0", "role": "contributor", "cell": 399, "statue": 48712, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3315, "nameId": 649616, "message": 24150,
-     "deeds": {
+    {"login": "Uny-0", "role": "contributor", "cell": 305, "statue": 48712, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3315, "nameId": 649616, "message": 24150, "deeds": {
        "es": "¡Escuchad los cimientos! Bajo tus pies, esta mano separó el protocolo de conexión del de juego, abrió paso a los clientes 3.8 y ordenó cada acción en sesiones bien tipadas.",
        "en": "Listen to the foundations! Beneath your feet, this hand split the connection protocol from the game's, opened the way to the 3.8 clients and set every action in well-typed sessions.",
        "fr": "Écoutez les fondations ! Sous tes pieds, cette main a séparé le protocole de connexion de celui du jeu, ouvert la voie aux clients 3.8 et rangé chaque action dans des sessions bien typées.",
        "de": "Hört auf die Fundamente! Unter deinen Füßen trennte diese Hand das Verbindungsprotokoll vom Spielprotokoll, öffnete den Weg für die 3.8-Clients und ordnete jede Aktion in typisierte Sitzungen.",
        "pt": "Escutai os alicerces! Sob os teus pés, esta mão separou o protocolo de ligação do de jogo, abriu caminho aos clientes 3.8 e arrumou cada ação em sessões bem tipadas."
      }},
-    {"login": "Sykless", "role": "contributor", "cell": 403, "statue": 74825, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1888, "nameId": 360759, "message": 13872,
-     "deeds": {
+    {"login": "Sykless", "role": "contributor", "cell": 258, "statue": 74825, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 1888, "nameId": 360759, "message": 13872, "deeds": {
        "es": "¡Silencio en la arena! Aquí se honra la mano que domó las trampas del Sram, el golpe especial de Kardorim, las invocaciones en los desafíos y a los luchadores invisibles que tapaban la línea de visión.",
        "en": "Silence in the arena! Here is honoured the hand that tamed the Sram's traps, Kardorim's special blow, summons in challenges, and the invisible fighters who blocked the line of sight.",
        "fr": "Silence dans l'arène ! Ici est honorée la main qui a dompté les pièges du Sram, le coup spécial de Kardorim, les invocations dans les défis et les combattants invisibles qui bloquaient la ligne de vue.",
        "de": "Ruhe in der Arena! Hier wird die Hand geehrt, die die Fallen des Srams zähmte, Kardorims Spezialschlag, Beschwörungen in Herausforderungen und die Unsichtbaren, die die Sichtlinie versperrten.",
        "pt": "Silêncio na arena! Aqui se honra a mão que domou as armadilhas do Sram, o golpe especial de Kardorim, as invocações nos desafios e os lutadores invisíveis que tapavam a linha de visão."
      }},
-    {"login": "julianout", "role": "contributor", "cell": 397, "statue": 48711, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3316, "nameId": 649602, "message": 24151,
-     "deeds": {
+    {"login": "julianout", "role": "contributor", "cell": 332, "statue": 48711, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "npc": 3316, "nameId": 649602, "message": 24151, "deeds": {
        "es": "¡Que se funden gremios! Esta mano los dejó nacer, hizo rebotar la Flecha Fulminante, curó al instante y con retardo, respetó la rendición y mantuvo el orden de turnos tras cada caída.",
        "en": "Let guilds be founded! This hand let them be born, made the Cra's bouncing arrow leap true, healed at once and over time, honoured surrender and kept the turn order after every fall.",
        "fr": "Que naissent les guildes ! Cette main les a laissées naître, fait rebondir la Flèche Fulminante, soigné sur l'instant et avec retard, respecté la reddition et gardé l'ordre des tours après chaque chute.",
        "de": "Lasst Gilden gegründet werden! Diese Hand ließ sie entstehen, ließ den springenden Pfeil des Cra treffen, heilte sofort und verzögert, achtete die Aufgabe und hielt die Zugfolge nach jedem Fall.",
        "pt": "Que se fundem guildas! Esta mão deixou-as nascer, fez ricochetear a flecha do Cra, curou na hora e com atraso, respeitou a rendição e manteve a ordem dos turnos após cada queda."
      }},
-    {"login": "adrienBlanchart", "role": "contributor", "cell": 424, "statue": 48713, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 5425, "nameId": 823493, "message": 39809,
-     "deeds": {
+    {"login": "adrienBlanchart", "role": "contributor", "cell": 254, "statue": 48713, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 5425, "nameId": 823493, "message": 39809, "deeds": {
        "es": "¡Honor a quien forjó las herramientas del forjador! Esta mano levantó Jondo Studio: editores de diálogos, de pasos y disparadores de mapa, y búsqueda de PNJ, para que otros puedan crear el mundo.",
        "en": "Honour to the one who forged the forger's tools! This hand raised Jondo Studio: editors for dialogues, map gates and triggers, and an NPC search, so that others may build the world.",
        "fr": "Honneur à qui a forgé les outils du forgeron ! Cette main a élevé Jondo Studio : éditeurs de dialogues, de passages et de déclencheurs de carte, et recherche de PNJ, pour que d'autres puissent bâtir le monde.",
        "de": "Ehre der Hand, die die Werkzeuge des Schmieds schmiedete! Sie errichtete Jondo Studio: Editoren für Dialoge, Kartentore und Auslöser sowie die NPC-Suche, damit andere die Welt erbauen können.",
        "pt": "Honra a quem forjou as ferramentas do ferreiro! Esta mão ergueu o Jondo Studio: editores de diálogos, de passagens e gatilhos de mapa e pesquisa de NPC, para que outros possam construir o mundo."
      }},
-    {"login": "matheusgdqueiroz-del", "role": "contributor", "cell": 374, "statue": 74822, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 1957, "nameId": 361197, "message": 15231,
-     "deeds": {
+    {"login": "matheusgdqueiroz-del", "role": "contributor", "cell": 229, "statue": 74822, "scale": 0.36, "look": "{6264|||54}", "tint": [0.9, 0.64, 0.46], "flip": true, "npc": 1957, "nameId": 361197, "message": 15231, "deeds": {
        "es": "¡Mirad el mundo tal como era! Esta mano devolvió 897 recursos a la cosecha, puso PNJ en 1124 mapas y abrió puertas, carteles e intercambios como el servidor oficial, devolviendo la voz a sus conversaciones.",
        "en": "Behold the world as it was! This hand returned 897 resources to the harvest, placed NPCs on 1,124 maps and opened doors, signs and trades as the official server did, giving its conversations back their voice.",
        "fr": "Contemplez le monde tel qu'il était ! Cette main a rendu 897 ressources à la récolte, placé des PNJ sur 1124 cartes et ouvert portes, panneaux et échanges comme le serveur officiel, rendant leur voix à ses conversations.",
        "de": "Seht die Welt, wie sie war! Diese Hand gab der Ernte 897 Ressourcen zurück, stellte NPCs auf 1124 Karten und öffnete Türen, Schilder und Handel wie der offizielle Server, und seine Gespräche fanden ihre Stimme wieder.",
        "pt": "Contemplai o mundo tal como era! Esta mão devolveu 897 recursos à colheita, pôs NPC em 1124 mapas e abriu portas, placas e trocas como o servidor oficial, devolvendo a voz às suas conversas."
      }},
-    {"login": "liberodark", "role": "contributor", "cell": 370, "statue": 74824, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1925, "nameId": 361133, "message": 14296,
-     "deeds": {
+    {"login": "liberodark", "role": "contributor", "cell": 359, "statue": 74824, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1925, "nameId": 361133, "message": 14296, "deeds": {
        "es": "¡Ahoy! Por esta mano zarpa el barco ouginak con Belithe al timón, vuelve a subirse la escalera de la montaña de los Crujidores y lucen por fin el sombrero de Jalató y la capa del Jalató Real.",
        "en": "Ahoy! By this hand the Ouginak ship sails with Belithe at the helm, the stairs of the Cracklers' mountain can be climbed again, and the Gobball hat and the Royal Gobball Cape are seen at last.",
        "fr": "Ohé ! Par cette main le navire ouginak lève l'ancre avec Belithe à la barre, l'escalier de la montagne des Craqueleurs se gravit de nouveau, et le chapeau Bouftou et la cape du Bouftou Royal se montrent enfin.",
        "de": "Ahoi! Durch diese Hand sticht das Ouginak-Schiff mit Belithe am Steuer in See, die Treppe am Berg der Krachler lässt sich wieder erklimmen, und lange verborgene Hüte und Umhänge zeigen sich endlich.",
        "pt": "Ahoy! Por esta mão zarpa o navio ouginak com Belithe ao leme, a escadaria da montanha volta a subir-se e chapéus e capas há muito escondidos mostram-se enfim."
      }},
-    {"login": "Phybryll", "role": "contributor", "cell": 345, "statue": 48710, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1961, "nameId": 361192, "message": 15387,
-     "deeds": {
+    {"login": "Phybryll", "role": "contributor", "cell": 231, "statue": 48710, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1961, "nameId": 361192, "message": 15387, "deeds": {
        "es": "¡Que se abran los caminos del frío y del mar! Esta mano tendió los zaapis de Frigost y de Sufokia, encerró a La Bête en su bodega, abrió las verjas de placa y dejó que Amayiro y Oto Mustam reclutaran para Bonta y Brakmar.",
        "en": "Open the roads of frost and sea! This hand laid out the zaapis of Frigost and Sufokia, kept La Bête in its cellar, opened the plate gates and let Amayiro and Oto Mustam recruit for Bonta and Brakmar.",
        "fr": "Ouvrez les routes du froid et de la mer ! Cette main a tracé les zaapis de Frigost et de Sufokia, gardé La Bête dans sa cave, ouvert les grilles à dalle et laissé Amayiro et Oto Mustam recruter pour Bonta et Brâkmar.",
        "de": "Öffnet die Wege von Frost und Meer! Diese Hand legte die Zaapis von Frigost und Sufokia an, hielt La Bête in ihrem Keller, öffnete die Plattentore und ließ Amayiro und Oto Mustam für Bonta und Brakmar werben.",
        "pt": "Abram-se os caminhos do frio e do mar! Esta mão traçou os zaapis de Frigost e de Sufokia, manteve La Bête na sua cave, abriu os portões de placa e deixou Amayiro e Oto Mustam recrutar para Bonta e Brakmar."
      }},
-    {"login": "YannLeBezvoet", "role": "contributor", "cell": 343, "statue": 48712, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1941, "nameId": 361225, "message": 14406,
-     "deeds": {
+    {"login": "YannLeBezvoet", "role": "contributor", "cell": 227, "statue": 48712, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 1941, "nameId": 361225, "message": 14406, "deeds": {
        "es": "¡Al ladrón! Esta mano persiguió a los ladrones de manzanas junto a su carreta y a los de tomates entre sus cajas, puso a prueba a Nowa y enseñó a Soki a esperar. Ningún desafío pide ya un aliado a quien va solo.",
        "en": "Stop, thief! This hand chased the apple thieves round their cart and the tomato thieves among their crates, put Nowa to the test and taught Soki to wait. No challenge asks a lone player for an ally any more.",
        "fr": "Au voleur ! Cette main a pourchassé les voleurs de pommes autour de leur charrette et ceux de tomates parmi leurs caisses, mis Nowa à l'épreuve et appris à Soki à attendre. Plus aucun défi n'exige d'allié à qui joue seul.",
        "de": "Haltet den Dieb! Diese Hand jagte die Apfeldiebe um ihren Karren und die Tomatendiebe zwischen ihren Kisten, stellte Nowa auf die Probe und lehrte Soki zu warten. Keine Herausforderung verlangt mehr einen Verbündeten von Einzelgängern.",
        "pt": "Agarra o ladrão! Esta mão perseguiu os ladrões de maçãs à volta da carroça e os de tomates entre os caixotes, pôs Nowa à prova e ensinou Soki a esperar. Nenhum desafio pede já um aliado a quem joga sozinho."
      }},
-    {"login": "florianheysen", "role": "contributor", "cell": 368, "statue": 74825, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 5424, "nameId": 823492, "message": 39805,
-     "deeds": {
+    {"login": "florianheysen", "role": "contributor", "cell": 361, "statue": 74825, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 5424, "nameId": 823492, "message": 39805, "deeds": {
        "es": "¡Llamad a la puerta! Gracias a esta mano las casas vuelven a mostrar su sol de salida, dicen la verdad en su puerta y se pueden comprar; los monstruos buscados aparecen cuando deben y los mimibióticos obedecen.",
        "en": "Knock at the door! Thanks to this hand houses show their exit sun again, tell the truth at their door and can be bought; wanted monsters appear when they should, and mimibiotes obey.",
        "fr": "Frappez à la porte ! Grâce à cette main, les maisons montrent de nouveau leur soleil de sortie, disent vrai à leur porte et s'achètent ; les monstres recherchés apparaissent quand il faut et les mimibiotes obéissent.",
        "de": "Klopft an die Tür! Dank dieser Hand zeigen Häuser wieder ihre Ausgangssonne, sagen an der Tür die Wahrheit und lassen sich kaufen; gesuchte Monster erscheinen zur rechten Zeit, und Mimibioten gehorchen.",
        "pt": "Batei à porta! Graças a esta mão, as casas voltam a mostrar o seu sol de saída, dizem a verdade à porta e podem comprar-se; os monstros procurados aparecem quando devem e os mimibiotes obedecem."
      }},
-    {"login": "JimmyMtl", "role": "contributor", "cell": 347, "statue": 48711, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 3314, "nameId": 649604, "message": 24149,
-     "deeds": {
+    {"login": "JimmyMtl", "role": "contributor", "cell": 276, "statue": 48711, "tint": [0.74, 0.62, 0.48], "flip": true, "npc": 3314, "nameId": 649604, "message": 24149, "deeds": {
        "es": "¡Que zarpen los contenedores! Esta mano embarcó el servidor en Docker, dio a los administradores una ventana para entregar objetos y puso en venta las casas sin dueño.",
        "en": "Let the containers set sail! This hand shipped the server in Docker, gave administrators a window to hand out items, and put ownerless houses up for sale.",
        "fr": "Que les conteneurs prennent la mer ! Cette main a embarqué le serveur dans Docker, donné aux administrateurs une fenêtre pour offrir des objets et mis en vente les maisons sans propriétaire.",
        "de": "Lasst die Container in See stechen! Diese Hand brachte den Server in Docker, gab Administratoren ein Fenster zum Verteilen von Gegenständen und stellte herrenlose Häuser zum Verkauf.",
        "pt": "Que os contentores zarpem! Esta mão embarcou o servidor no Docker, deu aos administradores uma janela para entregar objetos e pôs à venda as casas sem dono."
      }},
-    {"login": "Koalitions", "role": "contributor", "cell": 341, "statue": 48713, "tint": [0.74, 0.62, 0.48], "npc": 6600, "nameId": 924563, "message": 49926,
-     "deeds": {
+    {"login": "Koalitions", "role": "contributor", "cell": 202, "statue": 48713, "tint": [0.74, 0.62, 0.48], "npc": 6600, "nameId": 924563, "message": 49926, "deeds": {
        "es": "¡Que corran los kamas! Esta mano abrió las puertas del servidor a los mods, dio vida a la Economía Dinámica que mueve los precios y enseñó a las mascotas a subir de nivel.",
        "en": "Let the kamas flow! This hand opened the server's doors to mods, gave life to the Dynamic Economy that moves the prices, and taught pets to level up.",
        "fr": "Que coulent les kamas ! Cette main a ouvert les portes du serveur aux mods, donné vie à l'Économie Dynamique qui fait bouger les prix et appris aux familiers à monter de niveau.",
        "de": "Lasst die Kamas fließen! Diese Hand öffnete die Tore des Servers für Mods, erweckte die Dynamische Wirtschaft, die die Preise bewegt, und lehrte die Haustiere, aufzusteigen.",
        "pt": "Que corram os kamas! Esta mão abriu as portas do servidor aos mods, deu vida à Economia Dinâmica que move os preços e ensinou os mascotes a subir de nível."
      }},
-    {"login": "misterpag", "role": "contributor", "cell": 318, "statue": 74822, "tint": [0.74, 0.62, 0.48], "npc": 7417, "nameId": 1064381, "message": 54977,
-     "deeds": {
+    {"login": "misterpag", "role": "contributor", "cell": 388, "statue": 74822, "tint": [0.74, 0.62, 0.48], "npc": 7417, "nameId": 1064381, "message": 54977, "deeds": {
        "es": "¡Ordenad vuestros hechizos! Esta mano enseñó a la barra de hechizos a quitar y cambiar casillas, y puso en orden las salas de las mazmorras hasta la del jefe.",
        "en": "Put your spells in order! This hand taught the spell bar to remove and swap its slots, and set dungeon rooms in their true order, all the way to the boss's.",
        "fr": "Rangez vos sorts ! Cette main a appris à la barre de sorts à retirer et échanger ses cases, et remis les salles des donjons dans leur ordre, jusqu'à celle du boss.",
        "de": "Ordnet eure Zauber! Diese Hand lehrte die Zauberleiste, Felder zu entfernen und zu tauschen, und brachte die Räume der Dungeons in ihre Reihenfolge, bis zu dem des Bosses.",
        "pt": "Arrumai os vossos feitiços! Esta mão ensinou a barra de feitiços a remover e trocar casas e pôs as salas das masmorras na sua ordem, até à do chefe."
      }},
-    {"login": "kimbaxz", "role": "contributor", "cell": 314, "statue": 74824, "tint": [0.74, 0.62, 0.48], "npc": 6609, "nameId": 924723, "message": 50008,
-     "deeds": {
+    {"login": "kimbaxz", "role": "contributor", "cell": 200, "statue": 74824, "tint": [0.74, 0.62, 0.48], "npc": 6609, "nameId": 924723, "message": 50008, "deeds": {
        "es": "¡También por otros mares se llega aquí! Esta mano enseñó al lanzador a buscar sus versiones en GitLab, para que ningún viajero se quede sin camino a casa.",
        "en": "Other seas lead here too! This hand taught the launcher to fetch its releases from GitLab, so that no traveller is left without a way home.",
        "fr": "D'autres mers mènent aussi ici ! Cette main a appris au lanceur à chercher ses versions sur GitLab, pour qu'aucun voyageur ne reste sans chemin.",
        "de": "Auch andere Meere führen hierher! Diese Hand lehrte den Launcher, seine Versionen von GitLab zu holen, damit kein Reisender ohne Heimweg bleibt.",
        "pt": "Também outros mares levam até aqui! Esta mão ensinou o lançador a buscar as suas versões no GitLab, para que nenhum viajante fique sem caminho."
      }},
-    {"login": "M3rcury0D3v", "role": "contributor", "cell": 339, "statue": 48710, "tint": [0.74, 0.62, 0.48], "npc": 3317, "nameId": 649574, "message": 24152,
-     "deeds": {
+    {"login": "M3rcury0D3v", "role": "contributor", "cell": 296, "statue": 48710, "tint": [0.74, 0.62, 0.48], "npc": 3317, "nameId": 649574, "message": 24152, "deeds": {
        "es": "¡Que estallen los colores! Esta mano pintó la paleta de veinte tonos y sus pociones, dejó el arma en cualquier casilla de la barra y mantuvo en sintonía a los héroes al cambiar de uno a otro.",
        "en": "Let the colours burst! This hand painted the twenty-shade palette and its potions, let the weapon sit in any slot of the bar, and kept heroes in step when switching between them.",
        "fr": "Que les couleurs éclatent ! Cette main a peint la palette de vingt teintes et ses potions, laissé l'arme dans n'importe quelle case de la barre et gardé les héros accordés quand on passe de l'un à l'autre.",
        "de": "Lasst die Farben erstrahlen! Diese Hand malte die Palette mit zwanzig Tönen und ihre Tränke, erlaubte die Waffe in jedem Feld der Leiste und hielt die Helden beim Wechsel im Gleichschritt.",
        "pt": "Que expludam as cores! Esta mão pintou a paleta de vinte tons e as suas poções, deixou a arma em qualquer casa da barra e manteve os heróis sincronizados ao trocar de um para outro."
      }},
-    {"login": "meakitfed", "role": "contributor", "cell": 395, "statue": 48712, "tint": [0.74, 0.62, 0.48], "npc": 3195, "nameId": 624845, "message": 23273,
-     "deeds": {
+    {"login": "meakitfed", "role": "contributor", "cell": 271, "statue": 48712, "tint": [0.74, 0.62, 0.48], "npc": 3195, "nameId": 624845, "message": 23273, "deeds": {
        "es": "¡Miraos en este espejo de bronce! Gracias a esta mano el equipo de verdad se ve sobre el personaje, y los atuendos cosméticos lo sustituyen en vez de amontonarse.",
        "en": "Look into this bronze mirror! Thanks to this hand real equipment shows on the character, and cosmetics replace it instead of piling up.",
        "fr": "Regardez-vous dans ce miroir de bronze ! Grâce à cette main, le véritable équipement s'affiche sur le personnage, et les apparats le remplacent au lieu de s'empiler.",
        "de": "Schaut in diesen Bronzespiegel! Dank dieser Hand zeigt sich die echte Ausrüstung an der Figur, und Kosmetik ersetzt sie, statt sich zu stapeln.",
        "pt": "Olhai-vos neste espelho de bronze! Graças a esta mão, o equipamento verdadeiro vê-se no personagem, e os cosméticos substituem-no em vez de se amontoarem."
+     }},
+    {"login": "JondoEmu", "role": "gate", "map": 88213271, "cell": 400, "statue": 41799, "scale": 0.55, "tint": [1, 0.92, 0.7], "npc": 6879, "nameId": 977012, "message": 51616, "reply": 69298, "toMap": 211290112, "toCell": 430, "deeds": {
+       "es": "Tras este umbral, en un jardín secreto de Pandala, se alzan las estatuas de quienes forjaron JondoEmu. ¿Te atreves a entrar?",
+       "en": "Beyond this threshold, in a secret garden of Pandala, stand the statues of those who forged JondoEmu. Dare you enter?",
+       "fr": "Au-delà de ce seuil, dans un jardin secret de Pandala, se dressent les statues de ceux qui ont forgé JondoEmu. Oserez-vous entrer ?",
+       "de": "Hinter dieser Schwelle, in einem geheimen Garten Pandalas, stehen die Statuen derer, die JondoEmu geschmiedet haben. Wagst du es einzutreten?",
+       "pt": "Além deste limiar, num jardim secreto de Pandala, erguem-se as estátuas de quem forjou o JondoEmu. Ousas entrar?"
+     }},
+    {"login": "JondoEmu", "role": "gate", "cell": 445, "statue": 41818, "scale": 0.5, "tint": [1, 0.92, 0.7], "flip": true, "npc": 1152, "nameId": 590578, "message": 6905, "reply": 6334, "toMap": 88213271, "toCell": 428, "deeds": {
+       "es": "Aquí descansan, en oro y en piedra, los que forjaron JondoEmu. El camino de vuelta lleva al zaap del pueblo de Amakna.",
+       "en": "Here rest, in gold and stone, those who forged JondoEmu. The way back leads to the zaap of Amakna village.",
+       "fr": "Ici reposent, dans l'or et la pierre, ceux qui ont forgé JondoEmu. Le chemin du retour mène au zaap du village d'Amakna.",
+       "de": "Hier ruhen in Gold und Stein jene, die JondoEmu geschmiedet haben. Der Rückweg führt zum Zaap des Dorfes Amakna.",
+       "pt": "Aqui repousam, em ouro e pedra, os que forjaram o JondoEmu. O caminho de volta leva ao zaap da aldeia de Amakna."
      }}
+  ],
+  "decor": [
+    {"gfx": 39046, "cell": 399, "scale": 1.6, "lift": 40, "layer": -40, "tint": [1, 0.9, 0.6, 0.75]},
+    {"gfx": 62142, "cell": 397, "scale": 0.8},
+    {"gfx": 62142, "cell": 401, "scale": 0.8},
+    {"gfx": 41799, "cell": 408, "scale": 0.6},
+    {"gfx": 41818, "cell": 417, "scale": 0.6, "flip": true},
+    {"gfx": 47217, "cell": 186, "scale": 0.7},
+    {"gfx": 47217, "cell": 188, "scale": 0.7, "flip": true}
   ]
 }

@@ -29,6 +29,8 @@ namespace JondoFix
         {
             public string Login = "";
             public long ContextId;
+            public long Map;
+            public int Cell;
             public int Gfx;
             public float Scale = 1f;
             public Color Tint = Color.white;
@@ -41,12 +43,32 @@ namespace JondoFix
             public GameObject Holder;
             public SpriteRenderer Statue;
             public Renderer[] Own = Array.Empty<Renderer>();
+            public long Map;
+            public int Cell;
+            public int Queue = -1;
+        }
+
+        /// <summary>A piece of decoration of the statues' map: a map gfx drawn on a cell, with no actor of its own.</summary>
+        private sealed class Decor
+        {
+            public long Map;
+            public int Gfx;
+            public int Cell;
+            public float Scale = 1f;
+            public Color Tint = Color.white;
+            public bool Flip;
+            /// <summary>Pixels the picture is raised (at scale 1) over its cell, else a pedestal's quarter width.</summary>
+            public float? Lift;
+            /// <summary>Added to its cell's render queue: drawn over (positive) or under (negative) what stands there.</summary>
+            public int Layer;
+            public GameObject Holder;
         }
 
         private static MelonLogger.Instance _log;
         private static string _path;
         private static DateTime _readAt;
         private static Dictionary<long, Row> _rows = new Dictionary<long, Row>();
+        private static List<Decor> _decor = new List<Decor>();
         private static readonly Dictionary<long, Drawn> Shown = new Dictionary<long, Drawn>();
         private static readonly Dictionary<int, Sprite> Sprites = new Dictionary<int, Sprite>();
         private static readonly HashSet<int> Missing = new HashSet<int>();
@@ -69,6 +91,7 @@ namespace JondoFix
         private static void Read()
         {
             var rows = new Dictionary<long, Row>();
+            var decor = new List<Decor>();
             try
             {
                 if (!System.IO.File.Exists(_path))
@@ -91,6 +114,7 @@ namespace JondoFix
                         roles[role.Name] = (scale, tint);
                     }
                 var messages = new HashSet<int>();
+                long map = root.TryGetProperty("map", out var m) ? m.GetInt64() : 0;
                 int index = 0;
                 foreach (var statue in root.GetProperty("statues").EnumerateArray())
                 {
@@ -101,6 +125,8 @@ namespace JondoFix
                         Login = login,
                         ContextId = ContextBase - 1 - index++,
                         Gfx = statue.TryGetProperty("statue", out var g) ? g.GetInt32() : 0,
+                        Map = statue.TryGetProperty("map", out var itsMap) ? itsMap.GetInt64() : map,
+                        Cell = statue.TryGetProperty("cell", out var cell) ? cell.GetInt32() : 0,
                     };
                     string role = statue.TryGetProperty("role", out var r) ? r.GetString() ?? "" : "";
                     if (roles.TryGetValue(role, out var look)) { row.Scale = look.scale; row.Tint = look.tint; }
@@ -116,13 +142,33 @@ namespace JondoFix
                     rows[row.ContextId] = row;
                 }
                 SignMessages = messages;
-                _log?.Msg($"[JondoFix] {rows.Count} contributor statue(s).");
+                if (root.TryGetProperty("decor", out var pieces) && pieces.ValueKind == JsonValueKind.Array)
+                    foreach (var piece in pieces.EnumerateArray())
+                    {
+                        var d = new Decor
+                        {
+                            Map = piece.TryGetProperty("map", out var dm) ? dm.GetInt64() : map,
+                            Gfx = piece.TryGetProperty("gfx", out var dg) ? dg.GetInt32() : 0,
+                            Cell = piece.TryGetProperty("cell", out var dc) ? dc.GetInt32() : -1,
+                            Scale = piece.TryGetProperty("scale", out var ds) ? ds.GetSingle() : 1f,
+                            Flip = piece.TryGetProperty("flip", out var df) && df.ValueKind == JsonValueKind.True,
+                            Lift = piece.TryGetProperty("lift", out var dl) ? dl.GetSingle() : (float?)null,
+                            Layer = piece.TryGetProperty("layer", out var dy) ? dy.GetInt32() : 0,
+                        };
+                        if (piece.TryGetProperty("tint", out var dt) && dt.GetArrayLength() >= 3)
+                            d.Tint = new Color(dt[0].GetSingle(), dt[1].GetSingle(), dt[2].GetSingle(),
+                                dt.GetArrayLength() > 3 ? dt[3].GetSingle() : 1f);
+                        if (d.Gfx > 0 && d.Cell >= 0) decor.Add(d);
+                    }
+                _log?.Msg($"[JondoFix] {rows.Count} contributor statue(s), {decor.Count} piece(s) of decoration.");
             }
             catch (Exception ex) { _log?.Warning($"[JondoFix] The statues could not be read: {ex.Message}"); }
             _rows = rows;
             // Drawn again with what the file says now.
             foreach (var d in Shown.Values) if (d.Holder != null) UnityEngine.Object.Destroy(d.Holder);
             Shown.Clear();
+            foreach (var d in _decor) if (d.Holder != null) UnityEngine.Object.Destroy(d.Holder);
+            _decor = decor;
         }
 
         /// <summary>Each frame after the client's: statues drawn for the actors that came, gone with those that left.</summary>
@@ -156,6 +202,67 @@ namespace JondoFix
 
             if (frame % 15 == 0) Find();
             foreach (var d in Shown.Values) Follow(d);
+            Decorate();
+        }
+
+        /// <summary>
+        /// The decoration of the map the statues stand on, while they do. Where a cell is on the scene and how
+        /// deep it is drawn are read off the statues' own actors there: the grid's columns and rows go straight
+        /// along x and y (a row half a column to the right every other one), and an actor's render queue is a base
+        /// plus its cell. Nothing is drawn with fewer than two rows and two columns to measure.
+        /// </summary>
+        private static void Decorate()
+        {
+            long map = 0;
+            var points = new List<(float U, float V, Vector3 Pos, int Queue, int Cell)>();
+            foreach (var d in Shown.Values)
+            {
+                if (d.Entity == null || d.Queue < 0) continue;
+                if (map == 0) map = d.Map;
+                if (d.Map != map) continue;
+                int row = d.Cell / 14, col = d.Cell % 14;
+                points.Add((col + (row & 1) / 2f, row, d.Entity.transform.position, d.Queue, d.Cell));
+            }
+            foreach (var piece in _decor)
+                if (piece.Holder != null && piece.Map != map) { UnityEngine.Object.Destroy(piece.Holder); piece.Holder = null; }
+            if (map == 0 || points.Count < 2) return;
+            if (!Line(points.Select(p => (p.U, p.Pos.x)), out float x0, out float xu)) return;
+            if (!Line(points.Select(p => (p.V, p.Pos.y)), out float y0, out float yv)) return;
+            var queues = points.Select(p => p.Queue - p.Cell).OrderBy(q => q).ToList();
+            int queueBase = queues[queues.Count / 2];
+            float z = points[0].Pos.z;
+            foreach (var piece in _decor)
+            {
+                if (piece.Map != map || piece.Holder != null) continue;
+                var sprite = SpriteOf(piece.Gfx);
+                if (sprite == null) continue;
+                int row = piece.Cell / 14, col = piece.Cell % 14;
+                var holder = new GameObject($"jondo_decor_{piece.Gfx}_{piece.Cell}");
+                var renderer = holder.AddComponent<SpriteRenderer>();
+                renderer.sprite = sprite;
+                renderer.color = piece.Tint;
+                renderer.flipX = piece.Flip;
+                holder.transform.localScale = new Vector3(piece.Scale, piece.Scale, 1f);
+                var rect = sprite.rect;
+                float lift = piece.Lift ?? (rect.height / 2f - rect.width / 4f);
+                if (piece.Lift.HasValue) lift += rect.height / 2f;
+                holder.transform.position = new Vector3(x0 + xu * (col + (row & 1) / 2f), y0 + yv * row + lift * piece.Scale, z);
+                try { renderer.material.renderQueue = queueBase + piece.Cell + piece.Layer; } catch (Exception) { }
+                piece.Holder = holder;
+            }
+        }
+
+        /// <summary>The straight line through the points by least squares (y = a + b·x); false when x does not vary.</summary>
+        private static bool Line(IEnumerable<(float X, float Y)> points, out float a, out float b)
+        {
+            var list = points.ToList();
+            a = b = 0f;
+            float mx = list.Average(p => p.X), my = list.Average(p => p.Y);
+            float sxx = list.Sum(p => (p.X - mx) * (p.X - mx)), sxy = list.Sum(p => (p.X - mx) * (p.Y - my));
+            if (sxx < 1e-3f) return false;
+            b = sxy / sxx;
+            a = my - b * mx;
+            return true;
         }
 
         /// <summary>The statues' actors among the scene's entities («entity_npc_…», named by their id).</summary>
@@ -191,6 +298,8 @@ namespace JondoFix
                     Holder = holder,
                     Statue = statue,
                     Own = c.GetComponentsInChildren<Renderer>(true).ToArray(),
+                    Map = row.Map,
+                    Cell = row.Cell,
                 };
                 Follow(Shown[id]);
             }
@@ -218,6 +327,7 @@ namespace JondoFix
             try
             {
                 int queue = model.sharedMaterial != null ? model.sharedMaterial.renderQueue : -1;
+                d.Queue = queue;
                 if (queue > 0 && d.Statue.material.renderQueue != queue) d.Statue.material.renderQueue = queue;
             }
             catch (Exception) { }
@@ -316,8 +426,8 @@ namespace JondoFix
         /// <summary>The bundle unloaded once no statue's sprite is still to be read out of it.</summary>
         private static void LetGo(string folder, int start, Loading loading)
         {
-            foreach (var row in _rows.Values)
-                if (BundleOf(folder, row.Gfx) == start && !Sprites.ContainsKey(row.Gfx) && !Missing.Contains(row.Gfx)) return;
+            foreach (int gfx in _rows.Values.Select(r => r.Gfx).Concat(_decor.Select(d => d.Gfx)))
+                if (BundleOf(folder, gfx) == start && !Sprites.ContainsKey(gfx) && !Missing.Contains(gfx)) return;
             try { if (!loading.Borrowed) loading.Bundle?.Unload(false); }
             catch (Exception ex) { _log?.Warning($"[JondoFix] Statue bundle {start}: {ex.Message}"); }
             loading.Bundle = null;
