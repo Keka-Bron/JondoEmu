@@ -55,7 +55,10 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        /// <summary>How many twins are written (<c>twins</c>): the arenas no capture measured.</summary>
+        /// <summary>
+        /// How many arenas no capture measured: the ones seen in a video (<c>seen</c>) and the
+        /// twins (<c>twins</c>).
+        /// </summary>
         public static int Twins
         {
             get
@@ -90,11 +93,13 @@ namespace Jondo.Unity.Server.Managers
                             if (map > 0 && arena > 0) arenas[map] = arena;
                         }
                         _measured = arenas.Count;
-                        // A quest room's own board, drawn with the same scenery, where the rule
-                        // takes another: what a capture measured goes first.
-                        if (doc.RootElement.TryGetProperty("twins", out var twins))
+                        // A fight a video of the official game shows, with no capture («seen»),
+                        // then a quest room's own board, drawn with the same scenery, where the
+                        // rule takes another («twins»): what a capture measured goes first.
+                        foreach (string list in new[] { "seen", "twins" })
                         {
-                            foreach (var entry in twins.EnumerateArray())
+                            if (!doc.RootElement.TryGetProperty(list, out var rows)) continue;
+                            foreach (var entry in rows.EnumerateArray())
                             {
                                 long map = entry.GetProperty("map").GetInt64();
                                 long arena = entry.GetProperty("arena").GetInt64();

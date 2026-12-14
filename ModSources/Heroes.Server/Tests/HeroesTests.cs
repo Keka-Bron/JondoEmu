@@ -430,8 +430,14 @@ namespace Jondo.Unity.Tests.World
                 // The first hero taken in hand each time, as Tab does, goes round them all.
                 Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, other));
                 Assert.Equal(new[] { master, hero }, _package.Groups.Of(other).Select(h => h.CharacterId));
+                Assert.False(_package.Groups.ShouldPassTurn(other));
                 Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, master));
                 Assert.Equal(new[] { hero, other }, _package.Groups.Of(master).Select(h => h.CharacterId));
+                Assert.True(_package.Groups.ShouldPassTurn(other));
+                Assert.True(_package.Groups.SetAutoPass(master, other, false));
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, other));
+                Assert.Equal("ok", await _package.Groups.SwitchAsync(pipe.Session, master));
+                Assert.False(_package.Groups.ShouldPassTurn(other));
                 Assert.Same(party, Parties.Of(master));
                 Assert.Equal(master, party.LeaderId);
             }
@@ -1102,9 +1108,10 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Theory]
-        [InlineData(true)]
-        [InlineData(false)]
-        public async Task A_normal_fight_completion_pays_each_participant_once(bool withHeroes)
+        [InlineData(true, false)]
+        [InlineData(true, true)]
+        [InlineData(false, false)]
+        public async Task A_normal_fight_completion_pays_each_participant_once(bool withHeroes, bool disconnect)
         {
             string tag = Guid.NewGuid().ToString("N")[..6];
             long master = Character(Account, "Jefe-" + tag, 8);
@@ -1125,6 +1132,14 @@ namespace Jondo.Unity.Tests.World
                 long masterKamas = pipe.Session.State.Kamas;
                 var fight = await OpenFightAsync(pipe);
                 Assert.Equal(withHeroes ? 2 : 1, fight.PeopleIn(FightInstance.Azules));
+                if (disconnect)
+                {
+                    _package.Groups.MasterLeft(pipe.Session);
+                    Assert.Null(CompanionSessions.SessionOf(hero));
+                    Assert.Same(fight, FightHandler.FightToRejoin(master));
+                    Assert.Null(FightHandler.FightToRejoin(hero));
+                    _package.Groups.Regroup(pipe.Session);
+                }
                 fight.CancelPlacementTimer();
                 fight.StartFight();
                 var monster = Assert.Single(fight.Rojo);
@@ -1148,6 +1163,8 @@ namespace Jondo.Unity.Tests.World
                 long share = withHeroes ? pool / 2 : pool;
                 Assert.Equal(share, paidKamas - kamas);
                 Assert.Equal(share, paidMasterKamas - masterKamas);
+                if (disconnect)
+                    Assert.Equal(paidKamas, CompanionSessions.SessionOf(hero)!.State.Kamas);
 
                 await FightHandler.HandleCombatConfirmationAsync(pipe.Session, new FightTurnReadyRequest(false));
                 fight.CheckFightEnd();

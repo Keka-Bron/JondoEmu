@@ -63,6 +63,7 @@
     "purchaseConditions": "An optional item criterion gates both catalogue visibility and purchase, scoped to that vendor."
   },
   "shops": [
+  {"npc": 7092, "items": [{"gid": 28331, "price": 80}, {"gid": 28332, "price": 40}], "why": "Gobswallop (en.bin 996798), the bartender of the Sidekick Inn at [0,6] (map 229900288, client map name 997301): his template has the trade action (1) and his written lines (997105) say he sells sidekick beer and the non-alcoholic half pint; the client's quest text 998915 names both as bought at the bar. Prices are the template prices of the two items. The special beers he keeps behind the counter (997108, 998019: 'special conditions') are not sold: their conditions are unknown."},
     {
       "npc": 606,
       "currency": 13052,
@@ -1821,6 +1822,16 @@
       "why": "Gladis Hadora, the koliseo's token seller (buy action 11 in the client's data), in the back room of the koliseo amphitheatre [-13,-29]: the whole of her stock for Kolichas (12736), the koliseo's victory token, with the wiki's prices and conditions of sale. «League > X» in 1v1, 2v2 or 3v3 is KL (the highest league this season, by its id in datos/koliseo_ligas: Silver III 18, Gold IV 30, Platinum I 36, Platinum III 38, Platinum V 40); «or Level > N» is PL. The Big Wave scroll is 20384, the account-linked one the wiki lists, not 14872."
     },
   {"npc": 5854, "items": [{"gid": 23595, "price": 2000}, {"gid": 23731, "price": 80}], "why": "Namabiru sells the beer «Dernière pour la route» for 2000 kamas (Dofus pour les noobs, «Jusqu'à leur dernier soupir», Récupérer 1 x Dernière pour la route). INFERRED: which of the two Cemetery Inn maps."},
-  {"npc": 6051, "items": [{"gid": 24056, "price": 100}], "why": "Itamawe sells the Pwimen (24056) needed for the Offering to the Wukang (2201 17045); Dofus pour les noobs («Deux souffles, une inspiration») names him as the seller, no price source: INFERRED 100 kamas."}
+  {"npc": 6051, "items": [{"gid": 24056, "price": 100}], "why": "Itamawe sells the Pwimen (24056) needed for the Offering to the Wukang (2201 17045); Dofus pour les noobs («Deux souffles, une inspiration») names him as the seller, no price source: INFERRED 100 kamas."},
+    {
+      "npc": 6851,
+      "items": [
+        {
+          "gid": 27643,
+          "price": 500
+        }
+      ],
+      "why": "Valonia2473/2474 QA reconstruction. Native catalogue owns IDs, text, objectives, templates and rewards. Dialogue edges and supplemental cells are reconstructed, not captured official transitions. Preserve other wares; ten beers cost5000 kamas, no free grant."
+    }
   ]
 }

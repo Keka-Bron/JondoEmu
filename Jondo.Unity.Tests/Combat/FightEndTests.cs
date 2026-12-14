@@ -133,6 +133,24 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(0, fight.FinPendiente);
         }
 
+        /// <summary>
+        /// The harness's "kill" of a side's last fighter asks for the end like any other death: a
+        /// rehearsal whose foes were all struck down stayed "Ongoing", and its characters could
+        /// not leave it.
+        /// </summary>
+        [Fact]
+        public async Task A_harness_kill_of_a_sides_last_fighter_ends_the_fight()
+        {
+            using var client = new Client();
+            var fight = AgainstABot(out var human, out var bot);
+
+            await FightHandler.TestKillAsync(null!, fight, bot, human);
+
+            Assert.False(bot.IsAlive);
+            Assert.True(await FightHandler.TestSettleAfterAKillAsync(null!, fight));
+            Assert.NotEqual(0, fight.FinPendiente);
+        }
+
         private sealed class Client : IDisposable
         {
             internal List<GameFrame> Frames { get; } = [];

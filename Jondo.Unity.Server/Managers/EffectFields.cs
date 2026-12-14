@@ -43,6 +43,10 @@ namespace Jondo.Unity.Server.Managers
         private static readonly Dictionary<int, (int Category, bool UseDice)> _kind =
             new Dictionary<int, (int, bool)>();
 
+        private static readonly Dictionary<int, int> _weaponCriticalBonuses = new();
+
+        internal static int WeaponCriticalBonus(int itemId) => _weaponCriticalBonuses.GetValueOrDefault(itemId);
+
         /// <summary>The weapon damage effects, which are the ones that travel as a range.</summary>
         private const int WeaponDamageCategory = 2;
 
@@ -63,6 +67,7 @@ namespace Jondo.Unity.Server.Managers
         {
             _fields.Clear();
             _kind.Clear();
+            _weaponCriticalBonuses.Clear();
 
             string path = Paths.EffectFieldsJson;
             if (!File.Exists(path))
@@ -95,12 +100,21 @@ namespace Jondo.Unity.Server.Managers
                 connection.Open();
                 var command = connection.CreateCommand();
                 command.CommandText = "SELECT Id, Category, UseDice FROM Effects;";
-                using var reader = command.ExecuteReader();
-                while (reader.Read())
+                using (var reader = command.ExecuteReader())
                 {
-                    _kind[reader.GetInt32(0)] = (reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
-                                                 !reader.IsDBNull(2) && reader.GetInt32(2) != 0);
+                    while (reader.Read())
+                        _kind[reader.GetInt32(0)] = (reader.IsDBNull(1) ? 0 : reader.GetInt32(1),
+                                                     !reader.IsDBNull(2) && reader.GetInt32(2) != 0);
                 }
+
+                command.CommandText = """
+                    SELECT Id, json_extract(Data, '$.criticalHitBonus')
+                    FROM ItemTemplates
+                    WHERE json_extract(Data, '$.apCost') > 0 AND json_extract(Data, '$.criticalHitBonus') > 0;
+                    """;
+                using var weapons = command.ExecuteReader();
+                while (weapons.Read())
+                    _weaponCriticalBonuses[weapons.GetInt32(0)] = weapons.GetInt32(1);
             }
             catch (Exception ex)
             {

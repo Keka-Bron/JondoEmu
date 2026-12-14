@@ -318,6 +318,12 @@ namespace Jondo.Unity.World.Content
         public int TeachesEmote { get; init; }
 
         /// <summary>
+        /// More emotes this reply teaches besides <see cref="TeachesEmote"/> («teachesEmotes»): Grizmine's
+        /// Roshambo is three emotes (rock, paper, scissors) learnt together.
+        /// </summary>
+        public IReadOnlyList<int> TeachesEmotes { get; init; } = Array.Empty<int>();
+
+        /// <summary>
         /// True when the reply opens the NPC's shop as the conversation closes («shop»): Fifi de
         /// Lificha's «Dar uma olhada no que ele tem a oferecer.» and Tokageko's «Resolver dar uma
         /// olhada na loja desse mercenário.», measured on the official server (packet capture,
@@ -367,6 +373,9 @@ namespace Jondo.Unity.World.Content
         /// in «Jusqu'à leur dernier soupir»: "si vous marchandez il vous tue" (the guides).
         /// </summary>
         public bool Dies { get; init; }
+
+        /// <summary>The NPC's offered food restores life outside combat ("restoresLife").</summary>
+        public bool RestoresLife { get; init; }
 
         /// <summary>
         /// With <see cref="CompletesAll"/>: the reply hands over whatever of its objectives' items is
@@ -551,6 +560,13 @@ namespace Jondo.Unity.World.Content
         /// sacurador is left alone. Their placements' criteria keep them gone afterwards.
         /// </summary>
         public IReadOnlyList<int> AlsoLeaves { get; init; } = Array.Empty<int>();
+
+        /// <summary>
+        /// NPC templates whose now-hidden placements leave immediately, before the next sentence
+        /// (hidesNpcs). Their own visibility criteria must already be false. Unlike alsoLeaves,
+        /// this does not wait for the conversation to close and removes every matching placement.
+        /// </summary>
+        public IReadOnlyList<int> HidesNpcs { get; init; } = Array.Empty<int>();
 
         /// <summary>
         /// More objectives of <see cref="Quest"/> this reply does, beside <see cref="Completes"/>:
@@ -1348,6 +1364,7 @@ namespace Jondo.Unity.World.Content
                             Leaves = choice.TryGetProperty("leaves", out var leaves)
                                      && leaves.ValueKind == JsonValueKind.True,
                             TeachesEmote = (int)Number(choice, "teachesEmote"),
+                            TeachesEmotes = Numbers(choice, "teachesEmotes").Select(o => (int)o).ToArray(),
                             OpensShop = choice.TryGetProperty("shop", out var shop)
                                         && shop.ValueKind == JsonValueKind.True,
                             ReturnsHome = choice.TryGetProperty("teleportBack", out var back)
@@ -1376,6 +1393,7 @@ namespace Jondo.Unity.World.Content
                             ShowsNpc = (int)Number(choice, "showsNpc"),
                             AlsoShows = Numbers(choice, "alsoShows").Select(o => (int)o).ToArray(),
                             AlsoLeaves = Numbers(choice, "alsoLeaves").Select(o => (int)o).ToArray(),
+                            HidesNpcs = Numbers(choice, "hidesNpcs").Select(o => (int)o).ToArray(),
                             CompletesAll = Numbers(choice, "completesAll").Select(o => (int)o).ToArray(),
                             Gives = (int)Number(choice, "gives"),
                             MinLevel = (int)Number(choice, "minLevel"),
@@ -1390,6 +1408,7 @@ namespace Jondo.Unity.World.Content
                                            && ends.ValueKind == JsonValueKind.True,
                             PhantomPhoenix = Number(choice, "phantom"),
                             Dies = choice.TryGetProperty("dies", out var dies) && dies.ValueKind == JsonValueKind.True,
+                            RestoresLife = choice.TryGetProperty("restoresLife", out var restoresLife) && restoresLife.ValueKind == JsonValueKind.True,
                             Partial = choice.TryGetProperty("partial", out var partial)
                                       && partial.ValueKind == JsonValueKind.True,
                             Forfeits = (int)Number(choice, "forfeits"),
@@ -1570,6 +1589,12 @@ namespace Jondo.Unity.World.Content
                             if (choice.DreamFavor) writer.WriteBoolean("dreamFavor", true);
                             if (choice.Leaves) writer.WriteBoolean("leaves", true);
                             if (choice.TeachesEmote != 0) writer.WriteNumber("teachesEmote", choice.TeachesEmote);
+                            if (choice.TeachesEmotes.Count > 0)
+                            {
+                                writer.WriteStartArray("teachesEmotes");
+                                foreach (int o in choice.TeachesEmotes) writer.WriteNumberValue(o);
+                                writer.WriteEndArray();
+                            }
                             if (choice.OpensShop) writer.WriteBoolean("shop", true);
                             if (choice.Parameters.Count > 0)
                             {
@@ -1645,6 +1670,12 @@ namespace Jondo.Unity.World.Content
                                 foreach (int npc in choice.AlsoLeaves) writer.WriteNumberValue(npc);
                                 writer.WriteEndArray();
                             }
+                            if (choice.HidesNpcs.Count > 0)
+                            {
+                                writer.WriteStartArray("hidesNpcs");
+                                foreach (int npc in choice.HidesNpcs) writer.WriteNumberValue(npc);
+                                writer.WriteEndArray();
+                            }
                             if (choice.CompletesAll.Count > 0)
                             {
                                 writer.WriteStartArray("completesAll");
@@ -1668,6 +1699,7 @@ namespace Jondo.Unity.World.Content
                             if (choice.EndsMutation) writer.WriteBoolean("endsMutation", true);
                             if (choice.PhantomPhoenix != 0) writer.WriteNumber("phantom", choice.PhantomPhoenix);
                             if (choice.Dies) writer.WriteBoolean("dies", true);
+                            if (choice.RestoresLife) writer.WriteBoolean("restoresLife", true);
                             if (choice.Partial) writer.WriteBoolean("partial", true);
                             if (choice.Forfeits != 0) writer.WriteNumber("forfeits", choice.Forfeits);
                             if (choice.AlsoGives.Count > 0)
@@ -1798,11 +1830,11 @@ namespace Jondo.Unity.World.Content
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
             "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
-            "givesCount", "givesKamas", "givesOneOf", "hand", "holds", "holdsCount", "kothRole", "leaves", "marks",
+            "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",
-            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "says", "shop", "showsNpc", "stagings",
+            "passage", "phantom", "quest", "random", "rearms", "refused", "reply", "restoresLife", "says", "shop", "showsNpc", "stagings",
             "startsQuest", "startsQuestOneOf", "step", "stillWaiting", "sulks", "swears", "takes", "takesAll", "takesAlterations", "takesCount", "teaches",
-            "teachesEmote", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
+            "teachesEmote", "teachesEmotes", "teleport", "teleportBack", "thenLine", "thenNpc", "trade", "tradeCount", "verdict",
             "waited"
         };
 

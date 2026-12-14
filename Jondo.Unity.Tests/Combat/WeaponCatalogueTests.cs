@@ -73,11 +73,134 @@ namespace Jondo.Unity.Tests.Combat
             return weapons;
         }
 
+        [Theory]
+        [InlineData(false, 424, 497)]
+        [InlineData(true, 545, 618)]
+        public async Task Dagoulinantes_use_chance_and_water_resistance(bool critical, int minDamage, int maxDamage)
+        {
+            const int dagoulinantes = 18017;
+            var weapon = DatabaseManager.WeaponFromTemplate(dagoulinantes, DatabaseManager.FreshEffectsOf(dagoulinantes));
+            Assert.NotNull(weapon);
+            var line = Assert.Single(weapon.WeaponLines);
+            Assert.Equal((96, (int)ElementType.Water, 26, 32), line);
+
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Wielder;
+            using var scope = SessionContext.Push(session);
+            var hand = FightHandler.ArmaEnLaMano;
+            try
+            {
+                FightHandler.ArmaEnLaMano = _ => weapon;
+                var wielder = new Fighter { Id = Wielder, CellId = 300, CurrentHP = 1000, MaxHP = 1000,
+                    Chance = 1000, WaterDamage = 100 };
+                var enemy = new Fighter { Id = -1, CellId = 301, IsMonster = true, CurrentHP = 1000, MaxHP = 1000,
+                    WaterResPct = -10, NeutralResPct = 50 };
+                var fight = new FightInstance(4108, 990_004_108);
+                fight.AddPlayer(wielder);
+                fight.AddMonster(enemy);
+                wielder.CellId = 300;
+                enemy.CellId = 301;
+
+                await FightHandler.HurtAsync(null, fight, wielder, 0, 0, enemy, 301, critical);
+
+                Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
+            }
+            finally
+            {
+                FightHandler.ArmaEnLaMano = hand;
+            }
+        }
+
         private static IEnumerable<(string Road, string Effects)> BornAs(int gid)
         {
             yield return ("template", DatabaseManager.FreshEffectsOf(gid));
             var template = Forgemagic.TemplateOf(gid);
             if (template != null) yield return ("workshop", Forgemagic.Serialize(Forgemagic.Roll(template, new Random(gid))));
+        }
+
+        [Theory]
+        [InlineData(19986, false, 44, 60, false)] // Arc Volkorne, four 11–15 lines
+        [InlineData(19986, true, 56, 72, false)] // +3 base damage per line on a critical hit
+        [InlineData(19593, false, 24, 32, true)] // Lav'Hache, two 12–16 lines
+        [InlineData(31759, false, 22, 26, true)] // Griffes de la Déchireuse, two 11–13 lines
+        public async Task A_hero_lands_all_weapon_lines_even_when_their_rolls_share_the_same_range(
+            int gid, bool critical, int minDamage, int maxDamage, bool stealsLife)
+        {
+            var weapon = DatabaseManager.WeaponFromTemplate(gid, DatabaseManager.FreshEffectsOf(gid));
+            Assert.NotNull(weapon);
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Wielder;
+            using var scope = SessionContext.Push(session);
+            var hand = FightHandler.ArmaEnLaMano;
+            try
+            {
+                var hero = new Fighter
+                {
+                    Id = Wielder + 1, CellId = 300, MaxHP = 1000, CurrentHP = 750,
+                };
+                FightHandler.AssignAllyController(hero, Wielder);
+                var enemy = new Fighter
+                {
+                    Id = -1, CellId = 301, IsMonster = true, MaxHP = 1000, CurrentHP = 1000,
+                };
+                var fight = new FightInstance(4109, 990_004_108);
+                fight.AddPlayer(hero);
+                fight.AddMonster(enemy);
+                hero.CellId = 300;
+                enemy.CellId = 301;
+                FightHandler.ArmaEnLaMano = id => id == hero.Id ? weapon : null;
+
+                await FightHandler.HurtAsync(null, fight, hero, 0, 0, enemy, 301, critical);
+
+                Assert.InRange(1000 - enemy.CurrentHP, minDamage, maxDamage);
+                Assert.Equal(stealsLife, hero.CurrentHP > 750);
+            }
+            finally
+            {
+                FightHandler.ArmaEnLaMano = hand;
+            }
+        }
+
+        [Fact]
+        public async Task Weapon_area_falloff_scales_each_full_damage_line()
+        {
+            const int lance = 34331;
+            var weapon = DatabaseManager.WeaponFromTemplate(lance, "[[96,0,20,20]]");
+            Assert.NotNull(weapon);
+            var session = GameSession.SinSocket();
+            session.State.CharacterId = Wielder;
+            using var scope = SessionContext.Push(session);
+            var hand = FightHandler.ArmaEnLaMano;
+            try
+            {
+                var hero = new Fighter { Id = Wielder + 1, CellId = 288, MaxHP = 500, CurrentHP = 500, FlatDamage = 80 };
+                FightHandler.AssignAllyController(hero, Wielder);
+                var fight = new FightInstance(4109, 990_004_108);
+                fight.AddPlayer(hero);
+                hero.CellId = 288;
+
+                Fighter Target(long id, int cell)
+                {
+                    var target = new Fighter { Id = id, IsMonster = true, MaxHP = 500, CurrentHP = 500 };
+                    fight.AddMonster(target);
+                    target.CellId = cell;
+                    return target;
+                }
+                var centre = Target(-1, 302);
+                var near = Target(-2, 317);
+                var far = Target(-3, 331);
+                FightHandler.ArmaEnLaMano = id => id == hero.Id ? weapon : null;
+
+                await FightHandler.HurtAsync(null, fight, hero, 0, 0, centre, centre.CellId);
+
+                Assert.Equal(400, centre.CurrentHP);
+                Assert.Equal(410, near.CurrentHP);
+                Assert.Equal(420, far.CurrentHP);
+            }
+            finally
+            {
+                FightHandler.ArmaEnLaMano = hand;
+            }
         }
 
         /// <summary>

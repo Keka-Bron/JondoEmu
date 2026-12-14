@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -73,6 +74,25 @@ namespace Jondo.Unity.World.Content
 
         public TimeSpan Left(DateTimeOffset now) => EndsUtc > now ? EndsUtc - now : TimeSpan.Zero;
 
+        private readonly object _endingLock = new();
+        private bool _finalFightStarted;
+
+        /// <summary>Reserve the final fight before the exploration deadline.</summary>
+        public bool TryStartFinalFight(DateTimeOffset now)
+        {
+            lock (_endingLock)
+            {
+                if (!Running || _finalFightStarted || now >= EndsUtc) return false;
+                _finalFightStarted = true;
+                return true;
+            }
+        }
+
+        public void CancelFinalFightStart()
+        {
+            lock (_endingLock) _finalFightStarted = false;
+        }
+
         /// <summary>The characters inside, in the order they entered.</summary>
         private readonly List<long> _members = new List<long>();
         public IReadOnlyList<long> Members => _members;
@@ -88,10 +108,10 @@ namespace Jondo.Unity.World.Content
         public bool Has(long characterId) => _members.Contains(characterId);
 
         /// <summary>The fights already counted for its goals: each fight ends once per player.</summary>
-        private readonly HashSet<long> _countedFights = new HashSet<long>();
+        private readonly ConcurrentDictionary<long, byte> _countedFights = new();
 
         /// <summary>True the first time a fight is offered, false after.</summary>
-        public bool CountFight(long fightId) => _countedFights.Add(fightId);
+        public bool CountFight(long fightId) => _countedFights.TryAdd(fightId, 0);
 
         // ─── The floors: which are open, and their light ─────────────────────────
 
@@ -223,7 +243,7 @@ namespace Jondo.Unity.World.Content
         /// </summary>
         public static string LightVariable(int floor) => "n" + floor + "_worldlight";
 
-        private readonly Dictionary<string, long> _variables = new Dictionary<string, long>(StringComparer.Ordinal);
+        private readonly ConcurrentDictionary<string, long> _variables = new(StringComparer.Ordinal);
 
         public long Get(string name) => _variables.TryGetValue(name ?? "", out long value) ? value : 0;
 
@@ -235,9 +255,17 @@ namespace Jondo.Unity.World.Content
 
         public long Add(string name, long howMuch)
         {
-            long value = Get(name) + howMuch;
-            Set(name, value);
-            return value;
+            if (string.IsNullOrEmpty(name)) return howMuch;
+            return _variables.AddOrUpdate(name, howMuch, (_, current) => current + howMuch);
+        }
+
+        /// <summary>Subtracts from the shared balance only when it can cover the whole cost.</summary>
+        public bool TrySpend(string name, long cost)
+        {
+            if (cost <= 0) return cost == 0;
+            while (_variables.TryGetValue(name, out long balance) && balance >= cost)
+                if (_variables.TryUpdate(name, balance - cost, balance)) return true;
+            return false;
         }
 
         public IReadOnlyDictionary<string, long> Variables => _variables;
@@ -257,11 +285,16 @@ namespace Jondo.Unity.World.Content
         public long Score => Get(ScoreVariable);
 
         /// <summary>Closes the raid. The first ending sticks: a raid does not finish twice.</summary>
-        public void Finish(Ending how, DateTimeOffset now)
+        public bool Finish(Ending how, DateTimeOffset now)
         {
-            if (!Running || how == Ending.Running) return;
-            Over = how;
-            if (EndsUtc > now) EndsUtc = now;
+            lock (_endingLock)
+            {
+                if (!Running || how == Ending.Running || (how == Ending.TimeUp && _finalFightStarted))
+                    return false;
+                Over = how;
+                if (EndsUtc > now) EndsUtc = now;
+                return true;
+            }
         }
 
         /// <summary>

@@ -125,6 +125,7 @@ namespace Jondo.Unity.Server.Network
                 "quests" => TestQuests(),
                 "quest" => TestQuest(cuerpo),
                 "achievement" => TestAchievement(cuerpo),
+                "guildkamas" => TestGuildKamas(cuerpo),
                 "unalter" => TestLoseAlteration(cuerpo),
                 "season" => TestSeason(cuerpo),
                 "events" => TestEvents(cuerpo),
@@ -245,8 +246,12 @@ namespace Jondo.Unity.Server.Network
         /// <summary>When each character's own slot last called this API.</summary>
         private static readonly System.Collections.Concurrent.ConcurrentDictionary<long, DateTime> LastDriven = new();
 
-        /// <summary>How long a call keeps a character counted as driven by its own slot.</summary>
-        internal static readonly TimeSpan DrivenFor = TimeSpan.FromMinutes(2);
+        /// <summary>
+        /// How long a call keeps a character counted as driven by its own slot. Longer than the
+        /// 150 s an "endturn" call may wait: with two slots of one party played one after the
+        /// other, the partner was not called during that wait and lost its turns as they began.
+        /// </summary>
+        internal static readonly TimeSpan DrivenFor = TimeSpan.FromMinutes(3);
 
         internal static void NoteDriven(long characterId, DateTime? at = null) => LastDriven[characterId] = at ?? DateTime.UtcNow;
 

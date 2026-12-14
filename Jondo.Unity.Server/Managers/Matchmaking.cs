@@ -109,6 +109,23 @@ namespace Jondo.Unity.Server.Managers
             lock (_lock) return _queue.FirstOrDefault(s => s.Members.Contains(characterId));
         }
 
+        /// <summary>
+        /// A detached snapshot for population services. Mutating its lists cannot change the
+        /// matchmaking queue, and the lock is released before callers inspect sessions or do I/O.
+        /// </summary>
+        internal static IReadOnlyList<Seeker> WaitingSeekers()
+        {
+            lock (_lock)
+                return _queue.Select(seeker => new Seeker
+                {
+                    LeaderId = seeker.LeaderId,
+                    Members = seeker.Members.ToList(),
+                    Dungeons = seeker.Dungeons.ToList(),
+                    Since = seeker.Since,
+                    CompletingParty = seeker.CompletingParty,
+                }).ToArray();
+        }
+
         /// <summary>The offer a character has in front of him.</summary>
         public static Match MatchOf(long characterId)
         {

@@ -261,6 +261,9 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>Items each winner of a fight against it is given, one of each.</summary>
             public IReadOnlyList<int> WinItems { get; set; } = Array.Empty<int>();
+
+            /// <summary>Monsters that fight beside the attacker (groups.json «allies»).</summary>
+            public IReadOnlyList<(int Monster, int Grade)> Allies { get; set; } = Array.Empty<(int, int)>();
         }
 
         /// <summary>
@@ -1004,6 +1007,14 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The Kanojedo's punching bag: placed by hand there and in the dojo, never met in the wild.</summary>
         internal const int PunchingBag = 494;
 
+        /// <summary>
+        /// The five training punchbags (Vil Smisse, Shadow, Scampihorse, Sylargh, Pink Skull: 3588 to 3592).
+        /// The Milifutaie subarea (482) roster lists them, and the generated groups mixed them in with
+        /// the zone's piwis and arachnids, so several stood in the open. Like the Kanojedo's one, they
+        /// are never met in a wandering group.
+        /// </summary>
+        internal static bool IsTrainingBag(int monster) => monster is >= 3588 and <= 3592;
+
         /// <summary>La Bête, the vaccine quest's boss: its only home is Albert Pess's cellar.</summary>
         internal const int LaBete = 2911;
 
@@ -1022,6 +1033,7 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The same rule for a group on a known map: La Bête only survives in its cellar.</summary>
         internal static bool Roams(long mapId, int monster)
             => monster != PunchingBag
+               && !IsTrainingBag(monster)
                && !WantedPosters.Is(monster)
                && !VictoryRespawnGates.Reserves(monster)
                && (monster != LaBete || mapId == LaBeteBasement);
@@ -1191,6 +1203,7 @@ namespace Jondo.Unity.Server.Managers
                         Modular = escrito.Modular,
                         Criterion = escrito.Criterion ?? "",
                         WinItems = escrito.WinItems ?? Array.Empty<int>(),
+                        Allies = escrito.Allies.Select(a => (a.MonsterId, a.Grade)).ToList(),
                     };
 
                     foreach (var miembro in escrito.Members)
@@ -1380,6 +1393,9 @@ namespace Jondo.Unity.Server.Managers
 
         private static MobGroup? BuildRandomGroup(long mapId, List<int> availableMonsters, List<int> validCells, HashSet<int> usedCells)
         {
+            // A subarea's cached pool (built from the groups loaded before this rule) may still hold the
+            // training punchbags; a group that comes out now never has them.
+            if (availableMonsters.Any(IsTrainingBag)) availableMonsters = availableMonsters.Where(id => !IsTrainingBag(id)).ToList();
             if (availableMonsters.Count == 0 || validCells.Count == 0) return null;
 
             int cellId = validCells[_rand.Next(validCells.Count)];
@@ -1694,6 +1710,7 @@ namespace Jondo.Unity.Server.Managers
             CanRoam = group.CanRoam,
             Criterion = group.Criterion,
             WinItems = group.WinItems,
+            Allies = group.Allies,
             Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
         };
 
@@ -1702,12 +1719,20 @@ namespace Jondo.Unity.Server.Managers
         /// standing again and the ones that came in their place gone: what a guild raid's floors
         /// are when a raid starts, since inside a raid nothing comes back.
         /// </summary>
-        public static int RestoreMap(long mapId)
+        public static int RestoreMap(long mapId) => RestoreMap(mapId, omittedMonster: 0);
+
+        internal static int RestoreMap(long mapId, int omittedMonster)
         {
             lock (_candado)
             {
                 WantedPosters.ReleasedFrom(mapId, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
                 var groups = _asLoaded.TryGetValue(mapId, out var loaded) ? loaded.Select(CloneOf).ToList() : new List<MobGroup>();
+                if (omittedMonster > 0)
+                {
+                    foreach (var group in groups)
+                        group.Members.RemoveAll(member => member.Monster.Id == omittedMonster);
+                    groups.RemoveAll(group => group.Members.Count == 0);
+                }
                 _mapMobs[mapId] = groups;
                 _emptiedByHand.Remove(mapId);
                 return groups.Count;

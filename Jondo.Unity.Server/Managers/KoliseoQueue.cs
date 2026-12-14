@@ -56,7 +56,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>One or more players who wait, and will fight, together.</summary>
-        private sealed class Unit
+        internal sealed class Unit
         {
             public long Sequence { get; init; }
             public DateTime Since { get; init; }
@@ -155,7 +155,11 @@ namespace Jondo.Unity.Server.Managers
         /// already, so that two calls at once cannot take the same player to two fights.
         /// </summary>
         public static (List<long> Blue, List<long> Red)? TryMatch(int mode, int teamSize)
+            => TryMatch(mode, teamSize, out _);
+
+        internal static (List<long> Blue, List<long> Red)? TryMatch(int mode, int teamSize, out IReadOnlyList<Unit> matched)
         {
+            matched = Array.Empty<Unit>();
             if (teamSize <= 0) return null;
             lock (_gate)
             {
@@ -186,10 +190,35 @@ namespace Jondo.Unity.Server.Managers
                     var split = Split(picked, teamSize);
                     if (split == null) continue;
                     foreach (var unit in picked) units.Remove(unit);
+                    matched = picked;
                     return split;
                 }
                 return null;
             }
+        }
+
+        /// <summary>Returns eligible players to their original units and keeps their waiting time.</summary>
+        internal static HashSet<long> Restore(int mode, IReadOnlyList<Unit> matched, ISet<long> eligible)
+        {
+            var restored = new HashSet<long>();
+            lock (_gate)
+            {
+                foreach (var original in matched)
+                {
+                    var unit = new Unit { Sequence = original.Sequence, Since = original.Since };
+                    foreach (var entry in original.Members)
+                    {
+                        if (!eligible.Contains(entry.CharacterId) || FindUnit(entry.CharacterId, out _, out _) != null)
+                            continue;
+                        unit.Members.Add(entry);
+                        restored.Add(entry.CharacterId);
+                    }
+                    if (unit.Members.Count == 0) continue;
+                    if (!_byMode.TryGetValue(mode, out var units)) _byMode[mode] = units = new List<Unit>();
+                    units.Add(unit);
+                }
+            }
+            return restored;
         }
 
         /// <summary>How far apart two ratings may be after waiting this long.</summary>

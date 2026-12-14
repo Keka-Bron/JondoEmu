@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -60,9 +60,9 @@ namespace Jondo.Unity.Tests.World
             Assert.IsType<CharacterBasicInformationComplementCaseNone>(owner.ComplementCase);
         }
 
-        /// <summary>Every character has every theme and the four rooms; a room keeps the theme it is given.</summary>
+        /// <summary>The native theme catalogue remains available; new bags start with two rooms and keep their chosen theme.</summary>
         [Fact]
-        public void Every_theme_and_four_rooms()
+        public void Native_themes_and_two_base_rooms()
         {
             if (!WorldLoaded()) return;
             const long who = 990_000_711;
@@ -72,11 +72,11 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(Enumerable.Range(0, Merkasako.Rooms), rooms.Select(r => r.Room));
 
             int other = Merkasako.Themes.First(t => t != Merkasako.DefaultTheme);
-            HavenBagStore.SetRoomTheme(who, 2, other);
-            Assert.Equal(other, HavenBagStore.ThemeOfRoom(who, 2));
-            HavenBagStore.SetCurrentRoom(who, 2);
-            Assert.Equal(2, HavenBagStore.CurrentRoom(who));
-            HavenBagStore.SetRoomTheme(who, 2, Merkasako.DefaultTheme);
+            HavenBagStore.SetRoomTheme(who, 1, other);
+            Assert.Equal(other, HavenBagStore.ThemeOfRoom(who, 1));
+            HavenBagStore.SetCurrentRoom(who, 1);
+            Assert.Equal(1, HavenBagStore.CurrentRoom(who));
+            HavenBagStore.SetRoomTheme(who, 1, Merkasako.DefaultTheme);
             HavenBagStore.SetCurrentRoom(who, 0);
         }
 

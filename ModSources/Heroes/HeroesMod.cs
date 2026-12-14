@@ -58,6 +58,12 @@ namespace Heroes
         private static VisualElement _grid;
         private static DofusLabel _footer;
         private static DofusLabel _say;
+        private static VisualElement _aiControl, _aiButton, _aiMark;
+        private static DofusLabel _aiStatus;
+        private static bool _aiChanging;
+        private static bool? _aiConfirmedEnabled;
+        private static long _aiConfirmedMaster;
+        private static int _aiMasterChange;
 
         public override void OnInitializeMelon()
         {
@@ -271,6 +277,28 @@ namespace Heroes
                                 "His quests button stays red until he has caught up.",
                                 "Son bouton des quêtes reste rouge tant qu'il n'a pas rattrapé son retard."),
             ["alert.ok"] = L("ENTENDIDO", "GOT IT", "COMPRIS"),
+            ["ai.hint"] = L("La IA juega solo los compañeros y sus invocaciones. Tú controlas al personaje principal.\nEl pase automático de un héroe tiene prioridad sobre la IA.",
+                                "AI plays companions and their summons only. You keep control of the main character.\nA hero's automatic turn pass takes priority over AI.",
+                                "L'IA joue uniquement les compagnons et leurs invocations. Vous contrôlez le personnage principal.\nLe passage automatique du tour d'un héros reste prioritaire sur l'IA."),
+            ["ai.unavailable"] = L("Este servidor no ofrece el juego por IA para los héroes.",
+                                       "This server does not support AI play for heroes.",
+                                       "Ce serveur ne propose pas le jeu par IA pour les héros."),
+            ["ai.waiting"] = L("Guardando el ajuste en el servidor…", "Saving the setting on the server…", "Enregistrement du réglage sur le serveur…"),
+            ["ai.enabled"] = L("IA activada para los compañeros. Tú controlas al personaje principal.",
+                                   "AI enabled for companions. You control the main character.",
+                                   "IA activée pour les compagnons. Vous contrôlez le personnage principal."),
+            ["ai.disabled"] = L("IA desactivada. Retomas el control después de la acción en curso.",
+                                    "AI disabled. You regain control after the current action.",
+                                    "IA désactivée. Vous reprenez la main après l'action en cours."),
+            ["ai.error.master"] = L("El personaje principal ha cambiado. El grupo se está actualizando.",
+                                        "The main character changed. Refreshing the group.",
+                                        "Le personnage principal a changé. Actualisation du groupe."),
+            ["ai.error.storage"] = L("No se pudo guardar el ajuste. Inténtalo de nuevo.",
+                                         "The setting could not be saved. Try again.",
+                                         "Le réglage n'a pas pu être enregistré. Réessayez."),
+            ["ai.error.session"] = L("La sesión ha caducado. Vuelve a conectarte con el lanzador.",
+                                         "Your session expired. Sign in again through the launcher.",
+                                         "La session a expiré. Reconnectez-vous depuis le lanceur."),
             ["hint.auto"] = L("Pase automático del turno", "Automatic turn pass", "Passage automatique du tour"),
             ["hint.loot"] = L("Destinatario del botín", "Loot recipient", "Destinataire du butin"),
             ["hint.play"] = L("Tomar el control de este personaje", "Take control of this character", "Prendre la main sur ce personnage"),
@@ -373,6 +401,8 @@ namespace Heroes
                     _polling = false;
                     _listCode = code;
                     _list = code == 200 ? body : null;
+                    _aiConfirmedEnabled = null;
+                    _aiConfirmedMaster = 0;
                     if (_list is JsonElement l && l.TryGetProperty("characters", out var all))
                         foreach (var one in all.EnumerateArray()) AskPortrait(Long(one, "id"));
                     Render();
@@ -844,6 +874,7 @@ namespace Heroes
                 var close = window.header?.rightButton;
                 if (close != null) close.add_Clicked(Do(Close));
                 _window = window;
+                BuildAiControl(window);
                 Render();
                 _nextPoll = 0f;
             }
@@ -862,6 +893,8 @@ namespace Heroes
             _grid = null;
             _footer = null;
             _say = null;
+            _aiControl = _aiButton = _aiMark = null;
+            _aiStatus = null;
         }
 
         private static void Say(string text, bool good = false)
@@ -874,6 +907,7 @@ namespace Heroes
         /// <summary>The cards: the master, his heroes, the others of the account, and empty places to eight.</summary>
         private static void Render()
         {
+            RefreshAiControl();
             if (_grid == null) return;
             if (_creating) { RenderCreation(); return; }
             _grid.Clear();
@@ -913,6 +947,166 @@ namespace Heroes
                 _grid.Add(line);
             }
             if (_footer != null) _footer.text = T("connected", Int(list, "connected"), 1 + max);
+        }
+
+        // The group preference belongs to the server and follows the account across switches.
+        // Only a successful reply or a fresh list can change the checkbox.
+        private static long AiMaster()
+        {
+            if (_listCode != 200 || _list is not JsonElement list || list.ValueKind != JsonValueKind.Object ||
+                !Bool(list, "on") || !list.TryGetProperty("characters", out var all) || all.ValueKind != JsonValueKind.Array)
+                return 0;
+            foreach (var who in all.EnumerateArray())
+                if (Bool(who, "master")) return Long(who, "id");
+            return 0;
+        }
+
+        private static bool AiAvailable() => AiMaster() > 0 && Bool(_list.Value, "aiPlayAvailable");
+
+        private static bool AiEnabled()
+        {
+            long master = AiMaster();
+            return master > 0 && (_aiConfirmedMaster == master && _aiConfirmedEnabled.HasValue
+                ? _aiConfirmedEnabled.Value : Bool(_list.Value, "aiPlayEnabled"));
+        }
+
+        private static string AiHint()
+        {
+            string reason = _aiChanging ? T("ai.waiting")
+                : _listCode == 0 ? T("unreachable")
+                : _listCode == 401 ? T("ai.error.session")
+                : AiMaster() == 0 ? T("world")
+                : !AiAvailable() ? T("ai.unavailable") : "";
+            return reason.Length > 0 ? reason + "\n" + T("ai.hint") : T("ai.hint");
+        }
+
+        private static void BuildAiControl(WindowFigma window)
+        {
+            var header = window.header;
+            if (header == null) return;
+            _aiControl = new VisualElement();
+            _aiControl.name = "JondoHeroesAiPlay";
+            _aiControl.style.position = new StyleEnum<Position>(Position.Absolute);
+            _aiControl.style.width = new StyleLength(184f);
+            _aiControl.style.height = new StyleLength(26f);
+            _aiControl.style.right = new StyleLength(44f);
+            _aiControl.style.top = new StyleLength(6f);
+            _aiButton = new VisualElement();
+            _aiButton.name = Pressable;
+            _aiButton.style.flexGrow = new StyleFloat(1f);
+            _aiButton.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            _aiButton.style.alignItems = new StyleEnum<Align>(Align.Center);
+            _aiButton.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            Round(_aiButton, 4f);
+
+            var check = new VisualElement();
+            check.pickingMode = PickingMode.Ignore;
+            check.style.width = check.style.height = new StyleLength(14f);
+            check.style.flexShrink = new StyleFloat(0f);
+            check.style.borderTopWidth = check.style.borderBottomWidth = check.style.borderLeftWidth = check.style.borderRightWidth = new StyleFloat(1f);
+            check.style.borderTopColor = check.style.borderBottomColor = check.style.borderLeftColor = check.style.borderRightColor = new StyleColor(Gold);
+            Round(check, 2f);
+            _aiMark = new VisualElement();
+            _aiMark.pickingMode = PickingMode.Ignore;
+            _aiMark.style.flexGrow = new StyleFloat(1f);
+            _aiMark.style.marginTop = _aiMark.style.marginBottom = _aiMark.style.marginLeft = _aiMark.style.marginRight = new StyleLength(2f);
+            _aiMark.style.backgroundColor = new StyleColor(Gold);
+            check.Add(_aiMark);
+            _aiButton.Add(check);
+            var label = Label("Enable AI play", 12f, true);
+            label.pickingMode = PickingMode.Ignore;
+            label.style.marginLeft = new StyleLength(6f);
+            label.style.marginBottom = new StyleLength(0f);
+            label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            _aiButton.Add(label);
+            _aiStatus = Label("OFF", 10f, true);
+            _aiStatus.pickingMode = PickingMode.Ignore;
+            _aiStatus.style.width = new StyleLength(25f);
+            _aiStatus.style.marginLeft = new StyleLength(5f);
+            _aiStatus.style.marginBottom = new StyleLength(0f);
+            _aiStatus.style.unityTextAlign = new StyleEnum<UnityEngine.TextAnchor>(UnityEngine.TextAnchor.MiddleCenter);
+            _aiButton.Add(_aiStatus);
+            _aiButton.AddManipulator(new Clickable(Do(ChangeAiPlay)).Cast<IManipulator>());
+            _aiControl.Add(_aiButton);
+            // Keep the wrapper enabled so an unavailable server still has an explanatory hint.
+            HintText(_aiControl, AiHint);
+            KeepEvents(_aiControl);
+            header.Add(_aiControl);
+            void Place()
+            {
+                if (_window != window || _aiControl == null) return;
+                float height = header.resolvedStyle.height;
+                if (!float.IsNaN(height) && height > 0f)
+                    _aiControl.style.top = new StyleLength(Math.Max(2f, (height - 26f) / 2f));
+                var close = header.rightButton;
+                if (close != null && header.worldBound.width > 0f && close.worldBound.width > 0f)
+                    _aiControl.style.right = new StyleLength(Math.Max(8f,
+                        (header.worldBound.xMax - close.worldBound.xMin) * header.resolvedStyle.width / header.worldBound.width + 8f));
+            }
+            header.RegisterCallback<GeometryChangedEvent>(DelegateSupport.ConvertDelegate<EventCallback<GeometryChangedEvent>>(
+                new Action<GeometryChangedEvent>(_ => Place())), TrickleDown.NoTrickleDown);
+            Place();
+            RefreshAiControl();
+        }
+
+        private static void RefreshAiControl()
+        {
+            if (_aiControl == null || _aiButton == null || _aiMark == null || _aiStatus == null) return;
+            bool available = AiAvailable(), enabled = available && AiEnabled();
+            _aiButton.SetEnabled(available && !_aiChanging);
+            _aiButton.style.opacity = new StyleFloat(available && !_aiChanging ? 1f : 0.45f);
+            _aiButton.style.backgroundColor = new StyleColor(enabled
+                ? new UnityEngine.Color(0.35f, 0.49f, 0.10f, 1f) : new UnityEngine.Color(0.25f, 0.25f, 0.37f, 1f));
+            _aiMark.style.display = new StyleEnum<DisplayStyle>(enabled ? DisplayStyle.Flex : DisplayStyle.None);
+            _aiStatus.text = _aiChanging ? "..." : available ? enabled ? "ON" : "OFF" : "N/A";
+        }
+
+        private static void ChangeAiPlay()
+        {
+            if (_aiChanging || !AiAvailable()) return;
+            long master = AiMaster();
+            int masterChange = _aiMasterChange;
+            bool enabled = !AiEnabled();
+            _aiChanging = true;
+            Say("");
+            HideHint();
+            RefreshAiControl();
+            Task.Run(async () =>
+            {
+                var (code, body) = await AskAsync("heroes/ai-play", new Dictionary<string, object>
+                {
+                    ["enabled"] = enabled,
+                    ["masterId"] = master,
+                });
+                _toUnity.Enqueue(() =>
+                {
+                    _aiChanging = false;
+                    _aiConfirmedEnabled = null;
+                    _aiConfirmedMaster = 0;
+                    // A Tab switch may have changed the visible group while the request travelled.
+                    // The new master's list is authoritative, never the old master's reply.
+                    if (_aiMasterChange == masterChange && AiMaster() == master)
+                    {
+                        if (code == 200 && body is JsonElement answer && answer.ValueKind == JsonValueKind.Object &&
+                            answer.TryGetProperty("aiPlayEnabled", out var value) &&
+                            value.ValueKind is JsonValueKind.True or JsonValueKind.False)
+                        {
+                            _aiConfirmedMaster = master;
+                            _aiConfirmedEnabled = value.GetBoolean();
+                            Say(T(_aiConfirmedEnabled.Value ? "ai.enabled" : "ai.disabled"), good: true);
+                        }
+                        else
+                        {
+                            string why = body is JsonElement error && error.ValueKind == JsonValueKind.Object ? Str(error, "error") : "";
+                            Say(code == 0 ? T("unreachable") : code == 401 ? T("ai.error.session")
+                                : code == 404 ? T("ai.unavailable") : why == "world" ? T("world")
+                                : Texts.ContainsKey("ai.error." + why) ? T("ai.error." + why) : T("error"));
+                        }
+                    }
+                    Poll();
+                    RefreshAiControl();
+                });
+            });
         }
 
         // ─── The client's own portraits ──────────────────────────────────────────────────
@@ -2624,39 +2818,91 @@ namespace Heroes
         /// </remarks>
         private static void PutMenuButton()
         {
-            var documents = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
-            var grids = new List<VisualElement>();
-            for (int i = 0; i < documents.Length; i++)
+            // The documents fetched again every few seconds, or once one of them is gone: looking
+            // them all up is the dearest part of a scan that finds nothing to do.
+            float clock = UnityEngine.Time.unscaledTime;
+            if (_menuDocuments == null || clock >= _menuDocumentsUntil || _menuDocuments.Any(d => d == null))
+            {
+                _menuDocuments = UnityEngine.Object.FindObjectsOfType(Il2CppType.Of<UIDocument>());
+                _menuDocumentsUntil = clock + 5f;
+            }
+            var documents = _menuDocuments;
+
+            // The window's grid looked up first by name, inside the game (a managed wrapper for the
+            // one element found, not for every element of every document): the whole walk below
+            // took 5 ms and 0.7 MB every second, menus shut, a stutter while walking about.
+            VisualElement named = _menuNamed != null && _menuNamed.panel != null ? _menuNamed : null;
+            for (int i = 0; i < documents.Length && named == null; i++)
             {
                 var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
-                if (root != null) GridsUnder(root, grids);
+                if (root != null) named = UQueryExtensions.Q(root, "gd_btnUis", (string)null);
             }
-            grids = grids.Where(g => g.panel != null && g.resolvedStyle.display != DisplayStyle.None
-                                     && g.resolvedStyle.visibility == Visibility.Visible && g.worldBound.width > 4f).ToList();
-            var main = grids.FirstOrDefault(g => g.name == "gd_btnUis");
-            if (main == null) return;
-
-            // The menu's own grids: its grid of buttons first, then whatever holds the buttons it
-            // has no room for -- the «+»'s, the list it pops up --, as the game puts its own there.
-            var candidates = new List<VisualElement> { main };
-            candidates.AddRange(grids.Where(g => g != main && OfTheMenu(g)));
-            string key = string.Join(" | ", grids.Select(g => $"{g.name}{(candidates.Contains(g) ? "*" : "")}"));
-            if (key != _toldGrids)
-            {
-                _toldGrids = key;
-                MelonLogger.Msg($"[Heroes] Slot grids shown: {key}");
-            }
+            _menuNamed = named;
+            if (named == null || named.panel == null || named.resolvedStyle.display == DisplayStyle.None
+                || named.resolvedStyle.visibility != Visibility.Visible || named.worldBound.width <= 4f) return;
 
             VisualElement host = null, model = null, other = null;
             (float, float, UnityEngine.Vector2) place = default;
-            foreach (var grid in candidates)
+
+            // Room left in the window's own grid -- the usual case --: the button goes there, and
+            // the walk for the grids holding what the «+» folds away is not needed.
+            var direct = FreePlace(named, out var directModel, out var directOther);
+            if (direct != null)
             {
-                var found = FreePlace(grid, out var m, out var o);
-                if (found == null) continue;
-                host = grid; model = m; other = o; place = found.Value;
-                break;
+                host = named; model = directModel; other = directOther; place = direct.Value;
+            }
+            else
+            {
+                // The whole walk only when the layers changed since the last one -- a window or
+                // the "+" button's list opened --: with the grid full and nothing new, its answer stands.
+                int layers = LayersSignature(documents);
+                if (layers == _layersWalked && _menuGrids != null && _menuGrids.All(g => g.panel != null))
+                {
+                    foreach (var grid in _menuGrids)
+                    {
+                        if (grid.Pointer == named.Pointer) continue;
+                        var found = FreePlace(grid, out var m, out var o);
+                        if (found == null) continue;
+                        host = grid; model = m; other = o; place = found.Value;
+                        break;
+                    }
+                    goto placed;
+                }
+                _layersWalked = layers;
+                _menuGrids = null;
+                var grids = new List<VisualElement>();
+                for (int i = 0; i < documents.Length; i++)
+                {
+                    var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
+                    if (root != null) GridsUnder(root, grids);
+                }
+                grids = grids.Where(g => g.panel != null && g.resolvedStyle.display != DisplayStyle.None
+                                         && g.resolvedStyle.visibility == Visibility.Visible && g.worldBound.width > 4f).ToList();
+                var main = grids.FirstOrDefault(g => g.name == "gd_btnUis");
+                if (main == null) return;
+
+                // The menu's own grids: its grid of buttons first, then whatever holds the buttons it
+                // has no room for -- the «+»'s, the list it pops up --, as the game puts its own there.
+                var candidates = new List<VisualElement> { main };
+                candidates.AddRange(grids.Where(g => g != main && OfTheMenu(g)));
+                _menuGrids = candidates;
+                string key = string.Join(" | ", grids.Select(g => $"{g.name}{(candidates.Contains(g) ? "*" : "")}"));
+                if (key != _toldGrids)
+                {
+                    _toldGrids = key;
+                    MelonLogger.Msg($"[Heroes] Slot grids shown: {key}");
+                }
+
+                foreach (var grid in candidates)
+                {
+                    var found = FreePlace(grid, out var m, out var o);
+                    if (found == null) continue;
+                    host = grid; model = m; other = o; place = found.Value;
+                    break;
+                }
             }
 
+            placed:
             // No free slot in sight: hidden, as the game's own buttons folded behind its «+» are.
             if (host == null)
             {
@@ -2685,6 +2931,33 @@ namespace Heroes
 
         private static VisualElement _menuButton;
         private static string _toldGrids;
+
+        /// <summary>The menu's grids the last walk found, and the layers it was made over.</summary>
+        private static List<VisualElement> _menuGrids;
+        private static VisualElement _menuNamed;
+        private static Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.Object> _menuDocuments;
+        private static float _menuDocumentsUntil;
+        private static int _layersWalked = int.MinValue;
+
+        /// <summary>
+        /// A cheap mark of the documents' layers -- how many children each root and each of its
+        /// layers holds, and whether the "+" button's grid is up --: it changes as a window or a list opens.
+        /// </summary>
+        private static int LayersSignature(Il2CppInterop.Runtime.InteropTypes.Arrays.Il2CppReferenceArray<UnityEngine.Object> documents)
+        {
+            int mark = documents.Length;
+            for (int i = 0; i < documents.Length; i++)
+            {
+                var root = documents[i]?.TryCast<UIDocument>()?.rootVisualElement;
+                if (root == null) continue;
+                int kids = Kids(root);
+                mark = mark * 31 + kids;
+                for (int j = 0; j < kids; j++) mark = mark * 31 + Kids(Kid(root, j));
+                var more = UQueryExtensions.Q(root, "gd_additionalBtns", (string)null);
+                mark = mark * 31 + (more == null ? 0 : more.resolvedStyle.display == DisplayStyle.None ? 1 : 2);
+            }
+            return mark;
+        }
 
         /// <summary>Every slot grid of the client's under an element.</summary>
         private static void GridsUnder(VisualElement element, List<VisualElement> into)
@@ -3352,6 +3625,8 @@ namespace Heroes
         /// </remarks>
         private static void TakeInHand(long id, string name, VisualElement from)
         {
+            // Invalidate a pending group-setting reply before the new master's list arrives.
+            ++_aiMasterChange;
             HideHint();
             Task.Run(async () =>
             {

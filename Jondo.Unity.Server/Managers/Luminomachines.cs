@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using Jondo.Unity.World.Content;
 
 namespace Jondo.Unity.Server.Managers
@@ -8,8 +9,7 @@ namespace Jondo.Unity.Server.Managers
     /// <summary>
     /// Where the luminomachines stand, and what happens when salt goes into one.
     ///
-    /// One machine per floor of the Abyss that has light — five floors, five machines, five
-    /// <c>nX_worldlight</c> variables — and the light it buys is the raid instance's, so a machine
+    /// The two machines on a floor share its <c>nX_worldlight</c> variable, so a machine
     /// only does anything for someone who is actually inside a running raid. Outside one there is
     /// no instance to light, and the machine says nothing it could not deliver.
     /// </summary>
@@ -25,21 +25,25 @@ namespace Jondo.Unity.Server.Managers
         // Swapped whole, never edited in place: the NPCs are seeded again (Npcs.Initialize) while
         // somebody may be reading the list, and a list cleared and refilled under him reads ten.
         private static IReadOnlyList<Placement> _placed = Array.Empty<Placement>();
+        private static readonly ConditionalWeakTable<RaidInstance, object> DepositLocks = new();
+
+        // The two documented machine maps on each lit floor, in floor order.
+        private static readonly long[][] MachineMaps =
+        {
+            [239080718, 239081229], // [3,2] and [4,3]
+            [239081225, 239080199], // [4,5] and [2,7]
+            [239080707, 239080960], // [2,9] and [3,12]
+            [239079430, 239080966], // [5,11] and [8,11]
+            [239079946, 239079947], // [10,13] and [10,14]
+        };
 
         /// <summary>The machines, in floor order.</summary>
         public static IReadOnlyList<Placement> Placed => _placed;
 
         /// <summary>
-        /// Works out where the five machines go and remembers it.
+        /// Places the machines by their map panels and remembers their floors.
         /// </summary>
         /// <remarks>
-        /// NOT MEASURED: no capture goes into a raid and the Abyss carries no NPC placement in the
-        /// client's data. But its maps draw the machine where each floor is reached -- in the
-        /// outpost, beside the lift's cage on floor -2 -- so each machine stands on the map its floor
-        /// is reached by (GuildRaidPassages.ArrivalMapOf): the outpost, then where the way down from
-        /// the floor above arrives; on the walkable cell nearest the middle of it. It used to be the
-        /// floor's lowest map by number, which on floor -1 is a fight arena nobody walks.
-        ///
         /// The sixth floor of the Abyss gets none: it has no light variable of its own, which is
         /// the data's way of saying the boss's floor is not lit with salt.
         /// </remarks>
@@ -50,22 +54,22 @@ namespace Jondo.Unity.Server.Managers
             var abyss = Raids.Of(Raids.Gigalodon);
             if (abyss == null || !abyss.HasLight) return _placed = placed;
 
-            var routes = GuildRaidPassages.Derive();
-            for (int floor = 1; floor <= Luminomachine.Machines && floor <= abyss.Floors.Count; floor++)
+            for (int floor = 1; floor <= MachineMaps.Length && floor <= abyss.Floors.Count; floor++)
             {
                 int subArea = abyss.Floors[floor - 1];
                 var maps = DatabaseManager.MapsOfSubArea(subArea);
-                if (maps.Count == 0) continue;
-
-                long mapId = GuildRaidPassages.ArrivalMapOf(abyss, floor, routes);
-                if (mapId == 0) mapId = maps.Min();
-                int cell = MapManager.GetNearestWalkableCell(mapId, Handlers.TeleportHandler.MapCentre);
-                if (cell < 0) continue;
-
-                placed.Add(new Placement(floor, subArea, mapId, cell));
+                foreach (long map in MachineMaps[floor - 1])
+                {
+                    if (!maps.Contains(map)) continue;
+                    var panel = GuildRaidStagings.ElementsOf(map)
+                        .FirstOrDefault(element => element.Name == "T_light_machine_ecran");
+                    int near = panel.Name == null ? Handlers.TeleportHandler.MapCentre : panel.Cell;
+                    int cell = MapManager.GetNearestWalkableCell(map, near);
+                    if (cell >= 0) placed.Add(new Placement(floor, subArea, map, cell));
+                }
             }
 
-            Console.WriteLine($"[Luminomachines] {placed.Count} placed, one per floor with light.");
+            Console.WriteLine($"[Luminomachines] {placed.Count} placed.");
             return _placed = placed;
         }
 
@@ -104,11 +108,13 @@ namespace Jondo.Unity.Server.Managers
             var raid = GuildRaidManager.RaidOf(characterId);
             if (raid == null) return -1;
 
-            var now = DateTimeOffset.UtcNow;
-            if (raid.LightAt(floor, now) != from) return -1;
-            if (to <= from || to > Luminomachine.MostLight) return -1;
+            lock (DepositLocks.GetValue(raid, _ => new object()))
+            {
+                var now = DateTimeOffset.UtcNow;
+                if (raid.LightAt(floor, now) != from || to <= from || to > Luminomachine.MostLight) return -1;
+                raid.SetLight(floor, to, now);
+            }
 
-            raid.SetLight(floor, to, now);
             Console.WriteLine($"[Luminomachines] Floor {floor} from {from} to {to} bands of light, " +
                               $"{Luminomachine.Cost(from, to)} salts from {characterId}.");
             return to;

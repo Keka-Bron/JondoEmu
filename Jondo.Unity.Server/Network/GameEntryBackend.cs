@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Handlers;
 
 namespace Jondo.Unity.Server.Network;
@@ -32,6 +32,16 @@ internal sealed class GameEntryBackend : IGameEntryBackend
     public bool SelectCharacter(GameSession session, long characterId)
         => CharacterSelectionHandler.SelectCharacterOnServer(characterId, session);
 
+    public bool RemodelCharacter(GameSession session, long characterId, CharacterRemodelingInformation model)
+    {
+        if (!session.IsAuthenticated || session.IsInWorld
+            || FightHandler.FightToRejoin(characterId, includeControlled: true) != null
+            || Managers.CompanionSessions.SessionOf(characterId) != null) return false;
+        var active = SessionRegistry.FindByCharacter(characterId);
+        if (active != null && active.IsInWorld) return false;
+        return Managers.CharacterRemodel.Apply(session.AccountId, session.ServerId, characterId, model);
+    }
+
     public bool ResumeFight(GameSession session, long characterId)
     {
         var fight = FightHandler.FightToRejoin(characterId);
@@ -42,7 +52,7 @@ internal sealed class GameEntryBackend : IGameEntryBackend
 
     public async Task AbandonFightAsync(long characterId)
     {
-        var fight = FightHandler.FightToRejoin(characterId);
+        var fight = FightHandler.FightToRejoin(characterId, includeControlled: true);
         if (fight != null) await FightHandler.AbandonFromOutsideAsync(fight, characterId);
     }
 

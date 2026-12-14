@@ -83,6 +83,12 @@ namespace Jondo.Unity.World.Content
         /// </remarks>
         public IReadOnlyList<int> WinItems { get; init; } = Array.Empty<int>();
 
+        /// <summary>
+        /// Monsters that fight on the character's side when this group is attacked («allies»):
+        /// the robot prototypes of «Faut pas pousser» (1704). Empty for a plain group.
+        /// </summary>
+        public IReadOnlyList<MobMemberSpec> Allies { get; init; } = Array.Empty<MobMemberSpec>();
+
         /// <summary>Why the group is where it is, kept across a save.</summary>
         public string Why { get; init; } = "";
 
@@ -188,6 +194,17 @@ namespace Jondo.Unity.World.Content
                         }
                     }
 
+                    var allies = new List<MobMemberSpec>();
+                    if (entry.TryGetProperty("allies", out var besideArray) && besideArray.ValueKind == JsonValueKind.Array)
+                    {
+                        foreach (var member in besideArray.EnumerateArray())
+                        {
+                            int monsterId = (int)Number(member, "monster");
+                            if (monsterId == 0) continue;
+                            allies.Add(new MobMemberSpec { MonsterId = monsterId, Grade = Math.Clamp((int)Number(member, "grade"), 0, MaxGrade) });
+                        }
+                    }
+
                     if (members.Count == 0)
                     {
                         report?.Invoke($"[Content] the group {groupId} on map {mapId} has no monsters " +
@@ -204,6 +221,7 @@ namespace Jondo.Unity.World.Content
                             ? Math.Clamp(facing.GetInt32(), 0, 7) : 1,
                         PlayerTurn = (int)Math.Clamp(Number(entry, "playerTurn"), 0, int.MaxValue),
                         Members = members,
+                        Allies = allies,
                         Modular = entry.TryGetProperty("modular", out var modular) && modular.ValueKind == JsonValueKind.True,
                         Criterion = Text(entry, "criterion"),
                         WinItems = Numbers(entry, "winItems"),
@@ -281,6 +299,20 @@ namespace Jondo.Unity.World.Content
                         writer.WritePropertyName("winItems");
                         writer.WriteStartArray();
                         foreach (int item in group.WinItems) writer.WriteNumberValue(item);
+                        writer.WriteEndArray();
+                    }
+
+                    if (group.Allies.Count > 0)
+                    {
+                        writer.WritePropertyName("allies");
+                        writer.WriteStartArray();
+                        foreach (var ally in group.Allies)
+                        {
+                            writer.WriteStartObject();
+                            writer.WriteNumber("monster", ally.MonsterId);
+                            writer.WriteNumber("grade", ally.Grade);
+                            writer.WriteEndObject();
+                        }
                         writer.WriteEndArray();
                     }
 

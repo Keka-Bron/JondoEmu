@@ -168,7 +168,12 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             var grupo = Parties.Of(yo);
-            var quienes = grupo != null ? Parties.MembersOf(grupo) : new List<long> { yo };
+            // Only a player with a game connection can accept an offer. Attached Heroes share
+            // their controller's connection, so they cannot fill a separate Koliseo place.
+            var quienes = grupo != null
+                ? Parties.MembersOf(grupo).Where(id => id == yo ||
+                    SessionRegistry.FindByCharacter(id) is { IsInWorld: true }).ToList()
+                : new List<long> { yo };
 
             // The JondoBot card: each of them against a JondoBot of his own, now.
             if (indice == JondoBotMode)
@@ -284,6 +289,7 @@ namespace Jondo.Unity.Server.Handlers
 
             var castigados = new HashSet<long>(culpables);
             var hasta = DateTime.UtcNow.AddMinutes(KoliseoOffers.Castigo);
+            var sessions = new Dictionary<long, GameSession>();
 
             foreach (long quien in oferta.Everybody)
             {
@@ -303,15 +309,19 @@ namespace Jondo.Unity.Server.Handlers
                             BuildSanction(new DateTimeOffset(hasta).ToUnixTimeSeconds())));
                     }
                 }
-                else if (oferta.Mode != JondoBotMode)
-                {
-                    // Whoever did say yes does not lose his place because of somebody else.
-                    KoliseoQueue.Enrol(quien, oferta.Mode);
-                }
-
                 if (sesion == null) continue;
+                sessions.Add(quien, sesion);
                 await Escribir(sesion, ConnectionProtocol.Push(Op.Ltk));
-                await Escribir(sesion, ConnectionProtocol.Push(Op.Lsx, BuildLeftQueue(oferta.Mode)));
+            }
+
+            var eligible = sessions.Where(pair => oferta.Accepted.Contains(pair.Key) && !castigados.Contains(pair.Key)
+                && pair.Value.IsInWorld && !pair.Value.State.IsInFight && pair.Value.CharacterId == pair.Key)
+                .Select(pair => pair.Key).ToHashSet();
+            var restored = KoliseoQueue.Restore(oferta.Mode, oferta.Waiting, eligible);
+            foreach (var (id, sesion) in sessions)
+            {
+                await Escribir(sesion, ConnectionProtocol.Push(Op.Lsx,
+                    restored.Contains(id) ? BuildQueueState(oferta.Mode, true) : BuildLeftQueue(oferta.Mode)));
             }
 
             Console.WriteLine($"[Koliseo] Match undone: {castigados.Count} penalised for " +
@@ -472,7 +482,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </remarks>
         private static async Task TryMatchAsync(int mode, int teamSize)
         {
-            var pareja = KoliseoQueue.TryMatch(mode, teamSize);
+            var pareja = KoliseoQueue.TryMatch(mode, teamSize, out var waiting);
             if (pareja == null) return;
             using var quiet = ConsoleLogBuffer.QuietWhile(
                 Bots.SimulatedPlayers.OnlyBots(pareja.Value.Blue.Concat(pareja.Value.Red)));
@@ -495,8 +505,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // Somebody left along the way. Those remaining go back to the queue instead of losing
                 // their place because of somebody else.
-                foreach (var sesion in azul) KoliseoQueue.Enrol(sesion.State.CharacterId, mode);
-                foreach (var sesion in rojo) KoliseoQueue.Enrol(sesion.State.CharacterId, mode);
+                KoliseoQueue.Restore(mode, waiting, azul.Concat(rojo).Select(session => session.CharacterId).ToHashSet());
                 Console.WriteLine($"[Koliseo] Somebody was missing when forming the match; the others " +
                                   $"go back to the queue.");
                 return;
@@ -504,7 +513,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // And THE FIGHT DOES NOT START HERE, the poster does. The real server sends an lsh
             // with the deadline and waits; measured in two captures, and the deadline is 59 seconds.
-            var oferta = KoliseoOffers.Open(mode, teamSize, pareja.Value.Blue, pareja.Value.Red);
+            var oferta = KoliseoOffers.Open(mode, teamSize, pareja.Value.Blue, pareja.Value.Red, waiting);
 
             byte[] aviso = ConnectionProtocol.Push(Op.Lsh, BuildOffer(KoliseoOffers.Segundos));
             foreach (var sesion in azul) await Escribir(sesion, aviso);

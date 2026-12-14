@@ -153,5 +153,17 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(Dreams.MapaDelPozo, vuelta.DestinationMapId);
             Assert.Equal(221, vuelta.DestinationCellId);
         }
+
+        [Fact]
+        public void Returning_to_the_plane_from_a_room_keeps_the_outside_position()
+        {
+            const long character = 9_143_201_765;
+            Dreams.RecordarDeDondeViene(character, 191105026, 245);
+            Dreams.RecordarDeDondeViene(character, Dreams.MapaDeEntrada, 174);
+            Assert.Equal((191105026L, 245), Dreams.DeDondeViene(character));
+
+            Dreams.RecordarDeDondeViene(character, 165153537, 386);
+            Assert.Equal((165153537L, 386), Dreams.DeDondeViene(character));
+        }
     }
 }

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -66,6 +67,9 @@ namespace Jondo.Unity.Server
         /// equipment with effects no item of the game carries, as often as it is used; off, it refuses.
         /// </summary>
         public bool HavenBagLottery { get; set; } = true;
+
+        /// <summary>Item template ids and relative weights for a daily account gift. An empty catalogue uses the equipment lottery.</summary>
+        public Dictionary<int, int> HavenBagLotteryPrizes { get; set; } = new();
 
         /// <summary>A line every player reads in the chat on coming into the world; empty, none.</summary>
         public string WelcomeMessage { get; set; } = "";

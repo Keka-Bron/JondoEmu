@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Server.Network;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Quests;
 
 namespace Jondo.Unity.Server.Managers
@@ -175,6 +175,10 @@ namespace Jondo.Unity.Server.Managers
                 // A spell known: «PT!24006&PT!350» on Llamita's scroll, neither of its pair yet; and
                 // the soul stones' «PT=413», Captura de Almas.
                 "PT" => KnowsSpell((int)key) ? 1 : 0,
+
+                // A haven-bag pack asks OH!theme: the account must not own that theme yet.
+                "OH" => key is > 0 and <= int.MaxValue
+                    && HavenBagAccess.OwnsTheme(SessionContext.Current.AccountId, (int)key) ? 1 : 0,
 
                 // An item worn: «POE15990,1», the rikiki wand in hand.
                 "POE" => Equipment.HowManyWorn((int)key),

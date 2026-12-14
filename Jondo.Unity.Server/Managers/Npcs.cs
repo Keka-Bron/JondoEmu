@@ -64,9 +64,9 @@ namespace Jondo.Unity.Server.Managers
         public static bool VisibleNow(Spawn spawn)
         {
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
-            // Rathrosk must remain available for the final Astrub achievement
-            // even after his "Legend of Autumn" quest-only phase has moved.
-            // The silver Dofus still requires the four prerequisite successes.
+            if (!FleasterHideAndSeek.Visible(spawn, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
+            // Eligible final Astrub achievement: keep Rathrosk visible after
+            // his earlier quest-only phase without affecting other NPCs.
             if (spawn.MapId == 192414726 && spawn.NpcId == 4443 &&
                 Achievements.CanTalkToRathroskForSilver) return true;
             if (string.IsNullOrEmpty(spawn.Criterion)) return true;
@@ -246,6 +246,7 @@ namespace Jondo.Unity.Server.Managers
             // they would be left without a look, because what is read from NpcTemplates is only what is
             // needed for the ones already placed.
             SembrarLosDelMundo();
+            FleasterHideAndSeek.RefreshHideouts();
             SembrarLasLuminomaquinas();
             NpcDialogues.Load();
 

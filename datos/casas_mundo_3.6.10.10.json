@@ -28353,15 +28353,6 @@
     1
    ],
    "modeloInferido": true
-  },
-  {
-   "mapa": 223480587,
-   "elemento": 529081,
-   "casilla": 342,
-   "gfx": 304594,
-   "interior": 225970691,
-   "subzona": 1023,
-   "origen": "lugar"
   }
  ],
  "salidas": {

@@ -14,6 +14,7 @@ try {
     $modules = [ordered]@{
         Headhunters = 'headhunters'
         Heroes = 'heroes'
+        Playerbots = 'playerbots'
     }
     foreach ($module in $modules.Keys) {
         $id = $modules[$module]
@@ -22,7 +23,7 @@ try {
         dotnet build $project --configuration $Configuration --nologo -m:1 -nr:false -p:StageServerMod=true "-p:${module}PackageDirectory=$package"
         if ($LASTEXITCODE -ne 0) { throw "Building $id failed." }
 
-        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes') {
+        if ($BundledModsDirectory -and $id -in 'headhunters', 'heroes', 'playerbots') {
             Copy-Item -LiteralPath $package -Destination (Join-Path $BundledModsDirectory $id) -Recurse
         }
         if (-not $SkipArchives) {

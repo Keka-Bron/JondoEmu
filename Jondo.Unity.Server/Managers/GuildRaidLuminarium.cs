@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Network;
@@ -43,10 +44,18 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>How many random presses shuffle a board.</summary>
         private const int ShufflePresses = 7;
 
-        /// <summary>Each running raid's board: which fish are lit, by the raid instance's id.</summary>
-        private static readonly ConcurrentDictionary<long, bool[]> _boards = new();
+        private sealed class Puzzle(bool[] lit)
+        {
+            public bool[] Lit { get; } = lit;
+            public SemaphoreSlim Clicks { get; } = new(1);
+        }
 
+        /// <summary>Each running raid's board, by the raid instance's id.</summary>
+        private static readonly ConcurrentDictionary<long, Puzzle> _boards = new();
         private static readonly Random _random = new();
+        private const string WallPresent = "Mur_ON";
+        private const string BeforeExplosion = "#SD_PreExplode";
+        private const string WallExplosion = "#SD_Mur_Explode";
 
         /// <summary>The raid's board: its map and its fish in reading order, or null when its floors have none.</summary>
         public static (long MapId, int Floor, List<Interactives.Element> Fish)? BoardOf(RaidKind kind)
@@ -97,15 +106,18 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Gives a starting raid its board.</summary>
         public static void Shuffle(RaidInstance raid)
         {
-            if (BoardOf(Raids.Of(raid.RaidId)) == null) return;
-            lock (_random) _boards[raid.Id] = Shuffled(_random);
+            if (BoardOf(Raids.Of(raid.RaidId)) is not { } board) return;
+            lock (_random) _boards[raid.Id] = new Puzzle(Shuffled(_random));
+            MobSpawnManager.ClearMap(board.MapId);
+            GuildRaidStagings.Drop(raid, board.MapId, GuildRaidStagings.IdOf(board.MapId, WallExplosion));
+            GuildRaidStagings.Keep(raid, board.MapId, GuildRaidStagings.IdOf(board.MapId, WallPresent));
         }
 
         /// <summary>For the tests: a raid's board as given.</summary>
-        internal static void Set(RaidInstance raid, bool[] lit) => _boards[raid.Id] = lit;
+        internal static void Set(RaidInstance raid, bool[] lit) => _boards[raid.Id] = new Puzzle(lit);
 
         /// <summary>A raid's board, or null.</summary>
-        public static bool[] Of(RaidInstance raid) => raid != null && _boards.TryGetValue(raid.Id, out var lit) ? lit : null;
+        public static bool[] Of(RaidInstance raid) => raid != null && _boards.TryGetValue(raid.Id, out var puzzle) ? puzzle.Lit : null;
 
         /// <summary>A fish's state for whoever looks at it: lit or out on his raid's board, the map's own otherwise.</summary>
         public static int StateFor(long characterId, long mapId, int elementId)
@@ -133,37 +145,44 @@ namespace Jondo.Unity.Server.Managers
         {
             var kind = raid == null ? null : Raids.Of(raid.RaidId);
             var board = kind == null ? null : BoardOf(kind);
-            var lit = Of(raid);
-            if (board == null || lit == null || board.Value.MapId != mapId) return false;
+            if (board == null || board.Value.MapId != mapId || !_boards.TryGetValue(raid.Id, out var puzzle)) return false;
             int index = board.Value.Fish.FindIndex(f => f.Id == elementId);
             if (index < 0) return false;
 
             if (session != null) await session.SendAsync(InteractiveUseMessages.Ended(elementId));
 
-            var opener = GuildRaidManager.OpenerOf(raid.RaidId, board.Value.Floor + 1);
-            if (opener != null && raid.GoalAt(opener.Id) >= 1) return true;      // already solved
-
-            bool[] before;
-            lock (lit)
+            await puzzle.Clicks.WaitAsync();
+            try
             {
-                before = (bool[])lit.Clone();
+                var opener = GuildRaidManager.OpenerOf(raid.RaidId, board.Value.Floor + 1);
+                if (!raid.Running || opener != null && raid.GoalAt(opener.Id) >= Math.Max(1, opener.Value)) return true;
+                var lit = puzzle.Lit;
+                var before = (bool[])lit.Clone();
                 Press(lit, index);
-            }
-            for (int i = 0; i < lit.Length; i++)
-            {
-                if (lit[i] == before[i]) continue;
-                var fish = board.Value.Fish[i];
-                await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(
-                    new(fish.Id, fish.Cell, lit[i] ? Lit : Out, false)));
-            }
+                for (int i = 0; i < lit.Length; i++)
+                {
+                    if (lit[i] == before[i]) continue;
+                    var fish = board.Value.Fish[i];
+                    await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, new Jondo.Unity.Protocol.Game.StatedElementUpdatedEvent(
+                        new(fish.Id, fish.Cell, lit[i] ? Lit : Out, false)));
+                }
 
-            if (lit.All(l => l) && opener != null)
-            {
+                if (opener == null || !lit.All(on => on)) return true;
+                await GuildRaidStagings.PlayAsync(raid, mapId, BeforeExplosion, keep: false);
+                await Task.Delay(TimeSpan.FromSeconds(1));
+                if (!raid.Running) return true;
+
+                GuildRaidStagings.Drop(raid, mapId, GuildRaidStagings.IdOf(mapId, WallPresent));
+                await GuildRaidStagings.PlayAsync(raid, mapId, WallExplosion, keep: true);
                 await GuildRaidManager.AdvanceGoalAsync(raid, opener.Id, Math.Max(1, opener.Value));
                 await GuildRaidStagings.TellRaidOnMapAsync(raid, mapId, InfoMessages.Notice(Handlers.CommandTexts.Get("raid.goal.met", (object)opener.Name)));
                 Console.WriteLine($"[Raid] {raid.Uuid}: the Luminarium is lit; floor {board.Value.Floor + 1} opens.");
+                return true;
             }
-            return true;
+            finally
+            {
+                puzzle.Clicks.Release();
+            }
         }
 
         /// <summary>A finished raid's board goes.</summary>

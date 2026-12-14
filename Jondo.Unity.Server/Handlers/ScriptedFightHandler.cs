@@ -36,7 +36,7 @@ namespace Jondo.Unity.Server.Handlers
                 ? members.Select(m => (m.Monster, MobSpawnManager.GradeForLevel(m.Monster, SessionContext.State.CharacterLevel))).ToList()
                 : members;
             // His allies too: the bodyguard of «La bande des Toxines» has a grade every 20 levels.
-            var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.Monsters));
+            var group = MobSpawnManager.ComposeOffMap(AtHisLevel(fight.DrawMonsters()));
             if (group == null) return false;
             group.WinItems = fight.WinItems;
             long characterId = GameState.CharacterId;
@@ -120,6 +120,21 @@ namespace Jondo.Unity.Server.Handlers
 
             var state = SessionContext.State;
             if (state.IsInFight || state.FightId != 0) return;
+            // A guarded click was deliberately withheld while its fight was unresolved.
+            // The victory mark is persisted by FightHandler, so this also recovers a
+            // disconnect between winning and returning to the roleplay map. The original
+            // scenery use must exist, and only idempotent distinct-element bindings qualify.
+            foreach (var guard in NpcFights.OnMap(mapId))
+            {
+                if (!guard.BeforeQuest || guard.WinElement <= 0 || guard.WinElement != guard.ElementId
+                    || !guard.Done(state.ElementsUsed.Contains)
+                    || !state.ElementsUsed.Contains(guard.ElementId)
+                    || !Quests.Bindings.At(mapId, guard.WinElement).Any(binding => binding.AllElements))
+                    continue;
+                await Quests.OnInteractiveUsedAsync(session, mapId, guard.WinElement,
+                    Interactives.SkillInstanceOf(guard.WinElement));
+            }
+
             var ambush = NpcFights.ForEntry(mapId, state.ElementsUsed.Contains);
             if (ambush == null) return;
             Console.WriteLine($"[ScriptedFight] {state.CharacterName} is ambushed coming onto {mapId}.");

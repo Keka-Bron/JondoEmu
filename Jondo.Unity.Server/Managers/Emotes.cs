@@ -103,12 +103,15 @@ namespace Jondo.Unity.Server.Managers
             }
 
             state.LastEmoteUtc = now;
+            state.LastCacaoEmote = state.MapId == FleasterCacao.MarmotMap
+                ? (emoteId, state.CellId, state.Orientation) : null;
             byte[] frame = ConnectionProtocol.Push(Op.Khh, EmoteProtocol.BuildPlayed(
                 state.CharacterId, emoteId, SessionContext.Current.AccountId, emote!.Anim));
 
             // To the whole map, the player included: the captures send the khh back to whoever
             // asked, and that is what makes their own character move.
             await SessionRegistry.BroadcastToMapAsync(state.MapId, frame, fightId: 0);
+            await Quests.OnEmoteAsync(SessionContext.Current, state.MapId, emoteId);
         }
 
         /// <summary>

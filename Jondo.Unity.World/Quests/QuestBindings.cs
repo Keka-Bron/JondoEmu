@@ -64,6 +64,13 @@ namespace Jondo.Unity.World.Quests
         Read,
 
         /// <summary>
+        /// Every emote of <see cref="QuestBinding.Emotes"/> played on the map (in any order) while the
+        /// items of <see cref="QuestBinding.Wears"/> are worn: «Colócate delante de la estatua
+        /// sujetando los dofus Marfil y Ébano», the attitudes the two Dofus give.
+        /// </summary>
+        Emote,
+
+        /// <summary>
         /// One of <see cref="QuestBinding.Replies"/> chosen in a conversation: «Habla con un
         /// veterano» is done when Noken gets to wishing the character luck, not on «hello».
         /// </summary>
@@ -231,8 +238,12 @@ namespace Jondo.Unity.World.Quests
         /// </summary>
         public bool AllMaps { get; init; }
 
-        /// <summary>Every distinct map and element must be used; saved progress survives relog.</summary>
+        /// <summary>Every distinct (map, element) must be used. The quest's saved counted field
+        /// carries a bit mask, in stable map/element order, so reconnecting does not duplicate progress.</summary>
         public bool AllElements { get; init; }
+
+        /// <summary>Units given by one eligible GivesEach prop; Gives.Count remains the inventory cap.</summary>
+        public int EachCount { get; init; } = 1;
 
         /// <summary>Items the click puts in the bag, if any: template and how many.</summary>
         public IReadOnlyList<(int Item, int Count)> Gives { get; init; }
@@ -488,6 +499,12 @@ namespace Jondo.Unity.World.Quests
         /// <summary>The replies that close it, for <see cref="QuestBindingKind.Reply"/>.</summary>
         public IReadOnlyList<int> Replies { get; init; } = Array.Empty<int>();
 
+        /// <summary>The emotes that close it once all played, for <see cref="QuestBindingKind.Emote"/>.</summary>
+        public IReadOnlyList<int> Emotes { get; init; } = Array.Empty<int>();
+
+        /// <summary>The items that must be worn (not in the bag) when the emotes are played.</summary>
+        public IReadOnlyList<int> Wears { get; init; } = Array.Empty<int>();
+
         /// <summary>
         /// Done in any order with the other objectives of its step marked the same («anyOrder»): the
         /// five mercenaries of «Visita de inspección» are visited as the player likes.
@@ -614,6 +631,13 @@ namespace Jondo.Unity.World.Quests
         /// quarry is picked up while «Libera a Rathrosk» is to do, and freeing him is his reply.
         /// </summary>
         public bool OnlyGives { get; init; }
+
+        /// <summary>
+        /// An explicit negative mark for a click which only spends one required item entry.
+        /// The debit and mark commit together before notifications and ShowsNpc, without ticking
+        /// the objective. Zero preserves the older OnlyGives behavior.
+        /// </summary>
+        public int UseMarks { get; init; }
 
         /// <summary>
         /// The element counts only on a map no monster group stands on: the barracks piano of «Une
@@ -1102,6 +1126,7 @@ namespace Jondo.Unity.World.Quests
                 ElementSays = elementSays,
                 ElementSpawns = elementSpawns,
                 Gives = gives,
+                EachCount = Math.Max(1, Int(row, "eachCount")),
                 Requires = requires,
                 Worn = worn,
                 SpendsRequired = row.TryGetProperty("spends", out var spends)
@@ -1131,6 +1156,8 @@ namespace Jondo.Unity.World.Quests
                 Waited = Ints(row, "waited"),
                 Within = Int(row, "within"),
                 Replies = Ints(row, "replies"),
+                Emotes = Ints(row, "emotes"),
+                Wears = Ints(row, "wears"),
                 AnyOrder = row.TryGetProperty("anyOrder", out var anyOrder) && anyOrder.ValueKind == JsonValueKind.True,
                 Pick = Math.Max(0, Int(row, "pick")),
                 PickGroup = row.TryGetProperty("pickGroup", out var pickGroup) && pickGroup.ValueKind == JsonValueKind.String
@@ -1150,6 +1177,7 @@ namespace Jondo.Unity.World.Quests
                         Math.Max(1, Int(lots, "each")), Ints(lots, "anyOf"))
                     : null,
                 OnlyGives = row.TryGetProperty("onlyGives", out var only) && only.ValueKind == JsonValueKind.True,
+                UseMarks = Int(row, "useMarks"),
                 MapCleared = row.TryGetProperty("mapCleared", out var cleared) && cleared.ValueKind == JsonValueKind.True,
                 StayOnMap = row.TryGetProperty("stayOnMap", out var stay) && stay.ValueKind == JsonValueKind.True,
                 GivesEach = row.TryGetProperty("givesEach", out var each) && each.ValueKind == JsonValueKind.True,
@@ -1218,6 +1246,7 @@ namespace Jondo.Unity.World.Quests
                 "gather" => QuestBindingKind.Gather,
                 "read" => QuestBindingKind.Read,
                 "reply" => QuestBindingKind.Reply,
+                "emote" => QuestBindingKind.Emote,
                 "use" => QuestBindingKind.Use,
                 "order" => QuestBindingKind.Order,
                 "quests" => QuestBindingKind.Quests,

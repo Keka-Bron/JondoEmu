@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "status": "NATIVE_VALIDATED",
+  "ready": true,
+  "quest": 2482,
+  "name": "Les risques du métier",
+  "nativePlayed": true,
+  "coverageIncrement": 1,
+  "publicBase": "a3b1d6d00e07a1f02ee85ab4f2b2e87198a9cd06",
+  "nativeProofSha256": "7d2df35160b8d9f664959d27d6b5fc58a240e36d5c0112d5d6ad868cea138d9b",
+  "nativeClosureSha256": "c8b8eed8544f3089535ee725c6744f351b6b6cdc0574deb218ea5bdd8b9a419a",
+  "selectedContentManifestSha256": "3a9c9facff18f0519dc626235ec487b4808461252d8ac0478031725f36c342e9",
+  "runtimeSegments": [
+    "v11-original",
+    "v13-continuation",
+    "v13-reconnect-20261211"
+  ],
+  "objectiveCount": 12,
+  "objectives": [
+    18816,
+    18819,
+    18818,
+    18817,
+    18820,
+    18823,
+    18827,
+    18825,
+    18826,
+    18828,
+    18829,
+    18830
+  ],
+  "reward": {
+    "experience": 2624999,
+    "kamas": 43980,
+    "items": [
+      {
+        "item": 27398,
+        "quantity": 5
+      },
+      {
+        "item": 27400,
+        "quantity": 5
+      }
+    ],
+    "repeatDelta": [
+      0,
+      0,
+      0,
+      0
+    ],
+    "repeatMethod": "Actual camp exit and return; completed captain absent",
+    "duplicateReplyFabricated": false
+  },
+  "craft": {
+    "skill": 413,
+    "resultItem": 27746,
+    "resultQuantity": 1,
+    "ingredientItem": 27748,
+    "ingredientQuantity": 10,
+    "actualNativeWorkshop": true,
+    "objectiveAfterExchangeClose": true
+  },
+  "nativeThornMechanicsReady": true,
+  "historicalEventsPreservedExactly": true,
+  "originalWorkshopPendingRetained": true,
+  "campRepair": {
+    "actorCells": [
+      {
+        "npc": 6954,
+        "cell": 395
+      },
+      {
+        "npc": 6884,
+        "cell": 240
+      },
+      {
+        "npc": 6950,
+        "cell": 318
+      }
+    ],
+    "removedDerivedDuplicate": {
+      "map": 224790533,
+      "npc": 6954,
+      "cell": 315,
+      "remove": true
+    }
+  },
+  "actorRemovalQualification": {
+    "marthosNotifications": 2,
+    "captainNotifications": 2,
+    "idempotent": true,
+    "allPacketsRetained": true,
+    "actorReintroduced": false,
+    "singlePacketClaimed": false
+  },
+  "focusedTests": {
+    "passed": 4,
+    "total": 4,
+    "failed": 0,
+    "skipped": 0,
+    "receiptSha256": "33da1f632cb7e072caab9c601605efbadac5b9e738d510379696125948e829a3",
+    "assemblyRecompiled": false,
+    "newPlayedSelectors": 61
+  },
+  "limitations": [
+    "Boosted QA character: ordinary-level balance and party sharing are not validated.",
+    "Original Serpyn handover on V11 had a transient actor duplicate; old evidence remains exact, with later V13 correction separately qualified.",
+    "The restored thorn chance50% and300-second timer implement a documented restoration target; exact official cooldown scope was not established from primary data.",
+    "Dialogue edges and actor placements are reconstructed; actual client gameplay validates this implementation.",
+    "Read-world reported cell90 at reconnect while persisted cell6 was unchanged; no equality claim or database relocation was introduced.",
+    "Workshop retry occurred in a new native connection after inactivity disconnect. Its earlier pending click was retained, not counted as successful.",
+    "Repeat is actual camp exit and return with the completed captain absent, with no fictitious duplicate response.",
+    "Marthos and the final captain each received two idempotent native actor-removal notifications. Both are retained and independently decoded; one packet is not claimed."
+  ],
+  "coverage": {
+    "before": {
+      "valonia": 11,
+      "total": 897
+    },
+    "after": {
+      "valonia": 12,
+      "total": 898
+    },
+    "increment": 1,
+    "denominators": {
+      "valonia": 16,
+      "total": 1976
+    }
+  }
+}

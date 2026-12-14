@@ -8,6 +8,31 @@ namespace Jondo.Unity.Server.Network;
 /// <summary>Viewer-specific declarations and their dynamic-state subset.</summary>
 internal static class MapInteractiveMessages
 {
+    /// <summary>
+    /// A variant can enable or disable a scripted element already on this map. The map was
+    /// declared before the selection changed, so the spell acknowledgement alone leaves its
+    /// old actions in the client. Reuse the normal viewer-specific declarations, restricted to
+    /// elements whose active-spell gate depends on the changed pair. Combat maps stay untouched.
+    /// </summary>
+    internal static async Task RefreshAfterVariantAsync(GameSession session, int leaving, int wanted)
+    {
+        if (session.State.IsInFight) return;
+        using var context = SessionContext.Push(session);
+        var affected = NpcFights.OnMap(session.MapId)
+            .Where(fight => fight.ActiveSpell != 0
+                && (fight.ActiveSpell == leaving || fight.ActiveSpell == wanted))
+            .Select(fight => fight.ElementId).ToHashSet();
+        if (affected.Count == 0) return;
+
+        // Snapshot applies every ordinary quest and active-spell condition, including the
+        // passive declaration with no skills when the selected half no longer enables a fight.
+        var (elements, states) = Snapshot(session.MapId, session.AccountId);
+        foreach (var state in states.Where(state => affected.Contains(state.ElementId)))
+            await session.SendAsync(new StatedElementUpdatedEvent(state));
+        foreach (var element in elements.Where(element => affected.Contains(element.ElementId)))
+            await session.SendAsync(new InteractiveElementUpdatedEvent(element));
+    }
+
     internal static (InteractiveElement[] Elements, StatedElement[] States) Snapshot(long mapId, long viewerAccountId)
     {
         var elements = new List<InteractiveElement>();
@@ -147,6 +172,7 @@ internal static class MapInteractiveMessages
                 if (LinkedPlateCircuits.TryState(mapId, id, out int faceState)
                     || VictoryRespawnGates.TryState(mapId, id, out faceState)) states.Add(Placement(native, faceState));
             }
+        ScriptedElementHarvests.ApplyDeclarations(mapId, elements, states);
         return (elements.ToArray(), states.ToArray());
     }
 

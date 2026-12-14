@@ -1,4 +1,4 @@
-﻿using Jondo.Unity.Launcher;
+using Jondo.Unity.Launcher;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -48,10 +48,10 @@ namespace Jondo.Unity.Server.Managers
         public const int DefaultTheme = 1;
 
         /// <summary>
-        /// How many rooms a bag has: four, rooms 0 to 3, as the captured account's (jbf) and its
-        /// jss's f3. Every character has them all.
+        /// The two rooms included for a new account. Purchased and legacy rooms are
+        /// resolved per account by HavenBagAccess.
         /// </summary>
-        public const int Rooms = 4;
+        public const int Rooms = HavenBagAccess.BaseRooms;
 
         private static readonly Dictionary<int, long> _themes = new Dictionary<int, long>();
         private static readonly Dictionary<long, int> _themeOfMap = new Dictionary<long, int>();
@@ -144,7 +144,7 @@ namespace Jondo.Unity.Server.Managers
 
         public static bool IsHavenBag(long mapId) => _maps.Contains(mapId);
 
-        /// <summary>Every theme with a map, in order: all of them are everybody's here.</summary>
+        /// <summary>Every native theme with a map; ownership is resolved by HavenBagAccess.</summary>
         public static IReadOnlyList<int> Themes
         {
             get

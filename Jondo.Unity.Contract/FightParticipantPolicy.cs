@@ -12,6 +12,9 @@ public interface IFightParticipantPolicy
     ControlledFightParticipant? FindParticipant(long characterId);
 
     bool ShouldPassTurn(long characterId);
+
+    /// <summary>Opt-in automation for a currently attached character. The host still checks its controller.</summary>
+    bool ShouldPlayAutomatically(long characterId) => false;
     IReadOnlyList<(int Slot, int Spell)> ArrangeControlledBar(int weaponSpell, bool withWeapon,
         IReadOnlyList<(int Slot, int Spell)> bar, IReadOnlyList<(int Spell, int Grade)> spells);
 
@@ -19,4 +22,11 @@ public interface IFightParticipantPolicy
     IReadOnlyList<(long Giver, long Recipient)> SelectLootRecipients(IReadOnlyList<long> winners);
 
     Task RestoreFollowerPresenceAsync(ICharacterSession controller);
+}
+
+
+/// <summary>Wake the ordinary combat scheduler after a controller changes companion automation.</summary>
+public interface ICompanionFightAutomation
+{
+    void Refresh(ICharacterSession controller);
 }

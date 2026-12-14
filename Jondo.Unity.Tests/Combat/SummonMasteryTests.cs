@@ -19,8 +19,10 @@ namespace Jondo.Unity.Tests.Combat
     {
         private const int Initial = 21976, Mastery = 18646, Bouftou = 31116;
 
-        [Fact]
-        public async Task The_spell_switches_who_plays_the_bouftou()
+        [Theory]
+        [InlineData(Mastery, false)]
+        [InlineData(Summons.SummonFreedom, true)]
+        public async Task The_spell_switches_who_plays_the_bouftou(int spell, bool autonomousAtStart)
         {
             if (MapManager.Maps.Count == 0) MapManager.Initialize();
             MobSpawnManager.EnsureMonsterData();
@@ -35,29 +37,53 @@ namespace Jondo.Unity.Tests.Combat
             fight.AddMonster(foe);
             fight.StartFight();
 
-            // Before the first turn, as the attitudes are.
-            osamodas.Buffs.PonerActitud(Initial);
-            await FightHandler.AplicarEfectosAsync(null, fight, osamodas, Initial, 1, osamodas,
-                                                   EffectEngine.AlLanzar, osamodas.CellId, armar: false);
+            var initialSpells = ClassPassives.ForFight(osamodas.Breed, new[] { (spell, 1) }, osamodas.Level);
+            Assert.Equal(!autonomousAtStart, initialSpells.Any(s => s.Item1 == Initial));
+            if (!autonomousAtStart)
+            {
+                osamodas.Buffs.PonerActitud(Initial);
+                await FightHandler.AplicarEfectosAsync(null, fight, osamodas, Initial, 1, osamodas,
+                                                       EffectEngine.AlLanzar, osamodas.CellId, armar: false);
+            }
 
             int cell = MapGeometry.GetNeighbors(osamodas.CellId).First();
             await Cast(fight, osamodas, Bouftou, 3, cell);
             var bouftou = fight.Azul.Concat(fight.Rojo).Single(f => f != null && f.EsInvocado && f.IsAlive);
             Assert.True(bouftou.Dominable);
-            Assert.False(bouftou.PlaysOnItsOwn, $"not his after the summon; states {string.Join(",", bouftou.Buffs.Estados)}");
+            Assert.Equal(autonomousAtStart, bouftou.PlaysOnItsOwn);
+            if (autonomousAtStart)
+                await Cast(fight, osamodas, spell, 1, osamodas.CellId);
+            Assert.False(bouftou.PlaysOnItsOwn);
 
-            // Handed over after its birth: its bar goes to him before its turn, or he cannot play it.
+            // The summon must receive its spell bar as soon as the owner takes control.
             await using (var wire = await PortalTests.Wire.Open(osamodas.Id))
             {
                 await FightHandler.HandOverWhatBecameHisAsync(fight);
                 Assert.Contains(await wire.Drain(), f => f.Op == "jyy");
             }
 
-            await Cast(fight, osamodas, Mastery, 1, osamodas.CellId);
-            Assert.True(bouftou.PlaysOnItsOwn, $"still his after switching it off; owner states {string.Join(",", osamodas.Buffs.Estados)}");
+            await Cast(fight, osamodas, spell, 1, osamodas.CellId);
+            Assert.True(bouftou.PlaysOnItsOwn);
+            await Cast(fight, osamodas, spell, 1, osamodas.CellId);
+            Assert.False(bouftou.PlaysOnItsOwn);
+        }
 
-            await Cast(fight, osamodas, Mastery, 1, osamodas.CellId);
-            Assert.False(bouftou.PlaysOnItsOwn, $"not his again after switching it on; states {string.Join(",", bouftou.Buffs.Estados)}");
+        [Theory]
+        [InlineData(8019, FightInstance.Azules)]
+        [InlineData(8020, FightInstance.Rojos)]
+        public async Task The_trial_ends_when_either_trainers_fish_dies(int monsterId, int winner)
+        {
+            var fight = new FightInstance(9_999_803, 190055682);
+            var player = new Fighter { Id = 7501, TeamId = FightInstance.Azules, IncarnatedMonster = 8022 };
+            var marissa = new Fighter { Id = -1, TeamId = FightInstance.Rojos, MonsterId = 8021, IsMonster = true };
+            fight.AddPlayer(player);
+            fight.AddMonster(marissa);
+
+            var owner = monsterId == 8019 ? marissa : player;
+            var fish = new Fighter { Id = -2, TeamId = owner.TeamId, Invocador = owner.Id, MonsterId = monsterId };
+            await FightHandler.CaenSusInvocadosAsync(null, fight, fish);
+
+            Assert.Equal(winner, fight.WonByEffect);
         }
 
         private static Task Cast(FightInstance fight, Fighter caster, int spell, int grade, int cell)

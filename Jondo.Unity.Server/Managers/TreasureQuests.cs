@@ -34,13 +34,15 @@ namespace Jondo.Unity.Server.Managers
 
         public static readonly IReadOnlyList<Kind> Kinds = new[]
         {
-            new Kind(2539, 362, 32382, "daily"),
+            new Kind(Daily, 362, 32382, "daily"),
             new Kind(2538, 363, 32379, "archaeological"),
             new Kind(2540, 364, 32383, "Guss"),
             new Kind(2541, 365, 32385, "Scheik"),
             new Kind(2542, 366, 32386, "Sad"),
             new Kind(2543, 367, 32384, "Milivar"),
         };
+
+        public const int Daily = 2539;
 
         /// <summary>The Malle aux trésors, Dhain's room, and Dhain.</summary>
         public const long Room = 128452097;
@@ -71,6 +73,20 @@ namespace Jondo.Unity.Server.Managers
         public static Kind? OfName(int skillName) => Kinds.FirstOrDefault(k => k.SkillName == skillName);
 
         public static Kind? OfChest(int item) => Kinds.FirstOrDefault(k => k.Chest == item);
+
+        public const int MilivarChest = 32384, MilivarPoint = 29637, MilivarMedal = 32390;
+
+        /// <summary>
+        /// Milivar's chest gives two merit points, or one medal when four points were already
+        /// carried before opening it (DofusPourLesNoobs, Chasse au trésor de Milivar).
+        /// </summary>
+        internal static void ReplaceMilivarPoints(int chest, List<(int ItemId, int Quantity)> loot,
+                                                  int pointsAlreadyHeld)
+        {
+            if (chest != MilivarChest || pointsAlreadyHeld < 4) return;
+            int point = loot.FindIndex(item => item.ItemId == MilivarPoint);
+            if (point >= 0) loot[point] = (MilivarMedal, 1);
+        }
 
         /// <summary>
         /// The Treasure's grade for a hunter: the highest whose level he has reached, the first when
@@ -149,6 +165,26 @@ namespace Jondo.Unity.Server.Managers
             catch (Exception ex)
             {
                 Console.WriteLine($"[Hunts] Could not keep the hunting day of {characterId}: {ex.Message}");
+            }
+        }
+
+        /// <summary>Release the day reserved by this failed attempt, leaving newer reservations intact.</summary>
+        public static void ReleaseDay(long characterId, int quest, string day)
+        {
+            try
+            {
+                EnsureTable();
+                using var connection = Open();
+                using var command = connection.CreateCommand();
+                command.CommandText = "DELETE FROM CharacterTreasureDays WHERE CharacterId = $c AND QuestId = $q AND Day = $d;";
+                command.Parameters.AddWithValue("$c", characterId);
+                command.Parameters.AddWithValue("$q", quest);
+                command.Parameters.AddWithValue("$d", day);
+                command.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Hunts] Could not release the hunting day of {characterId}: {ex.Message}");
             }
         }
 

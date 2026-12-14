@@ -34,6 +34,93 @@ namespace Jondo.Unity.Tests.Combat
         private static MonsterTactics.Spell Hit(int id = 1, int cost = 3, int min = 1, int max = 1, double damage = 100, int perTurn = 0)
             => new MonsterTactics.Spell { Id = id, Grade = 1, Cost = cost, MinRange = min, MaxRange = max, Damage = damage, PerTurn = perTurn };
 
+        [Fact]
+        public void A_replacement_spell_aims_at_its_eligible_ally()
+        {
+            const int replacementSpell = 2415;
+            if (SpellEffects.De(replacementSpell, 1).Count == 0) return;
+
+            var caster = Monster(mp: 0);
+            caster.MonsterId = 2908;
+            caster.Buffs.PonerEstado(56);
+            var zombie = new Fighter
+            {
+                Id = -2, TeamId = caster.TeamId, CellId = CellAt(Centre, 2),
+                MaxHP = 1000, CurrentHP = 1000, IsMonster = true, Invocador = caster.Id,
+            };
+            zombie.Buffs.PonerEstado(74);
+            var unmarked = new Fighter
+            {
+                Id = -3, TeamId = caster.TeamId, CellId = CellAt(Centre, 2, skip: 1),
+                MaxHP = 1000, CurrentHP = 1000, IsMonster = true, Invocador = caster.Id,
+            };
+            var player = Player(1, CellAt(Centre, 4));
+            var fight = new FightInstance(1, 1);
+            fight.AddPlayer(player);
+            fight.AddMonster(caster);
+            fight.AddMonster(zombie);
+            fight.AddMonster(unmarked);
+            var board = new MonsterTactics.Board
+            {
+                Fighters = new[] { caster, zombie, unmarked, player },
+                Reach = (row, source, from, aim) => EffectEngine.ReachOf(fight, source, row, from, aim),
+            };
+
+            var spell = Assert.Single(Jondo.Unity.Server.Handlers.FightHandler.TacticsFor(
+                caster, new[] { (replacementSpell, 1) }));
+            var options = MonsterTactics.Options(board, caster, new[] { spell });
+            Assert.Contains(options, action => action.Target == zombie && action.Score > 0);
+            Assert.DoesNotContain(options, action => action.Target != zombie);
+        }
+
+        [Fact]
+        public void A_refunded_shield_release_goes_before_normal_attacks()
+        {
+            const int release = 8551, attack = 8554;
+            if (SpellEffects.De(release, 1).Count == 0) return;
+
+            var caster = Monster(ap: 17, mp: 0);
+            caster.MonsterId = 4816;
+            caster.Buffs.PonerEstado(56);
+            var player = Player(1, CellAt(Centre, 2));
+            var board = Board(caster, player);
+            var spells = Jondo.Unity.Server.Handlers.FightHandler.TacticsFor(
+                caster, new[] { (release, 1), (attack, 1) });
+
+            Assert.Equal(release, MonsterTactics.Next(board, caster, spells)!.Spell.Id);
+
+            caster.CurrentAP = 15;
+            Assert.Equal(attack, MonsterTactics.Next(board, caster, spells)!.Spell.Id);
+        }
+
+        [Fact]
+        public void Glourdorak_marks_an_eligible_player_while_invulnerable()
+        {
+            const int markId = 2545;
+            if (SpellEffects.De(markId, 1).Count == 0) return;
+
+            var monster = Monster(ap: 12, mp: 0);
+            monster.MonsterId = 3373;
+            monster.Buffs.PonerEstado(56);
+            var eligible = Player(10, CellAt(Centre, 4));
+            var onCooldown = Player(11, CellAt(Centre, 4, 1));
+            onCooldown.Buffs.PonerEstado(94);
+            var fight = new FightInstance(1, 1);
+            fight.AddMonster(monster);
+            fight.AddPlayer(eligible);
+            fight.AddPlayer(onCooldown);
+            var board = new MonsterTactics.Board
+            {
+                Fighters = new[] { monster, eligible, onCooldown },
+                Reach = (row, caster, from, aim) => EffectEngine.ReachOf(fight, caster, row, from, aim),
+            };
+            var spells = Jondo.Unity.Server.Handlers.FightHandler.TacticsFor(monster, new[] { (markId, 1), (2549, 1) });
+            Assert.NotNull(spells.Single(spell => spell.Id == markId).ShieldReleaseMark);
+            var cast = Assert.IsType<MonsterTactics.Action>(MonsterTactics.Next(board, monster, spells));
+            Assert.Equal(markId, cast.Spell.Id);
+            Assert.Equal(eligible.CellId, cast.TargetCell);
+        }
+
         /// <summary>Between two in reach, the one the blow kills -- the whole group goes for the same one.</summary>
         [Fact]
         public void It_goes_for_the_kill()

@@ -1342,6 +1342,194 @@
           "maxQuantity": 1
         }
       ]
+    },
+    {
+      "id": 463,
+      "displayChances": false,
+      "items": [
+        { "itemId": 32387, "weight": -1.0, "minQuantity": 1, "maxQuantity": 1 },
+        { "itemId": 32398, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32399, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32400, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32401, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32402, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32404, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32408, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 },
+        { "itemId": 32434, "weight": 1.0, "minQuantity": 1, "maxQuantity": 2 }
+      ],
+      "why": "The daily treasure chest (32382) grants one Kamaton and one or two transformation consumables. Dofus pour les noobs lists the rewards without their probabilities. The fallback uses equal weights for the consumables."
+    },
+    {
+      "id": 464,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 32387,
+          "weight": -1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 29637,
+          "weight": -1.0,
+          "minQuantity": 2,
+          "maxQuantity": 2
+        },
+        {
+          "itemId": 32480,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32483,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32484,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32406,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ],
+      "why": "Chest 32384, effect 222 names group 464, absent from the bundled client table. https://www.dofuspourlesnoobs.com/chasse-au-tresor-de-milivar.html documents the guaranteed Kamaton/material quantities and a random saint's thought or Mage Ax notebook. The client identifies three thought variants. RECONSTRUCTED: one of those variants or the notebook, with equal fallback weights; official probabilities and variant frequencies are not available. These weights are not a measured official distribution. ItemUseHandler replaces the two points with one medal 32390 when at least four points were already carried."
+    },
+    {
+      "id": 465,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 32387,
+          "weight": -1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 29636,
+          "weight": -1.0,
+          "minQuantity": 2,
+          "maxQuantity": 2
+        },
+        {
+          "itemId": 32477,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32478,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32479,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32406,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ],
+      "why": "Chest 32386, effect 222 names group 465, absent from the bundled client table. https://www.dofuspourlesnoobs.com/chasse-au-tresor-de-sad.html documents the guaranteed Kamaton/material quantities and a random saint's thought or Mage Ax notebook. The client identifies three thought variants. RECONSTRUCTED: one of those variants or the notebook, with equal fallback weights; official probabilities and variant frequencies are not available. These weights are not a measured official distribution."
+    },
+    {
+      "id": 466,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 32387,
+          "weight": -1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 29635,
+          "weight": -1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32474,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32475,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32476,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32406,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ],
+      "why": "Chest 32385, effect 222 names group 466, absent from the bundled client table. https://www.dofuspourlesnoobs.com/chasse-au-tresor-de-scheik.html documents the guaranteed Kamaton/material quantities and a random saint's thought or Mage Ax notebook. The client identifies three thought variants. RECONSTRUCTED: one of those variants or the notebook, with equal fallback weights; official probabilities and variant frequencies are not available. These weights are not a measured official distribution."
+    },
+    {
+      "id": 467,
+      "displayChances": false,
+      "items": [
+        {
+          "itemId": 32387,
+          "weight": -1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 29634,
+          "weight": -1.0,
+          "minQuantity": 3,
+          "maxQuantity": 3
+        },
+        {
+          "itemId": 32427,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32431,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32432,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        },
+        {
+          "itemId": 32406,
+          "weight": 1.0,
+          "minQuantity": 1,
+          "maxQuantity": 1
+        }
+      ],
+      "why": "Chest 32383, effect 222 names group 467, absent from the bundled client table. https://www.dofuspourlesnoobs.com/chasse-au-tresor-de-guss.html documents the guaranteed Kamaton/material quantities and a random saint's thought or Mage Ax notebook. The client identifies three thought variants. RECONSTRUCTED: one of those variants or the notebook, with equal fallback weights; official probabilities and variant frequencies are not available. These weights are not a measured official distribution."
     }
   ]
 }
