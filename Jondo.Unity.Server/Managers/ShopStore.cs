@@ -76,6 +76,7 @@ internal sealed class ShopStore
                     Title TEXT NOT NULL, Description TEXT NOT NULL, Created INTEGER NOT NULL);
                 """;
             command.ExecuteNonQuery();
+            BakOgrineLedger.EnsureSchema(connection);
             Gifts.EnsureBindingColumns(connection);
             HavenBagAccess.EnsureSchema(connection);
             CharacterSlotEntitlements.EnsureSchema(connection);
@@ -118,9 +119,9 @@ internal sealed class ShopStore
                 """, ("$character", character), ("$gid", JondoCoin.TemplateId), ("$bag", Equipment.Bag));
             coins = Convert.ToInt64(coin.ExecuteScalar());
         }
-        using var wallet = Command(connection, null,
-            "SELECT Ogrines FROM AccountShopWallets WHERE AccountId=$account;", ("$account", account));
-        return new(coins, Convert.ToInt64(wallet.ExecuteScalar() ?? 0L));
+        long ogrines = BakOgrineLedger.EffectiveBalance(connection, null, account,
+            DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+        return new(coins, ogrines);
     }
 
     internal ShopCart CreateCart(long account, long character, IEnumerable<ShopLine> lines, ShopCatalog? catalog = null)
@@ -298,13 +299,7 @@ internal sealed class ShopStore
             if (ogrines > ShopCatalog.MaximumAmount) throw new ShopException(400, "delivery_limit");
             if (currency == ShopCurrency.JondoCoins) DebitCoins(connection, transaction, character, total);
             else
-            {
-                using var debit = Command(connection, transaction, """
-                    UPDATE AccountShopWallets SET Ogrines=Ogrines-$amount
-                    WHERE AccountId=$account AND Ogrines >= $amount;
-                    """, ("$amount", total), ("$account", account));
-                if (debit.ExecuteNonQuery() != 1) throw new ShopException(402, "insufficient_ogrines");
-            }
+                BakOgrineLedger.SpendForShop(connection, transaction, account, total, now.ToUnixTimeSeconds());
             if (ogrines > 0)
             {
                 using var credit = Command(connection, transaction, """

@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -490,6 +490,7 @@ namespace Jondo.Unity.Launcher.UI
             TextoEquipoVacio.Text = Textos.EquipoVacio(_idioma);
             TextoPrimeraCuenta.Text = Textos.PrimeraCuenta(_idioma);
             TextoAnadirOtra.Text = Textos.AnadirCuenta(_idioma);
+            TextoServiciosCuenta.Text = new AccountServicesTexts(_idioma).Title;
 
             // The game's language is the --langCode it starts with. That is why the path row shows
             // it, so one does not have to guess which language it will open in.

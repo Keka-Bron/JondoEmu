@@ -1,4 +1,5 @@
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
 
 namespace Jondo.Unity.Server.Network;
 
@@ -37,8 +38,9 @@ internal sealed class GameEntryMapMessages(TimeProvider clock, Func<int> regener
         await SendAsync(new CommunityChannelEvent());
         foreach (var update in ChatChannelMessages.Updates(session.State))
             await SendAsync(update);
-        // No local BAK API key issuer: explicitly advertise no key.
-        await SendAsync(new BakApiKeyEvent(""));
+        // Use the same validated launch key as an explicit refresh, so map entry
+        // cannot erase a key received just before this initial state block.
+        await SendAsync(ShopApiKeyHandler.SnapshotFor(session));
 
         if (context == GameContext.RolePlay)
             session.State.RegenerationStartedUtc = clock.GetUtcNow().UtcDateTime;

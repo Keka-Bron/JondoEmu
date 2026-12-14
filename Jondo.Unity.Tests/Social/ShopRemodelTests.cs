@@ -13,7 +13,7 @@ namespace Jondo.Unity.Tests.Social;
 public sealed class ShopRemodelTests
 {
     private const long Account = 8_910_000_084;
-    private const int ClassPotion = 16147, ClassFortyPotion = 29132, SexPotion = 10862;
+    private const int ClassPotion = 16147, ClassFortyPotion = 29132, SexPotion = 10862, NamePotion = 10860;
     private const long Map = 191105026;
 
     [Theory]
@@ -197,6 +197,162 @@ public sealed class ShopRemodelTests
             Assert.Equal(1, DatabaseManager.GetCharacterById(character)!.Sex);
         }
         finally { CharacterRemodel.Clear(character); DatabaseManager.DeleteCharacter(character, Account + 3); }
+    }
+
+    [Fact]
+    public async Task Name_potion_requires_native_name_selection_and_preserves_every_other_field()
+    {
+        long character = Create(Account + 4, "Shop-Rename", 200);
+        try
+        {
+            Wardrobe.Initialize();
+            _ = DatabaseManager.LoadQuestProgress(character);
+            Sql(character, """
+                UPDATE Characters SET Experience=123456789, Strength=100, Intelligence=120, RemainingPoints=300,
+                    Color1=0, Color2=1122867, Color3=4478310 WHERE Id=$c;
+                INSERT INTO CharacterSpellChoices(CharacterId,PairId,SpellId) VALUES($c,900001,900002);
+                INSERT INTO CharacterSpellBar(CharacterId,Slot,SpellId) VALUES($c,0,900002);
+                INSERT INTO CharacterQuests(CharacterId,QuestId,StepId,Objectives,Completed,CompletedAt)
+                    VALUES($c,2009,999,'unchanged',0,0);
+                """);
+            long equipment = Give(character, 23);
+            var pair = SpellTable.PairsOf(11).First();
+            _ = CharacterPresets.Create(character, new()
+            {
+                Name = "Keep", Items = new() { [1] = equipment },
+                Spells = new() { [pair.Base] = [0] }, Points = new() { [10] = 100 },
+            });
+            using (var connection = Open())
+                ColorPaletteManager.SavePaletteDirect(connection, character, 1, [0, 2, 3, 4, 5, 6]);
+
+            await using var pipe = await ClientPipe.OpenAsync(Account + 4, character, Map);
+            using var actor = SessionContext.Push(pipe.Session);
+            Assert.True(DatabaseManager.LoadCharacter(character));
+            Equipment.LoadFrom(character);
+            long potion = Give(character, NamePotion, mirror: true);
+            await pipe.DispatchAsync(new ObjectUseRequest(checked((int)potion)), new(pipe.Session, new GameEntryBackend()));
+            Assert.Equal(potion, (await pipe.NextEvent<ObjectDeletedEvent>()).ObjectUid);
+            await pipe.NextEvent<InventoryWeightEvent>();
+            var popup = await pipe.NextEvent<TextInformationEvent>();
+            Assert.Equal((TextInformationType.TextInformationPopup, 41), (popup.MessageType, popup.MessageId));
+            Assert.True((await pipe.NextEvent<ReloginTokenEvent>()).ValidToken);
+            Assert.False(pipe.Session.IsInWorld);
+            Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+            Assert.Equal(0, Count(character, "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Gid=10860;"));
+            Assert.False(CharacterSelectionHandler.SelectCharacter(character, Account + 4));
+            Assert.False(CharacterSelectionHandler.LoadForCompanion(character));
+
+            long second = Give(character, NamePotion);
+            Assert.False(CharacterRemodel.RequestAndSpend(Account + 4, character, second, NamePotion, CharacterRemodel.Change.Name));
+            var original = DatabaseManager.GetCharacterById(character)!;
+            var offered = CharacterRemodel.SelectionFor(original)!;
+            Assert.Equal(new CharacterToRemodelInformation(1, 1), offered.CharacterToRemodelInformation);
+            var before = Snapshot(character, "SELECT * FROM Characters WHERE Id=$c;", "Name");
+            string[] tables = ["CharacterItems", "CharacterColorPalettes", "CharacterSpellChoices",
+                "CharacterSpellBar", "CharacterQuests", "CharacterPresets", "CharacterWardrobe"];
+            var related = tables.Select(table => Snapshot(character, $"SELECT * FROM {table} WHERE CharacterId=$c;")).ToArray();
+            // A request mask and unrelated fields never expand the purchased name-only right.
+            var forged = offered with { Name = "Shop-Renamed", BreedId = 19, Gender = Gender.Female,
+                Head = int.MaxValue, BodyId = int.MaxValue, Colors = [0x01112233, 0x01445566],
+                CharacterToRemodelInformation = new(31, 127) };
+            Assert.True(CharacterRemodel.Apply(Account + 4, 1, character, forged));
+            Assert.Equal("Shop-Renamed", DatabaseManager.GetCharacterById(character)!.Name);
+            Assert.Equal(before, Snapshot(character, "SELECT * FROM Characters WHERE Id=$c;", "Name"));
+            Assert.Equal(related, tables.Select(table => Snapshot(character, $"SELECT * FROM {table} WHERE CharacterId=$c;")).ToArray());
+            Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
+            Assert.False(CharacterRemodel.NeedsSelection(character));
+            Assert.Null(CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!));
+            Assert.False(CharacterRemodel.Apply(Account + 4, 1, character, forged with { Name = "Shop-Replayed" }));
+            Assert.Equal("Shop-Renamed", DatabaseManager.GetCharacterById(character)!.Name);
+            Assert.Equal(1, Count(character, "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Gid=10860;"));
+        }
+        finally { CharacterRemodel.Clear(character); DatabaseManager.DeleteCharacter(character, Account + 4); }
+    }
+
+    [Fact]
+    public void Name_service_keeps_its_right_for_invalid_taken_unchanged_or_foreign_requests()
+    {
+        long character = Create(Account + 5, "Shop-Waiting", 200);
+        long other = Create(Account + 6, "Shop-Blocked", 70);
+        try
+        {
+            long potion = Give(character, NamePotion);
+            Assert.True(CharacterRemodel.RequestAndSpend(Account + 5, character, potion, NamePotion, CharacterRemodel.Change.Name));
+            var model = CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!)!;
+            string before = Snapshot(character, "SELECT * FROM Characters WHERE Id=$c;");
+            foreach (string name in new[] { "", "invalid name", "Shop-Waiting", "Shop-Blocked", "Shop-blocked" })
+            {
+                Assert.False(CharacterRemodel.Apply(Account + 5, 1, character, model with { Name = name }));
+                Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+                Assert.Equal(before, Snapshot(character, "SELECT * FROM Characters WHERE Id=$c;"));
+            }
+            var valid = model with { Name = "Shop-Recovered" };
+            Assert.False(CharacterRemodel.Apply(Account + 99, 1, character, valid));
+            Assert.False(CharacterRemodel.Apply(Account + 5, 999, character, valid));
+            Assert.False(CharacterRemodel.Apply(Account + 6, 1, other, valid));
+            Assert.Equal(before, Snapshot(character, "SELECT * FROM Characters WHERE Id=$c;"));
+            Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+            Assert.Equal("Shop-Blocked", DatabaseManager.GetCharacterById(other)!.Name);
+            Assert.Equal(0, Count(character, "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId=$c AND Gid=10860;"));
+            Assert.True(CharacterRemodel.Apply(Account + 5, 1, character, valid));
+            Assert.Equal("Shop-Recovered", DatabaseManager.GetCharacterById(character)!.Name);
+            Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
+        }
+        finally
+        {
+            CharacterRemodel.Clear(character);
+            DatabaseManager.DeleteCharacter(character, Account + 5);
+            DatabaseManager.DeleteCharacter(other, Account + 6);
+        }
+    }
+
+    [Fact]
+    public void Name_and_pending_right_commit_together_or_both_rollback()
+    {
+        long character = Create(Account + 7, "Shop-Rollback", 200);
+        try
+        {
+            long potion = Give(character, NamePotion);
+            Assert.True(CharacterRemodel.RequestAndSpend(Account + 7, character, potion, NamePotion, CharacterRemodel.Change.Name));
+            var model = CharacterRemodel.SelectionFor(DatabaseManager.GetCharacterById(character)!)! with { Name = "Shop-Retry" };
+            Sql(character, $"""
+                CREATE TRIGGER ShopNamePendingFailure BEFORE DELETE ON CharacterPendingChanges
+                WHEN OLD.CharacterId={character} BEGIN SELECT RAISE(ABORT, 'synthetic pending failure'); END;
+                """);
+            Assert.False(CharacterRemodel.Apply(Account + 7, 1, character, model));
+            Assert.Equal("Shop-Rollback", DatabaseManager.GetCharacterById(character)!.Name);
+            Assert.Equal(CharacterRemodel.Change.Name, CharacterRemodel.PendingOf(character));
+            Sql(character, "DROP TRIGGER ShopNamePendingFailure;");
+            Assert.True(CharacterRemodel.Apply(Account + 7, 1, character, model));
+            Assert.Equal("Shop-Retry", DatabaseManager.GetCharacterById(character)!.Name);
+            Assert.Equal(CharacterRemodel.Change.None, CharacterRemodel.PendingOf(character));
+            Assert.False(CharacterRemodel.Apply(Account + 7, 1, character, model));
+        }
+        finally
+        {
+            Sql(character, "DROP TRIGGER IF EXISTS ShopNamePendingFailure;");
+            CharacterRemodel.Clear(character);
+            DatabaseManager.DeleteCharacter(character, Account + 7);
+        }
+    }
+
+    private static string Snapshot(long character, string sql, params string[] omitted)
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        command.Parameters.AddWithValue("$c", character);
+        using var reader = command.ExecuteReader();
+        var rows = new List<SortedDictionary<string, object?>>();
+        while (reader.Read())
+        {
+            var row = new SortedDictionary<string, object?>(StringComparer.Ordinal);
+            for (int column = 0; column < reader.FieldCount; column++)
+                if (!omitted.Contains(reader.GetName(column)))
+                    row.Add(reader.GetName(column), reader.IsDBNull(column) ? null : reader.GetValue(column));
+            rows.Add(row);
+        }
+        return System.Text.Json.JsonSerializer.Serialize(rows);
     }
 
     private static long Create(long account, string name, int level)

@@ -281,7 +281,7 @@ internal sealed class GameEntryService(GameSession session, IGameEntryBackend ba
         _hasSentMapInitialization = true;
     }
 
-    /// <summary>A consumed class/sex service leaves the world before another action can gain levels.</summary>
+    /// <summary>A consumed name, class or sex service returns to its required selection screen before further gameplay.</summary>
     internal async Task ReturnForPendingRemodelAsync()
     {
         if (session.IsInWorld && CharacterRemodel.NeedsSelection(session.CharacterId))

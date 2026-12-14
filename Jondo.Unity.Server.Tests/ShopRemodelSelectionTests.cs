@@ -13,6 +13,7 @@ public sealed class ShopRemodelSelectionTests
         null, 0, Gender.Female, 8);
 
     [Theory]
+    [InlineData(1, 1)]
     [InlineData(16, 23)]
     [InlineData(8, 31)]
     public void Pending_selection_keeps_every_basic_card_and_a_separate_detached_remodel(int required, int allowed)
@@ -48,14 +49,17 @@ public sealed class ShopRemodelSelectionTests
         Assert.Equal(new CharacterToRemodelInformation(required, allowed), offered.CharacterToRemodelInformation);
     }
 
-    [Fact]
-    public async Task Selection_service_sends_the_native_two_list_event_when_a_change_is_pending()
+    [Theory]
+    [InlineData(1, 1)]
+    [InlineData(16, 23)]
+    [InlineData(8, 31)]
+    public async Task Selection_service_sends_the_native_two_list_event_when_a_change_is_pending(int required, int allowed)
     {
         var frames = new List<byte[]>();
         var session = new GameSession(Codec, bytes => { frames.Add(bytes.ToArray()); return Task.CompletedTask; });
         session.BindAccount(9_130_000_002, 290);
         var projection = new CharacterListMessages(_ => new([], 3, 1, [], [], []),
-            character => character.Id == CharacterId ? Model with { CharacterToRemodelInformation = new(16, 23) } : null);
+            character => character.Id == CharacterId ? Model with { CharacterToRemodelInformation = new(required, allowed) } : null);
         var service = new CharacterListService(projection,
             new(_ => throw new Exception("No gifts on list-only delivery"), _ => [], () => [], _ => { }));
         await service.SendAsync(session, [new() { Id = CharacterId, Name = "Original", Breed = 8, Level = 77 },

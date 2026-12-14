@@ -25,15 +25,16 @@ public static class CharacterRemodel
     }
 
     internal static bool NeedsSelection(long characterId)
-        => PendingOf(characterId) is Change.Sex or Change.Class;
+        => PendingOf(characterId) is Change.Name or Change.Sex or Change.Class;
 
     /// <summary>The native selection screen, never a request-supplied mask, owns the allowed fields.</summary>
     internal static CharacterRemodelingInformation? SelectionFor(DbCharacter character)
     {
         Change change = PendingOf(character.Id);
-        if (change is not (Change.Sex or Change.Class)) return null;
-        int required = change == Change.Class ? ClassMask : SexMask;
-        int allowed = NameMask | ColorsMask | HeadMask | SexMask;
+        if (change is not (Change.Name or Change.Sex or Change.Class)) return null;
+        int required = change switch { Change.Name => NameMask, Change.Class => ClassMask, _ => SexMask };
+        // A rename uses the same native editor but grants no appearance or class changes.
+        int allowed = change == Change.Name ? NameMask : NameMask | ColorsMask | HeadMask | SexMask;
         if (change == Change.Class) allowed |= ClassMask;
         var colors = character.Colors.ToIndexed(BreedLookCatalog.Get(character.Breed, character.Sex)?.Colors)
             .Select(value => checked((int)value)).ToArray();
@@ -102,7 +103,7 @@ public static class CharacterRemodel
     }
 
     /// <summary>
-    /// Applies a purchased class/sex service to an account-owned, offline character.
+    /// Applies a purchased name, class or sex service to an account-owned, offline character.
     /// The entry backend checks live sessions/fights before calling this storage transaction.
     /// </summary>
     internal static bool Apply(long accountId, int serverId, long characterId, CharacterRemodelingInformation model)
@@ -111,6 +112,7 @@ public static class CharacterRemodel
         var character = DatabaseManager.GetCharacterById(characterId);
         if (character == null || character.AccountId != accountId || character.ServerId != serverId) return false;
         Change change = PendingOf(characterId);
+        if (change == Change.Name) return ApplyName(accountId, serverId, character, model.Name);
         if (change is not (Change.Sex or Change.Class)) return false;
         int sex = model.Gender switch { Gender.Male => 0, Gender.Female => 1, _ => -1 };
         int breed = model.BreedId;
@@ -214,6 +216,42 @@ public static class CharacterRemodel
         catch (SqliteException exception)
         {
             Console.WriteLine($"[Remodel] Could not apply service: {exception.Message}");
+            return false;
+        }
+    }
+
+    private static bool ApplyName(long accountId, int serverId, DbCharacter character, string? requestedName)
+    {
+        string? name = requestedName?.Trim();
+        if (!CharacterNames.IsValid(name) || name == character.Name) return false;
+        try
+        {
+            using var connection = Open();
+            EnsureTable(connection);
+            using var transaction = connection.BeginTransaction();
+            if (PendingOf(connection, transaction, character.Id) != Change.Name) return false;
+            using var update = connection.CreateCommand();
+            update.Transaction = transaction;
+            // Unallowed model fields are deliberately ignored. Even a forged remodel mask
+            // cannot change this character's appearance, class, progression or saved builds.
+            update.CommandText = """
+                UPDATE Characters SET Name=$name
+                WHERE Id=$id AND AccountId=$account AND ServerId=$server AND Name=$oldName
+                    AND NOT EXISTS (SELECT 1 FROM Characters WHERE Name=$name COLLATE NOCASE AND Id<>$id);
+                """;
+            update.Parameters.AddWithValue("$id", character.Id);
+            update.Parameters.AddWithValue("$account", accountId);
+            update.Parameters.AddWithValue("$server", serverId);
+            update.Parameters.AddWithValue("$oldName", character.Name);
+            update.Parameters.AddWithValue("$name", name!);
+            if (update.ExecuteNonQuery() != 1) return false;
+            DeleteIfPresent(connection, transaction, "CharacterPendingChanges", character.Id);
+            transaction.Commit();
+            return true;
+        }
+        catch (SqliteException exception)
+        {
+            Console.WriteLine($"[Remodel] Could not apply name service: {exception.Message}");
             return false;
         }
     }
