@@ -254,6 +254,7 @@ namespace JondoFix
             if (map == 0 || points.Count < 2) return;
             if (!Line(points.Select(p => (p.U, p.Pos.x)), out float x0, out float xu)) return;
             if (!Line(points.Select(p => (p.V, p.Pos.y)), out float y0, out float yv)) return;
+            ReportDecor(map, points.Count);
             var queues = points.Select(p => p.Queue - p.Cell).OrderBy(q => q).ToList();
             int queueBase = queues[queues.Count / 2];
             float z = points[0].Pos.z;
@@ -277,6 +278,25 @@ namespace JondoFix
                 piece.Holder = holder;
             }
         }
+
+        /// <summary>How much of a map's decoration is up, once all of it is or now and then while it is not.</summary>
+        private static void ReportDecor(long map, int statues)
+        {
+            int all = 0, drawn = 0, missing = 0;
+            foreach (var piece in _decor)
+            {
+                if (piece.Map != map) continue;
+                all++;
+                if (piece.Holder != null) drawn++;
+                else if (Missing.Contains(piece.Gfx)) missing++;
+            }
+            if (map == _decorReported && drawn == all) return;
+            if (drawn < all && Time.frameCount % 600 != 0) return;
+            _decorReported = drawn == all ? map : 0;
+            _log?.Msg($"[JondoFix] Decoration of map {map}: {drawn} of {all} piece(s) drawn ({missing} without a picture), placed by {statues} statue(s).");
+        }
+
+        private static long _decorReported;
 
         /// <summary>The straight line through the points by least squares (y = a + b·x); false when x does not vary.</summary>
         private static bool Line(IEnumerable<(float X, float Y)> points, out float a, out float b)
