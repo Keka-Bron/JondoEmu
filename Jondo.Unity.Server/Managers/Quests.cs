@@ -3027,7 +3027,7 @@ namespace Jondo.Unity.Server.Managers
             // And an NPC of the map who speaks on his own once that step is done (the tutorial's
             // voice, idz 3226 then ioc and ios with no iov between).
             if (move.StepFinished && stream != null)
-                await Handlers.NpcHandler.PushAfterStepAsync(session, move.FinishedStep);
+                await QuestStateService.PushAfterStepAsync(session, move.FinishedStep);
         }
 
         /// <summary>

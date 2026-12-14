@@ -2149,6 +2149,16 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Reject an early double-click before the tutorial's Puch or Gobball objective is active.
+            // The client would otherwise enter placement while still following its previous step.
+            if (!Managers.TutorialCombatGate.CanAttack(here, group.Members.Select(m => m.Monster?.Id ?? 0), Managers.Quests.Log))
+            {
+                Program.LogDebug($"[Tutorial] Premature attack {groupId} on {here}: waiting for its quest step.");
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    Managers.InfoMessages.FreeText, ["Finish the current tutorial instruction before starting this fight."]));
+                return;
+            }
+
             var beside = group.Allies.Count > 0 ? MobSpawnManager.ComposeMembers(group.Allies) : null;
             await InitiateFightFromMobCollision(session.Stream, group, here, groupId, allies: beside);
         }
