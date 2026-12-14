@@ -1132,8 +1132,8 @@
     "jqd": {
       "name": "MapComplementaryHavenBagInformation",
       "fields": {
-        "fuok": "Theme",
-        "fuol": "RoomId",
+        "fuok": "RoomId",
+        "fuol": "Theme",
         "fuoo": "OwnerInformation"
       },
       "oneofs": {},
