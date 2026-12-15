@@ -9,18 +9,19 @@ using Xunit;
 namespace Jondo.Unity.Tests.World
 {
     /// <summary>
-    /// The Skeleton Dungeon (47): once the Chafer Ronin is beaten, the winners stay in the boss
-    /// room, where Chaferfu (6459) teaches «Invocation de Chaferfu» (373) and shows the way out.
-    /// The win used to go straight to the exit, and nobody met him.
+    /// The Skeleton Dungeon (47): once the Chafer Ronin is beaten, the winners reach its exit room,
+    /// the one quest 153 asks to find (5481), where Chaferfu (6459) teaches «Invocation de Chaferfu»
+    /// (373) and shows the way out. The win used to go straight outside, and nobody met him.
     /// </summary>
     public sealed class SkeletonDungeonExitTests
     {
         private const long BossRoom = 87033346;
+        private const long ExitRoom = 87034370;
         private const int Chaferfu = 6459;
         private const int SummonChaferfu = 373;
 
         [Fact]
-        public void The_winners_stay_in_the_boss_room_with_chaferfu()
+        public void The_winners_reach_the_exit_room_with_chaferfu()
         {
             if (!File.Exists(Paths.ContentFile(DungeonExitRooms.File))) return;   // no data
             DungeonExitRooms.Forget();
@@ -28,18 +29,20 @@ namespace Jondo.Unity.Tests.World
             var after = DungeonExitRooms.AfterBoss(BossRoom);
             Assert.NotNull(after);
             Assert.Equal(47, after!.Dungeon);
-            Assert.Equal(BossRoom, after.MapId);
+            Assert.Equal(ExitRoom, after.MapId);
             Assert.Equal(Chaferfu, after.Npc);
             Assert.Equal(new long[] { 65567 }, after.Replies.ToArray());
         }
 
-        [Fact]
-        public void Chaferfu_teaches_his_summon_and_his_tree_is_whole()
+        [Theory]
+        [InlineData(ExitRoom)]
+        [InlineData(BossRoom)]
+        public void Chaferfu_teaches_his_summon_and_his_tree_is_whole(long room)
         {
             string path = Paths.ContentFile(NpcDialogueContent.AuthoredFile);
             if (!File.Exists(path)) return;   // no data
 
-            var tree = NpcDialogueContent.For(NpcDialogueContent.Load(path), Chaferfu, BossRoom);
+            var tree = NpcDialogueContent.For(NpcDialogueContent.Load(path), Chaferfu, room);
             Assert.NotNull(tree);
             Assert.Empty(NpcDialogueContent.Complaints(tree!));
             Assert.Equal(49101, tree!.Opening);
@@ -72,7 +75,9 @@ namespace Jondo.Unity.Tests.World
             var floor = cells.RootElement.GetProperty(BossRoom.ToString()).EnumerateArray().Select(c => c.GetInt32()).ToList();
             Assert.Contains(cell, floor);
             DungeonExitRooms.Forget();
-            Assert.Contains(DungeonExitRooms.AfterBoss(BossRoom)!.Cell, floor);
+            var after = DungeonExitRooms.AfterBoss(BossRoom)!;
+            var exitFloor = cells.RootElement.GetProperty(after.MapId.ToString()).EnumerateArray().Select(c => c.GetInt32());
+            Assert.Contains(after.Cell, exitFloor);
         }
     }
 }
