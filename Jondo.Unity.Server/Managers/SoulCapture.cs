@@ -91,6 +91,10 @@ namespace Jondo.Unity.Server.Managers
         public static bool IsSoulEffect(Equipment.ItemEffect effect)
             => effect.Effect is SoulEffect or NamedSoulEffect;
 
+        /// <summary>A stone's effects with so many of a monster's souls taken out of it.</summary>
+        public static IReadOnlyList<Equipment.ItemEffect> Without(IEnumerable<Equipment.ItemEffect> effects, int monster, int count)
+            => effects.Where(e => MonsterOf(e) != monster || count-- <= 0).ToList();
+
         /// <summary>A stone's power: the highest level it captures and its chance, from its 705.</summary>
         public static (int MaxLevel, int Chance) PowerOf(IEnumerable<Equipment.ItemEffect> effects)
         {

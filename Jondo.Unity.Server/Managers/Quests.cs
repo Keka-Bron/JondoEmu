@@ -488,13 +488,16 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>
-        /// The souls an objective asks for, taken with the full soul stones that hold them.
+        /// The souls an objective asks for, taken out of the full soul stones that hold them.
         /// </summary>
         /// <remarks>
         /// A full stone keeps one 623 (4058 for named stones) a soul (SoulCapture): the monster
-        /// in value and its grade in diceNum. The stones go whole -- a soul is not taken out of one
-        /// -- the ones holding the fewest souls first, so that a stone full of others is the last to
-        /// go. The earlier server-generated field order is also recognized for existing stones.
+        /// in value and its grade in diceNum. Only the souls asked for leave the stone, and the stone
+        /// goes when it holds none: Otomai's assistant says she takes nothing but what she needs
+        /// (50379), and a guide to the quest that a stone can be filled with several monsters before
+        /// she is seen (next-stage.fr, «Quête Dofus Ocre»). INFERRED for anyone else who asks for a
+        /// soul. The stones holding the fewest souls go first. The earlier server-generated field
+        /// order is also recognized for existing stones.
         /// </remarks>
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
@@ -513,12 +516,37 @@ namespace Jondo.Unity.Server.Managers
                 int each = SoulsIn(stone);
                 for (int n = Math.Max(1, stone.Quantity); n > 0 && still > 0; n--)
                 {
-                    if (!await Handlers.ItemUseHandler.SpendOneAsync(session, stone.Uid)) return false;
-                    still -= each;
+                    int taken = Math.Min(each, still);
+                    if (!await TakeSoulsOutAsync(session, stone, monster, taken)) return false;
+                    still -= taken;
                 }
                 if (still <= 0) break;
             }
             Console.WriteLine($"[Quests] {wanted} soul(s) of {monster} handed over for objective {objective.Id}.");
+            return true;
+        }
+
+        /// <summary>
+        /// So many of a monster's souls out of one stone of a stack: the stone stays in the bag with
+        /// the souls left in it, or goes when there is none.
+        /// </summary>
+        private static async Task<bool> TakeSoulsOutAsync(GameSession session, Equipment.Item stack, int monster, int count)
+        {
+            var left = SoulCapture.Without(stack.Effects, monster, count);
+            if (!left.Any(SoulCapture.IsSoulEffect)) return await Handlers.ItemUseHandler.SpendOneAsync(session, stack.Uid);
+
+            var stone = Equipment.SplitOne(stack);
+            if (stone == null || !Equipment.Rewrite(stone, stone.Quantity, left)) return false;
+            if (stone != stack)
+            {
+                await session.SendAsync(Network.InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
+                await session.SendAsync(new Protocol.Game.ObjectAddedEvent(Protocol.Game.ObjectOrigin.OriginUndefined,
+                    Network.InventoryMessages.FromCatalogue.InventoryItem(stone)));
+            }
+            else
+            {
+                await session.SendAsync(new Protocol.Game.ObjectModifiedEvent(Network.InventoryMessages.FromCatalogue.InventoryItem(stone)));
+            }
             return true;
         }
 

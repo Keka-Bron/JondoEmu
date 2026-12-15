@@ -50,6 +50,24 @@ public sealed class SoulStoneRulesTests
             named.Effects.Select(e => (e.Effect, e.Value, e.DiceNum, e.DiceSide)));
     }
 
+    /// <summary>
+    /// The stone went whole for the first soul taken: seven of the eight archmonsters caught in one
+    /// fight were lost with it, and «L'éternelle moisson» (439) asked for them again.
+    /// </summary>
+    [Fact]
+    public void Only_the_souls_asked_for_leave_a_stone()
+    {
+        Equipment.ItemEffect head = new(4057, 0, 4, 808), first = new(4058, 799, 5, 0),
+            again = new(4058, 799, 3, 0), other = new(623, 0, 2, 800);
+        Equipment.ItemEffect[] stone = [head, first, other, again];
+
+        Assert.Equal([head, other, again], SoulCapture.Without(stone, 799, 1));
+        Assert.Equal([head, other], SoulCapture.Without(stone, 799, 2));
+        Assert.Equal([head, first, again], SoulCapture.Without(stone, 800, 1));
+        Assert.Equal(stone, SoulCapture.Without(stone, 801, 1));
+        Assert.DoesNotContain(SoulCapture.Without([head, first], 799, 1), SoulCapture.IsSoulEffect);
+    }
+
     [Fact]
     public void Only_one_player_can_capture_the_fight_and_a_failed_claim_can_be_released()
     {
