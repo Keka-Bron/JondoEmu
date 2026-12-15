@@ -2026,7 +2026,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
-                if (await FinishPendingFightAsync(fight) || fight.State != FightState.Ongoing) return;
+                if (await FinishPendingFightAsync(session, fight) || fight.State != FightState.Ongoing) return;
                 switch (request)
                 {
                     case Game.FightTurnFinishRequest pass when !(pass.IsAfk && ControlApi.TestKey.Length > 0)
@@ -2073,7 +2073,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 // A fight clock may finish it while this request waits for the fight turn.
                 if (!session.State.IsInFight || !ReferenceEquals(GetCurrentFight(), fight)) return;
-                if (await FinishPendingFightAsync(fight)) return;
+                if (await FinishPendingFightAsync(session, fight)) return;
                 var stream = session.Stream ?? throw new InvalidOperationException("Combat movement requires a connected game session.");
                 await WalkAsync(stream, fight, request);
             });
@@ -2087,12 +2087,7 @@ namespace Jondo.Unity.Server.Handlers
             await InTurnAsync(fight, async () =>
             {
                 if (!session.State.IsInFight || session.State.FightId != fight.FightId || !ReferenceEquals(GetCurrentFight(), fight)) return;
-                // A simulated player answers every prompt at once, with nothing to draw. While a
-                // real client stands in the fight, the ending waits for that client's own answer,
-                // so the last cast -- a bot's or its summon's killing blow included -- is played
-                // on its screen first instead of being cut by the bot's instant acknowledgement.
-                if (fight.FinPendiente != 0 && Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(session.AccountId)
-                    && HasRealClientIn(fight)) return;
+                if (fight.FinPendiente != 0 && EndingIsNotItsToShow(session, fight)) return;
                 switch (request)
                 {
                     case Game.GameActionAcknowledgementRequest acknowledgement:
@@ -2100,11 +2095,20 @@ namespace Jondo.Unity.Server.Handlers
                         break;
                     case Game.FightTurnReadyRequest:
                         // As before, the arrival acknowledges the prompt; older senders may omit the flag.
-                        if (!await FinishPendingFightAsync(fight)) await ConfirmAsync(session.Stream);
+                        if (!await FinishPendingFightAsync(session, fight)) await ConfirmAsync(session.Stream);
                         break;
                 }
             });
         }
+
+        /// <summary>
+        /// A simulated player answers every prompt at once, with nothing to draw, and goes on to end
+        /// its turn. While a real client stands in the fight, none of that shows the ending: it waits
+        /// for that client's own answer, so the last cast -- a bot's or its summon's killing blow
+        /// included -- is played on its screen first.
+        /// </summary>
+        private static bool EndingIsNotItsToShow(GameSession session, FightInstance fight)
+            => Jondo.Unity.Server.Bots.SimulatedPlayers.IsSimulated(session.AccountId) && HasRealClientIn(fight);
 
         /// <summary>Whether a player on a real client is still in this fight (not a simulated player).</summary>
         internal static bool HasRealClientIn(FightInstance fight)
@@ -2119,9 +2123,10 @@ namespace Jondo.Unity.Server.Handlers
             return false;
         }
 
-        private static async Task<bool> FinishPendingFightAsync(FightInstance fight)
+        private static async Task<bool> FinishPendingFightAsync(GameSession session, FightInstance fight)
         {
             if (fight.FinPendiente == 0) return false;
+            if (EndingIsNotItsToShow(session, fight)) return true;
             fight.FinPendiente = 0;
             Program.LogDebug("[Fight] The ending was waiting for the acknowledgement and something else arrived; it is shown.");
             await EndFightAsync(fight);
@@ -2949,7 +2954,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (fight.FinPendiente != 0)
                 {
-                    if (finishPendingFight) await FinishPendingFightAsync(fight);
+                    if (finishPendingFight) await FinishPendingFightAsync(session, fight);
                     return;
                 }
                 if (fight.State == FightState.Placement) await action(fight);
