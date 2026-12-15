@@ -1,0 +1,19 @@
+{
+	"_comment": [
+		"Monsters already present in group rosters, kept only when their per-group chance passes.",
+		"",
+		"  monster        the rare monster",
+		"  spawn_chances  percentage chance per group, from 0 to 100",
+		"  why            reason for this monster's rare appearance",
+		"",
+		"Each rare monster present in a group gets one independent roll.",
+		"At most one copy of each configured monster is kept in a group."
+	],
+	"rare_monsters": [
+		{
+			"monster": 1057,
+			"spawn_chances": 2,
+			"why": "Roissingue has a 2% chance to appear in a group."
+		}
+	]
+}
