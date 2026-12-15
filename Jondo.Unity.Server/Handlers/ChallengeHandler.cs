@@ -22,7 +22,7 @@ namespace Jondo.Unity.Server.Handlers
     ///   kwo   C→S  panel setting               →  kwn  S→C  with the same value
     ///   kwr   C→S  open the selector (empty)   →  kwx  S→C  THE LIST, always two candidates
     ///   kwv   C→S  mark one
-    ///   kwi   C→S  hover. No answer
+    ///   kwi   C→S  hover. No answer here; in the fight, ChallengeWatcher.ShowTargetAsync
     ///   kwj   C→S  validate                    →  kww  S→C  the challenge is LOCKED IN
     ///   kaq   C→S  ready                       →  kah, and there go the missing kww
     ///   kai   S→C  placement is over
