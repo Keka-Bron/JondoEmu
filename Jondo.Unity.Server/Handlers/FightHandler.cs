@@ -2948,6 +2948,9 @@ namespace Jondo.Unity.Server.Handlers
                 }
             });
 
+        internal static Task ShowChallengeTargetAsync(GameSession session, Game.ChallengeTargetsRequest request)
+            => InParticipantTurnAsync(session, fight => ChallengeWatcher.ShowTargetAsync(session, fight, request.ChallengeId));
+
         private static Task InPlacementTurnAsync(GameSession session, Func<FightInstance, Task> action,
             bool finishPendingFight = true)
             => InParticipantTurnAsync(session, async fight =>
