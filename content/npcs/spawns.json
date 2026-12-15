@@ -17320,6 +17320,21 @@
       "orientation": 3,
       "criterion": "(Qa=2039&Qo>14477)|Qf=2039",
       "why": "«El crisol de Meriana» (2039): the solitary alchemist in his workshop, read on the guide's picture."
-    }
+    },
+    { "map": 171180032, "npc": 3428, "cell": 329, "orientation": 1, "criterion": "Qa=1782&Qo>11467", "why": "«La última piedra» (1782): Rimanda in the council room; cell read on the guide's picture." },
+    { "map": 171180032, "npc": 914, "cell": 331, "orientation": 3, "criterion": "Qa=1782&Qo>11467", "why": "«La última piedra» (1782): Otomaï in the council room; cell read on the guide's picture." },
+    { "map": 139461129, "npc": 3429, "cell": 300, "remove": true },
+    { "map": 139461129, "npc": 3429, "cell": 176, "orientation": 3, "why": "«La última piedra» (1782): Azogzog at the mouth of his camp; cell read on the guide's picture." },
+    { "map": 139461129, "npc": 3430, "cell": 147, "orientation": 1, "why": "«La última piedra» (1782): Torog beside Azogzog; cell read on the guide's picture." },
+    { "map": 139461122, "npc": 3431, "cell": 287, "remove": true },
+    { "map": 139461122, "npc": 3431, "cell": 219, "orientation": 3, "why": "«La última piedra» (1782): Huskul in front of his tent; cell read on the guide's picture." },
+    { "map": 139461122, "npc": 3432, "cell": 300, "remove": true },
+    { "map": 139461122, "npc": 3432, "cell": 216, "orientation": 1, "criterion": "Qa=1782&Qo>11476&(Qo<11477|Qo<11478)", "why": "«La última piedra» (1782): Miss Tique, while the two are there; cell read on the guide's picture." },
+    { "map": 139461122, "npc": 3433, "cell": 189, "orientation": 1, "criterion": "Qa=1782&Qo>11476&(Qo<11477|Qo<11478)", "why": "«La última piedra» (1782): Miss Teigne, while the two are there; cell read on the guide's picture." },
+    { "map": 139723266, "npc": 608, "cell": 287, "remove": true },
+    { "map": 139723266, "npc": 608, "cell": 173, "orientation": 3, "why": "«La última piedra» (1782): Krowbe Jondon by his Bworker machine. INFERRED cell: the fair's map has been redrawn since the guide's picture." },
+    { "map": 139724802, "npc": 3434, "cell": 204, "orientation": 1, "criterion": "Qa!1782|Qo<11485|Qo>11486", "why": "«La última piedra» (1782): Gobrikol between the mallets, but while he mends the machine. INFERRED cell: the fair's map has been redrawn since the guide's picture." },
+    { "map": 139723266, "npc": 3434, "cell": 187, "orientation": 7, "criterion": "Qa=1782&Qo>11485&Qo<11486", "why": "«La última piedra» (1782): Gobrikol at the machine while he mends it. INFERRED cell." },
+    { "map": 147590149, "npc": 3437, "cell": 107, "orientation": 1, "criterion": "Qa=1782&Qo>11469&Qo<11493&PO!18240", "why": "«La última piedra» (1782): the Great Crackler, until he leaves his fragment; cell read on the guide's picture." }
   ]
 }

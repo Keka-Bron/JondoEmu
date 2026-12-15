@@ -564,7 +564,8 @@ namespace Jondo.Unity.Server.Managers
         /// Returns whether anything happened, so the caller knows whether the click was answered.
         /// </remarks>
         public static async Task<bool> OnInteractiveUsedAsync(GameSession session, long mapId, int elementId, int skillInstanceId = 0,
-            Action<QuestBinding>? completedInspection = null, Action<QuestBinding>? continuedInspection = null)
+            Action<QuestBinding>? completedInspection = null, Action<QuestBinding>? continuedInspection = null,
+            Action? refusedInspection = null)
         {
             using var context = SessionContext.Push(session);
             var stream = session.Stream;
@@ -572,6 +573,7 @@ namespace Jondo.Unity.Server.Managers
             if (log == null || _book == null) return false;
 
             bool moved = false;
+            QuestBinding? refused = null;
 
             // A prop of the scene: its use is already noted down (InteractiveActionHandler), and it may
             // be what another element of the row was waiting for, so the map's elements go out again.
@@ -623,6 +625,8 @@ namespace Jondo.Unity.Server.Managers
                 if (binding.SkillName != 0
                     && (!InteractiveRegistry.TryResolveUse(mapId, elementId, skillInstanceId, out _, out var picked)
                         || picked.SkillNameId != binding.SkillName)) continue;
+                // It asks something the character does not have, and has said so.
+                if (InHand(binding) && await RefusesAsync(session, binding)) { refused = binding; continue; }
                 // These personal consequences (e.g. Ougah's blessed mushroom) are rolled
                 // only after an eligible click actually validates its own pending objective.
                 // Neither a teammate nor a replay of an already-completed objective can roll.
@@ -742,8 +746,27 @@ namespace Jondo.Unity.Server.Managers
                 }
             }
 
-            if (!moved) SayWhyNot(mapId, elementId);
-            return moved;
+            if (moved) return true;
+            SayWhyNot(mapId, elementId);
+            if (refused == null) return false;
+
+            // The refusal is the whole answer: Otomaï's grindstone is also a miner's workshop, and
+            // whoever was told their trade is too low was shown its recipes right after.
+            refusedInspection?.Invoke();
+            await ReleaseInspectionAsync(session, refused, mapId, elementId, skillInstanceId);
+            return true;
+        }
+
+        /// <summary>Whether a click's element asks for something the character does not have; if so, it is said.</summary>
+        private static async Task<bool> RefusesAsync(GameSession session, QuestBinding binding)
+        {
+            if (binding.Kind != QuestBindingKind.Click || binding.Criterion.Length == 0 || ItemCriteria.Holds(binding.Criterion))
+                return false;
+            Console.WriteLine($"[Quests] Objective {binding.ObjectiveId}: «{binding.Criterion}» not met.");
+            await session.SendAsync(binding.Refuses != 0
+                ? new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, binding.Refuses, [])
+                : new Game.TextInformationEvent(Game.TextInformationType.TextInformationError, ItemCriteria.RefusalOf(binding.Criterion), []));
+            return true;
         }
 
         /// <summary>
@@ -1306,6 +1329,10 @@ namespace Jondo.Unity.Server.Managers
 
             // And the time it waits after one of them: the brew ferments for an hour first.
             if (!WaitedEnough(binding, log)) return false;
+
+            // An element that asks something of whoever presses it: the Iop mallet of the Trool fair only
+            // rings for more than 600 strength, and says so to anyone weaker.
+            if (await RefusesAsync(session, binding)) return false;
 
             // The master's: what he and the companions following him lack, out of the team's bags.
             if (team != null && binding.SpendsRequired && binding.Requires.Count > 0 && !await team()) return false;

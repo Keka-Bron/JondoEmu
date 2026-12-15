@@ -396,6 +396,8 @@ namespace Jondo.Unity.World.Quests
         public IReadOnlyList<int> AfterObjectives { get; init; } = Array.Empty<int>();
 
         /// <summary>
+        /// For <see cref="QuestBindingKind.Click"/>, what is asked of whoever presses the element; unmet,
+        /// it answers with <see cref="Refuses"/>.
         /// For <see cref="QuestBindingKind.Objectives"/>, a criterion that has to hold as well (or
         /// alone, with no objectives listed): «¡Maldición!» (1317) puts the three alignments'
         /// errands in one step, and a Bontarian never sees Brakmar's or the neutrals' contact, so
@@ -587,6 +589,13 @@ namespace Jondo.Unity.World.Quests
         /// on the first look at the tap and 592 when the lemonade is poured (lqn before the ieb).
         /// </summary>
         public int Says { get; init; }
+
+        /// <summary>
+        /// The info line a click answers with when its <see cref="Criterion"/> is not met, or zero: «You
+        /// bang with all your might, but it's not enough to ring the bell» (706), the Iop mallet
+        /// of «La dernière pierre» (1782) struck with 600 strength or less.
+        /// </summary>
+        public int Refuses { get; init; }
 
         /// <summary>
         /// The info line said instead of <see cref="Says"/> while an item is carried
@@ -1175,6 +1184,7 @@ namespace Jondo.Unity.World.Quests
                     : Array.Empty<long>(),
                 ShowsNpc = Int(row, "showsNpc"),
                 Says = Int(row, "says"),
+                Refuses = Int(row, "refuses"),
                 SaysCarrying = row.TryGetProperty("saysCarrying", out var carrying) && carrying.ValueKind == JsonValueKind.Object
                     ? (Int(carrying, "item"), Int(carrying, "says"))
                     : (0, 0),

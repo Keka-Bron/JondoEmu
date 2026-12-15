@@ -132,7 +132,8 @@ namespace Jondo.Unity.Server.Handlers
             bool stayOnMap = false, inspectionCompleted = false;
             if (await Managers.Quests.OnInteractiveUsedAsync(session, mapId, elementId, skillInstanceId,
                 binding => { stayOnMap = binding.StayOnMap; inspectionCompleted = true; inspectedBinding = binding; },
-                binding => stayOnMap = binding.StayOnMap))
+                binding => stayOnMap = binding.StayOnMap,
+                () => stayOnMap = true))
             {
                 // An inspection can also reveal a native scene opening. Play only that
                 // physical consequence after its objective has validated, including when

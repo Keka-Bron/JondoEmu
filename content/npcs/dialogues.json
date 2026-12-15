@@ -44743,6 +44743,7 @@
         {
           "message": 16694,
           "choices": [
+            { "reply": 30330, "next": 25277, "criterion": "PL>159&Qf=1471&Qf=1529&Qf=1663&Qf=439&Qf=2448&PO=737&PO=694&PO=739&PO=7754", "beforeQuest": 1782 },
             { "reply": 39770, "next": 32732, "quest": 2039, "afterObjective": 14480, "beforeObjective": 14482, "criterion": "PO=20285", "completes": 14482, "params": [[30, 14482]] },
             { "reply": 39764, "next": 32730, "quest": 2039, "criterion": "Qa=2039&Qo>14469", "completesAll": [14470, 14471, 14472, 14473, 14474, 14475, 14479], "partial": true, "params": [[30, 14470], [30, 14471], [30, 14472], [30, 14473], [30, 14474], [30, 14475], [30, 14479]] },
             { "reply": 40702, "next": 33457, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14475&PO!20371&PO!20167" },
@@ -45872,6 +45873,37 @@
           "message": 32733,
           "choices": [
             { "reply": 39768, "startsQuest": 2040, "params": [[34, 2040]], "criterion": "Qf=2039" }
+          ]
+        },
+        {
+          "message": 25277,
+          "choices": [
+            { "reply": 30329, "next": 25278 }
+          ]
+        },
+        {
+          "message": 25278,
+          "choices": [
+            { "reply": 30328, "next": 25279 }
+          ]
+        },
+        {
+          "message": 25279,
+          "choices": [
+            { "reply": 30327, "next": 25280 }
+          ]
+        },
+        {
+          "message": 25280,
+          "choices": [
+            { "reply": 30325, "next": 25281, "startsQuest": 1782, "criterion": "Qf=1471&Qf=1529&Qf=1663&Qf=439&Qf=2448&PO=737&PO=694&PO=739&PO=7754", "beforeQuest": 1782, "params": [[34, 1782]] },
+            { "reply": 30326 }
+          ]
+        },
+        {
+          "message": 25281,
+          "choices": [
+            { "reply": 30324 }
           ]
         }
       ],
@@ -85896,6 +85928,11 @@
         {
           "message": 4058,
           "choices": [
+            { "reply": 30344, "next": 25294, "quest": 1782, "beforeObjective": 11467 },
+            { "reply": 30355, "next": 25305, "quest": 1782, "afterObjective": 11498, "completes": 11499, "params": [[30, 11499]] },
+            { "reply": 30355, "next": 25305, "criterion": "Qf=1782&PO=18241", "beforeQuest": 1784 },
+            { "reply": 30354, "next": 25298, "quest": 1782, "afterObjective": 11469, "completesAll": [11488, 11489, 11490, 11491, 11492, 11493, 11494, 11495, 11496], "partial": true, "params": [[30, 11488], [30, 11489], [30, 11490], [30, 11491], [30, 11492], [30, 11493], [30, 11494], [30, 11495], [30, 11496]] },
+            { "reply": 30354, "next": 25298, "quest": 1782, "afterObjectives": [11488, 11489, 11490, 11491, 11492, 11493, 11494, 11495, 11496], "beforeObjective": 11498 },
             { "reply": 40407, "next": 33222, "quest": 2039, "criterion": "Qa=2039&Qo>14469&Qo<14476" },
             { "reply": 3543, "next": 6161 },
             { "reply": 67325, "next": 50415, "criterion": "Qf=1781&PL>39&Qa=439", "beforeQuest": 2442 },
@@ -86180,6 +86217,50 @@
           "message": 33222,
           "choices": [
             { "reply": 40406 }
+          ]
+        },
+        {
+          "message": 25294,
+          "choices": [
+            { "reply": 30343, "quest": 1782, "completes": 11467, "params": [[30, 11467]] }
+          ]
+        },
+        {
+          "message": 25298,
+          "choices": [
+            { "reply": 30352, "next": 25299, "quest": 1782, "afterObjectives": [11488, 11489, 11490, 11491, 11492, 11493, 11494, 11495, 11496] },
+            { "reply": 30353, "criterion": "Qa=1782&(Qo<11488|Qo<11489|Qo<11490|Qo<11491|Qo<11492|Qo<11493|Qo<11494|Qo<11495|Qo<11496)" }
+          ]
+        },
+        {
+          "message": 25299,
+          "choices": [
+            { "reply": 30350, "next": 25300, "criterion": "Pj>24,19" },
+            { "reply": 30351, "criterion": "Pj<24,20" }
+          ]
+        },
+        {
+          "message": 25300,
+          "choices": [
+            { "reply": 30349 }
+          ]
+        },
+        {
+          "message": 25305,
+          "choices": [
+            { "reply": 30361, "next": 25306 }
+          ]
+        },
+        {
+          "message": 25306,
+          "choices": [
+            { "reply": 30360, "next": 25307 }
+          ]
+        },
+        {
+          "message": 25307,
+          "choices": [
+            { "reply": 30359, "startsQuest": 1784, "criterion": "Qf=1782", "beforeQuest": 1784, "params": [[34, 1784]] }
           ]
         }
       ],
@@ -164540,6 +164621,449 @@
         }
       ],
       "why": "«El crisol de Meriana» (2039): Yliaste, the solitary alchemist, in the workshop behind the clearing. A hair for a fragment of the stone (20164); refused (40627), the offer stands (33412) and can still be taken (40628). Dofus pour les noobs («Le creuset de Mériana»): «Accepter non sans une certaine inquiétude quant aux motivations d'Yliaste». The wiring follows the order of the template's lines and replies."
+    },
+    {
+      "npc": 914,
+      "map": 171180032,
+      "opening": 4058,
+      "lines": [
+        {
+          "message": 4058,
+          "choices": [
+            { "reply": 30348, "next": 25295, "quest": 1782, "afterObjective": 11468, "beforeObjective": 11469 }
+          ]
+        },
+        {
+          "message": 25295,
+          "choices": [
+            { "reply": 30347, "next": 25296 }
+          ]
+        },
+        {
+          "message": 25296,
+          "choices": [
+            { "reply": 30346, "next": 25297 }
+          ]
+        },
+        {
+          "message": 25297,
+          "choices": [
+            { "reply": 30345, "quest": 1782, "completes": 11469, "params": [[30, 11469]] }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Otomaï in the council room of the Canopy says what the elemental soul stone is made of and where the bwork mage lives. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3428,
+      "map": 171180032,
+      "opening": 25318,
+      "lines": [
+        {
+          "message": 25318,
+          "choices": [
+            { "reply": 30385, "next": 25319, "quest": 1782, "beforeObjective": 11468 }
+          ]
+        },
+        {
+          "message": 25319,
+          "choices": [
+            { "reply": 30384, "next": 25320 }
+          ]
+        },
+        {
+          "message": 25320,
+          "choices": [
+            { "reply": 30383, "next": 25321 }
+          ]
+        },
+        {
+          "message": 25321,
+          "choices": [
+            { "reply": 30382, "next": 25322 }
+          ]
+        },
+        {
+          "message": 25322,
+          "choices": [
+            { "reply": 30381, "next": 25323 }
+          ]
+        },
+        {
+          "message": 25323,
+          "choices": [
+            { "reply": 30380, "next": 25324 }
+          ]
+        },
+        {
+          "message": 25324,
+          "choices": [
+            { "reply": 30379, "next": 25325 }
+          ]
+        },
+        {
+          "message": 25325,
+          "choices": [
+            { "reply": 30378, "next": 25326 }
+          ]
+        },
+        {
+          "message": 25326,
+          "choices": [
+            { "reply": 30377, "next": 25327 }
+          ]
+        },
+        {
+          "message": 25327,
+          "choices": [
+            { "reply": 30376, "next": 25328 }
+          ]
+        },
+        {
+          "message": 25328,
+          "choices": [
+            { "reply": 30375, "next": 25329 }
+          ]
+        },
+        {
+          "message": 25329,
+          "choices": [
+            { "reply": 30374, "quest": 1782, "completes": 11468, "params": [[30, 11468]] }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Rimanda in the council room tells of Prosperus, the pyramid and Shadow, then turns to Otomaï. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3429,
+      "map": 139461129,
+      "opening": 25373,
+      "lines": [
+        {
+          "message": 25373,
+          "choices": [
+            { "reply": 30444, "next": 25374, "quest": 1782, "afterObjective": 11469, "beforeObjective": 11470 },
+            { "reply": 30445, "quest": 1782, "afterObjective": 11470, "beforeObjective": 11471 },
+            { "reply": 30447, "next": 25376, "quest": 1782, "afterObjective": 11471, "completes": 11472, "params": [[30, 11472]] },
+            { "reply": 30447, "next": 25376, "quest": 1782, "afterObjective": 11472, "beforeObjective": 11473 },
+            { "reply": 30449, "next": 25377, "quest": 1782, "afterObjective": 11473, "completes": 11474, "params": [[30, 11474]] },
+            { "reply": 30449, "next": 25377, "quest": 1782, "afterObjective": 11474, "beforeObjective": 11475 },
+            { "reply": 30451, "next": 25378, "quest": 1782, "afterObjective": 11475, "beforeObjective": 11695 }
+          ]
+        },
+        {
+          "message": 25374,
+          "choices": [
+            { "reply": 30443, "next": 25375, "quest": 1782, "completes": 11470, "params": [[30, 11470]] }
+          ]
+        },
+        {
+          "message": 25375,
+          "choices": [
+            { "reply": 30442, "quest": 1782, "afterObjective": 11470, "beforeObjective": 11471 }
+          ]
+        },
+        {
+          "message": 25376,
+          "choices": [
+            { "reply": 30446, "quest": 1782, "afterObjective": 11472, "beforeObjective": 11473 }
+          ]
+        },
+        {
+          "message": 25377,
+          "choices": [
+            { "reply": 30448, "quest": 1782, "afterObjective": 11474, "beforeObjective": 11475 }
+          ]
+        },
+        {
+          "message": 25378,
+          "choices": [
+            { "reply": 30450, "quest": 1782, "completes": 11695, "params": [[30, 11695]] }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Azogzog, chief of the tribe of the Cania Peaks, sets a warrior, then four, then himself and Torog on whoever asks for the mage. The warrior is fought again with 30445 after a defeat (INFERRED, its text). Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3430,
+      "map": 139461129,
+      "opening": 25379,
+      "lines": [
+        {
+          "message": 25379,
+          "choices": [
+            { "reply": 30452 },
+            { "reply": 30453 }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Torog beside Azogzog; neither reply leads anywhere. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3431,
+      "map": 139461122,
+      "opening": 25380,
+      "lines": [
+        {
+          "message": 25380,
+          "choices": [
+            { "reply": 30460, "next": 25381, "quest": 1782, "afterObjective": 11695, "beforeObjective": 11476 },
+            { "reply": 30464, "next": 25387, "quest": 1782, "afterObjectives": [11477, 11478], "beforeObjective": 11479 }
+          ]
+        },
+        {
+          "message": 25381,
+          "choices": [
+            { "reply": 30459, "next": 25382 }
+          ]
+        },
+        {
+          "message": 25382,
+          "choices": [
+            { "reply": 30458, "next": 25383 }
+          ]
+        },
+        {
+          "message": 25383,
+          "choices": [
+            { "reply": 30456, "next": 25384, "criterion": "PO=737&PO=694&PO=739&PO=7754" },
+            { "reply": 30457, "criterion": "PO!737|PO!694|PO!739|PO!7754" }
+          ]
+        },
+        {
+          "message": 25384,
+          "choices": [
+            { "reply": 30455, "next": 25385 }
+          ]
+        },
+        {
+          "message": 25385,
+          "choices": [
+            { "reply": 30454, "quest": 1782, "completes": 11476, "params": [[30, 11476]] }
+          ]
+        },
+        {
+          "message": 25387,
+          "choices": [
+            { "reply": 30463, "next": 25388 }
+          ]
+        },
+        {
+          "message": 25388,
+          "choices": [
+            { "reply": 30462, "next": 25389, "quest": 1782, "gives": 18319, "completes": 11479, "params": [[30, 11479]] }
+          ]
+        },
+        {
+          "message": 25389,
+          "choices": [
+            { "reply": 30461 }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Huskul, the bwork mage; he senses the four Primordial Dofus, which have to be carried. INFERRED: 30457, «look for a way to convince him», is what is left to whoever comes without them. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3432,
+      "map": 139461122,
+      "opening": 25394,
+      "openings": [
+        { "quest": 1782, "objective": 11477, "pending": 11478, "message": 25390 }
+      ],
+      "lines": [
+        {
+          "message": 25394,
+          "choices": [
+            { "reply": 30468, "quest": 1782, "beforeObjective": 11478, "completes": 11477, "params": [[30, 11477]] },
+            { "reply": 30470, "next": 25395, "quest": 1782, "afterObjective": 11478, "beforeObjective": 11477 }
+          ]
+        },
+        {
+          "message": 25395,
+          "choices": [
+            { "reply": 30469, "quest": 1782, "completes": 11477, "params": [[30, 11477]] }
+          ]
+        },
+        {
+          "message": 25390,
+          "choices": []
+        }
+      ],
+      "why": "«La última piedra» (1782): Miss Tique. The two can be answered in either order, and the bworks come when the second has been (INFERRED: each of them has both endings). Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3433,
+      "map": 139461122,
+      "opening": 25397,
+      "openings": [
+        { "quest": 1782, "objective": 11478, "pending": 11477, "message": 25399 }
+      ],
+      "lines": [
+        {
+          "message": 25397,
+          "choices": [
+            { "reply": 30473, "next": 25398, "quest": 1782, "beforeObjective": 11478 }
+          ]
+        },
+        {
+          "message": 25398,
+          "choices": [
+            { "reply": 30472, "next": 25399 }
+          ]
+        },
+        {
+          "message": 25399,
+          "choices": [
+            { "reply": 30471, "quest": 1782, "beforeObjective": 11477, "completes": 11478, "params": [[30, 11478]] },
+            { "reply": 30475, "next": 25400, "quest": 1782, "afterObjective": 11477, "beforeObjective": 11478 }
+          ]
+        },
+        {
+          "message": 25400,
+          "choices": [
+            { "reply": 30474, "quest": 1782, "completes": 11478, "params": [[30, 11478]] }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Miss Teigne, the other of the two. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 608,
+      "map": 139723266,
+      "opening": 2463,
+      "openings": [
+        { "quest": 1782, "objective": 11481, "pending": 11486, "message": 25403 }
+      ],
+      "lines": [
+        {
+          "message": 2463,
+          "choices": [
+            { "reply": 30477, "next": 25404, "quest": 1782, "afterObjective": 11480, "beforeObjective": 11481, "criterion": "PO=18239" },
+            { "reply": 30479, "next": 25405, "quest": 1782, "afterObjective": 11486, "beforeObjective": 11487 }
+          ]
+        },
+        {
+          "message": 25404,
+          "choices": [
+            { "reply": 30476, "quest": 1782, "criterion": "PO=18239", "takes": 18239, "completes": 11481, "params": [[30, 11481]] }
+          ]
+        },
+        {
+          "message": 25405,
+          "choices": [
+            { "reply": 30478, "quest": 1782, "gives": 18238, "completes": 11487, "params": [[30, 11487]] }
+          ]
+        },
+        {
+          "message": 25403,
+          "choices": []
+        }
+      ],
+      "why": "«La última piedra» (1782): Krowbe Jondon's Bworker machine at the Trool fair jams on the prismatic token and, once mended, hands out the prismatic artefact. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3434,
+      "map": 139724802,
+      "opening": 25406,
+      "lines": [
+        {
+          "message": 25406,
+          "choices": [
+            { "reply": 30483, "next": 25407, "quest": 1782, "afterObjective": 11481, "beforeObjective": 11482 },
+            { "reply": 30485, "next": 25410, "quest": 1782, "afterObjective": 11484, "beforeObjective": 11485 }
+          ]
+        },
+        {
+          "message": 25407,
+          "choices": [
+            { "reply": 30482, "next": 25408 }
+          ]
+        },
+        {
+          "message": 25408,
+          "choices": [
+            { "reply": 30481, "next": 25409 }
+          ]
+        },
+        {
+          "message": 25409,
+          "choices": [
+            { "reply": 30480, "quest": 1782, "completes": 11482, "params": [[30, 11482]] }
+          ]
+        },
+        {
+          "message": 25410,
+          "choices": [
+            { "reply": 30484, "quest": 1782, "completes": 11485, "params": [[30, 11485]] }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): Gobrikol between the mallets of the Trool fair; he mends the machine once the Iop mallet has been tried for him. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3434,
+      "map": 139723266,
+      "opening": 25406,
+      "lines": [
+        {
+          "message": 25406,
+          "choices": [
+            { "reply": 30490, "next": 25413, "quest": 1782, "afterObjective": 11485, "beforeObjective": 11486 }
+          ]
+        },
+        {
+          "message": 25413,
+          "choices": [
+            { "reply": 30489, "next": 25414 },
+            { "reply": 30491, "next": 25416 },
+            { "reply": 30495, "next": 25419 }
+          ]
+        },
+        {
+          "message": 25414,
+          "choices": [
+            { "reply": 30488, "next": 25415 }
+          ]
+        },
+        {
+          "message": 25415,
+          "choices": [
+            { "reply": 30487, "quest": 1782, "completes": 11486, "params": [[30, 11486]] }
+          ]
+        },
+        {
+          "message": 25416,
+          "choices": [
+            { "reply": 30493, "next": 25418 },
+            { "reply": 30494, "next": 25418 }
+          ]
+        },
+        {
+          "message": 25418,
+          "choices": [
+            { "reply": 30492, "quest": 1782, "completes": 11486, "params": [[30, 11486]] }
+          ]
+        },
+        {
+          "message": 25419,
+          "choices": []
+        }
+      ],
+      "why": "«La última piedra» (1782): Gobrikol at the Bworker machine; the lever held or the fingers in its nose, it ends up mended. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3437,
+      "map": 147590149,
+      "opening": 25420,
+      "lines": [
+        {
+          "message": 25420,
+          "choices": [
+            { "reply": 30496 }
+          ]
+        }
+      ],
+      "why": "«La última piedra» (1782): the Great Crackler of [-17,-51]; attacked, he leaves the large polished stone fragment. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
     }
   ]
 }
