@@ -89,6 +89,93 @@ namespace Jondo.Unity.Tests.World
         }
 
         [Fact]
+        public async Task Mort_au_rat_native_clicks_release_the_barrel_and_share_two_master_lemonades()
+        {
+            const int quest = 1633, inspect = 9895, lure = 9769, barrel = 489505, lemonade = 8543;
+            const long cellar = 153358340;
+            QuestEngine.Load();
+            QuestEngine.ReloadContent();
+            MapManager.Initialize();
+            Interactives.Initialize();
+            TeleportManager.Initialize();
+            Resources.Initialize();
+            Npcs.Initialize();
+            InteractiveMessages.Forget();
+            InteractiveRegistry.Initialize();
+            string tag = Guid.NewGuid().ToString("N")[..6];
+            long account = Account + 31;
+            long master = Character(account, "Cave-" + tag, 8);
+            long hero = Character(account, "Rat-" + tag, 9);
+            int step = QuestEngine.Book!.Objective(inspect)!.StepId;
+            foreach (long id in new[] { master, hero })
+                DatabaseManager.SaveQuestProgress(id, new DatabaseManager.QuestRow(quest, step, "", false));
+            var codec = new Recording();
+            await using var pipe = await ClientPipe.OpenAsync(account, master, cellar, "Cave-" + tag, codec);
+            using var reading = new System.Threading.CancellationTokenSource();
+            var drain = Task.Run(async () =>
+            {
+                var buffer = new byte[65536];
+                try { while (await pipe.FromServer.ReadAsync(buffer, reading.Token) > 0) { } }
+                catch (OperationCanceledException) { }
+            });
+            try
+            {
+                using var context = SessionContext.Push(pipe.Session);
+                DatabaseManager.LoadCharacter(master);
+                QuestEngine.LoadFrom(master);
+                pipe.Session.State.MapId = cellar;
+                Assert.Equal("ok", _package.Groups.Connect(pipe.Session, hero));
+                var companion = CompanionSessions.SessionOf(hero)!;
+                companion.State.MapId = cellar;
+                Assert.True(_package.Groups.SharesQuests(hero));
+                Assert.True(await Equipment.GiveAsync(pipe.ToClient, lemonade, 2));
+                var rat = Assert.Single(Npcs.Of(cellar), n => n.NpcId == 2912);
+                Assert.False(Npcs.VisibleNow(rat));
+                var request = new InteractiveUseRequest(Interactives.SkillInstanceOf(barrel), barrel, null);
+                for (int click = 1; click <= 2; click++)
+                {
+                    int before = codec.Frames.Count;
+                    await InteractiveActionHandler.UseAsync(pipe.Session, request);
+                    var events = codec.Frames.Skip(before).Select(frame => frame.Content).ToList();
+                    // A snapshot alone leaves the native client waiting: it cannot send click two.
+                    int started = events.FindIndex(e => Equals(e, InteractiveUseMessages.Started(pipe.Session, barrel,
+                        Jondo.Unity.World.Quests.QuestBinding.DefaultSkill)));
+                    int ended = events.FindIndex(e => Equals(e, InteractiveUseMessages.Ended(barrel)));
+                    Assert.True(started >= 0 && ended > started, "Each native barrel use must start and end in order.");
+                    Assert.Single(events.Where(e => Equals(e, InteractiveUseMessages.Ended(barrel))));
+                    var declaration = Assert.Single(events.OfType<InteractiveElementUpdatedEvent>(),
+                        e => e.InteractiveElement?.ElementId == barrel).InteractiveElement!;
+                    Assert.Equal(click == 1, declaration.EnabledSkills.Any());
+                    Assert.True(pipe.Session.State.Quests!.ObjectiveDone(inspect));
+                    Assert.True(companion.State.Quests!.ObjectiveDone(inspect));
+                    Assert.Equal(click == 2, pipe.Session.State.Quests.ObjectiveDone(lure));
+                    Assert.Equal(click == 2, companion.State.Quests.ObjectiveDone(lure));
+                    Assert.Equal(click == 1 ? 2 : 0, Equipment.HowMany(lemonade));
+                    using (SessionContext.Push(companion)) Assert.Equal(0, Equipment.HowMany(lemonade));
+                    Assert.Equal(click == 2, Npcs.VisibleNow(rat));
+                    Assert.Equal(cellar, pipe.Session.MapId);
+                    Assert.Equal(cellar, companion.MapId);
+                    Assert.False(pipe.Session.State.Quests.ObjectiveDone(9770));
+                    Assert.False(companion.State.Quests.ObjectiveDone(9770));
+                }
+                int after = codec.Frames.Count;
+                await InteractiveActionHandler.UseAsync(pipe.Session, request);
+                Assert.Equal(0, Equipment.HowMany(lemonade));
+                Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is QuestObjectiveValidatedEvent);
+                Assert.DoesNotContain(codec.Frames.Skip(after), f => f.Content is GameRolePlayShowActorsEvent);
+            }
+            finally
+            {
+                reading.Cancel();
+                await drain;
+                _package.Groups.DisconnectAll(master);
+                SessionRegistry.Unregister(pipe.Session);
+                DatabaseManager.DeleteCharacter(hero, account);
+                DatabaseManager.DeleteCharacter(master, account);
+            }
+        }
+
+        [Fact]
         public async Task Quest_sharing_is_on_by_default_respects_opting_out_and_each_heros_quest_requirements()
         {
             const int posterQuest = 1565;
