@@ -22,6 +22,54 @@ namespace Jondo.Unity.Tests.World
     {
         public enum Exit { Owner, OwnerSendFails, GuestMapChange, GuestRequest }
 
+        [Fact]
+        public async Task Starting_and_resuming_acknowledge_the_same_run_after_the_map_change()
+        {
+            const long owner = 900_000_000_031;
+            if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
+            Interactives.Initialize();
+            await using var player = await ClientPipe.OpenAsync(990_000_321, owner, DreamHandler.PlanoAstral, "Dreamer");
+            player.Session.State.CharacterLevel = 200;
+            var entry = new GameEntryService(player.Session, new GameEntryBackend());
+            var wire = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+
+            async Task Enter(InfiniteDreamEnterCase action, int uid)
+            {
+                await player.DispatchAsync(new InfiniteDreamEnterRequest(action), entry, uid);
+                var state = await player.NextEvent<InfiniteDreamStateEvent>();
+                Assert.Equal(2, state.Intensity);
+                Assert.Equal(owner, state.Dreamer!.CharacterId);
+                await player.NextEvent<MapChangeOrientationEvent>();
+                var map = await player.NextEvent<MapCurrentEvent>();
+                Assert.Equal(Dreams.De(owner)!.SalaActual!.MapaDeLaSala, map.MapId);
+                // Time and discovery events can precede the reply.
+                for (int i = 0; i < 10; i++)
+                {
+                    var frame = wire.Decode(await Read(player));
+                    if (frame.Content is GameEvent) continue;
+                    Assert.Equal(new GameFrame(new InfiniteDreamEnterResponse(), uid), frame);
+                    return;
+                }
+                Assert.Fail("Missing dream entry reply.");
+            }
+
+            try
+            {
+                await Enter(new InfiniteDreamEnterCaseNewDream(new(" ABCD1234 ", true, 2)), -8);
+                var run = Dreams.De(owner)!;
+                Assert.Equal("ABCD1234", run.Seed);
+                Assert.True(run.Training);
+                await Enter(new InfiniteDreamEnterCaseResumeDream(new()), 0);
+                Assert.Same(run, Dreams.De(owner));
+            }
+            finally
+            {
+                DreamHandler.MarkLeft(owner);
+                Dreams.OlvidarTodo();
+                DatabaseManager.DeleteDream(owner);
+            }
+        }
+
         [Theory]
         [InlineData(Exit.Owner)]
         [InlineData(Exit.OwnerSendFails)]
@@ -54,15 +102,15 @@ namespace Jondo.Unity.Tests.World
             try
             {
                 await DreamHandler.InviteGroupAsync(host.Session);
-                var iyd = ProtoMessage.Parse(await visitor.Next(Op.Iyd));
-                Assert.Equal("Dueno", System.Text.Encoding.UTF8.GetString(iyd.Fields.Single(f => f.FieldNumber == 1).BytesValue));
-                Assert.Equal(-300, (int)iyd.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
+                var wire = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+                Assert.Equal(new GameFrame(new InfiniteDreamInvitationEvent("Dueno", -300)), wire.Decode(await Read(visitor)));
+                Assert.DoesNotContain(codec.Frames, f => f.Content is InfiniteDreamInvitationEvent);
 
                 int hostCell = host.Session.State.CellId;
                 using (SessionContext.Push(host.Session))
-                    await DreamHandler.AnswerInvitationAsync(visitor.Session, ConnectionProtocol.Push(Op.Ixk, Pb.New().Var(1, 1).Build()));
+                    await DreamHandler.AnswerInvitationAsync(visitor.Session, true);
                 Assert.Equal(owner, DreamHandler.HostOf(guest));
-                var received = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(await Read(visitor));
+                var received = wire.Decode(await Read(visitor));
                 var snapshot = Assert.IsType<InfiniteDreamStateEvent>(received.Content);
                 Assert.Null(received.Uid);
                 Assert.Equal(owner, snapshot.Dreamer!.CharacterId);
@@ -90,12 +138,12 @@ namespace Jondo.Unity.Tests.World
                         // Restore the guest's view of the host's dream without binding either session.
                         Assert.Null(SessionContext.Actual);
                         await DreamHandler.OnWorldEntryAsync(visitor.Session);
-                        var restored = new Jondo.Unity.Protocol.Game.Wire.GameCodec().Decode(await Read(visitor));
+                        var restored = wire.Decode(await Read(visitor));
                         Assert.Equal(owner, Assert.IsType<InfiniteDreamStateEvent>(restored.Content).Dreamer!.CharacterId);
                         using (SessionContext.Push(host.Session))
-                            await DreamHandler.LeaveAsync(visitor.Session, ConnectionProtocol.Push(Op.Iyx));
+                            await DreamHandler.LeaveAsync(visitor.Session, -17);
                         Assert.Empty(await RecyclingTests.Until(visitor, Op.Ixg));
-                        await visitor.Next(Op.Iyb);
+                        Assert.Equal(new GameFrame(new InfiniteDreamExitResponse(), -17), wire.Decode(await Read(visitor)));
                     }
                     else visitor.Session.State.MapId = street;
                     using (SessionContext.Push(host.Session))
@@ -117,8 +165,8 @@ namespace Jondo.Unity.Tests.World
                 using (await host.Session.EnterTurnAsync())
                 {
                     if (fail) Assert.Same(codec.Failure, await Assert.ThrowsAsync<System.IO.IOException>(() =>
-                        DreamHandler.LeaveAsync(host.Session, ConnectionProtocol.Push(Op.Iyx))));
-                    else await DreamHandler.LeaveAsync(host.Session, ConnectionProtocol.Push(Op.Iyx));
+                        DreamHandler.LeaveAsync(host.Session, 0)));
+                    else await DreamHandler.LeaveAsync(host.Session, 0);
                     Assert.Same(visitor.Session, SessionContext.Actual);
                     Assert.Equal(0, host.Session.UnoCadaVez.CurrentCount);
                 }
@@ -134,8 +182,12 @@ namespace Jondo.Unity.Tests.World
                 if (!fail)
                 {
                     Assert.Equal(MarkCodec.Token(codec.Frames.IndexOf(clear) + 1), await Read(host));
-                    await host.Next(Op.Iyb);
+                    var response = Assert.Single(codec.Frames, f => f.Content is InfiniteDreamExitResponse);
+                    Assert.Equal(0, response.Uid);
+                    Assert.Equal(clearIndex + 2, codec.Frames.IndexOf(response));
+                    Assert.Equal(MarkCodec.Token(clearIndex + 3), await Read(host));
                 }
+                else Assert.DoesNotContain(codec.Frames, f => f.Content is InfiniteDreamExitResponse);
                 if (host.FromServer.DataAvailable)
                     Assert.Fail($"the owner heard {(await host.NextAny()).Opcode} after his dream exit");
                 Assert.Equal(fail, DreamHandler.IsGuest(guest));
@@ -170,8 +222,9 @@ namespace Jondo.Unity.Tests.World
             try
             {
                 await DreamHandler.InviteGroupAsync(host.Session);
-                await visitor.Next(Op.Iyd);
-                await DreamHandler.AnswerInvitationAsync(visitor.Session, ConnectionProtocol.Push(Op.Ixk));
+                await visitor.NextEvent<InfiniteDreamInvitationEvent>();
+                await DreamHandler.AnswerInvitationAsync(visitor.Session, false);
+                await DreamHandler.AnswerInvitationAsync(visitor.Session, true); // Declining consumes the invitation.
                 Assert.False(DreamHandler.IsGuest(guest));
                 Assert.Equal(street, visitor.Session.State.MapId);
             }

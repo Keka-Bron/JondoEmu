@@ -8,6 +8,22 @@
       }
     }
   },
+  "11-08-2026": {
+    "game": {
+      "supplement": {
+        "kvj": {
+          "name": "CharacterSelectionWithRemodelRequest",
+          "kind": "request",
+          "fields": {"fzjq": "character", "fzjr": "character_id"}
+        },
+        "kvq": {
+          "name": "CharacterListWithRemodelingEvent",
+          "kind": "event",
+          "fields": {"fzkt": "characters", "fzku": "characters_to_remodel"}
+        }
+      }
+    }
+  },
   "18-11-2026": {
     "connection": {
       "absentTypes": ["CharacterBreed"],
@@ -18,6 +34,7 @@
     "game": {
       "endpoints": {"PaddockSelectedEvent": ["event", "PaddockSelectedResponse", "response"], "ChoiceSelectedRequest": ["request", "ChoiceSelectedByIdRequest", "request"]},
       "absentTypes": [
+        "CharacterSelectionWithRemodelRequest", "CharacterListWithRemodelingEvent",
         "TagStoragesRefreshEvent", "TagStorageData", "TagObjectData", "TagInformation", "ConfigurationEvent",
         "GuildConfiguration", "GuildContributionConfiguration", "GuildActivityConfiguration", "SubEntityBindingPointCategory",
         "SurrenderVoteWaiting", "ZaapPriceRequest", "ZaapPriceEvent"

@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Game = Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
@@ -111,7 +110,7 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         // ═══════════════════════════════════════════════════════════════════
-        //  Starting and discarding
+        //  Starting and resuming
         // ═══════════════════════════════════════════════════════════════════
 
         /// <summary>Starting a dream (ixf f1) or going into the existing one (ixf f2).</summary>
@@ -135,49 +134,10 @@ namespace Jondo.Unity.Server.Handlers
         /// box only when a code was typed -- or a trial chosen, whose code it is --, the
         /// difficulty and the 1 always.
         /// </remarks>
-        public static async Task StartOrDiscardAsync(GameSession session, byte[] payload)
+        public static async Task EnterAsync(GameSession session, Game.InfiniteDreamEnterRequest request, int uid)
         {
-            byte[]? ixf = ConnectionProtocol.ReadPayload(payload, Op.Ixf);
-            if (ixf == null) return;
-
-            int dificultad = 0;
-            bool continuar = false;
-            string? seed = null;
-            bool training = false;
-
-            foreach (var field in ProtoMessage.Parse(ixf).Fields)
-            {
-                if (field.WireType != 2 || field.BytesValue == null) continue;
-
-                if (field.FieldNumber == 1)
-                {
-                    // Starting: the difficulty goes in the inner f3, a code in the f1 and the
-                    // training box in the f2.
-                    foreach (var dentro in ProtoMessage.Parse(field.BytesValue).Fields)
-                    {
-                        if (dentro.FieldNumber == 3 && dentro.WireType == 0)
-                        {
-                            dificultad = (int)dentro.VarIntValue;
-                        }
-                        else if (dentro.FieldNumber == 1 && dentro.WireType == 2 && dentro.BytesValue != null)
-                        {
-                            seed = System.Text.Encoding.UTF8.GetString(dentro.BytesValue).Trim();
-                        }
-                        else if (dentro.FieldNumber == 2 && dentro.WireType == 0)
-                        {
-                            training = dentro.VarIntValue != 0;
-                        }
-                    }
-                }
-                else if (field.FieldNumber == 2)
-                {
-                    continuar = true;
-                }
-            }
-
             long yo = session.CharacterId;
-
-            if (continuar)
+            if (request.Action is Game.InfiniteDreamEnterCaseResumeDream)
             {
                 var enCurso = Dreams.De(yo);
                 if (enCurso == null)
@@ -190,24 +150,24 @@ namespace Jondo.Unity.Server.Handlers
 
                 await EntrarEnSalaAsync(session, enCurso, enCurso.Actual);
 
-                await session.SendAsync(
-                    ConnectionProtocol.Answer(Op.Ixa, null, ConnectionProtocol.RequestId(payload)));
+                await session.SendAsync(new Game.InfiniteDreamEnterResponse(), uid);
                 return;
             }
 
+            if (request.Action is not Game.InfiniteDreamEnterCaseNewDream start) return;
+            var (code, training, dificultad) = start.Value;
+            string seed = code.Trim();
             if (dificultad <= 0 || dificultad > Dreams.MaximaDificultad)
             {
-                Console.WriteLine($"[Dreams] Difficulty {dificultad} outside the ladder from 1 to " +
-                                  $"{Dreams.MaximaDificultad}. ixf: " +
-                                  Convert.ToHexString(ixf).ToLowerInvariant());
+                Console.WriteLine($"[Dreams] Difficulty {dificultad} outside the ladder from 1 to {Dreams.MaximaDificultad}.");
                 return;
             }
 
             if (!string.IsNullOrEmpty(seed) && !Dreams.IsSeed(seed))
             {
                 Console.WriteLine($"[Dreams] {yo} typed «{seed}», which is no dream's code.");
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildNotice(CommandTexts.Get(session.State.Language, "dream.bad_code", seed))));
+                await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                    InfoMessages.FreeText, [CommandTexts.Get(session.State.Language, "dream.bad_code", seed)]));
                 return;
             }
 
@@ -222,9 +182,7 @@ namespace Jondo.Unity.Server.Handlers
 
             await EntrarEnSalaAsync(session, sueno, 0);
 
-            // The acknowledgement goes through root 3, empty, with the request id.
-            await session.SendAsync(
-                ConnectionProtocol.Answer(Op.Ixa, null, ConnectionProtocol.RequestId(payload)));
+            await session.SendAsync(new Game.InfiniteDreamEnterResponse(), uid);
         }
 
         // ═══════════════════════════════════════════════════════════════════
@@ -309,19 +267,11 @@ namespace Jondo.Unity.Server.Handlers
         /// INFERRED from the client: no capture clicks the map. The room ids are the strings the
         /// map was given (<see cref="DreamProtocol"/>), so the click names one of them.
         /// </remarks>
-        public static async Task ChooseRoomAsync(GameSession session, byte[] payload)
+        public static async Task ChooseRoomAsync(GameSession session, string clicked)
         {
-            byte[]? ixn = ConnectionProtocol.ReadPayload(payload, Op.Ixn);
-            if (ixn == null || !Dreams.IsDreamMap(session.MapId)) return;
+            if (!Dreams.IsDreamMap(session.MapId)) return;
             var sueno = Dreams.De(session.CharacterId);
             if (sueno == null) return;
-
-            string clicked = "";
-            foreach (var field in ProtoMessage.Parse(ixn).Fields)
-            {
-                if (field.FieldNumber == 1 && field.WireType == 2)
-                    clicked = System.Text.Encoding.UTF8.GetString(field.BytesValue);
-            }
 
             int? room = RoomChosen(sueno, clicked);
             if (room == null)
@@ -598,7 +548,7 @@ namespace Jondo.Unity.Server.Handlers
             sala.Offers ??= Dreams.DrawFavor(sueno, sala);
             Persist(sueno);
             await session.SendAsync(StateOf(sueno));
-            await session.SendAsync(ConnectionProtocol.Push(Op.Ixm));
+            await session.SendAsync(new Game.InfiniteDreamShopOpenEvent());
             Console.WriteLine($"[Dreams] Favour of room {sala.Id}: " +
                               string.Join(", ", sala.Offers.Select(o => o.Tag)) + ".");
             return true;
@@ -807,13 +757,11 @@ namespace Jondo.Unity.Server.Handlers
         // ═══════════════════════════════════════════════════════════════════
 
         /// <summary>ixq: the loot table of the room one stands in, answered by izo.</summary>
-        public static async Task DropTableAsync(GameSession session, byte[] payload)
+        public static async Task DropTableAsync(GameSession session, int uid)
         {
             var sueno = Dreams.De(session.CharacterId);
             var drops = DropsOf(sueno?.SalaActual, sueno?.Bonus ?? 100);
-            await session.SendAsync(
-                ConnectionProtocol.Answer(Op.Izo, DreamProtocol.BuildDropTable(drops),
-                                          ConnectionProtocol.RequestId(payload)));
+            await session.SendAsync(DreamProtocol.BuildDropTable(drops), uid);
             Console.WriteLine($"[Dreams] Loot table of room {sueno?.Actual}: {drops.Count} line(s).");
         }
 
@@ -867,26 +815,18 @@ namespace Jondo.Unity.Server.Handlers
         /// "Psst Psst" sends iym { f1: 149 }, the f10 of that offer. The answer to it is not known:
         /// the izg that follows is what tells the client.
         /// </remarks>
-        public static async Task BuyAsync(GameSession session, byte[] payload)
+        public static async Task BuyAsync(GameSession session, int rewardId)
         {
-            byte[]? iym = ConnectionProtocol.ReadPayload(payload, Op.Iym);
-            if (iym == null) return;
-            Console.WriteLine($"[Dreams] iym (buy, inferred): {Convert.ToHexString(iym).ToLowerInvariant()}");
-
             var sueno = Dreams.De(session.CharacterId);
             if (sueno == null)
             {
-                Console.WriteLine("[Dreams] iym with no dream going.");
+                Console.WriteLine("[Dreams] Reward purchase with no dream going.");
                 return;
             }
 
-            int which = 0;
-            foreach (var f in ProtoMessage.Parse(iym).Fields)
-                if (f.FieldNumber == 1 && f.WireType == 0) which = (int)f.VarIntValue;
-
-            var bought = Dreams.Buy(sueno, which, out string refusal);
+            var bought = Dreams.Buy(sueno, rewardId, out string refusal);
             if (bought == null)
-                Console.WriteLine($"[Dreams] Nothing bought with {which}: {refusal}.");
+                Console.WriteLine($"[Dreams] Nothing bought with {rewardId}: {refusal}.");
             else
                 Console.WriteLine($"[Dreams] Bought reward {bought.Id} for {bought.Price}: " +
                                   $"{string.Join(", ", bought.Bonuses.Select(b => $"{b.Efecto} of {b.Valor}"))}; " +
@@ -930,8 +870,7 @@ namespace Jondo.Unity.Server.Handlers
                 sueno.Tormentas--;
                 Persist(sueno);
                 await session.SendAsync(StateOf(sueno));
-                await session.SendAsync(
-                    ConnectionProtocol.Push(Op.Izj, DreamProtocol.BuildStorm()));
+                await session.SendAsync(new Game.InfiniteDreamRerollResultEvent(true));
                 Console.WriteLine($"[Dreams] Astral storm on the offers of room {actual.Id}: " +
                                   $"{string.Join(", ", actual.Offers!.Select(o => o.Tag))}; {sueno.Tormentas} left.");
                 return;
@@ -953,23 +892,20 @@ namespace Jondo.Unity.Server.Handlers
             sueno.Tormentas--;
             await EntrarEnSalaAsync(session, sueno, actual!.Id);
 
-            await session.SendAsync(
-                ConnectionProtocol.Push(Op.Izj, DreamProtocol.BuildStorm()));
+            await session.SendAsync(new Game.InfiniteDreamRerollResultEvent(true));
 
             Console.WriteLine($"[Dreams] Astral storm of {sueno.CharacterId}: room {actual.Id} rerolled, " +
                               $"{sueno.Tormentas} left.");
         }
 
         /// <summary>Leaving the dream (iyx) and going back to where he was.</summary>
-        public static async Task LeaveAsync(GameSession session, byte[] payload)
+        public static async Task LeaveAsync(GameSession session, int uid)
         {
-            // A guest leaves his host's dream, as the invitation capture's does: the way out (jru),
-            // ixg, and the iyb «0801».
+            // A guest gets the map change and interface clear before the acknowledgement.
             if (IsGuest(session.CharacterId))
             {
                 await GuestOutAsync(session);
-                await session.SendAsync(
-                    ConnectionProtocol.Answer(Op.Iyb, DreamProtocol.BuildLeft(), ConnectionProtocol.RequestId(payload)));
+                await session.SendAsync(new Game.InfiniteDreamExitResponse(), uid);
                 return;
             }
 
@@ -996,9 +932,7 @@ namespace Jondo.Unity.Server.Handlers
             MarkLeft(session.CharacterId);
             await session.SendAsync(new Jondo.Unity.Protocol.Game.NpcsMapQuestStatusUpdateEvent([]));
 
-            await session.SendAsync(
-                ConnectionProtocol.Answer(Op.Iyb, DreamProtocol.BuildLeft(),
-                                          ConnectionProtocol.RequestId(payload)));
+            await session.SendAsync(new Game.InfiniteDreamExitResponse(), uid);
 
             Console.WriteLine($"[Dreams] {sueno.CharacterId} leaves the dream in room " +
                               $"{sueno.Actual} with {sueno.DreamPoints} dream point(s).");
@@ -1308,7 +1242,8 @@ namespace Jondo.Unity.Server.Handlers
         public const int InvitationSeconds = 300;
 
         // The invitations' info messages (InfoMessagesDataRoot, type 1).
-        private const int Warning = 1, OtherInvitation = 582, DreamFull = 585, BadMap = 592, InAFight = 593,
+        private const Game.TextInformationType Warning = Game.TextInformationType.TextInformationError;
+        private const int OtherInvitation = 582, DreamFull = 585, BadMap = 592, InAFight = 593,
                           OnlyTheLeader = 595;
 
         public static bool IsGuest(long characterId) => _guests.ContainsKey(characterId);
@@ -1325,8 +1260,7 @@ namespace Jondo.Unity.Server.Handlers
         internal static async Task<bool> GuestMayNotFightAsync(GameSession session)
         {
             if (!Dreams.IsDreamMap(session.MapId) || !IsGuest(session.CharacterId)) return false;
-            await session.SendAsync(
-                ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(Warning, OnlyTheLeader)));
+            await session.SendAsync(new Game.TextInformationEvent(Warning, OnlyTheLeader, []));
             return true;
         }
 
@@ -1357,13 +1291,12 @@ namespace Jondo.Unity.Server.Handlers
                             : 0;
                 if (refusal != 0)
                 {
-                    await session.SendAsync(ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(Warning, refusal, name)));
+                    await session.SendAsync(new Game.TextInformationEvent(Warning, refusal, [name]));
                     continue;
                 }
 
                 _invited[member] = (me, now.AddSeconds(InvitationSeconds));
-                await session.SendAsync(ConnectionProtocol.Push(Op.Iyd,
-                    Pb.New().Str(1, name).Var(2, -InvitationSeconds).Build()));
+                await session.SendAsync(new Game.InfiniteDreamInvitationEvent(name, -InvitationSeconds));
             }
             Console.WriteLine($"[Dreams] {name} invites his party into his dream.");
         }
@@ -1373,21 +1306,17 @@ namespace Jondo.Unity.Server.Handlers
         /// into the owner's room with the owner's dream state (izg), as «recibir invitacion a sueños»
         /// shows after its ixk -- unless the dream already has its three guests (1/585).
         /// </summary>
-        public static async Task AnswerInvitationAsync(GameSession session, byte[] payload)
+        public static async Task AnswerInvitationAsync(GameSession session, bool accepted)
         {
             long me = session.CharacterId;
-            byte[]? ixk = ConnectionProtocol.ReadPayload(payload, Op.Ixk);
-            if (ixk == null || !_invited.TryRemove(me, out var invitation) || invitation.Until < DateTime.UtcNow) return;
-            bool accepts = ProtoMessage.Parse(ixk).Fields.Any(f => f.FieldNumber == 1 && f.WireType == 0 && f.VarIntValue != 0);
-            if (!accepts) return;
+            if (!_invited.TryRemove(me, out var invitation) || invitation.Until < DateTime.UtcNow || !accepted) return;
 
             var owner = Dreams.De(invitation.Owner);
             if (owner?.SalaActual == null || SessionRegistry.FindByCharacter(invitation.Owner) == null) return;
             if (session.State.IsInFight) return;
             if (GuestsOf(invitation.Owner).Count >= MaxGuests)
             {
-                await session.SendAsync(
-                    ConnectionProtocol.Push(Op.Lqn, ConnectionProtocol.BuildInfoMessage(Warning, DreamFull)));
+                await session.SendAsync(new Game.TextInformationEvent(Warning, DreamFull, []));
                 return;
             }
 

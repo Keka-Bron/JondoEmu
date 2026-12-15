@@ -30,6 +30,25 @@ without a raw compatibility send. Native audit outcomes are retained as evidence
 provenance, not as a requirement to keep sending those values. Raw parsing still
 preserves historical data for inspection.
 
+## Infinite Dreams entry and exit acknowledgements
+
+The client does not use the following fields. All three profiles bind
+`InfiniteDreamEnterResponse` and `InfiniteDreamExitResponse` as responses with
+no semantic fields. Send an empty payload to the requester with the original
+signed UID, including zero. The wire schemas retain the fields for raw inspection.
+
+| Profile | Entry / resume (tag: field, type) | Exit (tag: field, type) |
+|---|---|---|
+| 3.6.10.10 | `ixa` — 1: `fruh` enum, 2: `frui` enum | `iyb` — 1: `fryt` bool |
+| 3.8.1.2 | `izj` — 1: `fusd` enum, 2: `fuse` bool | `jau` — 1: `fuyo` bool |
+| 3.8.2.5 | `iza` — 1: `fwbq` enum | `ixm` — 1: `fvvg` bool |
+
+**Population evidence (3.6.10.10 only):** The [captured sequence](../Jondo.Unity.Server/Handlers/DreamHandler.cs#L18-L30)
+has an empty `ixa` and `iyb` with tag 1 set to true (`08 01`). The former
+`DreamProtocol.BuildLeft` reproduced that boolean for both owner and guest exits.
+Only the exit body changes; the acknowledgement still follows the interface clear.
+The entry fields are listed for completeness, not as evidence of non-default values.
+
 ## Hunt flag and gift acknowledgements
 
 Independent client analysis confirmed that both supported Game profiles (`3.6.10.10`, also used by

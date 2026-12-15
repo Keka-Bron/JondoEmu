@@ -10389,6 +10389,11 @@
       "fields": {},
       "kind": "request"
     },
+    "iza": {
+      "name": "InfiniteDreamEnterResponse",
+      "fields": {},
+      "kind": "response"
+    },
     "izu": {
       "name": "InfiniteDreamEnterRequest",
       "fields": {},
@@ -10445,6 +10450,11 @@
       "name": "InfiniteDreamDropTableRequest",
       "fields": {},
       "kind": "request"
+    },
+    "ixm": {
+      "name": "InfiniteDreamExitResponse",
+      "fields": {},
+      "kind": "response"
     },
     "izp": {
       "name": "InfiniteDreamTeleportRequest",

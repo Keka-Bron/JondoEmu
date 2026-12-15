@@ -66,6 +66,7 @@ public sealed record InfiniteDreamDrop(string Criterion, int ObjectGid, int Quan
 public sealed record InfiniteDreamDropTableRequest() : GameRequest;
 public sealed record InfiniteDreamDropTableResponse(IReadOnlyList<InfiniteDreamDrop> Drops) : GameResponse;
 public sealed record InfiniteDreamEnterRequest(InfiniteDreamEnterCase Action) : GameRequest;
+public sealed record InfiniteDreamEnterResponse() : GameResponse;
 [JsonDerivedType(typeof(InfiniteDreamEnterCaseNone), "None")]
 [JsonDerivedType(typeof(InfiniteDreamEnterCaseNewDream), "NewDream")]
 [JsonDerivedType(typeof(InfiniteDreamEnterCaseResumeDream), "ResumeDream")]
@@ -74,6 +75,7 @@ public sealed record InfiniteDreamEnterCaseNone() : InfiniteDreamEnterCase;
 public sealed record InfiniteDreamEnterCaseNewDream(InfiniteDreamNewRun Value) : InfiniteDreamEnterCase;
 public sealed record InfiniteDreamEnterCaseResumeDream(InfiniteDreamResumeRun Value) : InfiniteDreamEnterCase;
 public sealed record InfiniteDreamExitRequest() : GameRequest;
+public sealed record InfiniteDreamExitResponse() : GameResponse;
 public sealed record InfiniteDreamHubEvent(InfiniteDreamSavedDream? SavedDream) : GameEvent;
 public sealed record InfiniteDreamInvitationAnswerRequest(bool Accepted) : GameRequest;
 public sealed record InfiniteDreamInvitationEvent(string InviterName, int TimeLimit) : GameEvent;

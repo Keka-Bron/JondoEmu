@@ -716,42 +716,6 @@ namespace Jondo.Unity.Server.Network
                     // Contributing to the guild.
                     await Handlers.GuildHandler.ContributeAsync(session, payload);
                 }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iyc)))
-                {
-                    // The menu's Infinite Dreams button, and the T key: to the Astral Plane.
-                    await DreamHandler.ToAstralPlaneAsync(session);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixf)))
-                {
-                    // Starting a dream, or discarding the one there was.
-                    await DreamHandler.StartOrDiscardAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iym)))
-                {
-                    // Buying at the fountain (inferred).
-                    await DreamHandler.BuyAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixq)))
-                {
-                    // The loot table of the dream's room.
-                    await DreamHandler.DropTableAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Izh)))
-                {
-                    // The astral storm.
-                    await DreamHandler.AstralStormAsync(session);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iyx)))
-                {
-                    // Leaving the dream.
-                    await DreamHandler.LeaveAsync(session, payload);
-                }
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Iwt)))
-                    await DreamHandler.InviteGroupAsync(session);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixk)))
-                    await DreamHandler.AnswerInvitationAsync(session, payload);
-                else if (isAuthenticated && payloadStr.Contains(Op.Uri(Op.Ixn)))
-                    await DreamHandler.ChooseRoomAsync(session, payload);
                 else if (payloadStr.Contains("type.ankama.com/lyk"))
                 {
                     // Opening the appearance window.
@@ -1306,6 +1270,33 @@ namespace Jondo.Unity.Server.Network
                 case Game.MapMovementRequest or Game.MapMovementCancelRequest
                     or Game.MapMovementConfirmRequest or Game.MapChangeRequest:
                     await MovementDispatch.TryHandleAsync(session, frame, entryService.OnMapChange);
+                    break;
+                case Game.InfiniteDreamTeleportRequest dreamTeleport:
+                    if (GameEntryDispatch.IsAllowed(session, dreamTeleport)) await DreamHandler.ToAstralPlaneAsync(session);
+                    break;
+                case Game.InfiniteDreamEnterRequest dreamEnter:
+                    if (GameEntryDispatch.IsAllowed(session, dreamEnter)) await DreamHandler.EnterAsync(session, dreamEnter, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamRewardBuyRequest dreamBuy:
+                    if (GameEntryDispatch.IsAllowed(session, dreamBuy)) await DreamHandler.BuyAsync(session, dreamBuy.RewardId);
+                    break;
+                case Game.InfiniteDreamDropTableRequest dreamDrops:
+                    if (GameEntryDispatch.IsAllowed(session, dreamDrops)) await DreamHandler.DropTableAsync(session, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamRerollRequest dreamReroll:
+                    if (GameEntryDispatch.IsAllowed(session, dreamReroll)) await DreamHandler.AstralStormAsync(session);
+                    break;
+                case Game.InfiniteDreamExitRequest dreamExit:
+                    if (GameEntryDispatch.IsAllowed(session, dreamExit)) await DreamHandler.LeaveAsync(session, frame.Uid.Value);
+                    break;
+                case Game.InfiniteDreamInviteGroupRequest dreamInvite:
+                    if (GameEntryDispatch.IsAllowed(session, dreamInvite)) await DreamHandler.InviteGroupAsync(session);
+                    break;
+                case Game.InfiniteDreamInvitationAnswerRequest dreamAnswer:
+                    if (GameEntryDispatch.IsAllowed(session, dreamAnswer)) await DreamHandler.AnswerInvitationAsync(session, dreamAnswer.Accepted);
+                    break;
+                case Game.InfiniteDreamRoomClickRequest dreamRoom:
+                    if (GameEntryDispatch.IsAllowed(session, dreamRoom)) await DreamHandler.ChooseRoomAsync(session, dreamRoom.RoomId);
                     break;
                 case Game.ArenaStateModeRequest:
                     // The public mode table is also available before entering the world.

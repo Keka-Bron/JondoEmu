@@ -10341,6 +10341,11 @@
       "fields": {},
       "kind": "request"
     },
+    "izj": {
+      "name": "InfiniteDreamEnterResponse",
+      "fields": {},
+      "kind": "response"
+    },
     "jad": {
       "name": "InfiniteDreamEnterRequest",
       "fields": {},
@@ -10397,6 +10402,11 @@
       "name": "InfiniteDreamDropTableRequest",
       "fields": {},
       "kind": "request"
+    },
+    "jau": {
+      "name": "InfiniteDreamExitResponse",
+      "fields": {},
+      "kind": "response"
     },
     "jav": {
       "name": "InfiniteDreamTeleportRequest",
