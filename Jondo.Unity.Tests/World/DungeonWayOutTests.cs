@@ -52,6 +52,24 @@ namespace Jondo.Unity.Tests.World
             Assert.True(Leaves(room) || written || through, $"nobody can leave {room}");
         }
 
+        /// <summary>The room whose win leads there is where the dungeon's boss stands: one before it
+        /// would show the winners out without having met him.</summary>
+        [Fact]
+        public void The_rooms_come_after_the_boss_and_not_before()
+        {
+            Load(121373185);
+            var early = new List<string>();
+            using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(Paths.ContentFile(DungeonExitRooms.File)));
+            foreach (var row in doc.RootElement.GetProperty("exits").EnumerateArray())
+            {
+                long room = row.GetProperty("bossRoom").GetInt64();
+                var dungeon = DungeonManager.Get(row.GetProperty("dungeon").GetInt32());
+                if (dungeon != null && dungeon.Bosses.Count > 0 && dungeon.LastRoom != room)
+                    early.Add($"{dungeon.Id}: {room}, the boss is in {dungeon.LastRoom}");
+            }
+            Assert.True(early.Count == 0, string.Join("\n", early));
+        }
+
         [Theory]
         [InlineData(102761987, 365, 44)]
         [InlineData(89393154, 291, 51)]
