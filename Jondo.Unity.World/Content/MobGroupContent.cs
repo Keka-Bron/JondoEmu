@@ -9,6 +9,8 @@ namespace Jondo.Unity.World.Content
     /// <summary>One monster of a group: which it is, and how hard.</summary>
     public sealed class MobMemberSpec
     {
+        public JsonElement Raw { get; init; }
+
         public int MonsterId { get; init; }
 
         /// <summary>
@@ -29,6 +31,9 @@ namespace Jondo.Unity.World.Content
     /// <summary>A group of monsters standing on a cell.</summary>
     public sealed class MobGroupSpawn
     {
+        /// <summary>Original authored fields, including metadata not edited by Studio.</summary>
+        public JsonElement Raw { get; init; }
+
         public long MapId { get; init; }
 
         /// <summary>Its id. Stable, because a tombstone has to be able to name it next time.</summary>
@@ -188,6 +193,7 @@ namespace Jondo.Unity.World.Content
 
                             members.Add(new MobMemberSpec
                             {
+                                Raw = member.Clone(),
                                 MonsterId = monsterId,
                                 Grade = Math.Clamp((int)Number(member, "grade"), 0, MaxGrade),
                             });
@@ -201,7 +207,7 @@ namespace Jondo.Unity.World.Content
                         {
                             int monsterId = (int)Number(member, "monster");
                             if (monsterId == 0) continue;
-                            allies.Add(new MobMemberSpec { MonsterId = monsterId, Grade = Math.Clamp((int)Number(member, "grade"), 0, MaxGrade) });
+                            allies.Add(new MobMemberSpec { Raw = member.Clone(), MonsterId = monsterId, Grade = Math.Clamp((int)Number(member, "grade"), 0, MaxGrade) });
                         }
                     }
 
@@ -214,6 +220,7 @@ namespace Jondo.Unity.World.Content
 
                     store.Put(key, new MobGroupSpawn
                     {
+                        Raw = entry.Clone(),
                         MapId = mapId,
                         GroupId = groupId,
                         Cell = (int)Number(entry, "cell"),
@@ -252,6 +259,15 @@ namespace Jondo.Unity.World.Content
         public static void Save(string path, IEnumerable<MobGroupSpawn> groups,
                                 IEnumerable<MobGroupKey> removed, IEnumerable<string>? comment = null)
         {
+            var tombstoneFields = new Dictionary<MobGroupKey, JsonElement>();
+            if (File.Exists(path))
+            {
+                using var original = JsonDocument.Parse(File.ReadAllText(path));
+                if (original.RootElement.TryGetProperty("groups", out var entries))
+                    foreach (var entry in entries.EnumerateArray())
+                        if (entry.TryGetProperty("remove", out var gone) && gone.ValueKind == JsonValueKind.True)
+                            tombstoneFields[new MobGroupKey(Number(entry, "map"), Number(entry, "group"))] = entry.Clone();
+            }
             var ordered = new List<MobGroupSpawn>(groups);
             ordered.Sort((a, b) =>
             {
@@ -286,15 +302,16 @@ namespace Jondo.Unity.World.Content
                 foreach (var group in ordered)
                 {
                     writer.WriteStartObject();
+                    WriteUnknown(writer, group.Raw, GroupFields);
                     writer.WriteNumber("map", group.MapId);
                     writer.WriteNumber("group", group.GroupId);
                     writer.WriteNumber("cell", group.Cell);
                     // Saved as read: a save from the Studio used to drop them.
-                    if (group.Orientation != 1) writer.WriteNumber("orientation", group.Orientation);
-                    if (group.PlayerTurn > 0) writer.WriteNumber("playerTurn", group.PlayerTurn);
-                    if (group.Modular) writer.WriteBoolean("modular", true);
-                    if (group.Criterion.Length > 0) writer.WriteString("criterion", group.Criterion);
-                    if (group.WinItems.Count > 0)
+                    if (group.Orientation != 1 || HasField(group.Raw, "orientation")) writer.WriteNumber("orientation", group.Orientation);
+                    if (group.PlayerTurn > 0 || HasField(group.Raw, "playerTurn")) writer.WriteNumber("playerTurn", group.PlayerTurn);
+                    if (group.Modular || HasField(group.Raw, "modular")) writer.WriteBoolean("modular", group.Modular);
+                    if (group.Criterion.Length > 0 || HasField(group.Raw, "criterion")) writer.WriteString("criterion", group.Criterion);
+                    if (group.WinItems.Count > 0 || HasField(group.Raw, "winItems"))
                     {
                         writer.WritePropertyName("winItems");
                         writer.WriteStartArray();
@@ -302,13 +319,14 @@ namespace Jondo.Unity.World.Content
                         writer.WriteEndArray();
                     }
 
-                    if (group.Allies.Count > 0)
+                    if (group.Allies.Count > 0 || HasField(group.Raw, "allies"))
                     {
                         writer.WritePropertyName("allies");
                         writer.WriteStartArray();
                         foreach (var ally in group.Allies)
                         {
                             writer.WriteStartObject();
+                            WriteUnknown(writer, ally.Raw, MemberFields);
                             writer.WriteNumber("monster", ally.MonsterId);
                             writer.WriteNumber("grade", ally.Grade);
                             writer.WriteEndObject();
@@ -316,13 +334,14 @@ namespace Jondo.Unity.World.Content
                         writer.WriteEndArray();
                     }
 
-                    if (group.Why.Length > 0) writer.WriteString("why", group.Why);
+                    if (group.Why.Length > 0 || HasField(group.Raw, "why")) writer.WriteString("why", group.Why);
 
                     writer.WritePropertyName("members");
                     writer.WriteStartArray();
                     foreach (var member in group.Members)
                     {
                         writer.WriteStartObject();
+                        WriteUnknown(writer, member.Raw, MemberFields);
                         writer.WriteNumber("monster", member.MonsterId);
                         writer.WriteNumber("grade", member.Grade);
                         writer.WriteEndObject();
@@ -335,6 +354,7 @@ namespace Jondo.Unity.World.Content
                 foreach (var key in tombstones)
                 {
                     writer.WriteStartObject();
+                    if (tombstoneFields.TryGetValue(key, out var raw)) WriteUnknown(writer, raw, TombstoneFields);
                     writer.WriteNumber("map", key.MapId);
                     writer.WriteNumber("group", key.GroupId);
                     writer.WriteBoolean("remove", true);
@@ -352,6 +372,24 @@ namespace Jondo.Unity.World.Content
             File.WriteAllBytes(temporary, ContentJsonFormatting.Prepare(path, buffer.ToArray(),
                 "groups", new[] { "map", "group" }, preserveComment: comment == null));
             File.Move(temporary, path, overwrite: true);
+        }
+
+        private static readonly HashSet<string> GroupFields = new(StringComparer.Ordinal)
+        {
+            "map", "group", "cell", "orientation", "playerTurn", "modular", "criterion",
+            "winItems", "allies", "why", "members", "remove",
+        };
+        private static readonly HashSet<string> MemberFields = new(StringComparer.Ordinal) { "monster", "grade" };
+        private static readonly HashSet<string> TombstoneFields = new(StringComparer.Ordinal) { "map", "group", "remove" };
+
+        private static bool HasField(JsonElement raw, string name)
+            => raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty(name, out _);
+
+        private static void WriteUnknown(Utf8JsonWriter writer, JsonElement raw, HashSet<string> known)
+        {
+            if (raw.ValueKind != JsonValueKind.Object) return;
+            foreach (var property in raw.EnumerateObject())
+                if (!known.Contains(property.Name)) property.WriteTo(writer);
         }
 
         private static long Number(JsonElement element, string name)

@@ -21,6 +21,26 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {
+      "objective": 19247,
+      "quest": 912,
+      "kind": "order",
+      "afterObjectives": [
+        5578,
+        5579,
+        5580
+      ],
+      "why": "The new quest-giver handoff cannot precede the report to the previous guide."
+    },
+    {
+      "objective": 5579,
+      "quest": 912,
+      "kind": "objectives",
+      "afterObjectives": [
+        5578
+      ],
+      "why": "The client labels the exit on the boss map itself; after the successful Royal Rainbow Blop fight, dungeon returns directly to the exterior (guide Tour de table)."
+    },
   {
     "quest": 953,
     "objective": 5765,
@@ -15386,7 +15406,8 @@
    "why": "«Escolta a la niña hasta Meriana» (767477): Leane (follower 20255) walked to Meriana's cabin [-6,-3] (122421248). Dofus pour les noobs, «À la recherche de Crocoburio».",
    "map": 122421248,
    "afterObjectives": [14438],
-   "requires": [{"item": 20255, "count": 1}]
+   "requires": [{"item": 20255, "count": 1}],
+   "spends": true
   },
   {
    "objective": 15952,
@@ -24055,6 +24076,55 @@
    "elements": [{"map": 159648258, "element": 541069}, {"map": 159648769, "element": 541070}],
    "gives": [{"item": 16369, "count": 1}],
    "why": "«Bring Paro Cabanne the Dragoturkey dung» (type 3): the dung heap in the former Bonta pastures, at [-28,-63] (map 159648258, cell 116) or [-27,-64] (map 159648769, cell 328); either one gives the dung (16369). Dofus pour les noobs («Amayiro à l'ombre du Champo»). INFERRED: the elements are the maps' only skill-less gfx 9599 props."
-  }
+  },
+    {
+      "objective": 19227,
+      "quest": 2505,
+      "kind": "beat",
+      "monsters": [
+        1184,
+        1185,
+        1186,
+        1187
+      ],
+      "fightMaps": [
+        166988802,
+        166985730,
+        166986754,
+        166987778
+      ],
+      "why": "Native objective text: one royal Blop in its own dungeon room. Four authored branch maps; reject arena fights."
+    },
+    {
+      "objective": 5560,
+      "quest": 906,
+      "kind": "enter",
+      "map": 98568705,
+      "afterObjectives": [
+        5556,
+        5557,
+        5558,
+        5559
+      ],
+      "why": "Native exit name resolves uniquely to the Gelax exit shared by all five boss branches."
+    },
+  {
+   "objective": 5484,
+   "quest": 154,
+   "kind": "enter",
+   "map": 87297539,
+   "afterObjectives": [584],
+   "why": "«Discover the exit of the Blacksmith Dungeon»: the cauldron's room, where the winners stand. Dofus pour les noobs («Les sbires du maître»)."
+  },
+  {"objective": 14470, "quest": 2039, "kind": "order", "anyOrder": true, "why": "The components are gathered and shown in any order, beside the search for the alchemist. Dofus pour les noobs («Le creuset de Mériana»): «Vous pouvez remettre tous les composants récupérés précédemment à Mériana en attendant de trouver l'alchimiste»."},
+  {"objective": 14471, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14472, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14473, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14474, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14475, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14476, "quest": 2039, "kind": "order", "anyOrder": true},
+  {"objective": 14477, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14476]},
+  {"objective": 14478, "quest": 2039, "kind": "order", "anyOrder": true, "afterObjectives": [14477]},
+  {"objective": 14479, "quest": 2039, "kind": "order", "anyOrder": true}
   ]
 }

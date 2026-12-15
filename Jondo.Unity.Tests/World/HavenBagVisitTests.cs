@@ -22,6 +22,11 @@ namespace Jondo.Unity.Tests.World
     public class HavenBagVisitTests : IDisposable
     {
         private const long OwnerAccount = 8_960_000_001, VisitorAccount = 8_960_000_002;
+        /// <summary>
+        /// The street the bags are entered from: one no other test stands on. 191105026 is shared by
+        /// many that run beside these, and what they tell that map came in among the frames read here.
+        /// </summary>
+        private const long Street = 191106052;
         private readonly long _owner, _visitor;
 
         public HavenBagVisitTests()
@@ -123,7 +128,7 @@ namespace Jondo.Unity.Tests.World
             Contacts.Add(VisitorAccount, OwnerAccount, Contacts.Contact);
             HavenBagStore.SetShared(_owner, HavenBagStore.SharedWithFriends);
 
-            const long street = 191105026;
+            const long street = Street;
             await using var host = await ClientPipe.OpenAsync(OwnerAccount, _owner, street, "Anfitrion-Saco");
             await using var guest = await ClientPipe.OpenAsync(VisitorAccount, _visitor, street, "Visita-Saco");
             host.Session.State.CharacterLevel = 50;
@@ -175,7 +180,7 @@ namespace Jondo.Unity.Tests.World
             long bagMap = Merkasako.MapOfTheme(HavenBagStore.ThemeOfRoom(_owner, HavenBagStore.CurrentRoom(_owner)));
             Assert.NotNull(MapManager.GetMapInfo(bagMap));
 
-            const long street = 191105026;
+            const long street = Street;
             await using var host = await ClientPipe.OpenAsync(OwnerAccount, _owner, street, "Anfitrion-Saco");
             await using var guest = await ClientPipe.OpenAsync(VisitorAccount, _visitor, street, "Visita-Saco");
             host.Session.State.CharacterLevel = guest.Session.State.CharacterLevel = 50;
@@ -217,7 +222,7 @@ namespace Jondo.Unity.Tests.World
             if (!MapManager.WalkableCells.ContainsKey(Jail.MapId)) MapManager.Initialize();
             Merkasako.Initialize();
             long bag = Merkasako.MapOfTheme(Merkasako.DefaultTheme);
-            const long street = 191105026;
+            const long street = Street;
             await using var host = await ClientPipe.OpenAsync(OwnerAccount, _owner, bag, "Host");
             await using var guest = await ClientPipe.OpenAsync(VisitorAccount, _visitor, bag, "Guest");
             guest.Session.State.HavenBagEntryMapId = street;

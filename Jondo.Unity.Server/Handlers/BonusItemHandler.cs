@@ -1,7 +1,9 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using System.Net.Sockets;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -149,6 +151,37 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
+        /// What using an item spends besides itself, and how many of each: the items its 192 effects
+        /// name. The alchemical compost of «Le creuset de Mériana» (20371) names there the very tree it
+        /// makes (20167, up to 20173: seven numbers, one per branch, that the client's data no longer
+        /// uses); what it plants is what its criterion asks to be carried, «PO>20166,6», the seven
+        /// evergreen branches.
+        /// </summary>
+        internal static List<(int Template, int Quantity)> Spent(IReadOnlyList<DatabaseManager.ItemEffectData> effects,
+                                                                 int own, string? criterion)
+        {
+            var spent = new List<(int, int)>();
+            foreach (var effect in effects)
+            {
+                if (effect.EffectId != UsedUp || effect.DiceNum <= 0 || effect.DiceNum == own) continue;
+                bool made = effects.Any(e => (e.EffectId == GainItems && e.Value == effect.DiceNum)
+                                             || (e.EffectId == GainItem && e.DiceNum == effect.DiceNum));
+                if (!made)
+                {
+                    spent.Add((effect.DiceNum, 1));
+                    continue;
+                }
+                foreach (Match asked in CarriedMoreThan.Matches(criterion ?? ""))
+                    spent.Add((int.Parse(asked.Groups[1].Value, CultureInfo.InvariantCulture),
+                               int.Parse(asked.Groups[2].Value, CultureInfo.InvariantCulture) + 1));
+            }
+            return spent;
+        }
+
+        /// <summary>«PO>item,n»: more than n of an item carried.</summary>
+        private static readonly Regex CarriedMoreThan = new(@"PO>(\d+),(\d+)", RegexOptions.CultureInvariant);
+
+        /// <summary>
         /// What a box draws when it draws into the bonus slots, or null for any other item: the
         /// eidolonic veils of Dofzzbz (31584) open into one of the three Bzzulky eidolons, roleplay
         /// buffs that change the look, and get the rider off as the look-changing potions do. Such a
@@ -174,8 +207,16 @@ namespace Jondo.Unity.Server.Handlers
             if (GivesAlterations(effects, item.Template))
                 return await SetAlterationsAsync(session, item, effects, KeepsItself(effects, item.Template));
 
-            var given = GivenItems(effects, item.Template) ?? DrawnToSlots(effects, item.Template);
+            var spent = Spent(effects, item.Template, DatabaseManager.GetItemTemplateCriterion(item.Template));
+            var given = GivenItems(spent.Count == 0 ? effects : effects.Where(e => e.EffectId != UsedUp).ToList(), item.Template)
+                        ?? DrawnToSlots(effects, item.Template);
             if (given == null || given.Count == 0) return false;
+            foreach (var (template, quantity) in spent)
+            {
+                if (Equipment.HowMany(template) >= quantity) continue;
+                Console.WriteLine($"[Items] Using item {item.Template} needs {quantity} x {template}.");
+                return true;
+            }
             foreach (var (template, _) in given)
             {
                 string? why = WhyNotPlaced(template);
@@ -183,7 +224,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Items] Using item {item.Template} is not handled: item {template} {why}.");
                 return false;
             }
-            return await GiveItemsAsync(session, item, given);
+            return await GiveItemsAsync(session, item, given, spent);
         }
 
         /// <summary>
@@ -244,7 +285,8 @@ namespace Jondo.Unity.Server.Handlers
         /// (a sidekick relic's marker), the kub when a slot was filled, the weight.
         /// </summary>
         private static async Task<bool> GiveItemsAsync(GameSession session, Equipment.Item item,
-                                                       IReadOnlyList<(int Template, int Quantity)> given)
+                                                       IReadOnlyList<(int Template, int Quantity)> given,
+                                                       IReadOnlyList<(int Template, int Quantity)> spent)
         {
             var me = session.State;
             var stream = session.Stream!;
@@ -267,6 +309,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (held == null || held.Template != item.Template || held.Quantity <= 0) return true;
             }
             else if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
+            foreach (var (template, quantity) in spent)
+                if (await Equipment.TakeAsync(stream, template, quantity))
+                    await session.SendAsync(InfoMessages.ItemChange(InfoMessages.ItemLost, quantity, template));
             if (typed.Any(g => g.Type == BonusSlots.BoostFoodType) || gains.Any(AlterationCatalogue.IsCandy))
                 await AlterationHandler.DropCandyEffectsAsync(stream);
             if (own.Any(e => e.EffectId == Dismounts))

@@ -109,6 +109,26 @@ namespace Jondo.Unity.Server.Managers
             public IReadOnlyList<int> WinItems { get; init; } = Array.Empty<int>();
 
             /// <summary>
+            /// How often the fight breaks out («chance», out of a hundred), or 0 for always: the
+            /// Branche pérenne of «Le creuset de Mériana», «des combats peuvent avoir lieu
+            /// aléatoirement» (Dofus pour les noobs). When it does not, the NPC's reply does what its
+            /// dialogue row says, and an element hands over <see cref="Spared"/>.
+            /// </summary>
+            public int Chance { get; init; }
+
+            /// <summary>
+            /// What the use spends, fight or not («takes»): one unit of the first of these items the
+            /// character holds. The running water let down the well of [-1,0], whichever pond it came from.
+            /// </summary>
+            public IReadOnlyList<int> Takes { get; init; } = Array.Empty<int>();
+
+            /// <summary>What the element gives there and then when the fight does not break out («spared»), one of each.</summary>
+            public IReadOnlyList<int> Spared { get; init; } = Array.Empty<int>();
+
+            /// <summary>Whether the fight breaks out this time; <paramref name="dice"/> rolls from 0 to one less than it is asked.</summary>
+            public bool BreaksOut(Func<int, int> dice) => Chance <= 0 || dice(100) < Chance;
+
+            /// <summary>
             /// Whether the monsters come at the grade of the character's level instead of the one written
             /// («byLevel»): the recruiting captains of Bonta and Brakmar duel whoever comes, and their
             /// monsters (6851, 6852) have one grade every 20 levels, from 20 to 200.
@@ -367,6 +387,9 @@ namespace Jondo.Unity.Server.Managers
                 WinElement = (int)Long(row, "winElement"),
                 LoseMarks = (int)Long(row, "loseMarks"),
                 WinItems = ItemList(row, "winItems"),
+                Chance = Math.Clamp((int)Long(row, "chance"), 0, 100),
+                Takes = ItemList(row, "takes"),
+                Spared = ItemList(row, "spared"),
                 ByLevel = row.TryGetProperty("byLevel", out var byLevel) && byLevel.ValueKind == JsonValueKind.True,
                 Incarnates = incarnates ? (int)Long(incarnation, "monster") : 0,
                 IncarnationGrade = incarnates ? Math.Max(1, (int)Long(incarnation, "grade")) : 1,

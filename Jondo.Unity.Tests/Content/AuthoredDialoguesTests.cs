@@ -167,8 +167,11 @@ namespace Jondo.Unity.Tests.Content
                             // A giver standing on the same map is the same scene, not another quest's
                             // page: the catalogue names Volkaragnar 3922 for 2037 at his forge, while the
                             // replies that hand it over (39477, 39480) are in the template of 3923 there.
+                            // And the line the quest's own step names is somebody's: 906 gives 1579 as its
+                            // giver and 55946 as its line, which only the template of 1578 has.
                             bool his = quest.Givers.Any(g => g.NpcId == tree.NpcId
-                                                            || (tree.MapId != 0 && g.MapId == tree.MapId));
+                                                            || (tree.MapId != 0 && g.MapId == tree.MapId))
+                                       || quest.Steps.Any(step => step.DialogId != 0 && step.DialogId == line.Message);
                             if (!his)
                             {
                                 wrong.Add($"npc {tree.NpcId}: reply {choice.Reply} hands over quest " +

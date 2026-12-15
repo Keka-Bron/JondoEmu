@@ -409,6 +409,14 @@ namespace Jondo.Unity.Server.Managers
                 // and placed in one of their maps' groups when the first map is loaded (PlaceUniques).
                 UniqueMonsters.Load();
 
+                // Rare members are kept according to their group chance, with duplicates collapsed.
+                RareMonsters.Load();
+                foreach (var rare in RareMonsters.All)
+                {
+                    if (!_monsters.TryGetValue(rare.Monster, out var data) || data.Grades.Count == 0)
+                        Console.WriteLine($"[Rare monsters] Monster {rare.Monster} is missing from the world database.");
+                }
+
                 // Who lives in each subarea, which is who a dungeon room is made of.
                 _subareaRosters = LoadSubareaRosters(connection);
 
@@ -482,8 +490,12 @@ namespace Jondo.Unity.Server.Managers
                                 // its rooms, up to four times in one: each stands in a single group,
                                 // which PlaceUniques chooses.
                                 uniques += UniqueMonsters.Strip(ids);
+                                var keptRareMembers = DungeonManager.IsRoom(mapId)
+                                    ? Enumerable.Range(0, ids.Count).ToHashSet()
+                                    : RareMonsters.FilterGroupMemberIndices(ids, _rand.NextDouble).ToHashSet();
 
                                 for (int i = 0; i < ids.Count; i++) {
+                                    if (!keptRareMembers.Contains(i)) continue;
                                     // A wanted criminal stands in one group of his zone, not in the
                                     // 6,352 the database puts him in. La Bête is in the Frigost
                                     // roster and in hundreds of map groups, but only belongs in
@@ -1221,8 +1233,14 @@ namespace Jondo.Unity.Server.Managers
                         Allies = escrito.Allies.Select(a => (a.MonsterId, a.Grade)).ToList(),
                     };
 
-                    foreach (var miembro in escrito.Members)
+                    var writtenMonsterIds = escrito.Members.Select(member => member.MonsterId).ToArray();
+                    var keptRareMembers = DungeonManager.IsRoom(escrito.MapId)
+                        ? Enumerable.Range(0, writtenMonsterIds.Length).ToHashSet()
+                        : RareMonsters.FilterGroupMemberIndices(writtenMonsterIds, _rand.NextDouble).ToHashSet();
+                    for (int i = 0; i < escrito.Members.Count; i++)
                     {
+                        if (!keptRareMembers.Contains(i)) continue;
+                        var miembro = escrito.Members[i];
                         if (!_monsters.TryGetValue(miembro.MonsterId, out var datos))
                         {
                             Console.WriteLine($"[MobSpawnManager] Group {escrito.GroupId} asks for " +
@@ -1345,6 +1363,25 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
+        internal static MapInfo? NearestArchmonster(GameSession session)
+        {
+            var origin = MapManager.GetMapInfo(session.MapId)
+                ?? throw new InvalidOperationException($"Unknown map {session.MapId} for archmonster detection.");
+            lock (_candado)
+            {
+                return _mapMobs.Where(pair => MapManager.GetMapInfo(pair.Key)?.SubAreaId == origin.SubAreaId
+                    && pair.Value.Any(group =>
+                        !Handlers.FightHandler.IsGroupFighting(group.MobId)
+                        && SeenBy(session, group, pair.Key)
+                        && group.Members.Any(member => Archimonsters.Is(member.Monster.Id))))
+                    .Select(pair => MapManager.GetMapInfo(pair.Key))
+                    .OfType<MapInfo>()
+                    .OrderBy(map => Math.Abs((long)map.PosX - origin.PosX) + Math.Abs((long)map.PosY - origin.PosY))
+                    .ThenBy(map => map.MapId)
+                    .FirstOrDefault();
+            }
+        }
+
         /// <summary>
         /// The yearly events' monsters in this map's groups, or back out of them when their event
         /// closed (<see cref="EventGuests"/>). Never in a dungeon room. Under the lock.
@@ -1456,6 +1493,12 @@ namespace Jondo.Unity.Server.Managers
             // And no criminal: each stands in one group of his zone, and that one is chosen by
             // PlaceCriminals, not drawn from the roster.
             WantedPosters.Strip(ids);
+            if (!DungeonManager.IsRoom(mapId))
+            {
+                ids = RareMonsters.FilterGroupMemberIndices(ids, _rand.NextDouble)
+                    .Select(index => ids[index])
+                    .ToList();
+            }
 
             foreach (int monsterId in ids)
             {

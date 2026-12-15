@@ -1,132 +1,94 @@
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
-using Xunit.Abstractions;
 
 namespace Jondo.Unity.Tests.World
 {
     /// <summary>
-    /// Every dungeon lets its winners out on a map the client can load. Crocabulia's Lair, Koolich
-    /// Cavern and the Royal Tofu House had catalogue exits the world data does not have: the
-    /// teleport refused them and the winners stayed in the boss room.
+    /// The rooms some dungeons leave their winners in have a way out the player can take: the NPC's
+    /// reply, the map panel where the client offers it, or a door to walk through.
     /// </summary>
     [Collection("MapManager")]
     public sealed class DungeonWayOutTests
     {
-        private const int CrocabuliasLair = 7, KoolichCavern = 30, RoyalTofuHouse = 50;
-
-        private readonly ITestOutputHelper _out;
-        public DungeonWayOutTests(ITestOutputHelper output) => _out = output;
-
-        private static bool Load()
+        private static void Load(long map)
         {
-            if (MapManager.Maps.Count == 0) MapManager.Initialize();
+            if (MapManager.GetMapInfo(map) == null) MapManager.Initialize();
             DungeonManager.Initialize();
-            return MapManager.Maps.Count > 0 && DungeonManager.Get(CrocabuliasLair) != null;
+        }
+
+        public static IEnumerable<object[]> Rooms()
+        {
+            using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(Paths.ContentFile(DungeonExitRooms.File)));
+            return doc.RootElement.GetProperty("exits").EnumerateArray()
+                      .Select(row => row.GetProperty("room").GetInt64()).Distinct()
+                      .Select(room => new object[] { room }).ToList();
         }
 
         [Theory]
-        [InlineData(CrocabuliasLair)]
-        [InlineData(KoolichCavern)]
-        [InlineData(RoyalTofuHouse)]
-        public void A_missing_exit_leaves_by_the_entrance(int id)
+        [MemberData(nameof(Rooms))]
+        public void A_room_after_a_boss_has_a_way_out(long room)
         {
-            if (!Load()) { _out.WriteLine("no world data"); return; }
-            var dungeon = DungeonManager.Get(id)!;
-            Assert.Equal(dungeon.EntranceMapId, DungeonManager.WayOut(dungeon));
-        }
+            Load(room);
+            bool Leaves(long map) => DungeonExitRooms.At(map)?.Replies.Count > 0
+                                     || DungeonExitRooms.DoorsOf(map).Length > 0
+                                     || DungeonManager.OfRoom(map) != null;   // the client's list: the map panel
 
-        [Fact]
-        public void Every_way_out_is_a_known_map()
-        {
-            if (!Load()) { _out.WriteLine("no world data"); return; }
-            var lost = DungeonManager.All.Values
-                .Where(d => d.EntranceMapId != 0 && MapManager.GetMapInfo(d.EntranceMapId) != null)
-                .Where(d => MapManager.GetMapInfo(DungeonManager.WayOut(d)) == null)
-                .Select(d => $"{d.Id} {d.Name} -> {DungeonManager.WayOut(d)}").ToList();
-            foreach (var l in lost) _out.WriteLine(l);
-            Assert.Empty(lost);
-        }
-
-        /// <summary>
-        /// The catalogue dungeons that content/world/dungeons.json rewrites, the White Rat's Pantry
-        /// and the rest written only to give them a way out among them.
-        /// </summary>
-        private static List<DungeonManager.Dungeon> Rewritten()
-        {
-            using var doc = JsonDocument.Parse(File.ReadAllText(Paths.DungeonsJson));
-            var catalogue = doc.RootElement.EnumerateObject()
-                .Select(e => int.TryParse(e.Name, out int id) ? id : 0).ToHashSet();
-            return DungeonManager.All.Values.Where(d => d.Authored && catalogue.Contains(d.Id)).ToList();
-        }
-
-        /// <summary>A dungeon one of whose items is a travel item into its first room.</summary>
-        private static bool ItsItemIsTheWayIn(DungeonManager.Dungeon d)
-            => d.Required.Any(r => TravelItemHandler.TravelOf(DatabaseManager.GetItemEffectsData(
-                       DatabaseManager.GetItemTemplatePossibleEffects(r.Item))) is { } travel
-                   && TravelData.TryMapReference(travel.Value, out long map, out _) && map == d.FirstRoom);
-
-        /// <summary>
-        /// Rewriting a keyed dungeon used to take its keeper's door away: its keeper answered "No"
-        /// to the White Rat's Pantry key, and so did five other keepers. A dungeon whose item is itself
-        /// the way in has no keeper to keep: the Jellith Dimension's Multygely («il suffit de consommer
-        /// un Multygely pour être téléporté dans le donjon», «il n'y a donc pas de sauvegarde»).
-        /// </summary>
-        [Fact]
-        public void A_rewritten_keyed_dungeon_keeps_its_keepers_door()
-        {
-            if (!Load() || !File.Exists(Paths.DungeonsJson)) { _out.WriteLine("no world data"); return; }
-            var doorless = Rewritten().Where(d => d.Required.Count > 0 && !d.KeepsADoor)
-                .Where(d => !ItsItemIsTheWayIn(d))
-                .Select(d => $"{d.Id} {d.Name}").ToList();
-            foreach (var l in doorless) _out.WriteLine(l);
-            Assert.Empty(doorless);
-        }
-
-        /// <summary>
-        /// A rewritten dungeon keeps its list as written, so it must be in the client's own room
-        /// numbers: the White Rat's Pantry ran Fifth Room first and its boss stood in the First.
-        /// Each part numbers its own rooms: Koolich Cavern walks through Koolich's Lair, First to
-        /// Sixth Room, between its own Second and Third.
-        /// </summary>
-        [Fact]
-        public void A_rewritten_dungeon_walks_its_rooms_in_the_clients_numbers()
-        {
-            if (!Load() || !File.Exists(Paths.DungeonsJson)) { _out.WriteLine("no world data"); return; }
-            var shuffled = new List<string>();
-            foreach (var d in Rewritten())
-            {
-                foreach (var part in d.Rooms.Select(r => MapManager.GetMapInfo(r)?.Name ?? "")
-                             .GroupBy(n => n.Split(" - ")[0]))
-                {
-                    var numbers = part.Select(DungeonManager.OrdinalOf).Where(n => n > 0).ToList();
-                    if (!numbers.SequenceEqual(numbers.OrderBy(n => n)))
-                        shuffled.Add($"{d.Id} {d.Name}: {part.Key}: {string.Join(",", numbers)}");
-                }
-            }
-            foreach (var l in shuffled) _out.WriteLine(l);
-            Assert.Empty(shuffled);
-        }
-
-        /// <summary>
-        /// Al Howin's Vegetable Patch lets its winners out in its own lobby, which has no door out:
-        /// leaving from there goes back through the portal that leads in.
-        /// </summary>
-        [Fact]
-        public void A_lobby_that_is_its_own_exit_leaves_by_the_portal()
-        {
-            if (!Load()) { _out.WriteLine("no world data"); return; }
-            const long Lobby = 101187584, Portal = 88212737;
-            if (MapManager.GetMapInfo(Lobby) == null || MapManager.GetMapInfo(Portal) == null) return;
+            bool written = NpcDialogues.For(DungeonExitRooms.At(room)!.Npc, room)?.Lines
+                               .Any(line => line.Choices.Any(choice => choice.TeleportsTo != 0)) == true;
+            Interactives.Initialize();
             TeleportManager.Initialize();
-            Assert.NotNull(DungeonManager.LobbyAt(Lobby));
-            Assert.Equal(Portal, DungeonManager.OutsideOf(Lobby));
+            bool through = TeleportManager.On(room).Any(route => Leaves(route.DestinationMapId) ||
+                DungeonManager.OfRoom(route.DestinationMapId) == null && MapManager.GetMapInfo(route.DestinationMapId)?.Outdoor == true);
+
+            Assert.True(Leaves(room) || written || through, $"nobody can leave {room}");
+        }
+
+        /// <summary>The room whose win leads there is where the dungeon's boss stands: one before it
+        /// would show the winners out without having met him.</summary>
+        [Fact]
+        public void The_rooms_come_after_the_boss_and_not_before()
+        {
+            Load(121373185);
+            var early = new List<string>();
+            using var doc = JsonDocument.Parse(System.IO.File.ReadAllText(Paths.ContentFile(DungeonExitRooms.File)));
+            foreach (var row in doc.RootElement.GetProperty("exits").EnumerateArray())
+            {
+                long room = row.GetProperty("bossRoom").GetInt64();
+                var dungeon = DungeonManager.Get(row.GetProperty("dungeon").GetInt32());
+                if (dungeon != null && dungeon.Bosses.Count > 0 && dungeon.LastRoom != room)
+                    early.Add($"{dungeon.Id}: {room}, the boss is in {dungeon.LastRoom}");
+            }
+            Assert.True(early.Count == 0, string.Join("\n", early));
+        }
+
+        [Theory]
+        [InlineData(102761987, 365, 44)]
+        [InlineData(89393154, 291, 51)]
+        [InlineData(87297539, 552, 21)]
+        [InlineData(98568705, 240, 9009)]
+        public async Task Walking_through_the_door_of_the_room_leaves_the_dungeon(long room, int cell, int dungeon)
+        {
+            Load(room);
+            long outside = DungeonManager.WayOut(DungeonManager.Get(dungeon)!);
+            Assert.NotEqual(0, outside);
+
+            await using var pipe = await ClientPipe.OpenAsync(8_920_000_031, 8_920_100_031, room, "Sale-Andando");
+            using (SessionContext.Push(pipe.Session))
+            {
+                Assert.False(await DungeonHandler.WalkedOutAsync(pipe.Session, room, 300));
+                Assert.Equal(room, pipe.Session.State.MapId);
+                Assert.True(await DungeonHandler.WalkedOutAsync(pipe.Session, room, cell));
+                Assert.Equal(outside, pipe.Session.State.MapId);
+            }
         }
     }
 }

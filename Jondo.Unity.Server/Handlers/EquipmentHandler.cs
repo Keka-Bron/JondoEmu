@@ -26,8 +26,8 @@ namespace Jondo.Unity.Server.Handlers
     /// they are 9 to 14 -- six slots, not three. Measured in the same session: the weapon is 1
     /// (and 0x3f, the bag, when taken off), the hat 6, the two rings 2 and 4, and the dragoturkey 8.
     ///
-    /// Each slot holds one thing, and this handler enforces it: whatever was already worn goes to
-    /// the bag with its own ivq before the new one goes in.
+    /// Each slot holds one thing: whatever was already worn returns to the bag before the new
+    /// one goes in, joining a compatible stack when possible.
     ///
     /// Moving something updates the inventory and the older worn-item view. Combat and the owner
     /// characteristic sheet both read EquipmentItems through Equipment.BonusesOf, including sets.
@@ -39,6 +39,22 @@ namespace Jondo.Unity.Server.Handlers
 
         private static Task MovedAsync(GameSession session, long uid, int position)
             => session.SendAsync(new Game.ObjectMovementEvent(checked((int)uid), position));
+
+        private static async Task ReturnToBagAsync(GameSession session, Managers.Equipment.Item item, long exceptUid = 0)
+        {
+            var onto = Managers.Equipment.MergeIntoBag(item, exceptUid);
+            if (onto != null)
+            {
+                await session.SendAsync(new Game.ObjectDeletedEvent(checked((int)item.Uid)));
+                await session.SendAsync(InventoryMessages.StackRemaining(onto.Uid, onto.Quantity));
+                return;
+            }
+
+            DatabaseManager.SaveItemPosition(item.Uid, Bag, session.CharacterId);
+            Managers.Equipment.Move(item.Uid, Bag);
+            Managers.Equipment.RememberWorn(item.Uid, Bag, item.Effects);
+            await MovedAsync(session, item.Uid, Bag);
+        }
 
         /// <summary>
         /// A legendary pet's food dropped on the worn pet: the pet rewritten (iuj, the item changed)
@@ -202,18 +218,12 @@ namespace Jondo.Unity.Server.Handlers
                 uid = one.Uid;
             }
 
-            // A slot holds one. Whatever was worn goes to the bag before the new one goes in, and its
-            // own ivq is sent: without that both things stayed in the same slot at once and the look
-            // was decided by the first one found, not by the one the player had just put on.
+            // The replacement must not receive the old item's units: it is about to leave the bag.
             var evictedUids = new System.Collections.Generic.List<long>();
             foreach (var evicted in Managers.Equipment.Occupants(position, uid))
             {
                 evictedUids.Add(evicted.Uid);
-                Managers.Equipment.Move(evicted.Uid, Bag);
-                DatabaseManager.SaveItemPosition(evicted.Uid, Bag, session.CharacterId);
-                Managers.Equipment.RememberWorn(evicted.Uid, Bag, evicted.Effects);
-
-                await MovedAsync(session, evicted.Uid, Bag);
+                await ReturnToBagAsync(session, evicted, uid);
 
                 Console.WriteLine($"[Equipment] Slot {position} was held by {evicted.Uid}; " +
                                   "to the bag.");
@@ -223,17 +233,27 @@ namespace Jondo.Unity.Server.Handlers
             // replayed from the capture, and those uids are not in our database. The move is
             // answered either way, which is what the real server does, and it is written down when
             // it is an item we actually hold.
-            DatabaseManager.SaveItemPosition(uid, position, session.CharacterId);
-            bool known = Managers.Equipment.Move(uid, position);
+            var moved = Managers.Equipment.ByUid(uid);
+            bool known;
+            if (position == Bag && moved != null)
+            {
+                await ReturnToBagAsync(session, moved);
+                known = true;
+            }
+            else
+            {
+                DatabaseManager.SaveItemPosition(uid, position, session.CharacterId);
+                known = Managers.Equipment.Move(uid, position);
 
-            // Without making it depend on `known`, and that matters. Managers.Equipment.LoadFrom
-            // swallows its own exception, so if that read fails Items stays empty while the cache DID
-            // fill when the character was chosen, which reads by another road. From then on `known`
-            // would be false on every iuk and the player could take off all his clothes and keep
-            // fighting with the stats on until logging out.
-            Managers.Equipment.RememberWorn(uid, position, Managers.Equipment.ByUid(uid)?.Effects);
+                // Without making it depend on `known`, and that matters. Managers.Equipment.LoadFrom
+                // swallows its own exception, so if that read fails Items stays empty while the cache DID
+                // fill when the character was chosen, which reads by another road. From then on `known`
+                // would be false on every iuk and the player could take off all his clothes and keep
+                // fighting with the stats on until logging out.
+                Managers.Equipment.RememberWorn(uid, position, moved?.Effects);
 
-            await MovedAsync(session, uid, position);
+                await MovedAsync(session, uid, position);
+            }
 
             // The three that travel with it: the aura worn (lym) -- the 206 every equip capture
             // carries is the recorded account's --, and two of unknown meaning, each with the
@@ -268,7 +288,6 @@ namespace Jondo.Unity.Server.Handlers
             // intrépido» growing piece by piece in the tutorial capture, its effects as {11 effect,
             // 4 value} --, and the guided tutorial's «Equipa a tu personaje» is only validated by the
             // client (idw) once it has seen the whole set worn.
-            var moved = Managers.Equipment.ByUid(uid);
             // A Dofus or a tool worn gives its attitude (effect 10): the client lists it once the server owns it.
             if (moved != null && position != Bag)
             {

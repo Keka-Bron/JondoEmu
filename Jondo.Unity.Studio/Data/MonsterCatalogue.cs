@@ -50,8 +50,7 @@ namespace Jondo.Unity.Studio.Data
     /// The monsters and where Ankama put them.
     /// </summary>
     /// <remarks>
-    /// Read a map at a time. There are 38,744 groups across 12,907 maps, and nothing anybody does
-    /// on this screen needs more than one map's worth at once.
+    /// Read groups by map or by monster, keeping the full composition of each matching group.
     ///
     /// <see cref="MonsterSummary.Toothless"/> is here because it is the content bug you cannot see
     /// by playing: a monster with no spells joins a fight, takes its turn and does nothing, and it
@@ -136,24 +135,33 @@ namespace Jondo.Unity.Studio.Data
 
         /// <summary>The groups Ankama put on one map.</summary>
         public List<MeasuredGroup> GroupsOn(long mapId)
+            => ReadGroups("MapId = $id", mapId);
+
+        /// <summary>Every group containing this monster, across all maps.</summary>
+        public List<MeasuredGroup> GroupsContaining(int monsterId)
+            => ReadGroups(@"EXISTS (
+                SELECT 1 FROM json_each(MembersJson)
+                WHERE json_extract(value, '$.id') = $id)", monsterId);
+
+        private List<MeasuredGroup> ReadGroups(string filter, long id)
         {
             var groups = new List<MeasuredGroup>();
             if (_world == null) return groups;
 
             using var command = _world.CreateCommand();
             command.CommandText =
-                "SELECT MobId, CellId, MembersJson FROM MapMobs WHERE MapId = $map ORDER BY MobId DESC;";
-            command.Parameters.AddWithValue("$map", mapId);
+                $"SELECT MapId, MobId, CellId, MembersJson FROM MapMobs WHERE {filter} ORDER BY MapId, MobId DESC;";
+            command.Parameters.AddWithValue("$id", id);
 
             using var reader = command.ExecuteReader();
             while (reader.Read())
             {
                 groups.Add(new MeasuredGroup
                 {
-                    MapId = mapId,
-                    GroupId = reader.GetInt64(0),
-                    Cell = reader.GetInt32(1),
-                    Members = ReadMembers(reader.IsDBNull(2) ? "" : reader.GetString(2)),
+                    MapId = reader.GetInt64(0),
+                    GroupId = reader.GetInt64(1),
+                    Cell = reader.GetInt32(2),
+                    Members = ReadMembers(reader.IsDBNull(3) ? "" : reader.GetString(3)),
                 });
             }
 

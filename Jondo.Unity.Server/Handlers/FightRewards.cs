@@ -2,6 +2,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
@@ -43,6 +44,8 @@ namespace Jondo.Unity.Server.Handlers
             public long Xp { get; set; }
             public long Kamas { get; set; }
             public Dictionary<int, int> Loot { get; set; } = new();
+            public bool SoulCaptureSettled { get; set; }
+            public int? CapturedSoulStone { get; set; }
 
             /// <summary>The perfect pieces of the random loot inside <see cref="Loot"/>, with their exo.</summary>
             public List<RandomLoot.Drop> Perfect { get; set; } = new();
@@ -386,11 +389,39 @@ namespace Jondo.Unity.Server.Handlers
                 ? reward
                 : null;
 
+        /// <summary>Finish every capture before deciding Truks or showing anybody's results.</summary>
+        internal static async Task SettleSoulCapturesAsync(FightInstance fight)
+        {
+            if (!_rewards.TryGetValue(fight.FightId, out var plan)) return;
+            await ACadaUnoAsync(fight, async session =>
+            {
+                long character = session.CharacterId;
+                if (!plan.TryGetValue(character, out var reward) || reward.SoulCaptureSettled
+                    || !fight.HaGanado(character) || fight.Gone.Contains(character)) return;
+                reward.CapturedSoulStone = await SoulCaptureHandler.FightEndedAsync(session.Stream!, fight, true);
+                reward.SoulCaptureSettled = true;
+            });
+
+            bool archmonsterCaptured = fight.Rojo.Any(f => f.BeatenAsGroupMember && !f.EsIlusion
+                && Archimonsters.Is(f.MonsterId)) && plan.Values.Any(r => r.CapturedSoulStone.HasValue);
+            foreach (var (character, reward) in plan)
+            {
+                if (archmonsterCaptured && reward.SoulCaptureSettled && !reward.CapturedSoulStone.HasValue
+                    && fight.HaGanado(character) && !fight.Gone.Contains(character))
+                {
+                    reward.Loot[SoulCapture.DivineTruk] = 1;
+                    reward.Own[SoulCapture.DivineTruk] = 1;
+                }
+            }
+        }
+
         /// <summary>A share as the end screen shows it.</summary>
         private static FightProtocol.Spoils SpoilsOf(Reward reward)
         {
             var spoils = new FightProtocol.Spoils { Kamas = reward.Kamas };
             foreach (var kv in reward.Loot) spoils.Items.Add((kv.Value, kv.Key));
+            if (reward.CapturedSoulStone is { } stone && !reward.Loot.ContainsKey(stone))
+                spoils.Items.Add((1, stone));
             return spoils;
         }
 

@@ -28,6 +28,8 @@ namespace Jondo.Unity.Server.Managers
     /// </remarks>
     public static class Quests
     {
+        private const int EternalHarvestQuestId = 439;
+
         /// <summary>
         /// Volatile, and assigned only once <see cref="QuestCatalogue"/> is fully built: readers
         /// take no lock, so this assignment is what publishes the catalogue to them. Without it a
@@ -182,6 +184,14 @@ namespace Jondo.Unity.Server.Managers
             int rows = 0;
             foreach (var row in DatabaseManager.LoadQuestProgress(characterId))
             {
+                if (EternalHarvestNeedsReset(row))
+                {
+                    DatabaseManager.DeleteQuestProgress(characterId, EternalHarvestQuestId);
+                    Console.WriteLine($"[Quests] Resetting Eternal Harvest for character {characterId}: " +
+                                      $"step {row.StepId} asks for a soul that can no longer be captured.");
+                    continue;
+                }
+
                 log.Restore(row.QuestId, row.StepId, row.Objectives, row.Completed,
                     row.CompletedAt > 0 ? DateTimeOffset.FromUnixTimeSeconds(row.CompletedAt).LocalDateTime : default);
                 rows++;
@@ -190,6 +200,19 @@ namespace Jondo.Unity.Server.Managers
             SessionContext.State.Quests = log;
             if (rows > 0) Console.WriteLine($"[Quests] {rows} in the journal of character {characterId}.");
         }
+
+        private static bool EternalHarvestNeedsReset(DatabaseManager.QuestRow row)
+        {
+            if (row.QuestId != EternalHarvestQuestId || row.Completed) return false;
+            var step = _book?.Step(row.StepId);
+            return step == null || step.QuestId != EternalHarvestQuestId
+                || HasClassicSoulObjective(step, Archimonsters.Is, DungeonManager.IsBoss);
+        }
+
+        internal static bool HasClassicSoulObjective(
+            QuestStep step, Func<int, bool> isArchmonster, Func<int, bool> isDungeonBoss)
+            => step.Objectives.Any(objective => objective.SoulMonster is var monster && monster > 0
+                && !isArchmonster(monster) && !isDungeonBoss(monster));
 
         /// <summary>The steps a line of dialogue hands over. Empty for the other 53,777 lines.</summary>
         public static IReadOnlyList<QuestStep> StepsHandedOverBy(long dialogId)
@@ -421,7 +444,7 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
         private static int SoulsCarried(int monster)
-            => Equipment.All.Sum(stone => stone.Effects.Count(e => e.Effect == SoulCapture.SoulEffect && e.Value == monster)
+            => Equipment.All.Sum(stone => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
                                           * Math.Max(1, stone.Quantity));
 
         /// <summary>
@@ -468,19 +491,19 @@ namespace Jondo.Unity.Server.Managers
         /// The souls an objective asks for, taken with the full soul stones that hold them.
         /// </summary>
         /// <remarks>
-        /// A full stone keeps one 623 «#3 (#2)» a soul (SoulCapture): the monster in the value. The
-        /// stones go whole -- a soul is not taken out of one -- the ones holding the fewest souls
-        /// first, so that a stone full of others is the last to go. Silent when they are not there,
-        /// as the items are.
+        /// A full stone keeps one 623 (4058 for named stones) a soul (SoulCapture): the monster
+        /// in value and its grade in diceNum. The stones go whole -- a soul is not taken out of one
+        /// -- the ones holding the fewest souls first, so that a stone full of others is the last to
+        /// go. The earlier server-generated field order is also recognized for existing stones.
         /// </remarks>
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
             var stream = session.Stream;
             int monster = objective.SoulMonster, wanted = objective.SoulCount;
-            int SoulsIn(Equipment.Item stone) => stone.Effects.Count(e => e.Effect == SoulCapture.SoulEffect && e.Value == monster);
+            int SoulsIn(Equipment.Item stone) => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster);
 
             var stones = Equipment.All.Where(i => SoulsIn(i) > 0)
-                                      .OrderBy(i => i.Effects.Count(e => e.Effect == SoulCapture.SoulEffect))
+                                      .OrderBy(i => i.Effects.Count(SoulCapture.IsSoulEffect))
                                       .ToList();
             if (SoulsCarried(monster) < wanted) return false;
 

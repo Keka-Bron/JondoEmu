@@ -13,6 +13,10 @@ namespace Jondo.Unity.Server.Managers
     /// <remarks>
     /// They are not the dungeon's rooms (DungeonRooms): they hold no fight and are no boss room.
     /// What makes one is the content file, so another dungeon with such a room is a row, not code.
+    ///
+    /// The map panel's «leave the dungeon» does not serve in them: the client offers it only on the
+    /// maps of its own dungeon list (MapInfoUI.UpdateContextualOptions), and these are not there. So
+    /// a room whose NPC does not see the winners out has a door: cells that lead outside.
     /// </remarks>
     public static class DungeonExitRooms
     {
@@ -34,6 +38,7 @@ namespace Jondo.Unity.Server.Managers
         {
             public readonly Dictionary<long, ExitRoom> AfterBoss = new();
             public readonly Dictionary<long, ExitRoom> ByRoom = new();
+            public readonly Dictionary<(long Map, int Cell), int> Doors = new();
         }
 
         private static volatile Table? _table;
@@ -52,6 +57,14 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>The post-boss room that map is; null when it is none.</summary>
         public static ExitRoom? At(long mapId)
             => Ensure().ByRoom.TryGetValue(mapId, out var room) ? room : null;
+
+        /// <summary>The dungeon whose way out that cell is; zero when it is no door.</summary>
+        public static int DoorAt(long mapId, int cell)
+            => Ensure().Doors.TryGetValue((mapId, cell), out int dungeon) ? dungeon : 0;
+
+        /// <summary>The cells of that map that lead out of its dungeon.</summary>
+        public static int[] DoorsOf(long mapId)
+            => Ensure().Doors.Keys.Where(door => door.Map == mapId).Select(door => door.Cell).ToArray();
 
         private static Table Ensure()
         {
@@ -97,7 +110,20 @@ namespace Jondo.Unity.Server.Managers
                     table.AfterBoss[exit.BossRoom] = exit;
                     table.ByRoom[exit.MapId] = exit;
                 }
-                Console.WriteLine($"[Dungeons] {table.ByRoom.Count} room(s) after a boss.");
+
+                if (doc.RootElement.TryGetProperty("doors", out var doors) && doors.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var row in doors.EnumerateArray())
+                    {
+                        long map = Number(row, "map");
+                        int dungeon = (int)Number(row, "dungeon");
+                        if (map == 0 || dungeon == 0 || !row.TryGetProperty("cells", out var cells) ||
+                            cells.ValueKind != JsonValueKind.Array) continue;
+                        foreach (var cell in cells.EnumerateArray())
+                            if (cell.TryGetInt32(out int number)) table.Doors[(map, number)] = dungeon;
+                    }
+                }
+                Console.WriteLine($"[Dungeons] {table.ByRoom.Count} room(s) after a boss, {table.Doors.Count} cell(s) that lead out.");
             }
             catch (Exception ex)
             {

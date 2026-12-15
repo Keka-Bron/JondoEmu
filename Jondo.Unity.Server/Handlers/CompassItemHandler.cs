@@ -1,7 +1,9 @@
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -27,10 +29,34 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>The plain compass, lrw's first value.</summary>
         public const int PlainCompass = 0;
+        public const int ArchmonsterFairy = 32183;
+        private const int FairyUseMilliseconds = 3000;
 
         /// <summary>A compass used: its flag on the world map. False when the item is no compass.</summary>
         public static async Task<bool> TryUseAsync(GameSession session, Equipment.Item item)
         {
+            if (item.Template == ArchmonsterFairy)
+            {
+                if (!session.IsInWorld || session.State.IsInFight || session.State.FightId != 0
+                    || session.State.PendingMovementMapId != 0
+                    || session.ArchmonsterFairyUse is { IsCompleted: false })
+                {
+                    await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationError,
+                        InfoMessages.RequirementsNotMet, []));
+                    Program.LogDebug("[Items] Cannot start archmonster fairy use while the character is unavailable or already using one.");
+                    return true;
+                }
+                if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
+                long character = session.CharacterId;
+                long presence = session.State.PlatePresenceRevision;
+                var audience = session.Map;
+                await SessionRegistry.SendToAsync(audience.Recipients(fightId: 0), new Game.DelayedActionEvent(character,
+                    Game.DelayedActionType.ObjectUse,
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + FairyUseMilliseconds, item.Template));
+                session.ArchmonsterFairyUse = FinishFairyUseAsync(session, audience, item.Uid, character, presence);
+                return true;
+            }
+
             var effects = DatabaseManager.GetItemEffectsData(
                 DatabaseManager.GetItemTemplatePossibleEffects(item.Template));
             var compass = effects.FirstOrDefault(e => e.EffectId == CompassByReferenceEffect);
@@ -65,6 +91,46 @@ namespace Jondo.Unity.Server.Handlers
                 ConnectionProtocol.Push("lsd", BuildCompass(PlainCompass, map.PosX, map.PosY)));
             Program.LogDebug($"[Items] Compass {item.Template} points at [{map.PosX},{map.PosY}] (map {mapId}).");
             return true;
+        }
+
+        private static async Task FinishFairyUseAsync(GameSession session, GameMapAudience audience,
+            long uid, long character, long presence)
+        {
+            try
+            {
+                await Task.Delay(FairyUseMilliseconds);
+                using var context = SessionContext.Push(session);
+                using var turn = await session.EnterTurnAsync();
+                await SessionRegistry.SendToAsync(audience.Recipients(fightId: 0),
+                    new Game.DelayedActionFinishedEvent(character));
+
+                // The revision also detects leaving and returning before the timer expires.
+                if (!session.IsInWorld || session.CharacterId != character
+                    || session.State.PlatePresenceRevision != presence
+                    || session.State.IsInFight || session.State.FightId != 0
+                    || !SessionRegistry.TryGet(session.Id, out var connected) || connected != session
+                    || Equipment.ByUid(uid) is not { Template: ArchmonsterFairy, Quantity: > 0 } item)
+                {
+                    Program.LogDebug($"[Items] Archmonster fairy use by {character} was interrupted.");
+                    return;
+                }
+                if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return;
+                var target = MobSpawnManager.NearestArchmonster(session);
+                if (!await ItemUseHandler.SpendOneAsync(session, uid)) return;
+                if (target == null)
+                    await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                        InfoMessages.NoMonsterDetected, []));
+                else
+                {
+                    await session.SendAsync(ConnectionProtocol.Push("lsd", BuildCompass(PlainCompass, target.PosX, target.PosY)));
+                    await session.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage,
+                        InfoMessages.MonsterDetected, [target.MapId.ToString(System.Globalization.CultureInfo.InvariantCulture)]));
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[Items] Archmonster fairy use by {character} failed: {ex}");
+            }
         }
 
         /// <summary>The compass flag (lsd): its type and the world coordinates it points at.</summary>
