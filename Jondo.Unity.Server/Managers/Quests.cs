@@ -325,6 +325,10 @@ namespace Jondo.Unity.Server.Managers
             // Authored replies and the Almanax offering handle their own hand-ins.
             if (tree?.HasReplyFor(objective.Id) == true || NpcDialogues.AnyHasReplyFor(npcId, objective.Id)) return false;
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Reply) return false;
+            var authoredOrder = Bindings.Of(objective.Id);
+            if (authoredOrder?.Kind == QuestBindingKind.Order &&
+                ((authoredOrder.NpcId != 0 && authoredOrder.NpcId != npcId) ||
+                 (authoredOrder.MapId != 0 && authoredOrder.MapId != mapId))) return false;
             // «Go and see #1» that the guide makes a fight: the win closes it, not the hello
             // (1584's timorous Vintydes, 9309, is stopped by fighting him alone).
             if (Bindings.Of(objective.Id)?.Kind == QuestBindingKind.Beat) return false;

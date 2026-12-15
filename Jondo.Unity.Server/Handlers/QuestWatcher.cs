@@ -216,6 +216,10 @@ namespace Jondo.Unity.Server.Handlers
                     // What its row asks to be worn through the fight: the Sankwa duel against
                     // Master Kuatinbe is won with the practice shield on, not without it.
                     var row = Quests.Bindings?.Of(objective.Id);
+                    if (row?.Kind == QuestBindingKind.Order && row.MapId != 0
+                        && row.MapId != mapId && !SameDungeonRoom(row.MapId, mapId)) continue;
+                    if (row?.Kind == QuestBindingKind.Order && row.FightMaps.Count > 0
+                        && !row.FightMaps.Contains(mapId)) continue;
                     if (row != null && row.Worn.Any(w => Equipment.HowManyWorn(w.Item) < w.Count)) continue;
 
                     // Native monster objectives also honour authored prerequisites: generic

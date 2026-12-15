@@ -1,0 +1,241 @@
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Fights;
+using Microsoft.Data.Sqlite;
+using Xunit;
+using QuestEngine = Jondo.Unity.Server.Managers.Quests;
+
+namespace Jondo.Unity.Tests.Quests;
+
+/// <summary>Focused server/protocol revalidation of the altered Frigost objective routes.
+/// Previous objectives are restored as a checkpoint, not reported as newly played.
+/// The changed transition itself must be performed by the production event handler.</summary>
+[Collection(AlmanaxTests.AlmanaxClock)]
+public sealed class FrigostReviewMigrationTests
+{
+    private static void Init()
+    {
+        QuestEngine.Load();
+        QuestEngine.ReloadContent();
+        DatabaseManager.EnsureProgressionTables();
+        if (MapManager.Maps.Count == 0) MapManager.Initialize();
+        DungeonManager.Initialize();
+        Npcs.Initialize();
+        NpcDialogues.Reload();
+    }
+
+    private static void Clean(long character)
+    {
+        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        using var cmd = db.CreateCommand();
+        cmd.CommandText = "DELETE FROM CharacterQuests WHERE CharacterId=$character; " +
+                          "DELETE FROM CharacterItems WHERE CharacterId=$character; " +
+                          "DELETE FROM CharacterAchievementCounters WHERE CharacterId=$character;";
+        cmd.Parameters.AddWithValue("$character", character);
+        cmd.ExecuteNonQuery();
+    }
+
+    private static async Task At(int quest, int objective, long map, Func<ClientPipe,Task> test)
+    {
+        Init();
+        long character = 8_906_200_000L + objective;
+        Clean(character);
+        try
+        {
+            await using var pipe = await ClientPipe.OpenAsync(character, character, map);
+            using var context = SessionContext.Push(pipe.Session);
+            pipe.Session.State.CharacterLevel = 200;
+            QuestEngine.LoadFrom(character);
+            var step = QuestEngine.Book!.Step(QuestEngine.Book.Objective(objective)!.StepId)!;
+            var run = QuestEngine.Log!.Restore(quest, step.Id, null, false);
+            run.Done.UnionWith(step.Objectives.TakeWhile(o => o.Id != objective).Select(o => o.Id));
+            Assert.False(QuestEngine.Log.ObjectiveDone(objective));
+            await test(pipe);
+            Assert.True(QuestEngine.Log.ObjectiveDone(objective), $"quest {quest}, objective {objective} did not advance");
+        }
+        finally { Clean(character); }
+    }
+
+    [Theory]
+    [InlineData(597,4432,61868034L)]
+    [InlineData(598,4437,62128646L)]
+    [InlineData(598,4439,62129668L)]
+    [InlineData(598,4441,62130692L)]
+    [InlineData(598,4443,62130690L)]
+    [InlineData(598,4445,62129666L)]
+    [InlineData(598,4447,62128640L)]
+    [InlineData(598,4449,62131712L)]
+    [InlineData(598,4452,62129922L)]
+    [InlineData(598,4458,62132994L)]
+    [InlineData(1323,7485,111150345L)]
+    [InlineData(1326,7275,111284486L)]
+    [InlineData(1333,7498,112460037L)]
+    public Task Native_arrival_credits_only_its_destination(int quest,int objective,long map)
+        => At(quest,objective,map,async p =>
+        {
+            await QuestEngine.OnMapEnteredAsync(p.Session, map+1, 0);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(objective));
+            await QuestEngine.OnMapEnteredAsync(p.Session, map, 0);
+        });
+
+    [Theory]
+    [InlineData(598,4459,1405,62132994L)]
+    [InlineData(678,4179,1379,57279745L)]
+    [InlineData(678,4185,1380,57279745L)]
+    [InlineData(678,4187,1380,57279745L)]
+    [InlineData(678,4188,1378,57279745L)]
+    [InlineData(1325,7233,2000,108791296L)]
+    [InlineData(1325,7234,2001,108791296L)]
+    [InlineData(1325,7235,1999,108922368L)]
+    [InlineData(1325,7236,2003,108922368L)]
+    [InlineData(1325,7241,2003,108922368L)]
+    [InlineData(1325,7245,1999,108922368L)]
+    public Task Native_hello_credits_the_correct_actor(int quest,int objective,int npc,long map)
+        => At(quest,objective,map,async p =>
+        {
+            await QuestEngine.OnTalkingToAsync(p.Session, 1);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(objective));
+            Assert.Contains(Npcs.Of(map), actor => actor.NpcId == npc);
+            await QuestEngine.OnTalkingToAsync(p.Session, npc);
+        });
+
+    [Theory]
+    [InlineData(634,3959,2928,54166335L)]
+    [InlineData(1322,7415,3432,108007948L)]
+    [InlineData(1323,7483,3437,108004876L)]
+    [InlineData(1324,7511,3440,112592142L)]
+    [InlineData(1327,7497,3416,112203523L)]
+    [InlineData(1333,7425,3434,112592134L)]
+    [InlineData(1333,7427,3435,112461068L)]
+    [InlineData(1333,7429,3436,112461062L)]
+    public Task Native_fight_requires_the_original_encounter(int quest,int objective,int monster,long map)
+        => At(quest,objective,map,async p =>
+        {
+            FightInstance Fight(int target,long where)
+            {
+                var fight = new FightInstance(9_906_200_000L+objective, where);
+                fight.AddPlayer(new Fighter { Id=p.Session.State.CharacterId,TeamId=0,MaxHP=500,CurrentHP=500 });
+                fight.AddMonster(new Fighter { Id=-1,TeamId=1,IsMonster=true,MonsterId=target,MaxHP=1,CurrentHP=0 });
+                return fight;
+            }
+            await QuestWatcher.FightEndedAsync(p.Session,Fight(monster,map),won:false);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(objective));
+            await QuestWatcher.FightEndedAsync(p.Session,Fight(147,map),won:true);
+            Assert.False(QuestEngine.Log.ObjectiveDone(objective));
+            p.Session.State.MapId=1;
+            await QuestWatcher.FightEndedAsync(p.Session,Fight(monster,1),won:true);
+            Assert.False(QuestEngine.Log.ObjectiveDone(objective));
+            p.Session.State.MapId=map;
+            await QuestWatcher.FightEndedAsync(p.Session,Fight(monster,map),won:true);
+        });
+
+    private static async Task Open(ClientPipe pipe,int npc,long map)
+    {
+        pipe.Session.State.MapId=map;
+        var spawn=Assert.Single(Npcs.OnMap(map), a=>a.NpcId==npc);
+        await NpcHandler.InteractAsync(pipe.Session,new Jondo.Unity.Protocol.Game.NpcGenericActionRequest(Npcs.Talk,map,(int)spawn.ContextualId));
+    }
+    private static async Task Reply(ClientPipe pipe,int reply)
+    {
+        Assert.Contains((long)reply,pipe.Session.State.LastNpcReplies);
+        await NpcHandler.ReplyAsync(pipe.Session,new(reply));
+    }
+
+    [Fact]
+    public Task Willy_reply_is_not_replaced_by_a_hello_to_the_other_actor()
+        => At(598,4457,62129672L,async p =>
+        {
+            await QuestEngine.OnTalkingToAsync(p.Session,1405);
+            Assert.False(QuestEngine.Log!.ObjectiveDone(4457));
+            await Open(p,1394,62129672L);
+            await Reply(p,8698);
+        });
+
+    [Fact]
+    public Task The_native_exchange_takes_exactly_one_item_and_grants_one_reward()
+        => At(1327,7464,112204547L,async p =>
+        {
+            await Open(p,2047,112204547L);
+            await Reply(p,17547);
+            await Reply(p,17546);
+            await NpcHandler.ReplyAsync(p.Session,new(17545));
+            Assert.False(QuestEngine.Log!.ObjectiveDone(7464));
+            Assert.NotNull(Equipment.Create(14018,2,[]));
+            await Open(p,2047,112204547L);
+            await Reply(p,17547);
+            await Reply(p,17546);
+            await Reply(p,17545);
+            Assert.Equal(1,Equipment.HowMany(14018));
+            Assert.Equal(1,Equipment.HowMany(14240));
+        });
+
+    [Fact]
+    public Task The_map_specific_reply_preserves_the_original_dialogue_route()
+        => At(1592,9145,91753989L,async p =>
+        {
+            await Open(p,1590,91753989L);
+            await Reply(p,22951);
+            Assert.Equal(1,Equipment.HowMany(15871));
+        });
+
+    [Fact]
+    public async Task The_canonical_start_line_starts_quest_1327()
+    {
+        Init();
+        const long character=8_906_201_327L,map=109577731L;
+        Clean(character);
+        try
+        {
+            await using var p=await ClientPipe.OpenAsync(character,character,map);
+            using var context=SessionContext.Push(p.Session);
+            p.Session.State.CharacterLevel=200;
+            QuestEngine.LoadFrom(character);
+            QuestEngine.Log!.Restore(1326,0,null,true);
+            await Open(p,2028,map);
+            foreach(int reply in new[]{17328,17326,17327,17325})await Reply(p,reply);
+            Assert.True(QuestEngine.Log.Active(1327));
+        }
+        finally {Clean(character);}
+    }
+
+    [Theory]
+    [InlineData(56,56365056L,56365058L,1357,8216,54163796L)]
+    [InlineData(57,57155841L,57157377L,1358,8220,56890883L)]
+    [InlineData(62,57938689L,57939713L,1363,8147,54159661L)]
+    public async Task The_boss_exit_room_and_guard_route_are_both_reachable(int dungeon,long boss,long room,int npc,int reply,long destination)
+    {
+        Init();
+        DungeonExitRooms.Forget();
+        var exit=DungeonExitRooms.AfterBoss(boss);
+        Assert.NotNull(exit);
+        Assert.Equal(dungeon,exit!.Dungeon);
+        Assert.Equal(room,exit.MapId);
+        Assert.Equal(npc,exit.Npc);
+        Assert.Same(exit,DungeonExitRooms.At(room));
+        long character=8_906_202_000L+dungeon;
+        Clean(character);
+        try
+        {
+            await using var p=await ClientPipe.OpenAsync(character,character,room);
+            using var context=SessionContext.Push(p.Session);
+            p.Session.State.CharacterLevel=200;
+            QuestEngine.LoadFrom(character);
+            await Open(p,npc,room);
+            await Reply(p,reply);
+            Assert.Equal(destination,p.Session.State.MapId);
+        }
+        finally {Clean(character);}
+    }
+
+    [Fact]
+    public void The_exit_registry_contains_all_five_restored_post_boss_rooms()
+    {
+        DungeonExitRooms.Forget();
+        foreach(var (boss,room) in new (long,long)[]{(56365056,56365058),(57155841,57157377),(57938689,57939713),(140776448,140777472),(195039232,195040256)})
+            Assert.Equal(room,DungeonExitRooms.AfterBoss(boss)?.MapId);
+    }
+}
