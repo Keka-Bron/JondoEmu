@@ -50,9 +50,9 @@ namespace Jondo.Unity.Server.Handlers
                 long character = session.CharacterId;
                 long presence = session.State.PlatePresenceRevision;
                 var audience = session.Map;
-                await SessionRegistry.SendToAsync(audience.Recipients(fightId: 0), ConnectionProtocol.Push("hpp",
-                    TravelProtocol.BuildDelayedUse(item.Template,
-                        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + FairyUseMilliseconds, character)));
+                await SessionRegistry.SendToAsync(audience.Recipients(fightId: 0), new Game.DelayedActionEvent(character,
+                    Game.DelayedActionType.ObjectUse,
+                    DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + FairyUseMilliseconds, item.Template));
                 session.ArchmonsterFairyUse = FinishFairyUseAsync(session, audience, item.Uid, character, presence);
                 return true;
             }
@@ -102,7 +102,7 @@ namespace Jondo.Unity.Server.Handlers
                 using var context = SessionContext.Push(session);
                 using var turn = await session.EnterTurnAsync();
                 await SessionRegistry.SendToAsync(audience.Recipients(fightId: 0),
-                    ConnectionProtocol.Push("hpq", TravelProtocol.BuildDelayFinished(character)));
+                    new Game.DelayedActionFinishedEvent(character));
 
                 // The revision also detects leaving and returning before the timer expires.
                 if (!session.IsInWorld || session.CharacterId != character

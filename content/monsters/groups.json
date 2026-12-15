@@ -971,7 +971,7 @@
    "orientation": 3,
    "members": [{"monster": 5768, "grade": 0}, {"monster": 5768, "grade": 0}, {"monster": 5769, "grade": 0}],
    "why": "Time elementals of Astrub [4,-19] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
-   "criterion": "Qa=2717"
+   "criterion": "Qa=2064"
   },
   {
    "map": 188745218,
@@ -980,7 +980,7 @@
    "orientation": 3,
    "members": [{"monster": 5768, "grade": 0}, {"monster": 5768, "grade": 0}, {"monster": 5770, "grade": 0}],
    "why": "Time elementals of Astrub [4,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
-   "criterion": "Qa=2717"
+   "criterion": "Qa=2064"
   },
   {
    "map": 188744706,
@@ -989,7 +989,7 @@
    "orientation": 3,
    "members": [{"monster": 5769, "grade": 0}, {"monster": 5770, "grade": 0}, {"monster": 5770, "grade": 0}],
    "why": "Time elementals of Astrub [3,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
-   "criterion": "Qa=2717"
+   "criterion": "Qa=2064"
   },
   {
    "map": 88081174,
@@ -998,7 +998,7 @@
    "orientation": 3,
    "members": [{"monster": 5769, "grade": 0}, {"monster": 5770, "grade": 0}],
    "why": "Time elementals of Amakna village [2,1] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
-   "criterion": "Qa=2717"
+   "criterion": "Qa=2064"
   },
   {
    "map": 88081686,

@@ -37,11 +37,11 @@ public sealed class Action11ShopTests
             Assert.False(NpcShops.CanBuy(npc, box, Meets));
             Assert.Contains(Npcs.OnMap(map), spawn => spawn.NpcId == npc);
             QuestEngine.Log!.Restore(quest, QuestEngine.Book!.Of(quest)!.Steps[^1].Id, null, true);
-            var catalogue = ProtoMessage.Parse(await Open(pipe, npc, map));
-            Assert.Equal(16, ShopItems(catalogue).Count());
+            var catalogue = await Open(pipe, npc, map);
+            Assert.Equal(16, catalogue.Objects.Count);
             Assert.Equal(6, ShopPrice(catalogue, box));
             Assert.Equal(3, ShopPrice(catalogue, 26280));
-            Assert.Contains(catalogue.Fields, field => field.FieldNumber == 3 && field.VarIntValue == SoulCapture.DivineTruk);
+            Assert.Equal(SoulCapture.DivineTruk, catalogue.TokenId);
             Give(character, SoulCapture.DivineTruk, 6);
             QuestEngine.Log.Restore(quest, QuestEngine.Book.Of(quest)!.Steps[0].Id, null, false);
             await Buy(pipe, box);

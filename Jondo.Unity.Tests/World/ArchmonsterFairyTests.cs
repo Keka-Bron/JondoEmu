@@ -68,13 +68,12 @@ public sealed class ArchmonsterFairyTests
             var start = ProtoMessage.Parse(await pipe.Next("hpp"));
             Assert.Equal(CompassItemHandler.ArchmonsterFairy, Number(start, 1));
             Assert.InRange(Number(start, 2), before + 3000, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + 3000);
-            Assert.Equal(TravelProtocol.ObjectUseDelay, Number(start, 3));
+            Assert.Equal((int)Jondo.Unity.Protocol.Game.DelayedActionType.ObjectUse, Number(start, 3));
             Assert.Equal(character, Number(start, 5));
             await completion.WaitAsync(TimeSpan.FromSeconds(10));
             Assert.True(elapsed.Elapsed >= TimeSpan.FromMilliseconds(2900), $"Use finished after {elapsed.Elapsed}.");
             var finish = ProtoMessage.Parse(await pipe.Next("hpq"));
             Assert.Equal(character, Number(finish, 1));
-            Assert.Equal(TravelProtocol.ObjectUseDelay, Number(finish, 2));
             Assert.Equal(1, Equipment.ByUid(fairy.Uid)!.Quantity);
             Assert.Equal(1, Assert.Single(DatabaseManager.LoadInventory(character)).Quantity);
             await pipe.NextEvent<ObjectQuantityEvent>();
