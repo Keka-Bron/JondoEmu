@@ -5,6 +5,11 @@ using Il2CppCore.UILogic.GameUICore;
 using Il2CppCore.DataCenter;
 using MelonLoader;
 using UnityEngine;
+#if JONDO_PROTOCOL_DECEMBER
+using MapInfoMessage = Il2Cpp.cde;
+#else
+using MapInfoMessage = Il2Cpp.ccn;
+#endif
 
 namespace JondoFix
 {
@@ -29,7 +34,7 @@ namespace JondoFix
         private static readonly Dictionary<IntPtr, Entry> Pending = new Dictionary<IntPtr, Entry>();
         private static int _warnings;
 
-        private static void Postfix(MapInfoUI __instance, Il2Cpp.ccn message)
+        private static void Postfix(MapInfoUI __instance, MapInfoMessage message)
         {
             if (!JondoFixMod.UseLocalRedirect || __instance == null || message == null) return;
             try
@@ -40,7 +45,12 @@ namespace JondoFix
                 // original MapId (tez) and SubAreaId (tfa), not coordinates.
                 Pending[id] = new Entry
                 {
-                    Owner = __instance, Map = message.fizx, SubArea = message.fizy,
+                    Owner = __instance,
+#if JONDO_PROTOCOL_DECEMBER
+                    Map = message.fmzc, SubArea = message.fmzd,
+#else
+                    Map = message.fizx, SubArea = message.fizy,
+#endif
                     Frame = Time.frameCount + 3
                 };
             }

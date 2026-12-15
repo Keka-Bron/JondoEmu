@@ -82,7 +82,11 @@ namespace JondoFix
     {
         private static void Postfix(UIActionBar __instance)
         {
+#if JONDO_PROTOCOL_DECEMBER
+            try { if (__instance?.foyf != null) InitialHudViewportGuard.Register(__instance.foyf); }
+#else
             try { if (__instance?.fktr != null) InitialHudViewportGuard.Register(__instance.fktr); }
+#endif
             catch (Exception) { }
         }
     }
@@ -92,7 +96,11 @@ namespace JondoFix
     {
         private static void Postfix(TutorialUI __instance)
         {
+#if JONDO_PROTOCOL_DECEMBER
+            try { if (__instance?.foyf != null) InitialHudViewportGuard.Register(__instance.foyf); }
+#else
             try { if (__instance?.fktr != null) InitialHudViewportGuard.Register(__instance.fktr); }
+#endif
             catch (Exception) { }
         }
     }

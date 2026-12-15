@@ -7,6 +7,11 @@ using Il2CppInterop.Runtime;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
+#if JONDO_PROTOCOL_DECEMBER
+using NpcQuestionMessage = Il2Cpp.ckk;
+#else
+using NpcQuestionMessage = Il2Cpp.cjk;
+#endif
 
 namespace JondoFix
 {
@@ -559,14 +564,19 @@ namespace JondoFix
     [HarmonyPatch(typeof(Il2CppCore.UILogic.NpcDialog.NpcDialog), "OnNpcDialogQuestion")]
     internal static class SignQuestionPatch
     {
-        private static void Prefix(Il2Cpp.cjk param)
+        private static void Prefix(NpcQuestionMessage param)
         {
             ContributorStatues.PendingSign = null;
             ContributorStatues.PendingReply = null;
             try
             {
+#if JONDO_PROTOCOL_DECEMBER
+                if (param == null || !ContributorStatues.SignMessages.Contains(param.fnjt)) return;
+                var words = param.fnju;
+#else
                 if (param == null || !ContributorStatues.SignMessages.Contains(param.fjju)) return;
                 var words = param.fjjv;
+#endif
                 if (words != null && words.Count > 0) ContributorStatues.PendingSign = words[0];
                 if (words != null && words.Count > 1 && !string.IsNullOrEmpty(words[1]))
                 {

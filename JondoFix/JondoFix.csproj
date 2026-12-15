@@ -18,6 +18,11 @@
     <DofusClientDir Condition="'$(DofusClientDir)' == '' And Exists('$(MSBuildProjectDirectory)\..\..\DofusClient-3.6.10.10')">$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..\DofusClient-3.6.10.10'))</DofusClientDir>
   </PropertyGroup>
 
+  <ItemGroup Condition="'$(JondoProtocolTarget)' == '3.8.1.2' Or '$(JondoProtocolTarget)' == '3.8.2.5'">
+    <!-- These new native hooks are verified only against the stable 3.6 client. -->
+    <Compile Remove="NativeShop.cs;NativeShopNavigation.cs;NativeBakPortal.cs;NativeCharacterRemodel.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <!-- The client's admin menu (see StaffConsole.InstallAdminMenuFile). -->
     <EmbeddedResource Include="Admin\menuadmin.fr.xml" LogicalName="menuadmin.fr.xml" WithCulture="false" />
