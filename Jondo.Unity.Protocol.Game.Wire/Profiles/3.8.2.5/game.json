@@ -2378,6 +2378,21 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "kbn": {
+      "name": "FightResumeEvent",
+      "fields": {
+        "galv": "Marks",
+        "galq": "Effects"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [
+        "Round",
+        "StartedAt"
+      ],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "kag": {
       "name": "BaseFightStatistics",
       "fields": {

@@ -526,6 +526,10 @@ public sealed record FightEffectRemovedEvent(long TargetId, int EffectUid) : Gam
 
 public sealed record FightEffectsRefreshEvent(IReadOnlyList<FightRemovableEffectExtendedInformation> Effects) : GameEvent;
 
+/// <summary>The fight in progress, for a client that joins it late; StartedAt in Unix seconds.</summary>
+public sealed record FightResumeEvent(IReadOnlyList<FightMark> Marks, IReadOnlyList<FightRemovableEffectExtendedInformation> Effects,
+    int Round, int StartedAt) : GameEvent;
+
 public sealed record FightEndEvent(int? Budget, IReadOnlyList<FightResultListEntry> Results, IReadOnlyList<NamedPartyTeamWithOutcome> NamedPartyTeamsOutcomes, long Duration, int RewardRate, int? Score, int LootShareLimitMalus) : GameEvent;
 
 public sealed record FightExternalInformation(int FightId, FightType FightType, string FightStart,

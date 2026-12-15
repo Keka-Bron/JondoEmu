@@ -94,7 +94,8 @@ public sealed class FightReconnectionTests
             Type[] prefix = [typeof(FightPingsEvent), typeof(FightStartingEvent), typeof(FightJoinEvent)];
             Type[] tail = [typeof(FightActorContextEvent), typeof(FightSpellCooldownEvent), typeof(FightActorContextEvent),
                 typeof(FightSpellCooldownEvent), typeof(FightActorContextEvent), typeof(EntitiesDispositionEvent),
-                typeof(FightSynchronizeEvent), typeof(FightTurnEvent), typeof(ChallengeListEvent), typeof(FightNewRoundEvent),
+                typeof(FightSynchronizeEvent), typeof(FightResumeEvent), typeof(FightTurnEvent), typeof(ChallengeListEvent),
+                typeof(FightNewRoundEvent),
                 typeof(FightOptionUpdateEvent), typeof(FightTurnListEvent), typeof(FightEffectsRefreshEvent),
                 typeof(FightMapInformation), typeof(FightSpellCooldownEvent)];
             Assert.Equal(prefix.Concat(Enumerable.Repeat(typeof(FightFighterShowEvent), 8)).Concat(tail),
@@ -223,19 +224,15 @@ public sealed class FightReconnectionTests
         {
             await returning.Request(new ContextReadyRequest(Arena));
             var board = returning.Frames.Select(frame => frame.Content).ToList();
-            int map = board.FindIndex(message => message is FightMapInformation);
-            Assert.Equal(new SequenceStartEvent(SequenceType.Triggered), board[map + 1]);
-            var marks = board.Skip(map + 2).TakeWhile(message => message is GameActionFightEvent)
-                .Cast<GameActionFightEvent>().ToList();
-            Assert.Equal(new[] { enemyGlyph.Id, ownTrap.Id }, marks.Select(mark =>
-                Assert.IsType<FightActionCaseMarkCells>(mark.Payload).Value.Mark.MarkId));
-            Assert.Equal(new[] { 401, 400 }, marks.Select(mark => mark.ActionType));
-            var glyph = Assert.IsType<FightActionCaseMarkCells>(marks[0].Payload).Value.Mark;
+            var resume = Assert.Single(board.OfType<FightResumeEvent>());
+            Assert.IsType<FightSynchronizeEvent>(board[board.IndexOf(resume) - 1]);
+            Assert.Equal(new[] { enemyGlyph.Id, ownTrap.Id }, resume.Marks.Select(mark => mark.MarkId));
+            Assert.Equal(new[] { FightMarkType.Glyph, FightMarkType.Trap }, resume.Marks.Select(mark => mark.MarkType));
+            var glyph = resume.Marks[0];
             Assert.Equal((10234, 3, 301, enemy.Id), (glyph.SpellId, glyph.SpellLevel, glyph.MarkImpactCell, glyph.AuthorId));
-            Assert.Equal(PlayerId, Assert.IsType<SequenceEndEvent>(board[map + 2 + marks.Count]).AuthorId);
-            Assert.DoesNotContain(board.OfType<GameActionFightEvent>(), message =>
-                message.Payload is FightActionCaseMarkCells cells && cells.Value.Mark.MarkId is var id
-                && (id == hiddenTrap.Id || id == spent.Id));
+            Assert.Equal(fight.RoundNumber, resume.Round);
+            // The jwe that lays a mark in the middle of a cast throws in the client on its own.
+            Assert.DoesNotContain(board.OfType<GameActionFightEvent>(), message => message.Payload is FightActionCaseMarkCells);
         }
         finally { Active.TryRemove(FightId, out _); }
     }

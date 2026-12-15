@@ -2368,6 +2368,20 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "jxu": {
+      "name": "FightResumeEvent",
+      "fields": {
+        "fvwl": "Marks",
+        "fvwm": "Effects",
+        "fvwn": "Round",
+        "fvwo": "StartedAt"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "jww": {
       "name": "BaseFightStatistics",
       "fields": {

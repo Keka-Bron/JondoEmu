@@ -2706,9 +2706,8 @@ namespace Jondo.Unity.Server.Handlers
         ///   ijq kam kaa jxg(each) jyy kmk(everybody) [jxu] jxb jzc [kwu] jxz kau jzu jwq jrk
         ///
         /// with the jzc carrying what is left of the turn in progress (f6), the jwq carrying
-        /// every live buff, and the kmk everybody where they stand NOW. The jxu -- the receiver's
-        /// own trigger counts and buffs, resent -- is not built: its buffs travel in the jwq
-        /// anyway, and the trigger counts (jtn) are not kept per fighter here.
+        /// every live buff, and the kmk everybody where they stand NOW. The jxu holds the marks on
+        /// the ground and the buffs, which the jwq then tells again (see <see cref="FightResume"/>).
         ///
         /// Then one of two things, which is where the two reconnections of the second capture
         /// differ:
@@ -2763,6 +2762,7 @@ namespace Jondo.Unity.Server.Handlers
                 .Select(f => PlacementSpot(fight, f)).ToArray()));
             await session.SendAsync(new Game.FightSynchronizeEvent(FightersInPlayOrder(fight)
                 .Select(f => BoardFighter(fight, f, ongoing: true, tellLife: true)).ToArray()));
+            await session.SendAsync(FightResume(fight, me));
 
             if (ResumedTurn(fight) is { } turn)
             {
@@ -2779,7 +2779,6 @@ namespace Jondo.Unity.Server.Handlers
             await session.SendAsync(FightTimeline(fight));
             await session.SendAsync(FightBuffSnapshot(fight));
             await session.SendAsync(FightMapSnapshot(fight));
-            await SendTheMarksAsync(session, fight, me);
 
             // His own cooldowns, which the fight-start burst would have given him.
             await session.SendAsync(SpellCooldowns(me, fight.Buscar(me)));
@@ -2797,37 +2796,43 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>
-        /// The marks on the ground -- glyphs, traps, walls, portals -- told again to a client that
-        /// comes back into its fight, as his side may see them.
+        /// The fight as it stands for a client that comes back into it (jxu): the marks on the
+        /// ground -- glyphs, traps, walls, portals -- as his side may see them, every live buff,
+        /// the round and when it started.
         /// </summary>
         /// <remarks>
-        /// The board above has the fighters, their buffs and the turn, and had none of the marks
-        /// laid before he came back. When one of them then went -- its owner killed, its rounds
-        /// over -- his client was told to take off a mark it never had and stopped the fight's
-        /// sequence there: «FightUnmarkCellsStep - Trying to remove an unknown mark (5).
+        /// Without the marks, when one laid before he came back then went -- its owner killed, its
+        /// rounds over -- his client was told to take off a mark it never had and stopped the
+        /// fight's sequence there: «FightUnmarkCellsStep - Trying to remove an unknown mark (5).
         /// Aborting.» in its Player.log, a second after «The 1 glyph(s) of -9 go with him» in a
         /// fight of the Astrub quarry, -9's glyph laid before the client came back.
         /// From then on it acknowledged nothing -- no jti, no jwz, every turn opened after the
         /// 20 s wait -- and on its screen his spells and his end of turn did nothing; restarting
-        /// the game put him back in, until the next mark of before went. Inside a sequence of
-        /// their own, as every mark is laid during a fight.
+        /// the game put him back in, until the next mark of before went.
+        ///
+        /// They cannot go as the jwe that lays one during the fight: outside a spell being cast the
+        /// client (3.6.10.11, fmc.bgng) looks the mark's own effect up in its spell and reads the
+        /// triggered spell's id as the wrong integer type, so it throws and draws nothing.
+        ///
+        /// The official jxu also carries how often each effect has gone off and every fighter's
+        /// cooldowns; neither is told here (his own cooldowns go out apart).
         /// </remarks>
-        private static async Task SendTheMarksAsync(GameSession session, FightInstance fight, long me)
+        private static Game.FightResumeEvent FightResume(FightInstance fight, long me)
         {
             int side = fight.EquipoDe(me);
             if (side < 0) side = fight.Todos.FirstOrDefault(f => f != null && f.ControlledBy(me))?.TeamId ?? -1;
-            var marks = MarksSeenBy(fight, side).ToList();
-            if (marks.Count == 0) return;
-            await session.SendAsync(new Game.SequenceStartEvent(Game.SequenceType.Triggered));
-            foreach (var mark in marks) await session.SendAsync(mark);
-            await session.SendAsync(new Game.SequenceEndEvent(fight.SiguienteAccion(), me));
+            return new(MarksSeenBy(fight, side).ToArray(), FightBuffSnapshot(fight).Effects, fight.RoundNumber,
+                checked((int)new DateTimeOffset(fight.StartedAt).ToUnixTimeSeconds()));
         }
 
         /// <summary>
         /// Every mark on the board as it was laid, for a client of <paramref name="side"/>: a trap
         /// its owner's foes have not seen go off stays theirs alone, as when it was laid.
         /// </summary>
-        internal static IEnumerable<Game.GameActionFightEvent> MarksSeenBy(FightInstance fight, int side)
+        internal static IEnumerable<Game.FightMark> MarksSeenBy(FightInstance fight, int side)
+            => MarksLaidBy(fight, side).Select(mark => ((Game.FightActionCaseMarkCells)mark.Payload).Value.Mark);
+
+        private static IEnumerable<Game.GameActionFightEvent> MarksLaidBy(FightInstance fight, int side)
         {
             foreach (var mark in fight.Glifos.ToList())
             {

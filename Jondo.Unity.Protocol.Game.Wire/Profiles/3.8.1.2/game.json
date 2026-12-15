@@ -2376,6 +2376,21 @@
       "defaultOneofs": {},
       "kind": "event"
     },
+    "kaq": {
+      "name": "FightResumeEvent",
+      "fields": {
+        "fyyx": "Marks",
+        "fyys": "Effects"
+      },
+      "oneofs": {},
+      "ignoredStableMembers": [
+        "Round",
+        "StartedAt"
+      ],
+      "defaultOnAbsence": [],
+      "defaultOneofs": {},
+      "kind": "event"
+    },
     "jzb": {
       "name": "BaseFightStatistics",
       "fields": {
