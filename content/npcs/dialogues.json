@@ -65126,55 +65126,262 @@
       "why": "Cornelia Trancos in the haunted temple in «El último de nosotros» (2486). Arriving: «Una magia primitiva encanta estas viejas piedras... Es el reflejo de las creencias de antaño.» (53921). Once the Discípula is dead (18926): «*mira a su alrededor con desconcierto* ¡Que los dioses nos ayuden!» (53920). Once the gods are gone (18928): «Parece que lo hemos conseguido... Empezaba a desesperarme.» (53916), «¿El maestro mencionado por la diosa Campeadol es el siniestro maestro Cuerbok?» (72296) → «Se trata de él, sí...» (53917), «Su mala reputación debe desalentar a los inoportunos visitantes.» (72295) → (53918), «Gracias por tu ayuda.» (72294) → «...Es hora de que me vaya a las llanuras de Cania. ¡Hasta pronto, #1!» (53919), «Despedirte de Cornelia y abandonar el templo encantado.» (72293) does 18929 and takes the character out to the Antro del Cil's door. Dofus pour les noobs («Les derniers d'entre nous»): «Parlez à Cornelia Granpa qui vous explique que le maître dont le petit Dieu a fait mention est bien le maître Corbac … elle part en direction de Cania». INFERRED: where leaving the temple lands."
     },
   {
-      "npc": 1577,
-      "map": 0,
-      "opening": 11439,
-      "_source": "official server packet captures, 2026-11-17 to 11-21",
-      "openings": [
-        { "quest": 896, "objective": 5525, "message": 11444, "pending": 5526 }
-      ],
-      "lines": [
-        {
-          "message": 11439,
-          "choices": [
-            { "reply": 12706, "next": 11440 },
-            { "reply": 12707, "next": 11441 }
-          ]
-        },
-        {
-          "message": 11440,
-          "choices": []
-        },
-        {
-          "message": 11441,
-          "choices": [
-            { "reply": 12717, "next": 11445 }
-          ]
-        },
-        {
-          "message": 11445,
-          "choices": [
-            { "reply": 12709, "startsQuest": 896, "params": [[34, 896]], "next": 30451, "criterion": "Qf!896&Qa!896&PL>19" },
-            { "reply": 12710 }
-          ]
-        },
-        {
-          "message": 30451,
-          "choices": []
-        },
-        {
-          "message": 11444,
-          "choices": [
-            { "reply": 12718, "quest": 896, "completes": 5526, "params": [[30, 5526]], "next": 11446, "afterObjective": 5525 }
-          ]
-        },
-        {
-          "message": 11446,
-          "choices": []
-        }
-      ],
-      "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
-    },
+    "npc": 1577,
+    "map": 0,
+    "opening": 11439,
+    "_source": "official server packet captures, 2026-11-17 to 11-21",
+    "openings": [
+      {
+        "quest": 896,
+        "objective": 5525,
+        "message": 11444,
+        "pending": 5526
+      },
+      {
+        "canStart": 2003,
+        "message": 30455
+      },
+      {
+        "canStart": 897,
+        "message": 11449
+      },
+      {
+        "canStart": 2504,
+        "message": 11454
+      },
+      {
+        "canStart": 898,
+        "message": 56080
+      }
+    ],
+    "lines": [
+      {
+        "message": 11439,
+        "choices": [
+          {
+            "reply": 12706,
+            "next": 11440
+          },
+          {
+            "reply": 12707,
+            "next": 11441
+          },
+          {
+            "reply": 36728,
+            "quest": 2003,
+            "completes": 13803,
+            "afterObjectives": [
+              13801,
+              13802
+            ],
+            "params": [
+              [
+                30,
+                13803
+              ]
+            ],
+            "next": 30460
+          },
+          {
+            "reply": 12725,
+            "quest": 897,
+            "completes": 5529,
+            "afterObjectives": [
+              5527,
+              5528
+            ],
+            "params": [
+              [
+                30,
+                5529
+              ]
+            ],
+            "next": 11451
+          },
+          {
+            "reply": 75702,
+            "quest": 2504,
+            "completes": 19226,
+            "afterObjectives": [
+              19224,
+              19225
+            ],
+            "params": [
+              [
+                30,
+                19226
+              ]
+            ],
+            "next": 56079
+          },
+          {
+            "reply": 12732,
+            "quest": 898,
+            "completes": 5532,
+            "afterObjectives": [
+              5530,
+              5531
+            ],
+            "params": [
+              [
+                30,
+                5532
+              ]
+            ],
+            "next": 11456
+          }
+        ]
+      },
+      {
+        "message": 11440,
+        "choices": []
+      },
+      {
+        "message": 11441,
+        "choices": [
+          {
+            "reply": 12717,
+            "next": 11445
+          }
+        ]
+      },
+      {
+        "message": 11445,
+        "choices": [
+          {
+            "reply": 12709,
+            "startsQuest": 896,
+            "params": [
+              [
+                34,
+                896
+              ]
+            ],
+            "next": 30451,
+            "criterion": "Qf!896&Qa!896&PL>19"
+          },
+          {
+            "reply": 12710
+          }
+        ]
+      },
+      {
+        "message": 30451,
+        "choices": []
+      },
+      {
+        "message": 11444,
+        "choices": [
+          {
+            "reply": 12718,
+            "quest": 896,
+            "completes": 5526,
+            "params": [
+              [
+                30,
+                5526
+              ]
+            ],
+            "next": 11446,
+            "afterObjective": 5525
+          }
+        ]
+      },
+      {
+        "message": 11446,
+        "choices": []
+      },
+      {
+        "message": 30455,
+        "choices": [
+          {
+            "reply": 36721,
+            "startsQuest": 2003,
+            "params": [
+              [
+                34,
+                2003
+              ]
+            ]
+          },
+          {
+            "reply": 36722
+          }
+        ]
+      },
+      {
+        "message": 30460,
+        "choices": []
+      },
+      {
+        "message": 11449,
+        "choices": [
+          {
+            "reply": 12722,
+            "startsQuest": 897,
+            "params": [
+              [
+                34,
+                897
+              ]
+            ]
+          },
+          {
+            "reply": 12723
+          }
+        ]
+      },
+      {
+        "message": 11451,
+        "choices": []
+      },
+      {
+        "message": 11454,
+        "choices": [
+          {
+            "reply": 12727,
+            "startsQuest": 2504,
+            "params": [
+              [
+                34,
+                2504
+              ]
+            ]
+          },
+          {
+            "reply": 12728
+          }
+        ]
+      },
+      {
+        "message": 56079,
+        "choices": []
+      },
+      {
+        "message": 56080,
+        "choices": [
+          {
+            "reply": 75703,
+            "startsQuest": 898,
+            "params": [
+              [
+                34,
+                898
+              ]
+            ]
+          },
+          {
+            "reply": 75704
+          }
+        ]
+      },
+      {
+        "message": 11456,
+        "choices": []
+      }
+    ],
+    "why": "As the official server says it, with no quest under way. Penelop Ulgar (896 «Mazmorra veraniega»), from the NPC's own lines and replies: after the Sandy Castle is beaten and left, «Informarle sobre el Castillo de Arena» (12718) hands in (11446). Dofus pour les noobs, «Donjon en mousse»."
+  },
   {
       "npc": 540,
       "map": 0,
