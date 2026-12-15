@@ -135,8 +135,16 @@ namespace Jondo.Unity.Server.Network
             int npcId = (int)Numero(cuerpo, "npc");
             if (actor == 0)
             {
-                var spawn = Npcs.Of(map).FirstOrDefault(n => n.NpcId == npcId);
+                // The placement this character sees, as its client would click it: an NPC with a cell
+                // before and another after a step (Kalisto on Sombra's ledge) was clicked on the hidden one.
+                var spawns = Npcs.Of(map).Where(n => n.NpcId == npcId).ToList();
+                var spawn = spawns.FirstOrDefault();
                 if (spawn == null) return Mal(404, $"npc {npcId} is not on map {map}");
+                RunInSession(session, _ =>
+                {
+                    spawn = spawns.FirstOrDefault(Npcs.VisibleNow) ?? spawn;
+                    return Task.CompletedTask;
+                });
                 actor = spawn.ContextualId;
             }
             long action = Numero(cuerpo, "action");

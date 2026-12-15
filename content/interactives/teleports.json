@@ -3329,6 +3329,9 @@
       "toMap": 161481988,
       "toCell": 298,
       "why": "Quest 1712: «Sortez de la salle par le portail» (Dofus pour les noobs) after the chest; the room's own portal (2.73 graph pair 503183, which only leads back to the trap room) takes the character out to Astrea's map [-13,-19]. DESTINATION INFERRED (the guide gives no map); arrival cell 298 is the walkable cell the harness landed on. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
-    }
+    },
+    {"map": 123213824, "element": 30637, "npc": 3446, "cell": 213, "gfx": 0, "type": -1, "skill": 0, "toMap": 171182337, "toCell": 483, "why": "«La sombra de lo que era» (1785): Kalisto's arrow blinds the character: the same room in the dark. INFERRED cell: the one the character keeps before and after in every picture of the guide."},
+    {"map": 171182337, "element": 30646, "npc": 3447, "cell": 410, "gfx": 0, "type": -1, "skill": 0, "toMap": 123213824, "toCell": 483, "why": "«La sombra de lo que era» (1785): the veil torn, back in the exit room, on the cell of the guide's pictures."},
+    {"map": 123213824, "element": 30311, "npc": 2205, "cell": 410, "gfx": 0, "type": -1, "skill": 0, "toMap": 88604676, "toCell": 298, "why": "«La sombra de lo que era» (1785): Meriana sends the character to Otomai's laboratory; cell read on the guide's picture."}
   ]
 }

@@ -1632,6 +1632,9 @@ namespace Jondo.Unity.Server.Handlers
                 && Managers.MapPlacements.Of(mapId) is { } own
                 && own.Blue.Count >= PlacementLayout.PerTeam && own.Red.Count >= PlacementLayout.PerTeam)
                 return (own.Blue, own.Red);
+            // A dungeon map that is none of its rooms -- the exit where Sombra's soul is fought -- fights
+            // on a room's board, and on that board's own cells too.
+            if (Managers.DungeonPlacements.OnBoard(arenaMapId) is { } board) return (board.Blue, board.Red);
             return _nextPlacement.GetOrAdd(arenaMapId, arena => Drawn(mapId, arena, Random.Shared));
         }
 

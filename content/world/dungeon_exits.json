@@ -266,10 +266,10 @@
       "dungeon": 74,
       "bossRoom": 123212800,
       "room": 123213824,
-      "cell": 342,
+      "cell": 483,
       "npc": 2216,
       "replies": [19750, 19753, 19992],
-      "why": "Sombra's Pyramid: after Sombra (Fifth Room) the winners are in the pyramid's Exit room where he stands beaten, and «L'armée des ombres» has them chain him there before leaving («Une fois que vous avez vaincu Ombre parlez lui et attachez le avec les chaînes au sol de la Pyramide», Dofus pour les noobs); his three «Salir de la Pirámide de Sombra.» leave. INFERRED cell: two rows below his (314)."
+      "why": "Sombra's Pyramid: after Sombra (Fifth Room) the winners are in the pyramid's Exit room where he stands beaten, and «L'armée des ombres» has them chain him there before leaving («Une fois que vous avez vaincu Ombre parlez lui et attachez le avec les chaînes au sol de la Pyramide», Dofus pour les noobs); his three «Salir de la Pirámide de Sombra.» leave. The cell is where every picture of the guide has the character standing («Une ombre au tableau», Dofus pour les noobs)."
     },
     {
       "dungeon": 73,

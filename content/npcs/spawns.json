@@ -17353,6 +17353,18 @@
     { "map": 171180038, "npc": 3442, "cell": 244, "orientation": 3, "why": "«Alma máster» (1784): the water elemental; cell read on the guide's picture." },
     { "map": 171180038, "npc": 3441, "cell": 330, "orientation": 3, "why": "«Alma máster» (1784): the fire elemental; cell read on the guide's picture." },
     { "map": 171180038, "npc": 3443, "cell": 451, "orientation": 1, "why": "«Alma máster» (1784): the earth elemental; cell read on the guide's picture." },
-    { "map": 171180038, "npc": 3444, "cell": 257, "orientation": 1, "criterion": "Qa=1784&Qo>11526&Qo<11528&PO!18254", "why": "«Alma máster» (1784): the Prismatic Guardian, once the orbs are in the flames and until it leaves its essence; cell read on the guide's picture." }
+    { "map": 171180038, "npc": 3444, "cell": 257, "orientation": 1, "criterion": "Qa=1784&Qo>11526&Qo<11528&PO!18254", "why": "«Alma máster» (1784): the Prismatic Guardian, once the orbs are in the flames and until it leaves its essence; cell read on the guide's picture." },
+    { "map": 163054592, "npc": 2978, "cell": 394, "orientation": 1, "criterion": "Qa=1785", "why": "«La sombra de lo que era» (1785): Joris on Rok [38,-20] while the quest lasts; cell read on the guide's picture." },
+    { "map": 163055361, "npc": 3445, "cell": 415, "orientation": 3, "criterion": "Qa=1785&Qo>11529&Qo<11531&PO!18256", "why": "«La sombra de lo que era» (1785): Nabrisa before the temple [39,-21], until she follows the character; cell read on the guide's picture." },
+    { "map": 123213824, "npc": 2216, "cell": 314, "remove": true },
+    { "map": 123213824, "npc": 2216, "cell": 374, "orientation": 3, "why": "Sombra, beaten, by the light at the foot of his pyramid; cell read on the guide's picture." },
+    { "map": 123213824, "npc": 3445, "cell": 327, "remove": true },
+    { "map": 123213824, "npc": 3445, "cell": 417, "orientation": 1, "criterion": "Qa=1785&Qo>11531", "why": "«La sombra de lo que era» (1785): Nabrisa waits in the exit room once the pyramid is reached; cell read on the guide's picture." },
+    { "map": 123213824, "npc": 3446, "cell": 200, "orientation": 7, "criterion": "Qa=1785&Qo>11534&Qo<11535", "why": "«La sombra de lo que era» (1785): Kalisto on the ledge once the soul is captured, until her arrow; cell and facing read on the guide's picture of her first talk." },
+    { "map": 123213824, "npc": 3446, "cell": 213, "orientation": 3, "criterion": "Qa=1785&Qo>11535&Qo<11538", "why": "«La sombra de lo que era» (1785): Kalisto after the dark, until she leaves; cell and facing read on the guide's later pictures." },
+    { "map": 123213824, "npc": 3432, "cell": 158, "orientation": 1, "criterion": "Qa=1785&Qo>11534&Qo<11538", "why": "«La sombra de lo que era» (1785): Miss Garra beside Kalisto; cell read on the guide's picture." },
+    { "map": 123213824, "npc": 3433, "cell": 212, "orientation": 1, "criterion": "Qa=1785&Qo>11534&Qo<11538", "why": "«La sombra de lo que era» (1785): Miss Pata beside Kalisto; cell read on the guide's picture." },
+    { "map": 123213824, "npc": 2205, "cell": 410, "orientation": 1, "criterion": "Qa=1785&Qo>11536", "why": "«La sombra de lo que era» (1785): Meriana, once the dark is gone; cell read on the guide's picture." },
+    { "map": 171182337, "npc": 3447, "cell": 410, "orientation": 1, "criterion": "Qa=1785", "why": "«La sombra de lo que era» (1785): the voice in the dark; the character has to stand on 425, the cell before it; cell read on the guide's picture." }
   ]
 }

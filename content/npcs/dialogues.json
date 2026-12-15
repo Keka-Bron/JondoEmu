@@ -86021,6 +86021,7 @@
         {
           "message": 4058,
           "choices": [
+            { "reply": 30367, "next": 25308, "criterion": "(Qa=1785&Qo>11539&Qo<11540)|(Qf=1785&Qa!1786&Qf!1786)" },
             { "reply": 30344, "next": 25294, "quest": 1782, "beforeObjective": 11467 },
             { "reply": 30355, "next": 25305, "quest": 1782, "afterObjective": 11498, "completes": 11499, "params": [[30, 11499]] },
             { "reply": 30355, "next": 25305, "criterion": "Qf=1782&PO=18241", "beforeQuest": 1784 },
@@ -86354,6 +86355,38 @@
           "message": 25307,
           "choices": [
             { "reply": 30359, "startsQuest": 1784, "criterion": "Qf=1782", "beforeQuest": 1784, "params": [[34, 1784]] }
+          ]
+        },
+        {
+          "message": 25308,
+          "names": true,
+          "choices": [
+            { "reply": 30366, "next": 25309, "quest": 1785, "completes": 11540, "params": [[30, 11540]] },
+            { "reply": 30366, "next": 25309, "criterion": "Qf=1785" }
+          ]
+        },
+        {
+          "message": 25309,
+          "choices": [
+            { "reply": 30365, "next": 25310 }
+          ]
+        },
+        {
+          "message": 25310,
+          "choices": [
+            { "reply": 30364, "next": 25311 }
+          ]
+        },
+        {
+          "message": 25311,
+          "choices": [
+            { "reply": 30363, "next": 25312 }
+          ]
+        },
+        {
+          "message": 25312,
+          "choices": [
+            { "reply": 30362, "startsQuest": 1786, "beforeQuest": 1786, "criterion": "Qf=1785", "params": [[34, 1786]] }
           ]
         }
       ],
@@ -165796,6 +165829,235 @@
         }
       ],
       "why": "«Alma máster» (1784): the Prismatic Guardian the four orbs call out of the flames, fought alone. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 2978,
+      "map": 163054592,
+      "opening": 21669,
+      "lines": [
+        {
+          "message": 21669,
+          "choices": [
+            { "reply": 30621, "next": 25507, "quest": 1785, "beforeObjective": 11529 }
+          ]
+        },
+        {
+          "message": 25507,
+          "choices": [
+            { "reply": 30620, "next": 25508 }
+          ]
+        },
+        {
+          "message": 25508,
+          "choices": [
+            { "reply": 30619, "quest": 1785, "completes": 11529, "params": [[30, 11529]] }
+          ]
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): Joris on the isle of Rok, who has put the eye out of Sombra's reach and sends the character to Nabrisa. Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 3445,
+      "map": 163055361,
+      "opening": 25510,
+      "lines": [
+        {
+          "message": 25510,
+          "choices": [
+            { "reply": 30624, "next": 25511, "quest": 1785, "afterObjective": 11529, "beforeObjective": 11530 },
+            { "reply": 30625, "criterion": "Qa=1785&Qo>11530&Qo<11531&PO!18256", "gives": 18256 }
+          ]
+        },
+        {
+          "message": 25511,
+          "names": true,
+          "choices": [
+            { "reply": 30623, "next": 25512 }
+          ]
+        },
+        {
+          "message": 25512,
+          "choices": [
+            { "reply": 30622, "quest": 1785, "completes": 11530, "gives": 18256, "params": [[30, 11530]] }
+          ]
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): Nabrisa on Rok, who walks behind the character (18256) as far as the pyramid. Lost in a fight on the way (her item lasts one), she is back here and follows again: the client's second «Escoltar a Nabrisa» (30625). Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 3445,
+      "map": 123213824,
+      "opening": 25510,
+      "openings": [
+        { "criterion": "Qa=1785&Qo>11534", "message": 25509 }
+      ],
+      "lines": [
+        {
+          "message": 25510,
+          "choices": [
+            { "reply": 30627, "next": 25513, "criterion": "Qa=1785&Qo>11532&Qo<11534" }
+          ]
+        },
+        {
+          "message": 25513,
+          "choices": [
+            { "reply": 30626, "quest": 1785, "completes": 11533, "params": [[30, 11533]] },
+            { "reply": 30626, "criterion": "Qa=1785&Qo>11533&Qo<11534" }
+          ]
+        },
+        {
+          "message": 25509,
+          "choices": []
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): Nabrisa in the pyramid's exit room, once Sombra is beaten: she drives his soul out of his body and fights beside the character (content/fights/npc_fights.json). Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 3446,
+      "map": 123213824,
+      "opening": 25520,
+      "lines": [
+        {
+          "message": 25520,
+          "choices": [
+            { "reply": 30642, "next": 25521, "criterion": "Qa=1785&Qo>11534&Qo<11536" },
+            { "reply": 30645, "next": 25526, "quest": 1785, "afterObjective": 11537, "beforeObjective": 11538 }
+          ]
+        },
+        {
+          "message": 25521,
+          "choices": [
+            { "reply": 30641, "next": 25522 }
+          ]
+        },
+        {
+          "message": 25522,
+          "choices": [
+            { "reply": 30640, "next": 25523 }
+          ]
+        },
+        {
+          "message": 25523,
+          "choices": [
+            { "reply": 30639, "next": 25524 }
+          ]
+        },
+        {
+          "message": 25524,
+          "choices": [
+            { "reply": 30638, "next": 25525 }
+          ]
+        },
+        {
+          "message": 25525,
+          "choices": [
+            { "reply": 30637, "quest": 1785, "completes": 11535, "gives": 18257, "passage": 30637, "params": [[30, 11535]] },
+            { "reply": 30637, "criterion": "Qa=1785&Qo>11535&Qo<11536", "passage": 30637 }
+          ]
+        },
+        {
+          "message": 25526,
+          "choices": [
+            { "reply": 30644, "next": 25527 }
+          ]
+        },
+        {
+          "message": 25527,
+          "choices": [
+            { "reply": 30643, "quest": 1785, "completes": 11538, "params": [[30, 11538]] }
+          ]
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): Kalisto wants the Dofus. «Pasar al ataque» (30637) is answered with her arrow: the blind look (18257, six range less for one fight) and the darkness (171182337). Once Meriana has driven the dark away she leaves with the two Misses. Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 3447,
+      "map": 171182337,
+      "opening": 25529,
+      "openings": [
+        { "cells": [425], "message": 25528 }
+      ],
+      "lines": [
+        {
+          "message": 25529,
+          "names": true,
+          "choices": [
+            { "reply": 30649, "next": 25530 }
+          ]
+        },
+        {
+          "message": 25530,
+          "choices": [
+            { "reply": 30647 },
+            { "reply": 30648 }
+          ]
+        },
+        {
+          "message": 25528,
+          "choices": [
+            { "reply": 30646, "quest": 1785, "completes": 11536, "passage": 30646, "params": [[30, 11536]] }
+          ]
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): the familiar voice, footprints in the dark: she only tears the veil for whoever stands on the very cell before her («en étant exactement sur la case en face de celle-ci», cell 425, read on the guide's picture). Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
+    },
+    {
+      "npc": 2205,
+      "map": 123213824,
+      "opening": 25261,
+      "lines": [
+        {
+          "message": 25261,
+          "choices": [
+            { "reply": 30306, "next": 25262, "quest": 1785, "beforeObjective": 11537 },
+            { "reply": 30309, "next": 25263, "criterion": "Qa=1785&Qo>11538&Qo<11539" }
+          ]
+        },
+        {
+          "message": 25262,
+          "choices": [
+            { "reply": 30305, "quest": 1785, "completes": 11537, "params": [[30, 11537]] }
+          ]
+        },
+        {
+          "message": 25263,
+          "choices": [
+            { "reply": 30308, "next": 25264 }
+          ]
+        },
+        {
+          "message": 25264,
+          "choices": [
+            { "reply": 30307, "next": 25265 }
+          ]
+        },
+        {
+          "message": 25265,
+          "choices": [
+            { "reply": 30314, "next": 25267 }
+          ]
+        },
+        {
+          "message": 25267,
+          "choices": [
+            { "reply": 30313, "next": 25268 }
+          ]
+        },
+        {
+          "message": 25268,
+          "choices": [
+            { "reply": 30312, "next": 25269, "takes": 18258 },
+            { "reply": 30312, "next": 25269, "criterion": "PO!18258" }
+          ]
+        },
+        {
+          "message": 25269,
+          "choices": [
+            { "reply": 30311, "quest": 1785, "completes": 11539, "passage": 30311, "params": [[30, 11539]] }
+          ]
+        }
+      ],
+      "why": "«La sombra de lo que era» (1785): Meriana, who has got the character out of the dark: what happened, then, with Kalisto gone, her curse; she takes Sombra's soul and sends the character to Otomai. Dofus pour les noobs and JeuxOnline («Une ombre au tableau»)."
     }
   ]
 }
