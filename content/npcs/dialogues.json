@@ -65152,6 +65152,10 @@
       {
         "canStart": 898,
         "message": 56080
+      },
+      {
+        "canStart": 899,
+        "message": 11457
       }
     ],
     "lines": [
@@ -65229,6 +65233,22 @@
               ]
             ],
             "next": 11456
+          },
+          {
+            "reply": 12739,
+            "quest": 899,
+            "completes": 5535,
+            "afterObjectives": [
+              5533,
+              5534
+            ],
+            "params": [
+              [
+                30,
+                5535
+              ]
+            ],
+            "next": 11461
           }
         ]
       },
@@ -65377,6 +65397,28 @@
       },
       {
         "message": 11456,
+        "choices": []
+      },
+      {
+        "message": 11457,
+        "choices": [
+          {
+            "reply": 12734,
+            "startsQuest": 899,
+            "params": [
+              [
+                34,
+                899
+              ]
+            ]
+          },
+          {
+            "reply": 12735
+          }
+        ]
+      },
+      {
+        "message": 11461,
         "choices": []
       }
     ],
@@ -66949,15 +66991,40 @@
       "why": "As the official server says it, with no quest under way. 1953: negotiating the posters (13708). Dofus pour les noobs («Battre le fer tant qu'il est chaud»)."
     },
   {
-      "npc": 1578,
-      "map": 0,
-      "opening": 11462,
-      "lines": [
-        { "message": 11462, "choices": [] }
-      ],
-      "why": "As the official server says it, with no quest under way.",
-      "_source": "official server packet captures, 2026-11-17 to 11-21"
-    },
+    "npc": 1578,
+    "map": 0,
+    "opening": 11462,
+    "lines": [
+      {
+        "message": 11462,
+        "choices": [
+          {
+            "reply": 12740,
+            "quest": 899,
+            "completes": 5536,
+            "afterObjectives": [
+              5533,
+              5534,
+              5535
+            ],
+            "params": [
+              [
+                30,
+                5536
+              ]
+            ],
+            "next": 11463
+          }
+        ]
+      },
+      {
+        "message": 11463,
+        "choices": []
+      }
+    ],
+    "why": "As the official server says it, with no quest under way.",
+    "_source": "official server packet captures, 2026-11-17 to 11-21"
+  },
   {
       "npc": 100,
       "map": 0,
