@@ -32,11 +32,12 @@ namespace Jondo.Unity.Studio.Ui
             return label == key ? Words.T("criterion.specialCode", code) : label;
         }
 
-        internal static string Describe(CriterionCondition condition)
+        internal static string Describe(CriterionCondition condition, Func<string, string, string>? describeValue = null)
         {
             string code = condition.Code.Trim();
-            string value = condition.Value.Trim();
-            if (code.Length == 0 || value.Length == 0) return Words.T("criterion.incomplete");
+            string raw = condition.Value.Trim();
+            if (code.Length == 0 || raw.Length == 0) return Words.T("criterion.incomplete");
+            string value = describeValue?.Invoke(code, raw) ?? raw;
             string op = Words.T("criterion.op." + condition.Operator);
             string detail = Words.T("criterion.description", Label(code), op, value);
             if (BooleanCodes.Contains(code) && condition.Operator is '=' or '!')
@@ -49,35 +50,35 @@ namespace Jondo.Unity.Studio.Ui
                     '>' => "criterion.objectiveDone",
                     _ => "criterion.objectiveNotDone",
                 }, value);
-            if (code is "PO" or "PJ" or "Pj" && condition.Operator is '=' or '!' && !value.Contains(','))
+            if (code is "PO" or "PJ" or "Pj" && condition.Operator is '=' or '!' && !raw.Contains(','))
                 detail = Words.T(condition.Operator == '=' ? "criterion.hasFact" : "criterion.lacksFact", Label(code), value);
-            var args = value.Split(',');
+            var args = raw.Split(',');
             if (args.Length == 2 && code is "PO" or "PJ" or "Pj" or "QF")
                 detail = Words.T(code switch
                 {
                     "PO" => "criterion.itemQuantity",
                     "QF" => "criterion.questCompletions",
                     _ => "criterion.professionLevel",
-                }, args[0].Trim(), op, args[1].Trim());
+                }, describeValue?.Invoke(code, args[0].Trim()) ?? args[0].Trim(), op, args[1].Trim());
             if (code == "PO" && condition.Operator is 'E' or 'X')
                 detail = Words.T(condition.Operator == 'E' ? "criterion.worn" : "criterion.notWorn", value);
             bool unsupported = condition.Operator == '~' || condition.Operator is 'E' or 'X' && code != "PO"
                 || BooleanCodes.Contains(code) && condition.Operator is not ('=' or '!')
-                || code is "PO" or "PJ" or "Pj" && condition.Operator is '<' or '>' && !value.Contains(',')
-                || code == "PX" && value != "A";
+                || code is "PO" or "PJ" or "Pj" && condition.Operator is '<' or '>' && !raw.Contains(',')
+                || code == "PX" && raw != "A";
             if (!Known.Contains(code) || Contextual.Contains(code) || unsupported)
                 detail += " " + Words.T("criterion.contextWarning");
             return detail;
         }
 
-        internal static string DescribeGroup(CriterionGroup group)
+        internal static string DescribeGroup(CriterionGroup group, Func<string, string, string>? describeValue = null)
         {
             if (group.Children.Count == 0) return Words.T("criterion.emptyGroup");
             string join = " " + Words.T(group.Join == '&' ? "criterion.joinAnd" : "criterion.joinOr") + " ";
             return string.Join(join, group.Children.Select(child => child switch
             {
-                CriterionCondition condition => Describe(condition).TrimEnd('.'),
-                CriterionGroup nested => "(" + DescribeGroup(nested) + ")",
+                CriterionCondition condition => Describe(condition, describeValue).TrimEnd('.'),
+                CriterionGroup nested => "(" + DescribeGroup(nested, describeValue) + ")",
                 _ => throw new InvalidOperationException("Unknown criterion node."),
             }));
         }

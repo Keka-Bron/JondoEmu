@@ -183,10 +183,25 @@ namespace Jondo.Unity.Server.Handlers
                 if (target == null) continue;
                 fight.ChallengeTargets[reto] = target.Id;
                 int percent = fight.ChallengesFixed.First(challenge => challenge.Id == reto).Percent;
-                await session.SendAsync(new Game.ChallengeTargetsEvent(new(percent, reto,
-                    [new(target.CellId, target.Id, [])], percent, Game.ChallengeState.InProgress)));
+                await session.SendAsync(TargetEvent(reto, percent, target));
             }
         }
+
+        /// <summary>
+        /// The icon hovered in the fight (kwi): the kwm goes again, which is what puts the orange arrow
+        /// back over the target, where it stands now. Not for a settled challenge: the kwm says «in progress».
+        /// Focus and Elitist point at the first one hit, kept apart in ChallengeFocus.
+        /// </summary>
+        public static Task ShowTargetAsync(GameSession session, FightInstance fight, int reto)
+            => fight.State == FightState.Ongoing && !fight.ChallengesBroken.Contains(reto)
+               && fight.Buscar(reto is Focalizacion or Elitista ? fight.ChallengeFocus
+                   : fight.ChallengeTargets.GetValueOrDefault(reto)) is { IsAlive: true } target
+                ? session.SendAsync(TargetEvent(reto, fight.ChallengesFixed.FirstOrDefault(c => c.Id == reto).Percent, target))
+                : Task.CompletedTask;
+
+        /// <summary>The kwm that puts the mark on <paramref name="target"/>, on the cell he stands on.</summary>
+        private static Game.ChallengeTargetsEvent TargetEvent(int reto, int percent, Fighter target)
+            => new(new(percent, reto, [new(target.CellId, target.Id, [])], percent, Game.ChallengeState.InProgress));
 
         /// <summary>Somebody's turn starts: where he starts from and with how many MP is noted.</summary>
         public static void TurnStarted(FightInstance fight, Fighter quien)
@@ -1391,8 +1406,7 @@ namespace Jondo.Unity.Server.Handlers
             int porcentaje = 0;
             foreach (var (id, pct) in fight.ChallengesFixed) if (id == reto) porcentaje = pct;
 
-            await SessionContext.Current.SendAsync(new Game.ChallengeTargetsEvent(new(porcentaje, reto,
-                [new(aQuien.CellId, aQuien.Id, [])], porcentaje, Game.ChallengeState.InProgress)));
+            await SessionContext.Current.SendAsync(TargetEvent(reto, porcentaje, aQuien));
 
             Console.WriteLine($"[Challenges] «{Challenges.Get(reto)?.Name ?? reto.ToString()}» marks " +
                               $"{aQuien.Name}.");

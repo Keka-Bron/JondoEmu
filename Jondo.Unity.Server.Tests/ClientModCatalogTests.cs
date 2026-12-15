@@ -50,6 +50,29 @@ public sealed class ClientModCatalogTests
         }
     }
 
+    [Fact]
+    public void Loose_client_mods_in_the_mods_folder_are_served_only_once_turned_on()
+    {
+        var folder = Directory.CreateTempSubdirectory();
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder.FullName, "NpcPortraits.dll"), [1]);
+            File.WriteAllBytes(Path.Combine(folder.FullName, ServerSettings.OpenWorldClientDll), [2]);
+            Assert.Equal([ServerSettings.OpenWorldClientDll, "NpcPortraits.dll"], ClientModCatalog.ListAvailable(folder.FullName));
+
+            var fresh = ServerSettings.Read("{}");
+            Assert.Empty(new ClientModCatalog(folder.FullName, fresh.ServedClientMods()).CreateManifest().Mods);
+
+            var on = new ServerSettings { ClientMods = ["NpcPortraits.dll"], OpenWorld = true };
+            Assert.Equal(["NpcPortraits.dll", ServerSettings.OpenWorldClientDll],
+                new ClientModCatalog(folder.FullName, on.ServedClientMods()).CreateManifest().Mods.Select(mod => mod.Name));
+        }
+        finally
+        {
+            folder.Delete(recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData("../Alpha.dll")]
     [InlineData("sub\\Alpha.dll")]

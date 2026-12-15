@@ -333,7 +333,7 @@ namespace Jondo.Unity.Tests.Combat
         /// <summary>
         /// The window's leave button (lsi) takes the party out and tells each of them with the lsx
         /// of leaving: f1 absent -- not searching -- and reason 3, which the client's window reads
-        /// as "search a fight" again. For the 2v2 it is the capture's "18032001" byte for byte.
+        /// as "search a fight" again. The captured mode is deliberately omitted.
         /// </summary>
         [Fact]
         public async Task The_leave_button_puts_every_window_of_the_party_back_to_search()
@@ -348,14 +348,13 @@ namespace Jondo.Unity.Tests.Combat
             await using var theirs = await PortalTests.Wire.Open(partner);
             KoliseoQueue.EnrolUnit(new[] { leader, partner }, 1);
 
-            using (SessionContext.Push(mine.Session))
-                await KoliseoHandler.LeaveQueueAsync(null!);
+            await KoliseoHandler.LeaveQueueAsync(mine.Session);
 
             foreach (var wire in new[] { mine, theirs })
             {
                 var (op, payload) = Assert.Single(await wire.Drain());
                 Assert.Equal(Op.Lsx, op);
-                Assert.Equal(Hex("18032001"), payload);
+                Assert.Equal(Hex("1803"), payload);
             }
             Assert.False(KoliseoQueue.Waits(leader));
             Assert.False(KoliseoQueue.Waits(partner));

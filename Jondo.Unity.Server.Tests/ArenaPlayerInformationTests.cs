@@ -1,8 +1,6 @@
 using System.Globalization;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Protocol.Game.Wire;
-using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
@@ -115,8 +113,8 @@ public sealed class ArenaPlayerInformationTests
         Assert.Equal(0, second.Codec.Encodes);
         using (SessionContext.Push(first.Session)) await service.ReturnAsync(second.Session, uid);
 
-        Assert.Equal(new[] { "leave:71001", "clock", "standings:71001:57", "ban:71001", "last-mode:71001",
-            "leave:71002", "clock", "standings:71002:150", "ban:71002", "last-mode:71002" }, backend.Calls);
+        Assert.Equal(new[] { "leave:71001", "clock", "standings:71001:57", "ban:71001",
+            "leave:71002", "clock", "standings:71002:150", "ban:71002" }, backend.Calls);
         Assert.All(backend.BanInstants, instant => Assert.Equal(Now, instant));
         var snapshot = Assert.IsType<ArenaUpdatePlayerInformationEvent>(Wire.Decode(first.Packets[0]).Content);
         Assert.Equal("2026-11-11T12:39:56.789Z", snapshot.BanEndDate);
@@ -134,11 +132,10 @@ public sealed class ArenaPlayerInformationTests
             Assert.Empty(response.Content.Value);
             Assert.Equal(GameMessageKind.Event, Wire.ReadEnvelope(target.Packets[2]).Kind);
             Assert.Null(Wire.ReadEnvelope(target.Packets[2]).Uid);
-            // Only the two untouched legacy sends are compared as bytes.
-            Assert.Equal(ConnectionProtocol.Answer(Op.Lsr, null, uid), target.Packets[1]);
-            Assert.Equal(ConnectionProtocol.Push(Op.Lsx, KoliseoHandler.BuildLeftQueue(target.Session.CharacterId == 71_001 ? 1 : 2)),
-                target.Packets[2]);
-            Assert.Equal(1, target.Codec.Encodes);
+            Assert.IsType<ReadyToLeaveArenaResponse>(Wire.Decode(target.Packets[1]).Content);
+            Assert.Equal(new ArenaRegistrationStatusEvent(false, ArenaRegistrationStep.Unregistered),
+                Wire.Decode(target.Packets[2]).Content);
+            Assert.Equal(3, target.Codec.Encodes);
             Assert.Equal(0, target.Codec.Decodes);
         }
     }
@@ -150,6 +147,8 @@ public sealed class ArenaPlayerInformationTests
         await new ArenaPlayerInformationService(new Backend()).ReturnAsync(target.Session);
         Assert.Equal(2, target.Packets.Count);
         Assert.IsType<ArenaUpdatePlayerInformationEvent>(Wire.Decode(target.Packets[0]).Content);
+        Assert.Equal(new ArenaRegistrationStatusEvent(false, ArenaRegistrationStep.Unregistered),
+            Wire.Decode(target.Packets[1]).Content);
         Assert.All(target.Packets, packet => Assert.Equal(GameMessageKind.Event, Wire.ReadEnvelope(packet).Kind));
     }
 
@@ -166,8 +165,7 @@ public sealed class ArenaPlayerInformationTests
         Assert.Same(failure, await Assert.ThrowsAsync<IOException>(() =>
             new ArenaPlayerInformationService(backend).ReturnAsync(target.Session, -1)));
         Assert.Equal(failAt, sends);
-        Assert.Equal(failAt == 3, backend.Calls.Contains("last-mode:71001"));
-        Assert.Equal(1, target.Codec.Encodes);
+        Assert.Equal(failAt, target.Codec.Encodes);
     }
 
     [Fact]
@@ -194,7 +192,6 @@ public sealed class ArenaPlayerInformationTests
         Assert.Same(failure, await Assert.ThrowsAsync<GameConversionException>(() =>
             new ArenaPlayerInformationService(backend).ReturnAsync(session, -1)));
         Assert.Equal(0, sends);
-        Assert.DoesNotContain("last-mode:71001", backend.Calls);
     }
 
     [Fact]
@@ -257,11 +254,6 @@ public sealed class ArenaPlayerInformationTests
             return Bans.TryGetValue(characterId, out var ban) ? ban : null;
         }
         public void LeaveQueue(long characterId) => Calls.Add($"leave:{characterId}");
-        public int LastMode(long characterId)
-        {
-            Calls.Add($"last-mode:{characterId}");
-            return characterId == 71_001 ? 1 : 2;
-        }
     }
 
     private sealed class FailingCodec(GameConversionException failure) : IGameCodec

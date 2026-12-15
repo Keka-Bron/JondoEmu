@@ -23,7 +23,12 @@ public static partial class FightHandler
         var scrolls = !isDouble ? ScrollsOf(fighter) : null;
         // Participant synchronization sets the life baseline; a spectator snapshot does not.
         var sheet = ongoing ? FullSheetOf(fighter, conTraza: tellLife, told: tellLife) : PlacementSheetOf(fighter);
-        var stats = sheet.Select(row => BoardStat(row.Characteristic, row.Base, row.Gear,
+        // The action and movement points as they are told during the fight: what he has left in his
+        // turn. The official jxg of a client back in the middle of one has those he spent.
+        long BaseOf(int characteristic, long full)
+            => ongoing && characteristic is (ActionPointsCharacteristic or MovementPointsCharacteristic)
+                ? HuecosDeFicha(fighter, characteristic, fight.RoundNumber, fight.CurrentFighter == fighter).Base : full;
+        var stats = sheet.Select(row => BoardStat(row.Characteristic, BaseOf(row.Characteristic, row.Base), row.Gear,
             scrolls?.GetValueOrDefault(row.Characteristic) ?? 0, ai)).ToArray();
         var actor = new FightFighterInformation(ai ? 0 : fighter.Id,
             new(summoner, FightInvisibilityState.Visible, summoner != 0, stats), spawn, identity,

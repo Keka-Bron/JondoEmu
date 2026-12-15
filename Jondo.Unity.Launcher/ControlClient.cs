@@ -112,12 +112,16 @@ namespace Jondo.Unity.Launcher.Network
         /// Sends an order using the supplied account token or the window's current session.
         /// </summary>
         public static Respuesta Pedir(string verbo, object? cuerpo = null)
+            => PedirEn(Base, verbo, cuerpo);
+
+        // A paid operation stays bound to the server selected when its dialog was opened.
+        internal static Respuesta PedirEn(string origin, string verbo, object? cuerpo = null)
         {
             if (Offline) return new Respuesta(false, 0, "");
             try
             {
                 string json = ConElToken(cuerpo);
-                using var peticion = new HttpRequestMessage(HttpMethod.Post, Base + Contract.Prefijo + verbo)
+                using var peticion = new HttpRequestMessage(HttpMethod.Post, origin + Contract.Prefijo + verbo)
                 {
                     Content = new StringContent(json, Encoding.UTF8, "application/json"),
                 };

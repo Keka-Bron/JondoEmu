@@ -85,14 +85,6 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>Until when each one is banned from signing up.</summary>
         private static readonly ConcurrentDictionary<long, DateTime> _banned = new();
 
-        /// <summary>The last mode in which each one was found a match.</summary>
-        /// <remarks>
-        /// The lsx of coming back from the koliseo carries the mode in the same f4 as the one of being
-        /// searching, and on coming back there is neither queue nor offer to take it from. It is recorded on opening
-        /// the offer, which is the last moment it is known.
-        /// </remarks>
-        private static readonly ConcurrentDictionary<long, int> _lastMode = new();
-
         /// <summary>Opens an offer for the two teams already matched.</summary>
         public static Offer Open(int mode, int teamSize, IReadOnlyList<long> blue,
                                  IReadOnlyList<long> red)
@@ -113,10 +105,7 @@ namespace Jondo.Unity.Server.Managers
 
             _offers[offer.Id] = offer;
             foreach (long id in offer.Everybody)
-            {
                 _of[id] = offer.Id;
-                _lastMode[id] = mode;
-            }
             return offer;
         }
 
@@ -221,17 +210,12 @@ namespace Jondo.Unity.Server.Managers
             return Math.Max(1, (int)Math.Ceiling(minutos));
         }
 
-        /// <summary>Which mode the last koliseo was played in, or zero if it is not on record.</summary>
-        public static int LastMode(long characterId)
-            => _lastMode.TryGetValue(characterId, out int mode) ? mode : 0;
-
-        /// <summary>Only for the tests: no offers, no penalties and no memory.</summary>
+        /// <summary>Only for the tests: no offers and no penalties.</summary>
         internal static void ForgetEverything()
         {
             _offers.Clear();
             _of.Clear();
             _banned.Clear();
-            _lastMode.Clear();
         }
     }
 }

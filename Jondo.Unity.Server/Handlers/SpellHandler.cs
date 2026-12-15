@@ -44,7 +44,6 @@ namespace Jondo.Unity.Server.Handlers
         public static async Task HandleVariantAsync(GameSession session, SpellVariantActivationRequest request)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream!;
             int wanted = request.SpellId;
             if (wanted == 0) return;
 
@@ -65,8 +64,8 @@ namespace Jondo.Unity.Server.Handlers
             {
                 Console.WriteLine($"[Spells] {state.CharacterName} asks for spell {wanted} in a fight " +
                                   "already started. Nothing changes.");
-                await SendSpellsAndBarAsync(Jondo.Unity.Server.Network.SessionContext.Current);
-                await FightHandler.RefreshPlayerSpellBarAsync(stream);
+                await SendSpellsAndBarAsync(session);
+                await FightHandler.RefreshPlayerSpellBarAsync(session);
                 return;
             }
 
@@ -94,7 +93,7 @@ namespace Jondo.Unity.Server.Handlers
 
             await MapInteractiveMessages.RefreshAfterVariantAsync(session, leaving, wanted);
 
-            await FightHandler.RefreshPlayerSpellBarAsync(stream);
+            await FightHandler.RefreshPlayerSpellBarAsync(session);
 
             Console.WriteLine($"[Spells] Pair {pair.Id}: {leaving} -> {wanted} (grade {grade}), " +
                               $"{slots.Count} bar slot(s) updated.");

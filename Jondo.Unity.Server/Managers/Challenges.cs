@@ -371,6 +371,10 @@ namespace Jondo.Unity.Server.Managers
         private static readonly System.Text.RegularExpressions.Regex _fighterCount =
             new System.Text.RegularExpressions.Regex(@"GN([<>=])(\d+),([01])");
 
+        // A criterion's leaf, and a bracket with no other inside: what FitsParty reduces.
+        private static readonly System.Text.RegularExpressions.Regex _leaf = new(@"[^&|()]+");
+        private static readonly System.Text.RegularExpressions.Regex _innermost = new(@"\(([^()]*)\)");
+
         /// <summary>
         /// Finds who judges each boss challenge, by its completion criterion.
         ///
@@ -440,24 +444,27 @@ namespace Jondo.Unity.Server.Managers
 
         /// <summary>
         /// Whether the fighters there are fit: what the activation's "GN" says -- "Dúo" asks for
-        /// fewer than three on the players' side, "Pegajoso" for more than one. Summons do not
-        /// count.
+        /// fewer than three on the players' side, "Pegajoso" for more than one, "El dos por uno" for
+        /// two, four, six or eight monsters. Summons do not count; any other leaf lets it through.
         /// </summary>
-        public static bool FitsParty(Challenge challenge, int players, int monsters)
+        public static bool FitsParty(Challenge challenge, (int Players, int Monsters) sides)
         {
-            foreach (System.Text.RegularExpressions.Match match in _fighterCount.Matches(challenge.Activation))
+            // Each leaf becomes 1 or 0, then each bracket, the innermost first.
+            string formula = _leaf.Replace(challenge.Activation, leaf => Holds(leaf.Value) ? "1" : "0");
+            while (formula.Contains('('))
+                formula = _innermost.Replace(formula, group => Solve(group.Groups[1].Value));
+            return Solve(formula) == "1";
+
+            // «&» binds tighter than «|»: one run of «&» without a 0 is enough.
+            static string Solve(string run) => run.Split('|').Any(all => !all.Contains('0')) ? "1" : "0";
+
+            bool Holds(string leaf)
             {
-                int count = match.Groups[3].Value == "0" ? players : monsters;
-                int wanted = int.Parse(match.Groups[2].Value);
-                bool fits = match.Groups[1].Value switch
-                {
-                    "<" => count < wanted,
-                    ">" => count > wanted,
-                    _ => count == wanted,
-                };
-                if (!fits) return false;
+                var gn = _fighterCount.Match(leaf);
+                if (!gn.Success) return true;
+                int count = gn.Groups[3].Value == "0" ? sides.Players : sides.Monsters, wanted = int.Parse(gn.Groups[2].Value);
+                return gn.Groups[1].Value switch { "<" => count < wanted, ">" => count > wanted, _ => count == wanted };
             }
-            return true;
         }
 
         private static readonly Dictionary<int, Challenge> _byId = new();
@@ -615,7 +622,7 @@ namespace Jondo.Unity.Server.Managers
 
                     // One nobody judges would come out won just by winning, and one that asks for
                     // few is not for a whole party.
-                    if (!reto.Judged || !FitsParty(reto, players, monsterCount)) continue;
+                    if (!reto.Judged || !FitsParty(reto, (players, monsterCount))) continue;
                     if (!puestos.Add(reto.Id)) continue;
                     salida.Add(reto);
                 }
@@ -666,6 +673,13 @@ namespace Jondo.Unity.Server.Managers
             return menor;
         }
 
+        /// <summary>What <see cref="Pair"/> draws from: above its group level, fit for both sides, not against what is fixed.</summary>
+        internal static List<Challenge> Candidates(int groupLevel, (int Players, int Monsters) sides,
+                                                   IReadOnlyCollection<int> alreadyFixed)
+            => _offerable.Where(reto => groupLevel > reto.MinGroupLevel && FitsParty(reto, sides)
+                                        && !alreadyFixed.Contains(reto.Id) && !ClashesWithFixed(reto, alreadyFixed))
+                         .ToList();
+
         /// <summary>
         /// Two candidates to propose, or none if there is nowhere to take them from.
         ///
@@ -673,20 +687,11 @@ namespace Jondo.Unity.Server.Managers
         /// the captures two that the table marks as incompatible were offered together --. What is respected
         /// is what is already LOCKED IN: against that the list does rule.
         /// </summary>
-        public static IReadOnlyList<Challenge> Pair(int groupLevel, IReadOnlyCollection<int> alreadyFixed,
-                                                    Random dado)
+        public static IReadOnlyList<Challenge> Pair(int groupLevel, (int Players, int Monsters) sides,
+                                                    IReadOnlyCollection<int> alreadyFixed, Random dado)
         {
-            var pool = new List<Challenge>();
-            foreach (var reto in _offerable)
-            {
-                if (groupLevel <= reto.MinGroupLevel) continue;
-                if (alreadyFixed.Contains(reto.Id)) continue;
-                if (ClashesWithFixed(reto, alreadyFixed)) continue;
-                pool.Add(reto);
-            }
-
-            if (pool.Count == 0) return Array.Empty<Challenge>();
-            if (pool.Count == 1) return new[] { pool[0] };
+            var pool = Candidates(groupLevel, sides, alreadyFixed);
+            if (pool.Count < 2) return pool;
 
             int uno = dado.Next(pool.Count);
             int otro = dado.Next(pool.Count - 1);

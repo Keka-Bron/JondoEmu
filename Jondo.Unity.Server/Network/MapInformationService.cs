@@ -140,8 +140,12 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         // reply, as the titan's.
         public Task StartEntryFightAsync(GameSession session)
             => ScriptedFightHandler.OnMapLoadedAsync(session);
-        public Task RestoreGuildHallAsync(GameSession session)
-            => GuildHallHandler.OnMapLoadedAsync(session);
+        // The guild's hall, and the guild a house of one's own is shared with.
+        public async Task RestoreGuildHallAsync(GameSession session)
+        {
+            await GuildHallHandler.OnMapLoadedAsync(session);
+            await HouseHandler.OnMapLoadedAsync(session);
+        }
         public int SubAreaOf(long mapId) => MapManager.GetMapInfo(mapId)?.SubAreaId ?? 0;
         public async Task<bool> EnterQuestMapAsync(GameSession session, int subAreaId)
         {

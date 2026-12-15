@@ -66,6 +66,8 @@ namespace Jondo.Unity.Server.Handlers
             var item = Equipment.ByUid(uid);
             if (item == null || item.Quantity <= 0) return;
 
+            if (await SoulCaptureHandler.TryReleaseAsync(session, item)) return;
+
             if (await FleasterCacao.TryToggleRingAsync(session, item.Template)) return;
             if (await FleasterCacao.TryInvokeEnergyAsync(session, item.Template)) return;
 
@@ -196,6 +198,18 @@ namespace Jondo.Unity.Server.Handlers
 
             // A spell scroll: a special spell learnt.
             if (await SpellItemHandler.TryUseAsync(session, item)) return;
+
+            // A companion's sign holder opens into the companion's sign, which is what the companions'
+            // window counts as unlocked (the sign's effect 1161, in the bag or the companion slot).
+            if (Companions.SignOfHolder(item.Template) is > 0 and var sign)
+            {
+                if (!await SpendOneAsync(session, uid)) return;
+                if (await WorkshopHandler.GiveAsync(stream, sign, 1))
+                    await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
+                        ConnectionProtocol.BuildSystemMessage(InfoMessages.ItemGained, "1", sign.ToString())));
+                Console.WriteLine($"[Items] Sign holder {item.Template} (uid {uid}) opened: sign {sign}.");
+                return;
+            }
 
             // A purse of kamas (effect 194, ┬½+#1 kamas┬╗): the Bourses de 1000, 5000 and 10000 Kamas.
             // Nothing handled it, and using one did nothing at all. A box with kamas besides (the

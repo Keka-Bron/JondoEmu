@@ -204,7 +204,7 @@ internal static class HavenBagAccess
 
     internal static async Task RefreshAsync(GameSession session)
     {
-        await session.SendAsync(new HavenBagPackListEvent(ThemesFor(session.AccountId)));
+        await session.SendAsync(new HavenBagPackListEvent(Merkasako.InMenuOrder(ThemesFor(session.AccountId), session.State.Language)));
         await session.SendAsync(new HavenBagRoomUpdateEvent(
             HavenBagStore.RoomsOf(session.CharacterId).Select(r => new HavenBagRoomPreview(r.Theme, r.Room)).ToArray(),
             HavenBagRoomAction.HavenBagRoomDispatch));

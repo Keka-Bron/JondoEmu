@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Import an explicit proto3 schema and JondoEmu C# binding mapping.
+"""Import one Game profile from JondoEmu bindings or a reviewed Remap export.
 
 This maintenance command is independent of normal MSBuild generation. Stable
 C# models remain maintained source; the subsequent build validates their types.
 """
 import argparse
+import copy
 import json
 import re
 from pathlib import Path
@@ -243,13 +244,152 @@ def normalize_mapping(schema, mapping):
     return {**mapping, 'messages': messages, 'enums': enums, 'wireAliases': aliases}
 
 
-def import_sources(schema_path, mapping_path, destination, version):
+# Reviewed identities whose public C# names predate the export.
+LOCAL_NAMES = {
+    'HouseToSell': 'HouseForSale',
+    'HavenBagInvitationEvent': 'HavenBagInvitationAnswerEvent',
+    'HavenBagInvitationOfferedEvent': 'HavenBagInvitationEvent',
+    'HavenBagEditStartEvent': 'HavenBagEditStartedEvent',
+    'GuildHouseRemoveEvent': 'GuildHouseRemovedEvent',
+    'FightActionThrowCharacter': 'FightActionDropCharacter',
+    'FightActionDropCharacter': 'FightActionThrowCharacter',
+    'ExchangeRequestedTradeEvent': 'ExchangePlayerRequestedEvent',
+    'TeleportDestination.Anomaly': 'TeleportDestinationAnomaly',
+    'ArenaStateModeEvent.Mode': 'ArenaStateMode',
+    'ArenaStateModeEvent.Mode.Configuration': 'ArenaStateModeConfiguration',
+    'SurrenderInfoResponse.SurrenderResponse': 'SurrenderAvailability',
+    'SurrenderAvailable': 'SurrenderAvailabilityCaseAvailable',
+    'SurrenderInfoResponse.SurrenderVoteResponse': 'SurrenderVoteAvailability',
+    'SurrenderVoteAvailable': 'SurrenderVoteAvailabilityCaseAvailable',
+    'PurchasableDialogEvent.Action': 'PurchasableDialogAction',
+    'LockableCodeResultEvent.LockableResult': 'LockableCodeResult',
+    'LockableShowCodeDialogEvent.Action': 'LockableCodeDialogAction',
+    'SocialFightInformation.Type': 'SocialFightType',
+    'FightPhaseInfo.FightPhase': 'FightPhase',
+}
+# These three replies carry the request UID (docs/game-protocol.md).
+CORRELATED_RESPONSES = {
+    'MapRunningFightsEvent': 'MapRunningFightsResponse',
+    'MapRunningFightDetailsEvent': 'MapRunningFightDetailsResponse',
+    'ArenaStateModeEvent': 'ArenaStateModeResponse',
+}
+
+
+def pascal(name):
+    if not re.fullmatch(r'[A-Za-z][A-Za-z0-9_]*', name):
+        raise ValueError(f'Invalid reviewed semantic name: {name}')
+    return ''.join(part[:1].upper() + part[1:] for part in name.split('_'))
+
+
+def adapt(schema, reviewed, previous):
+    """Merge reviewed identities without replacing existing C# names or construction policies."""
+    check_keys(reviewed, ('messages', 'enums'))
+    previous = normalize_mapping(schema, copy.deepcopy(previous))
+    result = copy.deepcopy(previous)
+    source_messages, source_enums, envelopes = {}, {}, {}
+    for alias, source in reviewed['messages'].items():
+        check_keys(source, ('name', 'kind', 'fields', 'oneofs'))
+        if source.get('kind') not in (None, 'event', 'request', 'response', 'envelope'):
+            raise ValueError(f'Unknown reviewed message kind: {source.get("kind")}')
+        wire = wire_name(schema.resolve(wire_name(alias), schema.messages))
+        if wire in source_messages or any(e['alias'] == wire for e in envelopes.values()):
+            raise ValueError(f'Duplicate reviewed message: {alias}')
+        if source.get('kind') == 'envelope':
+            if source['name'] in envelopes:
+                raise ValueError(f'Duplicate reviewed envelope: {source["name"]}')
+            envelopes[source['name']] = {'alias': wire, 'fields': source['fields']}
+        else:
+            source_messages[wire] = source
+            if wire in result['wireAliases'] and result['wireAliases'][wire] != alias:
+                raise ValueError(f'Reviewed dispatch alias changed for {wire}; explicitly migrate it first')
+            if wire != alias:
+                result['wireAliases'][wire] = alias
+    if envelopes != result['gameEnvelope']:
+        raise ValueError('Reviewed envelopes differ; explicitly migrate the local envelope contract first')
+    if set(result['messages']) - source_messages.keys():
+        raise ValueError('Reviewed export would remove existing message bindings')
+
+    for wire, source in source_messages.items():
+        name, kind = LOCAL_NAMES.get(source['name'], source['name']), source.get('kind')
+        if source['name'] in CORRELATED_RESPONSES:
+            if kind != 'event':
+                raise ValueError(f'Review the correlated-response override for {name}')
+            name, kind = CORRELATED_RESPONSES[name], 'response'
+        binding = result['messages'].get(wire)
+        if binding is None:
+            binding = {'name': name}
+            if kind:
+                binding['kind'] = kind
+            result['messages'][wire] = binding
+        if binding['name'] != name or binding.get('kind') != kind:
+            raise ValueError(f'Reviewed identity/kind changed for {wire}; explicitly migrate the stable API first')
+        fields = {f['name']: f for f in schema.messages[schema.resolve(wire, schema.messages)]}
+        existing = set(binding.get('fields', {})) | {
+            field for union in binding.get('oneofs', {}).values() for field in union['cases']}
+        if existing - source['fields'].keys():
+            raise ValueError(f'Reviewed export would remove mapped fields from {source["name"]}')
+        for alias, semantic in source['fields'].items():
+            field = fields.get(alias)
+            if field is None:
+                raise ValueError(f'Unknown reviewed field: {wire}.{alias}')
+            group = field['group']
+            if group is None:
+                binding.setdefault('fields', {}).setdefault(alias, pascal(semantic))
+                continue
+            if group in binding.get('defaultOneofs', {}):
+                raise ValueError(f'Reviewed field conflicts with default oneof policy: {wire}.{group}')
+            union = binding.setdefault('oneofs', {}).get(group)
+            if union is None:
+                member = source.get('oneofs', {}).get(group)
+                if member is None:
+                    raise ValueError(f'Missing reviewed oneof name: {wire}.{group}')
+                case = source['name'] + 'Case'
+                union = {'member': pascal(member), 'noneType': case + 'None', 'cases': {}}
+                binding['oneofs'][group] = union
+            if alias not in union['cases']:
+                if wire in previous['messages'] and group in previous['messages'][wire].get('oneofs', {}):
+                    raise ValueError(f'New branch in maintained oneof: {wire}.{group}; add its C# case explicitly')
+                union['cases'][alias] = {'type': source['name'] + 'Case' + pascal(semantic), 'member': 'Value'}
+
+    for alias, source in reviewed['enums'].items():
+        check_keys(source, ('name', 'values'))
+        wire = wire_name(schema.resolve(wire_name(alias), schema.enums))
+        if wire in source_enums:
+            raise ValueError(f'Duplicate reviewed enum: {alias}')
+        source_enums[wire] = source
+        old = result['enums'].get(wire)
+        name = LOCAL_NAMES.get(source['name'], source['name'])
+        if old is not None and (old['name'] != name or any(
+                source['values'].get(key) != value for key, value in old['values'].items())):
+            raise ValueError(f'Reviewed enum changed for {wire}; explicitly migrate its stable values first')
+        result['enums'][wire] = {**copy.deepcopy(source), 'name': name}
+    if set(previous['enums']) - source_enums.keys():
+        raise ValueError('Reviewed export would remove existing enum bindings')
+    result['wireAliases'] = {wire: alias for wire, alias in result['wireAliases'].items() if wire != alias}
+    return normalize_mapping(schema, result)
+
+
+def read_mapping(path):
+    return json.loads(path.read_bytes(), object_pairs_hook=unique)
+
+
+def refresh_bindings(schema_path, mapping_path, bindings_path):
+    """Refresh only the bindings of an installed (already normalized) profile."""
+    schema = Schema(schema_path.read_text(encoding='utf-8'))
+    previous = read_mapping(bindings_path)
+    result = adapt(schema, read_mapping(mapping_path), previous)
+    if result != previous:
+        bindings_path.write_text(json.dumps(result, indent=2) + '\n', encoding='utf-8', newline='\n')
+
+
+def import_sources(schema_path, mapping_path, destination, version, bindings_path=None):
     if not re.fullmatch(r'\d+\.\d+\.\d+\.\d+', version):
         raise ValueError('Protocol version must have four numeric components, e.g. 3.6.10.10')
-    schema_bytes, mapping_bytes = schema_path.read_bytes(), mapping_path.read_bytes()
-    schema = Schema(schema_bytes.decode('utf-8'))
+    schema = Schema(schema_path.read_text(encoding='utf-8'))
     normalized = schema.normalized()
-    mapping = normalize_mapping(schema, json.loads(mapping_bytes, object_pairs_hook=unique))
+    source = read_mapping(mapping_path)
+    mapping = (adapt(schema, source, read_mapping(bindings_path)) if bindings_path is not None
+               else normalize_mapping(schema, source))
     bindings = json.dumps(mapping, indent=2) + '\n'
     schema_name, mapping_name = f'Schemas/game-{version}.proto', f'Mappings/game-{version}.json'
     files = {destination / schema_name: normalized, destination / mapping_name: bindings}
@@ -264,11 +404,20 @@ def import_sources(schema_path, mapping_path, destination, version):
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--schema', type=Path, required=True, help='Input proto3 schema')
-    parser.add_argument('--mapping', type=Path, required=True, help='JondoEmu C# binding mapping JSON')
-    parser.add_argument('--version', required=True, help='Game protocol version, e.g. 3.6.10.10')
-    parser.add_argument('--destination', type=Path, default=Path(__file__).resolve().parents[1], help='Game wire project directory')
+    parser.add_argument('--mapping', type=Path, required=True, help='JondoEmu mapping, or reviewed Remap export when --bindings is supplied')
+    parser.add_argument('--bindings', type=Path, help='Existing Jondo bindings to preserve when importing a reviewed export')
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument('--version', help='Game protocol version, e.g. 3.6.10.10')
+    mode.add_argument('--bindings-only', action='store_true', help='Refresh --bindings in place without rewriting the installed schema')
+    parser.add_argument('--destination', type=Path, help='Game wire project directory (defaults to this project)')
     args = parser.parse_args()
     try:
-        import_sources(args.schema, args.mapping, args.destination, args.version)
+        if args.bindings_only:
+            if args.bindings is None or args.destination is not None:
+                parser.error('--bindings-only requires --bindings and cannot be used with --destination')
+            refresh_bindings(args.schema, args.mapping, args.bindings)
+        else:
+            import_sources(args.schema, args.mapping, args.destination or Path(__file__).resolve().parents[1],
+                           args.version, args.bindings)
     except (OSError, ValueError, KeyError, TypeError) as ex:
         parser.exit(1, f'Game import error: {ex}\n')

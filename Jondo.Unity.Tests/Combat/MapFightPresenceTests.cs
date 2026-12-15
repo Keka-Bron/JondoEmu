@@ -28,6 +28,35 @@ public sealed partial class MapFightPresenceTests
             new GameEntryService(session, new GameEntryBackend()));
     }
 
+    [Fact]
+    public async Task Friendly_duel_acceptance_dismisses_both_dialogs_before_starting_one_fight()
+    {
+        using var source = new Recipient(Person, Map);
+        using var target = new Recipient(Person + 1, Map);
+        Assert.Equal(GameEntryResult.Handled, await DispatchPlacement(source.Session, new PlayerFightRequest(Person + 1, true, 0)));
+        var offer = Assert.IsType<PlayerFightFriendlyRequestedEvent>(Assert.Single(target.Sequence));
+        var answer = new PlayerFightFriendlyAnswerRequest(offer.FightId, true);
+        try
+        {
+            Assert.Equal(GameEntryResult.Handled, await DispatchPlacement(target.Session, answer));
+            var fight = Assert.IsType<FightInstance>(FightHandler.FightById(offer.FightId));
+            await DispatchPlacement(target.Session, answer);
+            Assert.Same(fight, FightHandler.FightById(offer.FightId));
+            foreach (var player in new[] { source, target })
+            {
+                Assert.Equal(offer, player.Sequence[0]);
+                Assert.Equal(new PlayerFightFriendlyAnsweredEvent(offer.FightId), player.Sequence[1]);
+                Assert.Single(player.Sequence.OfType<PlayerFightFriendlyAnsweredEvent>());
+                Assert.Single(player.Sequence.OfType<ContextCreationEvent>());
+                Assert.Equal(offer.FightId, player.Session.State.FightId);
+            }
+        }
+        finally
+        {
+            if (FightHandler.FightById(offer.FightId) is { } fight) await Invoke("FightOffTheMapAsync", fight);
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

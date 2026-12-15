@@ -3,7 +3,6 @@ using Jondo.Unity.Server.Mods;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
@@ -88,12 +87,6 @@ namespace Jondo.Unity.Server.Handlers
     /// </remarks>
     public static class TradeHandler
     {
-        private static Task SendAsync(GameSession? session, string opcode, byte[] body)
-            => session == null ? Task.CompletedTask : session.SendAsync(ConnectionProtocol.Push(opcode, body));
-
-        private static Task SendBothAsync(GameSession? a, GameSession? b, string opcode, byte[] body)
-            => Task.WhenAll(SendAsync(a, opcode, body), SendAsync(b, opcode, body));
-
         private static Task SendBothAsync(GameSession? a, GameSession? b, Game.GameEvent message)
             => Task.WhenAll(a?.SendAsync(message) ?? Task.CompletedTask, b?.SendAsync(message) ?? Task.CompletedTask);
 
@@ -114,13 +107,8 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Asking ─────────────────────────────────────────────────────────────────────────
 
         /// <summary>keu: asking someone on the map to trade.</summary>
-        public static async Task RequestAsync(NetworkStream stream, byte[] payload)
+        public static async Task RequestAsync(GameSession me, long target)
         {
-            byte[]? keu = ConnectionProtocol.ReadPayload(payload, Op.Keu);
-            if (keu == null) return;
-            long target = VarOf(keu, 2);
-
-            var me = SessionContext.Current;
             var route = ServerModHooks.Get<ITradeRoutingPolicy>()?.ResolveTradeTarget(me.CharacterId, target) ?? (Target: target, AutoAcceptingSession: null);
             target = route.Target;
             var partner = (GameSession?)route.AutoAcceptingSession;
@@ -140,16 +128,14 @@ namespace Jondo.Unity.Server.Handlers
             me.State.Trade = trade;
             other.State.Trade = trade;
 
-            byte[] kfz = TradeProtocol.BuildRequested(me.CharacterId, target);
-            await SendBothAsync(me, other, Op.Kfz, kfz);
+            await SendBothAsync(me, other, new Game.ExchangePlayerRequestedEvent(me.CharacterId, target, Game.ExchangeType.PlayerTrade));
             Console.WriteLine($"[Trade] {me.CharacterId} asks {target} to trade.");
 
             // One of his own companions has no client to accept with: the window opens at once.
             if (partner != null)
             {
                 trade.Accepted = true;
-                await SendAsync(me, Op.Kbg, TradeProtocol.BuildStarted(me.CharacterId, Capacity(me), Carried(me),
-                                                                     target, Capacity(other), Carried(other)));
+                await me.SendAsync(Started(me, other));
                 Console.WriteLine($"[Trade] {me.CharacterId} trades with {target}, a companion of his.");
             }
         }
@@ -157,6 +143,10 @@ namespace Jondo.Unity.Server.Handlers
         private static bool Busy(GameSession session)
             => session.State.Trade != null || session.State.Commission != null || session.State.Barter != null
                || session.State.IsInFight;
+
+        private static Game.ExchangeStartedWithPodsEvent Started(GameSession source, GameSession target) =>
+            new(source.CharacterId, checked((int)Capacity(source)), checked((int)Carried(source)), target.CharacterId,
+                checked((int)Capacity(target)), checked((int)Carried(target)), Game.ExchangeType.PlayerTrade);
 
         /// <summary>kgi: the one asked accepts.</summary>
         /// <returns>False when no trade waits for this character.</returns>
@@ -175,9 +165,7 @@ namespace Jondo.Unity.Server.Handlers
             }
 
             trade.Accepted = true;
-            byte[] kbg = TradeProtocol.BuildStarted(source.CharacterId, Capacity(source), Carried(source),
-                                                    me.CharacterId, Capacity(me), Carried(me));
-            await SendBothAsync(source, me, Op.Kbg, kbg);
+            await SendBothAsync(source, me, Started(source, me));
             Console.WriteLine($"[Trade] {me.CharacterId} accepts the trade with {source.CharacterId}.");
             return true;
         }
@@ -227,12 +215,21 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                if (index >= 0) offer[index] = (uid, now);
-                else offer.Add((uid, now));
-                var stack = InventoryMessages.FromCatalogue.InventoryItem(item!);
-                var added = WorkshopMessages.Added(stack with { Item = stack.Item with { Quantity = now } });
-                await me.SendAsync(added);
-                if (other != null) await other.SendAsync(added with { Remote = true });
+                var stack = WorkshopMessages.Stack(item!, now);
+                if (index >= 0)
+                {
+                    offer[index] = (uid, now);
+                    var modified = new Game.ExchangeObjectsModifiedEvent([stack], false);
+                    await me.SendAsync(modified);
+                    if (other != null) await other.SendAsync(modified with { Remote = true });
+                }
+                else
+                {
+                    offer.Add((uid, now));
+                    var added = WorkshopMessages.Added(stack);
+                    await me.SendAsync(added);
+                    if (other != null) await other.SendAsync(added with { Remote = true });
+                }
             }
             return true;
         }
@@ -304,8 +301,8 @@ namespace Jondo.Unity.Server.Handlers
                 long kamas = Math.Clamp(quantity, 0, me.State.Kamas);
                 trade.Kamas[me.CharacterId] = kamas;
                 var other = SessionOf(trade.Other(me.CharacterId));
-                await SendAsync(me, Op.Ket, TradeProtocol.BuildKamas(kamas, remote: false));
-                await SendAsync(other, Op.Ket, TradeProtocol.BuildKamas(kamas, remote: true));
+                await me.SendAsync(new Game.ExchangeKamaModifiedEvent(kamas, Remote: false));
+                if (other != null) await other.SendAsync(new Game.ExchangeKamaModifiedEvent(kamas, Remote: true));
                 await NobodyReadyAsync(trade, me, other);
             }
             finally { trade.Gate.Release(); }
@@ -413,8 +410,8 @@ namespace Jondo.Unity.Server.Handlers
                         CommissionHandler.As(giver, () => { giver.State.Kamas -= amount; DatabaseManager.SaveCurrentCharacter(); return 0; });
                         CommissionHandler.As(receiver, () => { receiver.State.Kamas += amount; DatabaseManager.SaveCurrentCharacter(); return 0; });
                     }
-                    await SendAsync(source, Op.Ivf, ConnectionProtocol.BuildKamas(source.State.Kamas));
-                    await SendAsync(target, Op.Ivf, ConnectionProtocol.BuildKamas(target.State.Kamas));
+                    await source.SendAsync(new Game.KamasUpdateEvent(source.State.Kamas));
+                    await target.SendAsync(new Game.KamasUpdateEvent(target.State.Kamas));
                 }
 
                 await SendBothAsync(source, target, new Game.ExchangeReadyEvent(false, source.CharacterId));
@@ -423,17 +420,17 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     foreach (var side in new[] { source, target })
                     {
-                        long capacity = Capacity(side);
+                        int capacity = checked((int)Capacity(side));
                         bool mine = side == viewer;
-                        long carried = Carried(side);
-                        await SendAsync(viewer, Op.Keq, TradeProtocol.BuildWeight(capacity, carried, remote: !mine));
-                        if (mine) await SendAsync(viewer, Op.Iun, ConnectionProtocol.BuildPods(carried, capacity));
+                        int carried = checked((int)Carried(side));
+                        await viewer.SendAsync(new Game.ExchangePodsModifiedEvent(carried, capacity, Remote: !mine));
+                        if (mine) await viewer.SendAsync(new Game.InventoryWeightEvent(carried, capacity));
                     }
                 }
 
                 source.State.Trade = null;
                 target.State.Trade = null;
-                await SendBothAsync(source, target, Op.Khd, TradeProtocol.BuildClosed(done: true));
+                await SendBothAsync(source, target, new Game.ExchangeLeaveEvent(true, Game.DialogType.DialogExchange));
                 Console.WriteLine($"[Trade] {source.CharacterId} and {target.CharacterId} trade: " +
                                   $"{trade.OfferOf(source.CharacterId).Count} stack(s) and {fromSource} kamas for " +
                                   $"{trade.OfferOf(target.CharacterId).Count} and {fromTarget}.");
@@ -456,10 +453,10 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var given = CommissionHandler.As(giver, () => Give(uid, quantity));
                 if (given == null) continue;
-                await SendAsync(giver, given.Value.Opcode, given.Value.Body);
+                await giver.SendAsync(given.Value.Update);
 
                 var received = CommissionHandler.As(receiver, () => Receive(given.Value.Gid, quantity, given.Value.Effects));
-                if (received != null) await SendAsync(receiver, received.Value.Opcode, received.Value.Body);
+                if (received != null) await receiver.SendAsync(received.Value.Update);
             }
         }
 
@@ -582,11 +579,5 @@ namespace Jondo.Unity.Server.Handlers
                               (trade.Accepted ? "called off." : "refused or withdrawn."));
         }
 
-        private static long VarOf(byte[] body, int field)
-        {
-            foreach (var f in ProtoMessage.Parse(body).Fields)
-                if (f.FieldNumber == field && f.WireType == 0) return f.VarIntValue;
-            return 0;
-        }
     }
 }

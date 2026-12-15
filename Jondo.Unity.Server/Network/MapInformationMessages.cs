@@ -141,6 +141,8 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 actors.Add(MapActorMessages.Prism(prism, prismAlliance));
             foreach (var portal in DimensionPortals.OnMap(session.MapId))
                 if (MapActorMessages.Portal(portal) is { } actor) actors.Add(actor);
+            foreach (var statue in ContributorStatues.OnMap(session.MapId))
+                actors.Add(MapActorMessages.Statue(statue, ContributorStatues.Current));
             return actors.ToArray();
         }
 

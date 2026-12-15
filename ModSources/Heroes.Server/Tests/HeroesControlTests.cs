@@ -46,14 +46,15 @@ public sealed class HeroesControlTests
 
         await using var pipe = await ClientPipe.OpenAsync(Account, 0, Map, enterWorld: false);
         using var session = SessionContext.Push(pipe.Session);
-        Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".HEROES 8", accountId: Account));
-        Assert.Equal(ConnectionProtocol.BuildNotice(CommandTexts.Get(pipe.Session.State.Language, "command.denied", ".heroes")),
-            await pipe.Next(Op.Lqn));
+        Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".HEROES 8"));
+        var refusal = await pipe.NextEvent<Jondo.Unity.Protocol.Game.TextInformationEvent>();
+        Assert.Equal(InfoMessages.FreeText, refusal.MessageId);
+        Assert.Equal(CommandTexts.Get(pipe.Session.State.Language, "command.denied", ".heroes"), Assert.Single(refusal.Parameters));
 
         enabled.Dispose();
         Assert.DoesNotContain(".heroes", CommandHandler.Names);
         Assert.Contains(".allycontrol", CommandHandler.Names);
-        Assert.False(await CommandHandler.TryHandleAsync(pipe.ToClient, ".heroes 8", accountId: Account));
+        Assert.False(await CommandHandler.TryHandleAsync(pipe.Session, ".heroes 8"));
     }
 
     [Fact]

@@ -1,4 +1,4 @@
-﻿<Window xmlns="https://github.com/avaloniaui"
+<Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:w="clr-namespace:Jondo.Unity.Launcher.UI.Widgets"
         x:Class="Jondo.Unity.Launcher.UI.MainWindow"
@@ -151,6 +151,10 @@
                                 FontFamily="Cinzel, Trebuchet MS, Segoe UI, sans-serif"
                                 FontWeight="Bold" Foreground="White" />
                 </StackPanel>
+              </Button>
+              <Button x:Name="BotonServiciosCuenta" Classes="secondary" HorizontalAlignment="Stretch" Height="36"
+                      Click="AlPulsarServiciosCuenta">
+                <TextBlock x:Name="TextoServiciosCuenta" VerticalAlignment="Center" />
               </Button>
               <Button x:Name="AnadirOtra" Classes="secondary" HorizontalAlignment="Stretch" Height="40"
                       Click="AlPulsarIrACuentas">

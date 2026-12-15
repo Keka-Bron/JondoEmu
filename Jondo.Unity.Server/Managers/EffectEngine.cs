@@ -1723,6 +1723,11 @@ namespace Jondo.Unity.Server.Managers
         private const int Trampa = 400;
         private const int Runa = 2022;
 
+        /// <summary>A forced push or pull whose mask asks for this creature by its template.</summary>
+        private static bool IsForcedMoveOf(SpellEffect efecto, Fighter who)
+            => efecto.EffectId is EmpujeForzado or TironForzado && who.IsMonster
+               && (efecto.TargetMask ?? "").Split(',').Any(part => part.Trim() == "F" + who.MonsterId);
+
         /// <summary>
         /// Whether a spell that lays runes also sets them off in one of its grades: Capitan Meno's
         /// 6804 lays them in grades 1-5 and its "792 grade 6" sets them all off (2023) at once.
@@ -6205,7 +6210,10 @@ namespace Jondo.Unity.Server.Managers
                 // And a creature whose template has no CanBePushed bit is never pushed or pulled,
                 // not even by a forced push: Bolgrot's spirit stays put while every astral jump
                 // drives the fires one cell. Stepping back or forward is the caster's own move.
-                if (!alLanzador && MonsterFlags.TemplatePinsInPlace(sobre)) return null;
+                // Except the forced move whose mask names that very creature: it exists only to
+                // move it. Moon's totems (6165, "A,F2818") step towards whoever hits them with their
+                // element, and their template has no such bit either.
+                if (!alLanzador && !IsForcedMoveOf(efecto, sobre) && MonsterFlags.TemplatePinsInPlace(sobre)) return null;
 
                 var ocupadas = new HashSet<int>();
                 foreach (var otro in Todos(combate))

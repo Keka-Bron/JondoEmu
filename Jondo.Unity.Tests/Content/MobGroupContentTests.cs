@@ -1,6 +1,9 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text;
+using System.Text.Json;
 using Jondo.Unity.World.Content;
 using Xunit;
 
@@ -47,6 +50,42 @@ namespace Jondo.Unity.Tests.Content
             Assert.Equal(263, row.Value.Members[1].MonsterId);
             Assert.Equal(3, row.Value.Members[1].Grade);
             Assert.Equal(ContentLayer.Authored, row.From.Layer);
+        }
+
+        [Fact]
+        public void Saving_preserves_unknown_fields_explicit_defaults_and_tombstone_metadata()
+        {
+            const string original = """
+                {"note":{"custom":true},"groups":[
+                  {"map":1,"group":-2000000,"cell":5,"orientation":1,"_level":42,
+                   "criterion":"","modular":false,"winItems":[],"allies":[],"playerTurn":0,"why":"",
+                   "custom":{"nested":[1,"keep"]},"members":[{"monster":31,"grade":0,"extra":"member"}]},
+                  {"map":1,"group":-1000000,"remove":true,"why":"keep reason","extra":{"marker":7}}
+                ]}
+                """;
+            File.WriteAllText(_path, original, new UTF8Encoding(true));
+            byte[] bytes = File.ReadAllBytes(_path);
+            var loaded = MobGroupContent.Load(_path);
+            var group = loaded.Rows.Single().Value.Value;
+            MobGroupContent.Save(_path, new[] { group }, loaded.ErasedKeys);
+            Assert.Equal(bytes, File.ReadAllBytes(_path));
+
+            var edited = new MobGroupSpawn
+            {
+                Raw = group.Raw, MapId = group.MapId, GroupId = group.GroupId,
+                Cell = 20, Members = group.Members, Orientation = group.Orientation, Criterion = "Qa=1497",
+            };
+            MobGroupContent.Save(_path, new[] { edited }, loaded.ErasedKeys);
+            using var saved = JsonDocument.Parse(File.ReadAllText(_path));
+            var row = saved.RootElement.GetProperty("groups")[0];
+            Assert.Equal(20, row.GetProperty("cell").GetInt32());
+            Assert.Equal("Qa=1497", row.GetProperty("criterion").GetString());
+            Assert.Equal(1, row.GetProperty("orientation").GetInt32());
+            Assert.Equal(42, row.GetProperty("_level").GetInt32());
+            Assert.Equal("keep", row.GetProperty("custom").GetProperty("nested")[1].GetString());
+            Assert.Equal("member", row.GetProperty("members")[0].GetProperty("extra").GetString());
+            Assert.Equal("keep reason", saved.RootElement.GetProperty("groups")[1].GetProperty("why").GetString());
+            Assert.Equal(7, saved.RootElement.GetProperty("groups")[1].GetProperty("extra").GetProperty("marker").GetInt32());
         }
 
         [Fact]

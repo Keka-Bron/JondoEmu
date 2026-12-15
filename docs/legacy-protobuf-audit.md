@@ -1,0 +1,18 @@
+# Remaining raw Game protobuf work
+
+## Requests still in legacy dispatch
+
+Request aliases below refer to `3.6.10.10` (also used by `3.6.10.11` clients). For each migration, verify the populated fields and envelope role independently on `3.8.1.2` and `3.8.2.5`. Preserve the recipient and signed request UID for responses; events have no UID.
+
+- [ ] **Guilds, alliances and conquest:** migrate founding, membership, applications, ranks, guild administration, missions and hall choices. Resolve the [tax collector, prism and defence requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L416-L536) and updates `mdu` / `mdx`. For the [nugget pot](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L238-L245), verify the `mec` update and its audience. The [recycling window](../Jondo.Unity.Server/Handlers/RecycleHandler.cs#L132) also writes loot and subarea lists beyond the mapped `kga` shares; bind them or document their omission under the [populated-field policy](populated-unmapped-fields.md#after-selection-omission-policy).
+- [ ] **Social and staff:** migrate [contacts, party actions, player cards, alignment and chat](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L229-L410), plus status and emotes. Preserve channel audiences, restrictions and private command handling. For the [staff console](../Jondo.Unity.Server/Handlers/StaffConsoleHandler.cs), resolve both outputs of `mfb`: `mez` prints text and `mew` completes the command.
+- [ ] **Matchmaking, lobbies and ladders:** bind [dungeon search, ready checks and lobby actions](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L572-L607). Match each [ladder query](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L679-L706) to the correlated reply chosen by [LadderHandler](../Jondo.Unity.Server/Handlers/LadderHandler.cs).
+- [ ] **Guild raids:** migrate [subscription, staging, running raids, rewards and ladder requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L635-L678), plus invitations and answers. Distinguish the [`hxm` reply to a player-raid query](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L461) from the [unsolicited update](../Jondo.Unity.Server/Handlers/GuildRaidHandler.cs#L374).
+- [ ] **Outfits and cosmetics:** migrate [appearance and wardrobe actions](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L864-L953) and [collection add/remove and mimicry](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L270-L273). Verify who receives the [draft outfit `lwq`](../Jondo.Unity.Server/Handlers/AppearanceHandler.cs#L79) and subsequent look updates.
+- [ ] **Infinite Dreams:** migrate [entry, reward buying, room selection, drop tables, exit and group actions](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L829-L863). Preserve the UID on the [`izo` drop-table response](../Jondo.Unity.Server/Handlers/DreamHandler.cs#L814) and resolve the `ixa` and `iyb` acknowledgements.
+- [x] **Koliseo and friendly duels:** [all seven requests](../Jondo.Unity.Server/Network/GameNodeProxy.cs#L1263-L1287) use typed dispatch. Mode lookup, match answers and statistics acknowledgement preserve the signed request UID. [Queue status and duel results](populated-unmapped-fields.md#koliseo-registration-and-friendly-duel-results) omit the four unmapped fields on all three profiles.
+
+## Raw writers behind other routes
+
+- [ ] **Ankla destination choice:** on both `3.8.1.2` and `3.8.2.5`, capture a non-first selection and a separate cancellation. Verify that selecting an option reaches the displayed destination and cancelling keeps the item.
+- [x] **December potion use:** [TravelItemHandler](../Jondo.Unity.Server/Handlers/TravelItemHandler.cs) sends the typed start and finish notifications on all profiles. The reviewed finish event carries the character ID only.

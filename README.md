@@ -631,14 +631,14 @@ played through.
 | Area | Played | Quests |
 |---|:---|:---:|
 | Frigost Island | `██████████` **100%** | 228/228 |
-| World Quests | `█████░░░░░` **54%** | 79/145 |
+| World Quests | `████████░░` **80%** | 116/145 |
 | Sufokia | `██████████` **100%** | 57/57 |
 | Astrub | `██████████` **100%** | 51/51 |
 | Class Temple | `██████████` **100%** | 39/39 |
 | Kingdom of Amakna | `█████████░` **95%** | 36/38 |
 | Wanted Notices | `██████████` **100%** | 82/82 |
 | Srambad | `██████████` **100%** | 33/33 |
-| Pandala Island | `█████░░░░░` **55%** | 30/55 |
+| Pandala Island | `██████░░░░` **56%** | 31/55 |
 | Xelorium | `██████████` **100%** | 28/28 |
 | Enurado | `████████░░` **82%** | 27/33 |
 | Cania | `██████████` **100%** | 26/26 |
@@ -649,10 +649,10 @@ played through.
 | Ohwymi | `██████████` **100%** | 36/36 |
 | Krosmoz | `██████████` **100%** | 18/18 |
 | Towers of the Brotherhood of the Forgotten | `██████████` **100%** | 18/18 |
-| Archipelago of Vulkania | `███░░░░░░░` **27%** | 16/60 |
+| Archipelago of Vulkania | `█████░░░░░` **48%** | 29/60 |
 | Otomai Island | `██████████` **100%** | 14/14 |
 | Bwork and Goblin Camps | `██████████` **100%** | 12/12 |
-| Bonta Alignment | `█░░░░░░░░░` **10%** | 11/115 |
+| Bonta Alignment | `███░░░░░░░` **26%** | 30/115 |
 | Kwismas | `█░░░░░░░░░` **13%** | 10/79 |
 | Moon Island | `██████████` **100%** | 10/10 |
 | Brakmar Alignment | `█░░░░░░░░░` **8%** | 10/120 |
@@ -665,15 +665,17 @@ played through.
 | Fleaster Island | `██████████` **100%** | 16/16 |
 | Evil Forest | `██████████` **100%** | 4/4 |
 | Almanax | `██████████` **100%** | 390/390 |
-| Ecaflipus | `█░░░░░░░░░` **12%** | 3/24 |
+| Ecaflipus | `██████████` **96%** | 23/24 |
 | Events | `█░░░░░░░░░` **8%** | 2/25 |
-| Nimaltopia | `█░░░░░░░░░` **14%** | 1/7 |
-| Archipelago of Scales | `██░░░░░░░░` **17%** | 1/6 |
+| Nimaltopia | `██████████` **100%** | 7/7 |
+| Archipelago of Scales | `██████████` **100%** | 6/6 |
 | Archipelago of Valonia | `██████████` **100%** | 16/16 |
-| **All quests** | **72.5%** | **1433/1976** |
+| **All quests** | **77.6%** | **1534/1976** |
 
 <!-- almanax-native-evidence-20261213 -->
 Almanax: [390/390 native quest validations](docs/validation/almanax/2026-12-13/almanax-native-report.md) ([manifest](docs/validation/almanax/2026-12-13/almanax-native-manifest.json)). The evidence documents the isolated QA preparation and reconstruction limits.
+World Quests: [native runs and rewards](docs/world-quests-native-validation.md).
+
 <!-- quest-status:end -->
 
 **Ohwymi native validation (10 December 2026): 36/36 (100%).** The remaining 15 quests from this upstream baseline have complete native routes and measured final rewards. Existing quest corrections do not add duplicate coverage. [Validation report, reconstruction choices and test limitations](docs/ohwymi-quest-validation.md).

@@ -1,6 +1,4 @@
-using System.Linq;
 using System.Threading.Tasks;
-using Jondo.Unity.Protocol;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
@@ -54,31 +52,25 @@ public class HavenBagHarvestTests
         Assert.NotNull(pipe.Session.State.Harvest);
     }
 
-    private static async Task EnterBag(ClientPipe pipe)
-    {
-        using var context = SessionContext.Push(pipe.Session);
-        await MerkasakoHandler.EnterFromOutsideAsync(pipe.ToClient, ConnectionProtocol.Push(Op.Jbn));
-    }
+    private static Task EnterBag(ClientPipe pipe) => MerkasakoHandler.EnterFromOutsideAsync(pipe.Session, 0);
 
     private static async Task ReadEntry(ClientPipe pipe, long expectedMap)
     {
         // In particular, the interactive completion must have preceded both of these frames.
-        await pipe.Next(Op.Jsd);
-        var loaded = ProtoMessage.Parse(await pipe.Next(Op.Jru));
-        Assert.Equal(expectedMap, loaded.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-        await pipe.Next(Op.Lqu);
+        await pipe.NextEvent<MapChangeOrientationEvent>();
+        Assert.Equal(expectedMap, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
+        await pipe.NextEvent<TimeEvent>();
         await pipe.NextEvent<ZaapKnownListEvent>();
-        await pipe.Next(Op.Jbf);
+        await pipe.NextEvent<HavenBagRoomUpdateEvent>();
     }
 
     private static async Task ReadExit(ClientPipe pipe)
     {
-        await pipe.Next(Op.Jsd);
-        await pipe.Next(Op.Kml);
-        await pipe.Next(Op.Kmp);
-        var loaded = ProtoMessage.Parse(await pipe.Next(Op.Jru));
-        Assert.Equal(Map, loaded.Fields.Single(f => f.FieldNumber == 2).VarIntValue);
-        await pipe.Next(Op.Lqu);
+        await pipe.NextEvent<MapChangeOrientationEvent>();
+        await pipe.NextEvent<ContextDestroyEvent>();
+        await pipe.NextEvent<ContextCreationEvent>();
+        Assert.Equal(Map, (await pipe.NextEvent<MapCurrentEvent>()).MapId);
+        await pipe.NextEvent<TimeEvent>();
         await pipe.NextEvent<ZaapKnownListEvent>();
     }
 
@@ -121,14 +113,10 @@ public class HavenBagHarvestTests
                 await StartHarvest(pipe, resource);
                 if (invited)
                 {
-                    using (SessionContext.Push(host.Session))
-                        await MerkasakoHandler.InviteAsync(host.ToClient,
-                            ConnectionProtocol.Push(Op.Jbb, Pb.New().Var(1, Character).Build()));
-                    await pipe.Next(Op.Jbh);
-                    using (SessionContext.Push(pipe.Session))
-                        await MerkasakoHandler.AnswerInvitationAsync(pipe.ToClient,
-                            ConnectionProtocol.Push(Op.Jas, Pb.New().Var(2, 1).Build()));
-                    await host.Next(Op.Jat);
+                    await MerkasakoHandler.InviteAsync(host.Session, Character);
+                    Assert.Equal(Host, (await pipe.NextEvent<HavenBagInvitationEvent>()).Host.Id);
+                    await MerkasakoHandler.AnswerInvitationAsync(pipe.Session, accepted: true);
+                    Assert.True((await host.NextEvent<HavenBagInvitationAnswerEvent>()).Accepted);
                 }
                 else await EnterBag(pipe);
 
@@ -176,8 +164,8 @@ public class HavenBagHarvestTests
                 await StartHarvest(pipe, resource);
                 var harvest = pipe.Session.State.Harvest;
                 await EnterBag(pipe);
-                // This unchanged denial still uses the legacy information writer in both profiles.
-                Assert.Equal(ConnectionProtocol.BuildInfoMessage(1, 468), await pipe.Next(Op.Lqn));
+                var notice = await pipe.NextEvent<TextInformationEvent>();
+                Assert.Equal((TextInformationType.TextInformationError, 468), (notice.MessageType, notice.MessageId));
                 Assert.Equal(Map, pipe.Session.MapId);
                 Assert.Same(harvest, pipe.Session.State.Harvest);
                 Assert.Equal(ResourceState.Busy, Resources.StateOf(Map, Element));

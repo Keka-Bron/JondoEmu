@@ -27,6 +27,18 @@ internal sealed class ModsPage : UserControl, IServerPage
     private HashSet<string> _packagedAssets = new(Ids);
     private HashSet<string> _serverFiles = new(Ids);
     private string[] _standalone = [];
+    private bool _openWorldInstalled;
+    // «Open world» as the page was built or last saved: the row writes it only when changed here.
+    private bool _openWorldBase;
+
+    /// <summary>Display names (text keys) of the client mods Jondo ships, which carry no manifest of their own.</summary>
+    private static readonly Dictionary<string, string> ClientModNames = new(Ids)
+    {
+        [ServerSettings.OpenWorldClientDll] = "OpenWorld",
+        ["NpcPortraits.dll"] = "NpcPortraits",
+    };
+
+    private static bool IsOpenWorld(string name) => Ids.Equals(name, ServerSettings.OpenWorldClientDll);
 
     internal ServerSettingsEditor? Editor { get; private set; }
     internal Action<ServerSettings> Write { get; set; } = settings => settings.Save();
@@ -40,9 +52,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         _running = running;
         _startupIssues = startupIssues;
         _packages = packages ?? (() => ServerModLoader.ListInstalled(Paths.ModsDirectory));
-        // The open-world mod has its own switch in Settings (ServerSettings.OpenWorld).
-        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory)
-            .Where(name => !string.Equals(name, ServerSettings.OpenWorldClientDll, StringComparison.OrdinalIgnoreCase)).ToArray());
+        _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory));
         var card = ServerTheme.Card(_rows);
         card.Padding = new Thickness(18, 14);
         card.Background = ServerTheme.Brush(0xE61A130C);
@@ -68,7 +78,11 @@ internal sealed class ModsPage : UserControl, IServerPage
         _installed = _packages();
         _packagedAssets = _installed.Select(mod => mod.ClientAsset).OfType<string>().ToHashSet(Ids);
         var saved = _saved();
-        var looseFiles = _clientFiles().Where(name => !ClientModManifest.IsRequiredClientDll(name)).ToArray();
+        var available = _clientFiles();
+        // The open-world mod is not a ClientMods entry: its row is ServerSettings.OpenWorld, the Settings page's switch.
+        _openWorldInstalled = available.Any(IsOpenWorld);
+        _openWorldBase = saved.OpenWorld;
+        var looseFiles = available.Where(name => !ClientModManifest.IsRequiredClientDll(name) && !IsOpenWorld(name)).ToArray();
         _serverFiles = _installed.Select(mod => mod.ServerFile ?? (mod.IsStandalone ? mod.Id : null)).OfType<string>()
             .Concat(looseFiles.Intersect(saved.ServerMods, Ids)).ToHashSet(Ids);
         _standalone = looseFiles.Except(_packagedAssets, Ids).Except(_serverFiles, Ids).ToArray();
@@ -98,9 +112,16 @@ internal sealed class ModsPage : UserControl, IServerPage
     {
         var next = _saved().Copy();
         next.CopyModsFrom(edited);
+        // The open-world row is the Settings page's switch: written only when changed here, so a value
+        // saved there meanwhile stays; the row then shows what was saved.
+        if (edited.OpenWorld != _openWorldBase) next.OpenWorld = edited.OpenWorld;
         // Installed packages own their client assets. Their order follows server startup.
-        next.ClientMods = next.ClientMods.Where(name => !ClientModManifest.IsRequiredClientDll(name) && !_packagedAssets.Contains(name)).ToArray();
+        next.ClientMods = next.ClientMods.Where(name => !ClientModManifest.IsRequiredClientDll(name) &&
+            !_packagedAssets.Contains(name) && !IsOpenWorld(name)).ToArray();
         Write(next);
+        bool shownStale = Editor!.Edited.OpenWorld != next.OpenWorld;
+        _openWorldBase = edited.OpenWorld = Editor.Edited.OpenWorld = next.OpenWorld;
+        if (shownStale) Render();
         // Running packages take what they can at once; only the rest waits for a restart.
         var running = _running();
         if (ServerModLiveSettings.Apply(next, running, LiveLoader(), _installed).Length > 0) Editor!.AdoptRunning(running);
@@ -116,13 +137,14 @@ internal sealed class ModsPage : UserControl, IServerPage
         var settings = Editor!.Edited;
         var serverOrder = settings.ServerMods.Where(id => !string.IsNullOrWhiteSpace(id)).Distinct(Ids).ToArray();
         var clientOrder = settings.ClientMods.Where(id => !string.IsNullOrWhiteSpace(id) &&
-                !ClientModManifest.IsRequiredClientDll(id) && !_packagedAssets.Contains(id))
+                !ClientModManifest.IsRequiredClientDll(id) && !_packagedAssets.Contains(id) && !IsOpenWorld(id))
             .Distinct(Ids).ToArray();
         var packages = _installed.ToDictionary(mod => mod.Id, Ids);
         var clientFiles = _standalone.ToHashSet(Ids);
         var serverIds = serverOrder.Union(packages.Keys.Order(Ids), Ids)
             .Union((_shownIssues?.Keys ?? []).Where(id => !string.IsNullOrWhiteSpace(id)).Order(Ids), Ids).ToArray();
-        if (serverIds.Length + clientOrder.Length + clientFiles.Count == 0)
+        bool openWorldRow = _openWorldInstalled || settings.OpenWorld;
+        if (serverIds.Length + clientOrder.Length + clientFiles.Count == 0 && !openWorldRow)
         {
             _rows.Children.Add(ServerTheme.Text(T("NoMods"), 13, LauncherPalette.TextTertiary));
             return;
@@ -151,10 +173,18 @@ internal sealed class ModsPage : UserControl, IServerPage
         }
 
         var clientIds = clientOrder.Union(_standalone, Ids).ToArray();
-        bool canEnableClient = clientOrder.Count(clientFiles.Contains) < ClientModManifest.MaxEntries;
-        if (clientIds.Length > 0) AddGroup("ClientMods");
+        int servedClients = clientOrder.Count(clientFiles.Contains) + (settings.OpenWorld && _openWorldInstalled ? 1 : 0);
+        bool canEnableClient = servedClients < ClientModManifest.MaxEntries;
+        if (clientIds.Length > 0 || openWorldRow) AddGroup("ClientMods");
         foreach (string id in clientIds)
             AddRow(id, null, clientFiles.Contains(id), server: false, clientOrder, clientOrder, canEnableClient, focusName);
+        // Served after the others (ServerSettings.ServedClientMods), so it has no place of its own to move.
+        if (openWorldRow)
+        {
+            string[] openWorld = [ServerSettings.OpenWorldClientDll];
+            AddRow(ServerSettings.OpenWorldClientDll, null, _openWorldInstalled, server: false, openWorld,
+                settings.OpenWorld ? openWorld : [], canEnableClient, focusName, enabled => settings.OpenWorld = enabled);
+        }
     }
 
     private void AddGroup(string key)
@@ -164,12 +194,14 @@ internal sealed class ModsPage : UserControl, IServerPage
         _rows.Children.Add(label);
     }
 
+    /// <param name="set">For a row that stands for a setting instead of a place in the load order: what its switch sets.</param>
     private void AddRow(string id, ServerModDescription? mod, bool installed, bool server,
-        string[] order, string[] activeOrder, bool canEnable, string? focusName)
+        string[] order, string[] activeOrder, bool canEnable, string? focusName, Action<bool>? set = null)
     {
         var grid = RowGrid();
         string name = ModSettingsDialog.Localize(mod?.Configuration?.Title, _language)
-                      ?? (string.IsNullOrWhiteSpace(mod?.Name) ? id : mod.Name);
+                      ?? (!string.IsNullOrWhiteSpace(mod?.Name) ? mod.Name
+                          : !server && ClientModNames.TryGetValue(id, out var textKey) ? T(textKey) : id);
         int index = Array.FindIndex(activeOrder, item => Ids.Equals(item, id));
         bool active = index >= 0;
         string rowId = (server ? "Server." : "Client.") + id;
@@ -182,6 +214,12 @@ internal sealed class ModsPage : UserControl, IServerPage
         toggle.IsCheckedChanged += (_, _) =>
         {
             bool enabled = toggle.IsChecked == true;
+            if (set != null)
+            {
+                set(enabled);
+                Changed(toggle.Name);
+                return;
+            }
             var next = order.Where(item => !Ids.Equals(item, id));
             if (enabled && mod?.Configuration is { ActivationSetting: { } activation } schema &&
                 !ServerModConfiguration.IsActive(schema, ServerModConfiguration.Resolve(Editor!.Edited, id, schema)))
@@ -262,6 +300,11 @@ internal sealed class ModsPage : UserControl, IServerPage
         var settings = Editor!.Edited;
         if (server) settings.ServerMods = order.ToArray();
         else settings.ClientMods = order.ToArray();
+        Changed(focus);
+    }
+
+    private void Changed(string? focus)
+    {
         Render(focus);
         _actions?.Refresh();
     }

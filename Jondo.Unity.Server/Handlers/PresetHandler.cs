@@ -226,8 +226,14 @@ namespace Jondo.Unity.Server.Handlers
         {
             var draft = CharacterPresets.ForEdit(owner.CharacterId, request.CharacterPresetUuid);
             var character = Character(owner);
-            if (draft == null || request.ActionCase is not PresetEquipmentActionSetItem where || character == null) return;
-            var (position, uid) = where.Value;
+            if (draft == null || character == null) return;
+            int position, uid;
+            switch (request.ActionCase)
+            {
+                case PresetEquipmentActionSetItem set: (position, uid) = set.Value; break;
+                case PresetEquipmentActionRemoveItem remove: (position, uid) = (remove.Value.Position, 0); break;
+                default: return;
+            }
 
             bool placed = Equipment.IsWorn(position);
             if (placed && uid == 0)

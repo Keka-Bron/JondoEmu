@@ -31,6 +31,10 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
     private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<GameSession, PendingProgress>
         DeferredProgress = new();
 
+    /// <summary>Whether the character's fight is still being fought, not settling.</summary>
+    private static bool InLiveFight(GameSession session)
+        => FightHandler.FightOf(session.CharacterId) is { State: not Jondo.Unity.World.Fights.FightState.Ended };
+
     internal static Task SendProgressAsync(GameSession session, GameEvent message)
     {
         if (!session.HasTransport) return session.SendAsync(message);
@@ -45,8 +49,11 @@ internal sealed class QuestStateService(IQuestStateBackend backend)
             }
 
             // After LeaveFight but before MapInformation, keep subsequent changes
-            // behind the earlier ones instead of overtaking them.
-            if (!SessionRegistry.StandsOnTheMap(session) || pending.Events.Count != 0)
+            // behind the earlier ones instead of overtaking them. A fight still being fought
+            // is not that window: the tutorial's Puch fight ticks «Choose Your Starting
+            // Position» to «End of Turn» (3164-3167) as the player does each, and the client
+            // shows the spell bar only once «Use a Spell» reaches it inside the fight.
+            if (!SessionRegistry.StandsOnTheMap(session) && !InLiveFight(session) || pending.Events.Count != 0)
             {
                 pending.Events.Enqueue(message);
                 return Task.CompletedTask;

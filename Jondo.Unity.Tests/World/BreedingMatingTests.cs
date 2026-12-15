@@ -1,7 +1,11 @@
 using System;
 using System.Linq;
+using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
 using Xunit;
 
 namespace Jondo.Unity.Tests.World
@@ -20,14 +24,62 @@ namespace Jondo.Unity.Tests.World
         private static bool HasData => Breeding.RideOf(Ebony) != null && Breeding.RideOf(Ivory) != null;
 
         /// <summary>A fecund ride of a colour: fertile, its three gauges full, of a sex and a level.</summary>
-        private static Stable.StoredRide Fecund(int colour, bool male, int level, long uid)
+        private static Stable.StoredRide Fecund(int colour, bool male, int level, long uid, long character = 0)
         {
             var ride = Breeding.RideOf(colour)!;
             var effects = Rides.Fresh(ride.Item, new Random((int)uid));
             effects = Rides.With(effects, Rides.Gender, male ? Rides.MaleValue : 1);
             foreach (var gauge in Breeding.RideGauges) effects = Rides.With(effects, Rides.GaugeEffect[gauge.Id], gauge.Max);
             effects = Rides.WithExperience(ride.Item, effects, Breeding.ExperienceAt(level));
-            return new Stable.StoredRide { Uid = uid, Gid = ride.Item, Effects = effects };
+            return new Stable.StoredRide { Uid = uid, Gid = ride.Item, Effects = effects, CharacterId = character };
+        }
+
+        [Fact]
+        public async Task Preview_leaves_the_parents_fertile_and_mating_commits_once()
+        {
+            const long id = 8_810_640_004;
+            await using var breeder = await ClientPipe.OpenAsync(id, id, 0);
+            var entry = new GameEntryService(breeder.Session, new GameEntryBackend());
+            // Same colour: no target-colour token reward, regardless of RNG.
+            var father = Fecund(Ebony, true, 1, DatabaseManager.NextItemUid(), id);
+            var mother = Fecund(Ebony, false, 1, DatabaseManager.NextItemUid(), id);
+            string a = father.Uid.ToString(), b = mother.Uid.ToString();
+            try
+            {
+                Assert.True(Stable.Save(father));
+                Assert.True(Stable.Save(mother));
+                await breeder.DispatchAsync(new PaddockMatingPreviewRequest(a, b, null), entry);
+                var preview = Assert.IsType<PaddockMatingPreviewCaseSuccess>((await breeder.NextEvent<PaddockMatingPreviewEvent>()).Result);
+                Assert.Equal(1, preview.Value.ChildCount);
+                Assert.Equal(2, Stable.Of(id).Count);
+                Assert.All(Stable.Of(id), r => Assert.True(Rides.IsFertile(r.Effects)));
+                var mate = new PaddockMatingRequest(a, b, null);
+                await breeder.DispatchAsync(mate, entry);
+                var born = Assert.Single(Stable.Of(id), r => r.Uid != father.Uid && r.Uid != mother.Uid);
+                Assert.False(Rides.IsFertile(Stable.Get(id, father.Uid)!.Effects));
+                Assert.False(Rides.IsFertile(Stable.Get(id, mother.Uid)!.Effects));
+                // Job updates precede the breeding result.
+                if (breeder.Session.State.JobLevel(Breeding.BreederJob) > 1) await breeder.NextEvent<JobLevelUpEvent>();
+                await breeder.NextEvent<JobExperiencesUpdateEvent>();
+                var result = Assert.IsType<PaddockMatingResultCaseSuccess>((await breeder.NextEvent<PaddockMatingResultEvent>()).Result);
+                Assert.True(result.Value.Children.ContainsKey(born.Uid.ToString()));
+                Assert.True(result.Value.Parents[a].IsInfertile);
+                await breeder.DispatchAsync(mate, entry);
+                Assert.IsType<PaddockMatingResultCaseRefusal>((await breeder.NextEvent<PaddockMatingResultEvent>()).Result);
+                Assert.Equal(3, Stable.Of(id).Count);
+                await breeder.DispatchAsync(new PaddockRideCloneRequest(a, b), entry, -42);
+                var clone = Assert.IsType<PaddockRideCloneCaseSuccess>((await breeder.NextResponse<PaddockRideCloneResponse>(-42)).Result);
+                Assert.Equal(a, clone.Value.RideId);
+                Assert.Null(Stable.Get(id, mother.Uid));
+                Assert.True(Rides.IsFertile(Stable.Get(id, father.Uid)!.Effects));
+                await breeder.DispatchAsync(new PaddockRideExtractRequest([born.Uid.ToString()]), entry);
+                var reward = (await breeder.NextEvent<ObjectAddedEvent>()).Object.Item;
+                var extracted = Assert.IsType<PaddockRideExtractCaseSuccess>((await breeder.NextEvent<PaddockRideExtractResultEvent>()).Result);
+                Assert.Equal(born.Uid.ToString(), Assert.Single(extracted.Value.RemovedRideIds));
+                Assert.Equal(reward.Quantity, Assert.Single(extracted.Value.QuantitiesByItemId).Value);
+                Assert.Null(Stable.Get(id, born.Uid));
+            }
+            finally { BreedingWindowFlowTests.Cleanup(id); }
         }
 
         /// <summary>The ébano and the ivory cross into the "ébano y marfil", whichever lists the other.</summary>

@@ -970,7 +970,8 @@
    "cell": 289,
    "orientation": 3,
    "members": [{"monster": 5768, "grade": 0}, {"monster": 5768, "grade": 0}, {"monster": 5769, "grade": 0}],
-   "why": "Time elementals of Astrub [4,-19] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables."
+   "why": "Time elementals of Astrub [4,-19] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
+   "criterion": "Qa=2064"
   },
   {
    "map": 188745218,
@@ -978,7 +979,8 @@
    "cell": 289,
    "orientation": 3,
    "members": [{"monster": 5768, "grade": 0}, {"monster": 5768, "grade": 0}, {"monster": 5770, "grade": 0}],
-   "why": "Time elementals of Astrub [4,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables."
+   "why": "Time elementals of Astrub [4,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
+   "criterion": "Qa=2064"
   },
   {
    "map": 188744706,
@@ -986,7 +988,8 @@
    "cell": 441,
    "orientation": 3,
    "members": [{"monster": 5769, "grade": 0}, {"monster": 5770, "grade": 0}, {"monster": 5770, "grade": 0}],
-   "why": "Time elementals of Astrub [3,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables."
+   "why": "Time elementals of Astrub [3,-20] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
+   "criterion": "Qa=2064"
   },
   {
    "map": 88081174,
@@ -994,7 +997,8 @@
    "cell": 261,
    "orientation": 3,
    "members": [{"monster": 5769, "grade": 0}, {"monster": 5770, "grade": 0}],
-   "why": "Time elementals of Amakna village [2,1] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables."
+   "why": "Time elementals of Amakna village [2,1] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
+   "criterion": "Qa=2064"
   },
   {
    "map": 88081686,
@@ -1002,7 +1006,8 @@
    "cell": 260,
    "orientation": 3,
    "members": [{"monster": 5768, "grade": 0}, {"monster": 5769, "grade": 0}],
-   "why": "Time elementals of Amakna [3,1] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables."
+   "why": "Time elementals of Amakna [3,1] (2064, Dofus pour les noobs: groups of 2-3 at five places). Their composition is INFERRED; the quest loot sits on their own drop tables.",
+   "criterion": "Qa=2064"
   },
   {
    "map": 131860993,
@@ -1136,6 +1141,33 @@
       "members": [{"monster": 4339, "grade": 0}, {"monster": 4342, "grade": 0}],
       "criterion": "Qa=1704&Qo>10605&Qo<10606",
       "why": "Quest 1704: the Boulder Biter of [-6,-9] (\"Test the Obaydinuf Prototype in a fight against a Boulder Biter\", 614264); the Obaydinuf Prototype rebels and is on the Biter's side (guide: \"le prototype se rebelle et vous affronte\"). Dofus pour les noobs (Faut pas pousser, [-1,-6] Pierres de l'elevation). Cell INFERRED."
+    },
+    {
+      "map": 160956417,
+      "group": -1708001,
+      "cell": 330,
+      "orientation": 1,
+      "members": [{"monster": 4299, "grade": 2}, {"monster": 4299, "grade": 1}],
+      "criterion": "Qa=1708&Qo>10485&Qo<10487",
+      "why": "Quest 1708: 'Get one of Calleyat's Eyes' (608503): every group of the zone on [0,1] holds a Catzino (4363), which keeps itself invulnerable behind its endless summons, so the Calleyat pair of the quest stands apart, seen only while the eye is wanted. The Calleyat drops the eye by the client's own drop criterion (10486 pending). Dofus pour les noobs (De mauvais poil, Hairy Moor [0,1]). Cell chosen on open ground (INFERRED)."
+    },
+    {
+      "map": 160957955,
+      "group": -1708002,
+      "cell": 230,
+      "orientation": 1,
+      "members": [{"monster": 4296, "grade": 3}, {"monster": 4296, "grade": 2}],
+      "criterion": "Qa=1708&Qo>10486&Qo<10488",
+      "why": "Quest 1708: 'Get one of Catsquatch's Eyes' (608406): the zone's groups on [3,3] mix Catichan (whose delayed One Inch Scratch 6517 strikes a character down through invulnerability) and Catzino (an invulnerable summoner), so the Catsquatch pair of the quest stands apart, seen only while the eye is wanted. The Catsquatch drops the eye by the client's own drop criterion (10487 pending). Dofus pour les noobs (De mauvais poil, Hairy Moor [3,3]). Cell chosen on open ground (INFERRED)."
+    },
+    {
+      "map": 216400644,
+      "group": -70001,
+      "cell": 311,
+      "orientation": 1,
+      "members": [{"monster": 6814, "grade": 0}],
+      "criterion": "Qa=70&Qo>9939&Qo<9940&PO!6602",
+      "why": "Quest 70 «Sewer Time» (Dofus pour les noobs «D'égouts temps», Alignement 16): «Il va falloir combattre un Rat contaminé dans la zone pour récupérer du Sang de rat contaminé»; the Contaminated Rat (6814, a quest monster kept out of the wild groups) stands in the generator room [-32,-56] while the blood (6602) is wanted. The client's own drop criterion ((Qo=9940|Qo=9946)&PO!6602, 100 %) gives the blood. Cell chosen on open ground (INFERRED)."
     },
     {"map": 55836672, "group": -1286001, "cell": 312, "orientation": 1, "members": [{"monster": 3370, "grade": 0}], "criterion": "Qa=1286&Qo<7151", "why": "The encounter remains available in the lake depths until the quest victory."}
   ]

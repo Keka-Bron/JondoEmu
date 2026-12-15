@@ -12,8 +12,10 @@ internal static class HouseListMessages
         => new(HouseStore.SharedWith(guildId).Select(house => Listed(house, guild: true)).OfType<House>().ToArray());
 
     private static House? Listed(HouseStore.House house, bool guild)
+        => Houses.TryGetDoor(house.MapId, house.ElementId, out var door) ? Listed(house, door, guild) : null;
+
+    internal static House Listed(HouseStore.House house, Houses.Door door, bool guild)
     {
-        if (!Houses.TryGetDoor(house.MapId, house.ElementId, out var door)) return null;
         var street = MapManager.GetMapInfo(house.MapId);
         var coordinates = new MapExtendedCoordinates(house.MapId, street?.PosX ?? 0, street?.SubAreaId ?? 0, street?.PosY ?? 0);
         // List plaques deliberately exclude the nested guild, even for shared houses.

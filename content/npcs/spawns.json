@@ -47,9 +47,35 @@
     "",
     "Cano Dhain (2345), who hands out the treasure hunts' quests on map 128452097 (the quests' own",
     "givers say so), on cell 305 facing 3: beside the Anutrof box (element 484993, cell 290) his",
-    "lines send one to, at the right-hand corner of the room's counter. No capture shows the room."
+    "lines send one to, at the right-hand corner of the room's counter. No capture shows the room.",
+    "",
+    "«criterion»: \"JR=1\" is Jondo's own (Npcs.RoomBeaten): the NPC stands there once no monster group does.",
+    "Al Howin (1769) in his Vegetable Patch's room 4: every line he has mourns the Devhorror fought there, and",
+    "he stood beside its group offering to fight him before anyone had."
   ],
   "spawns": [
+    {
+      "map": 128452097,
+      "npc": 2346,
+      "cell": 386,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
+    {
+      "map": 128452097,
+      "npc": 2347,
+      "cell": 369,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
+    {
+      "map": 128452097,
+      "npc": 2348,
+      "cell": 397,
+      "orientation": 1,
+      "why": "Terra Carta; native derived quest placement, explicit to retain the family on map."
+    },
+    {"map": 101192704, "npc": 1769, "cell": 356, "orientation": 1, "criterion": "JR=1"},
     {"map": 197133316, "npc": 4827, "cell": 282, "orientation": 3, "criterion": "Qa=2060&Qo<14846&Ue!-2060001"},
     {"map": 196608258, "npc": 4804, "cell": 385, "orientation": 3, "criterion": "Qa=2060&Qo>14854&Qo<14855"},
     {"map": 196608000, "npc": 4842, "cell": 262, "orientation": 3, "criterion": "Qa=2060&Qo>14856&Qo<14859&PO=21097"},
@@ -16649,14 +16675,6 @@
       "why": "Quest 1694: Michodico («Chadik» in the guide) at [0,1]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED (the guide's screenshots were not read)."
     },
     {
-      "map": 160957952,
-      "npc": 3112,
-      "cell": 300,
-      "orientation": 1,
-      "criterion": "Qa=1694&Qo<10416",
-      "why": "Quest 1694: Miaunimal («Chabruti» in the guide) at [3,0]. Dofus pour les noobs (Chacun cherche son chacha / Question de reputation, [1,0] Lande Poilue). Cell INFERRED."
-    },
-    {
       "map": 160957955,
       "npc": 3113,
       "cell": 301,
@@ -16943,6 +16961,189 @@
       "orientation": 1,
       "criterion": "Qa=1698&Qo>10441&Qo<10443",
       "why": "Quest 1698: Lilsmelliting on Moon Island's Forbidden Jungle (10443). Dofus pour les noobs (GaBuZoMeu, [0,0] Lande Poilue; Chadoc = Cadok, Chaduc = Cadok, Dedé = D'Lice, Titrukipu = Lilsmelliting in the guide). Cell INFERRED."
+    },
+    {
+      "map": 160956930,
+      "npc": 3173,
+      "cell": 272,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10488&Qo<10491",
+      "why": "Ush Galesh appears on the spirit's map [1,2] once she is summoned (10490). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 161351680,
+      "npc": 3174,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10494&Qo<10496",
+      "why": "Shinobita arrives to kidnap the professor (10495). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 161351680,
+      "npc": 3095,
+      "cell": 286,
+      "orientation": 1,
+      "criterion": "Qa=1708&Qo>10496&Qo<10499",
+      "why": "Fizik arrives at [-3,-8] after the fight (10498). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2]). Cell INFERRED."
+    },
+    {
+      "map": 160957952,
+      "npc": 3112,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "(Qa=1694&Qo<10416)|(Qa=1709&Qo>10505&Qo<10508)",
+      "why": "Quest 1694: Meowron at [3,0] (Chabruti in the guide). Quest 1709: he sells the resin there (10507). Dofus pour les noobs (Chacun cherche son chacha, L'As du Volans). Cell INFERRED."
+    },
+    {
+      "map": 162006016,
+      "npc": 3173,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "(Qa=1710&Qo>10669)|Qf=1710",
+      "why": "Quests 1710/1711: Ush Galesh waits at the exit room of his plateau (10671; the giver of 1711 there). Dofus pour les noobs (En rouge et noir). Cell INFERRED."
+    },
+    {
+      "map": 139724293,
+      "npc": 197,
+      "cell": 369,
+      "orientation": 1,
+      "why": "Leonzi Trool, owner of the Trool Fair [-11,-37] (Dofus pour les noobs «La foire du Trool suspectée»). INFERRED cell: open floor (a walkable cell near the other NPCs)."
+    },
+    {
+      "map": 163840000,
+      "npc": 238,
+      "cell": 262,
+      "orientation": 1,
+      "criterion": "Qa=74&Qo>9652&Qo<19509",
+      "why": "Tsog's ghost in his crypt (Dofus pour les noobs: «Placez-vous sur la même cellule que Tsog», screenshot fsog15: next to the closed slab tomb, east side). INFERRED cell 262, read off that screenshot against tools/dibujar_mapa.py's drawing."
+    },
+    {
+      "map": 161356036,
+      "npc": 3174,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1711&Qo>10681&Qo<10686",
+      "why": "Quest 1711: Shinobite waits at [-7,-10] (10683, 10685). Dofus pour les noobs (Tu peux te brosser). Cell INFERRED."
+    },
+    {
+      "map": 161480704,
+      "npc": 3105,
+      "cell": 176,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10639&Qo<10642",
+      "why": "Quest 1700: the flea Absolum appears where Zurcalicia was. Cell INFERRED."
+    },
+    {
+      "map": 161486084,
+      "npc": 3117,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10642&Qo<10644",
+      "why": "Quest 1700: small Zurcalicia at the tea party [-9,-19]. Cell INFERRED."
+    },
+    {
+      "map": 161486084,
+      "npc": 3183,
+      "cell": 298,
+      "orientation": 1,
+      "criterion": "Qa=1700&Qo>10643&Qo<10649",
+      "why": "Quest 1700: restored Zurcalicia at the tea party. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3126,
+      "cell": 261,
+      "orientation": 1,
+      "criterion": "Qa=1701",
+      "why": "Quest 1701: the royal judge in the trial room. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3125,
+      "cell": 289,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo<10656",
+      "why": "Quest 1701: the Lady of the Court. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3118,
+      "cell": 315,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo<10654",
+      "why": "Quest 1701: the Mad Hatter witness. Cell INFERRED."
+    },
+    {
+      "map": 163315712,
+      "npc": 3183,
+      "cell": 303,
+      "orientation": 1,
+      "criterion": "Qa=1701&Qo>10654&Qo<10657",
+      "why": "Quest 1701: Zurcalicia after the guards are beaten. Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3105,
+      "cell": 285,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo<10659",
+      "why": "Quest 1702: Absolum before the dungeon. Cell INFERRED."
+    },
+    {
+      "map": 160433152,
+      "npc": 3102,
+      "cell": 290,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo>10660&Qo<10663",
+      "why": "Quest 1702: Chesir in the room behind the cat's mouth. Cell INFERRED."
+    },
+    {
+      "map": 160433152,
+      "npc": 3183,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1702&Qo>10660&Qo<10664",
+      "why": "Quest 1702: Zurcalicia in the room behind the cat's mouth. Cell INFERRED."
+    },
+    {
+      "map": 160565248,
+      "npc": 3183,
+      "cell": 299,
+      "orientation": 1,
+      "criterion": "(Qf=1701&Qa!1702&Qf!1702)|(Qa=1702&Qo<10661)",
+      "why": "Quest 1702 (De l'autre cote du Chaloeil): Zurcalicia stays at [-9,-22] after 1701 and while the quest is under way. Dofus pour les noobs. Cell INFERRED."
+    },
+    {
+      "map": 150214662,
+      "npc": 337,
+      "cell": 324,
+      "orientation": 1,
+      "criterion": "Qa=79&Qo>1512&Qo<9723",
+      "why": "The goblin at the far left of the clearing (Dofus pour les noobs: «Parlez au Gobelin qui est tout à gauche de la carte»). NPC 337 (client 1342). INFERRED cell 324, read off the client's sprites."
+    },
+    {
+      "map": 161481986,
+      "npc": 3116,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10466&Qo<10468",
+      "why": "Quest 1712: Groschinder's miaumiau waits at [-13,-18]. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 161483010,
+      "npc": 3116,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10468&Qo<10470",
+      "why": "Quest 1712: the miaumiau one map to the east. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 161483012,
+      "npc": 3116,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10470&Qo<10472",
+      "why": "Quest 1712: the miaumiau on the last map. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
     },
     {"map": 62128648, "npc": 1394, "cell": 329, "orientation": 1, "criterion": "Qa=606&Qo>4325&Qo<4326", "why": "Willy offers the passage out of the Serlecc chamber after the creature is fed."},
     {"map": 56365058, "npc": 1357, "cell": 316, "orientation": 1, "why": "Place the native dungeon guard in the post-boss exit."},

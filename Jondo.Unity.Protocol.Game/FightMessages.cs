@@ -67,7 +67,10 @@ public sealed record ChallengeTargetsRequest(int ChallengeId) : GameRequest;
 public sealed record ChallengeValidateRequest(int ChallengeId) : GameRequest;
 
 public sealed record Choice(int Id, int Position);
-public sealed record ChoiceSelectedRequest(int Position) : GameRequest;
+public abstract record ChoiceAnswerRequest : GameRequest;
+public sealed record ChoiceSelectedRequest(int Position) : ChoiceAnswerRequest;
+public sealed record ChoiceSelectedByIdRequest(int SelectionId, IReadOnlyList<int> SelectedChoiceIds) : ChoiceAnswerRequest;
+public sealed record ChoiceSelectionCancelRequest : GameRequest;
 public sealed record ChoiceSelectionEvent(IReadOnlyList<Choice> Choices, bool IsCancellable, int SelectionId) : GameEvent;
 
 public enum ArenaRegistrationStep { Registered, WaitingFight, StartingFight, Unregistered }

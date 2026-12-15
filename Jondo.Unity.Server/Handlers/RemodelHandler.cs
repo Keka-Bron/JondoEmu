@@ -8,8 +8,8 @@ using Jondo.Unity.Server.Network;
 namespace Jondo.Unity.Server.Handlers
 {
     /// <summary>
-    /// Service potions: name waits for the rename window; class and sex wait for the native
-    /// selection-screen remodeling flow. Color potions keep unlocking additional palettes.
+    /// Name, class and sex potions use the native selection-screen remodeling flow.
+    /// Color potions keep unlocking additional palettes.
     /// </summary>
     public static class RemodelHandler
     {
@@ -92,7 +92,7 @@ namespace Jondo.Unity.Server.Handlers
             return true;
         }
 
-        /// <summary>Entering the world with a name change waiting: the Rename window, with the name as it is.</summary>
+        /// <summary>Legacy suggestion refresh for an already open rename input; pending services now require selection.</summary>
         public static async Task OnEnterWorldAsync(GameSession session, DbCharacter character)
         {
             if (CharacterRemodel.PendingOf(character.Id) != CharacterRemodel.Change.Name) return;

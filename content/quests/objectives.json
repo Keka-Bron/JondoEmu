@@ -21,6 +21,26 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {
+      "objective": 19247,
+      "quest": 912,
+      "kind": "order",
+      "afterObjectives": [
+        5578,
+        5579,
+        5580
+      ],
+      "why": "The new quest-giver handoff cannot precede the report to the previous guide."
+    },
+    {
+      "objective": 5579,
+      "quest": 912,
+      "kind": "objectives",
+      "afterObjectives": [
+        5578
+      ],
+      "why": "The client labels the exit on the boss map itself; after the successful Royal Rainbow Blop fight, dungeon returns directly to the exterior (guide Tour de table)."
+    },
   {
     "quest": 953,
     "objective": 5765,
@@ -23441,6 +23461,593 @@
    "map": 161744896,
    "afterObjectives": [10608],
    "why": "\"Find the agent and his shield\" (611013): the guide says to inspect the skeleton in the room after the boss; the exit room (161744896) of the client's map data holds no interactive element but the exit, so reaching it after the boss is what closes the step. INFERRED. Dofus pour les noobs (Teste et approuve, [-1,-6] Pierres de l'elevation)."
+  },
+  {
+   "objective": 10482,
+   "quest": 1708,
+   "kind": "order",
+   "why": "'Find out about Felinethropy' (618423): closed by Groschinder's 22993. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10483,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10482],
+   "why": "Go see Chakeuspire again (type 1 ticks on any greeting): closed by 22686's reply. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10484,
+   "quest": 1708,
+   "kind": "click",
+   "elements": [{"map": 160957442, "element": 503165}],
+   "requires": [{"item": 17657, "count": 1}],
+   "spends": true,
+   "afterObjectives": [10483],
+   "why": "'Fill the Pouncer's Eye with luck' (608455): the statue of the Hairy Moor [2,2] (element 503165, gfx 50807; the elements 503165-503169 follow the objectives' order). Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10485,
+   "quest": 1708,
+   "kind": "click",
+   "elements": [{"map": 160957440, "element": 503166}],
+   "requires": [{"item": 17658, "count": 1}],
+   "spends": true,
+   "afterObjectives": [10484],
+   "why": "'Get one of Catichan's Eyes and fill it with luck' (608404): Catichan (4298) drops the eye (client drop, criterion 10485 pending); the statue of [2,0]. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10486,
+   "quest": 1708,
+   "kind": "click",
+   "elements": [{"map": 160956417, "element": 503167}],
+   "requires": [{"item": 17659, "count": 1}],
+   "spends": true,
+   "afterObjectives": [10485],
+   "why": "'Get one of Calleyat's Eyes and fill it with luck' (608503): Calleyat (4299) drops the eye (client drop); the statue of [0,1]. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10487,
+   "quest": 1708,
+   "kind": "click",
+   "elements": [{"map": 160957955, "element": 503168}],
+   "requires": [{"item": 17660, "count": 1}],
+   "spends": true,
+   "afterObjectives": [10486],
+   "why": "'Get one of Catsquatch's Eyes and fill it with luck' (608406): Catsquatch (4296) drops the eye (client drop); the statue of [3,3]. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10488,
+   "quest": 1708,
+   "kind": "click",
+   "elements": [{"map": 160956930, "element": 503169}],
+   "requires": [{"item": 17705, "count": 1}],
+   "spends": true,
+   "afterObjectives": [10487],
+   "why": "'Summon Sharinkat's Spirit' (610303): Ush Iwa's Eye placed in the statue of [1,2]; the spirit stands there. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10489,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10488],
+   "why": "Speak to Sharinkat's spirit (type 1): closed by 27282. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10490,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10489],
+   "why": "Speak to Ush Galesh (type 1): closed by 27304. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10491,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10490],
+   "why": "Back to Groschinder (type 1): closed by 22995's reply. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10492,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10491],
+   "why": "Give the eyes to Fizik (type 1): closed by 22996's reply. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10494,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10493],
+   "why": "Speak to the professor in the box (type 1): closed by 22695's reply. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10495,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10494],
+   "why": "Speak to Shinobita (type 1): the fight reply closes it. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10496,
+   "quest": 1708,
+   "kind": "beat",
+   "map": 161351680,
+   "monsters": [4322],
+   "afterObjectives": [10495],
+   "why": "'Stop Groschinder from being kidnapped' (608388): Shinobite beaten. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10497,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10496],
+   "why": "Speak to the professor again (type 1): closed by 27290. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 10498,
+   "quest": 1708,
+   "kind": "order",
+   "afterObjectives": [10497],
+   "why": "Speak to Fizik (type 1): closed by 27680, which ends the quest. Dofus pour les noobs (De mauvais poil, Hairy Moor [2,2])."
+  },
+  {
+   "objective": 1494,
+   "quest": 66,
+   "kind": "order",
+   "afterObjectives": [1493],
+   "why": "«Go and see Kosuke» ticks only through his reply 778 (the katana and the cheque), not on a greeting. Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12)."
+  },
+  {
+   "objective": 9629,
+   "quest": 66,
+   "kind": "click",
+   "elements": [{"map": 87297539, "element": 480570}],
+   "gives": [{"item": 16352, "count": 1}],
+   "afterObjectives": [1595],
+   "why": "«Recover some forge liquid» (891181): the cauldron in the room after the Blacksmith Dungeon's boss (element 480570, cell 371) gives the Forge Liquid (16352). Dofus pour les noobs («Recouvrement de dette à la Tabasse», Alignement 12)."
+  },
+  {
+   "objective": 10499,
+   "quest": 1709,
+   "kind": "order",
+   "why": "Go see Cadok (type 1 ticks on any greeting): closed by 22707's reply. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10503,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10502],
+   "why": "Back to Groschinder (type 1): closed by 22999's reply. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10504,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10503],
+   "why": "Agent Tai again (type 1): closed by 22717's reply. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10505,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10504],
+   "why": "Fiziks (type 1): closed by 23000's reply. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10506,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10505],
+   "why": "Cadok for the resin (type 1): closed by 22718's reply. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10507,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10506],
+   "why": "Meowron (type 1): closed by the resin sale. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10510,
+   "quest": 1709,
+   "kind": "click",
+   "elements": [{"map": 161221644, "element": 503180}],
+   "gives": [{"item": 17676, "count": 1}],
+   "afterObjectives": [10509],
+   "why": "'Get a Mushroomy Flower' (885016): the plant on [2,-2] gives the Mushroomy Flower 17676. INFERRED element (the map's only interactive, graphic 32389). Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10511,
+   "quest": 1709,
+   "kind": "click",
+   "elements": [{"map": 161220622, "element": 503181}],
+   "gives": [{"item": 17677, "count": 1}],
+   "afterObjectives": [10510],
+   "why": "'Get a Flowery Mushroom' (885017): the plant on [1,-1] gives the Flowery Mushroom 17677. INFERRED element (the map's only interactive, graphic 32389). Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10514,
+   "quest": 1709,
+   "kind": "click",
+   "elements": [{"map": 160958465, "element": 503182}],
+   "requires": [{"item": 17679, "count": 1}],
+   "spends": true,
+   "gives": [{"item": 17680, "count": 1}],
+   "afterObjectives": [10513],
+   "why": "'Set up the flying bow meow trap' (885018): the Ecaflip statue of [4,1] (element 503182, graphic 50720) is clicked with the Space Feed, which it keeps; the Flying Bow Meow Net 17680 is given here (Fiziks' reply gives one item). Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10515,
+   "quest": 1709,
+   "kind": "use",
+   "item": 17664,
+   "afterObjectives": [10514],
+   "why": "'Use the flying bow meow whistle' (885019): the Unblocked Whistle 17664. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10516,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10515],
+   "why": "Nyan (type 1): closed by 27378. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10517,
+   "quest": 1709,
+   "kind": "use",
+   "item": 17678,
+   "afterObjectives": [10516],
+   "why": "'Use the Nyan whistle' (885020): the Nyan Whistle 17678 (its own criterion: objective 10517 in hand on subarea 856). Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 10518,
+   "quest": 1709,
+   "kind": "order",
+   "afterObjectives": [10517],
+   "why": "Chagun (type 1): closed by 27388. Dofus pour les noobs (L'As du Volans, Hairy Moor [-1,-6]..[4,1])."
+  },
+  {
+   "objective": 1497,
+   "quest": 68,
+   "kind": "order",
+   "why": "«Go and see Moob Tsinhcetoryp» ticks only through his reply 790 (the powder problem), not on a greeting. Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14)."
+  },
+  {
+   "objective": 9634,
+   "quest": 68,
+   "kind": "order",
+   "afterObjectives": [1497],
+   "why": "«Go and see Merlinmagus Ambrosius» ticks only through his reply 65450 (the Geegee potion), not on a greeting. Dofus pour les noobs («De la poudre aux yeux de Brâkmar», Alignement 14)."
+  },
+  {
+   "objective": 10671,
+   "quest": 1710,
+   "kind": "order",
+   "afterObjectives": [10670],
+   "why": "Speak to Ush Galesh (type 1): closed by 27879. Dofus pour les noobs (En rouge et noir, Ush's Plateau [7,-3])."
+  },
+  {
+   "objective": 9860,
+   "quest": 69,
+   "kind": "click",
+   "elements": [{"map": 217060356, "element": 522271}],
+   "gives": [{"item": 16541, "count": 1}],
+   "afterObjectives": [1498],
+   "why": "«Requisition a pick at the miners' workshop» (891222): the skill-less prop of the miners' workshop [-28,-55] (element 522271, cell 314) gives the Requisitioned Pick (16541). Dofus pour les noobs («Une brèche à Bonta», Alignement 15). INFERRED: the element, by being the only skill-less one of the map."
+  },
+  {
+   "objective": 9936,
+   "quest": 70,
+   "kind": "click",
+   "elements": [{"map": 116916234, "element": 489591}],
+   "gives": [{"item": 16949, "count": 1}],
+   "afterObjectives": [1499],
+   "why": "«Swipe a pot of Cawwot Alcohol» (891008): the pot in the Wabbit house [26,-8] (element 489591, cell 330, the map's only skill-less prop) gives the Cawwot Alcohol (16949). Dofus pour les noobs («D'égouts temps», Alignement 16)."
+  },
+  {
+   "objective": 9939,
+   "quest": 70,
+   "kind": "click",
+   "elements": [{"map": 216400644, "element": 523604}, {"map": 216400644, "element": 523603}],
+   "afterObjectives": [9938],
+   "why": "«Search the sewers for the source of the evil» (891009): the generator beside the bulb in the sewer room [-32,-56] (elements 523603 and 523604, the room's two skill-less props; the guide says the generator, INFERRED which of the two). Dofus pour les noobs («D'égouts temps», Alignement 16)."
+  },
+  {
+   "objective": 9652,
+   "quest": 74,
+   "kind": "enter",
+   "map": 163840000,
+   "afterObjectives": [9651],
+   "overridesMap": true,
+   "why": "«Enter Tsog's crypt» (1147399): closes on stepping into the crypt 163840000 (the objective names the cemetery map, hence overridesMap). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+  },
+  {
+   "objective": 9653,
+   "quest": 74,
+   "kind": "click",
+   "elements": [{"map": 91752963, "element": 472531}],
+   "worn": [{"item": 153, "count": 1}],
+   "gives": [{"item": 2040, "count": 1}],
+   "afterObjectives": [19509],
+   "why": "«Find the chest that Tsog hid» (891087): the urn (gfx 34936, a skull-and-crossbones jar, the only urn-like prop of the Sufokia tunnels, element 472531 cell 258 on map 91752963) gives Tsog's Hidden Chest (2040) to whoever wears the Twiggy Shovel (153, the guide's «Pelle de Boisaille»: 3 Gloot Skin + 3 Ash Wood, shovel smith level 6; DPLN: «il faut absolument avoir équipé la pelle»). INFERRED: the map and element, by the sprite and the route (the quay map 90708227 tunnel -> 91753987 -> door -> 91752963). Dofus pour les noobs («Le fantôme de Tsog», Alignement 20)."
+  },
+  {
+   "objective": 9669,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4094],
+   "map": 88084242,
+   "elements": [{"map": 88084242, "element": 488593}],
+   "spawns": {"monster": 4094, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "«Fight the larvae in the hay» (Dofus pour les noobs: [8,5], click the hay): the hay stack element 488593 (gfx 33199, no skill; the three stacks are 488593-488595, one per map) brings out two Marsh Larvae 4094 (INFERRED count)."
+  },
+  {
+   "objective": 9670,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4095],
+   "map": 88083726,
+   "elements": [{"map": 88083726, "element": 488594}],
+   "spawns": {"monster": 4095, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "Same, [10,8]: hay 488594 brings out two Grain Larvae 4095 (INFERRED count)."
+  },
+  {
+   "objective": 9671,
+   "quest": 75,
+   "kind": "beat",
+   "monsters": [4096],
+   "map": 88085263,
+   "elements": [{"map": 88085263, "element": 488595}],
+   "spawns": {"monster": 4096, "count": 2, "attacks": true},
+   "afterObjectives": [9668],
+   "why": "Same, [7,9]: hay 488595 brings out two Fungus Larvae 4096 (INFERRED count)."
+  },
+  {
+   "objective": 9676,
+   "quest": 76,
+   "kind": "click",
+   "elements": [{"map": 106961920, "element": 488596}],
+   "gives": [{"item": 16359, "count": 1}],
+   "afterObjectives": [9675],
+   "why": "«Collect a coticule» (891058): the rock at the foot of the Elm in the Crackler's Rocky Peaks exit room [-3,-7] (Dofus pour les noobs: «cliquant sur le rocher au pied de l'Orme»). Element 488596 (gfx 12221, no skill) is INFERRED: the only quest-style element of that map, next to the tree; gives the coticule 16359."
+  },
+  {
+   "objective": 10672,
+   "quest": 1711,
+   "kind": "talk",
+   "npc": 3139,
+   "map": 160957440,
+   "why": "'Find a way to contact Domino' (885048): greeting the NPC of 10673 closes it. Dofus pour les noobs (Tu peux te brosser, Ush's Plateau [7,-3] .. Hairy Moor)."
+  },
+  {
+   "objective": 10677,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161486088, "element": 506008}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161486088 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10678,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161485062, "element": 506009}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161485062 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10679,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161483014, "element": 506011}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161483014 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10680,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 161484040, "element": 506010}],
+   "anyOrder": true,
+   "why": "'Fish a Miautun' (885049-885053): the big-fish spot (type 266, skill 320, item 16463 by the job's own harvest) of map 161484040 closes it. INFERRED mapping of spot to objective (one big-fish spot per map). Dofus pour les noobs (Tu peux te brosser: fish 4 Miautunes at [-12,-20], [-11,-21], [-10,-20], [-9,-21])."
+  },
+  {
+   "objective": 10681,
+   "quest": 1711,
+   "kind": "click",
+   "elements": [{"map": 160958465, "element": 503182}],
+   "why": "'Make an offering to Nyan' (885054): click the Ecaflip statue at [4,1] (the element quest 1709 uses for its statue). Dofus pour les noobs (Tu peux te brosser). INFERRED element."
+  },
+  {
+   "objective": 10640,
+   "quest": 1700,
+   "kind": "enter",
+   "map": 161480704,
+   "why": "'Go see Zurcalicia again' (611025): entering the temple map again. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10642,
+   "quest": 1700,
+   "kind": "order",
+   "afterObjectives": [10641],
+   "why": "'Find Zurcalicia' (611010): closed by Absolum's last reply. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10643,
+   "quest": 1700,
+   "kind": "order",
+   "afterObjectives": [10642],
+   "why": "'Give the tart to Zurcalicia' (611029): closed by her reply 27689. Dofus pour les noobs (Dimensions absurdes, Kerubim's temple [-10,-11] .. [-9,-19])."
+  },
+  {
+   "objective": 10639,
+   "quest": 1700,
+   "kind": "click",
+   "elements": [{"map": 161483014, "element": 504515}],
+   "gives": [{"item": 17559, "count": 1}],
+   "why": "'Find a piece of tart in Kerubim's temple' (611022): the tart at [-12,-20] (the map's graphic 51000 element) gives the Sacred Tart Piece 17559 and closes the objective. INFERRED element. Dofus pour les noobs (Dimensions absurdes)."
+  },
+  {
+   "objective": 10421,
+   "quest": 1701,
+   "kind": "enter",
+   "map": 163315712,
+   "why": "'Go to Zurcalicia's trial room' (608483): entering the trial room. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10655,
+   "quest": 1701,
+   "kind": "beat",
+   "map": 163315712,
+   "monsters": [4350, 4351],
+   "afterObjectives": [10654],
+   "why": "'Defeat the Great Game guards' (610996). Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10657,
+   "quest": 1701,
+   "kind": "enter",
+   "map": 160565248,
+   "afterObjectives": [10656],
+   "why": "'Find a refuge for Zurcalicia in Kerubim's temple' (611021): reaching [-9,-22]. Dofus pour les noobs (Une parodie de jeustice, Kerubim's temple [-13,-18] .. [-9,-22])."
+  },
+  {
+   "objective": 10422,
+   "quest": 1702,
+   "kind": "order",
+   "why": "'Find a way out to help Zurcalicia' (608426): closed by Absolum's reply 27717. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22])."
+  },
+  {
+   "objective": 10661,
+   "quest": 1702,
+   "kind": "enter",
+   "map": 160433152,
+   "afterObjectives": [10660],
+   "why": "'Explore the secrets of the game room' (612735): entering the room behind the cat's mouth. Dofus pour les noobs (De l'autre cote du Chaloeil, Miauvizor's Challenge [-9,-22])."
+  },
+  {
+   "objective": 1511,
+   "quest": 79,
+   "kind": "enter",
+   "map": 150214660,
+   "overridesMap": true,
+   "why": "«Find Colonel Lyeno» (518839): closes on reaching Lyeno's room at the end of the mine maze (150214660). Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
+  },
+  {
+   "objective": 10462,
+   "quest": 1712,
+   "kind": "click",
+   "elements": [{"map": 163317764, "element": 503201}],
+   "afterObjectives": [10461],
+
+   "gives": [{"item": 17654, "count": 1}],
+   "why": "'Find the gadoro' (885006): the chest of the second room gives the Sram ring 17654. INFERRED element. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 10473,
+   "quest": 1712,
+   "kind": "use",
+   "item": 17655,
+   "map": 161483012,
+   "afterObjectives": [10472],
+   "spends": true,
+   "why": "'Use the apparition powder near the miaumiau' (885007). Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 10477,
+   "quest": 1712,
+   "kind": "use",
+   "item": 17709,
+   "afterObjectives": [10476],
+   "spends": true,
+   "gives": [{"item": 17656, "count": 1}],
+   "why": "'Take the gadoro from Larry Slim's hand' (885008): double click on the Hand of Larry Slim gives the gadoro 17656. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 1727,
+   "quest": 80,
+   "kind": "click",
+   "afterObjectives": [1513],
+   "elements": [{"map": 217057288, "element": 521681}],
+   "requires": [{"item": 2151, "count": 1}],
+   "spends": true,
+   "givesKamas": 10000,
+   "why": "«Deposit the blopicero at Rimaraf's house» (890959): click the bookshelf left of the sofa in Rimaraf's house [-30,-52] (map 217057288, element 521681 gfx 69010) carrying the Rasputin Cake (2151, the poisoned «Blopisier»). Dofus pour les noobs («Au service de Danathor»: «déposez le gâteau en cliquant sur la bibliothèque à gauche du canapé. La quête se termine après avoir déposé le gâteau»)."
+  },
+  {
+   "objective": 1515,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "The cook's errands (1515, 1516, 9725) belong to the refusal branch; a character who accepted the poisoning (reply 64254 notes mark -80001) skips them when the cake is deposited. Dofus pour les noobs: the quest ends after depositing the cake. INFERRED."
+  },
+  {
+   "objective": 1516,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "See 1515: skipped by the poisoner."
+  },
+  {
+   "objective": 9725,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "See 1515: skipped by the poisoner."
+  },
+  {
+   "objective": 9727,
+   "quest": 81,
+   "kind": "click",
+   "onlyGives": true,
+   "afterObjectives": [9726],
+   "elements": [{"map": 159648258, "element": 541069}, {"map": 159648769, "element": 541070}],
+   "gives": [{"item": 16369, "count": 1}],
+   "why": "«Bring Paro Cabanne the Dragoturkey dung» (type 3): the dung heap in the former Bonta pastures, at [-28,-63] (map 159648258, cell 116) or [-27,-64] (map 159648769, cell 328); either one gives the dung (16369). Dofus pour les noobs («Amayiro à l'ombre du Champo»). INFERRED: the elements are the maps' only skill-less gfx 9599 props."
+  },
+    {
+      "objective": 19227,
+      "quest": 2505,
+      "kind": "beat",
+      "monsters": [
+        1184,
+        1185,
+        1186,
+        1187
+      ],
+      "fightMaps": [
+        166988802,
+        166985730,
+        166986754,
+        166987778
+      ],
+      "why": "Native objective text: one royal Blop in its own dungeon room. Four authored branch maps; reject arena fights."
+    },
+    {
+      "objective": 5560,
+      "quest": 906,
+      "kind": "enter",
+      "map": 98568705,
+      "afterObjectives": [
+        5556,
+        5557,
+        5558,
+        5559
+      ],
+      "why": "Native exit name resolves uniquely to the Gelax exit shared by all five boss branches."
+    },
+  {
+   "objective": 5484,
+   "quest": 154,
+   "kind": "enter",
+   "map": 87297539,
+   "afterObjectives": [584],
+   "why": "«Discover the exit of the Blacksmith Dungeon»: the cauldron's room, where the winners stand. Dofus pour les noobs («Les sbires du maître»)."
   },
     {"quest": 1270, "objective": 7046, "anyOrder": true, "elements": [{"map": 54177061, "element": 480453}], "gives": [{"item": 13857, "count": 1}]},
     {"quest": 1270, "objective": 7047, "anyOrder": true, "elements": [{"map": 54168885, "element": 480454}], "gives": [{"item": 13857, "count": 1}]},

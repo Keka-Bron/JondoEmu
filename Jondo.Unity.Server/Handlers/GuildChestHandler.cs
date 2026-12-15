@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
@@ -185,72 +184,48 @@ namespace Jondo.Unity.Server.Handlers
         /// a deposit (itd), and the journal writes the transfer, from tab and to tab (the chest
         /// line's move 2). INFERRED: the answer, as no capture moves an item between tabs.
         /// </summary>
-        public static async Task<bool> TransferAsync(NetworkStream? stream, byte[] payload)
+        internal static async Task TransferAsync(GameSession session, Game.ExchangeObjectMoveToTabRequest request)
         {
-            var window = StorageHandler.Current;
-            byte[]? kgy = ConnectionProtocol.ReadPayload(payload, "kgy");
-            if (window == null || window.Kind != StorageHandler.Kind.GuildChest || kgy == null) return false;
+            var window = StorageHandler.CurrentFor(session);
+            if (window?.Kind != StorageHandler.Kind.GuildChest) return;
+            var (uid, destination, quantity) = request;
 
-            long uid = 0;
-            int destination = 0, quantity = 0;
-            foreach (var field in ProtoMessage.Parse(kgy).Fields)
-            {
-                if (field.WireType != 0) continue;
-                if (field.FieldNumber == 1) uid = field.VarIntValue;
-                else if (field.FieldNumber == 2) destination = (int)field.VarIntValue;
-                else if (field.FieldNumber == 3) quantity = (int)field.VarIntValue;
-            }
-
-            if (!await MayMoveAsync(SessionContext.Current, window, deposit: false, uid)) return true;
+            if (!await MayMoveAsync(session, window, deposit: false, uid)) return;
             var to = GuildChests.TabOf(window.GuildId, destination);
-            if (to == null || destination == window.Tab) return true;
-            if (!GuildChests.RightsOf(SessionContext.State.CharacterId).Contains(to.DepositRight))
+            if (to == null || destination == window.Tab) return;
+            if (!GuildChests.RightsOf(session.CharacterId).Contains(to.DepositRight))
             {
-                await RefuseAsync(SessionContext.Current, GuildChests.NoRightToPut);
-                return true;
+                await RefuseAsync(session, GuildChests.NoRightToPut);
+                return;
             }
             var stored = StorageStacks.Find(window.Place, uid);
-            if (stored == null) return true;
+            if (stored == null) return;
             int type = ItemTypeOf(stored.Gid);
             if (type != 0 && !to.ItemTypes.Contains(type))
             {
-                await RefuseAsync(SessionContext.Current, GuildChests.TypeRefused);
-                return true;
+                await RefuseAsync(session, GuildChests.TypeRefused);
+                return;
             }
 
-            var moved = StorageStacks.Move(window.Place, StorageStacks.GuildChest(window.GuildId, destination), uid, quantity);
-            if (moved == null) return true;
+            var source = window.Place;
+            var target = StorageStacks.GuildChest(window.GuildId, destination);
+            var moved = StorageStacks.Move(source, target, uid, quantity);
+            if (moved == null) return;
 
-            (string opcode, byte[] body) left = moved.Left == null
-                ? (Op.Itc, ConnectionProtocol.BuildItemGone(moved.FromUid))
-                : (Op.Itd, ConnectionProtocol.BuildItemArrived(1, moved.Left));
-            await StorageHandler.SendAsync(stream, left.opcode, left.body);
-            await TellLookersAsync(window.GuildId, window.Tab, ConnectionProtocol.Push(left.opcode, left.body));
-            await TellLookersAsync(window.GuildId, destination,
-                ConnectionProtocol.Push(Op.Itd, ConnectionProtocol.BuildItemArrived(1, moved.Arrived)));
+            var items = InventoryMessages.FromCatalogue;
+            Game.GameEvent left = moved.Left == null ? new Game.StorageObjectRemovedEvent(uid)
+                : new Game.StorageObjectUpdateEvent(items.StoredItem(moved.Left));
+            await session.SendAsync(left);
+            await StorageHandler.TellOthersAsync(session, source, left);
+            await StorageHandler.TellOthersAsync(session, target, new Game.StorageObjectUpdateEvent(items.StoredItem(moved.Arrived)));
 
-            var state = SessionContext.State;
+            var state = session.State;
             GuildStore.Log(window.GuildId, GuildLogProtocol.Chest,
                 GuildLogProtocol.ChestLine(state.CharacterId, state.CharacterName, GuildLogProtocol.ChestMove.Transfer,
                     moved.Moved, ConnectionProtocol.ItemBody(stored.Gid, Equipment.ParseEffects(stored.Effects), moved.Moved, uid),
                     window.Tab, destination),
                 state.CharacterId, state.CharacterName);
             Console.WriteLine($"[Guild chest] {state.CharacterName} moves {moved.Moved} x {stored.Gid} from tab {window.Tab} to {destination}.");
-            return true;
-        }
-
-        /// <summary>Everybody else with that tab of the guild's chest open, on the chest's map.</summary>
-        private static async Task TellLookersAsync(long guildId, int tab, byte[] frame)
-        {
-            foreach (var session in SessionRegistry.InWorld())
-            {
-                if (session.Id == SessionContext.Current.Id) continue;
-                var theirs = session.State.Storage;
-                if (theirs == null || theirs.Kind != StorageHandler.Kind.GuildChest || theirs.GuildId != guildId
-                    || theirs.Tab != tab || theirs.MapId != session.State.MapId) continue;
-                try { await session.SendAsync(frame).ConfigureAwait(false); }
-                catch (Exception ex) { Console.WriteLine($"[Guild chest] {session.CharacterId} could not be told of a transfer: {ex.Message}"); }
-            }
         }
 
         /// <summary>

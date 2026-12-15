@@ -696,8 +696,7 @@ namespace Jondo.Unity.Tests.World
 
             await using var a = await Economy.ClientPipe.OpenAsync(AccountA, CharacterA, PrismMap);
             await using var b = await Economy.ClientPipe.OpenAsync(AccountB, CharacterB, PrismMap);
-            using (SessionContext.Push(b.Session))
-                await ChallengeDuelHandler.OfferAsync(b.ToClient, ConnectionProtocol.Push(Op.Hph, Pb.New().Var(1, CharacterA).Build()));
+            await ChallengeDuelHandler.OfferAsync(b.Session, new(CharacterA, false, 0));
             Assert.Equal(ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, 421), await b.Next(Op.Lqn));
             await a.Quiet();
 

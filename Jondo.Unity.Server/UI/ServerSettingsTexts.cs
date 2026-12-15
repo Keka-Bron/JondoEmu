@@ -72,6 +72,7 @@ internal static class ServerSettingsTexts
         ["ModMissing"] = ("no disponible", "missing", "absent"),
         ["ModFailed"] = ("Error al iniciar", "Failed to start", "Échec du démarrage"),
         ["ModSkipped"] = ("Omitido", "Skipped", "Ignoré"),
+        ["NpcPortraits"] = ("Retratos de PNJ", "NPC portraits", "Portraits des PNJ"),
         ["NoMods"] = ("Coloca los paquetes y las DLL en la carpeta mods.",
                       "Place packages and DLLs in the mods folder.",
                       "Placez les paquets et les DLL dans le dossier mods."),

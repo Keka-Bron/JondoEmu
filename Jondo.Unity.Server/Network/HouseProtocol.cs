@@ -106,46 +106,6 @@ namespace Jondo.Unity.Server.Network
         public static byte[] BuildChanged(int houseId, IEnumerable<long> doors, Plaque plaque)
             => Pb.New().Msg(1, Build(plaque, false)).Var(2, houseId).Packed(3, doors).Build();
 
-        /// <summary>
-        /// A house's guild and rights (jak): { f1: instance, f2: guild block, f3: rights, f4: house }.
-        /// The client's eqx finds the house in its list by f4 and f1, gives it the guild of f2 and
-        /// hands f3 to the guild house window. Not captured; read off the client.
-        /// </summary>
-        public static byte[] BuildGuildRights(int houseId, int instance, byte[]? guild, int rights)
-        {
-            var jak = Pb.New().VarIfNotZero(1, instance);
-            if (guild != null) jak.Bytes(2, guild);
-            return jak.VarIfNotZero(3, rights).Var(4, houseId).Build();
-        }
-
-        /// <summary>
-        /// The estate agency's page (izy): { f1: izw each, f2: page, f3: pages }; a house { f1:
-        /// owner, f2: chests, f3 { f1: x, f2: y }, f4: owned, f5: price, f6: house, f7: owner's tag,
-        /// f8: rooms, f9: locked, f11: model, f14: subarea }. See EstateAgencyHandler.
-        /// </summary>
-        public static byte[] BuildEstateList(IEnumerable<Handlers.EstateAgencyHandler.Listing> houses, int page, int pages,
-                                             IReadOnlyDictionary<long, (string Name, string Tag)> owners)
-        {
-            var izy = Pb.New();
-            foreach (var house in houses)
-            {
-                owners.TryGetValue(house.OwnerAccount, out var owner);
-                izy.Msg(1, Pb.New()
-                    .StrIfNotEmpty(1, owner.Name ?? "")
-                    .VarIfNotZero(2, house.Chests)
-                    .Msg(3, Pb.New().VarIfNotZero(1, house.X).VarIfNotZero(2, house.Y))
-                    .VarIfNotZero(4, house.OwnerAccount > 0 ? 1 : 0)
-                    .VarIfNotZero(5, house.Price)
-                    .VarIfNotZero(6, house.HouseId)
-                    .StrIfNotEmpty(7, owner.Tag ?? "")
-                    .VarIfNotZero(8, house.Rooms)
-                    .VarIfNotZero(9, house.Locked ? 1 : 0)
-                    .VarIfNotZero(11, house.Model)
-                    .VarIfNotZero(14, house.SubArea));
-            }
-            return izy.Var(2, page).Var(3, pages).Build();
-        }
-
         /// <summary>The answer to izv (izr, response): { f1: full plaque }. Frame 5 of the sale.</summary>
         public static byte[] BuildInfo(Plaque plaque) => Pb.New().Msg(1, Build(plaque, true)).Build();
 
@@ -171,30 +131,6 @@ namespace Jondo.Unity.Server.Network
                 .VarIfNotZero(2, house.WorldX)
                 .VarIfNotZero(4, house.SubAreaId)
                 .VarIfNotZero(5, house.WorldY);
-
-        /// <summary>
-        /// One of the guild's houses (lpx, its oneof's f5): { f2: full plaque, f3: the guild's rights,
-        /// f5: where } -- the only case the client's GuildHouses reads (lpx.cuzx), the rights enabling
-        /// its «Ir» (bit 128). The capture's two: rights 505 and 217.
-        /// </summary>
-        private static Pb GuildLpx(Owned house)
-            => Pb.New()
-                .Var(2, house.HouseId)
-                .Var(4, house.Model)
-                .Msg(5, Pb.New()
-                    .Msg(2, Build(house.Plaque, true, withGuild: false))
-                    .VarIfNotZero(3, house.GuildRights)
-                    .Msg(5, Where(house)));
-
-        /// <summary>One of the guild's houses, shared or changed (jjp): { f1: lpx }.</summary>
-        public static byte[] BuildGuildHouse(Owned house) => Pb.New().Msg(1, GuildLpx(house)).Build();
-
-        /// <summary>
-        /// A house that is not the guild's any more (jjt): { f3: instance, f4: house } -- the same jjt
-        /// the sale capture sends when a house goes on sale (frame 15), which takes it from its guild.
-        /// </summary>
-        public static byte[] BuildGuildHouseGone(int houseId, int instance)
-            => Pb.New().VarIfNotZero(3, instance).Var(4, houseId).Build();
 
         /// <summary>
         /// kind of the sale window (khr's f4): 1 in both windows captured. An enum of two values

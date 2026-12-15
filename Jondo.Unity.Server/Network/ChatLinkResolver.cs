@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Network
 {
@@ -26,7 +27,7 @@ namespace Jondo.Unity.Server.Network
     /// Empty, the link was drawn but its tooltip showed nothing.
     /// </para>
     /// </remarks>
-    public static class ChatLinks
+    internal static class ChatLinkResolver
     {
         private static readonly Regex MonsterGroup = new(@"\{monsterGroup,(-?\d+)\}", RegexOptions.Compiled);
 
@@ -37,35 +38,37 @@ namespace Jondo.Unity.Server.Network
         /// The ktp for the monster groups <paramref name="text"/> links, those of the map the speaker
         /// stands on; null when it links none that is there.
         /// </summary>
-        public static Pb? Of(string text, long mapId)
+        internal static ChatLinks? Resolve(string text, long mapId, ChatLinks? supplied = null)
         {
-            if (string.IsNullOrEmpty(text) || !text.Contains("{monsterGroup,")) return null;
+            // Items (including their effects) are display data. Group descriptions come
+            // from the server's map, never from an unverified client-supplied group.
+            var groups = Groups(text, mapId);
+            return supplied == null && groups.Count == 0 ? null : new ChatLinks(supplied?.Object ?? [], groups);
+        }
+
+        private static IReadOnlyList<ChatMonsterGroupLink> Groups(string text, long mapId)
+        {
+            if (string.IsNullOrEmpty(text) || !text.Contains("{monsterGroup,")) return [];
             var map = MapManager.GetMapInfo(mapId);
-            if (map == null) return null;
+            if (map == null) return [];
 
             var groups = MobSpawnManager.GetMobsForMap(mapId);
-            var ktp = Pb.New();
-            bool any = false;
+            var links = new List<ChatMonsterGroupLink>();
             var seen = new HashSet<long>();
             foreach (Match match in MonsterGroup.Matches(text))
             {
                 if (!long.TryParse(match.Groups[1].Value, out long id) || !seen.Add(id)) continue;
                 var group = groups.Find(g => g.MobId == id);
                 if (group == null || group.Members.Count == 0) continue;
-                ktp.Msg(2, MonsterGroupEntry(group, map));
-                any = true;
+                links.Add(MonsterGroupEntry(group, map));
             }
-            return any ? ktp : null;
+            return links;
         }
 
         /// <summary>One group's kte: its leader, its id, where it stands and what it is made of.</summary>
-        internal static Pb MonsterGroupEntry(MobSpawnManager.MobGroup group, MapInfo map)
-            => Pb.New()
-                .Var(1, group.Members[0].Monster.Id)
-                .Var(2, group.MobId)
-                .Var(4, WorldOfTheTwelve)
-                .Msg(5, Pb.New().Var(1, map.PosX).Var(2, map.PosY))
-                .Str(7, GroupInfos(group));
+        internal static ChatMonsterGroupLink MonsterGroupEntry(MobSpawnManager.MobGroup group, MapInfo map)
+            => new(group.Members[0].Monster.Id, group.MobId, 0, WorldOfTheTwelve,
+                new MapCoordinates(map.PosX, map.PosY), 0, GroupInfos(group));
 
         /// <summary>The group as its tooltip reads it: «grade x monster x level» for each, joined by «|».</summary>
         internal static string GroupInfos(MobSpawnManager.MobGroup group)

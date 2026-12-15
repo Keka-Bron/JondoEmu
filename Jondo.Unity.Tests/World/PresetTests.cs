@@ -60,7 +60,8 @@ public sealed class PresetTests
             Assert.Equal(30, columns[Stat.Strength].FromEquipment);
             Assert.Equal(5 * 130, columns[Stat.Pods].FromBonus);
             Assert.Equal(ConnectionProtocol.PodsBeforeStrength(state), columns[Stat.Pods].FromBase);
-            Assert.True((await Place(0)).IsSuccess);
+            Assert.True((await actions.Ask<PresetEquipmentUpdateResponse>(pipe,
+                new PresetEquipmentUpdateRequest(uuid, new PresetEquipmentActionRemoveItem(new(0))))).IsSuccess);
             Assert.Empty(CharacterPresets.ForEdit(character, uuid)!.Items);
             Assert.True((await Place(checked((int)amulet))).IsSuccess);
 
