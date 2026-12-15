@@ -819,7 +819,7 @@ comes from `Quests.SendJournalAsync`.
 - `OutfitAuraChangedEvent` and `OrnamentSelectedEvent` are empty typed notifications.
   Their former 206/135 values are unused and omitted; the shared legacy writers also
   stop emitting those scalars.
-- `OutfitLookUpdatedEvent` supplies the character-derived `LookIdOf` identifier and
+- `OutfitLookUpdatedEvent` supplies the character-derived `AppearanceIds.Look` identifier and
   a detached recursive `CharacterLookBuilder.SemanticLook(..., paraLaVentana: true)` snapshot.
   It retains the existing preview policy, including mounted pet appearance, rather
   than confusing this notification with map actor updates. Its unused tag 3 is omitted.

@@ -65,7 +65,9 @@ namespace Jondo.Unity.Tests.Economy
         public async Task<T> NextEvent<T>() where T : GameEvent
         {
             var bytes = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(FromServer).WaitAsync(TimeSpan.FromSeconds(10));
-            return Assert.IsType<T>(GameCodec.Decode(bytes).Content);
+            var frame = GameCodec.Decode(bytes);
+            Assert.Null(frame.Uid);
+            return Assert.IsType<T>(frame.Content);
         }
 
         public async Task<T> NextResponse<T>(int uid) where T : GameResponse

@@ -91,14 +91,15 @@ broadcasts it.
 | C → S | `lwm { f2: ornament }` | pick an ornament (empty = none) | `lyv { f1: 1 }` |
 | C → S | `lxw { f2: aura }` | pick an aura (empty = none) | `lym { f1: aura }` push + `lwx { f1: 1 }` |
 
-Handlers: `Jondo.Unity.Launcher/Handlers/AppearanceHandler.cs` and
-`Jondo.Unity.Launcher/Handlers/WardrobeHandler.cs`.
+The table records August traffic. The server routes the three profiles through
+[AppearanceDispatch](../Jondo.Unity.Server/Network/AppearanceDispatch.cs).
+[AppearanceHandler](../Jondo.Unity.Server/Handlers/AppearanceHandler.cs) sends the preview and
+draft to the owner only. [WardrobeHandler](../Jondo.Unity.Server/Handlers/WardrobeHandler.cs)
+commits the title and ornament together on Save, announces the actor and then acknowledges the request.
 
 Two ways to put a garment on, and they are not interchangeable. `lys` lets the **server** decide the
 slot and hands it back in the `lwz`, and it carries a variant — which living objects need. `lyf`
-names the slot itself and has no variant. The title and the ornament sit in the same draft and are
-committed by the same `lxs`; that is why `AppearanceHandler.SaveAsync` just calls
-`WardrobeHandler.SaveAsync`.
+names the slot itself. The explicit-slot handler uses the base variant.
 
 Traced on a real save (hat on, save, cape off, save), the server's stream reads:
 

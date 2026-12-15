@@ -82,11 +82,15 @@ namespace Jondo.Unity.Tests.Sessions
                 Assert.Equal(Indexed.Select(value => (int)value), mapLook.Colors);
                 Assert.Equal(new[] { (int)body, (int)headSkin }, mapLook.Skins);
                 Assert.Equal(new[] { (int)scale }, mapLook.Scales);
-                CheckLook(At(ConnectionProtocol.BuildLookChanged(character), 2));
-
-                byte[] appearance = At(ConnectionProtocol.BuildAppearanceState(character, "draft"), 3);
-                Assert.Equal(Rgb, Packed(At(appearance, 1, 2)));
-                CheckLook(At(appearance, 12));
+                var preview = WardrobeMessages.LookChanged(character).Look!;
+                Assert.Equal(Indexed.Select(value => (int)value), preview.Colors);
+                Assert.Equal(new[] { (int)body, (int)headSkin }, preview.Skins);
+                Assert.Equal(new[] { (int)scale }, preview.Scales);
+                var appearance = WardrobeMessages.Live.Draft(character);
+                Assert.Equal(Rgb, appearance.Colors!.Colors.Select(value => (long)value));
+                Assert.Equal(preview.Colors, appearance.EntityLook!.Colors);
+                Assert.Equal(preview.Skins, appearance.EntityLook.Skins);
+                Assert.Equal(preview.Scales, appearance.EntityLook.Scales);
                 foreach (var outfit in WardrobeMessages.Live.Snapshot(SessionContext.Current, character, Outfits.Of(character.Id)).Outfits)
                 {
                     Assert.Equal(Rgb, outfit.Colors!.Colors.Select(value => (long)value));

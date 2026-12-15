@@ -255,16 +255,7 @@ namespace Jondo.Unity.Server.Handlers
                 await MovedAsync(session, uid, position);
             }
 
-            // The three that travel with it: the aura worn (lym) -- the 206 every equip capture
-            // carries is the recorded account's --, and two of unknown meaning, each with the
-            // value it carries in every equip and unequip capture there is.
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Lym, ConnectionProtocol.BuildAura(
-                    Managers.Wardrobe.AuraOf(session.CharacterId))));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hie, Pb.New().Var(1, 2).Build()));
-            await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                ConnectionProtocol.Push(Op.Hii, Pb.New().Var(1, 2).Build()));
+            await WardrobeStateService.RefreshSelectionsAsync(session);
 
             await InventoryMessages.WeighAsync(session);
 
@@ -279,8 +270,7 @@ namespace Jondo.Unity.Server.Handlers
                 // had just taken off until they changed map themselves.
                 await MapPresenceService.Live.RefreshAsync(session, character, includeMap: !session.State.IsInFight);
 
-                await Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream,
-                    ConnectionProtocol.Push(Op.Lxc, ConnectionProtocol.BuildLookChanged(character)));
+                await session.SendAsync(WardrobeMessages.LookChanged(character));
             }
 
             // And the sets the item belongs to (iwd): the pieces now worn and the bonus for that

@@ -26,7 +26,7 @@ internal sealed class InitialPresentationMessages(
         () => world == null ? ColorPaletteManager.BuildAppearanceEvent(character) : ColorPaletteManager.BuildAppearanceEvent(world, character),
         () => new(GuildPolicy()),
         () => Aura(Wardrobe.AuraOf(character.Id)),
-        () => new(ConnectionProtocol.LookIdOf(character.Id), CharacterLookBuilder.SemanticLook(character, paraLaVentana: true)));
+        () => WardrobeMessages.LookChanged(character));
 
     internal CharacterCapabilitiesEvent Capabilities() => capabilities();
     internal OutfitAuraChangedEvent Aura() => aura();

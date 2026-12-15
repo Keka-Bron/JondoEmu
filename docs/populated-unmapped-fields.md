@@ -535,7 +535,7 @@ assignment using the reviewed August contract:
   **280676**, offset **92**. The former writer's `outfit.Number` was a server sorting
   ordinal, not a head identifier. Direct outfits supply the live character head or
   saved head, falling back to the character head when the saved head is nonpositive.
-  The still-legacy window/action adapters share this same semantic outfit factory.
+  The typed window, draft, equip and creation messages share this semantic outfit factory.
   `Number` continues to determine store/list ordering only.
 - MCP bootstrap for **jondo-11-08-2026** reconfirmed the head mapping. Native
   conversion `Core.lk.biw` at **`0x622fc60`** loads `lzc.feol` into its outfit state;
@@ -547,8 +547,8 @@ assignment using the reviewed August contract:
   global non-use. Send an empty semantic notification under the omission rule,
   including when a title is worn. The mapped outfit title and actor title option
   remain populated from actual character state.
-- The existing aura/ornament notification and extra-look omissions remain: empty
-  `lym` / `hif`, and only owned identifier plus mapped look for `lxc`. `Outfit` tag 4
+- Send `lym` with the main aura ID when present and `hif` empty. Supply only
+  the owned identifier plus mapped look for `lxc`. `Outfit` tag 4
   and cosmetic inventory tags 1/2 were not populated by the retired list builders
   and remain unset. No new semantic fields or bindings are introduced.
 

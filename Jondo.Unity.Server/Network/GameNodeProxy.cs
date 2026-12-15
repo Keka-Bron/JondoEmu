@@ -187,10 +187,8 @@ namespace Jondo.Unity.Server.Network
                     payload = asked;
                     payloadStr = RoutingTextOf(payload, string.Empty);
                 }
-                // Legacy feature handlers use these per-packet views; the owning session is
-                // the only source of account/authentication state.
+                // The owning session is the only source of authentication state.
                 bool isAuthenticated = session.IsAuthenticated;
-                long sessionAccountId = session.AccountId;
                 // ─── 3.6.10.10 world messages. The joi/jos/jpp branches further down belong to
                 // an earlier version of the protocol and this client never sends them.
                 // The friends window's in-game lists, and adding to and removing from them. kpa used
@@ -234,10 +232,6 @@ namespace Jondo.Unity.Server.Network
                 else if (payloadStr == Op.Uri(Op.Ijg)) await EntityPingHandler.PingAsync(stream, payload);
                 // Its background, picked in the card's own window.
                 else if (payloadStr == Op.Uri("kye")) await PlayerCardHandler.SetBackgroundAsync(stream, payload);
-                // The cosmetics collection: items into it and back out.
-                else if (payloadStr == Op.Uri("lyn")) await CosmeticCollectionHandler.AddAsync(stream, payload);
-                else if (payloadStr == Op.Uri("lxh")) await CosmeticCollectionHandler.RemoveAsync(stream, payload, sessionAccountId);
-                else if (payloadStr == Op.Uri(Op.Hmj)) await MimicryHandler.CreateAsync(stream, payload);
                 else if (payloadStr == Op.Uri("hom"))
                 {
                     // The spouse's information, asked with the contact lists: nobody here is
@@ -716,96 +710,6 @@ namespace Jondo.Unity.Server.Network
                     // Contributing to the guild.
                     await Handlers.GuildHandler.ContributeAsync(session, payload);
                 }
-                else if (payloadStr.Contains("type.ankama.com/lyk"))
-                {
-                    // Opening the appearance window.
-                    await AppearanceHandler.OpenAsync(stream, sessionAccountId);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyy)))
-                {
-                    // Putting on an outfit; the worn one's is the window's state.
-                    await AppearanceHandler.EquipAsync(session, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwk)))
-                {
-                    // A new outfit from the drafted one.
-                    await AppearanceHandler.CreateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lzd)))
-                {
-                    // A copy of an outfit.
-                    await AppearanceHandler.DuplicateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxt)))
-                {
-                    // An outfit's name, icon or favourite mark.
-                    await AppearanceHandler.UpdateOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyr)))
-                {
-                    // Throwing an outfit away.
-                    await AppearanceHandler.DeleteOutfitAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lys)))
-                {
-                    // Putting on a garment; the server resolves the slot.
-                    await AppearanceHandler.WearAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyf)))
-                {
-                    // Putting on or taking off at a specific slot.
-                    await AppearanceHandler.AssignAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxg)))
-                {
-                    // Showing or hiding a garment.
-                    await AppearanceHandler.ToggleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxw)))
-                {
-                    // The aura.
-                    await AppearanceHandler.AuraAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyl)))
-                {
-                    // The colours tab.
-                    await AppearanceHandler.ColorsAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwu)))
-                {
-                    // An idle animation from the idles tab.
-                    await AppearanceHandler.IdleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lyo)))
-                {
-                    // A body from the bodies tab.
-                    await AppearanceHandler.BodyAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwl)))
-                {
-                    // A face from the faces tab.
-                    await AppearanceHandler.FaceAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lww)))
-                {
-                    // The cosmetics window's draft switch.
-                    await AppearanceHandler.DraftAsync(stream);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lze)))
-                {
-                    // Choosing a title in the appearance window. It only touches the draft.
-                    await WardrobeHandler.ChooseTitleAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lwm)))
-                {
-                    // Choosing an ornament.
-                    await WardrobeHandler.ChooseOrnamentAsync(stream, payload);
-                }
-                else if (payloadStr.Contains(Op.Uri(Op.Lxs)))
-                {
-                    // That window's Save button.
-                    await WardrobeHandler.SaveAsync(session, payload);
-                }
                 else if (isAuthenticated && payloadStr.Contains(Op.Uri("mfb")))
                 {
                     // A line typed in the client's own staff console.
@@ -966,6 +870,7 @@ namespace Jondo.Unity.Server.Network
             if (frame?.Content is not Game.GameRequest gameRequest || frame.Uid is null) return GameEntryResult.Unhandled;
             if (await WorkshopDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await BreedingDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
+            if (await AppearanceDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PresetHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await LineageHandler.TryHandleAsync(session, gameRequest, frame.Uid.Value)) return GameEntryResult.Handled;
             if (await PlayerActionDispatch.TryHandleAsync(session, gameRequest, frame.Uid.Value, entryService)) return GameEntryResult.Handled;

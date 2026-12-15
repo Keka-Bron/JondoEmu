@@ -35,16 +35,6 @@ namespace Jondo.Unity.Tests.Social
             return 0;
         }
 
-        private static async Task<byte[]> Until(ClientPipe pipe, string opcode)
-        {
-            for (int i = 0; i < 10; i++)
-            {
-                var (got, payload) = await pipe.NextAny();
-                if (got == opcode) return payload;
-            }
-            throw new Xunit.Sdk.XunitException($"{opcode} never came");
-        }
-
         [Fact]
         public async Task An_aura_of_ones_own_is_kept_and_hangs_on_the_map_look()
         {
@@ -59,14 +49,14 @@ namespace Jondo.Unity.Tests.Social
                 using (SessionContext.Push(pipe.Session))
                 {
                     pipe.Session.State.Emotes = new HashSet<int> { Sit, Power };
-                    byte[] Lxw(int aura) => ConnectionProtocol.Push(Op.Lxw, Pb.New().VarIfNotZero(2, aura).Build());
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
 
                     // Taken: lym tells the client its main aura, answered lwx f1, and on the look
                     // others see.
-                    await AppearanceHandler.AuraAsync(pipe.ToClient, Lxw(Power));
-                    Assert.Equal(Power, (int)Field(await pipe.Next(Op.Lym), 1)!.VarIntValue);
-                    Assert.Equal(1, (int)Field(await pipe.Next(Op.Lwx), 1)!.VarIntValue);
-                    await Until(pipe, Op.Jsn);
+                    await pipe.DispatchAsync(new OutfitEquipAuraRequest(Power), entry, -11);
+                    Assert.Equal(Power, (await pipe.NextEvent<OutfitAuraChangedEvent>()).AuraEmoteId);
+                    Assert.True((await pipe.NextResponse<OutfitEquipAuraResponse>(-11)).Success);
+                    await pipe.NextEvent<GameRolePlayShowActorsEvent>();
                     Assert.Equal(Power, Wardrobe.AuraOf(character));
                     var me = DatabaseManager.GetCharacterById(character)!;
                     Assert.Equal(PowerBones, AuraBonesOf(CharacterLookBuilder.MapLook(me)));
@@ -77,8 +67,8 @@ namespace Jondo.Unity.Tests.Social
                     // An aura not known, and an emote that is no aura: refused, the aura as it was.
                     foreach (int refused in new[] { Other, Sit })
                     {
-                        await AppearanceHandler.AuraAsync(pipe.ToClient, Lxw(refused));
-                        Assert.Null(Field(await pipe.Next(Op.Lwx), 1));
+                        await pipe.DispatchAsync(new OutfitEquipAuraRequest(refused), entry);
+                        Assert.False((await pipe.NextResponse<OutfitEquipAuraResponse>(0)).Success);
                         Assert.Equal(Power, Wardrobe.AuraOf(character));
                     }
 
@@ -87,9 +77,9 @@ namespace Jondo.Unity.Tests.Social
                     Assert.Equal(Power, outfit.AuraEmoteId);
 
                     // Taken off: lym without its aura.
-                    await AppearanceHandler.AuraAsync(pipe.ToClient, Lxw(0));
-                    Assert.Empty(await pipe.Next(Op.Lym));
-                    Assert.Equal(1, (int)Field(await pipe.Next(Op.Lwx), 1)!.VarIntValue);
+                    await pipe.DispatchAsync(new OutfitEquipAuraRequest(null), entry);
+                    Assert.Null((await pipe.NextEvent<OutfitAuraChangedEvent>()).AuraEmoteId);
+                    Assert.True((await pipe.NextResponse<OutfitEquipAuraResponse>(0)).Success);
                     Assert.Equal(0, Wardrobe.AuraOf(character));
                     Assert.Equal(0, AuraBonesOf(CharacterLookBuilder.MapLook(DatabaseManager.GetCharacterById(character)!)));
                 }
