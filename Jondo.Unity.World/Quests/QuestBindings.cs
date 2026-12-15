@@ -398,6 +398,8 @@ namespace Jondo.Unity.World.Quests
         /// <summary>
         /// For <see cref="QuestBindingKind.Click"/>, what is asked of whoever presses the element; unmet,
         /// it answers with <see cref="Refuses"/>.
+        /// For <see cref="QuestBindingKind.Walk"/>, what has to hold as the walk ends: the four elemental
+        /// Dofus worn before the receptacle's statue («Les coûts du sort», 1784).
         /// For <see cref="QuestBindingKind.Objectives"/>, a criterion that has to hold as well (or
         /// alone, with no objectives listed): «¡Maldición!» (1317) puts the three alignments'
         /// errands in one step, and a Bontarian never sees Brakmar's or the neutrals' contact, so

@@ -1676,8 +1676,9 @@ namespace Jondo.Unity.Server.Managers
                 {
                     var binding = Bindings.Of(objective.Id);
                     if (binding == null || binding.Kind != QuestBindingKind.Walk || !ArrivesOn(binding, mapId)) continue;
-                    if (!EndsOn(binding, cellId)) continue;
-                    await CloseSharedAsync(session, binding, () => EndsOn(binding, SessionContext.State.CellId));
+                    if (!EndsOn(binding, cellId) || !ItemCriteria.Holds(binding.Criterion)) continue;
+                    await CloseSharedAsync(session, binding,
+                        () => EndsOn(binding, SessionContext.State.CellId) && ItemCriteria.Holds(binding.Criterion));
                 }
             }
         }

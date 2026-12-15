@@ -2149,6 +2149,10 @@ namespace Jondo.Unity.Server.Handlers
                 if (elegidaAhora.ShowsNpc != 0) await ComeInAsync(elegidaAhora);
             }
 
+            // «Lire le parchemin.»: what he hands over to be read, once the window is shut.
+            if (elegidaAhora != null && elegidaAhora.Document != 0)
+                await ReadingItemHandler.OpenAsync(session, elegidaAhora.Document);
+
             if (startsAfterClosing != 0)
             {
                 await StartQuestFromReplyAsync(session, questNpcId, elegidaAhora!);

@@ -286,6 +286,14 @@
       "toCell": 342
     },
     {
+      "map": 207619080,
+      "cell": 356,
+      "toMap": 207621128,
+      "toCell": 356,
+      "criterion": "Qa=1784&Qo>11519",
+      "why": "«Alma máster» (1784): the statue lights up while the character meditates on the Dofus of the floor: the copy of the room with the four lights, on the same cell. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
       "map": 188484108,
       "cell": 188,
       "toMap": 188482060,

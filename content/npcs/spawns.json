@@ -9130,9 +9130,9 @@
     {
       "map": 163054594,
       "npc": 3428,
-      "cell": 300,
+      "cell": 469,
       "orientation": 1,
-      "why": "Rimanda, dean of the hypermages, in the Temple of the Hypermages [38,-21] (map 163054594), where every later step of hers is catalogued (2421, 2473, 2701, 3078). 1955's step 13741 lists a map id (30334) that does not exist in the client, so this placement is INFERRED from those steps; no capture places her. Cell 300 INFERRED."
+      "why": "Rimanda, dean of the hypermages, before the statue of the Temple of the Hypermages [38,-21] (map 163054594): cell read on the pictures of «Alma máster» (1784) in Dofus pour les noobs. Cell 300, the one she had, is hidden behind the statue."
     },
     {
       "map": 165154311,
@@ -17335,6 +17335,24 @@
     { "map": 139723266, "npc": 608, "cell": 173, "orientation": 3, "why": "«La última piedra» (1782): Krowbe Jondon by his Bworker machine. INFERRED cell: the fair's map has been redrawn since the guide's picture." },
     { "map": 139724802, "npc": 3434, "cell": 204, "orientation": 1, "criterion": "Qa!1782|Qo<11485|Qo>11486", "why": "«La última piedra» (1782): Gobrikol between the mallets, but while he mends the machine. INFERRED cell: the fair's map has been redrawn since the guide's picture." },
     { "map": 139723266, "npc": 3434, "cell": 187, "orientation": 7, "criterion": "Qa=1782&Qo>11485&Qo<11486", "why": "«La última piedra» (1782): Gobrikol at the machine while he mends it. INFERRED cell." },
-    { "map": 147590149, "npc": 3437, "cell": 107, "orientation": 1, "criterion": "Qa=1782&Qo>11469&Qo<11493&PO!18240", "why": "«La última piedra» (1782): the Great Crackler, until he leaves his fragment; cell read on the guide's picture." }
+    { "map": 147590149, "npc": 3437, "cell": 107, "orientation": 1, "criterion": "Qa=1782&Qo>11469&Qo<11493&PO!18240", "why": "«La última piedra» (1782): the Great Crackler, until he leaves his fragment; cell read on the guide's picture." },
+    { "map": 163054594, "npc": 3052, "cell": 342, "remove": true },
+    { "map": 163054594, "npc": 3052, "cell": 443, "orientation": 1, "why": "The hypermages' priest, beside Rimanda: cell read on the same pictures; 342 is hidden behind the statue." },
+    { "map": 135173, "npc": 3436, "cell": 271, "remove": true },
+    { "map": 135173, "npc": 3436, "cell": 146, "orientation": 3, "criterion": "Qa!1784|Qo<11508", "why": "«Alma máster» (1784): Bivoak in the swamps, until he leads the way to Yado; cell read on the guide's picture." },
+    { "map": 135688, "npc": 3436, "cell": 343, "orientation": 3, "criterion": "Qa=1784&Qo>11508", "why": "«Alma máster» (1784): Bivoak beside Yado; cell read on the guide's picture." },
+    { "map": 135688, "npc": 3439, "cell": 315, "remove": true },
+    { "map": 135688, "npc": 3439, "cell": 436, "orientation": 1, "why": "«Alma máster» (1784): Master Yado by his pot. INFERRED cell: the dialogue's portrait hides him in every picture." },
+    { "map": 136195, "npc": 3438, "cell": 333, "orientation": 1, "criterion": "Qa=1784&Qo>11505&Qo<11508&PO!18244", "why": "«Alma máster» (1784): the grumpy crocodyl, until he leaves the boomerang; cell read on the guide's picture." },
+    { "map": 163055618, "npc": 3046, "cell": 399, "remove": true },
+    { "map": 163055618, "npc": 3046, "cell": 442, "orientation": 1, "why": "«Alma máster» (1784): Maha Shoja in the smithmagic workshop, on the one cell of the floor nobody can stand on; cell read on the guide's picture." },
+    { "map": 163055361, "npc": 3080, "cell": 426, "remove": true },
+    { "map": 163055361, "npc": 3080, "cell": 341, "orientation": 1, "why": "«Alma máster» (1784): Rincedent by the stone head; cell read on the guide's picture." },
+    { "map": 163055361, "npc": 3081, "cell": 381, "orientation": 1, "why": "«Alma máster» (1784): Lebagag at the foot of the stairs, on a cell nobody can stand on; cell read on the guide's picture." },
+    { "map": 171180038, "npc": 3440, "cell": 212, "orientation": 1, "why": "«Alma máster» (1784): the air elemental; cell read on the guide's picture." },
+    { "map": 171180038, "npc": 3442, "cell": 244, "orientation": 3, "why": "«Alma máster» (1784): the water elemental; cell read on the guide's picture." },
+    { "map": 171180038, "npc": 3441, "cell": 330, "orientation": 3, "why": "«Alma máster» (1784): the fire elemental; cell read on the guide's picture." },
+    { "map": 171180038, "npc": 3443, "cell": 451, "orientation": 1, "why": "«Alma máster» (1784): the earth elemental; cell read on the guide's picture." },
+    { "map": 171180038, "npc": 3444, "cell": 257, "orientation": 1, "criterion": "Qa=1784&Qo>11526&Qo<11528&PO!18254", "why": "«Alma máster» (1784): the Prismatic Guardian, once the orbs are in the flames and until it leaves its essence; cell read on the guide's picture." }
   ]
 }

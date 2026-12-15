@@ -413,6 +413,13 @@ namespace Jondo.Unity.World.Content
         public int Says { get; init; }
 
         /// <summary>
+        /// The client's document this reply opens as the window shuts («document»), or zero: Narber
+        /// hands Tonam's parchment over to be read there and then («Lire le parchemin.», «Les coûts
+        /// du sort»), and it stays in the library.
+        /// </summary>
+        public int Document { get; init; }
+
+        /// <summary>
         /// Where the reply points the compass («compass»: x, y and the flag's type), or empty. Measured
         /// on the official server (packet capture, 2026-11-21): Noh Vomundo's «Agradecer as informações e ir
         /// embora.» (69204) and the travellers' Krosmoglob's «Apontar a bússola em direção à torre
@@ -1628,6 +1635,7 @@ namespace Jondo.Unity.World.Content
                             AlsoGives = Numbers(choice, "alsoGives").Select(o => (int)o).ToArray(),
                             GivesKamas = Number(choice, "givesKamas"),
                             Says = (int)Number(choice, "says"),
+                            Document = (int)Number(choice, "document"),
                             Compass = Numbers(choice, "compass").Select(o => (int)o).ToArray(),
                             Sulks = (int)Number(choice, "sulks"),
                             Criterion = choice.TryGetProperty("criterion", out var crit) && crit.ValueKind == JsonValueKind.String
@@ -1953,6 +1961,7 @@ namespace Jondo.Unity.World.Content
                             }
                             if (choice.GivesKamas != 0) writer.WriteNumber("givesKamas", choice.GivesKamas);
                             if (choice.Says != 0) writer.WriteNumber("says", choice.Says);
+                            if (choice.Document != 0) writer.WriteNumber("document", choice.Document);
                             if (choice.Compass.Count > 0)
                             {
                                 writer.WriteStartArray("compass");
@@ -2163,7 +2172,7 @@ namespace Jondo.Unity.World.Content
         {
             "afterElement", "afterObjective", "afterObjectives", "afterQuest", "alsoGives", "alsoLeaves",
             "alsoShows", "beforeElement", "beforeObjective", "beforeQuest", "belowLevel", "buyCount",
-            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "door",
+            "buyItem", "buyPrice", "cells", "chance", "compass", "completes", "completesAll", "criterion", "dies", "document", "door",
             "dreamFavor", "dreamPointsPercent", "duel", "endsMutation", "forfeits", "gives", "givesAlteration",
             "givesCount", "givesKamas", "givesOneOf", "hand", "hidesNpcs", "holds", "holdsCount", "kothRole", "leaves", "marks",
             "marksBelow", "marksReached", "minLevel", "mutation", "next", "otherwise", "params", "partial",

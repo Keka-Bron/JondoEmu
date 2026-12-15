@@ -43685,6 +43685,7 @@
       "map": 0,
       "opening": 40499,
       "openings": [
+        { "criterion": "Qa=1784&Qo<11518", "message": 40499 },
         { "quest": 2161, "objective": 16660, "pending": 16661, "message": 41940 },
         { "quest": 2161, "objective": 16658, "pending": 16660, "message": 41932 },
         { "quest": 2150, "objective": 16369, "pending": 16370, "message": 40499 },
@@ -43694,6 +43695,10 @@
         {
           "message": 40499,
           "choices": [
+            { "reply": 52781, "next": 40513, "quest": 1784, "beforeObjective": 11500 },
+            { "reply": 52788, "next": 40516, "quest": 1784, "afterObjective": 11501, "beforeObjective": 11502 },
+            { "reply": 52798, "next": 40529, "quest": 1784, "afterObjectives": [11503, 11513, 11514], "takes": 18246, "takesCount": 2, "completesAll": [11504, 11515], "params": [[30, 11504], [30, 11515]] },
+            { "reply": 54940, "next": 42216, "quest": 1784, "afterObjective": 11515, "beforeObjective": 11518, "criterion": "PO!18248" },
             { "reply": 52761, "quest": 2192, "completes": 16270, "params": [[30, 16270]], "next": 40500, "afterObjective": 16268 },
             { "reply": 52803, "quest": 2192, "completes": 16279, "params": [[30, 16279]], "next": 40532, "afterObjective": 16278 },
             { "reply": 52764, "next": 40505, "quest": 1654, "afterObjective": 9973, "beforeObjective": 9974, "criterion": "PO!17000" },
@@ -43973,6 +43978,80 @@
           "message": 42048,
           "choices": [
             { "reply": 54719 }
+          ]
+        },
+        {
+          "message": 40513,
+          "choices": [
+            { "reply": 52780, "next": 40514 }
+          ]
+        },
+        {
+          "message": 40514,
+          "choices": [
+            { "reply": 52779, "next": 40515 }
+          ]
+        },
+        {
+          "message": 40515,
+          "choices": [
+            { "reply": 52778, "quest": 1784, "completes": 11500, "params": [[30, 11500]] }
+          ]
+        },
+        {
+          "message": 40516,
+          "choices": [
+            { "reply": 52787, "next": 40517 }
+          ]
+        },
+        {
+          "message": 40517,
+          "choices": [
+            { "reply": 52786, "next": 40518 }
+          ]
+        },
+        {
+          "message": 40518,
+          "choices": [
+            { "reply": 52785, "next": 40519 }
+          ]
+        },
+        {
+          "message": 40519,
+          "choices": [
+            { "reply": 52784, "next": 40520 }
+          ]
+        },
+        {
+          "message": 40520,
+          "choices": [
+            { "reply": 52783, "next": 40521 }
+          ]
+        },
+        {
+          "message": 40521,
+          "choices": [
+            { "reply": 52782, "quest": 1784, "completes": 11502, "params": [[30, 11502]] }
+          ]
+        },
+        {
+          "message": 40529,
+          "choices": [
+            { "reply": 52797, "next": 42216 }
+          ]
+        },
+        {
+          "message": 42216,
+          "choices": [
+            { "reply": 52796, "next": 42217, "quest": 1784, "gives": 18248, "completes": 11516, "params": [[30, 11516]] },
+            { "reply": 54942, "next": 42217, "quest": 1784, "afterObjective": 11516, "criterion": "PO!18248", "gives": 18248 }
+          ]
+        },
+        {
+          "message": 42217,
+          "names": true,
+          "choices": [
+            { "reply": 52795 }
           ]
         }
       ],
@@ -47823,6 +47902,8 @@
         {
           "message": 2926,
           "choices": [
+            { "reply": 30521, "next": 25439, "quest": 1784, "afterObjective": 11500, "beforeObjective": 11501 },
+            { "reply": 30523, "criterion": "(Qa=1784&Qo>11501)|Qf=1784", "document": 477 },
             { "reply": 21800, "next": 18190, "quest": 1521, "beforeObjective": 8651 },
             { "reply": 53364, "next": 40981, "quest": 2150, "afterObjective": 16372, "beforeObjective": 16373 },
             { "reply": 53368, "next": 40983, "quest": 2150, "afterObjective": 16373, "beforeObjective": 16374 },
@@ -47889,6 +47970,18 @@
           "message": 42593,
           "choices": [
             { "reply": 55491, "quest": 2198 }
+          ]
+        },
+        {
+          "message": 25439,
+          "choices": [
+            { "reply": 30520, "next": 25440 }
+          ]
+        },
+        {
+          "message": 25440,
+          "choices": [
+            { "reply": 30519, "quest": 1784, "completes": 11501, "document": 477, "params": [[30, 11501]] }
           ]
         }
       ],
@@ -142866,6 +142959,7 @@
       "npc": 3428,
       "map": 0,
       "opening": 25318,
+      "sulkLine": 25349,
       "openings": [
         { "criterion": "Qa=2048&Qo>14645&Qo<14646", "message": 32887 },
         { "quest": 1833, "pending": 12116, "message": 25318, "objective": 12115 }
@@ -142874,6 +142968,10 @@
         {
           "message": 25318,
           "choices": [
+            { "reply": 30389, "next": 25330, "quest": 1784, "afterObjective": 11521, "beforeObjective": 11522 },
+            { "reply": 30405, "next": 25339, "quest": 1784, "afterObjective": 11527, "beforeObjective": 11528, "criterion": "PO=18254" },
+            { "reply": 31571, "next": 25350, "criterion": "Qf=1784&PO!18255" },
+            { "reply": 30435, "next": 25367, "criterion": "Qf=1784&Qf=1665&PL>169", "beforeQuest": 1785 },
             { "reply": 31991, "quest": 1833, "beforeObjective": 12116, "next": 26639, "afterObjective": 12115 }
           ]
         },
@@ -142912,6 +143010,139 @@
           "message": 32889,
           "choices": [
             { "reply": 39974, "quest": 2048, "criterion": "Qa=2048&Qo>14645&Qo<14646", "completes": 14646, "params": [[30, 14646]] }
+          ]
+        },
+        {
+          "message": 25330,
+          "choices": [
+            { "reply": 30388, "next": 25331 }
+          ]
+        },
+        {
+          "message": 25331,
+          "choices": [
+            { "reply": 30387, "next": 25332 }
+          ]
+        },
+        {
+          "message": 25332,
+          "choices": [
+            { "reply": 30386, "quest": 1784, "completes": 11522, "params": [[30, 11522]] }
+          ]
+        },
+        {
+          "message": 25339,
+          "choices": [
+            { "reply": 30404, "next": 25340 }
+          ]
+        },
+        {
+          "message": 25340,
+          "names": true,
+          "choices": [
+            { "reply": 30400, "next": 25341 },
+            { "reply": 30401, "next": 25344 },
+            { "reply": 30402, "next": 25342 },
+            { "reply": 30403, "next": 25343 }
+          ]
+        },
+        {
+          "message": 25344,
+          "choices": [
+            { "reply": 30409, "next": 25345 },
+            { "reply": 30410, "next": 25346 },
+            { "reply": 30411, "next": 25348 },
+            { "reply": 30412, "next": 25347 }
+          ]
+        },
+        {
+          "message": 25348,
+          "choices": [
+            { "reply": 30416, "next": 25349 },
+            { "reply": 30417, "next": 25350 }
+          ]
+        },
+        {
+          "message": 25341,
+          "choices": [
+            { "reply": 30399, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25342,
+          "choices": [
+            { "reply": 30406, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25343,
+          "choices": [
+            { "reply": 30407, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25345,
+          "choices": [
+            { "reply": 30408, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25346,
+          "choices": [
+            { "reply": 30413, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25347,
+          "choices": [
+            { "reply": 30414, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25349,
+          "choices": [
+            { "reply": 30415, "sulks": 5 }
+          ]
+        },
+        {
+          "message": 25350,
+          "choices": [
+            { "reply": 30420, "next": 25351, "quest": 1784, "gives": 18255, "completes": 11528, "params": [[30, 11528]] },
+            { "reply": 30420, "next": 25351, "criterion": "Qf=1784&PO!18255", "gives": 18255 }
+          ]
+        },
+        {
+          "message": 25351,
+          "names": true,
+          "choices": [
+            { "reply": 30419, "next": 25352, "criterion": "Qf=1665", "beforeQuest": 1785 },
+            { "reply": 30427, "next": 25358, "criterion": "Qa!1665&Qf!1665" },
+            { "reply": 30429, "next": 25359, "criterion": "Qa=1665" },
+            { "reply": 30419, "criterion": "Qf=1665&(Qa=1785|Qf=1785)" }
+          ]
+        },
+        {
+          "message": 25352,
+          "choices": [
+            { "reply": 30418, "startsQuest": 1785, "criterion": "PL>169&Qf=1784&Qf=1665", "beforeQuest": 1785, "params": [[34, 1785]] }
+          ]
+        },
+        {
+          "message": 25367,
+          "choices": [
+            { "reply": 30436, "startsQuest": 1785, "criterion": "PL>169&Qf=1784&Qf=1665", "beforeQuest": 1785, "params": [[34, 1785]] }
+          ]
+        },
+        {
+          "message": 25358,
+          "choices": [
+            { "reply": 30426 }
+          ]
+        },
+        {
+          "message": 25359,
+          "choices": [
+            { "reply": 30428 }
           ]
         }
       ],
@@ -165064,6 +165295,507 @@
         }
       ],
       "why": "«La última piedra» (1782): the Great Crackler of [-17,-51]; attacked, he leaves the large polished stone fragment. Dofus pour les noobs and JeuxOnline («La dernière pierre»)."
+    },
+    {
+      "npc": 3436,
+      "map": 135173,
+      "opening": 25443,
+      "lines": [
+        {
+          "message": 25443,
+          "choices": [
+            { "reply": 30527, "next": 25444, "quest": 1784, "afterObjective": 11502, "beforeObjective": 11505 },
+            { "reply": 30531, "next": 25447, "quest": 1784, "afterObjective": 11507, "beforeObjective": 11508, "criterion": "PO=18244" }
+          ]
+        },
+        {
+          "message": 25444,
+          "choices": [
+            { "reply": 30526, "next": 25445 }
+          ]
+        },
+        {
+          "message": 25445,
+          "choices": [
+            { "reply": 30525, "quest": 1784, "completes": 11505, "params": [[30, 11505]] }
+          ]
+        },
+        {
+          "message": 25447,
+          "choices": [
+            { "reply": 30530, "next": 25448 }
+          ]
+        },
+        {
+          "message": 25448,
+          "choices": [
+            { "reply": 30529, "quest": 1784, "completes": 11508, "params": [[30, 11508]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Bivoak in the Bottomless Swamps [-8,5] is no hermit, but takes whoever finds his boomerang to one. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3436,
+      "map": 135688,
+      "opening": 25443,
+      "openings": [
+        { "criterion": "Qa=1784&Qo>11511&Qo<11512&Ue=-1784003&Ue=-1784004", "message": 25453 }
+      ],
+      "lines": [
+        {
+          "message": 25443,
+          "choices": [
+            { "reply": 30538, "next": 25453, "quest": 1784, "afterObjective": 11511, "beforeObjective": 11512, "takes": 18247, "marks": -1784003, "beforeElement": -1784003 }
+          ]
+        },
+        {
+          "message": 25453,
+          "choices": [
+            { "reply": 30536, "quest": 1784, "afterElement": -1784004, "beforeObjective": 11512, "takes": 18247, "completes": 11512, "params": [[30, 11512]] },
+            { "reply": 30537, "beforeElement": -1784004 }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Bivoak beside Yado's pot gets his bowl of soup; whoever is served last, the character tastes it with them (INFERRED: each of the two has the line to taste it and the one to serve the other). Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3438,
+      "map": 136195,
+      "opening": 25459,
+      "lines": [
+        {
+          "message": 25459,
+          "choices": [
+            { "reply": 30545, "next": 25460, "quest": 1784, "afterObjective": 11505, "beforeObjective": 11506, "completes": 11506, "params": [[30, 11506]] },
+            { "reply": 30545, "next": 25460, "quest": 1784, "afterObjective": 11506, "beforeObjective": 11508 }
+          ]
+        },
+        {
+          "message": 25460,
+          "choices": [
+            { "reply": 30544, "quest": 1784, "afterObjective": 11506, "beforeObjective": 11508 }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the grumpy crocodyl of [-10,3] with Bivoak's boomerang under his belt. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3439,
+      "map": 135688,
+      "opening": 25465,
+      "openings": [
+        { "criterion": "Qa=1784&Qo>11511&Qo<11512&Ue=-1784003&Ue=-1784004", "message": 25471 }
+      ],
+      "lines": [
+        {
+          "message": 25465,
+          "choices": [
+            { "reply": 30554, "next": 25466, "quest": 1784, "afterObjective": 11508, "beforeObjective": 11509 },
+            { "reply": 30557, "next": 25470, "quest": 1784, "afterObjective": 11509, "beforeObjective": 11510, "holds": 18245, "holdsCount": 4 },
+            { "reply": 30560, "next": 25471, "quest": 1784, "afterObjective": 11511, "beforeObjective": 11512, "takes": 18247, "marks": -1784004, "beforeElement": -1784004 },
+            { "reply": 30564, "next": 25473, "quest": 1784, "afterObjective": 11512, "beforeObjective": 11744 },
+            { "reply": 30571, "next": 25479, "criterion": "Qa=1784&Qo>11744&(Qo<11513|Qo<11514)&PO!18337" }
+          ]
+        },
+        {
+          "message": 25466,
+          "choices": [
+            { "reply": 30553, "next": 25467 }
+          ]
+        },
+        {
+          "message": 25467,
+          "choices": [
+            { "reply": 30552, "next": 25468 }
+          ]
+        },
+        {
+          "message": 25468,
+          "choices": [
+            { "reply": 30551, "quest": 1784, "completes": 11509, "params": [[30, 11509]] }
+          ]
+        },
+        {
+          "message": 25470,
+          "choices": [
+            { "reply": 30556, "quest": 1784, "completes": 11510, "params": [[30, 11510]] }
+          ]
+        },
+        {
+          "message": 25471,
+          "choices": [
+            { "reply": 30558, "quest": 1784, "afterElement": -1784003, "beforeObjective": 11512, "takes": 18247, "completes": 11512, "params": [[30, 11512]] },
+            { "reply": 30559, "beforeElement": -1784003 }
+          ]
+        },
+        {
+          "message": 25473,
+          "choices": [
+            { "reply": 30563, "next": 25474 }
+          ]
+        },
+        {
+          "message": 25474,
+          "choices": [
+            { "reply": 30569, "next": 25475 }
+          ]
+        },
+        {
+          "message": 25475,
+          "choices": [
+            { "reply": 30568, "next": 25476 }
+          ]
+        },
+        {
+          "message": 25476,
+          "choices": [
+            { "reply": 30567, "next": 25477 }
+          ]
+        },
+        {
+          "message": 25477,
+          "choices": [
+            { "reply": 30566, "quest": 1784, "completes": 11744, "params": [[30, 11744]] }
+          ]
+        },
+        {
+          "message": 25479,
+          "choices": [
+            { "reply": 30570, "gives": 18337 }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Master Yado, the koalak hermit, shares a root soup before he says where the century-old kaliptus grow; whoever scoffs at him leaves as a crocodyl, which spares the two ambushes («il vous transforme en Crocodaille vous évitant ainsi d'être agressé»). Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3046,
+      "map": 163055618,
+      "opening": 22193,
+      "lines": [
+        {
+          "message": 22193,
+          "choices": [
+            { "reply": 26724, "next": 22194 },
+            { "reply": 30604, "next": 25497, "quest": 1784, "afterObjective": 11522, "beforeObjective": 11523 }
+          ]
+        },
+        {
+          "message": 22194,
+          "choices": [
+            { "reply": 26926, "next": 22363 }
+          ]
+        },
+        {
+          "message": 22363,
+          "choices": [
+            { "reply": 26925, "next": 22364 }
+          ]
+        },
+        {
+          "message": 22364,
+          "choices": [
+            { "reply": 26924, "next": 22365 }
+          ]
+        },
+        {
+          "message": 22365,
+          "choices": [
+            { "reply": 26923, "next": 22366 }
+          ]
+        },
+        {
+          "message": 22366,
+          "choices": [
+            { "reply": 26922 }
+          ]
+        },
+        {
+          "message": 25497,
+          "choices": [
+            { "reply": 30603, "quest": 1784, "completes": 11523, "params": [[30, 11523]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Maha Shoja, the hypermages' smithmagus, has given every neutral orb to Rincedent. Her own talk follows the order of the client's texts. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3080,
+      "map": 163055361,
+      "opening": 22367,
+      "lines": [
+        {
+          "message": 22367,
+          "choices": [
+            { "reply": 26928, "next": 22368 },
+            { "reply": 26931, "next": 22369 },
+            { "reply": 26933, "next": 22370 },
+            { "reply": 30609, "next": 25498, "quest": 1784, "afterObjective": 11523, "beforeObjective": 11524 }
+          ]
+        },
+        {
+          "message": 22368,
+          "choices": [
+            { "reply": 26927 }
+          ]
+        },
+        {
+          "message": 22369,
+          "choices": [
+            { "reply": 26930 }
+          ]
+        },
+        {
+          "message": 22370,
+          "choices": [
+            { "reply": 26936, "next": 22371 },
+            { "reply": 26932 }
+          ]
+        },
+        {
+          "message": 22371,
+          "choices": [
+            { "reply": 26934 }
+          ]
+        },
+        {
+          "message": 25498,
+          "choices": [
+            { "reply": 30608, "next": 25499 }
+          ]
+        },
+        {
+          "message": 25499,
+          "choices": [
+            { "reply": 30607, "next": 25500 }
+          ]
+        },
+        {
+          "message": 25500,
+          "choices": [
+            { "reply": 30606, "next": 25501 }
+          ]
+        },
+        {
+          "message": 25501,
+          "choices": [
+            { "reply": 30605, "quest": 1784, "completes": 11524, "params": [[30, 11524]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Rincedent, at the doors of the Pyramid Square, let his chest swallow the orbs. His own talk follows the order of the client's texts; what trying the doors (26929) or threatening him (26935) does is in no guide, so neither is offered. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3081,
+      "map": 163055361,
+      "opening": 22372,
+      "openings": [
+        { "criterion": "Qa=1784&Qo>11524&Qo<11525", "message": 25502 }
+      ],
+      "lines": [
+        {
+          "message": 22372,
+          "choices": [
+            { "reply": 26937 },
+            { "reply": 26940, "next": 22373, "buyPrice": 1000, "refused": 22374 }
+          ]
+        },
+        {
+          "message": 22373,
+          "choices": [
+            { "reply": 26938 }
+          ]
+        },
+        {
+          "message": 22374,
+          "choices": [
+            { "reply": 26939 }
+          ]
+        },
+        {
+          "message": 25502,
+          "choices": [
+            { "reply": 30610 },
+            { "reply": 30613, "next": 25503, "buyPrice": 1000, "refused": 25504 },
+            { "reply": 30614, "next": 25504 },
+            { "reply": 30616, "next": 25505 }
+          ]
+        },
+        {
+          "message": 25503,
+          "choices": [
+            { "reply": 30611 }
+          ]
+        },
+        {
+          "message": 25504,
+          "choices": [
+            { "reply": 30612, "teleport": 75499267 }
+          ]
+        },
+        {
+          "message": 25505,
+          "choices": [
+            { "reply": 30615, "quest": 1784, "gives": 18249, "givesCount": 4, "completes": 11525, "params": [[30, 11525]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): Lebagag, Rincedent's chest, gives the orbs back when startled. JeuxOnline («Quête des Dofus Élémentaires»): any other answer costs «1000 Kamas» or leaves the character «au beau milieu du Canyon Sauvage, entouré de Koalaks». The purse is the hand on the lid, as the line says; INFERRED that the canyon is the blow, the map in its middle [-17,-6], and the same price outside the quest."
+    },
+    {
+      "npc": 3440,
+      "map": 171180038,
+      "opening": 25481,
+      "lines": [
+        {
+          "message": 25481,
+          "choices": [
+            { "reply": 30575, "criterion": "Qa=1784" },
+            { "reply": 30580, "next": 25482, "quest": 1784, "afterObjective": 11520, "beforeObjective": 11521 },
+            { "reply": 30581, "quest": 1784, "afterObjective": 11525, "beforeObjective": 11526, "criterion": "PO!18250", "takes": 18249, "gives": 18250 }
+          ]
+        },
+        {
+          "message": 25482,
+          "choices": [
+            { "reply": 30579, "criterion": "Qa=1784" },
+            { "reply": 30578, "next": 25483 }
+          ]
+        },
+        {
+          "message": 25483,
+          "choices": [
+            { "reply": 30577, "next": 25484 }
+          ]
+        },
+        {
+          "message": 25484,
+          "choices": [
+            { "reply": 30576, "quest": 1784, "completes": 11521, "params": [[30, 11521]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the air elemental of the Spirit World: any of the four shows that a hypermage is needed, and each turns a neutral orb into its own. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3441,
+      "map": 171180038,
+      "opening": 25485,
+      "lines": [
+        {
+          "message": 25485,
+          "choices": [
+            { "reply": 30582, "criterion": "Qa=1784" },
+            { "reply": 30587, "next": 25486, "quest": 1784, "afterObjective": 11520, "beforeObjective": 11521 },
+            { "reply": 30588, "quest": 1784, "afterObjective": 11525, "beforeObjective": 11526, "criterion": "PO!18251", "takes": 18249, "gives": 18251 }
+          ]
+        },
+        {
+          "message": 25486,
+          "choices": [
+            { "reply": 30586, "criterion": "Qa=1784" },
+            { "reply": 30585, "next": 25487 }
+          ]
+        },
+        {
+          "message": 25487,
+          "choices": [
+            { "reply": 30584, "next": 25488 }
+          ]
+        },
+        {
+          "message": 25488,
+          "choices": [
+            { "reply": 30583, "quest": 1784, "completes": 11521, "params": [[30, 11521]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the fire elemental of the Spirit World: any of the four shows that a hypermage is needed, and each turns a neutral orb into its own. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3443,
+      "map": 171180038,
+      "opening": 25489,
+      "lines": [
+        {
+          "message": 25489,
+          "choices": [
+            { "reply": 30589, "criterion": "Qa=1784" },
+            { "reply": 30594, "next": 25490, "quest": 1784, "afterObjective": 11520, "beforeObjective": 11521 },
+            { "reply": 30595, "quest": 1784, "afterObjective": 11525, "beforeObjective": 11526, "criterion": "PO!18252", "takes": 18249, "gives": 18252 }
+          ]
+        },
+        {
+          "message": 25490,
+          "choices": [
+            { "reply": 30593, "criterion": "Qa=1784" },
+            { "reply": 30592, "next": 25491 }
+          ]
+        },
+        {
+          "message": 25491,
+          "choices": [
+            { "reply": 30591, "next": 25492 }
+          ]
+        },
+        {
+          "message": 25492,
+          "choices": [
+            { "reply": 30590, "quest": 1784, "completes": 11521, "params": [[30, 11521]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the earth elemental of the Spirit World: any of the four shows that a hypermage is needed, and each turns a neutral orb into its own. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3442,
+      "map": 171180038,
+      "opening": 25493,
+      "lines": [
+        {
+          "message": 25493,
+          "choices": [
+            { "reply": 30596, "criterion": "Qa=1784" },
+            { "reply": 30601, "next": 25494, "quest": 1784, "afterObjective": 11520, "beforeObjective": 11521 },
+            { "reply": 30602, "quest": 1784, "afterObjective": 11525, "beforeObjective": 11526, "criterion": "PO!18253", "takes": 18249, "gives": 18253 }
+          ]
+        },
+        {
+          "message": 25494,
+          "choices": [
+            { "reply": 30600, "criterion": "Qa=1784" },
+            { "reply": 30599, "next": 25495 }
+          ]
+        },
+        {
+          "message": 25495,
+          "choices": [
+            { "reply": 30598, "next": 25496 }
+          ]
+        },
+        {
+          "message": 25496,
+          "choices": [
+            { "reply": 30597, "quest": 1784, "completes": 11521, "params": [[30, 11521]] }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the water elemental of the Spirit World: any of the four shows that a hypermage is needed, and each turns a neutral orb into its own. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
+    },
+    {
+      "npc": 3444,
+      "map": 171180038,
+      "opening": 25506,
+      "lines": [
+        {
+          "message": 25506,
+          "choices": [
+            { "reply": 30617 },
+            { "reply": 30618 }
+          ]
+        }
+      ],
+      "why": "«Alma máster» (1784): the Prismatic Guardian the four orbs call out of the flames, fought alone. Dofus pour les noobs and JeuxOnline («Les coûts du sort»)."
     }
   ]
 }
