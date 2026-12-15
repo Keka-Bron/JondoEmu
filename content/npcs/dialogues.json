@@ -162240,7 +162240,7 @@
         {
           "message": 3406,
           "choices": [
-            { "reply": 3023, "quest": 156, "beforeObjective": 620, "completes": 620, "startsQuest": 157, "params": [[30, 620], [34, 157]], "next": 3408 },
+            { "reply": 3023, "quest": 156, "beforeObjective": 620, "completes": 620, "params": [[30, 620]], "next": 3408 },
             { "reply": 3023, "startsQuest": 157, "params": [[34, 157]], "next": 3408, "criterion": "Qf=156&Qf!157&Qa!157" },
             { "reply": 3024 }
           ]
@@ -162248,6 +162248,7 @@
         {
           "message": 3408,
           "choices": [
+            { "reply": 36732, "startsQuest": 157, "params": [[34, 157]], "criterion": "Qf=156&Qf!157&Qa!157" },
             { "reply": 36732 }
           ]
         },
