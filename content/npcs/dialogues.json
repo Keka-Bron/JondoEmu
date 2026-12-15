@@ -163801,17 +163801,7 @@
           "choices": [
             {
               "reply": 43485,
-              "quest": 2073,
-              "completes": 14935,
-              "params": [
-                [
-                  30,
-                  14935
-                ]
-              ],
-              "afterObjectives": [
-                14934
-              ]
+              "quest": 2073
             }
           ]
         }
