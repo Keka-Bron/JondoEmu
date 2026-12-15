@@ -599,12 +599,12 @@ namespace Jondo.Unity.Server.Managers
                 if (!HoldsOne(item.Position)) continue;
                 if (taken.Add(item.Position)) continue;
 
-                item.Position = Bag;
                 moved.Add(item);
             }
 
             foreach (var item in moved)
             {
+                if (MergeIntoBag(item) != null) continue;
                 Move(item.Uid, Bag);
                 DatabaseManager.SaveItemPosition(item.Uid, Bag, SessionContext.State.CharacterId);
             }
@@ -688,15 +688,63 @@ namespace Jondo.Unity.Server.Managers
         /// The bag's stack an item handed over joins, or null for a new one: the same template with
         /// the same effects, unless it is a pet or a piece worn, each of which is its own.
         /// </summary>
-        internal static Item? StackFor(int gid, string effects)
+        internal static Item? StackFor(int gid, string effects, long exceptUid = 0)
         {
             if (Pets.IsPet(gid)) return null;
             var template = Forgemagic.TemplateOf(gid);
             if (template != null && RandomLoot.IsWorn(template.Type)) return null;
 
             string same = Forgemagic.Serialize(ParseEffects(effects));
-            return Items.Values.FirstOrDefault(i => i.Position == Bag && i.Template == gid
+            return Items.Values.FirstOrDefault(i => i.Uid != exceptUid && i.Position == Bag && i.Template == gid
                                                     && Forgemagic.Serialize(i.Effects) == same);
+        }
+
+        /// <summary>Returns an item to a compatible bag stack, atomically, or null when none exists.</summary>
+        internal static Item? MergeIntoBag(Item item, long exceptUid = 0)
+        {
+            if (item.Position == Bag) return null;
+            var onto = StackFor(item.Template, Forgemagic.Serialize(item.Effects), exceptUid);
+            if (onto == null) return null;
+
+            int total = checked(onto.Quantity + item.Quantity);
+            long character = SessionContext.State.CharacterId;
+            using var connection = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+            connection.Open();
+            using var transaction = connection.BeginTransaction();
+            using (var update = connection.CreateCommand())
+            {
+                update.Transaction = transaction;
+                update.CommandText = "UPDATE CharacterItems SET Quantity = $total WHERE CharacterId = $c AND Uid = $uid " +
+                                     "AND Gid = $gid AND Position = $bag AND IFNULL(Quantity, 1) = $quantity;";
+                update.Parameters.AddWithValue("$total", total);
+                update.Parameters.AddWithValue("$c", character);
+                update.Parameters.AddWithValue("$uid", onto.Uid);
+                update.Parameters.AddWithValue("$gid", item.Template);
+                update.Parameters.AddWithValue("$bag", Bag);
+                update.Parameters.AddWithValue("$quantity", onto.Quantity);
+                if (update.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException($"[Equipment] Bag stack {onto.Uid} changed before merging item {item.Uid}.");
+            }
+            using (var remove = connection.CreateCommand())
+            {
+                remove.Transaction = transaction;
+                remove.CommandText = "DELETE FROM CharacterItems WHERE CharacterId = $c AND Uid = $uid " +
+                                     "AND Gid = $gid AND IFNULL(Quantity, 1) = $quantity;";
+                remove.Parameters.AddWithValue("$c", character);
+                remove.Parameters.AddWithValue("$uid", item.Uid);
+                remove.Parameters.AddWithValue("$gid", item.Template);
+                remove.Parameters.AddWithValue("$quantity", item.Quantity);
+                if (remove.ExecuteNonQuery() != 1)
+                    throw new InvalidOperationException($"[Equipment] Item {item.Uid} changed before merging into bag stack {onto.Uid}.");
+            }
+            transaction.Commit();
+
+            onto.Quantity = total;
+            if (GameState.GetInventoryItem(onto.Uid) is { } legacy) legacy.Quantity = total;
+            GameState.SetInventory(GameState.GetInventoryCopy().Where(i => i.Uid != item.Uid).ToList());
+            Remove(item.Uid, 0);
+            RememberWorn(item.Uid, Bag, item.Effects);
+            return onto;
         }
 
         /// <summary>
