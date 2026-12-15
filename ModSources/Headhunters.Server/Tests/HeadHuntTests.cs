@@ -386,12 +386,12 @@ namespace Jondo.Unity.Tests.World
             await NpcHandler.ReplyAsync(pipe.Session, new(62780));
             if (modLoaded)
             {
-                await pipe.Next(Op.Ios);
+                Assert.Equal(47282, (await pipe.NextEvent<NpcDialogQuestionEvent>()).MessageId);
                 Assert.Equal(47282, state.OpenDialogueMessage);
             }
             else
             {
-                await pipe.Next(Op.Kld);
+                await pipe.NextEvent<DialogLeaveEvent>();
                 Assert.Equal(0, state.OpenDialogueMessage);
             }
         }
