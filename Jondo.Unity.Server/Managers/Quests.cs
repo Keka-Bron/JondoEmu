@@ -443,9 +443,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         /// <summary>How many souls of a monster the full soul stones carried hold.</summary>
-        private static int SoulsCarried(int monster)
-            => Equipment.All.Sum(stone => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
-                                          * Math.Max(1, stone.Quantity));
+        private static long SoulsCarried(int monster)
+            => Equipment.All.Sum(stone => (long)stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster)
+                                          * Math.Max(0, stone.Quantity));
 
         /// <summary>
         /// Whether a reply that does these objectives can be offered for what is carried: all their
@@ -496,57 +496,40 @@ namespace Jondo.Unity.Server.Managers
         /// goes when it holds none: Otomai's assistant says she takes nothing but what she needs
         /// (50379), and a guide to the quest that a stone can be filled with several monsters before
         /// she is seen (next-stage.fr, «Quête Dofus Ocre»). INFERRED for anyone else who asks for a
-        /// soul. The stones holding the fewest souls go first. The earlier server-generated field
-        /// order is also recognized for existing stones.
+        /// soul. Stones holding the fewest souls go first, other effects stay, and
+        /// all of it goes in one transaction. The earlier server-generated field order is also recognized.
         /// </remarks>
         private static async Task<bool> HandOverSoulsAsync(GameSession session, QuestObjective objective)
         {
-            var stream = session.Stream;
             int monster = objective.SoulMonster, wanted = objective.SoulCount;
-            int SoulsIn(Equipment.Item stone) => stone.Effects.Count(e => SoulCapture.MonsterOf(e) == monster);
-
-            var stones = Equipment.All.Where(i => SoulsIn(i) > 0)
-                                      .OrderBy(i => i.Effects.Count(SoulCapture.IsSoulEffect))
-                                      .ToList();
-            if (SoulsCarried(monster) < wanted) return false;
-
-            int still = wanted;
-            foreach (var stone in stones)
+            var changes = SoulCapture.PlanHandOver(Equipment.All, monster, wanted, DatabaseManager.NextItemUid);
+            if (changes == null) return false;
+            if (!DatabaseManager.ApplySoulStoneChanges(session.CharacterId, changes))
             {
-                int each = SoulsIn(stone);
-                for (int n = Math.Max(1, stone.Quantity); n > 0 && still > 0; n--)
+                Console.WriteLine($"[Quests] Could not collect souls for objective {objective.Id}; it is left unmarked.");
+                return false;
+            }
+            var removed = changes.Select(c => (c.Original.Template,
+                Count: c.Original.Quantity - c.Remaining.Sum(p => p.Quantity))).ToList();
+            Equipment.ApplySoulStoneChanges(changes);
+            foreach (var change in changes)
+            {
+                if (change.Remaining.Count == 0)
+                    await session.SendAsync(InventoryMessages.StackRemaining(change.Original.Uid, 0));
+                else
                 {
-                    int taken = Math.Min(each, still);
-                    if (!await TakeSoulsOutAsync(session, stone, monster, taken)) return false;
-                    still -= taken;
+                    await session.SendAsync(new Game.ObjectModifiedEvent(
+                        InventoryMessages.FromCatalogue.InventoryItem(change.Original)));
+                    foreach (var part in change.Remaining.Skip(1))
+                        await session.SendAsync(new Game.ObjectAddedEvent(Game.ObjectOrigin.OriginUndefined,
+                            InventoryMessages.FromCatalogue.InventoryItem(Equipment.ByUid(part.Uid)!)));
                 }
-                if (still <= 0) break;
             }
+            foreach (var (template, count) in removed)
+                for (int n = 0; n < count; n++)
+                    await Achievements.CountAsync(session, "EI", template, defer: session.Stream == null);
+            await InventoryMessages.WeighAsync(session);
             Console.WriteLine($"[Quests] {wanted} soul(s) of {monster} handed over for objective {objective.Id}.");
-            return true;
-        }
-
-        /// <summary>
-        /// So many of a monster's souls out of one stone of a stack: the stone stays in the bag with
-        /// the souls left in it, or goes when there is none.
-        /// </summary>
-        private static async Task<bool> TakeSoulsOutAsync(GameSession session, Equipment.Item stack, int monster, int count)
-        {
-            var left = SoulCapture.Without(stack.Effects, monster, count);
-            if (!left.Any(SoulCapture.IsSoulEffect)) return await Handlers.ItemUseHandler.SpendOneAsync(session, stack.Uid);
-
-            var stone = Equipment.SplitOne(stack);
-            if (stone == null || !Equipment.Rewrite(stone, stone.Quantity, left)) return false;
-            if (stone != stack)
-            {
-                await session.SendAsync(Network.InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
-                await session.SendAsync(new Protocol.Game.ObjectAddedEvent(Protocol.Game.ObjectOrigin.OriginUndefined,
-                    Network.InventoryMessages.FromCatalogue.InventoryItem(stone)));
-            }
-            else
-            {
-                await session.SendAsync(new Protocol.Game.ObjectModifiedEvent(Network.InventoryMessages.FromCatalogue.InventoryItem(stone)));
-            }
             return true;
         }
 

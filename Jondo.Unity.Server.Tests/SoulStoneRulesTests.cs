@@ -11,6 +11,29 @@ namespace Jondo.Unity.Server.Tests;
 public sealed class SoulStoneRulesTests
 {
     [Fact]
+    public void Soul_handovers_remove_exactly_the_requested_occurrences_from_stacked_stones()
+    {
+        var stone = new Equipment.Item { Uid = 10, Template = SoulCapture.FullStone, Position = Equipment.Bag, Quantity = 3 };
+        stone.Effects.AddRange([
+            new(SoulCapture.SoulEffect, 101, 1, 0),
+            new(SoulCapture.NamedSoulEffect, 101, 2, 0),
+            new(SoulCapture.SoulEffect, 202, 1, 0),
+            new(705, 100, 1, 0),
+        ]);
+        long uid = 10;
+
+        var plan = SoulCapture.PlanHandOver([stone], 101, 3, () => ++uid)!;
+        var parts = Assert.Single(plan).Remaining;
+        Assert.Equal(3, parts.Count);
+        Assert.Equal(new[] { 10L, 11L, 12L }, parts.Select(p => p.Uid));
+        Assert.Equal(new[] { 2, 0, 1 }, parts.Select(p => p.Effects.Count(e => SoulCapture.MonsterOf(e) == 101)));
+        Assert.All(parts, p => Assert.Contains(p.Effects, e => SoulCapture.MonsterOf(e) == 202));
+        Assert.All(parts, p => Assert.Contains(p.Effects, e => e.Effect == 705));
+        Assert.Equal(3, stone.Effects.Count(SoulCapture.IsSoulEffect));
+        Assert.Null(SoulCapture.PlanHandOver([stone], 101, 7, () => ++uid));
+    }
+
+    [Fact]
     public void Full_stone_effect_uses_the_native_monster_and_grade_fields()
     {
         var stone = new SoulCapture.Stone(SoulCapture.GuardianStone,
@@ -48,24 +71,6 @@ public sealed class SoulStoneRulesTests
         Assert.Equal(33681, named.Item);
         Assert.Equal(new[] { (4057, 0L, 4L, 808L), (4058, 799L, 1L, 0L), (4058, 800L, 2L, 0L) },
             named.Effects.Select(e => (e.Effect, e.Value, e.DiceNum, e.DiceSide)));
-    }
-
-    /// <summary>
-    /// The stone went whole for the first soul taken: seven of the eight archmonsters caught in one
-    /// fight were lost with it, and «L'éternelle moisson» (439) asked for them again.
-    /// </summary>
-    [Fact]
-    public void Only_the_souls_asked_for_leave_a_stone()
-    {
-        Equipment.ItemEffect head = new(4057, 0, 4, 808), first = new(4058, 799, 5, 0),
-            again = new(4058, 799, 3, 0), other = new(623, 0, 2, 800);
-        Equipment.ItemEffect[] stone = [head, first, other, again];
-
-        Assert.Equal([head, other, again], SoulCapture.Without(stone, 799, 1));
-        Assert.Equal([head, other], SoulCapture.Without(stone, 799, 2));
-        Assert.Equal([head, first, again], SoulCapture.Without(stone, 800, 1));
-        Assert.Equal(stone, SoulCapture.Without(stone, 801, 1));
-        Assert.DoesNotContain(SoulCapture.Without([head, first], 799, 1), SoulCapture.IsSoulEffect);
     }
 
     [Fact]

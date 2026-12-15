@@ -110,6 +110,7 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData(".reload")]
         [InlineData(".shutdown")]
         [InlineData(".win")]
+        [InlineData(".questitems")]
         public void An_administrator_rules_the_server(string command)
             => Assert.Equal(Roles.Administrador, CommandHandler.RequiredRole(command));
 
