@@ -164036,7 +164036,7 @@
     },
     {
       "npc": 4680,
-      "map": 99747073,
+      "map": 64488194,
       "opening": 32736,
       "lines": [
         {
@@ -164046,11 +164046,11 @@
           ]
         }
       ],
-      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Barrow Islet [22,-11]. «Atacar al chafer milenario» (39773) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Primitive Cemetery [-12,17]. «Atacar al chafer milenario» (39773) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
     },
     {
       "npc": 4679,
-      "map": 64488194,
+      "map": 99747073,
       "opening": 32737,
       "lines": [
         {
@@ -164060,7 +164060,7 @@
           ]
         }
       ],
-      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Primitive Cemetery [-12,17]. «Atacar al chafer milenario» (39774) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
+      "why": "«El crisol de Meriana» (2039): the millennial chafer of the Barrow Islet [22,-11]. «Atacar al chafer milenario» (39774) starts its fight, alone (content/fights/npc_fights.json); it leaves a Resto en paz (20160). Dofus pour les noobs («Le creuset de Mériana»)."
     },
     {
       "npc": 4681,

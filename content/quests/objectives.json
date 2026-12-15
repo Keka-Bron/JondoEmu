@@ -15406,7 +15406,8 @@
    "why": "«Escolta a la niña hasta Meriana» (767477): Leane (follower 20255) walked to Meriana's cabin [-6,-3] (122421248). Dofus pour les noobs, «À la recherche de Crocoburio».",
    "map": 122421248,
    "afterObjectives": [14438],
-   "requires": [{"item": 20255, "count": 1}]
+   "requires": [{"item": 20255, "count": 1}],
+   "spends": true
   },
   {
    "objective": 15952,
