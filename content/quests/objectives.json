@@ -24007,6 +24007,19 @@
         166987778
       ],
       "why": "Native objective text: one royal Blop in its own dungeon room. Four authored branch maps; reject arena fights."
+    },
+    {
+      "objective": 5560,
+      "quest": 906,
+      "kind": "enter",
+      "map": 98568705,
+      "afterObjectives": [
+        5556,
+        5557,
+        5558,
+        5559
+      ],
+      "why": "Native exit name resolves uniquely to the Gelax exit shared by all five boss branches."
     }
   ]
 }
