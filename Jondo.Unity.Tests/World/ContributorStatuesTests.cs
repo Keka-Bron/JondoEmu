@@ -138,11 +138,65 @@ public sealed class ContributorStatuesTests
     }
 
     [Fact]
-    public void The_npcs_the_statues_speak_as_stand_nowhere_else()
+    public void No_npc_standing_elsewhere_speaks_a_statue_s_message()
     {
+        // JondoFix puts the sign the server sends in place of a statue's message. A statue's template may
+        // also stand on other maps -- the gates speak as Goultard, who keeps his own places -- but there it
+        // must never say that message: not as its opening (the template's first dialogData block, what
+        // the server opens with when no tree is written for it) nor anywhere in a tree written for it.
         var table = Table();
         var placed = Placed().Select(p => p.Npc).ToHashSet();
-        Assert.All(table.Statues, s => Assert.DoesNotContain(s.Npc, placed));
+        var spoken = new Dictionary<int, HashSet<int>>();
+        using (var dialogues = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("npcs/dialogues.json"))))
+            foreach (var row in dialogues.RootElement.GetProperty("dialogues").EnumerateArray())
+            {
+                if (!row.TryGetProperty("npc", out var npc) || npc.ValueKind != JsonValueKind.Number || !npc.TryGetInt32(out int id)) continue;
+                if (!spoken.TryGetValue(id, out var messages)) spoken[id] = messages = new HashSet<int>();
+                Collect(row, messages);
+            }
+        var openings = Openings();
+        Assert.All(table.Statues.Where(s => placed.Contains(s.Npc)), s =>
+        {
+            Assert.NotEqual(openings.GetValueOrDefault(s.Npc), s.Message);
+            if (spoken.TryGetValue(s.Npc, out var messages)) Assert.DoesNotContain(s.Message, messages);
+        });
+        Assert.Equal(table.Statues.Count(s => s.Role != "gate"),
+                     table.Statues.Count(s => s.Role != "gate" && !placed.Contains(s.Npc)));
+    }
+
+    private static void Collect(JsonElement element, HashSet<int> messages)
+    {
+        if (element.ValueKind == JsonValueKind.Object)
+            foreach (var property in element.EnumerateObject())
+            {
+                if ((property.Name is "message" or "opening" or "next") && property.Value.ValueKind == JsonValueKind.Number && property.Value.TryGetInt32(out int id))
+                    messages.Add(id);
+                Collect(property.Value, messages);
+            }
+        else if (element.ValueKind == JsonValueKind.Array)
+            foreach (var item in element.EnumerateArray()) Collect(item, messages);
+    }
+
+    private static Dictionary<int, int> Openings()
+    {
+        var first = new Dictionary<int, int>();
+        using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT Id, Data FROM NpcTemplates";
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            using var data = JsonDocument.Parse(reader.GetString(1));
+            if (!data.RootElement.TryGetProperty("dialogData", out var blocks)) continue;
+            foreach (var block in blocks.GetProperty("Array").EnumerateArray())
+                if (block.TryGetProperty("messageId", out var id) && id.TryGetInt32(out int message))
+                {
+                    first[reader.GetInt32(0)] = message;
+                    break;
+                }
+        }
+        return first;
     }
 
     [Fact]
