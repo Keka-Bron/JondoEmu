@@ -468,7 +468,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 if (FightById(fightId) != fight || !me.IsInWorld || me.CharacterId != character || me.State.SpectatingFightId != 0) return;
                 if (named == 0) await WatchAsync(me, fight, fromTheMap: true);
-                else if (!await PlayerPolicies.BlocksActivityAsync(me.Stream, PlayerActivity.Fight))
+                else if (!await PlayerPolicies.BlocksActivityAsync(me, PlayerActivity.Fight, notify: me.Stream != null))
                     await JoinCheckedAsync(me, fight, named);
             });
         }
@@ -913,7 +913,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             await InParticipantTurnAsync(session, async fight =>
             {
-                if (!await FinishPendingFightAsync(fight)) await AbandonAsync(session.Stream, fight);
+                if (!await FinishPendingFightAsync(session, fight)) await AbandonAsync(session.Stream, fight);
             });
         }
 

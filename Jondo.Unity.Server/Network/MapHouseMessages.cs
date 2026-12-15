@@ -43,18 +43,19 @@ internal static class MapHouseMessages
             new HouseInformationCaseHouseInside(new(new(street?.PosX ?? 0, street?.PosY ?? 0), Instance(house, door)))));
     }
 
+    internal static GuildInformation? GuildOf(HouseStore.House house)
+    {
+        // Match the existing plaque's optional social lookup failure policy.
+        if (!house.SharedWithGuild) return null;
+        try { return GuildStore.ById(house.GuildId) is { } shared ? GuildStateMessages.Information(shared) : null; }
+        catch { return null; }
+    }
+
     internal static HouseInstance Instance(HouseStore.House house, Houses.Door door, bool full = false, bool withGuild = true)
     {
         var (name, tag) = house.Owned ? HouseHandler.AccountTagOf(house.AccountId) : ("", "");
-        GuildInformation? guild = null;
-        // Match the existing plaque's optional social lookup failure policy.
-        if (withGuild && house.SharedWithGuild)
-        {
-            try { if (GuildStore.ById(house.GuildId) is { } shared) guild = GuildStateMessages.Information(shared); }
-            catch { }
-        }
         var result = Instance(house.Instance, name, tag, HouseStore.AskingPrice(house, door.Price),
-            house.Owned && house.Locked, guild);
+            house.Owned && house.Locked, withGuild ? GuildOf(house) : null);
         return !full ? result : result with
         {
             RoomsCount = door.Rooms,

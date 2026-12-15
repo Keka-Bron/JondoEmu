@@ -249,6 +249,12 @@ namespace Jondo.Unity.World.Quests
         public IReadOnlyList<(int Item, int Count)> Gives { get; init; }
             = Array.Empty<(int, int)>();
 
+        /// <summary>
+        /// Kamas paid once the objective closes, beside the step's own reward: Danathor's 10,000 for
+        /// the cake left at Rimaraf's (quest 80), which only that branch of the step earns.
+        /// </summary>
+        public int GivesKamas { get; init; }
+
         /// <summary>What has to be carried for the element to respond.</summary>
         /// <remarks>
         /// It is checked before closing anything: without it, «pressing the tap with the lemonade» and
@@ -1126,6 +1132,7 @@ namespace Jondo.Unity.World.Quests
                 ElementSays = elementSays,
                 ElementSpawns = elementSpawns,
                 Gives = gives,
+                GivesKamas = Int(row, "givesKamas"),
                 EachCount = Math.Max(1, Int(row, "eachCount")),
                 Requires = requires,
                 Worn = worn,

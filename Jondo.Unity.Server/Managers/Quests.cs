@@ -1367,6 +1367,13 @@ namespace Jondo.Unity.Server.Managers
 
             if (!talkFirst) await TickAsync(session, binding.QuestId, binding.ObjectiveId);
 
+            if (binding.GivesKamas > 0)
+            {
+                await CharacterRewards.GiveKamasAsync(stream, binding.GivesKamas);
+                // The objective is already on disk, and it pays only once: the purse goes with it.
+                DatabaseManager.SaveCurrentCharacter();
+            }
+
             if (binding.SpawnsMonster != 0
                 && (binding.SpawnsChance == 0 || Random.Shared.Next(100) < binding.SpawnsChance))
                 await SpawnAsync(session, binding);

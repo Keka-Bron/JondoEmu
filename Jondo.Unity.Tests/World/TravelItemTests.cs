@@ -6,6 +6,7 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 using Wire = Jondo.Unity.Tests.Combat.PortalTests.Wire;
 
 namespace Jondo.Unity.Tests.World
@@ -16,8 +17,6 @@ namespace Jondo.Unity.Tests.World
     /// </summary>
     public class TravelItemTests
     {
-        private static string Hex(byte[] bytes) => string.Concat(bytes.Select(b => b.ToString("x2")));
-
         private static DatabaseManager.ItemEffectData Effect(int id, int value = 0)
             => new() { EffectId = id, Value = value };
 
@@ -30,17 +29,17 @@ namespace Jondo.Unity.Tests.World
             var choice = TravelData.ChoiceOf(28);
             if (choice == null) return;   // no datos/travel_*.json
 
-            Assert.Equal("0a0310ef010a05080110f0010a05080210f1010a0508031082021001181c",
-                         Hex(TravelProtocol.BuildChoice(choice)));
-        }
-
-        /// <summary>The home potion's use (hpp, hpq), byte for byte «utilizar pocima de hogar».</summary>
-        [Fact]
-        public void The_home_potions_delay_is_the_captures()
-        {
-            Assert.Equal("08ee13108bbac4d8fe3318012881f092cbdd08",
-                         Hex(TravelProtocol.BuildDelayedUse(2542, 1786355195147, 300000000001)));
-            Assert.Equal("0881f092cbdd081001", Hex(TravelProtocol.BuildDelayFinished(300000000001)));
+            var codec = new Game.Wire.GameCodec();
+            var offer = ChoiceMessages.Offer(choice);
+            var envelope = codec.ReadEnvelope(codec.Encode(new(offer)));
+#if !JONDO_MODERN_PROTOCOL
+            Assert.Equal(Convert.FromHexString("0a0310ef010a05080110f0010a05080210f1010a0508031082021001181c"), envelope.Content.Value.ToByteArray());
+#else
+            var menu = Assert.IsType<Game.ChoiceSelectionEvent>(codec.Decode(codec.Encode(new(offer))).Content);
+            Assert.Equal(new[] { 239, 240, 241, 258 }, menu.Choices.Select(c => c.Id));
+            Assert.Equal(28, menu.SelectionId);
+            Assert.True(menu.IsCancellable);
+#endif
         }
 
         // ─── Where they go ──────────────────────────────────────────────────────
@@ -143,6 +142,61 @@ namespace Jondo.Unity.Tests.World
     public class TravelItemAreaTests
     {
         private const long IncarnamMap = 81527303, BontaSquare = 217318404;
+
+        [Fact]
+        public async Task An_ankla_choice_uses_only_the_actors_inventory_and_spends_after_arrival()
+        {
+            const long account = 8_968_003_001;
+            const int template = 26661;
+            MapManager.Initialize();
+            long character = DatabaseManager.CreateCharacter(account, 1, "Ankla-Travel", 9, 0, 1,
+                [-1, -1, -1, -1, -1], BontaSquare, 50, 0, 0, []);
+            Assert.True(character > 0);
+            try
+            {
+                await using var actor = await Economy.ClientPipe.OpenAsync(account, character, BontaSquare);
+                var other = GameSession.SinSocket();
+                long uid = DatabaseManager.NextItemUid();
+                other.State.ItemChoice = (uid + 1, 28);
+                using var scope = SessionContext.Push(other);
+                Equipment.Add(uid, template, 4, Equipment.Bag, "");
+
+                async Task Choose(int place)
+                {
+                    actor.Session.State.ItemChoice = (uid, 28);
+                    var entry = new GameEntryService(actor.Session, new GameEntryBackend());
+#if JONDO_MODERN_PROTOCOL
+                    var option = TravelData.ChoiceOf(28)!.Options[place];
+                    await actor.DispatchAsync(new Game.ChoiceSelectedByIdRequest(27, [option.Id]), entry);
+                    Assert.NotNull(actor.Session.State.ItemChoice); // stale picker
+                    if (place == 3) await actor.DispatchAsync(new Game.ChoiceSelectionCancelRequest(), entry);
+                    else await actor.DispatchAsync(new Game.ChoiceSelectedByIdRequest(28, [option.Id]), entry);
+#else
+                    await actor.DispatchAsync(new Game.ChoiceSelectedRequest(place), entry);
+#endif
+                    Assert.Null(actor.Session.State.ItemChoice);
+                    Assert.Equal((uid + 1, 28), other.State.ItemChoice!.Value);
+                    Assert.Equal(4, Equipment.ByUid(uid)!.Quantity);
+                }
+
+                await Choose(2); // Only the other session has that UID.
+                Assert.Equal(BontaSquare, actor.Session.MapId);
+                Assert.True(DatabaseManager.InsertCharacterItem(uid, character, template, 1, Equipment.Bag, ""));
+                using (SessionContext.Push(actor.Session)) Equipment.Add(uid, template, 1, Equipment.Bag, "");
+                await Choose(3); // Keep the ankla.
+                Assert.True(actor.Session.State.EquipmentItems.ContainsKey(uid));
+                Assert.Equal(BontaSquare, actor.Session.MapId);
+                await Choose(2);
+                Assert.Equal(129499136, actor.Session.MapId);
+                Assert.False(actor.Session.State.EquipmentItems.ContainsKey(uid));
+                Assert.Equal(character, (await actor.NextEvent<Game.MapChangeOrientationEvent>()).ActorId);
+                Assert.Equal(actor.Session.MapId, (await actor.NextEvent<Game.MapCurrentEvent>()).MapId);
+                await actor.NextEvent<Game.TimeEvent>();
+                await actor.NextEvent<Game.ZaapKnownListEvent>();
+                Assert.Equal(uid, (await actor.NextEvent<Game.ObjectDeletedEvent>()).ObjectUid);
+            }
+            finally { DatabaseManager.DeleteCharacter(character, account); }
+        }
 
         [Fact]
         public async Task No_potion_works_in_Incarnam()

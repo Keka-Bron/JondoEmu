@@ -150,26 +150,26 @@ namespace Jondo.Unity.Tests.World
             => WithHunt(async (hunts, hunter, prey, h, p) =>
             {
                 const long Somebody = 8_980_000_099;
-                using (SessionContext.Push(p.Session))
-                {
-                    foreach (var hold in Enum.GetValues<PlayerActivity>())
-                        Assert.True(await PlayerPolicies.BlocksActivityAsync(p.ToClient, hold));
-                    Assert.False(await PlayerPolicies.BlocksDuelAsync(p.ToClient, prey, hunter));
-                    Assert.True(await PlayerPolicies.BlocksDuelAsync(p.ToClient, prey, Somebody));
-                }
                 using (SessionContext.Push(h.Session))
                 {
+                    // Explicit checks must use the prey even when the hunter is the ambient actor.
+                    foreach (var hold in Enum.GetValues<PlayerActivity>())
+                        Assert.True(await PlayerPolicies.BlocksActivityAsync(p.Session, hold));
+                    Assert.False(await PlayerPolicies.BlocksDuelAsync(p.Session, hunter));
+                    Assert.True(await PlayerPolicies.BlocksDuelAsync(p.Session, Somebody));
+
                     // The hunter himself goes where he likes; and nobody else takes his prey.
-                    Assert.False(await PlayerPolicies.BlocksActivityAsync(h.ToClient, PlayerActivity.Dungeon));
-                    Assert.False(await PlayerPolicies.BlocksDuelAsync(h.ToClient, hunter, prey));
+                    Assert.False(await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon));
+                    Assert.False(await PlayerPolicies.BlocksDuelAsync(h.Session, prey));
                 }
+                using (SessionContext.Push(p.Session))
+                    Assert.True(await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon));
                 Assert.False(hunts.MayFight(Somebody, prey));
                 Assert.True(hunts.MayFight(Somebody, hunter));
 
                 // The hunt over, the prey is free again.
                 await AlignmentWar.AnnounceAsync(Aggression(hunter, 100, prey, 110), attackersWon: false);
-                using (SessionContext.Push(p.Session))
-                    Assert.False(await PlayerPolicies.BlocksActivityAsync(p.ToClient, PlayerActivity.Koliseo));
+                Assert.False(await PlayerPolicies.BlocksActivityAsync(p.Session, PlayerActivity.Koliseo));
             }, "D");
 
         [Fact]

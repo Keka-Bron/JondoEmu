@@ -150,7 +150,7 @@ namespace Jondo.Unity.Server.Handlers
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
             // Before the key is spent.
             if (await Managers.Jail.KeepsInAsync(stream)) return false;
-            if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon)) return false;
+            if (await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon)) return false;
 
             var state = SessionContext.State;
 
@@ -309,7 +309,7 @@ namespace Jondo.Unity.Server.Handlers
 
             long room = ResumeRoom(dungeon, state.CharacterId);
             if (room == 0) return true;
-            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon))
+            if (await Jail.KeepsInAsync(stream) || await PlayerPolicies.BlocksActivityAsync(PlayerActivity.Dungeon))
                 return true;
             if (dungeon.MinLevel > state.CharacterLevel)
             {
@@ -403,12 +403,13 @@ namespace Jondo.Unity.Server.Handlers
         /// guardian's door starts one: the companions along on a key each, the lobby's and the colours'
         /// wins forgotten. False, nothing spent, when he cannot go in.
         /// </summary>
-        internal static async Task<bool> EnterByItemAsync(NetworkStream stream, DungeonManager.Dungeon dungeon,
+        internal static async Task<bool> EnterByItemAsync(GameSession session, DungeonManager.Dungeon dungeon,
                                                           long itemUid, int cell)
         {
-            var state = SessionContext.State;
-            if (dungeon.FirstRoom == 0) return false;
-            if (await PlayerPolicies.BlocksActivityAsync(stream, PlayerActivity.Dungeon)) return false;
+            var state = session.State;
+            if (dungeon.FirstRoom == 0 || session.Stream is not { } stream) return false;
+            using var context = SessionContext.Push(session); // The shared dungeon admission path reads the active character.
+            if (await PlayerPolicies.BlocksActivityAsync(session, PlayerActivity.Dungeon)) return false;
             if (dungeon.MinLevel > 0 && state.CharacterLevel < dungeon.MinLevel)
             {
                 Console.WriteLine($"[Dungeon] {dungeon.Name}: needs level {dungeon.MinLevel} and has {state.CharacterLevel}.");

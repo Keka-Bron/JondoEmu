@@ -67,16 +67,64 @@ To reproduce the four profile inputs, run from JondoEmu:
 python3 Jondo.Unity.Protocol.Game.Wire/Import/retarget-remap.py --remap ../remap --build 08-12-2026
 ```
 
-The importer joins Jondo's maintained November bindings to the two builds' reviewed reports by semantic
-identity. It validates manifest stage completion and SHA-256 before writing. The December Game report
-is `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
+The importer joins maintained bindings by reviewed message and field identity, retaining C# member and
+oneof case names. Run it with `--build 18-11-2026` to retarget August to November, then with
+`--build 08-12-2026` to retarget November to December. `Import/retarget-policy.json` lists the
+exceptions for each transition and protocol. The importer validates manifest stage completion and SHA-256 before writing. The December Game report
+used for the initial import was `cd6e922510888caeca248cf0a9f15cfbb6335d6d4e2559668b759abe553f3d5b`; Connection is
 `eb8389ac34ed28e171b411a5a9b1ad450fe2828422219e24ea45600f2f44dda9`.
-There are 991 typed Game message bindings plus four envelope roles, 95 Game enums, and 37 Connection
+December has 1030 typed Game message bindings plus four envelope roles, 112 Game enums, and 37 Connection
 messages and eight enums. Unprojected wire fields remain available for raw inspection.
 
-`ChoiceSelectedRequest` now carries `Position`. Preset reset replies carry success and the request UID,
+Run `JONDO_REMAP_CHECKOUT=../remap python3 -m unittest discover Jondo.Unity.Protocol.Game.Wire/Import`
+to rebuild both profiles in a temporary directory and compare their Game and Connection bindings and schemas.
+
+All three Game profiles bind the 17 formerly schema-only estate, haven-bag, trade and NPC sale requests,
+including `ExchangeObject` sale lines and the two reviewed `RealEstateOrder` values. Haven-bag sharing
+now dispatches through the actor's session and sends `HavenBagPermissionsUpdateEvent` with the stored
+permission bits. Furniture upload start and placements also use typed requests and still accept late pieces.
+Guild-chest transfers send each viewer the change to their own tab. NPC sales send per-stack inventory
+and sale notices followed by one purse and weight update for the batch. The token-shop catalogue
+still uses a legacy writer.
+
+Haven-bag entry, exit, guest kick, room and theme changes, and house-list teleport now use the
+session's Game codec for map changes, context resets and notices. Price history is a correlated
+`MarketPriceHistoryResponse`, including for empty queries.
+
+All three profiles dispatch trade invitations, haven-bag invitations and editor handshakes.
+The two `Intercambio/` captures fix the trade request and pods-window fields; the editor capture
+distinguishes the empty start and finish events. The August invitation handlers `fhk.bfbp`
+(`0x529a060`) and `fhk.bfbq` (`0x52a6b20`) consume the host and countdown, and guest and
+answer, respectively. The reviewed reports distinguish the offer to the guest from the guest's
+answer to the host: November uses `jcp` / `jda`, December `jcs` / `jbi`. The profile publish
+gates check both directions, the editor start/finish events, and the trade invitation and window.
+
+All three Game profiles now handle all 22 audited property/exchange requests. The estate agent opens the first page;
+search and pagination send the filtered list as an event. `erh.Enable` (`0x4fca630`) registers the
+`izy` listener; `erh.bbsj` (`0x4fc9e90`) passes each row to `cd.mpq` and publishes the page counts.
+Guild-house sharing sends the guild update/removal, then the owner's rights, the street's plaque and
+the owner's list. `eqx.bboe` (`0x4fa6540`) consumes the optional guild and rights alongside the
+house and instance IDs. November sends `jbq` for listings and `jax` / `jkk` / `jkj` for rights,
+guild updates and removals; December uses `jay` and `jam` / `jky` / `jkx`. Each estate row carries
+the advertised copy's instance ID and 64-bit price. These notifications are events without request UIDs.
+
+August `ChoiceSelectedRequest` carries a position. Both modern profiles instead submit a selection ID and selected option IDs (`ChoiceSelectedByIdRequest`), or send `ChoiceSelectionCancelRequest`. Preset reset replies carry success and the request UID,
 but no reviewed preset card. Cosmetic inventory additions carry UIDs only. Marketplace repricing (`keb`)
 is raw-only: its price, quantity and listing ID are unresolved, so it cannot dispatch a price change.
+
+### Game chat and status
+
+All three profiles bind channel links (items with effects and monster groups), whisper targets
+(name or account tag), the whisper sender copy, and player status requests, changes and errors.
+Channel chat and status updates use the owning session. Absent and present-empty links remain
+distinct; shared monster groups are resolved on the speaker's map. `ChatErrorEvent` and
+`CommunityChannelEvent` are type-only. There is no reviewed recipient-side whisper event;
+the new bindings do not enable a new private-message route.
+
+The modern paddock response and choice selection/cancel bindings now come directly from the
+reports. `DelayedActionFinishedEvent` carries only the character ID on every profile; the
+start event still carries the action kind. The updated preset bindings distinguish removing
+equipment, creation errors, and missing equipment when applying a preset.
 
 ## Verification and publish
 
@@ -176,8 +224,22 @@ buttons it supports, then an open chest or bin, then the account bank. Selected 
 whole stacks by UID. The inspected default client sender (`emq.zsv`, RVA `0x4e035c0`) fills only
 `kdd` field 1; the server does not interpret unmapped field 2 as quantities. Single-item moves
 and dialog closes likewise select the open window by session state on both targets. Trade readiness uses
-the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves,
-breeding operations and founding confirmations retain legacy paths.
+the mapped character ID. Bank kamas updates, guild chest tab-to-tab moves and founding confirmations retain legacy paths.
+
+All three profiles run the 16 breeding-window requests through the in-world session dispatcher.
+Window snapshots, ride transfers and rewards, gauge changes, mating previews and results, and
+the watched paddock's timer updates use the recipient's codec. Insert, return, move, rename,
+clone and both gauge toggles echo the signed request UID.
+
+On `3.6.10.10` (also `3.6.10.11`), opening the tab pushes the list and selected paddock; selection
+pushes another numbered snapshot. On `3.8.1.2` and `3.8.2.5`, opening the tab sends the list;
+selecting a paddock returns the snapshot with the **select request's UID**. Remap's `snapshot_kind(selected,…)`
+in `stable-remapper/prolog/runtime/paddocks.pl` distinguishes the modern response from the default event.
+The modern response (`hrv` / `htw`) owns the reviewed `PaddockSelectedData` and `PaddockSelectionError`
+oneof and has no paddock-number member. Modern window snapshots wrap the stable rides in `StableContent`;
+fuel simulations project gauge values, with the per-item units-used map on the default profile only.
+Until the modern reports name the selection response itself, their build-scoped `supplement` entries
+provide its reviewed response identity and two branch roles for the same join as other messages.
 
 Both profiles now browse, quote, list, reprice, withdraw and buy lots in the requesting player's
 open marketplace. Offer changes go to subscribers to that item at the same marketplace; only the

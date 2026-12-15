@@ -831,10 +831,8 @@ namespace Jondo.Unity.Tests.World
                     Equipment.Add(uid, 6902, 3, Equipment.Bag, null);
                 }
 
-                byte[] Ask(long whom) => ConnectionProtocol.Push(Op.Keu, Pb.New().Var(2, whom).Build());
-
                 // Another player's hero: asked of the character that player plays, who can accept.
-                using (SessionContext.Push(pipe.Session)) await TradeHandler.RequestAsync(null!, Ask(strangersHero));
+                await TradeHandler.RequestAsync(pipe.Session, strangersHero);
                 var asked = pipe.Session.State.Trade;
                 Assert.NotNull(asked);
                 Assert.Equal(stranger, asked!.TargetId);
@@ -845,7 +843,7 @@ namespace Jondo.Unity.Tests.World
                 Assert.Null(pipe.Session.State.Trade);
 
                 // His own: open at once, nobody to accept.
-                using (SessionContext.Push(pipe.Session)) await TradeHandler.RequestAsync(null!, Ask(hero));
+                await TradeHandler.RequestAsync(pipe.Session, hero);
                 var trade = pipe.Session.State.Trade;
                 Assert.NotNull(trade);
                 Assert.True(trade!.Accepted);

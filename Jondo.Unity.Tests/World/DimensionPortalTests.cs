@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
@@ -19,19 +20,28 @@ namespace Jondo.Unity.Tests.World
     public class DimensionPortalTests
     {
         [Fact]
-        public async Task Portal_reply_closes_the_dialog_before_crossing()
+        public async Task Portal_talk_opens_its_dialog_and_reply_closes_it_before_crossing()
         {
             var portal = DimensionPortals.OfType(1)!;
             if (MapManager.GetMapInfo(portal.Dimension.EntryMap) == null) MapManager.Initialize();
             var npc = Npcs.EnsureTemplate(portal.Dimension.PortalNpc)!;
             await using var pipe = await ClientPipe.OpenAsync(8_920_101_839, 8_920_101_839, portal.MapId);
             var state = pipe.Session.State;
-            state.OpenActorDialogue = portal.ContextId;
-            state.OpenDialogueNpcId = portal.Dimension.PortalNpc;
-            state.OpenDialogueMapId = portal.MapId;
-            state.OpenDialogueMessage = npc.DialogMessageId;
-            await pipe.DispatchAsync(new NpcDialogReplyRequest(checked((int)Assert.Single(npc.Replies))),
-                new GameEntryService(pipe.Session, new GameEntryBackend()));
+            var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+            var earliestClose = DateTimeOffset.UtcNow.AddYears(100).ToUnixTimeSeconds();
+            await pipe.DispatchAsync(new NpcGenericActionRequest(Npcs.Talk, portal.MapId, checked((int)portal.ContextId)), entry);
+            Assert.Equal(new NpcDialogCreationEvent(portal.MapId, checked((int)portal.ContextId), NpcDialogPortalType.Enutrosor),
+                await pipe.NextEvent<NpcDialogCreationEvent>());
+            var question = await pipe.NextEvent<NpcDialogQuestionEvent>();
+            Assert.Equal(npc.DialogMessageId, question.MessageId);
+            var reply = Assert.Single(question.VisibleReplies);
+            Assert.Equal(Assert.Single(npc.Replies), reply.ReplyId);
+            Assert.Empty(reply.Actions);
+            Assert.Collection(question.DialogParams, uses => Assert.Equal("∞", uses), closes =>
+                Assert.InRange(long.Parse(closes, CultureInfo.InvariantCulture), earliestClose, DateTimeOffset.UtcNow.AddYears(100).ToUnixTimeSeconds()));
+            Assert.Equal(npc.DialogMessageId, state.LastNpcQuestion);
+            Assert.Equal(npc.Replies, state.LastNpcReplies);
+            await pipe.DispatchAsync(new NpcDialogReplyRequest(reply.ReplyId), entry);
             Assert.Equal(new DialogLeaveEvent(DialogType.DialogDialog), await pipe.NextEvent<DialogLeaveEvent>());
             await pipe.NextEvent<MapChangeOrientationEvent>();
             Assert.Equal(new MapCurrentEvent(portal.Dimension.EntryMap), await pipe.NextEvent<MapCurrentEvent>());
@@ -69,11 +79,10 @@ namespace Jondo.Unity.Tests.World
         }
 
         /// <summary>
-        /// The actor as gja reads it -- kind 3, f2 the portal and f3 the area --; the ioc with the
-        /// portal's type in f2, as epd hands it to fsw; the hhu's portal in f3, as eoy writes it.
+        /// The actor as gja reads it: kind 3, with the portal's id and its NPC's look.
         /// </summary>
         [Fact]
-        public void The_messages_go_as_the_client_reads_them()
+        public void The_actor_identifies_the_portal()
         {
             var portal = DimensionPortals.OfType(1)!;
             var actor = MapActorMessages.Portal(portal);
@@ -84,24 +93,6 @@ namespace Jondo.Unity.Tests.World
             Assert.Equal(2720, actor.ActorInformation!.Look.Bones);
             var kind = Assert.IsType<ActorInformationCaseRolePlayActor>(actor.ActorInformation.ActorCase).Value;
             Assert.Equal(1, Assert.IsType<RolePlayActorCasePortalActor>(kind.ActorCase).Value.PortalId);
-
-            var ioc = ProtoMessage.Parse(DimensionPortalProtocol.BuildDialog(portal));
-            Assert.Equal(new[] { (2, 1L), (4, DimensionPortals.VillageMap), (5, DimensionPortals.ContextBase - 1) },
-                ioc.Fields.Select(f => (f.FieldNumber, f.VarIntValue)));
-
-            Assert.Equal(3, DimensionPortalProtocol.ReadUse(Pb.New().Var(3, 3).Build()));
-        }
-
-        /// <summary>The sentence's #1 says the crossings never run out, its $time#2 a moment a century off, in unix seconds.</summary>
-        [Fact]
-        public void The_portal_says_it_never_closes()
-        {
-            var now = new DateTimeOffset(2026, 10, 21, 12, 0, 0, TimeSpan.Zero);
-            var ios = ProtoMessage.Parse(DimensionPortalProtocol.BuildQuestion(17474, new[] { 21290L }, now));
-            Assert.Equal(17474, ios.Fields.First(f => f.FieldNumber == 1).VarIntValue);
-            Assert.Equal(21290, ProtoMessage.Parse(ios.Fields.Single(f => f.FieldNumber == 2).BytesValue).Fields[0].VarIntValue);
-            var parameters = ios.Fields.Where(f => f.FieldNumber == 3).Select(f => System.Text.Encoding.UTF8.GetString(f.BytesValue)).ToList();
-            Assert.Equal(new[] { "∞", now.AddYears(100).ToUnixTimeSeconds().ToString() }, parameters);
         }
 
         /// <summary>The portals' NPCs as the client's data has them: their look, sentence and reply.</summary>

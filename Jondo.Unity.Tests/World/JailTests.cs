@@ -4,7 +4,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
-using Jondo.Unity.Protocol;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -98,11 +98,11 @@ namespace Jondo.Unity.Tests.World
             {
                 using (SessionContext.Push(pipe.Session))
                 {
-                    Assert.True(await CommandHandler.TryHandleAsync(pipe.ToClient, ".kamas 1000", 0, 990_000_104));
+                    Assert.True(await CommandHandler.TryHandleAsync(pipe.Session, ".kamas 1000"));
                     Assert.Equal(0, pipe.Session.State.Kamas);
-                    await pipe.Next(Op.Lqn);
+                    Assert.Equal(InfoMessages.FreeText, (await pipe.NextEvent<TextInformationEvent>()).MessageId);
                     // A line that is no command still goes through as text.
-                    Assert.False(await CommandHandler.TryHandleAsync(pipe.ToClient, "...vale", 0, 990_000_104));
+                    Assert.False(await CommandHandler.TryHandleAsync(pipe.Session, "...vale"));
                 }
             }
             finally { Jail.ForgetForTests(prisoner); }

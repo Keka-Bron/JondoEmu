@@ -17131,6 +17131,30 @@
       "orientation": 1,
       "criterion": "Qa=79&Qo>1512&Qo<9723",
       "why": "The goblin at the far left of the clearing (Dofus pour les noobs: «Parlez au Gobelin qui est tout à gauche de la carte»). NPC 337 (client 1342). INFERRED cell 324, read off the client's sprites."
+    },
+    {
+      "map": 161481986,
+      "npc": 3116,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10466&Qo<10468",
+      "why": "Quest 1712: Groschinder's miaumiau waits at [-13,-18]. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 161483010,
+      "npc": 3116,
+      "cell": 296,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10468&Qo<10470",
+      "why": "Quest 1712: the miaumiau one map to the east. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+    },
+    {
+      "map": 161483012,
+      "npc": 3116,
+      "cell": 300,
+      "orientation": 1,
+      "criterion": "Qa=1712&Qo>10470&Qo<10472",
+      "why": "Quest 1712: the miaumiau on the last map. Cell INFERRED. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
     }
   ]
 }

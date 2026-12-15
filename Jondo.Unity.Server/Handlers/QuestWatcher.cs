@@ -72,6 +72,12 @@ namespace Jondo.Unity.Server.Handlers
             // (ResolveArenaMapId), so reading that left every dungeon-boss kill unchecked.
             long mapId = fight.RoleplayMapId != 0 ? fight.RoleplayMapId : SessionContext.State.MapId;
 
+            // The guided fights' own instructions first, if the client confirmed fewer than it did.
+            for (int missed = 0, objective; missed < 5 && (objective = TutorialCombatGate.MissedInstruction(
+                     mapId, beaten.Keys, log, book,
+                     id => Jondo.Unity.World.Quests.QuestClaims.ClientMayClaim(book.Objective(id), Quests.Bindings?.Of(id)))) != 0; missed++)
+                await Quests.TickAsync(session, TutorialCombatGate.PuchQuest, objective);
+
             var shared = new HashSet<(int QuestId, int StepId, int ObjectiveId)>();
             bool alone = FoughtAlone(fight);
             bool inDungeon = fight.SoulStoneFight != true && DungeonManager.IsRoom(mapId);

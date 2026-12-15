@@ -1,3 +1,4 @@
+import copy
 import importlib.util
 import json
 import tempfile
@@ -139,6 +140,120 @@ class ImportTests(unittest.TestCase):
                 with self.subTest(version=version), self.assertRaisesRegex(ValueError, 'Protocol version'):
                     module.import_sources(schema, bindings_file, root / 'wire', version)
             self.assertFalse((root / 'wire').exists())
+
+
+def reviewed_mapping():
+    return {
+        'messages': {
+            'outer.root': {'name': 'Message', 'kind': 'envelope',
+                           'fields': {'notice': 'event', 'ask': 'request', 'reply': 'response'},
+                           'oneofs': {'route': 'kind'}},
+            'outer.event': {'name': 'Event', 'kind': 'envelope', 'fields': {'content': 'content'}},
+            'outer.request': {'name': 'Request', 'kind': 'envelope', 'fields': {'content': 'content', 'id': 'uid'}},
+            'outer.response': {'name': 'Response', 'kind': 'envelope', 'fields': {'content': 'content', 'id': 'uid'}},
+            'outer.example': {'name': 'ExampleRequest', 'kind': 'request',
+                              'fields': {'count': 'count', 'state': 'state', 'unused': 'unused',
+                                         'ids': 'identifiers', 'entries': 'entries', 'detail': 'detail', 'flag': 'flag'},
+                              'oneofs': {'extra': 'extra'}},
+            'int': {'name': 'ExtraDetail', 'fields': {'data': 'data'}}},
+        'enums': {'outer.mode': {'name': 'ExampleState', 'values': {
+            'ZERO': 'None', 'ACTIVE': 'Active', 'NEGATIVE': 'Negative'}}}}
+
+
+class RemapImportTests(unittest.TestCase):
+    def test_adaptation_preserves_local_names_policies_aliases_and_oneof_absence(self):
+        previous = mapping()
+        previous['wireAliases']['outer.example'] = 'outer.example'
+        previous['messages']['outer.example']['fields'].update(count='ExistingCount', unused='Unused')
+        previous['messages']['outer.example'].update(
+            ignoredStableMembers=['LocalPolicy'], defaultOnAbsence=['unused'])
+        original = copy.deepcopy(previous)
+        result = module.adapt(module.Schema(SOURCE), reviewed_mapping(), previous)
+        message = result['messages']['example']
+        self.assertEqual('ExistingCount', message['fields']['count'])
+        self.assertEqual('Identifiers', message['fields']['ids'])
+        self.assertEqual(['LocalPolicy'], message['ignoredStableMembers'])
+        self.assertEqual(['unused'], message['defaultOnAbsence'])
+        self.assertEqual('ExampleRequestCaseNone', message['oneofs']['extra']['noneType'])
+        self.assertEqual({'type': 'ExampleRequestCaseDetail', 'member': 'Value'},
+                         message['oneofs']['extra']['cases']['detail'])
+        self.assertEqual('outer.example', result['wireAliases']['example'])
+        self.assertEqual('int', result['wireAliases']['int_'])
+        self.assertEqual('ExtraDetail', result['messages']['int_']['name'])
+        self.assertEqual('Negative', result['enums']['mode']['values']['NEGATIVE'])
+        self.assertEqual(original, previous)
+        self.assertEqual(result, module.adapt(module.Schema(module.Schema(SOURCE).normalized()),
+                                              reviewed_mapping(), result))
+
+    def test_identity_scope_and_policy_conflicts_require_explicit_migration(self):
+        for mutation in ('identity', 'kind', 'field', 'enum', 'envelope', 'default', 'branch', 'unknown', 'alias'):
+            with self.subTest(mutation=mutation):
+                source, previous = reviewed_mapping(), mapping()
+                previous['wireAliases']['outer.example'] = 'outer.example'
+                target = source['messages']['outer.example']
+                if mutation == 'identity':
+                    target['name'] = 'OtherRequest'
+                elif mutation == 'kind':
+                    target['kind'] = 'event'
+                elif mutation == 'field':
+                    del target['fields']['count']
+                elif mutation == 'enum':
+                    source['enums']['outer.mode']['values']['ZERO'] = 'Changed'
+                elif mutation == 'envelope':
+                    source['messages']['outer.request']['fields']['id'] = 'other'
+                elif mutation == 'default':
+                    previous['messages']['outer.example']['defaultOneofs'] = {'extra': 'detail'}
+                elif mutation == 'branch':
+                    previous['messages']['outer.example']['oneofs'] = {'extra': {
+                        'member': 'Extra', 'cases': {'detail': {'type': 'MaintainedCase', 'member': 'Value'}}}}
+                elif mutation == 'alias':
+                    previous['wireAliases']['outer.example'] = 'changed'
+                else:
+                    target['fields']['unknown'] = 'unknown'
+                with self.assertRaises(ValueError):
+                    module.adapt(module.Schema(SOURCE), source, previous)
+
+    def test_reviewed_import_is_repeatable(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            previous = mapping()
+            previous['wireAliases']['outer.example'] = 'outer.example'
+            schema, bindings = inputs(root, previous)
+            source = root / 'reviewed.json'
+            source.write_text(json.dumps(reviewed_mapping()), encoding='utf-8')
+            destination = root / 'wire'
+            module.import_sources(schema, source, destination, VERSION, bindings)
+            installed = destination / f'Mappings/game-{VERSION}.json'
+            before = installed.read_bytes()
+            module.import_sources(schema, source, destination, VERSION, installed)
+            self.assertEqual(before, installed.read_bytes())
+
+    def test_bindings_only_preserves_correlated_response_and_schema(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            previous = mapping()
+            previous['messages']['outer.example'].update(name='MapRunningFightsResponse', kind='response')
+            previous['wireAliases']['outer.example'] = 'outer.example'
+            schema, bindings = inputs(root, previous)
+            source = reviewed_mapping()
+            entry = source['messages']['outer.example']
+            entry.update(name='MapRunningFightsEvent', kind='event')
+            reviewed = root / 'reviewed.json'
+            reviewed.write_text(json.dumps(source), encoding='utf-8')
+            schema_before = schema.read_bytes()
+            module.refresh_bindings(schema, reviewed, bindings)
+            before = bindings.read_bytes()
+            mapped = json.loads(before)['messages']['example']
+            self.assertEqual(('MapRunningFightsResponse', 'response'), (mapped['name'], mapped['kind']))
+            module.refresh_bindings(schema, reviewed, bindings)
+            self.assertEqual(before, bindings.read_bytes())
+            self.assertEqual(schema_before, schema.read_bytes())
+
+            entry['kind'] = 'request'
+            reviewed.write_text(json.dumps(source), encoding='utf-8')
+            with self.assertRaisesRegex(ValueError, 'correlated-response override'):
+                module.refresh_bindings(schema, reviewed, bindings)
+            self.assertEqual(before, bindings.read_bytes())
 
 
 if __name__ == '__main__':

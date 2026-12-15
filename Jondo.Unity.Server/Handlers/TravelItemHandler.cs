@@ -1,11 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Net.Sockets;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -78,42 +78,37 @@ namespace Jondo.Unity.Server.Handlers
             var travel = TravelOf(effects);
             if (travel == null) return false;
 
-            var me = SessionContext.State;
+            var me = session.State;
             if (me.IsInFight || me.FightId != 0) return true;
             if (!await ItemUseHandler.CriterionHoldsAsync(session, item)) return true;
-            var stream = session.Stream!;
 
             switch (travel.EffectId)
             {
                 case RecallEffect:
                 {
                     var (map, cell) = FightHandler.SavePointOf(me.CharacterId);
-                    await GoAsync(stream, item.Uid, map, cell);
+                    await GoAsync(session, item.Uid, map, cell);
                     break;
                 }
                 case MapReferenceEffect:
                 case OtherMapReferenceEffect:
                     // The key of a dungeon without a door takes you into its first room and starts the
                     // run there (the Gelatinous Dimension's Multygely).
-                    if (TravelData.TryMapReference(travel.Value, out long mapId, out int cellId)
-                        && DungeonManager.KeyedInto(item.Template, mapId) is { } dungeon)
-                        await DungeonHandler.EnterByItemAsync(stream, dungeon, item.Uid, cellId);
-                    else if (TravelData.TryMapReference(travel.Value, out mapId, out cellId))
-                        await GoAsync(stream, item.Uid, mapId, cellId);
-                    else
+                    if (!TravelData.TryMapReference(travel.Value, out long mapId, out int cellId))
                         Console.WriteLine($"[Travel] Item {item.Template}: map reference {travel.Value} is not in the data.");
-                    break;
-                case HouseEffect when travel.Value == GuildHouse:
-                    await GuildHomeAsync(stream, item);
+                    else if (DungeonManager.KeyedInto(item.Template, mapId) is { } dungeon)
+                        await DungeonHandler.EnterByItemAsync(session, dungeon, item.Uid, cellId);
+                    else
+                        await GoAsync(session, item.Uid, mapId, cellId);
                     break;
                 case HouseEffect:
-                    await HomeAsync(stream, item);
+                    await HomeAsync(session, item, guildHouse: travel.Value == GuildHouse);
                     break;
                 case ChoiceEffect:
-                    await ProposeAsync(stream, item, travel.Value);
+                    await ProposeAsync(session, item, travel.Value);
                     break;
                 case GuildHallEffect:
-                    await GuildHallAsync(stream, item);
+                    await GuildHallAsync(session, item);
                     break;
             }
             return true;
@@ -124,25 +119,22 @@ namespace Jondo.Unity.Server.Handlers
         /// way in, as the home potion goes home -- the use (hpp, hpq), then the potion spent once
         /// there. Without a guild hall it is refused.
         /// </summary>
-        private static async Task GuildHallAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task GuildHallAsync(GameSession session, Equipment.Item item)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var guild = GuildStore.GuildOf(me.CharacterId);
             var choice = guild == null ? null : GuildHalls.ChoiceOf(guild.Id);
             if (choice == null || GuildHalls.ById(choice.HallId) == null)
             {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await RefuseAsync(session);
                 Console.WriteLine($"[Travel] {me.CharacterName} has no guild hall to go to.");
                 return;
             }
-            if (await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
+            if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpp,
-                TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
-            if (await GuildHallHandler.GoToOwnHallAsync(stream))
-                await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid);
+            await SendDelayedUseAsync(session, item);
+            if (await GuildHallHandler.GoToOwnHallAsync(session))
+                await ItemUseHandler.SpendOneAsync(session, item.Uid);
         }
 
         /// <summary>
@@ -150,13 +142,13 @@ namespace Jondo.Unity.Server.Handlers
         /// after. Nothing is spent when the map change does not happen (a prisoner, a closed raid floor,
         /// a map the client does not have).
         /// </summary>
-        private static async Task GoAsync(NetworkStream stream, long itemUid, long mapId, int cellId)
+        private static async Task GoAsync(GameSession session, long itemUid, long mapId, int cellId)
         {
-            long from = SessionContext.State.MapId;
-            int landed = await TeleportHandler.ToMapAsync(SessionContext.Current, mapId, cellId);
+            long from = session.MapId;
+            int landed = await TeleportHandler.ToMapAsync(session, mapId, cellId);
             if (landed < 0) return;
-            await ItemUseHandler.SpendOneAsync(SessionContext.Current, itemUid);
-            Console.WriteLine($"[Travel] {SessionContext.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
+            await ItemUseHandler.SpendOneAsync(session, itemUid);
+            Console.WriteLine($"[Travel] {session.State.CharacterName}: {from} -> {mapId}, cell {landed}.");
         }
 
         /// <summary>
@@ -173,8 +165,7 @@ namespace Jondo.Unity.Server.Handlers
             long to = TimeClocks.Destination(MapManager.GetMapInfo(me.MapId), step, MapManager.Maps.Values);
             if (to == 0)
             {
-                await session.SendAsync(ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
+                await RefuseAsync(session);
                 return;
             }
             long from = me.MapId;
@@ -186,78 +177,41 @@ namespace Jondo.Unity.Server.Handlers
         // ─── Home ───────────────────────────────────────────────────────────────
 
         /// <summary>
-        /// The home potion: into one's own house, as the capture does it -- the item's use (hpp, hpq),
-        /// the potion spent, then the house's jqw. Without a house of one's own it is refused.
+        /// Both home potions announce use, spend the item, then enter the selected copy. A guild
+        /// house must be shared with the actor's guild and allow teleportation.
         /// </summary>
-        private static async Task HomeAsync(NetworkStream stream, Equipment.Item item)
+        private static async Task HomeAsync(GameSession session, Equipment.Item item, bool guildHouse)
         {
-            var me = SessionContext.State;
-            Houses.Door? door = null;
-            int instance = Houses.FirstInstance;
-            foreach (var house in HouseStore.OwnedBy(SessionContext.Current.AccountId))
+            IEnumerable<HouseStore.House> candidates = !guildHouse ? HouseStore.OwnedBy(session.AccountId)
+                : GuildStore.GuildOf(session.CharacterId) is { } guild ? HouseStore.SharedWith(guild.Id) : [];
+            foreach (var house in candidates)
             {
-                if (Houses.TryGetDoor(house.MapId, house.ElementId, out var found) && found.InteriorMapId != 0
-                    && MapManager.GetMapInfo(found.InteriorMapId) != null)
+                if (guildHouse && (house.GuildRights & HouseStore.GuildRights.Teleport) == 0) continue;
+                if (!Houses.TryGetDoor(house.MapId, house.ElementId, out var door) || door.InteriorMapId == 0
+                    || MapManager.GetMapInfo(door.InteriorMapId) == null) continue;
+                if (Jail.HoldNotice(session) is { } notice)
                 {
-                    door = found;
-                    instance = house.Instance;
-                    break;
+                    await session.SendAsync(InfoMessages.Notice(notice));
+                    return;
                 }
-            }
-            if (door == null)
-            {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
-                Console.WriteLine($"[Travel] {me.CharacterName} has no house to go home to.");
+                if (await ConquestHandler.HoldsInAsync(session, ConquestHandler.NoTeleportInAWar)) return;
+                await SendDelayedUseAsync(session, item);
+                if (await ItemUseHandler.SpendOneAsync(session, item.Uid))
+                    await HouseHandler.GoHomeAsync(session, door, house.Instance);
                 return;
             }
-            if (await Jail.KeepsInAsync(stream)) return;
-            if (await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
-
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpp,
-                TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
+            await RefuseAsync(session);
+            Console.WriteLine($"[Travel] {session.State.CharacterName} has no eligible house to travel to.");
         }
 
-        /// <summary>
-        /// The guild home potion (830 at 1): into a house shared with one's guild whose rights let the
-        /// guild teleport (128), the way «pocima hogar a gremio» goes -- hpp, hpq, the potion spent,
-        /// the house's jqw. Without such a house it is refused.
-        /// </summary>
-        private static async Task GuildHomeAsync(NetworkStream stream, Equipment.Item item)
-        {
-            var me = SessionContext.State;
-            var guild = GuildStore.GuildOf(me.CharacterId);
-            Houses.Door? door = null;
-            int instance = Houses.FirstInstance;
-            foreach (var house in guild == null ? new List<HouseStore.House>() : HouseStore.SharedWith(guild.Id))
-            {
-                if ((house.GuildRights & HouseStore.GuildRights.Teleport) == 0) continue;
-                if (Houses.TryGetDoor(house.MapId, house.ElementId, out var found) && found.InteriorMapId != 0
-                    && MapManager.GetMapInfo(found.InteriorMapId) != null)
-                {
-                    door = found;
-                    instance = house.Instance;
-                    break;
-                }
-            }
-            if (door == null)
-            {
-                await WriteAsync(stream, ConnectionProtocol.Push(Op.Lqn,
-                    ConnectionProtocol.BuildInfoMessage(InfoMessages.Warning, InfoMessages.RequirementsNotMet)));
-                Console.WriteLine($"[Travel] {me.CharacterName} has no guild house to go to.");
-                return;
-            }
-            if (await Jail.KeepsInAsync(stream)) return;
-            if (await ConquestHandler.HoldsInAsync(stream, ConquestHandler.NoTeleportInAWar)) return;
+        private static Task RefuseAsync(GameSession session) => session.SendAsync(new Protocol.Game.TextInformationEvent(
+            Protocol.Game.TextInformationType.TextInformationError, InfoMessages.RequirementsNotMet, []));
 
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpp,
-                TravelProtocol.BuildDelayedUse(item.Template, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), me.CharacterId)));
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Hpq, TravelProtocol.BuildDelayFinished(me.CharacterId)));
-            if (!await ItemUseHandler.SpendOneAsync(SessionContext.Current, item.Uid)) return;
-            await HouseHandler.GoHomeAsync(SessionContext.Current, door.Value, instance);
+        private static async Task SendDelayedUseAsync(GameSession session, Equipment.Item item)
+        {
+            await session.SendAsync(new Game.DelayedActionEvent(session.CharacterId, Game.DelayedActionType.ObjectUse,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), item.Template));
+            await session.SendAsync(new Game.DelayedActionFinishedEvent(session.CharacterId));
         }
 
         // ─── The anklas' choice ─────────────────────────────────────────────────
@@ -265,7 +219,7 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// An ankla: its choice of destinations (kss). Nothing is spent until one is chosen.
         /// </summary>
-        private static async Task ProposeAsync(NetworkStream stream, Equipment.Item item, int choiceId)
+        private static async Task ProposeAsync(GameSession session, Equipment.Item item, int choiceId)
         {
             var choice = TravelData.ChoiceOf(choiceId);
             if (choice == null || choice.Options.Count == 0)
@@ -273,37 +227,34 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Travel] Item {item.Template}: choice {choiceId} is not in the data.");
                 return;
             }
-            SessionContext.State.ItemChoice = (item.Uid, choice.Id);
-            await WriteAsync(stream, ConnectionProtocol.Push(Op.Kss, TravelProtocol.BuildChoice(choice)));
+            session.State.ItemChoice = (item.Uid, choice.Id);
+            await session.SendAsync(ChoiceMessages.Offer(choice));
         }
 
         /// <summary>
         /// The option chosen (kso { f1: its place }): to its map reference, the ankla spent there;
         /// «No teletransportarse» keeps it. A kso with no choice pending is let go.
         /// </summary>
-        internal static async Task ChooseAsync(NetworkStream stream, int place)
+        internal static async Task ChooseAsync(GameSession session, Game.ChoiceAnswerRequest answer)
         {
-            var me = SessionContext.State;
+            var me = session.State;
             var pending = me.ItemChoice;
-            me.ItemChoice = null;
             if (pending == null) return;
 
             var choice = TravelData.ChoiceOf(pending.Value.ChoiceId);
-            if (choice == null || place < 0 || place >= choice.Options.Count) return;
+            if (choice == null || ChoiceMessages.Position(choice, answer) is not int place) return;
+            me.ItemChoice = null;
             var option = choice.Options[place];
             if (option.RewardType != TravelData.GoToMapReference) return;
 
-            if (Equipment.ByUid(pending.Value.ItemUid) is not { Quantity: > 0 }) return;
+            if (!me.EquipmentItems.TryGetValue(pending.Value.ItemUid, out var item) || item.Quantity <= 0) return;
             if (!int.TryParse(option.RewardValue, out int reference) ||
                 !TravelData.TryMapReference(reference, out long mapId, out int cellId))
             {
                 Console.WriteLine($"[Travel] Choice {choice.Id}, option {option.Id}: no map reference «{option.RewardValue}».");
                 return;
             }
-            await GoAsync(stream, pending.Value.ItemUid, mapId, cellId);
+            await GoAsync(session, pending.Value.ItemUid, mapId, cellId);
         }
-
-        private static Task WriteAsync(NetworkStream stream, byte[] frame)
-            => Jondo.Protocol.NetworkMessage.WriteFrameAsync(stream, frame);
     }
 }

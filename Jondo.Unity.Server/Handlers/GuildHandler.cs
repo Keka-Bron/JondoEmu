@@ -1206,26 +1206,6 @@ namespace Jondo.Unity.Server.Handlers
                                                 GuildStore.ContributedBy(member.CharacterId),
                                                 SessionRegistry.IsOnline(member.CharacterId));
 
-        /// <summary>
-        /// A line said on the guild channel (2) by a member: to the other members connected. It went
-        /// back only to whoever said it. Returns how many heard it.
-        /// </summary>
-        public static async Task<int> SayAsync(long characterId, byte[] line)
-        {
-            var guild = GuildStore.GuildOf(characterId);
-            if (guild == null) return 0;
-            int heard = 0;
-            foreach (var member in GuildStore.Members(guild.Id))
-            {
-                if (member.CharacterId == characterId) continue;
-                var session = SessionRegistry.FindByCharacter(member.CharacterId);
-                if (session == null) continue;
-                await session.SendAsync(line);
-                heard++;
-            }
-            return heard;
-        }
-
         /// <summary>A frame for everybody in the guild who is connected.</summary>
         /// <summary>The warning of members coming on line, on (jha) or off (jhf): kept for the session.</summary>
         public static Task WarnConnectionsAsync(bool on)

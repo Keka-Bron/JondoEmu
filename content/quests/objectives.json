@@ -23982,13 +23982,79 @@
    "why": "«Find Colonel Lyeno» (518839): closes on reaching Lyeno's room at the end of the mine maze (150214660). Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
   },
   {
-   "objective": 9722,
-   "quest": 79,
-   "kind": "beat",
-   "monsters": [4129],
-   "map": 150214662,
-   "afterObjectives": [1512],
-   "why": "«Defeat the Goblins» (891115): the goblins' fight on 150214662. Dofus pour les noobs («Lyeno, Abraknyde malgré lui», Alignement 25)."
+   "objective": 10462,
+   "quest": 1712,
+   "kind": "click",
+   "elements": [{"map": 163317764, "element": 503201}],
+   "afterObjectives": [10461],
+   
+   "gives": [{"item": 17654, "count": 1}],
+   "why": "'Find the gadoro' (885006): the chest of the second room gives the Sram ring 17654. INFERRED element. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 10473,
+   "quest": 1712,
+   "kind": "use",
+   "item": 17655,
+   "map": 161483012,
+   "afterObjectives": [10472],
+   "spends": true,
+   "why": "'Use the apparition powder near the miaumiau' (885007). Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 10477,
+   "quest": 1712,
+   "kind": "use",
+   "item": 17709,
+   "afterObjectives": [10476],
+   "spends": true,
+   "gives": [{"item": 17656, "count": 1}],
+   "why": "'Take the gadoro from Larry Slim's hand' (885008): double click on the Hand of Larry Slim gives the gadoro 17656. Dofus pour les noobs (Il s'en est fallu d'un poil, Temple de Kerubim [-13,-19])."
+  },
+  {
+   "objective": 1727,
+   "quest": 80,
+   "kind": "click",
+   "afterObjectives": [1513],
+   "elements": [{"map": 217057288, "element": 521681}],
+   "requires": [{"item": 2151, "count": 1}],
+   "spends": true,
+   "givesKamas": 10000,
+   "why": "«Deposit the blopicero at Rimaraf's house» (890959): click the bookshelf left of the sofa in Rimaraf's house [-30,-52] (map 217057288, element 521681 gfx 69010) carrying the Rasputin Cake (2151, the poisoned «Blopisier»). Dofus pour les noobs («Au service de Danathor»: «déposez le gâteau en cliquant sur la bibliothèque à gauche du canapé. La quête se termine après avoir déposé le gâteau»)."
+  },
+  {
+   "objective": 1515,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "The cook's errands (1515, 1516, 9725) belong to the refusal branch; a character who accepted the poisoning (reply 64254 notes mark -80001) skips them when the cake is deposited. Dofus pour les noobs: the quest ends after depositing the cake. INFERRED."
+  },
+  {
+   "objective": 1516,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "See 1515: skipped by the poisoner."
+  },
+  {
+   "objective": 9725,
+   "quest": 80,
+   "kind": "objectives",
+   "afterObjectives": [1727],
+   "criterion": "Ue=-80001",
+   "why": "See 1515: skipped by the poisoner."
+  },
+  {
+   "objective": 9727,
+   "quest": 81,
+   "kind": "click",
+   "onlyGives": true,
+   "afterObjectives": [9726],
+   "elements": [{"map": 159648258, "element": 541069}, {"map": 159648769, "element": 541070}],
+   "gives": [{"item": 16369, "count": 1}],
+   "why": "«Bring Paro Cabanne the Dragoturkey dung» (type 3): the dung heap in the former Bonta pastures, at [-28,-63] (map 159648258, cell 116) or [-27,-64] (map 159648769, cell 328); either one gives the dung (16369). Dofus pour les noobs («Amayiro à l'ombre du Champo»). INFERRED: the elements are the maps' only skill-less gfx 9599 props."
   }
   ]
 }

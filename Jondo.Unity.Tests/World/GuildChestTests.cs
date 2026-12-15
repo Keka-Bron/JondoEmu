@@ -10,6 +10,7 @@ using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
 using Microsoft.Data.Sqlite;
 using Xunit;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Tests.World
 {
@@ -206,32 +207,63 @@ namespace Jondo.Unity.Tests.World
                     Equipment.Add(uid, 289, 5, Equipment.Bag, null);
                     await GuildChestHandler.OpenAsync(pipe.Session, Chest, GuildChests.UseSkill);
                     await pipe.Take(6);   // iwn, ivl, kbk, iwb, jlo, jlq
-                    Assert.True(await StorageHandler.MoveAsync(pipe.Session, Kcr(5, uid)));
+                    Assert.True(await StorageHandler.MoveInWindowAsync(pipe.Session, 5, uid));
                     await pipe.Take(3);   // itd, ium, iun
                     long stored = Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 1))).Uid;
 
-                    byte[] Kgy(int quantity) => ConnectionProtocol.Push("kgy",
-                        Pb.New().Var(1, stored).Var(2, 2).Var(3, quantity).Build());
+                    await using var source = await ClientPipe.OpenAsync(8830000105, leader + 1, BankMap);
+                    await using var target = await ClientPipe.OpenAsync(8830000106, leader + 2, BankMap);
+                    StorageHandler.Window Viewing(int tab) => new() { Kind = StorageHandler.Kind.GuildChest, MapId = BankMap,
+                        GuildId = GuildId, Tab = tab, Place = StorageStacks.GuildChest(GuildId, tab) };
+                    source.Session.State.Storage = Viewing(1);
+                    target.Session.State.Storage = Viewing(2);
+                    var entry = new GameEntryService(pipe.Session, new GameEntryBackend());
+                    Task Move(long item, int tab, int count) => pipe.DispatchAsync(new Game.ExchangeObjectMoveToTabRequest(checked((int)item), tab, count), entry, -17);
+                    async Task CheckUpdate(ClientPipe viewer, long expectedUid, int quantity)
+                    {
+                        var item = (await viewer.NextEvent<Game.StorageObjectUpdateEvent>()).Object!.Item;
+                        Assert.Equal((checked((int)expectedUid), 289, quantity), (item.Uid, item.Gid, item.Quantity));
+                    }
+
+                    // Owning an open window is not permission to move. Check both ends independently.
+                    GuildStore.Join(source.Session.CharacterId, GuildId, 2);
+                    var rank = GuildStore.Ranks(GuildId).Single(r => r.Id == 2);
+                    async Task Refused(byte[] rights, int reason)
+                    {
+                        rank.Rights = rights;
+                        GuildStore.SaveRank(rank);
+                        await source.DispatchAsync(new Game.ExchangeObjectMoveToTabRequest(checked((int)stored), 2, 1),
+                            new(source.Session, new GameEntryBackend()));
+                        Assert.Equal(reason, (await source.NextEvent<Game.TextInformationEvent>()).MessageId);
+                        Assert.Equal(5, StorageStacks.Find(StorageStacks.GuildChest(GuildId, 1), stored)!.Quantity);
+                        Assert.Empty(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2)));
+                    }
+                    await Refused([], GuildChests.NoRightToTake);
+                    await Refused([(byte)GuildChests.Tabs[0].WithdrawRight], GuildChests.NoRightToPut);
 
                     // Three of five: two stay here (itd), three there.
-                    Assert.True(await GuildChestHandler.TransferAsync(pipe.ToClient, Kgy(3)));
+                    await Move(stored, 2, 3);
                     var here = Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 1)));
                     Assert.Equal(2, here.Quantity);
-                    Assert.Equal(ConnectionProtocol.BuildItemArrived(1, here), await pipe.Next(Op.Itd));
-                    Assert.Equal(3, Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2))).Quantity);
+                    await CheckUpdate(pipe, stored, 2);
+                    await CheckUpdate(source, stored, 2);
+                    var arrival = Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2)));
+                    Assert.Equal(3, arrival.Quantity);
+                    await CheckUpdate(target, arrival.Uid, 3);
 
                     // The other two: gone from here (itc), one stack of five there.
-                    Assert.True(await GuildChestHandler.TransferAsync(pipe.ToClient, Kgy(2)));
-                    Assert.Equal(ConnectionProtocol.BuildItemGone(stored), await pipe.Next(Op.Itc));
+                    await Move(stored, 2, 2);
+                    Assert.Equal(stored, (await pipe.NextEvent<Game.StorageObjectRemovedEvent>()).ObjectUid);
+                    Assert.Equal(stored, (await source.NextEvent<Game.StorageObjectRemovedEvent>()).ObjectUid);
+                    await CheckUpdate(target, arrival.Uid, 5);
                     Assert.Empty(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 1)));
                     Assert.Equal(5, Assert.Single(StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2))).Quantity);
 
                     // A tab the guild does not have takes nothing.
                     long there = StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2)).Single().Uid;
                     Assert.True(await GuildChestHandler.SelectTabAsync(pipe.Session, 2));
-                    await pipe.Next(Op.Iwb);
-                    Assert.True(await GuildChestHandler.TransferAsync(pipe.ToClient, ConnectionProtocol.Push("kgy",
-                        Pb.New().Var(1, there).Var(2, 4).Var(3, 5).Build())));
+                    await pipe.NextEvent<Game.StorageInventoryContentEvent>();
+                    await Move(there, 4, 5);
                     Assert.Equal(5, StorageStacks.ItemsOf(StorageStacks.GuildChest(GuildId, 2)).Single().Quantity);
                 }
             }

@@ -36,6 +36,42 @@ internal static class TutorialCombatGate
     private static readonly int[] PuchSteps = [3163, 3164, 3165, 3166, 3167, PuchStep];
     private static readonly int[] GobballSteps = [3171, GobballStep];
 
+    /// <summary>
+    /// The instructions each fight holds that only the client confirms (idw): start the fight,
+    /// place, move, cast, end the turn.
+    /// </summary>
+    private static readonly (int Step, int Objective)[] PuchInstructions =
+    [
+        (3163, 19163), (3164, 19164), (3165, 19165),
+        (3166, 19166), (3167, 19167),
+    ];
+    private static readonly (int Step, int Objective)[] GobballInstructions = [(3171, 19171)];
+
+    /// <summary>
+    /// The instruction the quest still waits for once its fight is won, or zero. The client can
+    /// miss one -- the Puch falls on the first spell, before anybody moves or ends a turn -- and
+    /// the win then closed nothing and left the quest behind a step that only a fight can do.
+    /// Having won is proof enough of having fought. It never credits the win itself, the talk
+    /// with Ganymede or the equipment.
+    /// </summary>
+    internal static int MissedInstruction(long map, IEnumerable<int> beaten, QuestLog? log,
+        QuestCatalogue? book, System.Func<int, bool> clientMayClaim)
+    {
+        if (log?.Run(PuchQuest) is not { Finished: false } run) return 0;
+        var instructions = map == PuchMap && beaten.Contains(PuchMonster) ? PuchInstructions
+            : map == GobballMap && beaten.Contains(GobballMonster) ? GobballInstructions : [];
+        foreach (var (stepId, objectiveId) in instructions)
+        {
+            if (run.StepId != stepId) continue;
+            var step = book?.Step(stepId);
+            return step is { Objectives.Count: 1 }
+                && step.Objectives[0].Id == objectiveId
+                && step.Objectives[0].TypeId == QuestCatalogue.FreeText
+                && clientMayClaim(objectiveId) ? objectiveId : 0;
+        }
+        return 0;
+    }
+
     /// <summary>All other maps and monsters preserve their original attack policy.</summary>
     internal static bool CanAttack(long map, IEnumerable<int> monsters, QuestLog? log)
     {

@@ -9,12 +9,16 @@ public sealed class DecemberProtocolTests
     private readonly GameCodec _codec = new();
 
     [Fact]
-    public void Choice_reads_position_from_tag_one_and_preserves_a_negative_request_uid()
+    public void Choice_reads_selection_and_option_ids_and_preserves_a_negative_request_uid()
     {
-        // Message.request(2), uid(1), content(2); distinguish position from the raw tag 2.
+        // Selection ID 42 is distinct from the chosen option ID 1.
         byte[] wire = Convert.FromHexString("122808F9FFFFFFFFFFFFFFFF01121B0A13747970652E616E6B616D612E636F6D2F6B75701204082A1001");
         Assert.Equal("3.8.2.5", GameCodec.JondoVersion);
-        Assert.Equal(new GameFrame(new ChoiceSelectedRequest(42), -7), _codec.Decode(wire));
+        var frame = _codec.Decode(wire);
+        Assert.Equal(-7, frame.Uid);
+        var choice = Assert.IsType<ChoiceSelectedByIdRequest>(frame.Content);
+        Assert.Equal(42, choice.SelectionId);
+        Assert.Equal(1, Assert.Single(choice.SelectedChoiceIds));
     }
 
     [Fact]

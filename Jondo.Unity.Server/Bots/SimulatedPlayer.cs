@@ -336,7 +336,7 @@ namespace Jondo.Unity.Server.Bots
             _selected = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
             Interlocked.Exchange(ref _entrySelection, 0);
             await SendAsync(Op.Kqz, Pb.New().Str(2, ticket).Str(3, "es").Build());
-            await SendAsync("krt");
+            await WriteFrameAsync(GameCodec.Encode(new(new Game.ModdedClientFlagRequest(), -1)));
             // The ordinary welcome already contains Kvi and suppresses this first request.
             // A returning fighter's welcome deliberately does not: Kvc obtains Kvi + Kvd.
             await SendAsync(Op.Kvc);

@@ -28,11 +28,11 @@ namespace Jondo.Unity.Tests.Economy
                 using (SessionContext.Push(pipe.Session))
                 {
                     Equipment.LoadFrom(Character);
-                    var first = await Equipment.GrantAsync(pipe.ToClient, Larva, 1);
+                    var first = await Equipment.GrantAsync(pipe.Session, Larva, 1);
                     if (first == null) return;   // no item data
                     Assert.Equal(Op.Iua, (await pipe.NextAny()).Opcode);
 
-                    var second = await Equipment.GrantAsync(pipe.ToClient, Larva, 1);
+                    var second = await Equipment.GrantAsync(pipe.Session, Larva, 1);
 
                     // The same item, told to the client as its new count: an iua would be added on
                     // top of the stack the client already shows.

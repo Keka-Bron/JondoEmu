@@ -44,7 +44,7 @@ internal static class WorkshopDispatch
                 break;
             case ExchangeMoveKamaRequest payment:
                 if (!await CommissionHandler.PaymentAsync(session, payment.Quantity)
-                    && !await BankHandler.KamasAsync(session.Stream!, payment.Quantity)
+                    && !await BankHandler.KamasAsync(session, payment.Quantity)
                     && !await HouseHandler.KamasAsync(session.Stream))
                     await TradeHandler.KamasAsync(session, payment.Quantity);
                 break;

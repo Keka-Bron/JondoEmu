@@ -45,8 +45,9 @@ See `../docs/game-protocol.md`. Commands below run from the repository root.
 ## Import maintenance
 
 - `Import/import-game.py` accepts explicit `--schema`, `--mapping`, `--version`
-  and optional `--destination` inputs. The mapping uses JondoEmu's C# binding
-  format; no particular source-repository layout is required.
+  and optional `--destination` inputs. For a reviewed Remap export, pass the
+  export as `--mapping` and the existing Jondo C# mapping as `--bindings`.
+  Use `--bindings-only` instead of `--version` to refresh it in place.
 - The importer normalizes supported proto3 syntax, checks name collisions and
   binding references, and preserves original Any identities through `wireAliases`.
   Reject unsupported syntax/policies rather than silently discarding them.
