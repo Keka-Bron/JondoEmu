@@ -71,6 +71,28 @@ public sealed class ArenaDispatchTests
         Assert.Empty(bystander.Packets);
     }
 
+    [Fact]
+    public async Task The_challenger_can_withdraw_the_offer_but_not_accept_it()
+    {
+        using var source = new Player(99_801_007);
+        using var target = new Player(99_801_008);
+        await Dispatch(source.Session, new PlayerFightRequest(target.Id, true, 140));
+        var offer = Assert.IsType<PlayerFightFriendlyRequestedEvent>(source.SingleEvent());
+        Assert.Equal(offer, target.SingleEvent());
+
+        await Dispatch(source.Session, new PlayerFightFriendlyAnswerRequest(offer.FightId, true));
+        Assert.True(Duels.Busy(source.Id));
+        Assert.Empty(source.Packets);
+
+        await Dispatch(source.Session, new PlayerFightFriendlyAnswerRequest(offer.FightId, false));
+        foreach (var player in new[] { source, target })
+        {
+            Assert.False(Duels.Busy(player.Id));
+            Assert.Equal(new PlayerFightFriendlyAnsweredEvent(offer.FightId), player.SingleEvent());
+            Assert.False(player.Session.State.IsInFight);
+        }
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(-1)]

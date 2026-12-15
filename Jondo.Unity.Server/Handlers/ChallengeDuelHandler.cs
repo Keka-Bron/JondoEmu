@@ -35,14 +35,15 @@ public static class ChallengeDuelHandler
     public static async Task AnswerAsync(GameSession session, PlayerFightFriendlyAnswerRequest request)
     {
         using var actor = SessionContext.Push(session);
-        var duel = Duels.Take(request.FightId, session.CharacterId);
+        var duel = Duels.Take(request.FightId, session.CharacterId, request.Accept);
         if (duel == null) return;
         bool accepted = request.Accept && !await PlayerPolicies.BlocksDuelAsync(session, duel.ChallengerId);
 
         // Both outcomes dismiss the pending dialog by fight ID. Only acceptance starts a fight.
         var result = new PlayerFightFriendlyAnsweredEvent(duel.Id);
         await session.SendAsync(result);
-        if (SessionRegistry.FindByCharacter(duel.ChallengerId) is { } recipient)
+        long otherId = session.CharacterId == duel.ChallengerId ? duel.TargetId : duel.ChallengerId;
+        if (SessionRegistry.FindByCharacter(otherId) is { } recipient)
             await recipient.SendAsync(result);
         if (!accepted) return;
 

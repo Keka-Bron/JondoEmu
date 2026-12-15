@@ -63,9 +63,9 @@ namespace Jondo.Unity.Tests.Combat
             // keeps two answers from setting up two fights.
             var desafio = Duels.Open(1, 2, 100);
 
-            Assert.Null(Duels.Take(desafio.Id, 3));
-            Assert.Same(desafio, Duels.Take(desafio.Id, 2));
-            Assert.Null(Duels.Take(desafio.Id, 2));
+            Assert.Null(Duels.Take(desafio.Id, 3, true));
+            Assert.Same(desafio, Duels.Take(desafio.Id, 2, true));
+            Assert.Null(Duels.Take(desafio.Id, 2, true));
         }
 
         [Fact]
