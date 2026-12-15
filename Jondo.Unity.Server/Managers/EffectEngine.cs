@@ -6205,7 +6205,11 @@ namespace Jondo.Unity.Server.Managers
                 // And a creature whose template has no CanBePushed bit is never pushed or pulled,
                 // not even by a forced push: Bolgrot's spirit stays put while every astral jump
                 // drives the fires one cell. Stepping back or forward is the caster's own move.
-                if (!alLanzador && MonsterFlags.TemplatePinsInPlace(sobre)) return null;
+                // Moon's elemental hits invoke a forced pull on their own totem.
+                bool moonTotemAttraction = efecto.EffectId == TironForzado && grado == 3
+                    && (hechizo, sobre.MonsterId) is (6165, 2818) or (6166, 2817)
+                        or (6167, 2816) or (6163, 2815);
+                if (!alLanzador && !moonTotemAttraction && MonsterFlags.TemplatePinsInPlace(sobre)) return null;
 
                 var ocupadas = new HashSet<int>();
                 foreach (var otro in Todos(combate))

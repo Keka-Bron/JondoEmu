@@ -21,6 +21,26 @@
   "for these elements: graphic 3518 shows up 32 times and carries -1 all 32."
  ],
  "bindings": [
+    {
+      "objective": 19247,
+      "quest": 912,
+      "kind": "order",
+      "afterObjectives": [
+        5578,
+        5579,
+        5580
+      ],
+      "why": "The new quest-giver handoff cannot precede the report to the previous guide."
+    },
+    {
+      "objective": 5579,
+      "quest": 912,
+      "kind": "objectives",
+      "afterObjectives": [
+        5578
+      ],
+      "why": "The client labels the exit on the boss map itself; after the successful Royal Rainbow Blop fight, dungeon returns directly to the exterior (guide Tour de table)."
+    },
   {
     "quest": 953,
     "objective": 5765,
@@ -24055,6 +24075,37 @@
    "elements": [{"map": 159648258, "element": 541069}, {"map": 159648769, "element": 541070}],
    "gives": [{"item": 16369, "count": 1}],
    "why": "«Bring Paro Cabanne the Dragoturkey dung» (type 3): the dung heap in the former Bonta pastures, at [-28,-63] (map 159648258, cell 116) or [-27,-64] (map 159648769, cell 328); either one gives the dung (16369). Dofus pour les noobs («Amayiro à l'ombre du Champo»). INFERRED: the elements are the maps' only skill-less gfx 9599 props."
-  }
+  },
+    {
+      "objective": 19227,
+      "quest": 2505,
+      "kind": "beat",
+      "monsters": [
+        1184,
+        1185,
+        1186,
+        1187
+      ],
+      "fightMaps": [
+        166988802,
+        166985730,
+        166986754,
+        166987778
+      ],
+      "why": "Native objective text: one royal Blop in its own dungeon room. Four authored branch maps; reject arena fights."
+    },
+    {
+      "objective": 5560,
+      "quest": 906,
+      "kind": "enter",
+      "map": 98568705,
+      "afterObjectives": [
+        5556,
+        5557,
+        5558,
+        5559
+      ],
+      "why": "Native exit name resolves uniquely to the Gelax exit shared by all five boss branches."
+    }
   ]
 }
